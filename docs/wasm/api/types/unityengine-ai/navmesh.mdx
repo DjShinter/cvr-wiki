@@ -4,15 +4,17 @@ description: "UnityEngine.AI.NavMesh for ChilloutVR WASM scripts: 20 bound membe
 tags: [wasm, api, "UnityEngine.AI"]
 ---
 
-TL;DR: Static queries and runtime changes for the scene's baked navigation mesh. Queries such as `SamplePosition`, `CalculatePath` and `Raycast` work in worlds and props; adding or removing NavMesh data and links, area cost changes and agent type edits are world only. It has 20 bound members and works in worlds and props. Of these, 9 members are world-only, so props and avatars get a stub that does nothing. In avatars, 10 members throw in the current game build and none run.
+Static queries and runtime changes for the scene's baked navigation mesh. Queries like `SamplePosition`, `CalculatePath` and `Raycast` work in worlds and props, while adding or removing NavMesh data and links, changing area costs and editing agent types are world only. Scripts in worlds and props can use 20 bound members, although 9 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 10 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="limited" avatar="limited" />
 
-Unity reference: [UnityEngine.AI.NavMesh](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmesh) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmesh); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Drop a spawned pet onto the NavMesh** (prop script). A prop can be spawned anywhere, so the pet first asks the NavMesh for the closest walkable point within five meters and warps there. If nothing is found it stays hidden, which keeps it from floating in worlds without a baked NavMesh.
+### Drop a spawned pet onto the NavMesh
+
+Since a prop can be spawned anywhere, the pet first asks the NavMesh for the closest walkable point within five meters and warps there. If there is none it stays hidden, which keeps it from floating around in worlds that have no baked NavMesh. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -38,7 +40,15 @@ public partial class PetLanding : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -67,7 +77,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### AddLink
 
-`AddLink` connects two NavMesh points at runtime. When players finish building a bridge, the world adds a link across the gap so NPCs can walk over it, and removes it again with `NavMesh.RemoveLink` if the bridge breaks. The script remembers the link through its own remove action, since `NavMeshLinkInstance.valid` is not bound in the current game build. (world script)
+Connects two NavMesh points at runtime. When players finish building a bridge, the world adds a link across the gap so NPCs can walk over, and `NavMesh.RemoveLink` takes it away again if the bridge breaks. `NavMeshLinkInstance.valid` is not bound in the current game build, so the script tracks the link through its own remove action instead. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -108,7 +118,7 @@ Combine with [`NavMeshLinkData`](/wasm/api/types/unityengine-ai/navmeshlinkdata)
 
 ### AddNavMeshData
 
-`AddNavMeshData` loads a prebaked NavMesh asset into the scene at a position and rotation. A world with a movable arena section adds the arena's NavMesh where the section currently sits when the arena opens. (world script)
+Loads a prebaked NavMesh asset into the scene at a given position and rotation. When the arena opens, a world with a movable arena section adds the arena's NavMesh wherever the section currently sits. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
 
@@ -143,7 +153,7 @@ Combine with [`NavMeshData`](/wasm/api/types/unityengine-ai/navmeshdata), [`NavM
 
 ### avoidancePredictionTime
 
-`avoidancePredictionTime` is how many seconds ahead agents look when avoiding each other. A world with fast racing NPCs raises it so they react to each other earlier; reading it works in props, setting it is world only. (world script)
+How many seconds ahead agents look when avoiding each other. A world with fast racing NPCs raises it so they react to each other sooner. Reading it works in props, but setting it is world only. Written as a world script.
 
 <ApiAvailability world="works" prop="limited" avatar="limited" access="any target" />
 
@@ -176,7 +186,7 @@ Combine with [`NavMeshAgent.obstacleAvoidanceType`](/wasm/api/types/unityengine-
 
 ### CalculatePath
 
-`CalculatePath` plans a route between any two points without needing an agent. A guide arrow prop draws the walking route from its spawner to a goal with a LineRenderer. (prop script)
+`CalculatePath` plans a route between any two points, no agent required. The guide arrow prop draws the walking route from its spawner to a goal with a LineRenderer. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -212,7 +222,7 @@ Combine with [`NavMeshPath.corners`](/wasm/api/types/unityengine-ai/navmeshpath#
 
 ### CalculateTriangulation
 
-`CalculateTriangulation` returns the NavMesh as raw vertices and triangle indices. A debug button in the world turns it into a mesh so you can see the walkable area in game. (world script)
+The NavMesh as raw vertices and triangle indices. A debug button turns it into a mesh so you can see the walkable area in game. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -243,7 +253,7 @@ Combine with [`NavMeshTriangulation.vertices`](/wasm/api/types/unityengine-ai/na
 
 ### CreateSettings
 
-`CreateSettings` registers a new agent type and returns its build settings with a fresh ID. Changing the returned struct does not update the stored type, so this only reports the new ID and removes it again when the world no longer needs it. (world script)
+Registers a new agent type and returns its build settings with a fresh ID. Editing the returned struct does not change the stored type, so the script just reports the new ID and removes the type again once the world no longer needs it. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -278,7 +288,7 @@ Combine with [`NavMeshBuildSettings`](/wasm/api/types/unityengine-ai/navmeshbuil
 
 ### FindClosestEdge
 
-`FindClosestEdge` finds the nearest NavMesh boundary to a point. A cliff warning prop beeps when its spawner walks within a meter of an edge. (prop script)
+The nearest NavMesh boundary to a point. A cliff warning prop beeps when its spawner comes within a meter of an edge. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -311,7 +321,7 @@ Combine with [`NavMeshHit.distance`](/wasm/api/types/unityengine-ai/navmeshhit#d
 
 ### GetAreaCost
 
-`GetAreaCost` reads the global cost of an area that every agent starts from. A prop pet copies the world's Road cost and halves it for itself, so it prefers roads more than the world's NPCs do. (prop script)
+Reads an area's global cost, the value every agent starts from. A prop pet copies the world's Road cost and halves it for itself, so it likes roads more than the world's NPCs do. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -338,7 +348,7 @@ Combine with [`NavMesh.GetAreaFromName`](/wasm/api/types/unityengine-ai/navmesh#
 
 ### GetAreaFromName
 
-`GetAreaFromName` turns an area name from the Navigation settings into its index, or returns minus one if the world does not define it. A prop pet uses it to stay off the "Not Walkable For Pets" area only in worlds that have it. (prop script)
+Turns an area name from the Navigation settings into its index, or returns minus one when the world does not define that area. The prop pet keeps off the "Not Walkable For Pets" area, but only in worlds that have one. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -368,7 +378,7 @@ Combine with [`NavMeshAgent.areaMask`](/wasm/api/types/unityengine-ai/navmeshage
 
 ### GetSettingsByID
 
-`GetSettingsByID` returns the build settings of one agent type. The pet reads the radius and height its agent type was baked for and sizes its NavMeshAgent to match. (prop script)
+`GetSettingsByID` returns one agent type's build settings. The pet reads the radius and height its agent type was baked for and sizes its NavMeshAgent to match. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -395,7 +405,7 @@ Combine with [`NavMeshAgent.agentTypeID`](/wasm/api/types/unityengine-ai/navmesh
 
 ### GetSettingsByIndex
 
-`GetSettingsByIndex` walks through the agent types the world defines. This prop picks the smallest agent type so a tiny mouse pet can use every gap the world baked for. (prop script)
+Steps through the agent types the world defines by index. The prop picks the smallest one, so a tiny mouse pet can use every gap the world baked for. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -428,7 +438,7 @@ Combine with [`NavMesh.GetSettingsCount`](/wasm/api/types/unityengine-ai/navmesh
 
 ### GetSettingsCount
 
-`GetSettingsCount` is the number of agent types in the world's Navigation settings. A debug panel lists each type by name. (prop script)
+How many agent types the world's Navigation settings contain. A debug panel lists each one by name. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -460,7 +470,7 @@ Combine with [`NavMesh.GetSettingsByIndex`](/wasm/api/types/unityengine-ai/navme
 
 ### GetSettingsNameFromID
 
-`GetSettingsNameFromID` returns the display name of an agent type. The pet's name tag shows which agent type it ended up using, which is handy when testing in different worlds. (prop script)
+Display name of an agent type. When testing in different worlds, the pet's name tag shows which agent type it ended up with. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -487,7 +497,7 @@ Combine with [`NavMeshAgent.agentTypeID`](/wasm/api/types/unityengine-ai/navmesh
 
 ### Raycast
 
-`Raycast` traces along the NavMesh surface between two points and reports where it leaves walkable ground. A throw target marker shows where a player could walk straight toward before hitting a wall. (prop script)
+Traces along the NavMesh surface between two points and reports where walkable ground ends. A throw target marker shows how far a player could walk straight before hitting a wall. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -520,7 +530,7 @@ Combine with [`NavMeshHit.position`](/wasm/api/types/unityengine-ai/navmeshhit#p
 
 ### RemoveAllNavMeshData
 
-`RemoveAllNavMeshData` clears every NavMesh in the scene, including baked surfaces. A world that rebuilds its maze between rounds wipes the old NavMesh and bakes a new surface. (world script)
+Clears every NavMesh in the scene, baked surfaces included. A world that rebuilds its maze between rounds wipes the old NavMesh and bakes a new surface. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -549,7 +559,7 @@ Combine with [`NavMesh.AddNavMeshData`](/wasm/api/types/unityengine-ai/navmesh#a
 
 ### RemoveLink
 
-`RemoveLink` takes away a link added with `AddLink`. A raised drawbridge removes its link so NPCs plan around the moat instead of walking into it. The handle from `AddLink` is captured in a remove action, and a null action means no link is in place, because `NavMeshLinkInstance.valid` is not bound in the current game build. (world script)
+`RemoveLink` takes away a link that `AddLink` created. Raising the drawbridge removes its link, so NPCs plan around the moat rather than walking into it. Because `NavMeshLinkInstance.valid` is not bound in the current game build, the handle from `AddLink` is captured in a remove action, and a null action means there is no link in place. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -592,7 +602,7 @@ Combine with [`NavMesh.AddLink`](/wasm/api/types/unityengine-ai/navmesh#addlink)
 
 ### RemoveNavMeshData
 
-`RemoveNavMeshData` unloads a NavMesh instance you added earlier. A world with seasonal areas swaps the winter NavMesh for the summer one when the season changes. (world script)
+Unloads a NavMesh instance you added earlier. In a world with seasonal areas, the winter NavMesh is swapped for the summer one when the season changes. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -627,7 +637,7 @@ Combine with [`NavMesh.AddNavMeshData`](/wasm/api/types/unityengine-ai/navmesh#a
 
 ### RemoveSettings
 
-`RemoveSettings` deletes an agent type by ID. Here a world removes a leftover agent type called "Test" when it loads, so nothing picks it by accident. (world script)
+Deletes an agent type by ID. On load, the world removes a leftover agent type called "Test" so nothing picks it up by accident. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -657,7 +667,7 @@ Combine with [`NavMesh.CreateSettings`](/wasm/api/types/unityengine-ai/navmesh#c
 
 ### SamplePosition
 
-`SamplePosition` snaps any point to the closest walkable spot. The instance owner picks random wander targets for a world NPC and snaps each one to the NavMesh before sending the NPC there. (world script)
+Snaps any point to the closest walkable spot. The instance owner chooses random wander targets for a world NPC and snaps each one onto the NavMesh before sending the NPC off. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -691,7 +701,7 @@ Combine with [`NavMeshHit.position`](/wasm/api/types/unityengine-ai/navmeshhit#p
 
 ### SetAreaCost
 
-`SetAreaCost` changes the default cost of an area for every agent. When it starts raining in the world, the Grass area gets expensive so all NPCs prefer the paved paths. (world script)
+Changes an area's default cost for every agent. Once it starts raining, the Grass area becomes expensive and all NPCs prefer the paved paths. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -727,8 +737,8 @@ Combine with [`NavMesh.GetAreaFromName`](/wasm/api/types/unityengine-ai/navmesh#
 
 ## Combine with
 
-These are often used together with this type: [`NavMeshAgent`](/wasm/api/types/unityengine-ai/navmeshagent), [`NavMeshHit`](/wasm/api/types/unityengine-ai/navmeshhit), [`NavMeshPath`](/wasm/api/types/unityengine-ai/navmeshpath), [`NavMeshQueryFilter`](/wasm/api/types/unityengine-ai/navmeshqueryfilter), [`NavMeshSurface`](/wasm/api/types/unity-ai-navigation/navmeshsurface).
+You will often use this type together with [`NavMeshAgent`](/wasm/api/types/unityengine-ai/navmeshagent), [`NavMeshHit`](/wasm/api/types/unityengine-ai/navmeshhit), [`NavMeshPath`](/wasm/api/types/unityengine-ai/navmeshpath), [`NavMeshQueryFilter`](/wasm/api/types/unityengine-ai/navmeshqueryfilter) and [`NavMeshSurface`](/wasm/api/types/unity-ai-navigation/navmeshsurface).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

@@ -1,10 +1,10 @@
 ---
 title: "Funny Cube"
-description: "The following script will make the GameObject it's embedded in rotate on a random axis."
+description: "A prop script that spins its GameObject on a random axis and moves it to a random nearby spot every 10 seconds."
 tags: [lua, example]
 ---
 
-TL;DR: A prop script that rotates its GameObject on a random axis, jumps to a random nearby position every 10 seconds, and forces the prop to sync each frame.
+This prop script spins its GameObject on a random axis and, every 10 seconds, moves it to a random spot near where it started and picks a new axis. It also forces the prop to sync every frame. Put it on a `CVRLuaClientBehaviour` inside a prop.
 
 ```lua
 -- From scripting team meeting notes:

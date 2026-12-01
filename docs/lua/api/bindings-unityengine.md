@@ -5,9 +5,9 @@ tags: [lua, api, bindings, unity]
 source: "ABI.Scripting.CVRSTL.Common.Modules.UnityEngineLuaModule (Assembly-CSharp.dll)"
 ---
 
-TL;DR: `require("UnityEngine")` gives you the core Unity types (math structs, GameObjects, rendering, animation, physics, audio, particles), `require("UnityEngine.AI")` the navigation types and `require("UnityEngine.UI")` the uGUI components. Wrapped members follow Unity's names; writes usually need the object to be inside your own content.
+Most of what a script does in the scene goes through these three modules. `require("UnityEngine")` gives you the core Unity types (math structs, GameObjects, rendering, animation, physics, audio, particles), `require("UnityEngine.AI")` gives you the navigation types, and `require("UnityEngine.UI")` gives you the uGUI components. Wrapped members keep Unity's names, and writes usually need the object to be inside your own content.
 
-See the [Bindings Catalog](./bindings) for how wrappers work and [Context & Permissions](./context-and-permissions) for the access rules. The current game build is on Unity 6, so newer Unity members (for example `PhysicsMaterial` instead of `PhysicMaterial`, `transformHandle`, `GetEntityId`, `Time.timeAsRational`) appear on the wrappers.
+The [Bindings Catalog](./bindings) explains how wrappers work, and [Context & Permissions](./context-and-permissions) has the access rules. Because the current game build is on Unity 6, the wrappers carry newer Unity members such as `PhysicsMaterial` (instead of `PhysicMaterial`), `transformHandle`, `GetEntityId` and `Time.timeAsRational`.
 
 ## `UnityEngine`
 
@@ -15,11 +15,11 @@ See the [Bindings Catalog](./bindings) for how wrappers work and [Context & Perm
 UnityEngine = require("UnityEngine")
 ```
 
-This is the largest module. Rows summarise each wrapper instead of listing every member; where a wrapper is named, that class is the authoritative member list in the game build.
+This is the largest module, so each row summarises a wrapper instead of listing every member. Where a row names a wrapper class, that class is the authoritative member list in the game build.
 
 ### Core math & geometry (structs)
 
-These are exposed as `_LUASTRUCT_Scripted<Name>`, pass-by-value. The module also exposes constructors (`UnityEngine.NewVector3(x, y, z)`, `UnityEngine.NewQuaternion(...)`, etc.).
+These are exposed as `_LUASTRUCT_Scripted<Name>` and passed by value. The module also has constructors for them, such as `UnityEngine.NewVector3(x, y, z)` and `UnityEngine.NewQuaternion(...)`.
 
 | Wrapped type | Members |
 | --- | --- |
@@ -38,7 +38,7 @@ These are exposed as `_LUASTRUCT_Scripted<Name>`, pass-by-value. The module also
 | `Bounds` | Axis-aligned bounding box: `center`, `extents`, `size`, `Contains`, `Encapsulate`, `Expand`, `Intersects`, `SqrDistance`. |
 | `BoundsInt` | Integer AABB. |
 | `BoneWeight` | Skinned-mesh bone weight tuple. |
-| `BoundingSphere` | Center + radius. |
+| `BoundingSphere` | Center and radius. |
 | `RaycastHit`, `RaycastHit2D` | `point`, `normal`, `distance`, `collider`, `transform`, `rigidbody`, `textureCoord`. |
 | `ContactPoint` | Collision contact (`point`, `normal`, `separation`, `thisCollider`, `otherCollider`). |
 | `ConstraintSource` | `sourceTransform`, `weight`. |
@@ -50,7 +50,7 @@ These are exposed as `_LUASTRUCT_Scripted<Name>`, pass-by-value. The module also
 
 ### Static helpers
 
-Exposed via the module singleton, for example `UnityEngine.Mathf.Sin(x)`.
+You reach these through the module singleton, for example `UnityEngine.Mathf.Sin(x)`.
 
 | Wrapped type | Members |
 | --- | --- |
@@ -60,10 +60,10 @@ Exposed via the module singleton, for example `UnityEngine.Mathf.Sin(x)`.
 | `Physics` | `Raycast`, `SphereCast`, `BoxCast`, `OverlapSphere`, `CheckSphere`, `gravity`. See `_LUAINSTANCE_ScriptedPhysics`. |
 | `Graphics` | Blit/draw helpers. |
 | `ColorUtility` | `TryParseHtmlString`, `ToHtmlStringRGB`. |
-| `AnimatorUtility` | Optimize/Deoptimize humanoid transforms. |
+| `AnimatorUtility` | Optimize or deoptimize humanoid transforms. |
 | `AudioRenderer`, `AudioSettings` | Playback settings. |
 | `RenderSettings` | Skybox, ambient, fog. |
-| `Compass` | Mobile compass (exposed, may noop on desktop). |
+| `Compass` | Mobile compass. It is exposed, but may do nothing on desktop. |
 
 ### GameObject tree, components, transforms
 
@@ -73,13 +73,13 @@ Exposed via the module singleton, for example `UnityEngine.Mathf.Sin(x)`.
 | `GameObject` | `name`, `tag`, `layer`, `activeSelf`, `activeInHierarchy`, `transform`, `SetActive`, `AddComponent(typeName)`, `GetComponent(typeName)`, `GetComponentInChildren`, `GetComponents`, `TryGetComponent`. Component lookups go through the shared [component helpers](./bindings#component-helpers). |
 | `Transform` | `position`, `localPosition`, `rotation`, `localRotation`, `eulerAngles`, `localScale`, `parent`, `forward`, `up`, `right`, `Translate`, `Rotate`, `LookAt`, `Find`, child iteration, `DetachChildren`, `SetParent`, `SetSiblingIndex`, `InverseTransformPoint`, `TransformDirection`. See `_LUAINSTANCE_ScriptedTransform`. |
 | `RectTransform` | Adds `anchoredPosition`, `sizeDelta`, `pivot`, `anchorMin`, `anchorMax`, `offsetMin`, `offsetMax`, `GetWorldCorners`, `GetLocalCorners`. See `_LUAINSTANCE_ScriptedRectTransform`. |
-| `Component`, `Behaviour`, `MonoBehaviour`, `ScriptableObject`, `StateMachineBehaviour`, `TrackedReference` | Base class surfaces. Mostly `gameObject`, `transform`, `enabled`, equality. |
+| `Component`, `Behaviour`, `MonoBehaviour`, `ScriptableObject`, `StateMachineBehaviour`, `TrackedReference` | Base class surfaces, mostly `gameObject`, `transform`, `enabled` and equality. |
 
 ### Rendering & mesh
 
 | Wrapped type | Notes |
 | --- | --- |
-| `Renderer`, `MeshRenderer`, `SkinnedMeshRenderer`, `BillboardRenderer`, `CanvasRenderer` | `enabled`, `material`, `sharedMaterial`, `materials`, `bounds`, `sortingLayer`, `sortingOrder`, `receiveShadows`, `shadowCastingMode`. Setting `material` swaps the material; gated to scope `SELF`. See `_LUAINSTANCE_ScriptedMeshRenderer`, `_LUAINSTANCE_ScriptedSkinnedMeshRenderer`. |
+| `Renderer`, `MeshRenderer`, `SkinnedMeshRenderer`, `BillboardRenderer`, `CanvasRenderer` | `enabled`, `material`, `sharedMaterial`, `materials`, `bounds`, `sortingLayer`, `sortingOrder`, `receiveShadows`, `shadowCastingMode`. Setting `material` swaps the material and is gated to scope `SELF`. See `_LUAINSTANCE_ScriptedMeshRenderer`, `_LUAINSTANCE_ScriptedSkinnedMeshRenderer`. |
 | `Mesh` | `vertices`, `normals`, `tangents`, `uv`, `uv2`…`uv8`, `colors`, `triangles`, `bounds`, `bindposes`, `boneWeights`, `blendShapeCount`, `GetBlendShapeName`, `SetVertices`, `SetTriangles`, `RecalculateNormals`, `RecalculateBounds`, `Clear`. See `_LUAINSTANCE_ScriptedMesh`. |
 | `MeshFilter` | `mesh`, `sharedMesh`. |
 | `Material` | `color`, `mainTexture`, `mainTextureOffset`, `mainTextureScale`, `shader`, `SetColor`, `SetFloat`, `SetInt`, `SetVector`, `SetMatrix`, `SetTexture`, `GetColor`, `GetFloat`, `GetVector`, `HasProperty`, `EnableKeyword`, `DisableKeyword`. |
@@ -97,17 +97,17 @@ Exposed via the module singleton, for example `UnityEngine.Mathf.Sin(x)`.
 | Wrapped type | Notes |
 | --- | --- |
 | `Animator` | `runtimeAnimatorController`, `avatar`, `rootPosition`, `rootRotation`, `applyRootMotion`, `speed`, `updateMode`, `cullingMode`, `GetFloat`/`SetFloat`, `GetBool`/`SetBool`, `GetInteger`/`SetInteger`, `SetTrigger`, `ResetTrigger`, `IsInTransition`, `Play`, `CrossFade`, `GetCurrentAnimatorStateInfo`, `GetLayerWeight`, `SetLayerWeight`, `GetIKPosition`, `SetIKPosition`, `SetIKRotation`, `GetBoneTransform`. |
-| `Animation` | Legacy animation component (play/crossfade/IsPlaying). |
+| `Animation` | Legacy animation component (play, crossfade, IsPlaying). |
 | `AnimationClip` | `name`, `length`, `frameRate`, `wrapMode`, `events`. |
 | `AnimationCurve` | `keys`, `Evaluate`, `AddKey`, `MoveKey`. |
 | `AnimationEvent` | `functionName`, `time`, `floatParameter`, `intParameter`, `stringParameter`. |
 | `AnimationState` | Legacy animation state. |
-| `AnimatorOverrideController`, `RuntimeAnimatorController` | Animator controller assets. `this[clipName]` indexer on the override controller. |
+| `AnimatorOverrideController`, `RuntimeAnimatorController` | Animator controller assets. The override controller has a `this[clipName]` indexer. |
 | `AnimatorControllerParameter` | `name`, `type`, `defaultFloat`, `defaultInt`, `defaultBool`. |
 | `Avatar`, `AvatarMask` | Humanoid avatar asset and mask. |
 | `Motion` | Blend-tree motion base. |
 
-(Structs `AnimatorClipInfo`, `AnimatorStateInfo`, `AnimatorTransitionInfo` are also wrapped; they are value types returned by animator queries.)
+The structs `AnimatorClipInfo`, `AnimatorStateInfo` and `AnimatorTransitionInfo` are wrapped too. They are the value types that animator queries return.
 
 ### Physics
 
@@ -116,7 +116,7 @@ Exposed via the module singleton, for example `UnityEngine.Mathf.Sin(x)`.
 | `Rigidbody` | `mass`, `drag`, `angularDrag`, `useGravity`, `isKinematic`, `velocity`, `angularVelocity`, `position`, `rotation`, `AddForce`, `AddTorque`, `AddForceAtPosition`, `MovePosition`, `MoveRotation`, `Sleep`, `WakeUp`, `IsSleeping`. |
 | `ArticulationBody` | Physics-X articulation wrapper: drive/joint settings, `linearVelocity`, `AddForce`. |
 | `Collider`, `BoxCollider`, `SphereCollider`, `CapsuleCollider`, `MeshCollider`, `WheelCollider`, `TerrainCollider`, `CharacterController` | `enabled`, `isTrigger`, `material`, `sharedMaterial`, `bounds`, type-specific size fields (`size`, `radius`, `center`, `height`). |
-| `CharacterJoint`, `ConfigurableJoint`, `FixedJoint`, `HingeJoint`, `SpringJoint`, `Joint` | standard physics joint surface: `connectedBody`, `anchor`, `breakForce`, `xMotion`, `yMotion`, `zMotion`, per-axis drive. |
+| `CharacterJoint`, `ConfigurableJoint`, `FixedJoint`, `HingeJoint`, `SpringJoint`, `Joint` | Standard physics joint surface: `connectedBody`, `anchor`, `breakForce`, `xMotion`, `yMotion`, `zMotion`, per-axis drive. |
 | `Collision`, `Collision2D` | Collision payload: `relativeVelocity`, `contacts`, `impulse`, `gameObject`, `transform`, `rigidbody`. |
 | `Cloth` | Cloth simulation component. |
 | `ConstantForce`, `ConstantForce2D` | Constant force applier. |
@@ -129,7 +129,7 @@ Exposed via the module singleton, for example `UnityEngine.Mathf.Sin(x)`.
 | --- | --- |
 | `AnchoredJoint2D`, `Joint2D` | 2D joint bases. |
 | `AreaEffector2D`, `BuoyancyEffector2D`, `Effector2D` | 2D field effectors. |
-| `BoxCollider2D`, `CapsuleCollider2D`, `CircleCollider2D`, `CompositeCollider2D`, `Collider2D` | 2D colliders . `size`, `radius`, `edgeRadius`, `usedByComposite`, contact queries. |
+| `BoxCollider2D`, `CapsuleCollider2D`, `CircleCollider2D`, `CompositeCollider2D`, `Collider2D` | 2D colliders: `size`, `radius`, `edgeRadius`, `usedByComposite`, contact queries. |
 
 ### Audio
 
@@ -143,7 +143,7 @@ Exposed via the module singleton, for example `UnityEngine.Mathf.Sin(x)`.
 
 ### Particles
 
-The `ParticleSystem` wrapper is paired with nested-type structs: `Burst`, `ColliderData`, `CollisionModule`, `ColorBySpeedModule`, `ColorOverLifetimeModule`, `CustomDataModule`, `EmissionModule`, `EmitParams`, `ExternalForcesModule`, `ForceOverLifetimeModule`, `InheritVelocityModule`, `LifetimeByEmitterSpeedModule`, `LightsModule`, `LimitVelocityOverLifetimeModule`, `SubEmittersModule`, `MinMaxGradient`, `NoiseModule`, `Particle`, `PlaybackState`, `RotationBySpeedModule`, `RotationOverLifetimeModule`, `ShapeModule`, `SizeBySpeedModule`, `SizeOverLifetimeModule`, `TextureSheetAnimationModule`, `TrailModule`, `Trails`, `VelocityOverLifetimeModule`. Each corresponds to the Unity module of the same name and exposes module toggles and animation curves. See `_LUAINSTANCE_ScriptedParticleSystem`.
+The `ParticleSystem` wrapper comes with these nested-type structs: `Burst`, `ColliderData`, `CollisionModule`, `ColorBySpeedModule`, `ColorOverLifetimeModule`, `CustomDataModule`, `EmissionModule`, `EmitParams`, `ExternalForcesModule`, `ForceOverLifetimeModule`, `InheritVelocityModule`, `LifetimeByEmitterSpeedModule`, `LightsModule`, `LimitVelocityOverLifetimeModule`, `SubEmittersModule`, `MinMaxGradient`, `NoiseModule`, `Particle`, `PlaybackState`, `RotationBySpeedModule`, `RotationOverLifetimeModule`, `ShapeModule`, `SizeBySpeedModule`, `SizeOverLifetimeModule`, `TextureSheetAnimationModule`, `TrailModule`, `Trails`, `VelocityOverLifetimeModule`. Each one matches the Unity module of the same name and exposes its toggles and animation curves. The full surface is on `_LUAINSTANCE_ScriptedParticleSystem`.
 
 ### Misc / scene / assets
 
@@ -174,7 +174,7 @@ UI = require("UnityEngine.UI")
 
 | Wrapped type | Summary |
 | --- | --- |
-| `UIBehaviour` | uGUI base class; exposes `IsActive`, `IsDestroyed`. |
+| `UIBehaviour` | uGUI base class with `IsActive` and `IsDestroyed`. |
 | `AnimationTriggers` | `Selectable` trigger-name bundle (`normalTrigger`, `highlightedTrigger`, `pressedTrigger`, `selectedTrigger`, `disabledTrigger`). |
 | `BaseMeshEffect` | Base for mesh-modifying UI effects. |
 | `BaseRaycaster` | Base for UI raycasters. |

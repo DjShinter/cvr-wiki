@@ -5,7 +5,7 @@
     "title": "Thruster in a 2D lander game",
     "target": "world",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LanderThruster : WasmBehaviour\n{\n    public ConstantForce2D thruster;\n    public ParticleSystem flame;\n    public float thrust = 12f;\n    private bool burning;\n\n    [ExternallyVisible]\n    public void SetBurning(bool on)\n    {\n        burning = on;\n        if (on) flame.Play(); else flame.Stop();\n    }\n\n    [ExternallyVisible]\n    public void Steer(float input)\n    {\n        thruster.torque = -input * 2f;\n    }\n\n    void FixedUpdate()\n    {\n        thruster.relativeForce = burning ? new Vector2(0f, thrust) : Vector2.zero;\n    }\n}\n",
-    "explanation": "Pushes the lander along its own up axis while the thrust button is held and steers by setting the torque, all on the 2D physics body."
+    "explanation": "While the thrust button is held the lander is pushed along its own up axis, and steering works by setting the torque on the 2D physics body."
   },
   "combine": [
     "UnityEngine.Rigidbody2D",
@@ -16,7 +16,7 @@
     "force": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WindTunnel : WasmBehaviour\n{\n    public ConstantForce2D push;\n    public float strength = 5f;\n\n    void OnTriggerEnter2D(Collider2D other) { push.force = new Vector2(strength, 0f); }\n    void OnTriggerExit2D(Collider2D other) { push.force = Vector2.zero; }\n}\n",
-      "explanation": "`force` is applied in world space every physics step. Entering the wind zone pushes the 2D object right until it leaves.",
+      "explanation": "Applied in world space every physics step. When the 2D object enters the wind zone, `force` pushes it right until it leaves.",
       "combine": [
         "UnityEngine.ConstantForce2D.relativeForce",
         "UnityEngine.Rigidbody2D.AddForce"
@@ -25,7 +25,7 @@
     "relativeForce": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Thruster2D : WasmBehaviour\n{\n    public ConstantForce2D engine;\n    public float thrust = 8f;\n\n    [ExternallyVisible]\n    public void SetThrust(bool on)\n    {\n        engine.relativeForce = on ? new Vector2(0f, thrust) : Vector2.zero;\n    }\n}\n",
-      "explanation": "`relativeForce` is in the object's local space, so a 2D rocket always pushes along its own nose however it is rotated.",
+      "explanation": "`relativeForce` is in the object's local space, so a 2D rocket pushes along its own nose however it is rotated.",
       "combine": [
         "UnityEngine.ConstantForce2D.force",
         "UnityEngine.ConstantForce2D.torque"
@@ -34,7 +34,7 @@
     "torque": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpinUp : WasmBehaviour\n{\n    public ConstantForce2D spinner;\n    public float spin = 2f;\n\n    [ExternallyVisible]\n    public void Toggle()\n    {\n        spinner.torque = spinner.torque == 0f ? spin : 0f;\n    }\n}\n",
-      "explanation": "`torque` is a constant turning force. A fidget spinner on an arcade screen keeps accelerating until angular drag balances it.",
+      "explanation": "A constant turning force. With `torque` set, a fidget spinner on an arcade screen keeps accelerating until angular drag balances it.",
       "combine": [
         "UnityEngine.Rigidbody2D.angularDrag",
         "UnityEngine.ConstantForce2D.relativeForce"

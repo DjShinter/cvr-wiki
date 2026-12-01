@@ -4,17 +4,19 @@ description: "UnityEngine.ArticulationBody for ChilloutVR WASM scripts: 75 bound
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A physics body for reduced coordinate articulations: robot arms and ragdolls built from a chain of joints that stay stable under load. It is only kept on world content. It has 75 bound members and works in worlds and props. Of these, 1 member is world-only, so props and avatars get a stub that does nothing. In avatars, 74 members throw in the current game build and none run.
+A physics body for reduced coordinate articulations, meaning robot arms and ragdolls built from a chain of joints that stay stable under load. It is only kept on world content. Scripts in worlds and props can use 75 bound members, although 1 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 74 of the members throw there and none of them run.
 
 <ApiAvailability world="limited" prop="limited" avatar="limited" />
 
-The game keeps this component on worlds; on other content it is stripped when the content loads.
+The game keeps this component on worlds and strips it from other content when it loads.
 
-Unity reference: [UnityEngine.ArticulationBody](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/articulationbody) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/articulationbody); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Robot arm joint driven by a slider** (world script). Sets up a revolute drive with limits, stiffness and damping, then moves its target angle from a UI slider wired to `SetAngle` (On Value Changed, float from 0 to 1).
+### Robot arm joint driven by a slider
+
+Sets up a revolute drive with limits, stiffness and damping, then moves its target angle from a UI slider. Wire the slider's On Value Changed (float from 0 to 1) to `SetAngle`. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -46,7 +48,15 @@ public partial class RobotArmJoint : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -130,7 +140,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### AddForce
 
-AddForce pushes the articulation body through its center of mass. A button on the cart calls Push to give the robot base a short impulse forward; the overload without a ForceMode applies a continuous force. (world script)
+Pushes the articulation body through its center of mass. A button on the cart calls Push to give the robot base a short impulse forward. The overload without a ForceMode applies a continuous force. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -156,7 +166,7 @@ Combine with [`ArticulationBody.AddTorque`](/wasm/api/types/unityengine/articula
 
 ### AddForceAtPosition
 
-AddForceAtPosition applies the force at a world point, so hitting above the center of mass also makes the link swing. Here the crane hook gets knocked sideways at a point half a meter above its center. (world script)
+Applies the force at a world point, so a hit above the center of mass also makes the link swing. The crane hook gets knocked sideways at a point half a meter above its center. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -182,7 +192,7 @@ Combine with [`ArticulationBody.worldCenterOfMass`](/wasm/api/types/unityengine/
 
 ### AddRelativeForce
 
-AddRelativeForce takes the direction in the body's local space, so Vector3.forward always means the robot's own front no matter how it is rotated. (world script)
+Takes the direction in the body's local space. Vector3.forward is always the robot's own front, however it is rotated. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -207,7 +217,7 @@ Combine with [`ArticulationBody.AddForce`](/wasm/api/types/unityengine/articulat
 
 ### AddRelativeTorque
 
-AddRelativeTorque spins the link around one of its own local axes. The button gives a turret link an impulse around its local up axis. (world script)
+Spins the link around one of its own local axes. The button gives a turret link an impulse around its local up axis. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -232,7 +242,7 @@ Combine with [`ArticulationBody.AddTorque`](/wasm/api/types/unityengine/articula
 
 ### AddTorque
 
-AddTorque spins the body around a world axis. ForceMode.Acceleration ignores mass, so the platform speeds up the same amount whatever it weighs. (world script)
+Spins the body around a world axis. ForceMode.Acceleration ignores mass, and the platform speeds up by the same amount whatever it weighs. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -257,7 +267,7 @@ Combine with [`ArticulationBody.AddRelativeTorque`](/wasm/api/types/unityengine/
 
 ### anchorPosition
 
-anchorPosition is the joint anchor in the body's local space. Placing an empty marker at the hinge and converting its position lets you set up the lid's pivot visually. (world script)
+The joint anchor in the body's local space. Put an empty marker at the hinge and convert its position, and you can set up the lid's pivot visually. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -282,7 +292,7 @@ Combine with [`ArticulationBody.parentAnchorPosition`](/wasm/api/types/unityengi
 
 ### anchorRotation
 
-anchorRotation orients the joint frame, which decides which local axis the joint turns around. Rotating both anchors by 90 degrees makes the gate swing around its up axis instead of the default X axis. (world script)
+Orients the joint frame, which decides the local axis the joint turns around. Rotating both anchors by 90 degrees makes the gate swing around its up axis instead of the default X axis. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -306,7 +316,7 @@ Combine with [`ArticulationBody.parentAnchorRotation`](/wasm/api/types/unityengi
 
 ### angularDamping
 
-angularDamping slows the body's spin every step. The brake button raises it so a spinning turntable stops quickly. (world script)
+Slows the body's spin every step. The brake button raises it and the spinning turntable stops quickly. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -330,7 +340,7 @@ Combine with [`ArticulationBody.linearDamping`](/wasm/api/types/unityengine/arti
 
 ### angularVelocity
 
-angularVelocity is the spin of the body in radians per second, in world space. The wheel's hum gets higher the faster it turns. (world script)
+The spin of the body in radians per second, in world space. The wheel's hum gets higher the faster it turns. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -355,7 +365,7 @@ Combine with [`ArticulationBody.GetPointVelocity`](/wasm/api/types/unityengine/a
 
 ### automaticCenterOfMass
 
-automaticCenterOfMass decides whether physics computes the center of mass from the colliders. Turning it off and placing the center low makes a roly poly toy that always stands back up. (world script)
+Decides whether physics computes the center of mass from the colliders. Turn it off, place the center low, and you get a roly poly toy that always stands back up. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -379,7 +389,7 @@ Combine with [`ArticulationBody.centerOfMass`](/wasm/api/types/unityengine/artic
 
 ### automaticInertiaTensor
 
-automaticInertiaTensor switches between computed and hand set rotational inertia. A spinning top with a larger inertia around its up axis keeps spinning steadily. (world script)
+Switches between computed and hand set rotational inertia. Give a spinning top a larger inertia around its up axis and it keeps spinning steadily. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -404,7 +414,7 @@ Combine with [`ArticulationBody.inertiaTensor`](/wasm/api/types/unityengine/arti
 
 ### centerOfMass
 
-centerOfMass is set in the body's local space. Raising it with a slider makes the tower easier to tip over, and a marker shows where it ended up in the world. (world script)
+Set in the body's local space. Raising it with a slider makes the tower easier to tip over, and a marker shows where it ended up in the world. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -430,7 +440,7 @@ Combine with [`ArticulationBody.worldCenterOfMass`](/wasm/api/types/unityengine/
 
 ### collisionDetectionMode
 
-collisionDetectionMode picks how carefully physics checks for collisions. A fast stiff piston uses continuous detection so it does not punch through thin objects. (world script)
+Picks how carefully physics checks for collisions. A fast, stiff piston uses continuous detection so it does not punch through thin objects. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -454,7 +464,7 @@ Combine with [`ArticulationBody.maxLinearVelocity`](/wasm/api/types/unityengine/
 
 ### dofCount
 
-dofCount is the number of unlocked degrees of freedom of the joint, from zero for a fixed joint to three for a free spherical one. Called on the root it is the count used by the list based Set methods. (world script)
+The number of unlocked degrees of freedom of the joint, from zero for a fixed joint to three for a free spherical one. On the root it is the count the list based Set methods expect. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -478,7 +488,7 @@ Combine with [`ArticulationBody.jointType`](/wasm/api/types/unityengine/articula
 
 ### driveForce
 
-driveForce is the force the drive applied in the last step, one value per degree of freedom. The lift shows how hard its motor works as players stand on it. (world script)
+The force the drive applied in the last step, one value per degree of freedom. The lift shows how hard its motor works as players stand on it. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -503,7 +513,7 @@ Combine with [`ArticulationBody.SetDriveForceLimit`](/wasm/api/types/unityengine
 
 ### excludeLayers
 
-excludeLayers removes layers from this body's collisions on top of the project's collision matrix. Ghost mode lets the arm pass through players while still hitting the world. (world script)
+Removes layers from this body's collisions on top of the project's collision matrix. In ghost mode the arm passes through players but still hits the world. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -528,7 +538,7 @@ Combine with [`ArticulationBody.includeLayers`](/wasm/api/types/unityengine/arti
 
 ### GetAccumulatedForce
 
-GetAccumulatedForce returns the force queued on the body for the current physics step, before the solver applies it. It is useful as a debug readout on a world test rig. (world script)
+Returns the force queued on the body for the current physics step, before the solver applies it. Good for a debug readout on a world test rig. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -554,7 +564,7 @@ Combine with [`ArticulationBody.AddForce`](/wasm/api/types/unityengine/articulat
 
 ### GetAccumulatedTorque
 
-GetAccumulatedTorque gives the torque queued for the step; the overload with a step length scales it for that time. The script warns when the queued torque on a wheel link gets unexpectedly large. (world script)
+Gives the torque queued for the step. The overload that takes a step length scales it for that time. The script warns when the queued torque on a wheel link gets unexpectedly large. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -580,7 +590,7 @@ Combine with [`ArticulationBody.GetAccumulatedForce`](/wasm/api/types/unityengin
 
 ### GetClosestPoint
 
-GetClosestPoint returns the point on the body's colliders closest to a world position. The gripper only picks up the item when it is within a few centimeters of the finger surface. (world script)
+Returns the point on the body's colliders closest to a world position. The gripper only picks up the item when it is within a few centimeters of the finger surface. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -608,7 +618,7 @@ Combine with [`ArticulationBody.SnapAnchorToClosestContact`](/wasm/api/types/uni
 
 ### GetJointForcesForAcceleration
 
-GetJointForcesForAcceleration asks the solver which joint force produces a given joint acceleration. Asking for zero acceleration and applying the answer as jointForce helps a single degree of freedom elbow hold its pose. (world script)
+Asks the solver which joint force produces a given joint acceleration. Ask for zero acceleration, apply the answer as jointForce, and a single degree of freedom elbow holds its pose more easily. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -635,7 +645,7 @@ Combine with [`ArticulationBody.jointForce`](/wasm/api/types/unityengine/articul
 
 ### GetPointVelocity
 
-GetPointVelocity returns the world velocity of a world point that moves with the body, including the part caused by rotation. The tip of a swinging blade moves much faster than its center, which the label shows. (world script)
+Returns the world velocity of a world point that moves with the body, including the part that comes from rotation. The label shows how much faster the tip of a swinging blade moves than its center. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -661,7 +671,7 @@ Combine with [`ArticulationBody.GetRelativePointVelocity`](/wasm/api/types/unity
 
 ### GetRelativePointVelocity
 
-GetRelativePointVelocity does the same as GetPointVelocity but takes the point in the body's local space, which is handy for fixed spots such as a blade tip. (world script)
+Same as GetPointVelocity, but the point is given in the body's local space. That suits fixed spots such as a blade tip. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -686,7 +696,7 @@ Combine with [`ArticulationBody.GetPointVelocity`](/wasm/api/types/unityengine/a
 
 ### immovable
 
-immovable only works on the root body and pins the articulation to the world, like bolting a robot arm to the floor. Unbolting lets the base slide when the arm swings. (world script)
+Only works on the root body. It pins the articulation to the world, like bolting a robot arm to the floor; unbolt it and the base slides when the arm swings. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -710,7 +720,7 @@ Combine with [`ArticulationBody.isRoot`](/wasm/api/types/unityengine/articulatio
 
 ### includeLayers
 
-includeLayers forces collisions with layers that the collision matrix would otherwise ignore, so the magnet link still touches metal objects on a separate layer. (world script)
+Forces collisions with layers the collision matrix would otherwise ignore. The magnet link still touches metal objects that sit on a separate layer. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -734,7 +744,7 @@ Combine with [`ArticulationBody.excludeLayers`](/wasm/api/types/unityengine/arti
 
 ### index
 
-index is the position of a link inside its articulation, with the root at zero. It is useful for logs and for matching links to your own arrays. (world script)
+The position of a link inside its articulation, with the root at zero. Use it in logs or to match links to your own arrays. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -758,7 +768,7 @@ Combine with [`ArticulationBody.isRoot`](/wasm/api/types/unityengine/articulatio
 
 ### inertiaTensor
 
-inertiaTensor is the resistance to rotation along each principal axis. Scaling it up makes a door feel heavy to swing without changing how much it weighs on its hinges. (world script)
+The resistance to rotation along each principal axis. Scale it up and a door feels heavy to swing without weighing more on its hinges. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -783,7 +793,7 @@ Combine with [`ArticulationBody.inertiaTensorRotation`](/wasm/api/types/unityeng
 
 ### inertiaTensorRotation
 
-inertiaTensorRotation rotates the principal axes of the inertia tensor. Here the heavy spin axis of a flywheel is tilted 30 degrees from the link's up axis. (world script)
+Rotates the principal axes of the inertia tensor. The flywheel's heavy spin axis is tilted 30 degrees from the link's up axis. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -808,7 +818,7 @@ Combine with [`ArticulationBody.inertiaTensor`](/wasm/api/types/unityengine/arti
 
 ### isRoot
 
-isRoot is true for the top body of an articulation. Walking up the hierarchy until it is true finds the root, which is the only body you can teleport. (world script)
+True for the top body of an articulation. Walk up the hierarchy until it is true to find the root, the only body you can teleport. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -834,7 +844,7 @@ Combine with [`ArticulationBody.TeleportRoot`](/wasm/api/types/unityengine/artic
 
 ### IsSleeping
 
-IsSleeping is true once the physics engine has put the articulation to rest. A status lamp turns green when the robot has settled and red while it still moves. (world script)
+True once the physics engine has put the articulation to rest. A status lamp turns green when the robot has settled and stays red while it still moves. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -858,7 +868,7 @@ Combine with [`ArticulationBody.Sleep`](/wasm/api/types/unityengine/articulation
 
 ### jointForce
 
-jointForce applies a force directly in joint space, one value per degree of freedom. A constant negative value keeps a hatch pressed shut until a player pushes harder. (world script)
+Applies a force directly in joint space, one value per degree of freedom. A constant negative value keeps a hatch pressed shut until a player pushes harder. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -882,7 +892,7 @@ Combine with [`ArticulationBody.SetJointForces`](/wasm/api/types/unityengine/art
 
 ### jointFriction
 
-jointFriction resists motion in the joint itself. A high value makes a knob stay where a player turns it instead of spinning on. (world script)
+Friction inside the joint itself. With a high value, a knob stays where a player turns it instead of spinning on. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -906,7 +916,7 @@ Combine with [`ArticulationBody.angularDamping`](/wasm/api/types/unityengine/art
 
 ### jointPosition
 
-jointPosition holds the current joint coordinates, radians for rotating joints and meters for sliding ones. The door plays a creak once it has swung more than 20 degrees. (world script)
+The current joint coordinates: radians for rotating joints, meters for sliding ones. The door plays a creak once it has swung more than 20 degrees. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -932,7 +942,7 @@ Combine with [`ArticulationBody.jointVelocity`](/wasm/api/types/unityengine/arti
 
 ### jointType
 
-jointType chooses fixed, revolute, prismatic or spherical motion for the link. A control panel switches one link between welded, hinged and sliding. (world script)
+Chooses fixed, revolute, prismatic or spherical motion for the link. A control panel switches one link between welded, hinged and sliding. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -958,7 +968,7 @@ Combine with [`ArticulationBody.dofCount`](/wasm/api/types/unityengine/articulat
 
 ### jointVelocity
 
-jointVelocity holds the speed of each degree of freedom in joint space. A revolute wheel link reports radians per second, converted here to rpm. (world script)
+The speed of each degree of freedom in joint space. A revolute wheel link reports radians per second, which the script converts to rpm. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -983,7 +993,7 @@ Combine with [`ArticulationBody.jointPosition`](/wasm/api/types/unityengine/arti
 
 ### linearDamping
 
-linearDamping slows straight line motion every step. Raising it when the robot enters a water volume makes it move sluggishly underwater. (world script)
+Slows straight line motion every step. Raise it when the robot enters a water volume and it moves sluggishly underwater. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1004,7 +1014,7 @@ Combine with [`ArticulationBody.angularDamping`](/wasm/api/types/unityengine/art
 
 ### linearLockX
 
-linearLockX locks, limits or frees sliding along the joint's X axis on a prismatic joint. Here the carriage may slide half a meter each way along X. (world script)
+Locks, limits or frees sliding along the joint's X axis on a prismatic joint. The carriage may slide half a meter each way along X. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1030,7 +1040,7 @@ Combine with [`ArticulationBody.jointType`](/wasm/api/types/unityengine/articula
 
 ### linearLockY
 
-linearLockY locks, limits or frees sliding along the joint's Y axis on a prismatic joint. Here the carriage may slide half a meter each way along Y. (world script)
+Locks, limits or frees sliding along the joint's Y axis on a prismatic joint. The carriage may slide half a meter each way along Y. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1056,7 +1066,7 @@ Combine with [`ArticulationBody.jointType`](/wasm/api/types/unityengine/articula
 
 ### linearLockZ
 
-linearLockZ locks, limits or frees sliding along the joint's Z axis on a prismatic joint. Here the carriage may slide half a meter each way along Z. (world script)
+Locks, limits or frees sliding along the joint's Z axis on a prismatic joint. The carriage may slide half a meter each way along Z. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1082,7 +1092,7 @@ Combine with [`ArticulationBody.jointType`](/wasm/api/types/unityengine/articula
 
 ### mass
 
-mass is the weight of this one link in kilograms. Each crate button makes the platform heavier, which the lift drive then has to work against. (world script)
+The weight of this one link in kilograms. Each crate button makes the platform heavier, and the lift drive has to work against it. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1109,7 +1119,7 @@ Combine with [`ArticulationBody.centerOfMass`](/wasm/api/types/unityengine/artic
 
 ### matchAnchors
 
-matchAnchors keeps the parent anchor in sync with the child anchor. Turning it off lets you place the socket on the parent separately from the pivot on the child. (world script)
+Keeps the parent anchor in sync with the child anchor. Turn it off when the socket on the parent needs to sit somewhere other than the pivot on the child. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1135,7 +1145,7 @@ Combine with [`ArticulationBody.anchorPosition`](/wasm/api/types/unityengine/art
 
 ### maxAngularVelocity
 
-maxAngularVelocity caps the spin speed in radians per second. The fan's level buttons raise the cap and give it a kick so it spins up. (world script)
+Caps the spin speed in radians per second. The fan's level buttons raise the cap and give it a kick to spin it up. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1160,7 +1170,7 @@ Combine with [`ArticulationBody.angularVelocity`](/wasm/api/types/unityengine/ar
 
 ### maxDepenetrationVelocity
 
-maxDepenetrationVelocity limits how fast the solver pushes the body out of geometry it overlaps. A low value stops a robot that spawns slightly inside the floor from being launched. (world script)
+Limits how fast the solver pushes the body out of geometry it overlaps. Keep it low and a robot that spawns slightly inside the floor is not launched into the air. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1183,7 +1193,7 @@ Combine with [`ArticulationBody.collisionDetectionMode`](/wasm/api/types/unityen
 
 ### maxJointVelocity
 
-maxJointVelocity caps the speed of the joint itself. Safe mode makes the servo move slowly even when its drive target jumps. (world script)
+Caps the speed of the joint itself. In safe mode the servo moves slowly even when its drive target jumps. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1207,7 +1217,7 @@ Combine with [`ArticulationBody.jointVelocity`](/wasm/api/types/unityengine/arti
 
 ### maxLinearVelocity
 
-maxLinearVelocity caps the body's speed through the solver, which is smoother than clamping velocity yourself. A slider sets the kart's top speed. (world script)
+Caps the body's speed inside the solver, which is smoother than clamping velocity yourself. A slider sets the kart's top speed. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1231,7 +1241,7 @@ Combine with [`ArticulationBody.GetPointVelocity`](/wasm/api/types/unityengine/a
 
 ### parentAnchorPosition
 
-parentAnchorPosition is the anchor in the parent link's space. Changing it moves where on the parent the arm is attached. (world script)
+The anchor in the parent link's space. Change it to move where on the parent the arm is attached. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1256,7 +1266,7 @@ Combine with [`ArticulationBody.anchorPosition`](/wasm/api/types/unityengine/art
 
 ### parentAnchorRotation
 
-parentAnchorRotation orients the joint frame on the parent side. Turning it 90 degrees changes where the wrist's zero angle points relative to the forearm. (world script)
+Orients the joint frame on the parent side. Turning it 90 degrees changes where the wrist's zero angle points relative to the forearm. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1280,7 +1290,7 @@ Combine with [`ArticulationBody.anchorRotation`](/wasm/api/types/unityengine/art
 
 ### ResetCenterOfMass
 
-ResetCenterOfMass throws away a custom center of mass and goes back to the one computed from the colliders. Loading cargo shifts it backwards and unloading restores the automatic value. (world script)
+Throws away a custom center of mass and goes back to the one computed from the colliders. Loading cargo shifts the center backwards, and unloading restores the automatic value. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1310,7 +1320,7 @@ Combine with [`ArticulationBody.centerOfMass`](/wasm/api/types/unityengine/artic
 
 ### ResetInertiaTensor
 
-ResetInertiaTensor returns the inertia tensor to the value derived from the colliders. The toggle switches a flywheel between a custom heavy rim and its natural inertia. (world script)
+Returns the inertia tensor to the value derived from the colliders. The toggle switches a flywheel between a custom heavy rim and its natural inertia. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1337,7 +1347,7 @@ Combine with [`ArticulationBody.inertiaTensor`](/wasm/api/types/unityengine/arti
 
 ### SetDriveDamping
 
-SetDriveDamping changes one value of the drive on one axis without copying the whole ArticulationDrive struct. Low damping makes the elbow wobble around its target, high damping makes it move calmly. (world script)
+Changes one value of the drive on one axis without copying the whole ArticulationDrive struct. With low damping the elbow wobbles around its target; with high damping it moves calmly. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1362,7 +1372,7 @@ Combine with [`ArticulationBody.SetDriveStiffness`](/wasm/api/types/unityengine/
 
 ### SetDriveForceLimit
 
-SetDriveForceLimit caps how hard the drive may push. A gentle grip setting lets the gripper close on fragile objects without crushing through them. (world script)
+Caps how hard the drive may push. The gentle grip setting lets the gripper close on fragile objects without crushing through them. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1389,7 +1399,7 @@ Combine with [`ArticulationBody.SetDriveTarget`](/wasm/api/types/unityengine/art
 
 ### SetDriveLimits
 
-SetDriveLimits sets the lower and upper limit of one axis; the limits only apply when the matching lock is LimitedMotion. A slider sets how far the door may open. (world script)
+Sets the lower and upper limit of one axis. The limits only apply when the matching lock is LimitedMotion. A slider sets how far the door may open. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1414,7 +1424,7 @@ Combine with [`ArticulationBody.twistLock`](/wasm/api/types/unityengine/articula
 
 ### SetDriveStiffness
 
-SetDriveStiffness is the spring strength pulling the joint to its target. Turning it to zero on every joint makes the robot arm go limp, like cutting its power. (world script)
+The spring strength that pulls the joint to its target. Turn it to zero on every joint and the robot arm goes limp, as if its power were cut. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1442,7 +1452,7 @@ Combine with [`ArticulationBody.SetDriveDamping`](/wasm/api/types/unityengine/ar
 
 ### SetDriveTarget
 
-SetDriveTarget sets the target position of one drive axis in degrees for revolute joints or meters for prismatic ones. Tilting a lever in the world moves the robot shoulder twice as far. (world script)
+Sets the target position of one drive axis, in degrees for revolute joints or meters for prismatic ones. Tilting a lever in the world moves the robot shoulder twice as far. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1467,7 +1477,7 @@ Combine with [`ArticulationBody.SetDriveTargetVelocity`](/wasm/api/types/unityen
 
 ### SetDriveTargets
 
-SetDriveTargets is called on the root and sets the drive target of every degree of freedom in the whole articulation at once, in reduced coordinate order. The list must hold one value per degree of freedom of the hierarchy. (world script)
+Call it on the root to set the drive target of every degree of freedom in the whole articulation at once, in reduced coordinate order. The list must hold one value per degree of freedom of the hierarchy. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1495,7 +1505,7 @@ Combine with [`ArticulationBody.SetDriveTarget`](/wasm/api/types/unityengine/art
 
 ### SetDriveTargetVelocities
 
-SetDriveTargetVelocities sets the target velocity of every degree of freedom in the articulation from the root, which suits a row of roller joints on a conveyor that should all turn together. (world script)
+Sets the target velocity of every degree of freedom in the articulation from the root. A row of roller joints on a conveyor that should all turn together is the typical case. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1523,7 +1533,7 @@ Combine with [`ArticulationBody.SetDriveTargetVelocity`](/wasm/api/types/unityen
 
 ### SetDriveTargetVelocity
 
-SetDriveTargetVelocity turns a drive into a speed controller: with zero stiffness and some damping the drum spins at the target speed. The buttons pass 1, 0 or -1. (world script)
+Turns a drive into a speed controller: with zero stiffness and some damping, the drum spins at the target speed. The buttons pass 1, 0 or -1. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1550,7 +1560,7 @@ Combine with [`ArticulationBody.SetDriveTarget`](/wasm/api/types/unityengine/art
 
 ### SetJointForces
 
-SetJointForces writes the joint force of every degree of freedom in the articulation from the root. Writing zeros clears any force a previous script left on the joints. (world script)
+Writes the joint force of every degree of freedom in the articulation from the root. Writing zeros clears any force a previous script left on the joints. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1578,7 +1588,7 @@ Combine with [`ArticulationBody.jointForce`](/wasm/api/types/unityengine/articul
 
 ### SetJointPositions
 
-SetJointPositions snaps every joint of the articulation to a position immediately, in radians or meters, instead of driving there. Resetting velocities and drive targets too keeps the robot from springing back. (world script)
+Snaps every joint of the articulation to a position immediately, in radians or meters, instead of driving it there. Reset the velocities and drive targets too, or the robot springs back. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1607,7 +1617,7 @@ Combine with [`ArticulationBody.SetJointVelocities`](/wasm/api/types/unityengine
 
 ### SetJointVelocities
 
-SetJointVelocities sets the speed of every joint in the articulation. Zeroing them and cancelling the root's own motion stops a flailing robot on the spot. Since `ArticulationBody.velocity` is not bound in the current game build, the root is stopped with `AddForce` in `ForceMode.VelocityChange` against the speed read from `GetPointVelocity`. (world script)
+Sets the speed of every joint in the articulation. Zero them and cancel the root's own motion, and a flailing robot stops on the spot. `ArticulationBody.velocity` is not bound in the current game build, so the root is stopped with `AddForce` in `ForceMode.VelocityChange` against the speed read from `GetPointVelocity`. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1636,7 +1646,7 @@ Combine with [`ArticulationBody.SetJointPositions`](/wasm/api/types/unityengine/
 
 ### Sleep
 
-Sleep forces the articulation to rest so it stops costing physics time until something hits it or WakeUp is called. Parking the robot puts it to sleep, activating it wakes it again. Before sleeping, the root's motion is cancelled with `AddForce` in `ForceMode.VelocityChange`, because `ArticulationBody.velocity` is not bound in the current game build. (world script)
+Forces the articulation to rest, after which it costs no physics time until something hits it or WakeUp is called. Parking the robot puts it to sleep and activating it wakes it again. Before sleeping, the root's motion is cancelled with `AddForce` in `ForceMode.VelocityChange`, because `ArticulationBody.velocity` is not bound in the current game build. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1664,7 +1674,7 @@ Combine with [`ArticulationBody.WakeUp`](/wasm/api/types/unityengine/articulatio
 
 ### sleepThreshold
 
-sleepThreshold is the energy below which the body may fall asleep. A higher value lets a resting robot stop simulating sooner and save physics time. (world script)
+The energy below which the body may fall asleep. A higher value lets a resting robot stop simulating sooner and saves physics time. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1687,7 +1697,7 @@ Combine with [`ArticulationBody.IsSleeping`](/wasm/api/types/unityengine/articul
 
 ### SnapAnchorToClosestContact
 
-SnapAnchorToClosestContact moves the joint anchor to the point where this link is closest to its parent, which places the hinge of a flap where the two parts actually touch. (world script)
+Moves the joint anchor to the point where this link is closest to its parent. For a flap, that puts the hinge where the two parts actually touch. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1712,7 +1722,7 @@ Combine with [`ArticulationBody.anchorPosition`](/wasm/api/types/unityengine/art
 
 ### solverIterations
 
-solverIterations sets how many position passes the solver runs for this articulation. A long chain of links stays together better with more iterations. (world script)
+How many position passes the solver runs for this articulation. Long chains of links hold together better with more iterations. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1736,7 +1746,7 @@ Combine with [`ArticulationBody.solverVelocityIterations`](/wasm/api/types/unity
 
 ### solverVelocityIterations
 
-solverVelocityIterations sets the velocity passes of the solver, which mostly affect how well bounces and joint speeds are resolved. A quality toggle trades accuracy for cost. (world script)
+The number of velocity passes, which mostly affect how well bounces and joint speeds are resolved. A quality toggle trades accuracy for cost. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1760,7 +1770,7 @@ Combine with [`ArticulationBody.solverIterations`](/wasm/api/types/unityengine/a
 
 ### swingYLock
 
-swingYLock locks, limits or frees the swing around Y of a spherical joint. When limited, the drive limits on the Y axis apply. (world script)
+Locks, limits or frees the swing around Y of a spherical joint. When it is limited, the drive limits on the Y axis apply. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1786,7 +1796,7 @@ Combine with [`ArticulationBody.jointType`](/wasm/api/types/unityengine/articula
 
 ### swingZLock
 
-swingZLock locks, limits or frees the swing around Z of a spherical joint. When limited, the drive limits on the Z axis apply. (world script)
+Locks, limits or frees the swing around Z of a spherical joint. When it is limited, the drive limits on the Z axis apply. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1812,7 +1822,7 @@ Combine with [`ArticulationBody.jointType`](/wasm/api/types/unityengine/articula
 
 ### TeleportRoot
 
-TeleportRoot moves the whole articulation by its root body; moving the transform directly would tear the joints apart. The respawn button puts the robot back on its pad. Afterwards the root's leftover motion is cancelled with `AddForce` in `ForceMode.VelocityChange`, because `ArticulationBody.velocity` is not bound in the current game build. (world script)
+Moves the whole articulation by its root body. Moving the transform directly would tear the joints apart. The respawn button puts the robot back on its pad, and the root's leftover motion is then cancelled with `AddForce` in `ForceMode.VelocityChange`, because `ArticulationBody.velocity` is not bound in the current game build. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1839,7 +1849,7 @@ Combine with [`ArticulationBody.isRoot`](/wasm/api/types/unityengine/articulatio
 
 ### twistLock
 
-twistLock locks, limits or frees the twist around X of a spherical joint. When limited, the drive limits on the X axis apply. (world script)
+Locks, limits or frees the twist around X of a spherical joint. When it is limited, the drive limits on the X axis apply. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1865,7 +1875,7 @@ Combine with [`ArticulationBody.jointType`](/wasm/api/types/unityengine/articula
 
 ### useGravity
 
-useGravity turns gravity on or off for this link. A zero gravity room turns it off while the robot is inside. (world script)
+Turns gravity on or off for this link. A zero gravity room switches it off while the robot is inside. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1886,7 +1896,7 @@ Combine with [`ArticulationBody.linearDamping`](/wasm/api/types/unityengine/arti
 
 ### velocity
 
-`ArticulationBody.velocity` is not bound in the current game build, so the call does nothing and returns a default value. Read the linear speed with `GetPointVelocity` at the body's `worldCenterOfMass` instead, and cap it with `maxLinearVelocity`; to change it, use `AddForce` with `ForceMode.VelocityChange`. The script shows the robot's speed and clamps it to a maximum. (world script)
+`ArticulationBody.velocity` is not bound in the current game build, so the call does nothing and returns a default value. To read the linear speed, call `GetPointVelocity` at the body's `worldCenterOfMass`, and cap it with `maxLinearVelocity`. To change it, use `AddForce` with `ForceMode.VelocityChange`. The script shows the robot's speed and clamps it to a maximum. Written as a world script.
 
 <ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
 
@@ -1917,7 +1927,7 @@ Combine with [`ArticulationBody.GetPointVelocity`](/wasm/api/types/unityengine/a
 
 ### WakeUp
 
-WakeUp brings a sleeping articulation back into the simulation. A trigger volume around the robot wakes it when anything walks in, so drive changes apply right away. (world script)
+Brings a sleeping articulation back into the simulation. A trigger volume around the robot wakes it when anything walks in, and drive changes apply right away. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1941,7 +1951,7 @@ Combine with [`ArticulationBody.Sleep`](/wasm/api/types/unityengine/articulation
 
 ### worldCenterOfMass
 
-worldCenterOfMass is the center of mass in world space. Comparing it with the base shows when the crane's load leans too far out. (world script)
+The center of mass in world space. Compare it with the base to see when the crane's load leans too far out. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1968,7 +1978,7 @@ Combine with [`ArticulationBody.centerOfMass`](/wasm/api/types/unityengine/artic
 
 ### xDrive
 
-xDrive is the whole drive struct for the X axis. It is a copy, so change the fields and assign it back; SetDriveTarget does the same for a single value. (world script)
+The whole drive struct for the X axis. You get a copy, so change the fields and assign it back. SetDriveTarget does the same for a single value. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1997,7 +2007,7 @@ Combine with [`ArticulationBody.SetDriveTarget`](/wasm/api/types/unityengine/art
 
 ### yDrive
 
-yDrive is the whole drive struct for the Y axis. It is a copy, so change the fields and assign it back; SetDriveTarget does the same for a single value. (world script)
+The whole drive struct for the Y axis. You get a copy, so change the fields and assign it back. SetDriveTarget does the same for a single value. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2026,7 +2036,7 @@ Combine with [`ArticulationBody.SetDriveTarget`](/wasm/api/types/unityengine/art
 
 ### zDrive
 
-zDrive is the whole drive struct for the Z axis. It is a copy, so change the fields and assign it back; SetDriveTarget does the same for a single value. (world script)
+The whole drive struct for the Z axis. You get a copy, so change the fields and assign it back. SetDriveTarget does the same for a single value. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2055,8 +2065,8 @@ Combine with [`ArticulationBody.SetDriveTarget`](/wasm/api/types/unityengine/art
 
 ## Combine with
 
-These are often used together with this type: [`ArticulationReducedSpace`](/wasm/api/types/unityengine/articulationreducedspace), [`ArticulationBody.jointPosition`](/wasm/api/types/unityengine/articulationbody#jointposition), [`Slider`](/wasm/api/types/unityengine-ui/slider).
+You will often use this type together with [`ArticulationReducedSpace`](/wasm/api/types/unityengine/articulationreducedspace), [`ArticulationBody.jointPosition`](/wasm/api/types/unityengine/articulationbody#jointposition) and [`Slider`](/wasm/api/types/unityengine-ui/slider).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

@@ -5,7 +5,7 @@
     "title": "Drift mode with less sideways grip",
     "target": "world",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DriftMode : WasmBehaviour\n{\n    public WheelCollider[] rearWheels;\n\n    [ExternallyVisible]\n    public void SetDrift(bool drift)\n    {\n        foreach (WheelCollider wheel in rearWheels)\n        {\n            WheelFrictionCurve side = wheel.sidewaysFriction;\n            side.stiffness = drift ? 0.5f : 1f;\n            side.extremumSlip = drift ? 0.4f : 0.2f;\n            wheel.sidewaysFriction = side;\n        }\n    }\n}\n",
-    "explanation": "Drift mode halves the sideways grip of the rear wheels so the kart slides through corners. The curve is a struct, so it is assigned back to each wheel."
+    "explanation": "Drift mode halves the sideways grip of the rear wheels and the kart slides through corners. The curve is a struct and has to be assigned back to each wheel."
   },
   "combine": [
     "UnityEngine.WheelCollider",
@@ -15,7 +15,7 @@
     "asymptoteSlip": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LongSlide : WasmBehaviour\n{\n    public WheelCollider[] wheels;\n    public float value = 1f;\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        foreach (WheelCollider w in wheels)\n        {\n            WheelFrictionCurve c = w.sidewaysFriction;\n            c.asymptoteSlip = 0.5f + value;\n            w.sidewaysFriction = c;\n        }\n    }\n}\n",
-      "explanation": "`asymptoteSlip` is where the curve flattens out after the peak. A larger value makes the tyre lose grip more gradually in a slide.",
+      "explanation": "Past the peak, the curve flattens out at `asymptoteSlip`. A larger value makes the tyre lose grip more gradually in a slide.",
       "combine": [
         "UnityEngine.WheelFrictionCurve.asymptoteValue",
         "UnityEngine.WheelCollider.sidewaysFriction"
@@ -24,7 +24,7 @@
     "asymptoteValue": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SlidingGrip : WasmBehaviour\n{\n    public WheelCollider[] wheels;\n    public float value = 1f;\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        foreach (WheelCollider w in wheels)\n        {\n            WheelFrictionCurve c = w.sidewaysFriction;\n            c.asymptoteValue = 0.75f * value;\n            w.sidewaysFriction = c;\n        }\n    }\n}\n",
-      "explanation": "`asymptoteValue` is the grip left once the tyre is fully sliding. Lowering it makes a drift harder to catch.",
+      "explanation": "Grip left once the tyre is fully sliding. Lower `asymptoteValue` and a drift gets harder to catch.",
       "combine": [
         "UnityEngine.WheelFrictionCurve.asymptoteSlip",
         "UnityEngine.WheelFrictionCurve.extremumValue"
@@ -33,7 +33,7 @@
     "extremumSlip": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LateGrip : WasmBehaviour\n{\n    public WheelCollider[] wheels;\n    public float value = 1f;\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        foreach (WheelCollider w in wheels)\n        {\n            WheelFrictionCurve c = w.forwardFriction;\n            c.extremumSlip = 0.4f * value;\n            w.forwardFriction = c;\n        }\n    }\n}\n",
-      "explanation": "`extremumSlip` is the slip at which the tyre has its peak grip. A higher value lets wheels spin more before they bite on launch.",
+      "explanation": "The slip at which the tyre has its peak grip. With a higher `extremumSlip`, wheels spin more on launch before they bite.",
       "combine": [
         "UnityEngine.WheelFrictionCurve.extremumValue",
         "UnityEngine.WheelCollider.forwardFriction"
@@ -42,7 +42,7 @@
     "extremumValue": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PeakGrip : WasmBehaviour\n{\n    public WheelCollider[] wheels;\n    public float value = 1f;\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        foreach (WheelCollider w in wheels)\n        {\n            WheelFrictionCurve c = w.forwardFriction;\n            c.extremumValue = value;\n            w.forwardFriction = c;\n        }\n    }\n}\n",
-      "explanation": "`extremumValue` is the peak grip. Raising it gives more acceleration and braking before wheel spin.",
+      "explanation": "`extremumValue` is the peak grip. Raise it for more acceleration and braking before wheel spin.",
       "combine": [
         "UnityEngine.WheelFrictionCurve.extremumSlip",
         "UnityEngine.WheelFrictionCurve.stiffness"
@@ -51,7 +51,7 @@
     "stiffness": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RainMode : WasmBehaviour\n{\n    public WheelCollider[] wheels;\n    public float value = 1f;\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        foreach (WheelCollider w in wheels)\n        {\n            WheelFrictionCurve c = w.sidewaysFriction;\n            c.stiffness = value;\n            w.sidewaysFriction = c;\n        }\n    }\n}\n",
-      "explanation": "`stiffness` multiplies the whole curve, the easy way to model wet or icy roads. Set `value` below 1 in the inspector for rain.",
+      "explanation": "`stiffness` multiplies the whole curve, the easy way to model wet or icy roads. For rain, set `value` below 1 in the inspector.",
       "combine": [
         "UnityEngine.WheelFrictionCurve.extremumValue",
         "UnityEngine.WheelCollider"

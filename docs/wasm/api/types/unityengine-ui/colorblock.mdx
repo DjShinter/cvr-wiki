@@ -4,15 +4,17 @@ description: "UnityEngine.UI.ColorBlock for ChilloutVR WASM scripts: 9 bound mem
 tags: [wasm, api, "UnityEngine.UI"]
 ---
 
-TL;DR: The tint colors a Selectable uses for its normal, highlighted, pressed, selected and disabled states. Copy it from `colors`, change it and assign it back. It has 9 bound members and works in worlds and props. In avatars, 9 members throw in the current game build and none run.
+The tint colors a Selectable uses for its normal, highlighted, pressed, selected and disabled states. Copy it from `colors`, change it and assign it back. Scripts in worlds and props can use 9 bound members. Avatar scripts are a different story in the current game build: 9 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.UI.ColorBlock](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.ColorBlock.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.ColorBlock.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Theme a slider for the current team** (world script). `ColorBlock` is a struct, so the copy only takes effect once it is assigned back to `slider.colors`. A short `fadeDuration` makes the tint react quickly in VR.
+### Theme a slider for the current team
+
+`ColorBlock` is a struct, and the edited copy only takes effect once you assign it back to `slider.colors`. A short `fadeDuration` keeps the tint quick to react in VR. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -39,7 +41,15 @@ public partial class TeamSliderTheme : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -57,7 +67,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### colorMultiplier
 
-colorMultiplier scales every transition color, letting HDR glow materials or bright states exceed white. (world script)
+Scales every transition color, which lets HDR glow materials or bright states go past white. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -84,7 +94,7 @@ Combine with [`ColorBlock.normalColor`](/wasm/api/types/unityengine-ui/colorbloc
 
 ### disabledColor
 
-disabledColor is the tint while interactable is false. A locked world slider greys out. (world script)
+The tint while interactable is false. A locked world slider greys out with it. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -112,7 +122,7 @@ Combine with [`Selectable.interactable`](/wasm/api/types/unityengine-ui/selectab
 
 ### Equals
 
-Equals compares two ColorBlocks field by field. The script copies a reference slider's theme only if it differs. (world script)
+Compares two ColorBlocks field by field. The script only copies a reference slider's theme when it differs. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -140,7 +150,7 @@ Combine with [`ColorBlock.GetHashCode`](/wasm/api/types/unityengine-ui/colorbloc
 
 ### fadeDuration
 
-fadeDuration is how long transitions take in seconds. A short fade makes a VR slider feel instant. (world script)
+Transition time in seconds. Keep it short and a VR slider feels instant. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -167,7 +177,7 @@ Combine with [`ColorBlock.pressedColor`](/wasm/api/types/unityengine-ui/colorblo
 
 ### GetHashCode
 
-GetHashCode returns a hash of all the colors and settings, handy as a key when caching themes. (world script)
+A hash of all the colors and settings, for use as a key when caching themes. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -194,7 +204,7 @@ Combine with [`ColorBlock.Equals`](/wasm/api/types/unityengine-ui/colorblock#equ
 
 ### highlightedColor
 
-highlightedColor is the tint while a pointer hovers over the slider. (world script)
+The tint while a pointer hovers over the slider. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -221,7 +231,7 @@ Combine with [`ColorBlock.selectedColor`](/wasm/api/types/unityengine-ui/colorbl
 
 ### normalColor
 
-normalColor is the idle tint. A team picker recolors its sliders. (world script)
+The idle tint, the one a team picker changes when it recolors its sliders. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -249,7 +259,7 @@ Combine with [`ColorBlock.highlightedColor`](/wasm/api/types/unityengine-ui/colo
 
 ### pressedColor
 
-pressedColor is the tint while the slider is held down. Darkening the normal color gives clear feedback. (world script)
+The tint while the slider is held down. A darker version of the normal color gives clear feedback. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -276,7 +286,7 @@ Combine with [`ColorBlock.normalColor`](/wasm/api/types/unityengine-ui/colorbloc
 
 ### selectedColor
 
-selectedColor is the tint while the slider is the selected UI element, for example after a click until something else is selected. (world script)
+The tint while the slider is the selected UI element, for example after a click until something else gets selected. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -303,8 +313,8 @@ Combine with [`ColorBlock.highlightedColor`](/wasm/api/types/unityengine-ui/colo
 
 ## Combine with
 
-These are often used together with this type: [`Selectable.colors`](/wasm/api/types/unityengine-ui/selectable#colors), [`SpriteState`](/wasm/api/types/unityengine-ui/spritestate), [`Slider`](/wasm/api/types/unityengine-ui/slider).
+You will often use this type together with [`Selectable.colors`](/wasm/api/types/unityengine-ui/selectable#colors), [`SpriteState`](/wasm/api/types/unityengine-ui/spritestate) and [`Slider`](/wasm/api/types/unityengine-ui/slider).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

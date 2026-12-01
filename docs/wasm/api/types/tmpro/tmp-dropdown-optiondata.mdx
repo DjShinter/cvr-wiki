@@ -4,15 +4,17 @@ description: "TMPro.TMP_Dropdown.OptionData for ChilloutVR WASM scripts: 3 bound
 tags: [wasm, api, "TMPro"]
 ---
 
-TL;DR: One entry of a `TMP_Dropdown`: a label and an optional sprite. Build a list of them to fill a dropdown from script and read them back from `dropdown.options` when the selection changes. It has 3 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and none run.
+One entry in a `TMP_Dropdown`, made of a label and an optional sprite. Build a list of these to fill a dropdown from script, and read them back from `dropdown.options` when the selection changes. Scripts in worlds and props can use 3 bound members. Avatar scripts are a different story in the current game build: 3 of the members throw there and none of them run.
 
 <ApiAvailability world="limited" prop="limited" avatar="fails" />
 
-Unity reference: [TMPro.TMP_Dropdown.OptionData](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Dropdown.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Dropdown.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Fill a destination dropdown** (world script). Creates one `OptionData` per destination transform, using its name and a pin sprite, then moves a map marker when the player picks one. Wire the dropdown's On Value Changed (int) to `OnDestinationChanged`.
+### Fill a destination dropdown
+
+For each destination transform the script creates an `OptionData` with the transform's name and a pin sprite, and moves a map marker when the player picks one. Wire the dropdown's On Value Changed (int) to `OnDestinationChanged`. This one is a world script.
 
 ```csharp
 using System.Collections.Generic;
@@ -48,7 +50,15 @@ public partial class DestinationPicker : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -60,7 +70,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### image
 
-`image` is the option's sprite. When the player picks a color swatch, its icon also shows on a large preview image. (prop script)
+The option's sprite. Picking a color swatch also puts its icon on a large preview image. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -89,7 +99,7 @@ Combine with [`TMP_Dropdown.OptionData.text`](/wasm/api/types/tmpro/tmp-dropdown
 
 ### text
 
-`text` is the label of the option. Changing it and calling `RefreshShownValue` updates the caption. (prop script)
+The option's label. Change it and call `RefreshShownValue` to update the caption. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -116,8 +126,8 @@ Combine with [`TMP_Dropdown.OptionData.image`](/wasm/api/types/tmpro/tmp-dropdow
 
 ## Combine with
 
-These are often used together with this type: [`TMP_Dropdown`](/wasm/api/types/tmpro/tmp-dropdown), [`TMP_Dropdown.AddOptions`](/wasm/api/types/tmpro/tmp-dropdown#addoptions), [`TMP_Dropdown.options`](/wasm/api/types/tmpro/tmp-dropdown#options).
+You will often use this type together with [`TMP_Dropdown`](/wasm/api/types/tmpro/tmp-dropdown), [`TMP_Dropdown.AddOptions`](/wasm/api/types/tmpro/tmp-dropdown#addoptions) and [`TMP_Dropdown.options`](/wasm/api/types/tmpro/tmp-dropdown#options).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

@@ -4,15 +4,17 @@ description: "UnityEngine.Texture for ChilloutVR WASM scripts: 18 bound members,
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Base class of all textures, with size, filtering and wrap mode. Works on any Texture2D, RenderTexture or cubemap a script references. It has 18 bound members and works in worlds and props. In avatars, 18 members throw in the current game build and none run.
+The base class of all textures, with size, filtering and wrap mode. Works on any Texture2D, RenderTexture or cubemap a script references. Scripts in worlds and props can use 18 bound members. Avatar scripts are a different story in the current game build: 18 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.Texture](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Crisp pixel art filtering** (prop script). Point filtering keeps a low resolution pixel art texture sharp instead of blurry, and clamping avoids bleeding at the edges.
+### Crisp pixel art filtering
+
+Point filtering keeps a low resolution pixel art texture sharp instead of blurry, and clamping stops it bleeding at the edges. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -36,7 +38,15 @@ public partial class PixelArtScreen : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -63,7 +73,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### anisoLevel
 
-anisoLevel sets anisotropic filtering from 0 to 16. Higher values keep a floor texture sharp when seen at a shallow angle. (prop script)
+Anisotropic filtering from 0 to 16. Higher values keep a floor texture sharp when seen at a shallow angle. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -89,7 +99,7 @@ Combine with [`Texture.filterMode`](/wasm/api/types/unityengine/texture#filtermo
 
 ### dimension
 
-dimension tells you whether the texture is 2D, 3D, a cubemap or an array. Check it before treating an unknown texture as a plain 2D image. (prop script)
+Whether the texture is 2D, 3D, a cubemap or an array. Check it before treating an unknown texture as a plain 2D image. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -115,7 +125,7 @@ Combine with [`Texture.graphicsFormat`](/wasm/api/types/unityengine/texture#grap
 
 ### filterMode
 
-filterMode picks point, bilinear or trilinear sampling. Point filtering keeps pixel art crisp on an arcade screen. (prop script)
+Picks point, bilinear or trilinear sampling. An arcade screen uses point filtering to keep its pixel art crisp. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -141,7 +151,7 @@ Combine with [`Texture.anisoLevel`](/wasm/api/types/unityengine/texture#anisolev
 
 ### GenerateAllMips
 
-GenerateAllMips is a constant (-1) that Unity APIs accept as a mip count meaning generate the full chain. No bound method takes it in the current game build, so here it is only logged next to the texture's real mip count. (prop script)
+A constant (-1) that Unity APIs accept as a mip count meaning "generate the full chain". The current game build binds no method that takes it, and the script only logs it next to the texture's real mip count. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -168,7 +178,7 @@ Combine with [`Texture.mipmapCount`](/wasm/api/types/unityengine/texture#mipmapc
 
 ### graphicsFormat
 
-graphicsFormat is the exact GPU format of the texture, read only on the base Texture class. (prop script)
+The exact GPU format of the texture. On the base Texture class it is read only. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -193,7 +203,7 @@ Combine with [`Texture.isDataSRGB`](/wasm/api/types/unityengine/texture#isdatasr
 
 ### height
 
-height is the texture height in pixels. Dividing width by height scales a picture frame so the image is not stretched. (prop script)
+Texture height in pixels. Divide width by height and a picture frame can scale itself to avoid stretching the image. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -219,7 +229,7 @@ Combine with [`Texture.width`](/wasm/api/types/unityengine/texture#width), [`Tex
 
 ### IncrementUpdateCount
 
-IncrementUpdateCount bumps the texture's updateCount by hand, which other scripts that watch updateCount treat as the texture having changed. (prop script)
+Bumps the texture's updateCount by hand. Other scripts that watch updateCount then treat the texture as changed. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -246,7 +256,7 @@ Combine with [`Texture.updateCount`](/wasm/api/types/unityengine/texture#updatec
 
 ### isDataSRGB
 
-isDataSRGB is true for color textures stored in sRGB. Linear textures are usually data such as masks or normal maps. (prop script)
+True for color textures stored in sRGB. Linear textures are usually data such as masks or normal maps. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -271,7 +281,7 @@ Combine with [`Texture.graphicsFormat`](/wasm/api/types/unityengine/texture#grap
 
 ### isReadable
 
-isReadable is true when the texture's pixels are kept in CPU memory, which the Read/Write import setting controls. Only readable textures can be sampled with GetPixel on a Texture2D. (prop script)
+True when the texture's pixels are kept in CPU memory, controlled by the Read/Write import setting. On a Texture2D, only readable textures can be sampled with GetPixel. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -296,7 +306,7 @@ Combine with [`Texture2D.GetPixel`](/wasm/api/types/unityengine/texture2d#getpix
 
 ### mipMapBias
 
-mipMapBias shifts which mip level is sampled. Positive values blur the texture early, negative values sharpen it at the cost of shimmering. (prop script)
+Shifts which mip level is sampled. Positive values blur the texture early; negative values sharpen it at the cost of shimmering. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -322,7 +332,7 @@ Combine with [`Texture.mipmapCount`](/wasm/api/types/unityengine/texture#mipmapc
 
 ### mipmapCount
 
-mipmapCount is the number of mip levels. Trilinear filtering needs more than one, so a texture without mips falls back to bilinear. (prop script)
+The number of mip levels. Trilinear filtering needs more than one, and a texture without mips falls back to bilinear. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -348,7 +358,7 @@ Combine with [`Texture.mipMapBias`](/wasm/api/types/unityengine/texture#mipmapbi
 
 ### texelSize
 
-texelSize is the size of one pixel in UV units, 1 divided by the width and height. Shaders that sample neighbouring pixels need it. (prop script)
+The size of one pixel in UV units, 1 divided by the width and height. Shaders that sample neighbouring pixels need it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -374,7 +384,7 @@ Combine with [`Texture.width`](/wasm/api/types/unityengine/texture#width), [`Mat
 
 ### updateCount
 
-updateCount increases each time the texture's contents change. Comparing it with the last seen value tells the script when to react. (prop script)
+Goes up each time the texture's contents change. Compare it with the last seen value to know when to react. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -401,7 +411,7 @@ Combine with [`Texture.IncrementUpdateCount`](/wasm/api/types/unityengine/textur
 
 ### width
 
-width is the texture width in pixels; on the base Texture class it should be read, not set. (prop script)
+Texture width in pixels. On the base Texture class, read it rather than set it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -426,7 +436,7 @@ Combine with [`Texture.height`](/wasm/api/types/unityengine/texture#height), [`T
 
 ### wrapMode
 
-wrapMode sets how UVs outside 0 to 1 are handled on every axis at once. Repeat tiles the texture across a floor, Clamp stretches the edge pixels. (prop script)
+How UVs outside 0 to 1 are handled, on every axis at once. Repeat tiles the texture across a floor; Clamp stretches the edge pixels. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -453,7 +463,7 @@ Combine with [`Texture.wrapModeU`](/wasm/api/types/unityengine/texture#wrapmodeu
 
 ### wrapModeU
 
-wrapModeU sets the wrap mode for the horizontal axis only. A scrolling banner repeats horizontally but clamps vertically. (prop script)
+The wrap mode for the horizontal axis only. A scrolling banner repeats horizontally but clamps vertically. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -478,7 +488,7 @@ Combine with [`Texture.wrapMode`](/wasm/api/types/unityengine/texture#wrapmode).
 
 ### wrapModeV
 
-wrapModeV sets the wrap mode for the vertical axis only. Clamping one axis while the other repeats avoids bleeding at the top and bottom of a strip texture. (prop script)
+The wrap mode for the vertical axis only. Clamp it while the other axis repeats and a strip texture stops bleeding at the top and bottom. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -503,7 +513,7 @@ Combine with [`Texture.wrapMode`](/wasm/api/types/unityengine/texture#wrapmode).
 
 ### wrapModeW
 
-wrapModeW sets the wrap mode for the depth (only for 3D textures) axis only. It has no visible effect on a 2D texture. (prop script)
+The wrap mode for the depth axis only, which exists only on 3D textures. On a 2D texture it has no visible effect. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -528,8 +538,8 @@ Combine with [`Texture.wrapMode`](/wasm/api/types/unityengine/texture#wrapmode).
 
 ## Combine with
 
-These are often used together with this type: [`Texture2D`](/wasm/api/types/unityengine/texture2d), [`Material.mainTexture`](/wasm/api/types/unityengine/material#maintexture).
+You will often use this type together with [`Texture2D`](/wasm/api/types/unityengine/texture2d) and [`Material.mainTexture`](/wasm/api/types/unityengine/material#maintexture).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

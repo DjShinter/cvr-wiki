@@ -5,7 +5,7 @@
     "title": "Wind that only pushes light objects",
     "target": "world",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SelectiveEffector : WasmBehaviour\n{\n    public Effector2D effector;\n    public string lightLayer = \"Default\";\n    public string heavyLayer = \"Water\";\n\n    [ExternallyVisible]\n    public void AffectEverything()\n    {\n        effector.useColliderMask = false;\n    }\n\n    [ExternallyVisible]\n    public void AffectLightOnly()\n    {\n        effector.useColliderMask = true;\n        effector.colliderMask = LayerMask.GetMask(lightLayer);\n        Debug.Log(\"Ignoring layer \" + heavyLayer);\n    }\n}\n",
-    "explanation": "Works with any 2D effector through the base class and switches between affecting every collider and only those on one layer. Put light objects on that layer and heavy ones elsewhere."
+    "explanation": "Goes through the base class, so it works with any 2D effector, and switches between affecting every collider and only those on one layer. Put light objects on that layer and heavy ones elsewhere."
   },
   "combine": [
     "UnityEngine.AreaEffector2D",
@@ -16,7 +16,7 @@
     "colliderMask": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WindZone2D : WasmBehaviour\n{\n    public Effector2D wind;\n    public LayerMask lightObjects;\n\n    void Start()\n    {\n        wind.useColliderMask = true;\n        wind.colliderMask = lightObjects;\n    }\n}\n",
-      "explanation": "colliderMask is the layer mask of colliders the effector affects, used when useColliderMask is on. Only light objects get blown by this wind zone.",
+      "explanation": "The layer mask of colliders the effector affects, used when useColliderMask is on. With colliderMask set to the light layer, only light objects get blown by this wind zone.",
       "combine": [
         "UnityEngine.Effector2D.useColliderMask",
         "UnityEngine.AreaEffector2D"
@@ -25,7 +25,7 @@
     "useColliderMask": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class EffectorFilterToggle : WasmBehaviour\n{\n    public Effector2D effector;\n\n    [ExternallyVisible]\n    public void SetFiltered(bool filtered)\n    {\n        effector.useColliderMask = filtered;\n    }\n}\n",
-      "explanation": "useColliderMask switches between using the effector's own colliderMask and the global collision matrix to decide what it affects.",
+      "explanation": "Decides whether the effector uses its own colliderMask or the global collision matrix to pick what it affects.",
       "combine": [
         "UnityEngine.Effector2D.colliderMask"
       ]

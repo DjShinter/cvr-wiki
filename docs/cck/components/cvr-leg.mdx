@@ -1,11 +1,11 @@
 ---
 title: "CVR Leg"
-description: "Procedural walking leg driven by Final IK, with raycast stepping, ground alignment, and support force for a linked Rigidbody."
+description: "Procedural walking leg driven by Final IK, with raycast stepping, ground alignment and support force for a linked Rigidbody."
 tags: [cck, components, ik, locomotion]
 source: "ABI.CCK.Components.CVRLeg (Assembly-CSharp.dll)"
 ---
 
-TL;DR: A procedural leg for creatures and walkers. It solves a bone chain with Final IK, places the foot by raycast, takes steps when the body moves away, and can hold up a Rigidbody through a [CVR Movement Driver](cvr-movement-driver).
+CVR Leg is a procedural leg for creatures and walkers. It solves a bone chain with Final IK, finds the foot's spot with a raycast, takes a step when the body moves too far away, and can hold up a Rigidbody through a [CVR Movement Driver](cvr-movement-driver).
 
 <Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
 
@@ -52,13 +52,13 @@ TL;DR: A procedural leg for creatures and walkers. It solves a bone chain with F
 
 ## Behaviour
 
-Each `FixedUpdate` the leg casts a ray from its root along `StepAreaOffset` (plus the scaled velocity), up to four times the offset length. If the current foot target is farther than `StepAreaRadius` from where it should be, it starts a step toward the hit point. Steps don't start while the leg is already stepping, within `minDelay` of the last step, or while a linked leg is stepping.
+Every `FixedUpdate` the leg casts a ray from its root along `StepAreaOffset` plus the scaled velocity, reaching up to four times the offset length. When the current foot target is more than `StepAreaRadius` away from where it should be, the leg starts a step toward the hit point, unless it is already stepping, the last step was less than `minDelay` ago, or a linked leg is mid-step.
 
-A step lerps the target from the old to the new spot and adds `YOffset` times `StepHeight` as the arc. With `HasFoot`, the foot is rotated toward a smoothed ground normal after IK.
+During a step the target is lerped from the old spot to the new one, with `YOffset` times `StepHeight` added as the arc. With `HasFoot` on, the foot is then rotated toward a smoothed ground normal after IK.
 
-A [CVR Movement Driver](cvr-movement-driver) calls `ApplyForce` on each of its legs. A grounded, non-stepping leg pushes the body up with up to `LegForce`, using a PID controller that aims for a hit distance equal to the length of `StepAreaOffset`.
+A [CVR Movement Driver](cvr-movement-driver) calls `ApplyForce` on each of its legs. A leg that is grounded and not stepping pushes the body up with up to `LegForce`, using a PID controller that aims for a hit distance equal to the length of `StepAreaOffset`.
 
-[CVR Parameter Stream](cvr-parameter-stream) can read `LegIsOnGround` from a leg in its parents.
+A [CVR Parameter Stream](cvr-parameter-stream) can read `LegIsOnGround` from a leg among its parents.
 
 ## Methods
 
@@ -76,4 +76,4 @@ See [CVR Movement Driver](cvr-movement-driver), [CVR Parameter Stream](cvr-param
 
 ## Source
 
-The component is `ABI.CCK.Components.CVRLeg` in `Assembly-CSharp.dll`.
+`ABI.CCK.Components.CVRLeg` in `Assembly-CSharp.dll`.

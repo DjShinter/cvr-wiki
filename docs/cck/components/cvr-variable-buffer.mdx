@@ -1,10 +1,10 @@
 ---
 title: "CVR Variable Buffer"
-description: "Stores a single float variable that interactables, parameter streams, and scripts can read, write, and compare."
+description: "Stores a single float that interactables, parameter streams and scripts can read, write and compare."
 source: "ABI.CCK.Components.CVRVariableBuffer (Assembly-CSharp.dll)"
 ---
 
-TL;DR: A single float value on a GameObject in a world. [CVR Interactable](cvr-interactable) actions and operations, [CVR Parameter Stream](cvr-parameter-stream) entries and Lua scripts can read and write it, and interactables that reference it are notified when it changes.
+A Variable Buffer is a single float value that lives on a GameObject in a world. [CVR Interactable](cvr-interactable) actions and operations, [CVR Parameter Stream](cvr-parameter-stream) entries and Lua scripts can all read and write it, and any interactable that references the buffer is notified when the value changes.
 
 <Badge text="Whitelisted: Worlds" variant="success" />
 
@@ -14,23 +14,19 @@ TL;DR: A single float value on a GameObject in a world. [CVR Interactable](cvr-i
 |----------------|---------|---------|-------------|
 | `defaultValue` | `float` | `0`     | Value the buffer starts with. |
 
-The CCK only serializes `defaultValue`. The game-side class adds a `value` field that holds the current value and is set to `defaultValue` on `Start`.
+`defaultValue` is the only field the CCK serializes. The game-side class adds a `value` field for the current value, which is set to `defaultValue` on `Start`.
 
 ## Behaviour
 
-`CVRInteractable` registers itself with every buffer referenced by its actions' or operations' variable buffer slots (`AddInteracteable`). While registering, the buffer drops interactables that no longer reference it.
+Each `CVRInteractable` registers itself (`AddInteracteable`) with every buffer referenced in the variable buffer slots of its actions or operations. While handling a registration, the buffer also drops interactables that no longer reference it.
 
-`SetValue(float)` stores the new value and calls `OnVariableBufferChange()` on every registered interactable.
+`SetValue(float)` stores the new value and calls `OnVariableBufferChange()` on every registered interactable. These notifications are throttled. After one notification pass, further `SetValue` calls only store the value until a scheduled job resets the flag, which happens every 0.1 seconds, and writes made inside that window aren't announced afterwards. If you want the next `SetValue` before the reset to stay silent, call `SuppressNextUpdate()`: it turns notifications off until the scheduled reset turns them back on.
 
-Notifications are throttled: after one notification pass, later `SetValue` calls only store the value until a scheduled job resets the flag, which runs every 0.1 seconds. Writes inside that window aren't announced afterwards.
-
-`SuppressNextUpdate()` clears the flag so the next `SetValue` before the reset doesn't notify.
-
-[CVR Parameter Stream](cvr-parameter-stream) entries that target a buffer write on the stream's slow tick (about twice a second).
+[CVR Parameter Stream](cvr-parameter-stream) entries that target a buffer write to it on the stream's slow tick, about twice a second.
 
 ## Scripting
 
-The game exposes the class to Lua client scripts under `CVR.CCK` in world context, including `defaultValue`, `value` and `SetValue`.
+Lua client scripts in world context can reach the class under `CVR.CCK`, including `defaultValue`, `value` and `SetValue`.
 
 ## Related
 

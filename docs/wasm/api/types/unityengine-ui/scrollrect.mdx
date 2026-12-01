@@ -4,17 +4,19 @@ description: "UnityEngine.UI.ScrollRect for ChilloutVR WASM scripts: 28 bound me
 tags: [wasm, api, "UnityEngine.UI"]
 ---
 
-TL;DR: A uGUI scroll view that moves a content RectTransform inside a masked viewport. Scripts read and set the normalized scroll position, stop coasting, and react to scrolling through its On Value Changed event. It has 28 bound members and works in worlds and props. In avatars, 28 members throw in the current game build and none run.
+A uGUI scroll view that moves a content RectTransform inside a masked viewport. Scripts read and set the normalized scroll position, stop coasting, and react to scrolling through its On Value Changed event. Scripts in worlds and props can use 28 bound members. Avatar scripts are a different story in the current game build: 28 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on props and worlds and strips it from other content when it loads.
 
-Unity reference: [UnityEngine.UI.ScrollRect](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.ScrollRect.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.ScrollRect.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Join log that sticks to the bottom** (world script). A world join log inside a ScrollRect. Each join adds a line and scrolls to the bottom, unless the player has scrolled up to read older lines. Wire the ScrollRect's On Value Changed event to `OnScrolled`, which must be public and carry `[ExternallyVisible]`.
+### Join log that sticks to the bottom
+
+A world join log lives inside a ScrollRect. Each join adds a line and scrolls to the bottom, unless the player has scrolled up to read older lines. Wire the ScrollRect's On Value Changed event to `OnScrolled`, which must be public and carry `[ExternallyVisible]`. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -52,7 +54,15 @@ public partial class WorldChatLog : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -89,7 +99,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### content
 
-`content` is the RectTransform that moves inside the viewport. Read its rect to size things, or set its anchored position to jump back to the start. (prop script)
+`content` is the RectTransform that moves inside the viewport. Read its rect to size things, or set its anchored position to jump back to the start. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -123,7 +133,7 @@ Combine with [`ScrollRect.viewport`](/wasm/api/types/unityengine-ui/scrollrect#v
 
 ### decelerationRate
 
-`decelerationRate` is how much velocity is kept per second when inertia is on: 0 stops at once, values close to 1 coast for a long time. (prop script)
+With inertia on, `decelerationRate` is how much velocity is kept per second: 0 stops at once, and values close to 1 coast for a long time. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -157,7 +167,7 @@ Combine with [`ScrollRect.inertia`](/wasm/api/types/unityengine-ui/scrollrect#in
 
 ### elasticity
 
-`elasticity` is how long content takes to spring back after being pulled past the edge, used when `movementType` is Elastic. (prop script)
+When `movementType` is Elastic, `elasticity` sets how long content takes to spring back after being pulled past the edge. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -191,7 +201,7 @@ Combine with [`ScrollRect.movementType`](/wasm/api/types/unityengine-ui/scrollre
 
 ### flexibleHeight
 
-`flexibleHeight` tells a parent layout group how much spare height the ScrollRect wants. Add a LayoutElement to change it. (prop script)
+How much spare height the ScrollRect wants from a parent layout group. To change `flexibleHeight`, add a LayoutElement. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -224,7 +234,7 @@ Combine with [`LayoutElement`](/wasm/api/types/unityengine-ui/layoutelement). [U
 
 ### flexibleWidth
 
-`flexibleWidth` tells a parent layout group how much spare width the ScrollRect wants. Add a LayoutElement to change it. (prop script)
+How much spare width the ScrollRect wants from a parent layout group. Add a LayoutElement to change `flexibleWidth`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -257,7 +267,7 @@ Combine with [`LayoutElement`](/wasm/api/types/unityengine-ui/layoutelement). [U
 
 ### horizontal
 
-`horizontal` enables sideways dragging. Turning it off for a vertical list stops it from drifting sideways when a VR pointer moves at an angle. (prop script)
+`horizontal` enables sideways dragging. Turn it off for a vertical list, or it drifts sideways when a VR pointer moves at an angle. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -291,7 +301,7 @@ Combine with [`ScrollRect.vertical`](/wasm/api/types/unityengine-ui/scrollrect#v
 
 ### horizontalNormalizedPosition
 
-`horizontalNormalizedPosition` goes from 0 at the left to 1 at the right. Stepping it in equal parts makes a page carousel with a Next button. (prop script)
+`horizontalNormalizedPosition` goes from 0 at the left to 1 at the right. Step it in equal parts and a Next button turns the view into a page carousel. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -329,7 +339,7 @@ Combine with [`ScrollRect.horizontal`](/wasm/api/types/unityengine-ui/scrollrect
 
 ### horizontalScrollbar
 
-`horizontalScrollbar` is the Scrollbar bound to the horizontal axis. Its value mirrors `horizontalNormalizedPosition`, which makes it handy for a timeline readout. (prop script)
+`horizontalScrollbar` is the Scrollbar bound to the horizontal axis. Its value mirrors `horizontalNormalizedPosition`, which suits a timeline readout. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -362,7 +372,7 @@ Combine with [`Scrollbar`](/wasm/api/types/unityengine-ui/scrollbar), [`ScrollRe
 
 ### horizontalScrollbarSpacing
 
-`horizontalScrollbarSpacing` is the gap between the viewport and the horizontal scrollbar, used with the auto expand visibility mode. (prop script)
+`horizontalScrollbarSpacing` is the gap between the viewport and the horizontal scrollbar, used with the auto expand visibility mode. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -395,7 +405,7 @@ Combine with [`ScrollRect.horizontalScrollbarVisibility`](/wasm/api/types/unitye
 
 ### horizontalScrollbarVisibility
 
-`horizontalScrollbarVisibility` set to `Permanent` keeps the bar on screen even when everything fits, which helps players see that a row can scroll. (prop script)
+With `horizontalScrollbarVisibility` at `Permanent`, the bar stays on screen even when everything fits, a hint to players that a row can scroll. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -428,7 +438,7 @@ Combine with [`ScrollRect.horizontalScrollbar`](/wasm/api/types/unityengine-ui/s
 
 ### inertia
 
-With `inertia` off the list stops the moment the player lets go, which feels more precise with VR laser pointers. (prop script)
+Turn `inertia` off and the list stops the moment the player lets go. That feels more precise with VR laser pointers. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -462,7 +472,7 @@ Combine with [`ScrollRect.decelerationRate`](/wasm/api/types/unityengine-ui/scro
 
 ### IsActive
 
-`IsActive` is true when the component is enabled and its GameObject is active in the hierarchy. Check it before driving a list that may sit on a hidden page. (prop script)
+`IsActive` is true when the component is enabled and its GameObject is active in the hierarchy. Check it before driving a list that may sit on a hidden page. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -496,7 +506,7 @@ Combine with [`Behaviour.isActiveAndEnabled`](/wasm/api/types/unityengine/behavi
 
 ### layoutPriority
 
-`layoutPriority` decides which layout source wins when several components report sizes on one object. (prop script)
+When several components on one object report sizes, `layoutPriority` decides which one wins. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -529,7 +539,7 @@ Combine with [`LayoutElement`](/wasm/api/types/unityengine-ui/layoutelement). [U
 
 ### minHeight
 
-`minHeight` is the minimum height the ScrollRect reports to a parent layout group, shown here for debugging. (prop script)
+`minHeight` is the minimum height the ScrollRect reports to a parent layout group, shown here for debugging. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -562,7 +572,7 @@ Combine with [`ScrollRect.minWidth`](/wasm/api/types/unityengine-ui/scrollrect#m
 
 ### minWidth
 
-`minWidth` is the minimum width the ScrollRect reports to a parent layout. Use it only when debugging layouts. (prop script)
+Minimum width the ScrollRect reports to a parent layout. You only need `minWidth` when debugging layouts. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -595,7 +605,7 @@ Combine with [`ScrollRect.minHeight`](/wasm/api/types/unityengine-ui/scrollrect#
 
 ### movementType
 
-`movementType` decides what happens at the edges: `Unrestricted`, `Elastic` (springs back) or `Clamped` (hard stop). Clamped suits short lists on props. (prop script)
+`movementType` decides what happens at the edges: `Unrestricted`, `Elastic` (springs back) or `Clamped` (hard stop). Short lists on props work well with Clamped. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -628,7 +638,7 @@ Combine with [`ScrollRect.elasticity`](/wasm/api/types/unityengine-ui/scrollrect
 
 ### normalizedPosition
 
-`normalizedPosition` holds both axes at once as a Vector2. The example opens at the top left and shows the position while the player scrolls a big map. (prop script)
+Both axes at once, as a Vector2. A big map opens at the top left and `normalizedPosition` is shown while the player scrolls. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -662,7 +672,7 @@ Combine with [`ScrollRect.verticalNormalizedPosition`](/wasm/api/types/unityengi
 
 ### preferredHeight
 
-`preferredHeight` is the ScrollRect's preferred height for a parent layout group. Log it when a nested layout sizes the list wrongly. (prop script)
+The ScrollRect's preferred height for a parent layout group. Log `preferredHeight` when a nested layout sizes the list wrongly. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -695,7 +705,7 @@ Combine with [`ScrollRect.preferredWidth`](/wasm/api/types/unityengine-ui/scroll
 
 ### preferredWidth
 
-`preferredWidth` is what a parent layout group would like to give the ScrollRect. It is mainly read by layout code; here it is shown for debugging. (prop script)
+What a parent layout group would like to give the ScrollRect. Layout code is the main reader of `preferredWidth`; here it is shown for debugging. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -728,7 +738,7 @@ Combine with [`ScrollRect.preferredHeight`](/wasm/api/types/unityengine-ui/scrol
 
 ### scrollSensitivity
 
-`scrollSensitivity` scales mouse wheel and thumbstick scrolling. Large world space canvases often need a much higher value than the default 1. (prop script)
+Mouse wheel and thumbstick scrolling are scaled by `scrollSensitivity`. Large world space canvases often need a much higher value than the default 1. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -761,7 +771,7 @@ Combine with [`ScrollRect.decelerationRate`](/wasm/api/types/unityengine-ui/scro
 
 ### StopMovement
 
-`StopMovement` kills any coasting velocity. Call it before setting the position, or the leftover inertia moves the list away again. (prop script)
+`StopMovement` kills any coasting velocity. Call it before setting the position, or leftover inertia moves the list away again. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -795,7 +805,7 @@ Combine with [`ScrollRect.velocity`](/wasm/api/types/unityengine-ui/scrollrect#v
 
 ### velocity
 
-`velocity` is how fast the content moves in units per second while it coasts. A fast flick here plays a whoosh sound. (prop script)
+While the content coasts, `velocity` is how fast it moves in units per second. A fast flick plays a whoosh sound here. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -830,7 +840,7 @@ Combine with [`ScrollRect.inertia`](/wasm/api/types/unityengine-ui/scrollrect#in
 
 ### vertical
 
-`vertical` enables up and down dragging. A lock button turns it off so players can click items without scrolling by accident. (prop script)
+`vertical` enables up and down dragging. A lock button turns it off to let players click items without scrolling by accident. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -864,7 +874,7 @@ Combine with [`ScrollRect.horizontal`](/wasm/api/types/unityengine-ui/scrollrect
 
 ### verticalNormalizedPosition
 
-`verticalNormalizedPosition` is 1 at the top and 0 at the bottom. A Top button sets it back to 1; `Start` opens the list at the top. (prop script)
+At the top `verticalNormalizedPosition` is 1, at the bottom 0. `Start` opens the list at the top, and a Top button sets it back to 1. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -897,7 +907,7 @@ Combine with [`ScrollRect.normalizedPosition`](/wasm/api/types/unityengine-ui/sc
 
 ### verticalScrollbar
 
-`verticalScrollbar` links a Scrollbar to the vertical axis. Changing the scrollbar's value scrolls the content too, so a Down button can step it by a tenth. (prop script)
+`verticalScrollbar` links a Scrollbar to the vertical axis. Changing the scrollbar's value scrolls the content as well, and a Down button can step it by a tenth. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -930,7 +940,7 @@ Combine with [`Scrollbar`](/wasm/api/types/unityengine-ui/scrollbar), [`ScrollRe
 
 ### verticalScrollbarSpacing
 
-`verticalScrollbarSpacing` is the gap between the viewport and the vertical scrollbar when the viewport auto expands. (prop script)
+When the viewport auto expands, `verticalScrollbarSpacing` is the gap between it and the vertical scrollbar. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -963,7 +973,7 @@ Combine with [`ScrollRect.verticalScrollbarVisibility`](/wasm/api/types/unityeng
 
 ### verticalScrollbarVisibility
 
-`verticalScrollbarVisibility` can hide the scrollbar when the content fits (`AutoHide`) and also widen the viewport into its space (`AutoHideAndExpandViewport`). (prop script)
+Set `verticalScrollbarVisibility` to `AutoHide` to hide the scrollbar when the content fits, or to `AutoHideAndExpandViewport` to also widen the viewport into its space. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -996,7 +1006,7 @@ Combine with [`ScrollRect.verticalScrollbarSpacing`](/wasm/api/types/unityengine
 
 ### viewport
 
-`viewport` is the masked RectTransform the content is seen through. Comparing its height with the content height tells you how much of a list is visible. (prop script)
+The content is seen through the masked RectTransform in `viewport`. Compare its height with the content height to tell how much of a list is visible. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1031,8 +1041,8 @@ Combine with [`ScrollRect.content`](/wasm/api/types/unityengine-ui/scrollrect#co
 
 ## Combine with
 
-These are often used together with this type: [`Scrollbar`](/wasm/api/types/unityengine-ui/scrollbar), [`TextMeshProUGUI`](/wasm/api/types/tmpro/textmeshprougui), [`RectTransform`](/wasm/api/types/unityengine/recttransform).
+You will often use this type together with [`Scrollbar`](/wasm/api/types/unityengine-ui/scrollbar), [`TextMeshProUGUI`](/wasm/api/types/tmpro/textmeshprougui) and [`RectTransform`](/wasm/api/types/unityengine/recttransform).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

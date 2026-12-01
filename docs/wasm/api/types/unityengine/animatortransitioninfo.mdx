@@ -4,15 +4,17 @@ description: "UnityEngine.AnimatorTransitionInfo for ChilloutVR WASM scripts: 9 
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Information about the transition an Animator layer is in: its duration, progress and names. Get it from `Animator.GetAnimatorTransitionInfo` while `IsInTransition` is true. It has 9 bound members and works in worlds and props. In avatars, 9 members throw in the current game build and none run.
+Describes the transition an Animator layer is in: its duration, progress and names. Read it with `Animator.GetAnimatorTransitionInfo` while `IsInTransition` is true. Scripts in worlds and props can use 9 bound members. Avatar scripts are a different story in the current game build: 9 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.AnimatorTransitionInfo](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatortransitioninfo) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatortransitioninfo); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Fade a light with the open transition** (prop script). While the chest is blending between states, the script reads the transition's progress and fades a light in for the transition named OpenLid and out for CloseLid. Give the transitions those names in the Animator.
+### Fade a light with the open transition
+
+While the chest blends between states, the script reads the transition's progress and fades a light in during the transition named OpenLid and out during CloseLid. Give the transitions those names in the Animator. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -39,7 +41,15 @@ public partial class TransitionLight : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -57,7 +67,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### anyState
 
-`anyState` is true when the transition started from the Any State node, such as a hit reaction that can interrupt anything. (prop script)
+`anyState` is true when the transition started from the Any State node, as a hit reaction that can interrupt anything does. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -83,7 +93,7 @@ Combine with [`AnimatorTransitionInfo.IsName`](/wasm/api/types/unityengine/anima
 
 ### duration
 
-`duration` is the transition length. With `durationUnit` Fixed it is seconds; otherwise it is a fraction of the source state. (prop script)
+How long the transition is. With `durationUnit` set to Fixed it is in seconds; otherwise it is a fraction of the source state. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -111,7 +121,7 @@ Combine with [`AnimatorTransitionInfo.durationUnit`](/wasm/api/types/unityengine
 
 ### durationUnit
 
-`durationUnit` says whether `duration` is in seconds (Fixed) or normalized to the source state length. (prop script)
+`durationUnit` says whether `duration` is in seconds (Fixed) or normalized to the length of the source state. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -138,7 +148,7 @@ Combine with [`AnimatorTransitionInfo.duration`](/wasm/api/types/unityengine/ani
 
 ### fullPathHash
 
-`fullPathHash` is the hash of the transition's full path including layer names. Compare it with `Animator.StringToHash` of the same string. (prop script)
+`fullPathHash` hashes the transition's full path, layer names included. Compare it with `Animator.StringToHash` of the same string. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -164,7 +174,7 @@ Combine with [`AnimatorTransitionInfo.nameHash`](/wasm/api/types/unityengine/ani
 
 ### IsName
 
-`IsName` compares the transition with a name written as "Source -&gt; Destination". A footstep plays when the character starts walking from idle. (prop script)
+`IsName` compares the transition with a name written as "Source -&gt; Destination". A footstep plays when the character starts walking from idle. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -191,7 +201,7 @@ Combine with [`AnimatorTransitionInfo.IsUserName`](/wasm/api/types/unityengine/a
 
 ### IsUserName
 
-`IsUserName` checks the custom name you gave a transition in the Animator, which is easier than full state names. A light flashes during the Teleport transition. (prop script)
+`IsUserName` checks the custom name you gave a transition in the Animator, which is less typing than full state names. A light flashes during the Teleport transition. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -218,7 +228,7 @@ Combine with [`AnimatorTransitionInfo.IsName`](/wasm/api/types/unityengine/anima
 
 ### nameHash
 
-`nameHash` is the hash of the transition's "Source -&gt; Destination" name. Caching it reacts once per new transition. (prop script)
+`nameHash` is the hash of the transition's "Source -&gt; Destination" name. Cache the last one and you react only once per new transition. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -247,7 +257,7 @@ Combine with [`AnimatorTransitionInfo.fullPathHash`](/wasm/api/types/unityengine
 
 ### normalizedTime
 
-`normalizedTime` runs from 0 to 1 across the transition. Two music tracks cross fade in step with an animated stage change. (prop script)
+Runs from 0 to 1 across the transition. Two music tracks cross fade in step with an animated stage change by following `normalizedTime`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -276,7 +286,7 @@ Combine with [`AnimatorTransitionInfo.duration`](/wasm/api/types/unityengine/ani
 
 ### userNameHash
 
-`userNameHash` is the hash of the transition's custom name. Hashing once in a static field avoids string compares every frame. (prop script)
+`userNameHash` is the hash of the transition's custom name. Hash the name once into a static field and you avoid comparing strings every frame. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -304,8 +314,8 @@ Combine with [`AnimatorTransitionInfo.IsUserName`](/wasm/api/types/unityengine/a
 
 ## Combine with
 
-These are often used together with this type: [`Animator.GetAnimatorTransitionInfo`](/wasm/api/types/unityengine/animator#getanimatortransitioninfo), [`AnimatorStateInfo`](/wasm/api/types/unityengine/animatorstateinfo), [`Light.intensity`](/wasm/api/types/unityengine/light#intensity).
+You will often use this type together with [`Animator.GetAnimatorTransitionInfo`](/wasm/api/types/unityengine/animator#getanimatortransitioninfo), [`AnimatorStateInfo`](/wasm/api/types/unityengine/animatorstateinfo) and [`Light.intensity`](/wasm/api/types/unityengine/light#intensity).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

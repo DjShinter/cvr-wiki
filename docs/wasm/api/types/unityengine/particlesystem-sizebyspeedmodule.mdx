@@ -4,15 +4,17 @@ description: "UnityEngine.ParticleSystem.SizeBySpeedModule for ChilloutVR WASM s
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Scales particle size by speed. Get it from `particleSystem.sizeBySpeed`. It has 11 bound members and works in worlds and props. In avatars, 11 members throw in the current game build and none run.
+Scales particle size according to speed. You get it from `particleSystem.sizeBySpeed`. Scripts in worlds and props can use 11 bound members. Avatar scripts are a different story in the current game build: 11 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.ParticleSystem.SizeBySpeedModule](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Rain streaks that grow when fast** (prop script). With separate axes, raindrops keep their width but stretch up to four times taller as they approach 12 m/s. All three axes use the same curve mode family so the module accepts them.
+### Rain streaks that grow when fast
+
+With separate axes, raindrops keep their width but stretch up to four times taller as they near 12 m/s. All three axes share one curve mode family, otherwise the module would not accept them. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -37,7 +39,15 @@ public partial class RainStreaks : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -57,7 +67,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### enabled
 
-`enabled` turns size by speed on or off. With it off, particles keep their start size whatever their speed. (prop script)
+Turns size by speed on or off. While it is off, particles keep their start size however fast they go. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -82,7 +92,7 @@ Combine with [`ParticleSystem.SizeBySpeedModule.size`](/wasm/api/types/unityengi
 
 ### range
 
-`range` maps speeds to the curve's 0 to 1 time axis. Particles at rest are half size and particles at 8 m/s are twice their size. (prop script)
+Maps speeds onto the 0 to 1 time axis of the curve. A particle at rest is half size, and at 8 m/s it is twice its size. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -108,7 +118,7 @@ Combine with [`ParticleSystem.SizeBySpeedModule.size`](/wasm/api/types/unityengi
 
 ### separateAxes
 
-With `separateAxes` the x, y and z curves are used instead of `size`, so fast particles get taller without getting wider. (prop script)
+The x, y and z curves replace `size`. Fast particles get taller without getting wider. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -135,7 +145,7 @@ Combine with [`ParticleSystem.SizeBySpeedModule.x`](/wasm/api/types/unityengine/
 
 ### size
 
-`size` is the uniform size curve over the speed range, built in code since curve fields are not serialized on scripts. (prop script)
+The uniform size curve across the speed range. Curve fields on scripts are not serialized, and that is why it is built in code. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -161,7 +171,7 @@ Combine with [`ParticleSystem.SizeBySpeedModule.sizeMultiplier`](/wasm/api/types
 
 ### sizeMultiplier
 
-`sizeMultiplier` scales the size curve without rebuilding it, a quick way to make a magic burst bigger on a button press. (prop script)
+Scales the size curve without rebuilding it. A button press makes a magic burst bigger in one line. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -186,7 +196,7 @@ Combine with [`ParticleSystem.SizeBySpeedModule.size`](/wasm/api/types/unityengi
 
 ### x
 
-`x` is the width curve used when `separateAxes` is on. Only the width doubles as the particle speeds up; the other axes keep their own curves. (prop script)
+Width curve, used while `separateAxes` is on. Only the width doubles as the particle speeds up, and the other axes follow their own curves. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -212,7 +222,7 @@ Combine with [`ParticleSystem.SizeBySpeedModule.xMultiplier`](/wasm/api/types/un
 
 ### xMultiplier
 
-`xMultiplier` scales the x curve without replacing it, so the width of fast particles can be tuned at runtime. (prop script)
+Scales the x curve without replacing it, letting you tune the width of fast particles at runtime. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -238,7 +248,7 @@ Combine with [`ParticleSystem.SizeBySpeedModule.x`](/wasm/api/types/unityengine/
 
 ### y
 
-`y` is the height curve used when `separateAxes` is on. Only the height doubles as the particle speeds up; the other axes keep their own curves. (prop script)
+Height curve, used while `separateAxes` is on. Only the height doubles as the particle speeds up, and the other axes follow their own curves. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -264,7 +274,7 @@ Combine with [`ParticleSystem.SizeBySpeedModule.yMultiplier`](/wasm/api/types/un
 
 ### yMultiplier
 
-`yMultiplier` scales the y curve without replacing it, so the height of fast particles can be tuned at runtime. (prop script)
+Scales the y curve without replacing it, letting you tune the height of fast particles at runtime. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -290,7 +300,7 @@ Combine with [`ParticleSystem.SizeBySpeedModule.y`](/wasm/api/types/unityengine/
 
 ### z
 
-`z` is the depth curve used when `separateAxes` is on. Only the depth doubles as the particle speeds up; the other axes keep their own curves. (prop script)
+Depth curve, used while `separateAxes` is on. Only the depth doubles as the particle speeds up, and the other axes follow their own curves. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -316,7 +326,7 @@ Combine with [`ParticleSystem.SizeBySpeedModule.zMultiplier`](/wasm/api/types/un
 
 ### zMultiplier
 
-`zMultiplier` scales the z curve without replacing it, so the depth of fast particles can be tuned at runtime. (prop script)
+Scales the z curve without replacing it, letting you tune the depth of fast particles at runtime. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -342,8 +352,8 @@ Combine with [`ParticleSystem.SizeBySpeedModule.z`](/wasm/api/types/unityengine/
 
 ## Combine with
 
-These are often used together with this type: [`ParticleSystem.SizeOverLifetimeModule`](/wasm/api/types/unityengine/particlesystem-sizeoverlifetimemodule), [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve).
+You will often use this type together with [`ParticleSystem.SizeOverLifetimeModule`](/wasm/api/types/unityengine/particlesystem-sizeoverlifetimemodule) and [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

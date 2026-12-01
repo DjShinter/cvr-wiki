@@ -4,15 +4,17 @@ description: "UnityEngine.Effector2D for ChilloutVR WASM scripts: 2 bound member
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: The base class of 2D effectors (area, point, surface, platform, buoyancy). It holds the collider mask that decides which colliders the effector acts on; world content only. It has 2 bound members and works in worlds and props. In avatars, 2 members throw in the current game build and none run.
+The base class of 2D effectors (area, point, surface, platform, buoyancy). It holds the collider mask that decides which colliders the effector acts on; world content only. Scripts in worlds and props can use 2 bound members. Avatar scripts are a different story in the current game build: 2 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.Effector2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/effector2d) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/effector2d); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Wind that only pushes light objects** (world script). Works with any 2D effector through the base class and switches between affecting every collider and only those on one layer. Put light objects on that layer and heavy ones elsewhere.
+### Wind that only pushes light objects
+
+Goes through the base class, so it works with any 2D effector, and switches between affecting every collider and only those on one layer. Put light objects on that layer and heavy ones elsewhere. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -42,7 +44,15 @@ public partial class SelectiveEffector : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -53,7 +63,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### colliderMask
 
-colliderMask is the layer mask of colliders the effector affects, used when useColliderMask is on. Only light objects get blown by this wind zone. (world script)
+The layer mask of colliders the effector affects, used when useColliderMask is on. With colliderMask set to the light layer, only light objects get blown by this wind zone. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -78,7 +88,7 @@ Combine with [`Effector2D.useColliderMask`](/wasm/api/types/unityengine/effector
 
 ### useColliderMask
 
-useColliderMask switches between using the effector's own colliderMask and the global collision matrix to decide what it affects. (world script)
+Decides whether the effector uses its own colliderMask or the global collision matrix to pick what it affects. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -102,8 +112,8 @@ Combine with [`Effector2D.colliderMask`](/wasm/api/types/unityengine/effector2d#
 
 ## Combine with
 
-These are often used together with this type: [`AreaEffector2D`](/wasm/api/types/unityengine/areaeffector2d), [`PointEffector2D`](/wasm/api/types/unityengine/pointeffector2d), [`Collider2D`](/wasm/api/types/unityengine/collider2d).
+You will often use this type together with [`AreaEffector2D`](/wasm/api/types/unityengine/areaeffector2d), [`PointEffector2D`](/wasm/api/types/unityengine/pointeffector2d) and [`Collider2D`](/wasm/api/types/unityengine/collider2d).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

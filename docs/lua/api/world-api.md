@@ -5,9 +5,9 @@ tags: [lua, api, world]
 source: "ABI_RC.API.World (Assembly-CSharp.dll)"
 ---
 
-TL;DR: `WorldAPI.CurrentWorld` is the world you are in. It exposes the world's ID and a picture request.
+`WorldAPI.CurrentWorld` is the world you are in. It is a small API: all you can get from it is the world's ID and its picture.
 
-## Static Properties
+## Static properties
 
 | Name | Description |
 | --- | --- |
@@ -21,11 +21,11 @@ TL;DR: `WorldAPI.CurrentWorld` is the world you are in. It exposes the world's I
 | --- | --- |
 | `WorldID : string` | The world's asset ID. |
 
-### World Picture
+### World picture
 
 | Method | Description |
 | --- | --- |
 | `RequestImage(function callback, bool castToTexture = false) : void` | Requests the world's picture. Pass `true` to receive a `Texture` instead of a `Texture2D`. |
 | `callback(texture, worldId)` | Called with the texture (or `nil` if the download failed) and the world's ID. |
 
-The pattern is the same as in the [Player Profile and Avatar Picture example](../examples/player-profile-picture).
+It works the same way as in the [Player Profile and Avatar Picture example](../examples/player-profile-picture).

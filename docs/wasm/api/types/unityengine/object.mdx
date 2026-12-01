@@ -4,15 +4,17 @@ description: "UnityEngine.Object for ChilloutVR WASM scripts: 7 bound members, u
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: The base class of every Unity object a script can hold, such as GameObjects, components and assets. It carries the name and the static Destroy and Instantiate helpers that ChilloutVR scripts use to remove or clone their own content. It has 7 bound members and works in worlds and props. Of these, 2 members are world-only, so props and avatars get a stub that does nothing. In avatars, 3 members throw in the current game build and 2 members run.
+Base class for every Unity object a script can hold: GameObjects, components and assets. It carries the name plus the static Destroy and Instantiate helpers ChilloutVR scripts use to remove or clone their own content. Scripts in worlds and props can use 7 bound members, although 2 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 3 of the members throw there and only 2 run.
 
 <ApiAvailability world="limited" prop="limited" avatar="limited" />
 
-Unity reference: [UnityEngine.Object](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Pop collected coins on a prop** (prop script). Coins are children of the prop listed in the inspector. When one touches the collector trigger, the script logs its name and destroys it. A destroyed object compares equal to null afterwards, which is why the array slot is cleared and checked.
+### Pop collected coins on a prop
+
+The coins are children of the prop, listed in the inspector. One touches the collector trigger and the script logs its name and destroys it. A destroyed object compares equal to null afterwards, and that is why the array slot gets cleared and checked. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -41,7 +43,15 @@ public partial class CoinCollector : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -57,7 +67,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### Destroy
 
-Destroy removes an object at the end of the frame, and the overload with a delay schedules it. Here the balloon disappears on its own after a while or when an interactable calls Pop, and the pop effect cleans itself up two seconds later. The target must be part of your own content. (prop script)
+Removes an object at the end of the frame, or later if you use the overload with a delay. The balloon disappears on its own after a while, or when an interactable calls Pop, and the pop effect cleans itself up two seconds later. You can only destroy objects that are part of your own content. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -91,7 +101,7 @@ Combine with [`GameObject.SetActive`](/wasm/api/types/unityengine/gameobject#set
 
 ### DestroyImmediate
 
-DestroyImmediate removes the object right away instead of at the end of the frame, so childCount drops inside the loop. Prefer Destroy in normal gameplay; use this only when the same frame must see the object gone, and only on your own content. (prop script)
+The object goes away right now instead of at the end of the frame, and childCount drops inside the loop. In normal gameplay prefer Destroy. Reach for this only when the same frame has to see the object gone, and only on your own content. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -120,7 +130,7 @@ Combine with [`Object.Destroy`](/wasm/api/types/unityengine/object#destroy), [`T
 
 ### GetHashCode
 
-GetHashCode on a Unity object is based on the handle the script holds, so the same object always gives the same value and Unity objects work as Dictionary or HashSet keys. The example uses it to give each tile a stable color from a palette for this session. (prop script)
+On a Unity object the hash is based on the handle the script holds. The same object always gives the same value, and Unity objects work as Dictionary or HashSet keys. Each tile gets a stable color from a palette for this session this way. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -148,7 +158,7 @@ Combine with [`Renderer.material`](/wasm/api/types/unityengine/renderer#material
 
 ### GetInstanceID
 
-`GetInstanceID` is not bound in the current game build, so the call does nothing and returns a default value. Use `GetHashCode` instead, which gives the same value for the same object during the session and works as a key for sets. The example registers the prop's own pieces first and ignores anything else. (prop script)
+Not bound in the current game build: the call does nothing and returns a default value. `GetHashCode` is the replacement; it gives the same value for the same object during the session and works as a key for sets. The prop registers its own pieces first and ignores anything else. Written as a prop script.
 
 <ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
 
@@ -183,7 +193,7 @@ Combine with [`Object.GetHashCode`](/wasm/api/types/unityengine/object#gethashco
 
 ### Instantiate
 
-Instantiate clones a GameObject from your own world, here at the muzzle's position and rotation, and the generic overload returns it already typed. It is world only; in props and avatars it does nothing. Pair every spawn with a Destroy so clones do not pile up, and remember the clone exists only on the player who ran the code unless you sync it. The clone starts at rest, so `AddForce` with `ForceMode.VelocityChange` gives it the launch speed. (world script)
+Clones a GameObject from your own world, here at the muzzle's position and rotation; the generic overload returns it already typed. World only: in props and avatars it does nothing. Pair every spawn with a Destroy before clones pile up, and keep in mind the clone exists only for the player who ran the code unless you sync it. Clones start at rest, and `AddForce` with `ForceMode.VelocityChange` gives this one its launch speed. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
 
@@ -212,7 +222,7 @@ Combine with [`Object.Destroy`](/wasm/api/types/unityengine/object#destroy), [`R
 
 ### name
 
-Reading name works on any object, including colliders from other content entering your trigger. Writing it is only allowed on your own content, here a status object whose name shows how many things are inside, which is visible in debug tools. (prop script)
+Anyone's object can be read, including colliders from other content entering your trigger, but you can only write names on your own content. Here a status object's name shows how many things are inside, and debug tools display it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -244,7 +254,7 @@ Combine with [`GameObject.Find`](/wasm/api/types/unityengine/gameobject#find), [
 
 ### ToString
 
-ToString gives a readable description of the object for logs, which is handy when you want to see what is entering a trigger. String interpolation calls it for you, but calling it explicitly makes the intent clear. (prop script)
+A readable description of the object for logs, for example to see what is entering a trigger. String interpolation calls it for you anyway, but an explicit call makes the intent clear. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -273,8 +283,8 @@ Combine with [`Debug.Log`](/wasm/api/types/unityengine/debug#log), [`Object.name
 
 ## Combine with
 
-These are often used together with this type: [`GameObject`](/wasm/api/types/unityengine/gameobject), [`Component`](/wasm/api/types/unityengine/component), [`Transform`](/wasm/api/types/unityengine/transform).
+You will often use this type together with [`GameObject`](/wasm/api/types/unityengine/gameobject), [`Component`](/wasm/api/types/unityengine/component) and [`Transform`](/wasm/api/types/unityengine/transform).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

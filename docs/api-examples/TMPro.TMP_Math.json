@@ -1,11 +1,11 @@
 {
   "type": "TMPro.TMP_Math",
-  "summary": "Two small static helpers from TextMeshPro: `Mod`, a remainder that never goes negative, and `Approximately`, a float comparison with a small tolerance. Each call crosses to the host, so prefer `Mathf` in tight loops.",
+  "summary": "Two small static helpers from TextMeshPro. `Mod` gives a remainder that never goes negative, and `Approximately` compares floats with a small tolerance. Each call crosses over to the host, so in tight loops `Mathf` is the better choice.",
   "example": {
     "title": "Book that wraps around its pages",
     "target": "prop",
     "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PageFlipper : WasmBehaviour\n{\n    public TextMeshPro book;\n    public float fadeSpeed = 4f;\n    private int page;\n\n    [ExternallyVisible]\n    public void NextPage() { Flip(1); }\n\n    [ExternallyVisible]\n    public void PreviousPage() { Flip(-1); }\n\n    private void Flip(int step)\n    {\n        book.ForceMeshUpdate(false, false);\n        int pages = Mathf.Max(1, book.textInfo.pageCount);\n        page = TMP_Math.Mod(page + step, pages);\n        book.pageToDisplay = page + 1;\n        book.alpha = 0f;\n    }\n\n    void Update()\n    {\n        if (TMP_Math.Approximately(book.alpha, 1f)) return;\n        book.alpha = Mathf.MoveTowards(book.alpha, 1f, fadeSpeed * Time.deltaTime);\n    }\n}\n",
-    "explanation": "Uses `TMP_Math.Mod` so going back from the first page lands on the last one, then fades the new page in until `Approximately` says it is fully opaque. Set the text's overflow mode to Page and wire two buttons to `NextPage` and `PreviousPage`."
+    "explanation": "`TMP_Math.Mod` makes going back from the first page land on the last one, and the new page fades in until `Approximately` reports it fully opaque. Set the text's overflow mode to Page and wire two buttons to `NextPage` and `PreviousPage`."
   },
   "combine": [
     "TMPro.TMP_Text.pageToDisplay",
@@ -16,7 +16,7 @@
     "Approximately": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class FadeDone : WasmBehaviour\n{\n    public TMP_Text label;\n    public GameObject next;\n\n\n    void Update()\n    {\n        label.alpha = Mathf.MoveTowards(label.alpha, 1f, Time.deltaTime);\n        next.SetActive(TMP_Math.Approximately(label.alpha, 1f));\n    }\n}\n",
-      "explanation": "Approximately compares two floats with a small tolerance. The next button appears once the text has faded fully in.",
+      "explanation": "Compares two floats with a small tolerance. The next button only shows up once the text has completely faded in.",
       "combine": [
         "TMPro.TMP_Text.alpha"
       ]
@@ -24,7 +24,7 @@
     "Mod": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SlideCycle : WasmBehaviour\n{\n    public TMP_Text label;\n    public string[] slides;\n    private int index;\n\n\n    [ExternallyVisible]\n    public void Step(int direction)\n    {\n        index = TMP_Math.Mod(index + direction, slides.Length);\n        label.text = slides[index];\n    }\n}\n",
-      "explanation": "Mod returns a remainder that wraps negatives into range, so stepping back from the first slide goes to the last.",
+      "explanation": "A remainder that wraps negative numbers back into range. Stepping back from the first slide takes you to the last.",
       "combine": [
         "TMPro.TMP_Text.text"
       ]

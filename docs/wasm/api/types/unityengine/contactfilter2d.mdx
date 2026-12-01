@@ -4,15 +4,17 @@ description: "UnityEngine.ContactFilter2D for ChilloutVR WASM scripts: 12 bound 
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Settings that filter 2D physics query results by layer, depth, normal angle and triggers. Pass it to `Collider2D.Cast`, `GetContacts`, `IsTouching` and similar. It has 12 bound members and works in worlds and props. Of these, 1 member is world-only, so props and avatars get a stub that does nothing. In avatars, 11 members throw in the current game build and none run.
+Settings that filter 2D physics query results by layer, depth, normal angle and triggers. Pass it to `Collider2D.Cast`, `GetContacts`, `IsTouching` and similar queries. Scripts in worlds and props can use 12 bound members, although 1 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 11 of the members throw there and none of them run.
 
 <ApiAvailability world="limited" prop="limited" avatar="limited" />
 
-Unity reference: [UnityEngine.ContactFilter2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/contactfilter2d) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/contactfilter2d); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Grounded check that ignores walls** (world script). Counts only contacts on ground layers whose normal points mostly up (45 to 135 degrees), so touching a wall does not count as standing on something.
+### Grounded check that ignores walls
+
+Counts only contacts on ground layers whose normal points mostly up (45 to 135 degrees). Touching a wall no longer counts as standing on something. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -43,7 +45,15 @@ public partial class Grounded2D : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -64,7 +74,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### ClearDepth
 
-`ClearDepth` stops filtering by Z depth, so colliders on every layer of a 2D scene count again. (world script)
+Stops filtering by Z depth. After `ClearDepth`, colliders on every layer of a 2D scene count again. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -96,7 +106,7 @@ Combine with [`ContactFilter2D.SetDepth`](/wasm/api/types/unityengine/contactfil
 
 ### ClearLayerMask
 
-`ClearLayerMask` turns off layer filtering on the filter. (world script)
+`ClearLayerMask` turns off layer filtering on the filter. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -124,7 +134,7 @@ Combine with [`ContactFilter2D.SetLayerMask`](/wasm/api/types/unityengine/contac
 
 ### ClearNormalAngle
 
-`ClearNormalAngle` removes the normal angle limit, so walls and ceilings count as well as floors. (world script)
+Removes the normal angle limit. With `ClearNormalAngle`, walls and ceilings count as well as floors. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -151,7 +161,7 @@ Combine with [`ContactFilter2D.SetNormalAngle`](/wasm/api/types/unityengine/cont
 
 ### isFiltering
 
-`isFiltering` is true when any filtering option is set on the filter. (world script)
+`isFiltering` is true when any filtering option is set on the filter. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -177,7 +187,7 @@ Combine with [`ContactFilter2D.ClearLayerMask`](/wasm/api/types/unityengine/cont
 
 ### IsFilteringDepth
 
-`IsFilteringDepth` returns true when the object's Z depth is outside the filter's range, which means it would be filtered out. (world script)
+Returns true when the object's Z depth is outside the filter's range, meaning `IsFilteringDepth` would filter it out. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -203,7 +213,7 @@ Combine with [`ContactFilter2D.SetDepth`](/wasm/api/types/unityengine/contactfil
 
 ### IsFilteringLayerMask
 
-`IsFilteringLayerMask` returns true when the object's layer is not in the mask. A false result means it passes the filter. (world script)
+True when the object's layer is not in the mask. If `IsFilteringLayerMask` returns false, the object passes the filter. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -234,7 +244,7 @@ Combine with [`ContactFilter2D.SetLayerMask`](/wasm/api/types/unityengine/contac
 
 ### IsFilteringNormalAngle
 
-`IsFilteringNormalAngle` takes an angle or a normal vector and returns true when it is outside the allowed range. Here it tells floors from walls. (world script)
+Takes an angle or a normal vector and returns true when it falls outside the allowed range. The example uses `IsFilteringNormalAngle` to tell floors from walls. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -265,7 +275,7 @@ Combine with [`ContactFilter2D.SetNormalAngle`](/wasm/api/types/unityengine/cont
 
 ### IsFilteringTrigger
 
-`IsFilteringTrigger` returns true when the collider is a trigger and the filter has `useTriggers` off. (world script)
+`IsFilteringTrigger` returns true when the collider is a trigger and the filter has `useTriggers` off. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -295,7 +305,7 @@ Combine with [`ContactFilter2D.ClearLayerMask`](/wasm/api/types/unityengine/cont
 
 ### NoFilter
 
-`NoFilter` is not bound in the current game build, so the call does nothing and returns a default value. Build an open filter yourself instead: a new `ContactFilter2D` with its layer mask, depth and normal angle cleared accepts every contact that is not a trigger, which is a quick way to count what is touching a collider. (world script)
+`NoFilter` is not bound in the current game build, so the call does nothing and returns a default value. Build an open filter yourself: a new `ContactFilter2D` with its layer mask, depth and normal angle cleared accepts every contact that is not a trigger, and gives you a quick count of what is touching a collider. Written as a world script.
 
 <ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
 
@@ -324,7 +334,7 @@ Combine with [`ContactFilter2D.ClearLayerMask`](/wasm/api/types/unityengine/cont
 
 ### SetDepth
 
-`SetDepth` only accepts colliders whose Z position is in the range, useful for layered 2D scenes where background props should not count. (world script)
+Only accepts colliders whose Z position is in the range. In layered 2D scenes, `SetDepth` keeps background props from counting. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -351,7 +361,7 @@ Combine with [`ContactFilter2D.ClearDepth`](/wasm/api/types/unityengine/contactf
 
 ### SetLayerMask
 
-`SetLayerMask` limits the filter to the given layers and turns layer filtering on. (world script)
+`SetLayerMask` limits the filter to the given layers and turns layer filtering on. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -380,7 +390,7 @@ Combine with [`ContactFilter2D.ClearLayerMask`](/wasm/api/types/unityengine/cont
 
 ### SetNormalAngle
 
-`SetNormalAngle` keeps only contacts whose normal angle in degrees is in the range. Normals pointing right (around 0 degrees) mean a wall on the left. (world script)
+Keeps only contacts whose normal angle in degrees is inside the range set with `SetNormalAngle`. A normal pointing right (around 0 degrees) means a wall on the left. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -407,8 +417,8 @@ Combine with [`ContactFilter2D.ClearNormalAngle`](/wasm/api/types/unityengine/co
 
 ## Combine with
 
-These are often used together with this type: [`Collider2D.GetContacts`](/wasm/api/types/unityengine/collider2d#getcontacts), [`ContactPoint2D`](/wasm/api/types/unityengine/contactpoint2d), [`LayerMask`](/wasm/api/types/unityengine/layermask).
+You will often use this type together with [`Collider2D.GetContacts`](/wasm/api/types/unityengine/collider2d#getcontacts), [`ContactPoint2D`](/wasm/api/types/unityengine/contactpoint2d) and [`LayerMask`](/wasm/api/types/unityengine/layermask).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

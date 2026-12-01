@@ -5,11 +5,11 @@ tags: [avatars, animator, parameters, runtime]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions (Assembly-CSharp.dll)"
 ---
 
-TL;DR: `AvatarDefinitions.CoreParameter` lists 25 names the game drives on your avatar's Animator. Declare one with the matching name and type and the game writes it for you; scripts, OSC and the AAS menu cannot. Remote values come from the player's movement packet or are computed on each client. Everything else syncs through [Advanced Avatar Settings](/avatars/aas-bookkeeping/).
+The game drives 25 parameters on your avatar's Animator, listed in `AvatarDefinitions.CoreParameter`. Declare one with the matching name and type and the game writes it for you. Scripts, OSC and the AAS menu cannot write them. On other players' clients the values either come from your movement packet or are computed locally, and every other parameter syncs through [Advanced Avatar Settings](/avatars/aas-bookkeeping/).
 
 ## Core parameters
 
-All 25 core parameters are read-only for every external setter (see [Parameter Setters](/avatars/parameter-setters/)). The game writes them through typed properties on `AvatarAnimatorManager`.
+All 25 core parameters are read-only to every external setter (see [Parameter Setters](/avatars/parameter-setters/)). The game itself writes them through typed properties on `AvatarAnimatorManager`.
 
 | Name | Type | Reaches remote players through | Notes |
 | --- | --- | --- | --- |
@@ -41,32 +41,32 @@ All 25 core parameters are read-only for every external setter (see [Parameter S
 
 ### What changed
 
-`Swimming`, `AFK` and `IsAnimatorEnabled` are now core parameters. In earlier game builds `Swimming` and `AFK` were writable, local-only parameters; they are now read-only and reach remote players through the movement flags. `IsAnimatorEnabled` is new.
+`Swimming`, `AFK` and `IsAnimatorEnabled` are now core parameters. In earlier game builds `Swimming` and `AFK` were writable, local-only parameters. Now they are read-only and reach remote players through the movement flags. `IsAnimatorEnabled` is new.
 
 ## How core values reach other players
 
-The local player's movement packet carries `MovementX`, `MovementY`, `GestureLeft` and `GestureRight` as floats, `Emote` and `Toggle` as bytes, and `Grounded`, `Sitting`, `Crouching`, `Flying`, `Prone`, `CancelEmote`, `Swimming` and `AFK` as flag bits. Each remote client writes those into its copy of your avatar every frame.
+Your movement packet carries `MovementX`, `MovementY`, `GestureLeft` and `GestureRight` as floats, `Emote` and `Toggle` as bytes, and `Grounded`, `Sitting`, `Crouching`, `Flying`, `Prone`, `CancelEmote`, `Swimming` and `AFK` as flag bits. Every remote client writes those into its copy of your avatar each frame.
 
-The rest (`GestureLeftIdx`, `GestureRightIdx`, `IsLocal`, `IsFriend`, `DistanceTo`, `VisemeIdx`, `VisemeLoudness`, `VelocityX/Y/Z`, `IsAnimatorEnabled`) are computed by each receiver from its own state.
+Each receiver computes the rest from its own state: `GestureLeftIdx`, `GestureRightIdx`, `IsLocal`, `IsFriend`, `DistanceTo`, `VisemeIdx`, `VisemeLoudness`, `VelocityX/Y/Z` and `IsAnimatorEnabled`.
 
-During a combat death animation, remote avatars stop applying `Grounded` and `Emote` from the packet until the animation finishes.
+One exception: while a combat death animation plays, remote avatars stop applying `Grounded` and `Emote` from the packet until it finishes.
 
 ## Local-only `#` prefix
 
-Any parameter whose name starts with `#` is local:
+A parameter whose name starts with `#` is local:
 
 ```csharp
 public static bool IsLocalParameter(string name) => name.StartsWith("#");
 ```
 
-Local parameters and every `Trigger` parameter never sync and use none of the AAS budget. Use `#` names for menu state, debug toggles or anything that should stay on your client.
+Local parameters and `Trigger` parameters never sync and use none of the AAS budget. Give a `#` name to menu state, debug toggles or anything else that should stay on your client.
 
 ## Everything else: AAS sync
 
-Any other parameter that is not local, not a trigger, not core and not controlled by an animation curve is synced through Advanced Avatar Settings, but only if Advanced Avatar Settings are enabled on the `CVRAvatar` (`avatarUsesAdvancedSettings`) and the parameter fits in the 3200-bit budget. See [AAS Bookkeeping](/avatars/aas-bookkeeping/).
+A parameter that is not local, not a trigger, not core and not controlled by an animation curve syncs through Advanced Avatar Settings, provided Advanced Avatar Settings are enabled on the `CVRAvatar` (`avatarUsesAdvancedSettings`) and the parameter fits in the 3200-bit budget. [AAS Bookkeeping](/avatars/aas-bookkeeping/) has the details.
 
 ## Scripting view
 
-Lua exposes a read-only subset as `Player.Core` (see [PlayerAPI](/lua/api/player-api#core-parameters)): `MovementX`, `MovementY`, `Grounded`, `Crouching`, `Prone`, `Flying`, `Sitting`, `Swimming`, `GestureLeft`, `GestureLeftIdx`, `GestureRight`, `GestureRightIdx`, `Toggle`, `Emote`, `CancelEmote`, `DistanceTo`, `VisemeIdx`, `VisemeLoudness` and `AFK`.
+Lua scripts can read a subset of these through `Player.Core` (see [PlayerAPI](/lua/api/player-api#core-parameters)): `MovementX`, `MovementY`, `Grounded`, `Crouching`, `Prone`, `Flying`, `Sitting`, `Swimming`, `GestureLeft`, `GestureLeftIdx`, `GestureRight`, `GestureRightIdx`, `Toggle`, `Emote`, `CancelEmote`, `DistanceTo`, `VisemeIdx`, `VisemeLoudness` and `AFK`.
 
-`IsLocal`, `IsFriend`, `IsAnimatorEnabled` and `VelocityX/Y/Z` are not in `Player.Core`. Read them from the avatar with `Avatar.GetParameterAsBool` or `GetParameterAsFloat` if the avatar declares them.
+`IsLocal`, `IsFriend`, `IsAnimatorEnabled` and `VelocityX/Y/Z` are missing from `Player.Core`. If the avatar declares them, read them from the avatar with `Avatar.GetParameterAsBool` or `GetParameterAsFloat`.

@@ -4,17 +4,19 @@ description: "UnityEngine.PhysicsMaterial for ChilloutVR WASM scripts: bound by 
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: The Unity 6 name for the friction and bounce material of a 3D collider. Scripts cannot change physics materials in the current game build: this type cannot be used from a script, and the CCK name `PhysicMaterial` is not bound either, so its members do nothing and return default values. Set the material on the collider in the editor. To change how a surface behaves at runtime, prepare colliders with different materials and toggle them, or push bodies with forces from collision events. The game binds 6 members, but the CCK WASM module has no `UnityEngine.PhysicsMaterial` class, so a script that names it does not compile.
+Unity 6's name for the friction and bounce material on a 3D collider. Scripts cannot change physics materials in the current game build. This type is not usable from a script, and the CCK name `PhysicMaterial` is not bound either, so its members do nothing and return default values. Set the material on the collider in the editor. If a surface has to behave differently at runtime, prepare colliders with different materials and toggle them, or push bodies with forces from collision events. The game binds 6 of its members, but the CCK WASM module has no `UnityEngine.PhysicsMaterial` class, so a script that mentions it will not compile.
 
 <ApiAvailability world="fails" prop="fails" avatar="fails" note="Not available: the CCK WASM module has no class for this type, so code that uses it does not compile." />
 
-**Not available.** The game binds these members, but the CCK WASM module that scripts compile against has no class that calls them. Use [`PhysicMaterial`](/wasm/api/types/unityengine/physicmaterial) instead, which the module does include and the game binds for worlds and props.
+You cannot use this type from a script yet. The game binds these members, but the CCK WASM module that scripts compile against has no class that calls them. Use [`PhysicMaterial`](/wasm/api/types/unityengine/physicmaterial) instead: the module has it, and the game binds it for worlds and props.
 
-Unity reference: [UnityEngine.PhysicsMaterial](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicsmaterial) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicsmaterial); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Bouncy pad from a collider material** (prop script). Scripts cannot read or change collider materials in the current game build, so the pad's bounce material is set in the editor. For extra bounce that does not depend on the other object's material, the script adds an upward speed change to each of your own bodies that lands on the pad, scaled by the impact speed.
+### Bouncy pad from a collider material
+
+Collider materials cannot be read or changed by scripts in the current game build, so the pad's bounce material is set in the editor. For extra bounce that does not depend on the other object's material, the script adds an upward speed change to each of your own bodies that lands on the pad, scaled by the impact speed. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -38,7 +40,15 @@ public partial class BouncePad : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -53,7 +63,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### bounceCombine
 
-`bounceCombine` cannot be used from a script in the current game build, because scripts reach it through `PhysicMaterial`, which is not bound, so the call does nothing and returns a default value. Set the combine mode on the material in the editor. For a surface that bounces anything off it whatever its material, this script sets the upward speed of each of your own bodies that hits it from the impact speed. (prop script)
+Scripts would reach `bounceCombine` through `PhysicMaterial`, which is not bound in the current game build, so the call does nothing and returns a default value. Set the combine mode on the material in the editor. For a surface that bounces anything off it regardless of material, this script sets the upward speed of each of your own bodies that hits it from the impact speed. Written as a prop script.
 
 <ApiAvailability world="fails" prop="fails" avatar="fails" access="read: own or other content; write: own content only" note="Not available: the CCK WASM module has no class for this type, so code that uses it does not compile." />
 
@@ -82,7 +92,7 @@ Combine with [`Collision.relativeVelocity`](/wasm/api/types/unityengine/collisio
 
 ### bounciness
 
-`bounciness` cannot be used from a script in the current game build, because scripts reach it through `PhysicMaterial`, which is not bound, so the call does nothing and returns a default value. Set it on the material in the editor. To tune bounce from a dial at runtime, this surface gives each of your own bodies that hits it an upward speed equal to a share of its impact speed. (prop script)
+Not usable from a script in the current game build: scripts would reach `bounciness` through `PhysicMaterial`, which is not bound, and the call does nothing and returns a default value. Set it on the material in the editor. For bounce you can tune from a dial at runtime, this surface gives each of your own bodies that hits it an upward speed equal to a share of its impact speed. Written as a prop script.
 
 <ApiAvailability world="fails" prop="fails" avatar="fails" access="read: own or other content; write: own content only" note="Not available: the CCK WASM module has no class for this type, so code that uses it does not compile." />
 
@@ -117,7 +127,7 @@ Combine with [`Collision.relativeVelocity`](/wasm/api/types/unityengine/collisio
 
 ### dynamicFriction
 
-`dynamicFriction` cannot be used from a script in the current game build, because scripts reach it through `PhysicMaterial`, which is not bound, so the call does nothing and returns a default value. Set the sliding friction on the material in the editor. To turn a floor into ice at runtime, give a second collider an icy material and enable it in place of the normal one. (prop script)
+`dynamicFriction` goes through `PhysicMaterial`, which is not bound in the current game build, so from a script the call does nothing and returns a default value. Set sliding friction on the material in the editor. To turn a floor into ice at runtime, give a second collider an icy material and enable it in place of the normal one. Written as a prop script.
 
 <ApiAvailability world="fails" prop="fails" avatar="fails" access="read: own or other content; write: own content only" note="Not available: the CCK WASM module has no class for this type, so code that uses it does not compile." />
 
@@ -145,7 +155,7 @@ Combine with [`Collider.enabled`](/wasm/api/types/unityengine/collider#enabled).
 
 ### frictionCombine
 
-`frictionCombine` cannot be used from a script in the current game build, because scripts reach it through `PhysicMaterial`, which is not bound, so the call does nothing and returns a default value. Set the combine mode on the material in the editor. For pads that grip even on slippery objects, this script brakes the sideways movement of each of your own bodies touching them. (prop script)
+In the current game build scripts cannot use `frictionCombine`. They would go through `PhysicMaterial`, which is not bound, so the call does nothing and returns a default value. Set the combine mode on the material in the editor. For pads that grip even slippery objects, this script brakes the sideways movement of each of your own bodies touching them. Written as a prop script.
 
 <ApiAvailability world="fails" prop="fails" avatar="fails" access="read: own or other content; write: own content only" note="Not available: the CCK WASM module has no class for this type, so code that uses it does not compile." />
 
@@ -172,7 +182,7 @@ Combine with [`Collision.rigidbody`](/wasm/api/types/unityengine/collision#rigid
 
 ### staticFriction
 
-`staticFriction` cannot be used from a script in the current game build, because scripts reach it through `PhysicMaterial`, which is not bound, so the call does nothing and returns a default value. Set it on the material in the editor. To keep a cup from sliding off a tilted tray from a script, this example cancels the slow sideways movement of each of your own bodies resting on the tray. (prop script)
+Like the other members, `staticFriction` is reached through `PhysicMaterial`, which is not bound in the current game build; the call does nothing and returns a default value. Set it on the material in the editor. To keep a cup from sliding off a tilted tray with a script, this example cancels the slow sideways movement of each of your own bodies resting on the tray. Written as a prop script.
 
 <ApiAvailability world="fails" prop="fails" avatar="fails" access="read: own or other content; write: own content only" note="Not available: the CCK WASM module has no class for this type, so code that uses it does not compile." />
 
@@ -200,8 +210,8 @@ Combine with [`Collision.rigidbody`](/wasm/api/types/unityengine/collision#rigid
 
 ## Combine with
 
-These are often used together with this type: [`Collision.relativeVelocity`](/wasm/api/types/unityengine/collision#relativevelocity), [`Rigidbody.AddForce`](/wasm/api/types/unityengine/rigidbody#addforce).
+You will often use this type together with [`Collision.relativeVelocity`](/wasm/api/types/unityengine/collision#relativevelocity) and [`Rigidbody.AddForce`](/wasm/api/types/unityengine/rigidbody#addforce).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

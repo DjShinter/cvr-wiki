@@ -4,15 +4,17 @@ description: "UnityEngine.JointMotor2D for ChilloutVR WASM scripts: 2 bound memb
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Speed and max torque of a 2D joint motor (hinge or wheel joint). It is a struct: copy `motor`, change it and assign it back. World content only. It has 2 bound members and works in worlds and props. In avatars, 2 members throw in the current game build and none run.
+Speed and max torque of a 2D joint motor (hinge or wheel joint). It is a struct, so copy `motor`, change it and assign it back. World content only. Scripts in worlds and props can use 2 bound members. Avatar scripts are a different story in the current game build: 2 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.JointMotor2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/jointmotor2d) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/jointmotor2d); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Drive a 2D buggy** (world script). Sets the same motor on both wheel joints of a 2D buggy from a throttle value between minus one and one, and frees the wheels when the throttle is zero. Negative motor speed drives clockwise, which is forward for a buggy facing right.
+### Drive a 2D buggy
+
+Sets the same motor on both wheel joints of a 2D buggy from a throttle value between minus one and one, and frees the wheels when the throttle is zero. Negative motor speed turns clockwise, which is forward for a buggy facing right. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -41,7 +43,15 @@ public partial class Buggy2D : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -52,7 +62,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### maxMotorTorque
 
-`maxMotorTorque` limits how hard the motor may push. A strong winch can lift a heavy crate in a 2D puzzle. (world script)
+`maxMotorTorque` limits how hard the motor may push. Give a winch a high value and it can lift a heavy crate in a 2D puzzle. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -80,7 +90,7 @@ Combine with [`JointMotor2D.motorSpeed`](/wasm/api/types/unityengine/jointmotor2
 
 ### motorSpeed
 
-`motorSpeed` is the target speed in degrees per second; flipping its sign reverses a conveyor roller. (world script)
+The target speed in degrees per second. Flip the sign of `motorSpeed` to run a conveyor roller backwards. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -109,8 +119,8 @@ Combine with [`JointMotor2D.maxMotorTorque`](/wasm/api/types/unityengine/jointmo
 
 ## Combine with
 
-These are often used together with this type: [`WheelJoint2D`](/wasm/api/types/unityengine/wheeljoint2d), [`HingeJoint2D`](/wasm/api/types/unityengine/hingejoint2d), [`JointSuspension2D`](/wasm/api/types/unityengine/jointsuspension2d).
+You will often use this type together with [`WheelJoint2D`](/wasm/api/types/unityengine/wheeljoint2d), [`HingeJoint2D`](/wasm/api/types/unityengine/hingejoint2d) and [`JointSuspension2D`](/wasm/api/types/unityengine/jointsuspension2d).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

@@ -4,15 +4,17 @@ description: "UnityEngine.UI.LayoutGroup for ChilloutVR WASM scripts: 9 bound me
 tags: [wasm, api, "UnityEngine.UI"]
 ---
 
-TL;DR: Base class of the UI layout groups, with padding and child alignment. Reference grid, horizontal or vertical groups through it. It has 9 bound members and works in worlds and props. In avatars, 9 members throw in the current game build and none run.
+Base class of the UI layout groups, with padding and child alignment. Use it to reference a grid, horizontal or vertical group without caring which one it is. Scripts in worlds and props can use 9 bound members. Avatar scripts are a different story in the current game build: 9 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.UI.LayoutGroup](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.LayoutGroup.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.LayoutGroup.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Center a menu and swap its padding** (world script). The group switches between centred and top left alignment and copies its padding from one of two template groups, because `RectOffset` exposes no fields to edit in scripts. `preferredWidth` and `preferredHeight` report the size the layout wants.
+### Center a menu and swap its padding
+
+The group switches between centred and top left alignment and copies its padding from one of two template groups, because `RectOffset` exposes no fields you can edit from scripts. `preferredWidth` and `preferredHeight` report the size the layout wants. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -37,7 +39,15 @@ public partial class MenuPadding : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -55,7 +65,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### childAlignment
 
-`childAlignment` sets where children sit when they do not fill the group. A menu switches between left aligned and centred buttons. (world script)
+Where children sit when they do not fill the group. A menu changes `childAlignment` to switch between left aligned and centred buttons. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -82,7 +92,7 @@ Combine with [`GridLayoutGroup`](/wasm/api/types/unityengine-ui/gridlayoutgroup)
 
 ### flexibleHeight
 
-A layout group sums its children's sizes and reports them to its own parent. `flexibleHeight` is the combined flexible height of the children. (world script)
+A layout group adds up its children's sizes and reports them to its own parent. `flexibleHeight` is the combined flexible height of the children. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -108,7 +118,7 @@ Combine with [`LayoutGroup.preferredHeight`](/wasm/api/types/unityengine-ui/layo
 
 ### flexibleWidth
 
-If any child of the inner group wants spare width, the wrapper element is set to stretch too. (world script)
+When any child of the inner group wants spare width, the wrapper element is set to stretch as well. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -133,7 +143,7 @@ Combine with [`LayoutElement`](/wasm/api/types/unityengine-ui/layoutelement), [`
 
 ### layoutPriority
 
-Layout groups report a `layoutPriority` of 0, so a LayoutElement on the same object overrides their reported sizes. (world script)
+Layout groups report a `layoutPriority` of 0. A LayoutElement on the same object therefore overrides the sizes they report. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -157,7 +167,7 @@ Combine with [`LayoutElement`](/wasm/api/types/unityengine-ui/layoutelement). [U
 
 ### minHeight
 
-`minHeight` is the smallest height the group can shrink to, made of child minimums plus padding and spacing. (world script)
+`minHeight` is the smallest height the group can shrink to: the child minimums plus padding and spacing. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -182,7 +192,7 @@ Combine with [`LayoutGroup.preferredHeight`](/wasm/api/types/unityengine-ui/layo
 
 ### minWidth
 
-`minWidth` is the total minimum width of the children plus padding and spacing, useful when deciding how small a toolbar may get. (world script)
+The children's total minimum width plus padding and spacing. Check `minWidth` when deciding how small a toolbar may get. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -207,7 +217,7 @@ Combine with [`LayoutGroup.preferredWidth`](/wasm/api/types/unityengine-ui/layou
 
 ### padding
 
-`padding` is a RectOffset. Its fields are not bound in scripts, so the useful pattern is copying one group's padding to others for a consistent look. (world script)
+`padding` is a RectOffset whose fields are not bound in scripts. What you can do is copy one group's padding to others for a consistent look. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -233,7 +243,7 @@ Combine with [`LayoutGroup.childAlignment`](/wasm/api/types/unityengine-ui/layou
 
 ### preferredHeight
 
-After rebuilding the layout, `preferredHeight` is the height all children need. Setting the content rect to it makes a scroll list end exactly after the last entry. (world script)
+Once the layout is rebuilt, `preferredHeight` is the height all children need. Set the content rect to it and a scroll list ends exactly after the last entry. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -260,7 +270,7 @@ Combine with [`LayoutRebuilder`](/wasm/api/types/unityengine-ui/layoutrebuilder)
 
 ### preferredWidth
 
-`preferredWidth` is the width the children want side by side, so the row hugs its buttons. (world script)
+The width the children want when placed side by side. Sizing the row to `preferredWidth` makes it hug its buttons. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -285,8 +295,8 @@ Combine with [`LayoutGroup.preferredHeight`](/wasm/api/types/unityengine-ui/layo
 
 ## Combine with
 
-These are often used together with this type: [`GridLayoutGroup`](/wasm/api/types/unityengine-ui/gridlayoutgroup), [`HorizontalOrVerticalLayoutGroup`](/wasm/api/types/unityengine-ui/horizontalorverticallayoutgroup).
+You will often use this type together with [`GridLayoutGroup`](/wasm/api/types/unityengine-ui/gridlayoutgroup) and [`HorizontalOrVerticalLayoutGroup`](/wasm/api/types/unityengine-ui/horizontalorverticallayoutgroup).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

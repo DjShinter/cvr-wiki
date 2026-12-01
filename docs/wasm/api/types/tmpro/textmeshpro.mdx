@@ -4,17 +4,19 @@ description: "TMPro.TextMeshPro for ChilloutVR WASM scripts: 20 bound members, u
 tags: [wasm, api, "TMPro"]
 ---
 
-TL;DR: The TextMeshPro text component for 3D space, drawn by a MeshRenderer without a canvas. Use it for name tags, signs and floating labels on props and in worlds. It has 20 bound members and works in worlds and props. In avatars, 20 members throw in the current game build and none run.
+TextMeshPro's component for text in 3D space, drawn by a MeshRenderer with no canvas involved. Name tags, signs and floating labels on props and in worlds all use it. Scripts in worlds and props can use 20 bound members. Avatar scripts are a different story in the current game build: 20 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on props and worlds and strips it from other content when it loads.
 
-Unity reference: [TMPro.TextMeshPro](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshPro.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshPro.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**3D name tag that shows the instance owner** (prop script). A TextMeshPro label in 3D space (no canvas) on a prop. Pressing the interactable writes the instance owner's name onto it. Wire the interactable action to `ShowOwner`, which must be public and carry `[ExternallyVisible]`.
+### 3D name tag that shows the instance owner
+
+A 3D TextMeshPro label on a prop, no canvas needed. Pressing the interactable writes the instance owner's name onto it. Wire the interactable action to `ShowOwner`, which has to be public and carry `[ExternallyVisible]`. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -44,7 +46,15 @@ public partial class OwnerNameTag : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -73,7 +83,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### autoSizeTextContainer
 
-With `autoSizeTextContainer` on, the text container grows with the name, so long usernames never wrap on the tag. (prop script)
+When on, the text container grows with the name and long usernames never wrap on the tag. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -106,7 +116,7 @@ Combine with [`TMP_Text.enableWordWrapping`](/wasm/api/types/tmpro/tmp-text#enab
 
 ### ClearMesh
 
-`ClearMesh` removes the rendered geometry without clearing `text`; pass true to upload the empty mesh right away. A second method on another button blanks the tag. (prop script)
+Removes the rendered geometry but leaves `text` alone. Pass true to upload the empty mesh immediately. A second method, on another button, blanks the tag. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -143,7 +153,7 @@ Combine with [`TextMeshPro.SetVerticesDirty`](/wasm/api/types/tmpro/textmeshpro#
 
 ### ForceMeshUpdate
 
-`ForceMeshUpdate` rebuilds the mesh now, so measurements such as `GetRenderedValues` see the new name in the same frame. (prop script)
+Rebuilds the mesh now, so measurements like `GetRenderedValues` see the new name in the same frame. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -178,7 +188,7 @@ Combine with [`TMP_Text.GetRenderedValues`](/wasm/api/types/tmpro/tmp-text#getre
 
 ### GetTextInfo
 
-`GetTextInfo` lays out a string without showing it. If the owner's name would wrap onto a second line, the tag shortens it. (prop script)
+`GetTextInfo` lays out a string without displaying it. When the owner's name would wrap onto a second line, the tag shortens it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -213,7 +223,7 @@ Combine with [`TMP_TextInfo`](/wasm/api/types/tmpro/tmp-textinfo), [`TMP_Text.is
 
 ### maskType
 
-`maskType` is the current shader mask mode, `MaskOff`, `MaskHard` or `MaskSoft`. Start with it off so the full name is visible. (prop script)
+`maskType` is the current shader mask mode: `MaskOff`, `MaskHard` or `MaskSoft`. Start with it off so the whole name is visible. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -246,7 +256,7 @@ Combine with [`TextMeshPro.SetMask`](/wasm/api/types/tmpro/textmeshpro#setmask).
 
 ### mesh
 
-`mesh` is the generated text mesh. Its bounds after `ForceMeshUpdate` let a back plate behind the tag grow with the name. (prop script)
+The generated text mesh. After `ForceMeshUpdate`, its bounds let a back plate behind the tag grow with the name. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -283,7 +293,7 @@ Combine with [`TextMeshPro.ForceMeshUpdate`](/wasm/api/types/tmpro/textmeshpro#f
 
 ### meshFilter
 
-`meshFilter` is the MeshFilter holding the generated text mesh. Reading its mesh after a rebuild gives the tag's size in local space. (prop script)
+The MeshFilter holding the generated text mesh. Read its mesh after a rebuild to get the tag's size in local space. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -318,7 +328,7 @@ Combine with [`TextMeshPro.mesh`](/wasm/api/types/tmpro/textmeshpro#mesh), [`Mes
 
 ### renderer
 
-`renderer` is the MeshRenderer that draws the text. Disabling it hides the tag without deactivating the GameObject or clearing the text. (prop script)
+`renderer` is the MeshRenderer that draws the text. Disable it and the tag disappears, with the GameObject still active and the text intact. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -352,7 +362,7 @@ Combine with [`Renderer.enabled`](/wasm/api/types/unityengine/renderer#enabled),
 
 ### SetAllDirty
 
-`SetAllDirty` marks layout, vertices and material for rebuilding at the end of the frame after several changes at once. (prop script)
+After several changes at once, this marks layout, vertices and material to be rebuilt at the end of the frame. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -387,7 +397,7 @@ Combine with [`TextMeshPro.SetVerticesDirty`](/wasm/api/types/tmpro/textmeshpro#
 
 ### SetLayoutDirty
 
-`SetLayoutDirty` requests a layout pass, which recalculates the container size when `autoSizeTextContainer` is on. (prop script)
+Requests a layout pass, which recalculates the container size while `autoSizeTextContainer` is on. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -421,7 +431,7 @@ Combine with [`TextMeshPro.autoSizeTextContainer`](/wasm/api/types/tmpro/textmes
 
 ### SetMask
 
-`SetMask` applies TMP's own shader mask in the label's local space, given as center x, center y, half width and half height, with optional softness. Use it to reveal only part of a 3D label. (prop script)
+Applies TMP's own shader mask in the label's local space, given as center x, center y, half width and half height, with optional softness. It lets you reveal only part of a 3D label. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -455,7 +465,7 @@ Combine with [`TextMeshPro.maskType`](/wasm/api/types/tmpro/textmeshpro#masktype
 
 ### SetMaterialDirty
 
-`SetMaterialDirty` makes the label pick up a material change, here a thicker face on the tag's own material instance. (prop script)
+Makes the label pick up a material change. Here that change is a thicker face on the tag's own material instance. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -490,7 +500,7 @@ Combine with [`TMP_Text.fontMaterial`](/wasm/api/types/tmpro/tmp-text#fontmateri
 
 ### SetVerticesDirty
 
-`SetVerticesDirty` regenerates vertices at the end of the frame. The pulse in `Update` changes the size every frame and marks the vertices dirty. (prop script)
+`SetVerticesDirty` has the vertices regenerated at the end of the frame. The pulse in `Update` changes the size every frame and marks them dirty each time. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -529,7 +539,7 @@ Combine with [`TextMeshPro.UpdateVertexData`](/wasm/api/types/tmpro/textmeshpro#
 
 ### sortingLayerID
 
-`sortingLayerID` picks the sorting layer by ID. Combine it with `sortingOrder` to control how the tag overlaps other transparent renderers. (prop script)
+Picks the sorting layer by ID. Together with `sortingOrder` it controls how the tag overlaps other transparent renderers. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -562,7 +572,7 @@ Combine with [`TextMeshPro.sortingOrder`](/wasm/api/types/tmpro/textmeshpro#sort
 
 ### sortingOrder
 
-`sortingOrder` sets the draw order inside the sorting layer, so the tag renders above other transparent parts of the prop such as glass. (prop script)
+Draw order inside the sorting layer. Raise it so the tag renders above other transparent parts of the prop, such as glass. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -595,7 +605,7 @@ Combine with [`TextMeshPro.sortingLayerID`](/wasm/api/types/tmpro/textmeshpro#so
 
 ### transform
 
-`transform` is the label's Transform. `Update` turns the tag to face the local player's view every frame, a billboard for name tags. (prop script)
+The label's Transform. `Update` turns the tag toward the local player's view every frame, the usual billboard for name tags. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -634,7 +644,7 @@ Combine with [`Transform.LookAt`](/wasm/api/types/unityengine/transform#lookat),
 
 ### UpdateFontAsset
 
-`UpdateFontAsset` reloads the font and its material after `font` changes, so the owner's name shows in the fancy font. (prop script)
+Reloads the font and its material after `font` changes, which is what makes the owner's name show in the fancy font. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -671,7 +681,7 @@ Combine with [`TMP_Text.font`](/wasm/api/types/tmpro/tmp-text#font). [Unity refe
 
 ### UpdateGeometry
 
-`UpdateGeometry` uploads a mesh for one material index. It matters only when you edit the text mesh yourself; otherwise TMP does this for you. (prop script)
+Uploads a mesh for one material index. TMP normally does this for you, so it only matters when you edit the text mesh yourself. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -706,7 +716,7 @@ Combine with [`TextMeshPro.mesh`](/wasm/api/types/tmpro/textmeshpro#mesh), [`Tex
 
 ### UpdateMeshPadding
 
-`UpdateMeshPadding` recalculates glyph padding after you add an outline at runtime, so the thick outline is not cut off. (prop script)
+Recalculates glyph padding after you add an outline at runtime. Skip it and the thick outline gets cut off. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -740,7 +750,7 @@ Combine with [`TMP_Text.outlineWidth`](/wasm/api/types/tmpro/tmp-text#outlinewid
 
 ### UpdateVertexData
 
-`UpdateVertexData` pushes vertex colors you edited in `textInfo` to the mesh. Here the first letter of the name turns red. (prop script)
+Pushes vertex colors you edited in `textInfo` to the mesh. The first letter of the name turns red. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -778,8 +788,8 @@ Combine with [`TMP_Text.textInfo`](/wasm/api/types/tmpro/tmp-text#textinfo), [`T
 
 ## Combine with
 
-These are often used together with this type: [`TMP_Text`](/wasm/api/types/tmpro/tmp-text), [`TextMeshProUGUI`](/wasm/api/types/tmpro/textmeshprougui), [`Networking`](/wasm/api/types/cvr/networking), [`Player`](/wasm/api/types/cvr/player).
+You will often use this type together with [`TMP_Text`](/wasm/api/types/tmpro/tmp-text), [`TextMeshProUGUI`](/wasm/api/types/tmpro/textmeshprougui), [`Networking`](/wasm/api/types/cvr/networking) and [`Player`](/wasm/api/types/cvr/player).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

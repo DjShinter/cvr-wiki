@@ -4,17 +4,19 @@ description: "UnityEngine.PointEffector2D for ChilloutVR WASM scripts: 8 bound m
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Attracts or repels 2D bodies from a point, like a magnet or explosion. Scripts change its force and falloff. It has 8 bound members and works in worlds and props. Of these, 2 members are world-only, so props and avatars get a stub that does nothing. In avatars, 6 members throw in the current game build and none run.
+Attracts or repels 2D bodies from a point, like a magnet or an explosion. Scripts can change its force and falloff. Scripts in worlds and props can use 8 bound members, although 2 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 6 of the members throw there and none of them run.
 
 <ApiAvailability world="limited" prop="limited" avatar="limited" />
 
-The game keeps this component on worlds; on other content it is stripped when the content loads.
+The game keeps this component on worlds and strips it from other content when it loads.
 
-Unity reference: [UnityEngine.PointEffector2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/pointeffector2d) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/pointeffector2d); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Switch a 2D magnet between pull and push** (world script). A negative `forceMagnitude` pulls bodies in and a positive one pushes them out. `InverseSquared` makes the force fall off sharply with distance.
+### Switch a 2D magnet between pull and push
+
+A negative `forceMagnitude` pulls bodies in and a positive one pushes them out. With `InverseSquared` the force drops off sharply with distance. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -39,7 +41,15 @@ public partial class Magnet2D : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -56,7 +66,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### angularDrag
 
-`angularDrag` is not bound in the current game build, so the call does nothing and returns a default value. Set the effector's angular drag in the editor. To calm spinning at runtime, this script on the effector's trigger scales down the `angularVelocity` of each of your own bodies inside it every physics step. (world script)
+`angularDrag` is not bound in the current game build: the call does nothing and returns a default value. Set the effector's angular drag in the editor. To calm spinning at runtime, this script on the effector's trigger scales down the `angularVelocity` of each of your own bodies inside it on every physics step. Written as a world script.
 
 <ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
 
@@ -87,7 +97,7 @@ Combine with [`Rigidbody2D.angularVelocity`](/wasm/api/types/unityengine/rigidbo
 
 ### distanceScale
 
-`distanceScale` scales the distance used in the falloff calculation; values below one make the force drop off more slowly, widening the magnet's reach. (world script)
+Scales the distance that goes into the falloff calculation. Below one, the force drops off more slowly and the magnet reaches further. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -112,7 +122,7 @@ Combine with [`PointEffector2D.forceMode`](/wasm/api/types/unityengine/pointeffe
 
 ### drag
 
-`drag` is not bound in the current game build, so the call does nothing and returns a default value. Set the effector's drag in the editor. To damp movement from a script, this drain pushes against the velocity of each of your own bodies inside its trigger, so objects drawn in slow down instead of overshooting it. (world script)
+Not bound in the current game build, so `drag` does nothing and returns a default value. Set the effector's drag in the editor. If you need damping from a script, this drain pushes against the velocity of each of your own bodies inside its trigger, and objects drawn in slow down rather than overshoot. Written as a world script.
 
 <ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
 
@@ -144,7 +154,7 @@ Combine with [`PointEffector2D.forceMagnitude`](/wasm/api/types/unityengine/poin
 
 ### forceMagnitude
 
-`forceMagnitude` is the strength of the push; positive repels and negative attracts. The blast pushes everything away for a fifth of a second. (world script)
+Strength of the push: positive repels, negative attracts. The blast pushes everything away for a fifth of a second. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -177,7 +187,7 @@ Combine with [`PointEffector2D.forceVariation`](/wasm/api/types/unityengine/poin
 
 ### forceMode
 
-`forceMode` picks how force falls off with distance: `Constant`, `InverseLinear` or `InverseSquared`. (world script)
+How force falls off with distance: `Constant`, `InverseLinear` or `InverseSquared`. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -201,7 +211,7 @@ Combine with [`PointEffector2D.distanceScale`](/wasm/api/types/unityengine/point
 
 ### forceSource
 
-`forceSource` decides whether distance is measured from the effector's collider or its Rigidbody position, which matters when the collider is offset. (world script)
+Whether distance is measured from the effector's collider or from its Rigidbody position. It makes a difference when the collider is offset. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -225,7 +235,7 @@ Combine with [`PointEffector2D.forceTarget`](/wasm/api/types/unityengine/pointef
 
 ### forceTarget
 
-`forceTarget` picks where force is applied: at the Rigidbody's centre of mass (no spin) or at the collider's position, which makes objects tumble. (world script)
+Where force is applied. At the Rigidbody's centre of mass nothing spins; at the collider's position objects tumble. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -249,7 +259,7 @@ Combine with [`PointEffector2D.forceSource`](/wasm/api/types/unityengine/pointef
 
 ### forceVariation
 
-`forceVariation` adds random variation to the force each step, making an unstable energy field feel alive. (world script)
+Adds random variation to the force on each step. An unstable energy field feels alive with it. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -272,8 +282,8 @@ Combine with [`PointEffector2D.forceMagnitude`](/wasm/api/types/unityengine/poin
 
 ## Combine with
 
-These are often used together with this type: [`PlatformEffector2D`](/wasm/api/types/unityengine/platformeffector2d), [`Rigidbody2D`](/wasm/api/types/unityengine/rigidbody2d).
+You will often use this type together with [`PlatformEffector2D`](/wasm/api/types/unityengine/platformeffector2d) and [`Rigidbody2D`](/wasm/api/types/unityengine/rigidbody2d).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

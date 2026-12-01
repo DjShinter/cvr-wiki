@@ -4,17 +4,19 @@ description: "UnityEngine.LightProbeProxyVolume for ChilloutVR WASM scripts: 14 
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Samples a 3D grid of light probes across a large object so it is lit per region instead of from a single probe. Scripts can change its resolution or refresh it after moving the object. It has 14 bound members and works in worlds and props. In avatars, 14 members throw in the current game build and none run.
+Samples a 3D grid of light probes across a large object, so each region is lit separately instead of everything coming from a single probe. Scripts can change its resolution or refresh it after moving the object. Scripts in worlds and props can use 14 bound members. Avatar scripts are a different story in the current game build: 14 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on avatars, props and worlds.
 
-Unity reference: [UnityEngine.LightProbeProxyVolume](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/lightprobeproxyvolume) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/lightprobeproxyvolume); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Refresh probe lighting on a moving platform** (world script). With `refreshMode` set to `ViaScripting`, the volume only resamples when the script calls `Update`, here once the platform has moved half a metre. That saves work compared to refreshing every frame.
+### Refresh probe lighting on a moving platform
+
+With `refreshMode` set to `ViaScripting`, the volume only resamples when the script calls `Update`, in this case once the platform has moved half a metre. That is less work than refreshing every frame. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -46,7 +48,15 @@ public partial class ProbeVolumeRefresher : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -69,7 +79,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### boundingBoxMode
 
-`boundingBoxMode` decides whether the volume sizes itself to the renderers (AutomaticLocal or AutomaticWorld) or uses `sizeCustom` and `originCustom`. (prop script)
+`boundingBoxMode` decides whether the volume sizes itself to the renderers (AutomaticLocal or AutomaticWorld) or uses `sizeCustom` and `originCustom`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -94,7 +104,7 @@ Combine with [`LightProbeProxyVolume.sizeCustom`](/wasm/api/types/unityengine/li
 
 ### boundsGlobal
 
-`boundsGlobal` is the world space box the volume covers. Read `size` into a Vector3 before using it. (prop script)
+`boundsGlobal` is the world space box the volume covers. Read its `size` into a Vector3 before you use it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -119,7 +129,7 @@ Combine with [`LightProbeProxyVolume.boundingBoxMode`](/wasm/api/types/unityengi
 
 ### dataFormat
 
-`dataFormat` picks float or half float storage for the probe texture. Half float uses less memory and is fine for most props. (prop script)
+`dataFormat` picks float or half float storage for the probe texture. Half float uses less memory and is fine for most props. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -142,7 +152,7 @@ Combine with [`LightProbeProxyVolume.qualityMode`](/wasm/api/types/unityengine/l
 
 ### gridResolutionX
 
-`gridResolutionX` is the number of probe samples along X when `resolutionMode` is Custom. More samples give smoother lighting across a long object at more cost. (prop script)
+`gridResolutionX` sets the number of probe samples along X when `resolutionMode` is Custom. More samples give smoother lighting across a long object but cost more. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -167,7 +177,7 @@ Combine with [`LightProbeProxyVolume.resolutionMode`](/wasm/api/types/unityengin
 
 ### gridResolutionY
 
-`gridResolutionY` is the number of probe samples along Y when `resolutionMode` is Custom. More samples give smoother lighting across a long object at more cost. (prop script)
+`gridResolutionY` sets the number of probe samples along Y when `resolutionMode` is Custom. More samples give smoother lighting across a long object but cost more. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -192,7 +202,7 @@ Combine with [`LightProbeProxyVolume.resolutionMode`](/wasm/api/types/unityengin
 
 ### gridResolutionZ
 
-`gridResolutionZ` is the number of probe samples along Z when `resolutionMode` is Custom. More samples give smoother lighting across a long object at more cost. (prop script)
+`gridResolutionZ` sets the number of probe samples along Z when `resolutionMode` is Custom. More samples give smoother lighting across a long object but cost more. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -217,7 +227,7 @@ Combine with [`LightProbeProxyVolume.resolutionMode`](/wasm/api/types/unityengin
 
 ### originCustom
 
-`originCustom` is the local center of a custom bounding box, here raised a metre to cover a tall lamp. (prop script)
+`originCustom` is the local center of a custom bounding box. The example raises it a metre to cover a tall lamp. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -241,7 +251,7 @@ Combine with [`LightProbeProxyVolume.sizeCustom`](/wasm/api/types/unityengine/li
 
 ### probeDensity
 
-`probeDensity` is probes per unit in Automatic resolution mode. A higher density catches finer light changes along the object. (prop script)
+Probes per unit in Automatic resolution mode. A higher `probeDensity` catches finer light changes along the object. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -267,7 +277,7 @@ Combine with [`LightProbeProxyVolume.resolutionMode`](/wasm/api/types/unityengin
 
 ### probePositionMode
 
-`probePositionMode` places samples at the corners or the centers of grid cells. Corners reach the edges of the volume. (prop script)
+`probePositionMode` places samples at the corners or the centers of grid cells. Corners reach the edges of the volume. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -290,7 +300,7 @@ Combine with [`LightProbeProxyVolume.gridResolutionX`](/wasm/api/types/unityengi
 
 ### qualityMode
 
-`qualityMode` Low uses fewer spherical harmonics bands, which is cheaper and usually enough for diffuse lighting. (prop script)
+With `qualityMode` set to Low, fewer spherical harmonics bands are used. That is cheaper and usually enough for diffuse lighting. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -313,7 +323,7 @@ Combine with [`LightProbeProxyVolume.dataFormat`](/wasm/api/types/unityengine/li
 
 ### refreshMode
 
-`refreshMode` decides when the volume resamples: automatically, every frame, or only when scripted. The prop refreshes every frame while carried and once when dropped. (prop script)
+`refreshMode` decides when the volume resamples: automatically, every frame, or only from a script. The prop refreshes every frame while carried and once when dropped. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -338,7 +348,7 @@ Combine with [`LightProbeProxyVolume.Update`](/wasm/api/types/unityengine/lightp
 
 ### resolutionMode
 
-`resolutionMode` chooses between density based (Automatic) and explicit grid sizes (Custom). A tall pillar gets most samples vertically. (prop script)
+`resolutionMode` chooses between density based (Automatic) and explicit grid sizes (Custom). A tall pillar gets most of its samples vertically. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -364,7 +374,7 @@ Combine with [`LightProbeProxyVolume.gridResolutionY`](/wasm/api/types/unityengi
 
 ### sizeCustom
 
-`sizeCustom` is the size of a custom bounding box in local units, here twice the prop's scale. (prop script)
+`sizeCustom` is the size of a custom bounding box in local units. The example sets it to twice the prop's scale. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -388,7 +398,7 @@ Combine with [`LightProbeProxyVolume.originCustom`](/wasm/api/types/unityengine/
 
 ### Update
 
-`Update` resamples the probes into the volume when `refreshMode` is ViaScripting. Call it after the prop is placed instead of every frame. (prop script)
+`Update` resamples the probes into the volume when `refreshMode` is ViaScripting. Call it once the prop is placed, not every frame. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -417,8 +427,8 @@ Combine with [`LightProbeProxyVolume.refreshMode`](/wasm/api/types/unityengine/l
 
 ## Combine with
 
-These are often used together with this type: [`Renderer`](/wasm/api/types/unityengine/renderer), [`Transform`](/wasm/api/types/unityengine/transform).
+You will often use this type together with [`Renderer`](/wasm/api/types/unityengine/renderer) and [`Transform`](/wasm/api/types/unityengine/transform).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

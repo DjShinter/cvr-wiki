@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.AI.NavMeshObstacle",
-  "summary": "A component that makes agents avoid an object, and with `carving` on, cuts a hole in the NavMesh around it so paths go around it.",
+  "summary": "Makes agents avoid an object. With `carving` on, it also cuts a hole in the NavMesh around the object so paths go around it.",
   "example": {
     "title": "Barrier that blocks paths only while set up",
     "target": "prop",
     "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class FoldingBarrier : WasmBehaviour\n{\n    public NavMeshObstacle obstacle;\n    public GameObject barrierModel;\n\n    [ExternallyVisible]\n    public void Deploy()\n    {\n        barrierModel.SetActive(true);\n        obstacle.shape = NavMeshObstacleShape.Box;\n        obstacle.size = new Vector3(3f, 1.2f, 0.3f);\n        obstacle.center = new Vector3(0f, 0.6f, 0f);\n        obstacle.carving = true;\n        obstacle.carveOnlyStationary = true;\n        obstacle.carvingTimeToStationary = 0.5f;\n        obstacle.enabled = true;\n    }\n\n    [ExternallyVisible]\n    public void Fold()\n    {\n        barrierModel.SetActive(false);\n        obstacle.enabled = false;\n    }\n}\n",
-    "explanation": "When the barrier prop is unfolded it carves a box out of the world's NavMesh once it has stood still for half a second, so NPCs plan around it; folding it removes the hole."
+    "explanation": "Once the barrier prop is unfolded and has stood still for half a second, it carves a box out of the world's NavMesh and NPCs plan around it. Folding it up removes the hole."
   },
   "combine": [
     "UnityEngine.AI.NavMeshAgent",
@@ -16,7 +16,7 @@
     "carveOnlyStationary": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class PushCart : WasmBehaviour\n{\n    public NavMeshObstacle obstacle;\n\n    void Start()\n    {\n        obstacle.carving = true;\n        obstacle.carveOnlyStationary = true;\n        obstacle.carvingTimeToStationary = 0.3f;\n    }\n}\n",
-      "explanation": "With `carveOnlyStationary` on, the obstacle only carves once it has stopped moving, which avoids rebuilding the NavMesh every frame while a cart is pushed.",
+      "explanation": "The obstacle only carves after it stops moving. While someone pushes a cart, the NavMesh is not rebuilt every frame.",
       "combine": [
         "UnityEngine.AI.NavMeshObstacle.carvingTimeToStationary",
         "UnityEngine.AI.NavMeshObstacle.carving"
@@ -25,7 +25,7 @@
     "carving": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class DoorBlocker : WasmBehaviour\n{\n    public NavMeshObstacle obstacle;\n    public GameObject door;\n\n    [ExternallyVisible]\n    public void SetClosed(bool closed)\n    {\n        obstacle.carving = closed;\n        door.SetActive(closed);\n    }\n}\n",
-      "explanation": "`carving` cuts a hole in the NavMesh so agents path around the obstacle instead of only steering away from it. A closed door blocks the route entirely.",
+      "explanation": "`carving` cuts a hole in the NavMesh, so agents path around the obstacle instead of just steering away from it. A closed door then blocks the route completely.",
       "combine": [
         "UnityEngine.AI.NavMeshObstacle.carveOnlyStationary",
         "UnityEngine.AI.NavMeshAgent"
@@ -34,7 +34,7 @@
     "carvingMoveThreshold": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class JitteryCrate : WasmBehaviour\n{\n    public NavMeshObstacle obstacle;\n\n    void Start()\n    {\n        obstacle.carving = true;\n        obstacle.carvingMoveThreshold = 0.2f;\n    }\n}\n",
-      "explanation": "`carvingMoveThreshold` is how far the obstacle must move before the carved hole updates. A physics crate that wobbles a little does not keep re-carving.",
+      "explanation": "How far the obstacle has to move before the carved hole updates. A physics crate that wobbles slightly does not keep re-carving.",
       "combine": [
         "UnityEngine.AI.NavMeshObstacle.carving",
         "UnityEngine.AI.NavMeshObstacle.carveOnlyStationary"
@@ -43,7 +43,7 @@
     "carvingTimeToStationary": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class SettleTime : WasmBehaviour\n{\n    public NavMeshObstacle obstacle;\n\n    void Start()\n    {\n        obstacle.carveOnlyStationary = true;\n        obstacle.carvingTimeToStationary = 1f;\n    }\n}\n",
-      "explanation": "`carvingTimeToStationary` is how long the obstacle must stay still before it counts as stationary and carves.",
+      "explanation": "How long the obstacle has to stay still before it counts as stationary and carves.",
       "combine": [
         "UnityEngine.AI.NavMeshObstacle.carveOnlyStationary",
         "UnityEngine.AI.NavMeshObstacle.carvingMoveThreshold"
@@ -52,7 +52,7 @@
     "center": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class RaisedObstacle : WasmBehaviour\n{\n    public NavMeshObstacle obstacle;\n\n    void Start()\n    {\n        obstacle.center = new Vector3(0f, obstacle.height * 0.5f, 0f);\n    }\n}\n",
-      "explanation": "`center` is the obstacle shape's local center. Lifting it by half the height keeps a capsule standing on the floor.",
+      "explanation": "Local center of the obstacle shape. Raising it by half the height keeps a capsule standing on the floor.",
       "combine": [
         "UnityEngine.AI.NavMeshObstacle.height",
         "UnityEngine.AI.NavMeshObstacle.size"
@@ -61,7 +61,7 @@
     "height": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class GrowingBush : WasmBehaviour\n{\n    public NavMeshObstacle obstacle;\n    public Transform bush;\n\n    [ExternallyVisible]\n    public void Grow(float amount)\n    {\n        float h = Mathf.Lerp(0.3f, 2f, amount);\n        obstacle.height = h;\n        obstacle.center = new Vector3(0f, h * 0.5f, 0f);\n        bush.localScale = Vector3.one * h;\n    }\n}\n",
-      "explanation": "`height` is the height of a capsule obstacle. A growing bush prop scales its model and obstacle together.",
+      "explanation": "Height of a capsule obstacle. The growing bush prop scales its model and the obstacle together.",
       "combine": [
         "UnityEngine.AI.NavMeshObstacle.radius",
         "UnityEngine.AI.NavMeshObstacle.center"
@@ -70,7 +70,7 @@
     "radius": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class CampfireRing : WasmBehaviour\n{\n    public NavMeshObstacle obstacle;\n\n    [ExternallyVisible]\n    public void SetFireSize(float size)\n    {\n        obstacle.shape = NavMeshObstacleShape.Capsule;\n        obstacle.radius = Mathf.Lerp(0.3f, 1.2f, size);\n    }\n}\n",
-      "explanation": "`radius` is the radius of a capsule obstacle. Agents keep a wider berth as the campfire gets bigger.",
+      "explanation": "`radius` is a capsule obstacle's radius. As the campfire grows, agents give it a wider berth.",
       "combine": [
         "UnityEngine.AI.NavMeshObstacle.height",
         "UnityEngine.AI.NavMeshObstacle.shape"
@@ -79,7 +79,7 @@
     "shape": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class ShapeByModel : WasmBehaviour\n{\n    public NavMeshObstacle obstacle;\n    public bool isRound;\n\n    void Start()\n    {\n        obstacle.shape = isRound ? NavMeshObstacleShape.Capsule : NavMeshObstacleShape.Box;\n    }\n}\n",
-      "explanation": "`shape` is either Capsule or Box. Round props such as barrels use capsules, crates use boxes.",
+      "explanation": "Capsule or Box. Round props like barrels use capsules, and crates use boxes.",
       "combine": [
         "UnityEngine.AI.NavMeshObstacle.size",
         "UnityEngine.AI.NavMeshObstacle.radius"
@@ -88,7 +88,7 @@
     "size": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class FitToRenderer : WasmBehaviour\n{\n    public NavMeshObstacle obstacle;\n    public Transform model;\n\n    void Start()\n    {\n        Vector3 s = model.localScale;\n        obstacle.shape = NavMeshObstacleShape.Box;\n        obstacle.size = s;\n        obstacle.center = new Vector3(0f, s.y * 0.5f, 0f);\n    }\n}\n",
-      "explanation": "`size` is the box obstacle's size in local units. It is copied from the model's scale so the obstacle matches the visible crate.",
+      "explanation": "Size of a box obstacle in local units. Copying it from the model's scale makes the obstacle match the visible crate.",
       "combine": [
         "UnityEngine.AI.NavMeshObstacle.center",
         "UnityEngine.AI.NavMeshObstacle.shape"
@@ -97,7 +97,7 @@
     "velocity": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class RollingBoulder : WasmBehaviour\n{\n    public NavMeshObstacle obstacle;\n    public Rigidbody body;\n\n    void FixedUpdate()\n    {\n        obstacle.velocity = body.GetPointVelocity(body.worldCenterOfMass);\n    }\n}\n",
-      "explanation": "`velocity` tells agents how fast a non carving obstacle moves, so they can avoid it ahead of time. It is copied from the boulder's rigidbody with `GetPointVelocity` at its `worldCenterOfMass`, because `Rigidbody.velocity` is not bound in the current game build.",
+      "explanation": "Tells agents how fast a non carving obstacle is moving, so they can avoid it ahead of time. The script copies it from the boulder's rigidbody with `GetPointVelocity` at its `worldCenterOfMass`, because `Rigidbody.velocity` is not bound in the current game build.",
       "combine": [
         "UnityEngine.AI.NavMeshObstacle.carving",
         "UnityEngine.Rigidbody.GetPointVelocity"

@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.ParticleSystem.InheritVelocityModule",
-  "summary": "Makes new particles take on some of the emitter velocity, so exhaust and trails follow a moving prop. Get it from `particleSystem.inheritVelocity`.",
+  "summary": "Gives new particles part of the emitter's velocity, and exhaust or trails follow a moving prop. You get it from `particleSystem.inheritVelocity`.",
   "example": {
     "title": "Exhaust that drags behind a thrown prop",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ExhaustInherit : WasmBehaviour\n{\n    public ParticleSystem exhaust;\n    [Range(0f, 1f)] public float follow = 0.4f;\n\n    void Start()\n    {\n        ParticleSystem.MainModule main = exhaust.main;\n        main.simulationSpace = ParticleSystemSimulationSpace.World;\n\n        ParticleSystem.InheritVelocityModule inherit = exhaust.inheritVelocity;\n        inherit.enabled = true;\n        inherit.mode = ParticleSystemInheritVelocityMode.Initial;\n        inherit.curve = new ParticleSystem.MinMaxCurve(follow);\n    }\n}\n",
-    "explanation": "In world space, particles from a fast moving prop would otherwise stay put. `Initial` mode gives each particle 40 percent of the emitter speed at the moment it is born."
+    "explanation": "In world space the particles of a fast moving prop would otherwise stay where they spawned. `Initial` mode hands each particle 40 percent of the emitter's speed at the moment it is born."
   },
   "combine": [
     "UnityEngine.ParticleSystem.MainModule",
@@ -15,7 +15,7 @@
     "curve": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Trail : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n\n    void Start()\n    {\n        ParticleSystem.InheritVelocityModule inherit = ps.inheritVelocity;\n        inherit.enabled = true;\n        inherit.curve = new ParticleSystem.MinMaxCurve(0.2f, 0.6f);\n    }\n}\n",
-      "explanation": "curve is how much of the emitter's velocity particles take on, here a random amount between 20 and 60 percent.",
+      "explanation": "How much of the emitter's velocity particles take on; here a random amount between 20 and 60 percent.",
       "combine": [
         "UnityEngine.ParticleSystem.MinMaxCurve"
       ]
@@ -23,7 +23,7 @@
     "curveMultiplier": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FollowAmount : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n\n    [ExternallyVisible]\n    public void SetFollow(float amount)\n    {\n        ParticleSystem.InheritVelocityModule inherit = ps.inheritVelocity;\n        inherit.curveMultiplier = Mathf.Clamp01(amount);\n    }\n}\n",
-      "explanation": "curveMultiplier scales the curve. A slider sets how strongly exhaust follows the moving vehicle.",
+      "explanation": "Scales the curve. A slider controls how closely the exhaust follows the moving vehicle.",
       "combine": [
         "UnityEngine.ParticleSystem.InheritVelocityModule.curve"
       ]
@@ -31,7 +31,7 @@
     "enabled": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class InheritToggle : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n\n    [ExternallyVisible]\n    public void SetInherit(bool on)\n    {\n        ParticleSystem.InheritVelocityModule inherit = ps.inheritVelocity;\n        inherit.enabled = on;\n    }\n}\n",
-      "explanation": "enabled turns the module on or off. Particles only inherit velocity in world simulation space.",
+      "explanation": "Turns the module on or off. Keep in mind particles only inherit velocity in world simulation space.",
       "combine": [
         "UnityEngine.ParticleSystem.inheritVelocity",
         "UnityEngine.ParticleSystem.MainModule.simulationSpace"
@@ -40,7 +40,7 @@
     "mode": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CurrentMode : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n\n    void Start()\n    {\n        ParticleSystem.InheritVelocityModule inherit = ps.inheritVelocity;\n        inherit.enabled = true;\n        inherit.mode = ParticleSystemInheritVelocityMode.Current;\n    }\n}\n",
-      "explanation": "mode chooses Initial, which applies the emitter velocity once at birth, or Current, which keeps applying it so particles stick to a moving emitter.",
+      "explanation": "Initial applies the emitter's velocity once at birth. Current keeps applying it, and particles stay stuck to a moving emitter.",
       "combine": [
         "UnityEngine.ParticleSystemInheritVelocityMode"
       ]

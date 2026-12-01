@@ -4,17 +4,19 @@ description: "UnityEngine.HingeJoint for ChilloutVR WASM scripts: 10 bound membe
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A joint that lets a Rigidbody swing around one axis, used for doors, levers, wheels and flaps. Scripts read the current angle and speed and drive it with a motor, a spring or limits. It has 10 bound members and works in worlds and props. In avatars, 10 members throw in the current game build and none run.
+A joint that lets a Rigidbody swing around one axis, for doors, levers, wheels and flaps. Scripts can read the current angle and speed and drive the joint with a motor, a spring or limits. Scripts in worlds and props can use 10 bound members. Avatar scripts are a different story in the current game build: 10 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on avatars, props and worlds.
 
-Unity reference: [UnityEngine.HingeJoint](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/hingejoint) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/hingejoint); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Lever that reports when it is pulled down** (prop script). The lever swings on a HingeJoint with limits, and the script fires its action once when the angle passes the threshold and rearms when the lever comes back. Assign the hinge and a GameObject to toggle.
+### Lever that reports when it is pulled down
+
+The lever swings on a HingeJoint with limits. When the angle passes the threshold the script fires its action once, then rearms when the lever comes back. Assign the hinge and a GameObject to toggle. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -46,7 +48,15 @@ public partial class PullLever : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -65,7 +75,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### angle
 
-angle is the current hinge angle in degrees relative to the rest pose. A world vault door opens a light and sends a reliable message when the instance owner sees it swing past ninety degrees. (world script)
+angle is the current hinge angle in degrees, measured from the rest pose. When the instance owner sees the vault door swing past ninety degrees, the world turns on a light and sends a reliable message. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -98,7 +108,7 @@ Combine with [`HingeJoint.limits`](/wasm/api/types/unityengine/hingejoint#limits
 
 ### extendedLimits
 
-extendedLimits allows limits beyond plus or minus 180 degrees so a knob can turn more than half a revolution. A safe dial prop turns it on and limits the dial to just under two full turns. (prop script)
+Normally limits stop at plus or minus 180 degrees; extendedLimits lifts that so a knob can turn more than half a revolution. The safe dial prop turns it on and limits the dial to just under two full turns. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -132,7 +142,7 @@ Combine with [`HingeJoint.limits`](/wasm/api/types/unityengine/hingejoint#limits
 
 ### limits
 
-limits holds the min and max angle and the bounce at the stops. A lid prop can be locked by narrowing the limits to zero and unlocked by opening them back up. (prop script)
+limits holds the min and max angle plus the bounce at the stops. To lock a lid prop, narrow the limits to zero, and open them back up to unlock it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -163,7 +173,7 @@ Combine with [`JointLimits`](/wasm/api/types/unityengine/jointlimits), [`HingeJo
 
 ### motor
 
-motor is a JointMotor struct, so read it, change targetVelocity and force, and assign it back. A carousel prop has buttons that speed it up and stop it. (prop script)
+motor is a JointMotor struct: read it, change targetVelocity and force, then assign it back. The carousel prop has buttons to speed it up and stop it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -199,7 +209,7 @@ Combine with [`JointMotor`](/wasm/api/types/unityengine/jointmotor), [`HingeJoin
 
 ### spring
 
-spring pulls the hinge toward targetPosition with a strength and damper. A world saloon door swings freely and springs back to closed, and a button can prop it open by moving the target angle. (world script)
+spring pulls the hinge toward targetPosition with a strength and damper. A saloon door in a world swings freely and springs back closed, and a button can hold it open by moving the target angle. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -235,7 +245,7 @@ Combine with [`HingeJoint.useSpring`](/wasm/api/types/unityengine/hingejoint#use
 
 ### useAcceleration
 
-With useAcceleration on, the motor and spring ignore the body's mass, so a heavy and a light wheel spin up the same way. A fidget spinner prop turns it on so its feel does not change when the mass is tuned. (prop script)
+With useAcceleration on, the motor and spring ignore the body's mass, and a heavy wheel spins up the same way as a light one. The fidget spinner prop turns it on so tuning the mass does not change how it feels. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -269,7 +279,7 @@ Combine with [`HingeJoint.motor`](/wasm/api/types/unityengine/hingejoint#motor),
 
 ### useLimits
 
-useLimits turns the stored limits on or off without editing them. A drawbridge prop uses limits only while raised, and the operator can release them to let the bridge fall flat. (prop script)
+useLimits switches the stored limits on or off without editing them. The drawbridge prop only uses limits while raised, and the operator can release them to let the bridge fall flat. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -296,7 +306,7 @@ Combine with [`HingeJoint.limits`](/wasm/api/types/unityengine/hingejoint#limits
 
 ### useMotor
 
-useMotor switches the motor on and off while keeping its settings. A world windmill only turns while a player stands on the pressure plate below it. (world script)
+useMotor switches the motor on and off and keeps its settings. The windmill in the world only turns while a player stands on the pressure plate below it. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -329,7 +339,7 @@ Combine with [`HingeJoint.motor`](/wasm/api/types/unityengine/hingejoint#motor),
 
 ### useSpring
 
-useSpring enables the hinge spring. A punching bag prop springs back upright normally, and a button turns the spring off so it swings loosely. (prop script)
+useSpring enables the hinge spring. Normally the punching bag prop springs back upright; a button turns the spring off and lets it swing loosely. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -363,7 +373,7 @@ Combine with [`HingeJoint.spring`](/wasm/api/types/unityengine/hingejoint#spring
 
 ### velocity
 
-velocity is the hinge's angular speed in degrees per second. A wheel prop drives its rattle sound pitch and volume from how fast it spins. (prop script)
+The hinge's angular speed in degrees per second. A wheel prop sets the pitch and volume of its rattle from how fast it spins. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -393,8 +403,8 @@ Combine with [`HingeJoint.motor`](/wasm/api/types/unityengine/hingejoint#motor),
 
 ## Combine with
 
-These are often used together with this type: [`Joint`](/wasm/api/types/unityengine/joint), [`JointMotor`](/wasm/api/types/unityengine/jointmotor), [`JointLimits`](/wasm/api/types/unityengine/jointlimits), [`Rigidbody`](/wasm/api/types/unityengine/rigidbody).
+You will often use this type together with [`Joint`](/wasm/api/types/unityengine/joint), [`JointMotor`](/wasm/api/types/unityengine/jointmotor), [`JointLimits`](/wasm/api/types/unityengine/jointlimits) and [`Rigidbody`](/wasm/api/types/unityengine/rigidbody).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

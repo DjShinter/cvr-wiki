@@ -4,17 +4,19 @@ description: "UnityEngine.UI.Dropdown for ChilloutVR WASM scripts: 14 bound memb
 tags: [wasm, api, "UnityEngine.UI"]
 ---
 
-TL;DR: The legacy UI dropdown. Scripts fill its options, read `value`, and set it without firing the change event. It has 14 bound members and works in worlds and props. In avatars, 14 members throw in the current game build and none run.
+The legacy UI dropdown. Scripts fill its options, read `value`, and can set it without firing the change event. Scripts in worlds and props can use 14 bound members. Avatar scripts are a different story in the current game build: 14 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on props and worlds and strips it from other content when it loads.
 
-Unity reference: [UnityEngine.UI.Dropdown](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Dropdown.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Dropdown.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**A music track picker** (world script). Options are built from the clip names. Wire the dropdown onValueChanged to `OnTrackChanged`, which receives the selected index.
+### A music track picker
+
+The options come from the clip names. Wire the dropdown's onValueChanged to `OnTrackChanged`, which receives the selected index. This one is a world script.
 
 ```csharp
 using System.Collections.Generic;
@@ -48,7 +50,15 @@ public partial class TrackPicker : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -71,7 +81,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### AddOptions
 
-`AddOptions` appends entries built from the clip names; a second overload takes a list of sprites. Wire On Value Changed to `OnPicked` to play the chosen song. (prop script)
+Appends entries built from the clip names; a second overload of `AddOptions` takes a list of sprites. Wire On Value Changed to `OnPicked` to play the chosen song. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -107,7 +117,7 @@ Combine with [`Dropdown.ClearOptions`](/wasm/api/types/unityengine-ui/dropdown#c
 
 ### alphaFadeSpeed
 
-`alphaFadeSpeed` is how long the list takes to fade in and out, in seconds. Zero makes it appear instantly, which feels snappier in VR. (prop script)
+How long the list takes to fade in and out, in seconds. Set `alphaFadeSpeed` to zero and it appears instantly, which feels snappier in VR. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -131,7 +141,7 @@ Combine with [`Dropdown.Show`](/wasm/api/types/unityengine-ui/dropdown#show). [U
 
 ### captionImage
 
-`captionImage` is the Image that shows the selected option's sprite. Here it is dimmed for every option except the first. (prop script)
+The Image showing the selected option's sprite. Here `captionImage` is dimmed for every option except the first. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -156,7 +166,7 @@ Combine with [`Dropdown.itemImage`](/wasm/api/types/unityengine-ui/dropdown#item
 
 ### captionText
 
-`captionText` is the Text that shows the selected option. The first entry, a placeholder such as Pick one, is shown in italics. (prop script)
+`captionText` is the Text that shows the selected option. The first entry is a placeholder such as Pick one, shown in italics. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -181,7 +191,7 @@ Combine with [`Text`](/wasm/api/types/unityengine-ui/text), [`Dropdown.itemText`
 
 ### ClearOptions
 
-`ClearOptions` removes every entry before the list is rebuilt from the array, so calling `Rebuild` twice never duplicates entries. (prop script)
+`ClearOptions` empties the list before it is rebuilt from the array, and calling `Rebuild` twice never duplicates entries. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -211,7 +221,7 @@ Combine with [`Dropdown.AddOptions`](/wasm/api/types/unityengine-ui/dropdown#add
 
 ### Hide
 
-`Hide` closes the open list. The menu closes itself after five seconds so it does not stay open when a player walks away. (prop script)
+Closes the open list. The menu calls `Hide` on itself after five seconds and does not stay open when a player walks away. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -248,7 +258,7 @@ Combine with [`Dropdown.Show`](/wasm/api/types/unityengine-ui/dropdown#show). [U
 
 ### itemImage
 
-`itemImage` is the Image in the list item template. Changing it before the list opens tints the icon of every entry. (prop script)
+The Image in the list item template. Change `itemImage` before the list opens and the icon of every entry gets tinted. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -273,7 +283,7 @@ Combine with [`Dropdown.captionImage`](/wasm/api/types/unityengine-ui/dropdown#c
 
 ### itemText
 
-`itemText` is the Text in the item template, so larger text there makes every entry easier to read in VR. (prop script)
+The Text in the item template. Larger text in `itemText` makes every entry easier to read in VR. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -298,7 +308,7 @@ Combine with [`Dropdown.captionText`](/wasm/api/types/unityengine-ui/dropdown#ca
 
 ### options
 
-`options` is the list of entries. Each OptionData has `text` and `image`, and the current entry is `options[value]`. (prop script)
+The list of entries. Each OptionData in `options` has `text` and `image`, and the current entry is `options[value]`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -326,7 +336,7 @@ Combine with [`Dropdown.value`](/wasm/api/types/unityengine-ui/dropdown#value), 
 
 ### RefreshShownValue
 
-Editing an option's text does not update the caption on its own. `RefreshShownValue` redraws the caption with the new name. (prop script)
+Editing an option's text does not update the caption by itself. Call `RefreshShownValue` to redraw the caption with the new name. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -352,7 +362,7 @@ Combine with [`Dropdown.options`](/wasm/api/types/unityengine-ui/dropdown#option
 
 ### SetValueWithoutNotify
 
-When a value arrives from another player, `SetValueWithoutNotify` updates the dropdown without firing On Value Changed, so the change is not sent back out again. (prop script)
+When a value comes in from another player, `SetValueWithoutNotify` updates the dropdown without firing On Value Changed, and the change does not get sent back out again. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -380,7 +390,7 @@ Combine with [`Dropdown.value`](/wasm/api/types/unityengine-ui/dropdown#value), 
 
 ### Show
 
-`Show` opens the option list. A trigger in front of a kiosk opens it when something enters and closes it again on exit. (prop script)
+Opens the option list. A trigger in front of a kiosk calls `Show` when something enters and closes the list again on exit. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -409,7 +419,7 @@ Combine with [`Dropdown.Hide`](/wasm/api/types/unityengine-ui/dropdown#hide), [`
 
 ### template
 
-`template` is the RectTransform the list is cloned from when it opens. Making it taller shows more entries before scrolling. (prop script)
+When the list opens, it is cloned from the RectTransform in `template`. A taller template shows more entries before scrolling. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -434,7 +444,7 @@ Combine with [`RectTransform.SetSizeWithCurrentAnchors`](/wasm/api/types/unityen
 
 ### value
 
-`value` is the index of the selected option. Setting it from code also fires On Value Changed; use `SetValueWithoutNotify` to avoid that. (prop script)
+Index of the selected option. Setting `value` from code also fires On Value Changed; use `SetValueWithoutNotify` when you don't want that. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -461,8 +471,8 @@ Combine with [`Dropdown.SetValueWithoutNotify`](/wasm/api/types/unityengine-ui/d
 
 ## Combine with
 
-These are often used together with this type: [`Dropdown.OptionData`](/wasm/api/types/unityengine-ui/dropdown-optiondata), [`TMP_Dropdown`](/wasm/api/types/tmpro/tmp-dropdown), [`AudioSource`](/wasm/api/types/unityengine/audiosource).
+You will often use this type together with [`Dropdown.OptionData`](/wasm/api/types/unityengine-ui/dropdown-optiondata), [`TMP_Dropdown`](/wasm/api/types/tmpro/tmp-dropdown) and [`AudioSource`](/wasm/api/types/unityengine/audiosource).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.AI.OffMeshLinkData",
-  "summary": "Describes the off mesh link an agent is on or about to use: start and end positions, link type and whether it is active. Read it from `NavMeshAgent.currentOffMeshLinkData` to animate the crossing yourself.",
+  "summary": "The off mesh link an agent is on or about to use: start and end positions, link type, and whether it is active. Read it from `NavMeshAgent.currentOffMeshLinkData` when you want to animate the crossing yourself.",
   "example": {
     "title": "NPC that hops across links",
     "target": "prop",
     "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class LinkHopper : WasmBehaviour\n{\n    public NavMeshAgent agent;\n    public float hopTime = 0.6f;\n    private float t = -1f;\n    private Vector3 from, to;\n\n    void Start() { agent.autoTraverseOffMeshLink = false; }\n\n    void Update()\n    {\n        if (t < 0f && agent.isOnOffMeshLink)\n        {\n            OffMeshLinkData link = agent.currentOffMeshLinkData;\n            if (!link.valid) return;\n            from = agent.transform.position;\n            to = link.endPos + Vector3.up * agent.baseOffset;\n            t = 0f;\n        }\n        if (t < 0f) return;\n\n        t += Time.deltaTime / hopTime;\n        Vector3 p = Vector3.Lerp(from, to, t) + Vector3.up * Mathf.Sin(Mathf.Clamp01(t) * Mathf.PI);\n        agent.transform.position = p;\n        if (t >= 1f) { agent.CompleteOffMeshLink(); t = -1f; }\n    }\n}\n",
-    "explanation": "Turns off automatic link traversal, reads the end of the current link from `OffMeshLinkData` and moves the agent along an arc before calling `CompleteOffMeshLink`."
+    "explanation": "With automatic link traversal off, the script reads the end of the current link from `OffMeshLinkData` and moves the agent along an arc, then calls `CompleteOffMeshLink`."
   },
   "combine": [
     "UnityEngine.AI.NavMeshAgent.currentOffMeshLinkData",
@@ -15,7 +15,7 @@
     "offMeshLink": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class LinkCooldown : WasmBehaviour\n{\n    public NavMeshAgent agent;\n    public GameObject ropeBridgeLink;\n    public Transform ropeBridgeStart;\n\n\n    void Update()\n    {\n        if (!agent.isOnOffMeshLink) return;\n        OffMeshLinkData link = agent.currentOffMeshLinkData;\n        if (link.linkType != OffMeshLinkType.LinkTypeManual) return;\n        if (Vector3.Distance(link.startPos, ropeBridgeStart.position) > 1f) return;\n        agent.CompleteOffMeshLink();\n        ropeBridgeLink.SetActive(false);\n    }\n}\n",
-      "explanation": "`offMeshLink` is not bound in the current game build, so the call does nothing and returns a default value. Recognise the link by its `linkType` and `startPos` instead, then switch off the GameObject that carries the link. The pet disables a rope bridge link after crossing it once.",
+      "explanation": "Not bound in the current game build, so the call does nothing and returns a default value. Identify the link by its `linkType` and `startPos` instead, then switch off the GameObject carrying it. The pet disables a rope bridge link after crossing it once.",
       "combine": [
         "UnityEngine.AI.OffMeshLinkData.startPos",
         "UnityEngine.AI.OffMeshLinkData.linkType",
@@ -25,7 +25,7 @@
     "activated": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class ClosedGate : WasmBehaviour\n{\n    public NavMeshAgent agent;\n\n\n    void Update()\n    {\n        if (!agent.isOnOffMeshLink) return;\n        OffMeshLinkData link = agent.currentOffMeshLinkData;\n        if (!link.activated) agent.ResetPath();\n    }\n}\n",
-      "explanation": "activated says whether the link can currently be used. A pet stops and waits if the gate link it reached is switched off.",
+      "explanation": "Whether the link can be used right now. If the gate link the pet reaches is switched off, it stops and waits.",
       "combine": [
         "UnityEngine.AI.NavMeshAgent.ResetPath"
       ]
@@ -33,7 +33,7 @@
     "endPos": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class TeleportLink : WasmBehaviour\n{\n    public NavMeshAgent agent;\n    public ParticleSystem poof;\n\n    void Update()\n    {\n        if (!agent.isOnOffMeshLink) return;\n        OffMeshLinkData link = agent.currentOffMeshLinkData;\n        poof.transform.position = link.endPos;\n        poof.Play();\n        agent.Warp(link.endPos);\n        agent.CompleteOffMeshLink();\n    }\n}\n",
-      "explanation": "endPos is the world position where the link lands. The agent teleports there with a puff instead of walking.",
+      "explanation": "`endPos` is the world position where the link lands. Rather than walking, the agent teleports there with a puff.",
       "combine": [
         "UnityEngine.AI.NavMeshAgent.Warp"
       ]
@@ -41,7 +41,7 @@
     "linkType": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class DropOrJump : WasmBehaviour\n{\n    public NavMeshAgent agent;\n    public Animator anim;\n\n    void Update()\n    {\n        if (!agent.isOnOffMeshLink) return;\n        OffMeshLinkData link = agent.currentOffMeshLinkData;\n        if (link.linkType == OffMeshLinkType.LinkTypeDropDown) anim.SetTrigger(\"Drop\");\n        else if (link.linkType == OffMeshLinkType.LinkTypeJumpAcross) anim.SetTrigger(\"Jump\");\n    }\n}\n",
-      "explanation": "linkType tells generated drop down links from jump across links and manual ones, so the agent can play a matching animation.",
+      "explanation": "Tells generated drop down links apart from jump across links and manual ones, so the agent can play a matching animation.",
       "combine": [
         "UnityEngine.Animator.SetTrigger"
       ]
@@ -49,7 +49,7 @@
     "startPos": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class LinkLength : WasmBehaviour\n{\n    public NavMeshAgent agent;\n\n\n    void Update()\n    {\n        if (!agent.isOnOffMeshLink) return;\n        OffMeshLinkData link = agent.currentOffMeshLinkData;\n        float distance = Vector3.Distance(link.startPos, link.endPos);\n        agent.speed = distance > 3f ? 6f : 3.5f;\n    }\n}\n",
-      "explanation": "startPos is the world position where the link begins. With endPos it gives the gap length, used here to speed up for long jumps.",
+      "explanation": "World position where the link begins. Together with `endPos` it gives the gap length, which the script uses to speed up for long jumps.",
       "combine": [
         "UnityEngine.AI.OffMeshLinkData.endPos"
       ]
@@ -57,7 +57,7 @@
     "valid": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class ValidCheck : WasmBehaviour\n{\n    public NavMeshAgent agent;\n\n\n    void Update()\n    {\n        if (!agent.isOnOffMeshLink) return;\n        OffMeshLinkData link = agent.currentOffMeshLinkData;\n        if (!link.valid)\n        {\n            agent.CompleteOffMeshLink();\n            return;\n        }\n    }\n}\n",
-      "explanation": "valid is false when the link data is stale, for example because the link was removed. Skip it instead of animating toward garbage positions.",
+      "explanation": "False when the link data is stale, for example because the link was removed. Skip the link in that case rather than animating toward garbage positions.",
       "combine": [
         "UnityEngine.AI.NavMeshAgent.isOnOffMeshLink"
       ]

@@ -4,17 +4,19 @@ description: "UnityEngine.WheelJoint2D for ChilloutVR WASM scripts: 8 bound memb
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A 2D wheel with suspension and an optional motor, for side view vehicles. It has 8 bound members and works in worlds and props. In avatars, 8 members throw in the current game build and none run.
+A 2D wheel with suspension and an optional motor, for side view vehicles. Scripts in worlds and props can use 8 bound members. Avatar scripts are a different story in the current game build: 8 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on worlds; on other content it is stripped when the content loads.
+The game keeps this component on worlds and strips it from other content when it loads.
 
-Unity reference: [UnityEngine.WheelJoint2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheeljoint2d) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheeljoint2d); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**A 2D buggy motor** (world script). A 2D buggy minigame drives its rear wheel with a motor and softens the suspension. Motor speed is negative to roll to the right.
+### A 2D buggy motor
+
+In a 2D buggy minigame the rear wheel is driven by a motor and the suspension is softened. The motor speed is negative to roll to the right. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -45,7 +47,15 @@ public partial class Buggy2D : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -62,7 +72,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### GetMotorTorque
 
-`GetMotorTorque` returns the torque the motor applied over the given time step. It shows how hard the buggy's motor is working on a hill. (world script)
+`GetMotorTorque` returns the torque the motor applied over the given time step. On a hill it tells you how hard the buggy's motor is working. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -87,7 +97,7 @@ Combine with [`WheelJoint2D.motor`](/wasm/api/types/unityengine/wheeljoint2d#mot
 
 ### jointAngle
 
-`jointAngle` is the wheel's accumulated rotation in degrees. Dividing by 360 gives a simple odometer. (world script)
+Accumulated wheel rotation in degrees. Divide `jointAngle` by 360 for a simple odometer. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -113,7 +123,7 @@ Combine with [`WheelJoint2D.jointSpeed`](/wasm/api/types/unityengine/wheeljoint2
 
 ### jointLinearSpeed
 
-`jointLinearSpeed` is how fast the wheel moves along the suspension axis. A sudden fast compression after a jump plays a thud. (world script)
+How fast the wheel moves along the suspension axis. A sudden fast compression after a jump, read from `jointLinearSpeed`, plays a thud. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -137,7 +147,7 @@ Combine with [`WheelJoint2D.jointTranslation`](/wasm/api/types/unityengine/wheel
 
 ### jointSpeed
 
-`jointSpeed` is the wheel's angular speed in degrees per second; divided by 6 it is revolutions per minute, which drives a dashboard needle. (world script)
+`jointSpeed` is the wheel's angular speed in degrees per second. Divide it by 6 for revolutions per minute and drive a dashboard needle with that. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -162,7 +172,7 @@ Combine with [`WheelJoint2D.jointAngle`](/wasm/api/types/unityengine/wheeljoint2
 
 ### jointTranslation
 
-`jointTranslation` is how far the wheel has moved along the suspension axis from its rest position. A meter grows as the suspension compresses. (world script)
+Distance the wheel has moved along the suspension axis from its rest position. A meter grows with `jointTranslation` as the suspension compresses. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -186,7 +196,7 @@ Combine with [`WheelJoint2D.jointLinearSpeed`](/wasm/api/types/unityengine/wheel
 
 ### motor
 
-`motor` is a struct copy, so change it and assign it back. Negative speed drives the wheel forward in a right facing 2D vehicle. (world script)
+Reading `motor` gives you a struct copy: change it, then assign it back. In a right facing 2D vehicle a negative speed drives the wheel forward. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -215,7 +225,7 @@ Combine with [`JointMotor2D`](/wasm/api/types/unityengine/jointmotor2d), [`Wheel
 
 ### suspension
 
-`suspension` holds the spring frequency, damping and axis angle. A low frequency makes an off road mode bouncy. (world script)
+`suspension` holds the spring frequency, damping and axis angle. Give it a low frequency for a bouncy off road mode. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -245,7 +255,7 @@ Combine with [`JointSuspension2D`](/wasm/api/types/unityengine/jointsuspension2d
 
 ### useMotor
 
-With `useMotor` on and a speed of zero the motor holds the wheel still, which works as a hand brake. Turn it off to let the wheel roll freely. (world script)
+A motor with `useMotor` on and a speed of zero holds the wheel still, effectively a hand brake. Turn it off and the wheel rolls freely. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -273,8 +283,8 @@ Combine with [`WheelJoint2D.motor`](/wasm/api/types/unityengine/wheeljoint2d#mot
 
 ## Combine with
 
-These are often used together with this type: [`SliderJoint2D`](/wasm/api/types/unityengine/sliderjoint2d), [`JointMotor2D`](/wasm/api/types/unityengine/jointmotor2d), [`Rigidbody2D`](/wasm/api/types/unityengine/rigidbody2d).
+You will often use this type together with [`SliderJoint2D`](/wasm/api/types/unityengine/sliderjoint2d), [`JointMotor2D`](/wasm/api/types/unityengine/jointmotor2d) and [`Rigidbody2D`](/wasm/api/types/unityengine/rigidbody2d).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

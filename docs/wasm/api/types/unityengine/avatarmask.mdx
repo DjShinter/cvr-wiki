@@ -4,15 +4,17 @@ description: "UnityEngine.AvatarMask for ChilloutVR WASM scripts: 10 bound membe
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A mask asset that marks which humanoid body parts and transforms an animation layer affects. Scripts can read it to apply the same masking to their own logic. It has 10 bound members and works in worlds and props. Of these, 1 member is world-only, so props and avatars get a stub that does nothing. In avatars, 9 members throw in the current game build and none run.
+A mask asset that marks which humanoid body parts and transforms an animation layer affects. Scripts can read it to apply the same masking in their own logic. Scripts in worlds and props can use 10 bound members, although 1 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 9 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="limited" avatar="limited" />
 
-Unity reference: [UnityEngine.AvatarMask](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/avatarmask) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/avatarmask); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Drive only the masked bones** (prop script). Reads the active transform paths from a mask asset once, finds those bones under the rig and wiggles only them after animation. Assign the same mask your Animator layer uses.
+### Drive only the masked bones
+
+Reads the active transform paths from a mask asset once, finds those bones under the rig, and wiggles only them after animation has run. Assign the same mask your Animator layer uses. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -45,7 +47,15 @@ public partial class MaskedWiggle : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -64,7 +74,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### AddTransformPath
 
-AddTransformPath adds a transform, and with recursive true all its children, to the mask's transform list. (prop script)
+Adds a transform to the mask's transform list. Pass recursive as true to add all its children too. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -89,7 +99,7 @@ Combine with [`AvatarMask.RemoveTransformPath`](/wasm/api/types/unityengine/avat
 
 ### GetHumanoidBodyPartActive
 
-GetHumanoidBodyPartActive reports whether a humanoid body part is included in the mask. (prop script)
+Reports whether a humanoid body part is included in the mask. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -114,7 +124,7 @@ Combine with [`AvatarMask.SetHumanoidBodyPartActive`](/wasm/api/types/unityengin
 
 ### GetTransformActive
 
-GetTransformActive says whether the transform at an index is enabled in the mask. (prop script)
+Says whether the transform at an index is enabled in the mask. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -139,7 +149,7 @@ Combine with [`AvatarMask.GetTransformPath`](/wasm/api/types/unityengine/avatarm
 
 ### GetTransformPath
 
-GetTransformPath returns the path of an entry relative to the rig root. The script reports entries that no longer exist on the model. (prop script)
+Returns the path of an entry relative to the rig root. The script uses it to report entries that no longer exist on the model. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -167,7 +177,7 @@ Combine with [`Transform.Find`](/wasm/api/types/unityengine/transform#find). [Un
 
 ### RemoveTransformPath
 
-RemoveTransformPath removes a transform, and optionally its children, from the list. (prop script)
+Removes a transform from the list, and optionally its children with it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -191,7 +201,7 @@ Combine with [`AvatarMask.AddTransformPath`](/wasm/api/types/unityengine/avatarm
 
 ### SetHumanoidBodyPartActive
 
-SetHumanoidBodyPartActive includes or excludes a humanoid body part. Changes affect layers that use this mask from then on. (prop script)
+Includes or excludes a humanoid body part. Layers that use this mask pick up the change from then on. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -215,7 +225,7 @@ Combine with [`AvatarMask.GetHumanoidBodyPartActive`](/wasm/api/types/unityengin
 
 ### SetTransformActive
 
-SetTransformActive enables or disables an entry by index. (prop script)
+Enables or disables an entry by index. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -241,7 +251,7 @@ Combine with [`AvatarMask.GetTransformActive`](/wasm/api/types/unityengine/avata
 
 ### SetTransformPath
 
-SetTransformPath changes the path stored at an index, which fixes a mask after a bone was moved in the hierarchy. (prop script)
+Changes the path stored at an index. Use it to repair a mask after a bone was moved in the hierarchy. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -266,7 +276,7 @@ Combine with [`AvatarMask.GetTransformPath`](/wasm/api/types/unityengine/avatarm
 
 ### transformCount
 
-transformCount is the number of entries in the transform list, the upper bound for the index based methods. (prop script)
+The number of entries in the transform list, and the upper bound for the index based methods. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -290,8 +300,8 @@ Combine with [`AvatarMask.GetTransformPath`](/wasm/api/types/unityengine/avatarm
 
 ## Combine with
 
-These are often used together with this type: [`Transform.Find`](/wasm/api/types/unityengine/transform#find), [`Avatar`](/wasm/api/types/unityengine/avatar), [`Animator`](/wasm/api/types/unityengine/animator).
+You will often use this type together with [`Transform.Find`](/wasm/api/types/unityengine/transform#find), [`Avatar`](/wasm/api/types/unityengine/avatar) and [`Animator`](/wasm/api/types/unityengine/animator).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

@@ -4,15 +4,17 @@ description: "UnityEngine.AudioClip for ChilloutVR WASM scripts: 14 bound member
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A sound asset that an AudioSource plays. Scripts read its length and format, control when its data is loaded, and in DecompressOnLoad clips read or write raw samples; world scripts can also create clips in code. It has 14 bound members and works in worlds and props. Of these, 1 member is world-only, so props and avatars get a stub that does nothing. In avatars, 13 members throw in the current game build and none run.
+A sound asset that an AudioSource plays. Scripts can read its length and format and control when its data loads. On DecompressOnLoad clips they can also read or write raw samples, and world scripts can create clips in code. Scripts in worlds and props can use 14 bound members, although 1 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 13 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="limited" avatar="limited" />
 
-Unity reference: [UnityEngine.AudioClip](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audioclip) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audioclip); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Show clip details on a prop** (prop script). An info board on a prop that shows a clip's length, channel count and sample rate, and plays it on a button press. Wire the Button's On Click or a CVR Interactable to `PlayClip`, which must be public and carry `[ExternallyVisible]`. Assign clips from your own content in the inspector.
+### Show clip details on a prop
+
+An info board on a prop shows a clip's length, channel count and sample rate and plays it on a button press. Wire the Button's On Click or a CVR Interactable to `PlayClip`, which must be public and carry `[ExternallyVisible]`. Assign clips from your own content in the inspector. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -43,7 +45,15 @@ public partial class ClipInfoBoard : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -66,7 +76,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### ambisonic
 
-`ambisonic` is true for clips imported as ambisonic, which need an ambisonic decoder plugin to sound right. (prop script)
+True for clips imported as ambisonic. Those need an ambisonic decoder plugin to sound right. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -100,7 +110,7 @@ Combine with [`AudioSource.SetAmbisonicDecoderFloat`](/wasm/api/types/unityengin
 
 ### channels
 
-`channels` is 1 for mono and 2 for stereo. Mono suits positioned 3D sound, so the script makes stereo clips play in 2D instead. (prop script)
+1 for mono, 2 for stereo. Positioned 3D sound works best in mono, so the script plays stereo clips in 2D instead. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -134,7 +144,7 @@ Combine with [`AudioSource.spatialBlend`](/wasm/api/types/unityengine/audiosourc
 
 ### Create
 
-`AudioClip.Create` makes an empty clip in code, here half a second of a 440 Hz sine wave filled with `SetData`. It is world only; in props it does nothing. (world script)
+`AudioClip.Create` makes an empty clip in code; the script fills half a second of a 440 Hz sine wave with `SetData`. It is world only and does nothing in props. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -174,7 +184,7 @@ Combine with [`AudioClip.SetData`](/wasm/api/types/unityengine/audioclip#setdata
 
 ### frequency
 
-`frequency` is the clip's sample rate in Hz. Compare it with `AudioSettings.outputSampleRate` when converting sample counts to output time. (prop script)
+The clip's sample rate in Hz. When you convert sample counts to output time, compare it with `AudioSettings.outputSampleRate`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -209,7 +219,7 @@ Combine with [`AudioSettings.outputSampleRate`](/wasm/api/types/unityengine/audi
 
 ### GetData
 
-`GetData` copies sample data into an array, interleaved by channel. Finding the peak lets the script normalize volume. The clip must be DecompressOnLoad, not Streaming. (prop script)
+Copies sample data into an array, interleaved by channel. The script finds the peak and uses it to normalize volume. The clip must be DecompressOnLoad, not Streaming. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -249,7 +259,7 @@ Combine with [`AudioClip.SetData`](/wasm/api/types/unityengine/audioclip#setdata
 
 ### length
 
-`length` is the clip duration in seconds. Subtracting the source's `time` gives a remaining time readout for a jukebox. (prop script)
+The clip duration in seconds. Subtract the source's `time` and you have a remaining time readout for a jukebox. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -288,7 +298,7 @@ Combine with [`AudioSource.time`](/wasm/api/types/unityengine/audiosource#time),
 
 ### LoadAudioData
 
-`LoadAudioData` loads a clip whose Preload Audio Data option is off. Call it a bit before you need the sound, then check `loadState`. (prop script)
+Loads a clip whose Preload Audio Data option is off. Call it a little before you need the sound, then check `loadState`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -323,7 +333,7 @@ Combine with [`AudioClip.loadState`](/wasm/api/types/unityengine/audioclip#loads
 
 ### loadInBackground
 
-`loadInBackground` is the import option that loads data on a background thread. Such clips may not be ready right away, so check `loadState` first. (prop script)
+The import option that loads data on a background thread. Such a clip may not be ready right away, so check `loadState` first. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -356,7 +366,7 @@ Combine with [`AudioClip.loadState`](/wasm/api/types/unityengine/audioclip#loads
 
 ### loadState
 
-`loadState` tells you whether the clip's data is `Unloaded`, `Loading`, `Loaded` or `Failed`. Wait for Loaded before playing to avoid a silent first press. (prop script)
+Tells you whether the clip's data is `Unloaded`, `Loading`, `Loaded` or `Failed`. Wait for Loaded before playing, or the first press can be silent. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -396,7 +406,7 @@ Combine with [`AudioClip.LoadAudioData`](/wasm/api/types/unityengine/audioclip#l
 
 ### loadType
 
-`loadType` reports the import setting: `DecompressOnLoad`, `CompressedInMemory` or `Streaming`. Streaming clips cannot be read with `GetData`. (prop script)
+Reports the import setting: `DecompressOnLoad`, `CompressedInMemory` or `Streaming`. You cannot read Streaming clips with `GetData`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -429,7 +439,7 @@ Combine with [`AudioClip.GetData`](/wasm/api/types/unityengine/audioclip#getdata
 
 ### preloadAudioData
 
-`preloadAudioData` is the import option that loads sample data with the scene. When it is off, call `LoadAudioData` yourself. (prop script)
+The import option that loads sample data with the scene. If it is off, call `LoadAudioData` yourself. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -463,7 +473,7 @@ Combine with [`AudioClip.LoadAudioData`](/wasm/api/types/unityengine/audioclip#l
 
 ### samples
 
-`samples` is the clip length in samples per channel. Dividing the source's `timeSamples` by it gives an exact progress value. (prop script)
+The clip length in samples per channel. Divide the source's `timeSamples` by it for an exact progress value. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -502,7 +512,7 @@ Combine with [`AudioSource.timeSamples`](/wasm/api/types/unityengine/audiosource
 
 ### SetData
 
-`SetData` writes sample data back into a clip from your content. Reversing the samples plays the sound backwards. Like `GetData`, it needs a DecompressOnLoad clip. (prop script)
+Writes sample data from your content back into a clip. Reverse the samples and the sound plays backwards. Like `GetData`, it needs a DecompressOnLoad clip. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -539,7 +549,7 @@ Combine with [`AudioClip.GetData`](/wasm/api/types/unityengine/audioclip#getdata
 
 ### UnloadAudioData
 
-`UnloadAudioData` frees the clip's sample data; the clip object stays and can be loaded again. Useful for long music tracks you no longer need. (prop script)
+Frees the clip's sample data. The clip object stays and can be loaded again, which makes this a good fit for long music tracks you are done with. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -574,8 +584,8 @@ Combine with [`AudioClip.LoadAudioData`](/wasm/api/types/unityengine/audioclip#l
 
 ## Combine with
 
-These are often used together with this type: [`AudioSource`](/wasm/api/types/unityengine/audiosource), [`AudioSettings`](/wasm/api/types/unityengine/audiosettings), [`TMP_Text`](/wasm/api/types/tmpro/tmp-text).
+You will often use this type together with [`AudioSource`](/wasm/api/types/unityengine/audiosource), [`AudioSettings`](/wasm/api/types/unityengine/audiosettings) and [`TMP_Text`](/wasm/api/types/tmpro/tmp-text).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

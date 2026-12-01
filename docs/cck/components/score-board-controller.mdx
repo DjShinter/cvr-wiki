@@ -5,7 +5,7 @@ tags: [cck, components, gameplay, ui, world]
 source: "ABI.CCK.Components.ScoreBoardController (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Links legacy UI `Text` labels to a [Game Instance Controller](game-instance-controller) so the game can write the round timer, game status, team scores, and player lists into them.
+A Score Board Controller connects legacy UI `Text` labels to a [Game Instance Controller](game-instance-controller). The game then writes the round timer, the game status, team scores and player lists into those labels for you.
 
 <Badge text="Whitelisted: Worlds" variant="success" />
 
@@ -18,7 +18,7 @@ TL;DR: Links legacy UI `Text` labels to a [Game Instance Controller](game-instan
 | `roundStatus`            | `List<Text>`                           | Labels that show the game status text.              |
 | `teamElements`           | `List<ScoreBoardDisplayElementsTeam>`  | One entry per team, in the same order as the controller's `teams` list. |
 
-`ScoreBoardDisplayElementsTeam`:
+Each `ScoreBoardDisplayElementsTeam` entry has these fields.
 
 | Name          | Type         | Description                                                        |
 |---------------|--------------|--------------------------------------------------------------------|
@@ -27,9 +27,9 @@ TL;DR: Links legacy UI `Text` labels to a [Game Instance Controller](game-instan
 
 ## Behaviour
 
-On `Start`, the scoreboard adds itself to the controller's `ScoreBoardControllers` list. The controller then writes into the labels whenever the team list, scores, or status change. The scoreboard has no update logic of its own.
+The scoreboard has no update logic of its own. On `Start` it adds itself to the controller's `ScoreBoardControllers` list, and from then on the controller writes into the labels whenever the team list, the scores or the status change.
 
-Status text comes from `GameInstanceController.GameStates`:
+The status text comes from `GameInstanceController.GameStates`.
 
 | State | Text                  |
 |-------|-----------------------|
@@ -39,13 +39,9 @@ Status text comes from `GameInstanceController.GameStates`:
 | `10`  | `game in progress`    |
 
 :::note
-The fields are `UnityEngine.UI.Text` (legacy UI text), not TextMeshPro.
+The fields are `UnityEngine.UI.Text` (legacy UI text), not TextMeshPro, so TextMeshPro labels can't be assigned.
 :::
 
 ## Related
 
-See [Game Instance Controller](game-instance-controller), [Combat System](combat-system) and [Control Point](control-point).
-
-## Source
-
-The code behind this page is `ABI.CCK.Components.ScoreBoardController`, `ABI.CCK.Components.ScoreBoardDisplayElementsTeam` and `ABI.CCK.Components.GameInstanceController` in `Assembly-CSharp.dll`.
+For the rest of a game setup, see [Combat System](combat-system) and [Control Point](control-point). The code is `ABI.CCK.Components.ScoreBoardController`, `ABI.CCK.Components.ScoreBoardDisplayElementsTeam` and `ABI.CCK.Components.GameInstanceController` in `Assembly-CSharp.dll`.

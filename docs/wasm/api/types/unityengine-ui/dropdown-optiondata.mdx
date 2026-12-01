@@ -4,15 +4,17 @@ description: "UnityEngine.UI.Dropdown.OptionData for ChilloutVR WASM scripts: 3 
 tags: [wasm, api, "UnityEngine.UI"]
 ---
 
-TL;DR: One entry of a legacy Dropdown: a label and an optional sprite. Create entries with `new Dropdown.OptionData(text)` and read them back from `dropdown.options`. It has 3 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and none run.
+One entry of a legacy Dropdown: a label plus an optional sprite. Create entries with `new Dropdown.OptionData(text)` and read them back from `dropdown.options`. Scripts in worlds and props can use 3 bound members. Avatar scripts are a different story in the current game build: 3 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.UI.Dropdown.OptionData](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Dropdown.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Dropdown.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Rename the selected dropdown entry** (world script). `MarkFavourite` edits the selected entry in place (each OptionData is a live handle), and `RefreshShownValue` updates the caption. `AddEntry` appends a new option through `AddOptions`, because `options` returns a copy and adding to that copy changes nothing.
+### Rename the selected dropdown entry
+
+Each OptionData is a live handle, and `MarkFavourite` edits the selected entry in place before `RefreshShownValue` updates the caption. `AddEntry` goes through `AddOptions` because `options` returns a copy, and adding to that copy changes nothing. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -44,7 +46,15 @@ public partial class OptionRenamer : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -56,7 +66,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### image
 
-`image` is the sprite shown next to an option. Picking a language shows its flag on a sign. (prop script)
+`image` is the sprite shown next to an option. Picking a language puts its flag on a sign. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -83,7 +93,7 @@ Combine with [`Dropdown.OptionData.text`](/wasm/api/types/unityengine-ui/dropdow
 
 ### text
 
-`text` is the option's label. A jukebox fills the dropdown from clip names with `AddOptions` (the `options` getter returns a copy, so adding to it changes nothing) and logs the picked label. (prop script)
+`text` holds the option's label. A jukebox fills the dropdown from clip names with `AddOptions` and logs the picked label; the `options` getter returns a copy, so adding to it would change nothing. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -121,8 +131,8 @@ Combine with [`Dropdown.OptionData.image`](/wasm/api/types/unityengine-ui/dropdo
 
 ## Combine with
 
-These are often used together with this type: [`Dropdown`](/wasm/api/types/unityengine-ui/dropdown), [`Dropdown.OptionDataList`](/wasm/api/types/unityengine-ui/dropdown-optiondatalist).
+You will often use this type together with [`Dropdown`](/wasm/api/types/unityengine-ui/dropdown) and [`Dropdown.OptionDataList`](/wasm/api/types/unityengine-ui/dropdown-optiondatalist).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

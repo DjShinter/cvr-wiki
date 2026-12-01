@@ -4,17 +4,19 @@ description: "UnityEngine.SliderJoint2D for ChilloutVR WASM scripts: 11 bound me
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Constrains a 2D body to slide along a line, with optional limits and a motor. Good for 2D pistons, drawers and elevators. It has 11 bound members and works in worlds and props. In avatars, 11 members throw in the current game build and none run.
+Keeps a 2D body sliding along a line, with optional limits and a motor. Use it for 2D pistons, drawers and elevators. Scripts in worlds and props can use 11 bound members. Avatar scripts are a different story in the current game build: 11 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on worlds; on other content it is stripped when the content loads.
+The game keeps this component on worlds and strips it from other content when it loads.
 
-Unity reference: [UnityEngine.SliderJoint2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/sliderjoint2d) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/sliderjoint2d); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**A motorised 2D elevator** (world script). Buttons drive the joint motor up or down, and the limits stop the car at the ends of the shaft. `motor` is a struct, so it is copied, changed and assigned back.
+### A motorised 2D elevator
+
+Buttons drive the joint motor up or down and the limits stop the car at each end of the shaft. `motor` is a struct, so the script copies it, changes it and assigns it back. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -45,7 +47,15 @@ public partial class Elevator2D : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -65,7 +75,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### angle
 
-angle is the direction of the slide axis in degrees. A 45 degree rail makes the cart slide diagonally. (world script)
+Direction of the slide axis in degrees. Set it to 45 and the cart slides diagonally along its rail. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -89,7 +99,7 @@ Combine with [`SliderJoint2D.autoConfigureAngle`](/wasm/api/types/unityengine/sl
 
 ### autoConfigureAngle
 
-autoConfigureAngle points the slide axis from this body to the connected body automatically when the joint is set up. (world script)
+When the joint is set up, points the slide axis from this body to the connected body automatically. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -113,7 +123,7 @@ Combine with [`SliderJoint2D.angle`](/wasm/api/types/unityengine/sliderjoint2d#a
 
 ### GetMotorForce
 
-GetMotorForce returns the force the motor applied over the given time step. The lift shows how hard it works as boxes are stacked on it. (world script)
+Returns the force the motor applied over the given time step. The lift displays it to show how hard it works as boxes pile up on it. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -138,7 +148,7 @@ Combine with [`SliderJoint2D.motor`](/wasm/api/types/unityengine/sliderjoint2d#m
 
 ### jointSpeed
 
-jointSpeed is how fast the joint slides, read only. A sliding door rumbles louder the faster it moves. (world script)
+Read only sliding speed of the joint. A sliding door rumbles louder the faster it moves. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -162,7 +172,7 @@ Combine with [`SliderJoint2D.jointTranslation`](/wasm/api/types/unityengine/slid
 
 ### jointTranslation
 
-jointTranslation is the current position along the slide axis. Mapping it between the limits gives an open percentage for the door. (world script)
+Current position along the slide axis. Map it between the limits to get how far open the door is as a percentage. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -187,7 +197,7 @@ Combine with [`SliderJoint2D.limits`](/wasm/api/types/unityengine/sliderjoint2d#
 
 ### limits
 
-limits sets the minimum and maximum travel. It is a struct: copy, change and assign it back. (world script)
+Minimum and maximum travel. Like `motor` it is a struct: copy, change, assign back. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -215,7 +225,7 @@ Combine with [`SliderJoint2D.useLimits`](/wasm/api/types/unityengine/sliderjoint
 
 ### limitState
 
-limitState tells whether the joint rests against its lower or upper limit. A lamp turns red at either end stop. (world script)
+Tells whether the joint rests against its lower or upper limit. A lamp turns red at either end stop. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -240,7 +250,7 @@ Combine with [`SliderJoint2D.limits`](/wasm/api/types/unityengine/sliderjoint2d#
 
 ### motor
 
-motor holds the speed and maximum force of the slide motor. Copy it, set the values, and assign it back. (world script)
+Speed and maximum force of the slide motor. Copy it, set the values and assign it back. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -269,7 +279,7 @@ Combine with [`SliderJoint2D.useMotor`](/wasm/api/types/unityengine/sliderjoint2
 
 ### referenceAngle
 
-referenceAngle is the angle between the two bodies that the joint keeps, read only. It is set from the bodies' rotation when the joint starts. (world script)
+The read only angle between the two bodies that the joint maintains, taken from their rotation when the joint starts. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -292,7 +302,7 @@ Combine with [`SliderJoint2D.angle`](/wasm/api/types/unityengine/sliderjoint2d#a
 
 ### useLimits
 
-useLimits turns the translation limits on or off. Without limits the body can slide off the rail entirely. (world script)
+Switches the translation limits on or off. Without them the body can slide right off the rail. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -316,7 +326,7 @@ Combine with [`SliderJoint2D.limits`](/wasm/api/types/unityengine/sliderjoint2d#
 
 ### useMotor
 
-useMotor engages or releases the motor; when released, the body slides freely under gravity. (world script)
+Engages or releases the motor. Released, the body slides freely under gravity. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -340,8 +350,8 @@ Combine with [`SliderJoint2D.motor`](/wasm/api/types/unityengine/sliderjoint2d#m
 
 ## Combine with
 
-These are often used together with this type: [`JointTranslationLimits2D`](/wasm/api/types/unityengine/jointtranslationlimits2d), [`JointMotor2D`](/wasm/api/types/unityengine/jointmotor2d), [`WheelJoint2D`](/wasm/api/types/unityengine/wheeljoint2d).
+You will often use this type together with [`JointTranslationLimits2D`](/wasm/api/types/unityengine/jointtranslationlimits2d), [`JointMotor2D`](/wasm/api/types/unityengine/jointmotor2d) and [`WheelJoint2D`](/wasm/api/types/unityengine/wheeljoint2d).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

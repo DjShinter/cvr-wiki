@@ -4,17 +4,19 @@ description: "UnityEngine.Transform for ChilloutVR WASM scripts: 48 bound member
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Position, rotation, scale and parenting of every GameObject. In ChilloutVR scripts you read any transform, but you can only move, rotate or reparent transforms that belong to your own prop or world. It has 48 bound members and works in worlds and props. In avatars, 48 members throw in the current game build and none run.
+Position, rotation, scale and parenting for every GameObject. A ChilloutVR script can read any transform, but it can only move, rotate or reparent transforms that belong to its own prop or world. Scripts in worlds and props can use 48 bound members. Avatar scripts are a different story in the current game build: 48 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on avatars, props and worlds.
 
-Unity reference: [UnityEngine.Transform](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/transform) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/transform); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Hovering pickup that bobs and spins** (prop script). Drag the visual child of the prop into Model. The script bobs it around its starting local position and spins it around the world up axis, the usual look for a collectible or a menu marker.
+### Hovering pickup that bobs and spins
+
+Drag the prop's visual child into Model. The script bobs it around its starting local position and spins it around the world up axis, the usual look for a collectible or a menu marker. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -45,7 +47,15 @@ public partial class HoverBob : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -102,7 +112,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### childCount
 
-childCount is the number of direct children. Loop from zero to childCount with GetChild to visit each one, here to blow out a random half of the cake's candle flames. (prop script)
+The number of direct children. Loop from zero to childCount with GetChild to visit each one, here to blow out a random half of the flames on the cake's candles. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -134,7 +144,7 @@ Combine with [`Transform.GetChild`](/wasm/api/types/unityengine/transform#getchi
 
 ### DetachChildren
 
-DetachChildren unparents every child at once while keeping their world positions. Here a vase prop releases its fragments when it hits something hard, so the pieces fall freely instead of following the root. (prop script)
+Unparents every child at once and leaves each one at its current world position. When the vase prop hits something hard it releases its fragments this way, and the pieces fall freely instead of following the root. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -169,7 +179,7 @@ Combine with [`Transform.childCount`](/wasm/api/types/unityengine/transform#chil
 
 ### eulerAngles
 
-eulerAngles is the world rotation in degrees, each axis between 0 and 360. Reading the y angle gives a heading, and writing the needle's world angles keeps it pointing north while the handheld compass prop turns. (prop script)
+World rotation in degrees, each axis between 0 and 360. The y angle gives a heading, and writing the needle's world angles keeps it pointing north while the handheld compass prop turns. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -198,7 +208,7 @@ Combine with [`Transform.localEulerAngles`](/wasm/api/types/unityengine/transfor
 
 ### Find
 
-Transform.Find looks up a child by name or by a slash separated path below this transform, including inactive children. Call it once in Start and cache the result rather than searching every time an interactable fires Toggle. (prop script)
+Looks up a child by name, or by a slash separated path below this transform, and finds inactive children too. Call it once in Start and cache the result instead of searching every time an interactable fires Toggle. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -238,7 +248,7 @@ Combine with [`GameObject.SetActive`](/wasm/api/types/unityengine/gameobject#set
 
 ### forward
 
-forward is the transform's blue local z axis in world space. A flashlight prop raycasts along its lens forward to soften the light when it is pointed at a nearby wall. Setting forward rotates the transform to face that direction. (prop script)
+The transform's blue local z axis in world space. A flashlight prop raycasts along its lens forward and softens the light when pointed at a nearby wall. Setting forward rotates the transform to face that direction. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -270,7 +280,7 @@ Combine with [`Transform.right`](/wasm/api/types/unityengine/transform#right), [
 
 ### GetChild
 
-GetChild returns the child at an index in hierarchy order. Pair it with childCount to walk all children, here to show exactly one variant of a prop each time a button calls Next. (prop script)
+Returns the child at an index in hierarchy order. Together with childCount it walks all children, here to show exactly one variant of a prop each time a button calls Next. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -309,7 +319,7 @@ Combine with [`Transform.childCount`](/wasm/api/types/unityengine/transform#chil
 
 ### GetLocalPositionAndRotation
 
-GetLocalPositionAndRotation reads both local values in one host call, which is cheaper than reading localPosition and localRotation separately. The drawer remembers its closed pose and eases toward the open or closed slot. (prop script)
+Reading localPosition and localRotation separately costs two host calls, and GetLocalPositionAndRotation gets both in one. The drawer remembers its closed pose and eases toward the open or closed slot. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -348,7 +358,7 @@ Combine with [`Transform.SetLocalPositionAndRotation`](/wasm/api/types/unityengi
 
 ### GetPositionAndRotation
 
-GetPositionAndRotation returns the world pose in one call. The script stores where a throwable part of the prop started and puts it back when it falls out of the map or a reset button is pressed. (prop script)
+Returns the world pose in a single call. The script stores where a throwable part of the prop started and puts it back when it falls out of the map or someone presses reset. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -388,7 +398,7 @@ Combine with [`Transform.SetPositionAndRotation`](/wasm/api/types/unityengine/tr
 
 ### GetSiblingIndex
 
-GetSiblingIndex tells you where a transform sits among its parent's children. Several buttons can share one Choose method and pass themselves in, and the index tells the script which option was picked. (prop script)
+Tells you where a transform sits among its parent's children. Several buttons can share one Choose method and pass themselves in, and the index says which option was picked. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -415,7 +425,7 @@ Combine with [`Transform.SetSiblingIndex`](/wasm/api/types/unityengine/transform
 
 ### hasChanged
 
-hasChanged turns true whenever the transform's position, rotation or scale changes, and stays true until you reset it. Clearing it after each check is a cheap way to react only when a chess piece prop was actually moved. (prop script)
+Turns true whenever position, rotation or scale changes, and stays true until you reset it. Clear it after each check and you have a cheap way to react only when a chess piece prop was actually moved. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -447,7 +457,7 @@ Combine with [`Transform.position`](/wasm/api/types/unityengine/transform#positi
 
 ### hierarchyCapacity
 
-hierarchyCapacity is how many transforms Unity has reserved for this root's hierarchy. Raising it before spawning a large pool of objects under one root avoids repeated reallocations. Instantiate is world only, so this example targets a world. (world script)
+How many transforms Unity has reserved for this root's hierarchy. Raise it before spawning a large pool of objects under one root to avoid repeated reallocations. Instantiate is world only, and the example targets a world for that reason. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -480,7 +490,7 @@ Combine with [`Transform.hierarchyCount`](/wasm/api/types/unityengine/transform#
 
 ### hierarchyCount
 
-hierarchyCount is the number of transforms in this transform's root hierarchy, the root included. A debug label on a prop shows how big the prop's hierarchy is, which is handy when tracking down performance problems. (prop script)
+Number of transforms in this transform's root hierarchy, the root included. A debug label on the prop shows how big its hierarchy is, worth knowing when you track down performance problems. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -506,7 +516,7 @@ Combine with [`Transform.root`](/wasm/api/types/unityengine/transform#root), [`T
 
 ### InverseTransformDirection
 
-InverseTransformDirection turns a world direction into this transform's local axes, ignoring scale. A kart prop uses it to split its velocity into forward speed and sideways slip for a dashboard readout. (prop script)
+Turns a world direction into this transform's local axes, ignoring scale. For its dashboard readout, a kart prop splits its velocity into forward speed and sideways slip. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -533,7 +543,7 @@ Combine with [`Transform.TransformDirection`](/wasm/api/types/unityengine/transf
 
 ### InverseTransformDirections
 
-InverseTransformDirections converts a whole span of world directions into local space in one host call, writing the results back in place. Batch work like this saves a call per element when you handle many vectors each frame. (prop script)
+Converts a whole span of world directions into local space with one host call and writes the results back in place. When you handle many vectors every frame, batching like this saves a call per element. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -570,7 +580,7 @@ Combine with [`Transform.InverseTransformDirection`](/wasm/api/types/unityengine
 
 ### InverseTransformPoint
 
-InverseTransformPoint converts a world position into this transform's local space, including scale and rotation. That turns a rotated stage area into a simple box test, so the spotlight comes on whenever a player stands on stage. (world script)
+Converts a world position into this transform's local space, scale and rotation included. A rotated stage area becomes a simple box test, and the spotlight comes on whenever a player stands on stage. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -605,7 +615,7 @@ Combine with [`Transform.TransformPoint`](/wasm/api/types/unityengine/transform#
 
 ### InverseTransformPoints
 
-The two span overload of InverseTransformPoints reads world positions from one array and writes board space positions into another. A drawing board uses it to check several pen tips against its surface with one host call. (prop script)
+With the two span overload, world positions come from one array and board space positions go into another. A drawing board checks several pen tips against its surface in one host call. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -645,7 +655,7 @@ Combine with [`Transform.InverseTransformPoint`](/wasm/api/types/unityengine/tra
 
 ### InverseTransformVector
 
-InverseTransformVector moves an offset into local space and divides by the transform's scale, unlike InverseTransformDirection. That keeps grid snapping correct when the board prop has been scaled up or down. (prop script)
+Unlike InverseTransformDirection, this one also divides by the transform's scale when it moves an offset into local space. Grid snapping on the board prop stays correct after the board has been scaled up or down. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -675,7 +685,7 @@ Combine with [`Transform.TransformVector`](/wasm/api/types/unityengine/transform
 
 ### InverseTransformVectors
 
-InverseTransformVectors converts many offsets into local space at once, scale included. The script records where each pin sits relative to the prop at start and keeps them there as the prop moves, turns and resizes. (prop script)
+Converts many offsets into local space at once, scale included. At start the script records where each pin sits relative to the prop, then keeps the pins there as the prop moves, turns and resizes. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -709,7 +719,7 @@ Combine with [`Transform.TransformVectors`](/wasm/api/types/unityengine/transfor
 
 ### IsChildOf
 
-IsChildOf returns true when a transform is the given parent or anywhere below it. The hoop trigger only counts colliders that belong to the prop's own ball set, so hands and other props passing through are ignored. (prop script)
+True when a transform is the given parent or anywhere below it. The hoop trigger counts only colliders from the prop's own ball set and ignores hands and other props passing through. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -737,7 +747,7 @@ Combine with [`Transform.root`](/wasm/api/types/unityengine/transform#root), [`C
 
 ### localEulerAngles
 
-localEulerAngles is the rotation relative to the parent, in degrees. Use MoveTowardsAngle when stepping it, because Unity reports angles in the 0 to 360 range and a plain MoveTowards can take the long way around. (prop script)
+Rotation relative to the parent, in degrees. Unity reports these angles in the 0 to 360 range, and a plain MoveTowards can take the long way around, so step them with MoveTowardsAngle. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -769,7 +779,7 @@ Combine with [`Transform.eulerAngles`](/wasm/api/types/unityengine/transform#eul
 
 ### localPosition
 
-localPosition is the position relative to the parent. Animating a button cap in local space keeps the press motion correct however the whole control panel is placed or rotated. (prop script)
+Position relative to the parent. Animate a button cap in local space and the press motion stays right however the whole control panel is placed or rotated. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -806,7 +816,7 @@ Combine with [`Transform.position`](/wasm/api/types/unityengine/transform#positi
 
 ### localRotation
 
-localRotation is the rotation relative to the parent as a Quaternion. Slerping toward a target built with Quaternion.Euler gives the lever a smooth throw without the wrap around problems of Euler angles. (prop script)
+Rotation relative to the parent as a Quaternion. Slerping toward a target built with Quaternion.Euler gives the lever a smooth throw without the wrap around problems of Euler angles. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -836,7 +846,7 @@ Combine with [`Transform.localEulerAngles`](/wasm/api/types/unityengine/transfor
 
 ### localScale
 
-localScale is the scale relative to the parent. Each pump grows the balloon by fifteen percent until it pops, then the scale is reset for next time. (prop script)
+Scale relative to the parent. Each pump grows the balloon by fifteen percent until it pops, and then the scale goes back to its starting value for next time. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -867,7 +877,7 @@ Combine with [`Transform.lossyScale`](/wasm/api/types/unityengine/transform#loss
 
 ### localToWorldMatrix
 
-localToWorldMatrix is the full local to world transform as a Matrix4x4. Read it once per frame and multiply points in the guest, which avoids one host call per point compared with TransformPoint. (prop script)
+The full local to world transform as a Matrix4x4. Read it once per frame and multiply points in the guest, saving the host call per point that TransformPoint would cost. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -897,7 +907,7 @@ Combine with [`Transform.worldToLocalMatrix`](/wasm/api/types/unityengine/transf
 
 ### LookAt
 
-LookAt turns the transform so its forward axis points at a position or another transform, with an optional up vector. Each player sees the statue head follow their own eyes, since every client runs the world script locally. (world script)
+Turns the transform until its forward axis points at a position or another transform, with an optional up vector. Every client runs the world script locally, and each player sees the statue head follow their own eyes. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -928,7 +938,7 @@ Combine with [`LocalPlayer.PlayerObject`](/wasm/api/types/cvr/localplayer#player
 
 ### lossyScale
 
-lossyScale is the approximate world scale after all parents are applied, and it is read only. Multiplying a detection radius by it keeps the check matching the visual size when the prop is spawned at a different scale. (prop script)
+Approximate world scale after all parents are applied, read only. When the prop is spawned at a different scale, multiplying a detection radius by it keeps the check in line with the visual size. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -955,7 +965,7 @@ Combine with [`Transform.localScale`](/wasm/api/types/unityengine/transform#loca
 
 ### parent
 
-parent reads or sets a transform's parent. Assigning it keeps the world position like SetParent with true. The crane magnet prop grabs a piece of scrap by parenting it to the hold point and drops it by handing it back. (prop script)
+Reads or sets a transform's parent, and assigning it keeps the world position like SetParent with true. The crane magnet prop grabs scrap by parenting it to the hold point and drops it by handing it back. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -992,7 +1002,7 @@ Combine with [`Transform.SetParent`](/wasm/api/types/unityengine/transform#setpa
 
 ### position
 
-position is the world position. Comparing squared distances against the local player's position is a cheap proximity check, here playing a chime once when you walk up to a door. (world script)
+World position. Comparing squared distances against the local player's position is a cheap proximity check, here to play a chime once when you walk up to a door. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1024,7 +1034,7 @@ Combine with [`Transform.localPosition`](/wasm/api/types/unityengine/transform#l
 
 ### right
 
-right is the red local x axis in world space. The skateboard prop removes velocity along its right axis each physics step, so it rolls forward but resists sliding sideways. (prop script)
+The red local x axis in world space. Each physics step the skateboard prop removes velocity along its right axis, letting it roll forward while it resists sliding sideways. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1050,7 +1060,7 @@ Combine with [`Transform.forward`](/wasm/api/types/unityengine/transform#forward
 
 ### root
 
-root is the topmost transform of a hierarchy. Comparing roots tells you whether a collision came from another part of your own prop or from something else in the world. (prop script)
+The topmost transform of a hierarchy. Compare roots to tell whether a collision came from another part of your own prop or from something else in the world. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1076,7 +1086,7 @@ Combine with [`Transform.parent`](/wasm/api/types/unityengine/transform#parent),
 
 ### Rotate
 
-Rotate applies a relative rotation, here around the blades' own forward axis by an angle in degrees. Scale the angle by Time.deltaTime so the fan spins at the same speed on every frame rate. (prop script)
+Applies a relative rotation, here an angle in degrees around the blades' own forward axis. Scale the angle by Time.deltaTime and the fan spins at the same speed at any frame rate. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1107,7 +1117,7 @@ Combine with [`Transform.RotateAround`](/wasm/api/types/unityengine/transform#ro
 
 ### RotateAround
 
-RotateAround swings a transform around a world point and axis, changing both its position and rotation. Each moon of this desk orrery prop orbits the planet, with outer moons moving slower. (prop script)
+Swings a transform around a world point and axis, changing both position and rotation. On the desk orrery prop each moon orbits the planet, and the outer moons move slower. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1136,7 +1146,7 @@ Combine with [`Transform.Rotate`](/wasm/api/types/unityengine/transform#rotate),
 
 ### rotation
 
-rotation is the world rotation as a Quaternion. A world script drives its directional light around a full circle once per day length to make a day and night cycle. (world script)
+World rotation as a Quaternion. For a day and night cycle, a world script drives its directional light around a full circle once per day length. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1161,7 +1171,7 @@ Combine with [`Transform.localRotation`](/wasm/api/types/unityengine/transform#l
 
 ### SetAsFirstSibling
 
-SetAsFirstSibling moves a transform to the top of its parent's child list. Inside a UI layout group that moves the element to the start, so a pinned note jumps to the top of the board. (prop script)
+Moves a transform to the top of its parent's child list. Inside a UI layout group that puts the element first, and a pinned note jumps to the top of the board. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1187,7 +1197,7 @@ Combine with [`Transform.SetAsLastSibling`](/wasm/api/types/unityengine/transfor
 
 ### SetAsLastSibling
 
-Canvas UI draws children in hierarchy order, so SetAsLastSibling brings a panel in front of its siblings. A tablet prop with overlapping windows uses it to raise whichever window was tapped. (prop script)
+Canvas UI draws children in hierarchy order, and moving a panel to the end of the list brings it in front of its siblings. A tablet prop with overlapping windows raises whichever window was tapped. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1216,7 +1226,7 @@ Combine with [`Transform.SetAsFirstSibling`](/wasm/api/types/unityengine/transfo
 
 ### SetLocalPositionAndRotation
 
-SetLocalPositionAndRotation writes both local values in one call. After moving the blade between the hip mount and the hand mount, it snaps cleanly onto the new mount point. (prop script)
+Writes both local values in one call. When the blade moves between the hip mount and the hand mount, it snaps cleanly onto the new mount point. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1245,7 +1255,7 @@ Combine with [`Transform.SetParent`](/wasm/api/types/unityengine/transform#setpa
 
 ### SetParent
 
-SetParent changes a transform's parent. Passing true keeps the world position, so cups placed on the serving tray stay where they are and then ride along when the tray is carried. Both transforms must be part of your own content. (prop script)
+Changes a transform's parent. Pass true to keep the world position: cups placed on the serving tray stay where they are, then ride along when the tray is carried. Both transforms have to be part of your own content. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1276,7 +1286,7 @@ Combine with [`Transform.parent`](/wasm/api/types/unityengine/transform#parent),
 
 ### SetPositionAndRotation
 
-SetPositionAndRotation teleports a transform to a world pose in one call, which is cheaper than setting position and rotation separately. A world stream camera rig jumps between preset seats each time the button is pressed. (world script)
+Teleports a transform to a world pose in one call, cheaper than setting position and rotation separately. Each button press jumps a world's stream camera rig to the next preset seat. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1306,7 +1316,7 @@ Combine with [`Transform.GetPositionAndRotation`](/wasm/api/types/unityengine/tr
 
 ### SetSiblingIndex
 
-SetSiblingIndex places a transform at an exact position among its siblings. With a vertical layout group the row order on screen follows, so a scoreboard can be reordered by score without moving anything by hand. (prop script)
+Places a transform at an exact spot among its siblings. Under a vertical layout group the on screen row order follows, letting a scoreboard reorder itself by score without moving anything by hand. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1339,7 +1349,7 @@ Combine with [`Transform.GetSiblingIndex`](/wasm/api/types/unityengine/transform
 
 ### TransformDirection
 
-TransformDirection converts a local direction to world space, ignoring scale. The blaster prop fires along its muzzle's local forward axis and draws a beam to whatever the ray hits. (prop script)
+Converts a local direction to world space, ignoring scale. The blaster prop fires along its muzzle's local forward axis and draws a beam to whatever the ray hits. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1370,7 +1380,7 @@ Combine with [`Transform.forward`](/wasm/api/types/unityengine/transform#forward
 
 ### TransformDirections
 
-TransformDirections converts a batch of local directions to world space in place. The pellets are built around local forward, then turned to world space with one host call before raycasting. (prop script)
+Converts a batch of local directions to world space in place. The pellet spread is built around local forward, then turned into world space with one host call before the raycasts. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1407,7 +1417,7 @@ Combine with [`Transform.TransformDirection`](/wasm/api/types/unityengine/transf
 
 ### TransformPoint
 
-TransformPoint turns a local position into a world position, applying the transform's position, rotation and scale. The balloon returns to a spot defined relative to the prop, wherever the prop has been placed. (prop script)
+Turns a local position into a world position, applying the transform's position, rotation and scale. The balloon returns to a spot defined relative to the prop, wherever the prop has been placed. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1436,7 +1446,7 @@ Combine with [`Transform.InverseTransformPoint`](/wasm/api/types/unityengine/tra
 
 ### TransformPoints
 
-TransformPoints converts a span of local points to world space in place with one host call. The rope curve is built in the prop's local space and then handed to a world space LineRenderer. (prop script)
+Converts a span of local points to world space in place with one host call. The rope curve is built in the prop's local space and then handed to a world space LineRenderer. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1470,7 +1480,7 @@ Combine with [`Transform.TransformPoint`](/wasm/api/types/unityengine/transform#
 
 ### TransformVector
 
-TransformVector converts a local offset to world space including scale, so the spring tip's rest point grows with the prop. TransformDirection would keep the offset at its original length. (prop script)
+Converts a local offset to world space with scale applied, and the spring tip's rest point grows along with the prop. TransformDirection would keep the offset at its original length. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1502,7 +1512,7 @@ Combine with [`Transform.InverseTransformVector`](/wasm/api/types/unityengine/tr
 
 ### TransformVectors
 
-The two span overload of TransformVectors reads local vectors from one array and writes world vectors, scale included, into another. A hover vehicle prop converts all of its thruster forces at once each physics step. (prop script)
+The two span overload reads local vectors from one array and writes world vectors, scale included, into another. Every physics step, a hover vehicle prop converts all of its thruster forces at once. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1533,7 +1543,7 @@ Combine with [`Transform.TransformVector`](/wasm/api/types/unityengine/transform
 
 ### Translate
 
-Translate moves a transform by an offset. The overload that takes a relativeTo transform moves along the belt's axes rather than the crate's own, so crates travel straight even if they are rotated, and loop back at the end. (prop script)
+Moves a transform by an offset. Given a relativeTo transform, the overload moves along the belt's axes rather than the crate's own, keeping rotated crates travelling straight until they loop back at the end. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1564,7 +1574,7 @@ Combine with [`Transform.InverseTransformPoint`](/wasm/api/types/unityengine/tra
 
 ### up
 
-up is the green local y axis in world space. Comparing it with world up shows how far the prop has tipped, and the cross product gives the torque axis that stands it back up like a roly poly toy. (prop script)
+The green local y axis in world space. Compared with world up it shows how far the prop has tipped, and the cross product gives the torque axis that stands it back up like a roly poly toy. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1592,7 +1602,7 @@ Combine with [`Transform.forward`](/wasm/api/types/unityengine/transform#forward
 
 ### worldToLocalMatrix
 
-worldToLocalMatrix converts world space into this transform's local space. Fetch it once per frame and convert every player position in the guest to place their dots on a world minimap. (world script)
+Converts world space into this transform's local space. Fetch it once per frame and convert every player position in the guest to place their dots on a world minimap. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1629,8 +1639,8 @@ Combine with [`Transform.localToWorldMatrix`](/wasm/api/types/unityengine/transf
 
 ## Combine with
 
-These are often used together with this type: [`GameObject`](/wasm/api/types/unityengine/gameobject), [`Rigidbody`](/wasm/api/types/unityengine/rigidbody), [`Player`](/wasm/api/types/cvr/player).
+You will often use this type together with [`GameObject`](/wasm/api/types/unityengine/gameobject), [`Rigidbody`](/wasm/api/types/unityengine/rigidbody) and [`Player`](/wasm/api/types/cvr/player).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

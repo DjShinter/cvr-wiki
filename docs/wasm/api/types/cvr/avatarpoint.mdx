@@ -4,13 +4,15 @@ description: "CVR.AvatarPoint for ChilloutVR WASM scripts: 10 bound members, usa
 tags: [wasm, api, "CVR"]
 ---
 
-TL;DR: A tracked point on a player's avatar, returned by `Player.GetViewPoint()` (eyes) and `Player.GetVoicePoint()` (mouth). Read its position, rotation and axes in world, local or player relative space. It has 10 bound members and works in worlds and props.
+A tracked point on a player's avatar. `Player.GetViewPoint()` gives you the eyes and `Player.GetVoicePoint()` the mouth, and you can read position, rotation and axes in world, local or player relative space. Scripts in worlds and props can use 10 bound members.
 
 <ApiAvailability world="works" prop="works" avatar="works" />
 
 ## Example
 
-**Make a prop face the spawner's view** (prop script). Keeps a sign or screen on a prop turned toward the eyes of the player who spawned it.
+### Make a prop face the spawner's view
+
+A sign or screen on the prop stays turned toward the eyes of whoever spawned it. This one is a prop script.
 
 ```csharp
 using CVR;
@@ -31,7 +33,15 @@ public partial class FaceViewer : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -50,7 +60,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### GetLocalPointPosition
 
-`GetLocalPointPosition()` is the point's position relative to its parent transform. Useful for debugging where an avatar's view point sits. (prop script)
+Position relative to the point's parent transform. Mostly helpful when you are debugging where an avatar's view point actually sits. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -77,7 +87,7 @@ Combine with [`AvatarPoint.GetRelativePointPosition`](/wasm/api/types/cvr/avatar
 
 ### GetLocalPointRotation
 
-`GetLocalPointRotation()` is the point's rotation relative to its parent. This logs it once a second while you tune an avatar or check rigs. (prop script)
+Rotation relative to the point's parent. The script logs it once a second, which helps while tuning an avatar or checking a rig. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -104,7 +114,7 @@ Combine with [`AvatarPoint.GetRelativePointRotation`](/wasm/api/types/cvr/avatar
 
 ### GetPointForward
 
-`GetPointForward()` is the direction the point faces in world space. The menu appears in front of the player at eye height, flattened so it stays upright. (prop script)
+World space direction the point faces. The menu spawns in front of the player at eye height, with the direction flattened so the menu stays upright. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -133,7 +143,7 @@ Combine with [`AvatarPoint.GetPointPosition`](/wasm/api/types/cvr/avatarpoint#ge
 
 ### GetPointPosition
 
-`GetPointPosition()` is the point's position in world space. The prop plays louder the closer its spawner's mouth is. (prop script)
+World space position of the point. The prop gets louder as its spawner's mouth comes closer. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -159,7 +169,7 @@ Combine with [`Player.GetVoicePoint`](/wasm/api/types/cvr/player#getvoicepoint),
 
 ### GetPointRight
 
-`GetPointRight()` is the point's right direction in world space. The pet floats beside its spawner's head, offset to the right and slightly down. (prop script)
+The point's right direction in world space. A pet floats next to its spawner's head, offset to the right and a little down. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -185,7 +195,7 @@ Combine with [`AvatarPoint.GetPointUp`](/wasm/api/types/cvr/avatarpoint#getpoint
 
 ### GetPointRotation
 
-`GetPointRotation()` is the point's world rotation. Multiplying it by `Vector3.forward` gives a gaze ray, used here to put a cursor where the local player looks. (prop script)
+The point's rotation in world space. Multiply it by `Vector3.forward` and you have a gaze ray, which places a cursor where the local player is looking. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -212,7 +222,7 @@ Combine with [`AvatarPoint.GetPointForward`](/wasm/api/types/cvr/avatarpoint#get
 
 ### GetPointTransform
 
-`GetPointTransform()` returns the transform behind the point, so you can read position and rotation together. The lamp follows its spawner's eyes. (prop script)
+Returns the transform behind the point, which lets you read position and rotation in one go. The lamp uses it to follow its spawner's eyes. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -238,7 +248,7 @@ Combine with [`Player.GetViewPoint`](/wasm/api/types/cvr/player#getviewpoint), [
 
 ### GetPointUp
 
-`GetPointUp()` is the point's up direction in world space, which tilts with the head. A halo stays above the spawner's head and leans with it. (prop script)
+Up direction of the point in world space. Because it tilts with the head, the halo above the spawner leans whenever they do. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -265,7 +275,7 @@ Combine with [`AvatarPoint.GetPointRight`](/wasm/api/types/cvr/avatarpoint#getpo
 
 ### GetRelativePointPosition
 
-`GetRelativePointPosition()` gives the point relative to the player's root, so its height above the feet does not depend on where the player stands. Comparing eye height with avatar height detects crouching. (prop script)
+Measured from the player's root, so the height above the feet is the same wherever the player stands. Comparing eye height against avatar height is enough to detect crouching. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -295,7 +305,7 @@ Combine with [`AvatarPoint.GetLocalPointPosition`](/wasm/api/types/cvr/avatarpoi
 
 ### GetRelativePointRotation
 
-`GetRelativePointRotation()` is the point's rotation relative to the player root, so it ignores which way the player's body faces in the world. Looking straight up triggers fireworks. (prop script)
+Rotation measured from the player root, so the direction the body faces in the world does not affect it. Fireworks go off when the player looks straight up. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -321,8 +331,8 @@ Combine with [`AvatarPoint.GetLocalPointRotation`](/wasm/api/types/cvr/avatarpoi
 
 ## Combine with
 
-These are often used together with this type: [`Player.GetViewPoint`](/wasm/api/types/cvr/player#getviewpoint), [`Player.GetVoicePoint`](/wasm/api/types/cvr/player#getvoicepoint).
+You will often use this type together with [`Player.GetViewPoint`](/wasm/api/types/cvr/player#getviewpoint) and [`Player.GetVoicePoint`](/wasm/api/types/cvr/player#getvoicepoint).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

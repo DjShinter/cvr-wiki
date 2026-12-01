@@ -1,15 +1,15 @@
 ---
 title: "Control Point"
-description: "Capture-point configuration meant to feed score to a Game Instance Controller; the current game build has no logic that uses it."
+description: "Capture-point settings meant to feed score to a Game Instance Controller; the current game build has no logic that uses them."
 source: "ABI.CCK.Components.ControlPoint (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Holds the settings for a capture point linked to a [Game Instance Controller](game-instance-controller). The current game build only stores these values and runs no capture logic for it.
+A Control Point holds the settings for a capture point that belongs to a [Game Instance Controller](game-instance-controller). In the current game build it only stores those values; nothing reads them to run a capture.
 
 <Badge text="Whitelisted: Worlds" variant="success" />
 
 :::caution
-In both the CCK and the game, the class contains only configuration fields and a `Reset()` that generates `referenceID`. The only other places it appears in the game files are the content filter allow list and the Lua type list, so the current build has no capture or scoring behaviour.
+In both the CCK and the game, the class has nothing but configuration fields and a `Reset()` that generates `referenceID`. Elsewhere in the game files it only shows up in the content filter allow list and the Lua type list, so the current build has no capture or scoring behaviour.
 :::
 
 ## Fields

@@ -4,15 +4,17 @@ description: "UnityEngine.Collision2D for ChilloutVR WASM scripts: 13 bound memb
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Details of a 2D physics contact passed to `OnCollisionEnter2D` and its siblings: both colliders and bodies, relative velocity and contact points. Only reachable on world content, where 2D physics is kept. It has 13 bound members and works in worlds and props. In avatars, 13 members throw in the current game build and none run.
+The details of a 2D physics contact passed to `OnCollisionEnter2D` and its siblings: both colliders and bodies, relative velocity and contact points. You can only get one on world content, where 2D physics is kept. Scripts in worlds and props can use 13 bound members. Avatar scripts are a different story in the current game build: 13 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.Collision2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collision2d) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collision2d); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Brick that cracks then breaks** (world script). A breakout brick that ignores slow touches, shows a cracked sprite on the first real hit from a moving body and disappears on the second.
+### Brick that cracks then breaks
+
+A breakout brick ignores slow touches. The first real hit from a moving body shows a cracked sprite, and the second makes it disappear. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -43,7 +45,15 @@ public partial class Brick2D : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -65,7 +75,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### collider
 
-`collider` is the incoming collider, the other object's collider. `otherCollider` is the one on this object. (world script)
+`collider` is the incoming collider, the one on the other object. The one on this object is `otherCollider`. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -86,7 +96,7 @@ Combine with [`Collision2D.otherCollider`](/wasm/api/types/unityengine/collision
 
 ### contactCount
 
-`contactCount` is the number of contact points in this collision. Use it to size loops over `GetContact` without allocating. (world script)
+`contactCount` is the number of contact points in this collision. Loop up to it with `GetContact` to avoid allocating. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -109,7 +119,7 @@ Combine with [`Collision2D.GetContact`](/wasm/api/types/unityengine/collision2d#
 
 ### contacts
 
-`contacts` returns a new array with every contact point. It allocates each call, so prefer `GetContacts` with a reused array in hot code. (world script)
+`contacts` returns a new array with every contact point. Because it allocates on each call, hot code should use `GetContacts` with a reused array. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -131,7 +141,7 @@ Combine with [`Collision2D.GetContacts`](/wasm/api/types/unityengine/collision2d
 
 ### enabled
 
-`enabled` is false when the contact was disabled, for example by a PlatformEffector2D letting a player through a one way platform. (world script)
+`enabled` is false when the contact was disabled, for example by a PlatformEffector2D letting a player through a one way platform. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -153,7 +163,7 @@ Combine with [`PlatformEffector2D`](/wasm/api/types/unityengine/platformeffector
 
 ### gameObject
 
-`gameObject` is the other object involved in the collision. Coins touched by the player are collected and hidden. (world script)
+`gameObject` is the other object in the collision. Coins the player touches are collected and hidden. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -181,7 +191,7 @@ Combine with [`Collision2D.transform`](/wasm/api/types/unityengine/collision2d#t
 
 ### GetContact
 
-`GetContact` returns one contact point by index without allocating an array. The first contact's point places a spark burst where the ball hit. (world script)
+`GetContact` returns one contact point by index without allocating an array. A spark burst goes wherever the first contact's point says the ball hit. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -207,7 +217,7 @@ Combine with [`ContactPoint2D`](/wasm/api/types/unityengine/contactpoint2d), [`C
 
 ### GetContacts
 
-`GetContacts` fills a reusable array with every contact point. Summing their normal impulses gives an impact strength that drives the thud volume. (world script)
+`GetContacts` fills a reusable array with every contact point. Add up their normal impulses for an impact strength, which here drives the thud volume. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -235,7 +245,7 @@ Combine with [`Collision2D.GetContact`](/wasm/api/types/unityengine/collision2d#
 
 ### otherCollider
 
-`otherCollider` is the collider on this object that took part. With several hitboxes on one body it tells you which one was struck. (world script)
+`otherCollider` is the collider on this object that took part. If one body has several hitboxes, it tells you which one was struck. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -259,7 +269,7 @@ Combine with [`Collision2D.collider`](/wasm/api/types/unityengine/collision2d#co
 
 ### otherRigidbody
 
-`otherRigidbody` is the Rigidbody2D on this object's side of the collision. Halving its spin on impact gives a damped bounce. (world script)
+`otherRigidbody` is the Rigidbody2D on this object's side of the collision. Halving its spin on impact gives a damped bounce. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -281,7 +291,7 @@ Combine with [`Collision2D.rigidbody`](/wasm/api/types/unityengine/collision2d#r
 
 ### relativeVelocity
 
-`relativeVelocity` is the speed of the two bodies relative to each other. A vase only shatters when the impact is fast enough. (world script)
+`relativeVelocity` is the speed of the two bodies relative to each other. The vase only shatters when the impact is fast enough. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -307,7 +317,7 @@ Combine with [`Collision2D.GetContact`](/wasm/api/types/unityengine/collision2d#
 
 ### rigidbody
 
-`rigidbody` is the incoming Rigidbody2D, null for static colliders. A bumper pushes any body away along the contact normal. (world script)
+`rigidbody` is the incoming Rigidbody2D, or null for static colliders. The bumper pushes any body away along the contact normal. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -332,7 +342,7 @@ Combine with [`Rigidbody2D.AddForce`](/wasm/api/types/unityengine/rigidbody2d#ad
 
 ### transform
 
-`transform` is the Transform of the other object. Parenting the player to a moving platform on contact makes them ride along. (world script)
+`transform` is the Transform of the other object. Parent the player to a moving platform on contact and they ride along. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -354,8 +364,8 @@ Combine with [`Collision2D.gameObject`](/wasm/api/types/unityengine/collision2d#
 
 ## Combine with
 
-These are often used together with this type: [`ContactPoint2D`](/wasm/api/types/unityengine/contactpoint2d), [`Rigidbody2D`](/wasm/api/types/unityengine/rigidbody2d), [`Collider2D`](/wasm/api/types/unityengine/collider2d).
+You will often use this type together with [`ContactPoint2D`](/wasm/api/types/unityengine/contactpoint2d), [`Rigidbody2D`](/wasm/api/types/unityengine/rigidbody2d) and [`Collider2D`](/wasm/api/types/unityengine/collider2d).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

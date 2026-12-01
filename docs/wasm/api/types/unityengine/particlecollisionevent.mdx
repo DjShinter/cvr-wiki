@@ -4,15 +4,17 @@ description: "UnityEngine.ParticleCollisionEvent for ChilloutVR WASM scripts: 4 
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Details of one particle collision: where it hit, the surface normal, the particle velocity and the collider. The bound surface has no `GetCollisionEvents`, so a script cannot fill these yet; `OnParticleCollision(GameObject)` only gives the object that was hit. It has 4 bound members and works in worlds and props. In avatars, 4 members throw in the current game build and none run.
+Details of a single particle collision: hit position, surface normal, particle velocity and the collider. The bound surface has no `GetCollisionEvents`, so scripts cannot fill these yet, and `OnParticleCollision(GameObject)` only gives you the object that was hit. Scripts in worlds and props can use 4 bound members. Avatar scripts are a different story in the current game build: 4 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.ParticleCollisionEvent](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlecollisionevent) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlecollisionevent); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Handle particle hits** (world script). `OnParticleCollision` tells you which object was hit. The `Describe` helper shows what a `ParticleCollisionEvent` carries, but no bound call returns one in the current game build, so for hit positions use a raycast instead.
+### Handle particle hits
+
+`OnParticleCollision` tells you which object was hit. The `Describe` helper shows what a `ParticleCollisionEvent` carries, but in the current game build no bound call returns one; for hit positions, use a raycast instead. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -37,7 +39,15 @@ public partial class SplashHandler : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -50,7 +60,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### colliderComponent
 
-`colliderComponent` is the Collider or Collider2D a particle hit. No bound call fills ParticleCollisionEvent values in the current game build, so the helper shows the field and the game event `OnParticleCollision` gives you the object that was hit. (world script)
+The Collider or Collider2D a particle hit. Nothing bound in the current game build fills ParticleCollisionEvent values. The helper only shows the field, and the hit object comes from the game event `OnParticleCollision`. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -80,7 +90,7 @@ Combine with [`ParticleCollisionEvent.velocity`](/wasm/api/types/unityengine/par
 
 ### intersection
 
-`intersection` is the world position where a particle hit. No bound call fills ParticleCollisionEvent values in the current game build, so the helper shows the field and the game event `OnParticleCollision` gives you the object that was hit. (world script)
+World position of a particle hit. Since no bound call fills ParticleCollisionEvent values in the current game build, the helper just shows the field while `OnParticleCollision` supplies the object that was hit. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -110,7 +120,7 @@ Combine with [`ParticleCollisionEvent.normal`](/wasm/api/types/unityengine/parti
 
 ### normal
 
-`normal` is the surface normal at the hit point, for aligning a decal. No bound call fills ParticleCollisionEvent values in the current game build, so the helper shows the field and the game event `OnParticleCollision` gives you the object that was hit. (world script)
+Surface normal at the hit point, the thing you would align a decal to. The current game build has no bound call that fills ParticleCollisionEvent values, leaving the helper to just show the field; `OnParticleCollision` gives you the hit object. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -139,7 +149,7 @@ Combine with [`ParticleCollisionEvent.intersection`](/wasm/api/types/unityengine
 
 ### velocity
 
-`velocity` is the particle's velocity at impact. No bound call fills ParticleCollisionEvent values in the current game build, so the helper shows the field and the game event `OnParticleCollision` gives you the object that was hit. (world script)
+The particle's velocity at impact. As with the other fields, no bound call fills ParticleCollisionEvent values in the current game build; the helper shows the field and you get the hit object from the game event `OnParticleCollision`. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -167,8 +177,8 @@ Combine with [`ParticleCollisionEvent.colliderComponent`](/wasm/api/types/unitye
 
 ## Combine with
 
-These are often used together with this type: [`ParticleSystem.CollisionModule`](/wasm/api/types/unityengine/particlesystem-collisionmodule), [`ParticlePhysicsExtensions`](/wasm/api/types/unityengine/particlephysicsextensions), [`Physics.Raycast`](/wasm/api/types/unityengine/physics#raycast).
+You will often use this type together with [`ParticleSystem.CollisionModule`](/wasm/api/types/unityengine/particlesystem-collisionmodule), [`ParticlePhysicsExtensions`](/wasm/api/types/unityengine/particlephysicsextensions) and [`Physics.Raycast`](/wasm/api/types/unityengine/physics#raycast).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

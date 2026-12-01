@@ -4,17 +4,19 @@ description: "UnityEngine.BoxCollider2D for ChilloutVR WASM scripts: 3 bound mem
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A rectangle collider for 2D physics. 2D colliders are only kept on world content, so use it for 2D minigames inside worlds. It has 3 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and none run.
+A rectangle collider for 2D physics. 2D colliders are only kept on world content, so this is for 2D minigames inside worlds. Scripts in worlds and props can use 3 bound members. Avatar scripts are a different story in the current game build: 3 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on worlds; on other content it is stripped when the content loads.
+The game keeps this component on worlds and strips it from other content when it loads.
 
-Unity reference: [UnityEngine.BoxCollider2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/boxcollider2d) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/boxcollider2d); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Paddle that grows with a power up** (world script). Widens a breakout paddle's collider and sliced sprite for ten seconds after a power up. Set the sprite's draw mode to Sliced so `size` changes its width.
+### Paddle that grows with a power up
+
+After a power up, a breakout paddle's collider and sliced sprite get wider for ten seconds. The sprite's draw mode has to be Sliced for `size` to change its width. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -47,7 +49,15 @@ public partial class GrowingPaddle : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -59,7 +69,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### autoTiling
 
-With `autoTiling` on and a tiled SpriteRenderer, the box resizes with the sprite, so extending the platform also extends its collider. (world script)
+Turn on `autoTiling` with a tiled SpriteRenderer and the box resizes with the sprite: extend the platform and its collider extends too. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -85,7 +95,7 @@ Combine with [`SpriteRenderer.size`](/wasm/api/types/unityengine/spriterenderer#
 
 ### edgeRadius
 
-`edgeRadius` rounds the box's corners. Shrinking the size by twice the radius keeps the outer size the same while letting objects slide over the corners. (world script)
+`edgeRadius` rounds the box's corners. If you also shrink the size by twice the radius, the outer size stays the same and objects slide over the corners instead of catching. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -109,7 +119,7 @@ Combine with [`BoxCollider2D.size`](/wasm/api/types/unityengine/boxcollider2d#si
 
 ### size
 
-`size` is the box's width and height in local units. Halving the height and moving the offset makes a crouching hitbox. (world script)
+`size` is the box's width and height in local units. For a crouching hitbox, halve the height and move the offset down. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -135,8 +145,8 @@ Combine with [`Collider2D.offset`](/wasm/api/types/unityengine/collider2d#offset
 
 ## Combine with
 
-These are often used together with this type: [`Collider2D`](/wasm/api/types/unityengine/collider2d), [`Rigidbody2D`](/wasm/api/types/unityengine/rigidbody2d), [`SpriteRenderer.size`](/wasm/api/types/unityengine/spriterenderer#size).
+You will often use this type together with [`Collider2D`](/wasm/api/types/unityengine/collider2d), [`Rigidbody2D`](/wasm/api/types/unityengine/rigidbody2d) and [`SpriteRenderer.size`](/wasm/api/types/unityengine/spriterenderer#size).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

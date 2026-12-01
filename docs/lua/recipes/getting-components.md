@@ -1,19 +1,14 @@
 ---
 title: "Getting Components"
-description: "This script demonstrates how to use various methods to access components."
+description: "Look up components on a GameObject, its children or its parents from Lua by full type name."
 tags: [lua, recipes]
 ---
 
-TL;DR: Every GameObject and component wrapper has `GetComponent`, `GetComponentInChildren`, `GetComponentInParent`, `GetComponents`, `GetComponentsInChildren`, `GetComponentsInParent` and `TryGetComponent`, all taking the full type name as a string.
+Every GameObject and component wrapper has `GetComponent`, `GetComponentInChildren`, `GetComponentInParent`, `GetComponents`, `GetComponentsInChildren`, `GetComponentsInParent` and `TryGetComponent`. All of them take the full type name as a string. The script below tries each one on the current GameObject, its children and its parents.
 
-This script demonstrates how to use various methods to access components.
+`GetComponentInChildren`, `GetComponentInParent`, `GetComponentsInChildren` and `GetComponentsInParent` take an optional second parameter that decides whether disabled components are included. If you leave it out, disabled components are ignored.
 
-It showcases the different approaches for retrieving components attached to a GameObject or its children/parents.
-
-Some methods have an optional parameter to dictate whether to include disabled Components or not. If not provided, it 
-will **ignore disabled** Components by default. The methods with this parameter are `GetComponentInChildren`, `GetComponentInParent`, `GetComponentsInChildren` and `GetComponentsInParent`.
-
-**Note:** These methods can be expensive performance wise, use with caution.
+These lookups can be expensive, so avoid running them more often than you need to, and keep the result when you can.
 
 ```lua
 UnityEngine = require "UnityEngine"

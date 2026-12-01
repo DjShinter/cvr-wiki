@@ -1,19 +1,19 @@
 ---
 title: "04: Racing System with Laps"
-description: "A complete racing system: checkpoints in order, lap counter, best-lap tracking, HUD, reset."
+description: "A world racing system with ordered checkpoints, a lap counter, best-lap tracking, a HUD and a reset."
 tags: [wasm, examples, world, racing]
 source: docs/examples/04_RaceController.cs
 ---
 
-TL;DR: Two co-operating behaviours in a world. `Checkpoint` sits on each checkpoint's trigger volume and reports local-player crossings through the `OnPlayerTriggerEnter` game event to a single `RaceController`, which validates the order, tracks the current lap and the best lap time, and updates a TMP HUD.
+This is a lap race for a world, built from two behaviours that work together. A `Checkpoint` sits on each checkpoint's trigger volume and uses the `OnPlayerTriggerEnter` game event to report local-player crossings to a single `RaceController`. The controller checks the order, tracks the current lap and the best lap time, and updates a TMP HUD.
 
 ## Scene setup (World context)
 
-1. **Track hierarchy.** Create a `Race` root GameObject somewhere in the world and add `RaceController` to it. Give it child GameObjects `Checkpoint_Start`, `Checkpoint_1`, `Checkpoint_2`, ..., one per physical checkpoint. On each checkpoint GameObject, add a `BoxCollider` (or other primitive) with `Is Trigger = true`, sized so the player passes through it. Add the `Checkpoint` component to each. Set `Race Controller` to the root and `Index` to `0` for the start/finish line, then `1`, `2`, ... in the order players cross them on a lap.
+1. Build the track hierarchy. Create a `Race` root GameObject somewhere in the world and add `RaceController` to it, then give it child GameObjects `Checkpoint_Start`, `Checkpoint_1`, `Checkpoint_2`, ..., one per physical checkpoint. On each checkpoint GameObject, add a `BoxCollider` (or other primitive) with `Is Trigger = true`, sized so the player passes through it, and add the `Checkpoint` component. Set `Race Controller` to the root and `Index` to `0` for the start/finish line, then `1`, `2`, ... in the order players cross them on a lap.
 
-2. **HUD.** Add a world-space `Canvas` in the track root (or on a billboard near the track). Add `TextMeshProUGUI` children for lap, time and best lap, plus an optional status line. On the `RaceController`, wire them into `lapLabel`, `timeLabel`, `bestLabel` and `statusLabel`. Fill `orderedCheckpoints` by dragging the checkpoint components in race order. The first entry is the start/finish. Set `totalLaps` (default `3`).
+2. Add the HUD. Put a world-space `Canvas` in the track root (or on a billboard near the track) with `TextMeshProUGUI` children for lap, time and best lap, plus an optional status line, and wire them into `lapLabel`, `timeLabel`, `bestLabel` and `statusLabel` on the `RaceController`. Fill `orderedCheckpoints` by dragging the checkpoint components in race order, with the start/finish as the first entry, and set `totalLaps` (default `3`).
 
-3. **Project setup.** Put a `CCKWasmProjectDescriptor` on the world root.
+3. Put a `CCKWasmProjectDescriptor` on the world root.
 
 ## Checkpoint
 
@@ -39,7 +39,7 @@ public partial class Checkpoint : WasmBehaviour
 }
 ```
 
-Player colliders never reach Unity's `OnTriggerEnter(Collider)` in a WASM behaviour. When a collider tagged `LocalPlayer` or `NetworkPlayer` enters the trigger, `WasmRuntimeBehaviour` routes it to the `OnPlayerTriggerEnter(Player)` game event of that specific behaviour instead, and skips the Unity event. Because the event is delivered per behaviour, `this.index` tells `RaceController` which checkpoint was crossed. The script then drops every crossing that isn't the local player's.
+In a WASM behaviour, player colliders never reach Unity's `OnTriggerEnter(Collider)`. When a collider tagged `LocalPlayer` or `NetworkPlayer` enters the trigger, `WasmRuntimeBehaviour` skips the Unity event and routes it to the `OnPlayerTriggerEnter(Player)` game event of that specific behaviour instead ([Events](../events.md) has the signature). Since the event arrives per behaviour, `this.index` is enough to tell `RaceController` which checkpoint was crossed, and the script drops every crossing that isn't the local player's.
 
 ## RaceController
 
@@ -210,7 +210,7 @@ public partial class RaceController : WasmBehaviour
 }
 ```
 
-`Update` only rewrites the time label when the displayed hundredths change, which keeps TMP text writes down.
+`Update` only rewrites the time label when the displayed hundredths change, to keep TMP text writes down.
 
 ## The state machine
 
@@ -232,19 +232,19 @@ stateDiagram-v2
 | Lap complete | `currentLap` is below `totalLaps` | Racing | `currentLap++`, `lapStartTime = now`, `expectedIndex = 1` |
 | Lap complete | `currentLap` equals `totalLaps` | Finished | `raceFinished = true`, `raceActive = false` |
 
-Out-of-order crossings set a status message (`"Missed checkpoint N -- go back!"`) but do not reset the lap. Change `ReportCheckpoint` to reset the lap or invalidate the lap time if you want stricter rules.
+An out-of-order crossing sets a status message (`"Missed checkpoint N -- go back!"`) but does not reset the lap. If you want stricter rules, change `ReportCheckpoint` to reset the lap or invalidate the lap time.
 
 ## Permission model
 
-`OnPlayerTriggerEnter` is dispatched by the host to the behaviour on the trigger. No access check is involved, and `LocalPlayer.PlayerObject` runs no access check either. TMP text writes need the label inside your own content (scope `Self`), which world labels satisfy.
+The host dispatches `OnPlayerTriggerEnter` straight to the behaviour on the trigger with no access check, and `LocalPlayer.PlayerObject` runs none either. TMP text writes need the label inside your own content (scope `Self`), which world labels satisfy.
 
 ## Why this is client-local
 
-`ReportCheckpoint` only fires for the local player. Each client runs its own race clock and nothing is synced. That is intentional: the authoritative answer for "did this user hit the checkpoint" lives on their own client, and there are no ordering or authority concerns.
+`ReportCheckpoint` only fires for the local player, and each client runs its own race clock with nothing synced. That is deliberate. The authoritative answer to "did this user hit the checkpoint" lives on their own client, so there are no ordering or authority problems to solve.
 
-For a multi-player leaderboard, send an "I just finished" `Reliable` message with `WasmScripting.Networking.SendMessage` on the last lap, collect the messages on each client, and render them into another label. See [Networking](../networking.md).
+If you want a multi-player leaderboard, send an "I just finished" `Reliable` message with `WasmScripting.Networking.SendMessage` on the last lap, collect the messages on each client and render them into another label. [Networking](../networking.md) covers sending and receiving.
 
-## Extensions to try
+## Extending it
 
 | Extension | How |
 | --- | --- |
@@ -253,6 +253,4 @@ For a multi-player leaderboard, send an "I just finished" `Reliable` message wit
 | Sector times | Capture `Time.time - lapStartTime` at each checkpoint and show `+/-` against the best run. |
 | Restart button | A world-space UI button whose `OnClick ()` calls `RaceController.ResetRace()`. |
 
-## Related
-
-See [Events](../events.md#script-defined-events-reachable-from-unityevent-ui-bindings) for binding a restart button, [Events](../events.md) for the `OnPlayerTriggerEnter` signature, and [Networking](../networking.md) for adding cross-client leaderboards.
+For the restart button, [binding a UnityEvent to a script method](../events.md#script-defined-events-reachable-from-unityevent-ui-bindings) explains what the build does with that `OnClick ()` entry.

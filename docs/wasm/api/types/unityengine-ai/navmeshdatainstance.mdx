@@ -4,15 +4,17 @@ description: "UnityEngine.AI.NavMeshDataInstance for ChilloutVR WASM scripts: 3 
 tags: [wasm, api, "UnityEngine.AI"]
 ---
 
-TL;DR: The handle `NavMesh.AddNavMeshData` returns for NavMesh data you added to the live NavMesh. Keep it and call `Remove` to take that data out again. Adding and removing data are world only. It has 3 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and none run.
+The handle `NavMesh.AddNavMeshData` returns for data you added to the live NavMesh. Hold on to it and call `Remove` to take that data out again. Adding and removing data are world only. Scripts in worlds and props can use 3 bound members. Avatar scripts are a different story in the current game build: 3 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.AI.NavMeshDataInstance](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshdatainstance) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshdatainstance); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Open the upper floor for NPCs** (world script). Adds a separately baked floor to the NavMesh when the stairs gate opens and removes it with the stored `NavMeshDataInstance` when it closes. Disable the surface component on that floor so it does not add its data on its own.
+### Open the upper floor for NPCs
+
+When the stairs gate opens, a separately baked floor is added to the NavMesh, and when it closes the stored `NavMeshDataInstance` removes it. Disable the surface component on that floor so it does not add its data by itself. This one is a world script.
 
 ```csharp
 using Unity.AI.Navigation;
@@ -45,7 +47,15 @@ public partial class UpperFloorNav : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -57,7 +67,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### owner
 
-An object recorded as the owner of the data, which shows up as `navMeshOwner` on agents standing on it. Setting it to the script makes it clear which component manages the data. (world script)
+An object recorded as the data's owner, which agents standing on it report as `navMeshOwner`. Setting it to the script makes it obvious which component manages the data. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own or other content" />
 
@@ -90,7 +100,7 @@ Combine with [`NavMeshAgent.navMeshOwner`](/wasm/api/types/unityengine-ai/navmes
 
 ### Remove
 
-Removes the navmesh data that `NavMesh.AddNavMeshData` added. Check `valid` first so a second press does nothing. (world script)
+Takes out the navmesh data that `NavMesh.AddNavMeshData` added. Check `valid` first so pressing the button a second time does nothing. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -123,7 +133,7 @@ Combine with [`NavMeshDataInstance.valid`](/wasm/api/types/unityengine-ai/navmes
 
 ### valid
 
-True while the data is loaded in the navmesh. A default instance or one that was removed reports false. (world script)
+True while the data is loaded in the navmesh. A default instance reports false, and so does one that has been removed. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -154,8 +164,8 @@ Combine with [`NavMeshDataInstance.Remove`](/wasm/api/types/unityengine-ai/navme
 
 ## Combine with
 
-These are often used together with this type: [`NavMesh.AddNavMeshData`](/wasm/api/types/unityengine-ai/navmesh#addnavmeshdata), [`NavMeshData`](/wasm/api/types/unityengine-ai/navmeshdata), [`NavMeshSurface`](/wasm/api/types/unity-ai-navigation/navmeshsurface).
+You will often use this type together with [`NavMesh.AddNavMeshData`](/wasm/api/types/unityengine-ai/navmesh#addnavmeshdata), [`NavMeshData`](/wasm/api/types/unityengine-ai/navmeshdata) and [`NavMeshSurface`](/wasm/api/types/unity-ai-navigation/navmeshsurface).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

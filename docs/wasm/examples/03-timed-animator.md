@@ -1,15 +1,15 @@
 ---
 title: "03: Timed Animator"
-description: A transform oscillates along a configurable axis; runtime control via public methods.
+description: A transform that oscillates along a configurable axis, with public methods to control it at runtime.
 tags: [wasm, examples, animation]
 source: docs/examples/03_TimedAnimator.cs
 ---
 
-TL;DR: Moves a `Transform` along a sine wave around its starting position. Amplitude, frequency and axis are public fields; `Play`, `Stop`, `SetAmplitude` and `SetFrequency` are `[ExternallyVisible]` methods you can bind to UI buttons or triggers, or call from other scripts. Writing the position requires the target to be inside your own content (scope `Self`).
+This script moves a `Transform` along a sine wave around its starting position, which is enough for floating pickups, bobbing platforms and similar idle motion. Amplitude, frequency and axis are public fields, and `Play`, `Stop`, `SetAmplitude` and `SetFrequency` are `[ExternallyVisible]` methods you can bind to UI buttons or triggers or call from other scripts. Writing the position requires the target to be inside your own content (scope `Self`).
 
 ## Scene setup
 
-Put the `TimedAnimator` script on one GameObject and a `CCKWasmProjectDescriptor` on the content root. Leave the `Target` field empty (it defaults to the script's own transform) or wire it to a child Transform of your content root.
+Put the `TimedAnimator` script on one GameObject and a `CCKWasmProjectDescriptor` on the content root. Either leave the `Target` field empty, in which case it defaults to the script's own transform, or wire it to a child Transform of your content root.
 
 ## Code
 
@@ -70,7 +70,7 @@ public partial class TimedAnimator : WasmBehaviour
 }
 ```
 
-The `cachedAxis` field avoids a per-frame `sqrt` inside `axis.normalized`. `axis` stays a public field so the inspector can tune it; changes take effect on the next `Play()`.
+The `cachedAxis` field saves a per-frame `sqrt` inside `axis.normalized`. `axis` stays a public field so you can tune it in the inspector, but a change only takes effect on the next `Play()`.
 
 Source file: `examples/03_TimedAnimator.cs`.
 
@@ -82,20 +82,12 @@ Source file: `examples/03_TimedAnimator.cs`.
 | `Transform.localPosition` (set) | Any | `Self` only |
 | `Time.time` | Any | Any |
 
-`Mathf.Sin` and `Vector3.normalized` are plain guest C#, with no host call. Dragging a transform from other content (another prop, a player) into `Target` throws `WasmAccessDeniedException` at the first assignment.
+`Mathf.Sin` and `Vector3.normalized` are plain guest C# and make no host call. If you drag a transform from other content (another prop, a player) into `Target`, the first assignment throws `WasmAccessDeniedException`. [Permissions](../permissions.md) explains why writes need `Self` scope.
 
 ## Why store `originLocalPosition`
 
-Without it, the animator would oscillate around `(0,0,0)` in local space instead of the position you placed the object at in the editor. Capturing the starting position in the first `Start` preserves the author's placement, and `[WasmSerialized]` keeps the private field in the serialized state.
+Without it, the animator would oscillate around `(0,0,0)` in local space instead of around the position you placed the object at in the editor. Capturing the starting position in the first `Start` keeps your placement, and `[WasmSerialized]` keeps the private field in the serialized state ([Serialization](../serialization.md) covers why private fields need it).
 
-## Extensions to try
+## Things to try
 
-Set `axis` to `new Vector3(1f, 0f, 1f)` to move diagonally, or replace the `target.localPosition` write with rotation: `target.localRotation = Quaternion.Euler(0f, offset * 90f, 0f)`.
-
-Add `[Range(0.1f, 5f)]` to `frequencyHz` for an inspector slider. It is an editor attribute with no runtime effect.
-
-Bind `SetAmplitude(float)` to a UI slider to tune it live.
-
-## Related
-
-See [Permissions](../permissions.md) for why `Self` scope matters for writes and [Serialization](../serialization.md) for why the private fields need `[WasmSerialized]`.
+Set `axis` to `new Vector3(1f, 0f, 1f)` to move diagonally, or swap the `target.localPosition` write for a rotation with `target.localRotation = Quaternion.Euler(0f, offset * 90f, 0f)`. Adding `[Range(0.1f, 5f)]` to `frequencyHz` gives you an inspector slider (it is an editor attribute with no runtime effect), and binding `SetAmplitude(float)` to a UI slider lets you tune the motion live.

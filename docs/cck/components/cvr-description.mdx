@@ -1,11 +1,11 @@
 ---
 title: "CVR Description"
-description: "Editor-only note component that shows a rich-text description, an icon, and an optional link in the inspector."
+description: "Editor-only note component that shows a rich-text description, an icon and an optional link in the inspector."
 tags: [cck, components, editor]
 source: "ABI.CCK.Components.CVRDescription (Assembly-CSharp.dll)"
 ---
 
-TL;DR: `CVRDescription` lets you leave a note on a GameObject for yourself or for people using your prefab. It exists only in the editor and is removed from the upload at the end of the build.
+`CVRDescription` is a note you leave on a GameObject, for yourself or for whoever uses your prefab. It only exists in the editor, and the build removes it from the upload.
 
 <Badge text="Editor only" variant="note" />
 
@@ -20,9 +20,9 @@ TL;DR: `CVRDescription` lets you leave a note on a GameObject for yourself or fo
 
 ## Behaviour
 
-Unlocked, the inspector shows a text area for the description, the URL field, the icon popup, and a **Lock info** button. Locked, it shows the description in a help box with the chosen icon. If `url` is set, a **Read more about this topic** button opens it. The inspector has no unlock button, so switch the inspector to Debug mode to edit `locked` again.
+While unlocked, the inspector shows a text area for the description, the URL field, the icon popup and a **Lock info** button. Once locked, it shows the description in a help box with the icon you chose and, if `url` is set, a **Read more about this topic** button that opens it. There is no unlock button, so to edit `locked` again you have to switch the inspector to Debug mode.
 
-The component implements the CCK's editor-only marker interface (`ICCKEditorOnly`). The build strips every such component before upload, and validation skips it, so it never reaches the game.
+Because the component implements the CCK's editor-only marker interface (`ICCKEditorOnly`), the build strips it before upload and validation skips it. It never reaches the game.
 
 ## Related
 

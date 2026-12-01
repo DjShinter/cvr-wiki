@@ -4,13 +4,15 @@ description: "CVR.Networking for ChilloutVR WASM scripts: 7 bound members, usabl
 tags: [wasm, api, "CVR"]
 ---
 
-TL;DR: Send byte messages to other players running the same world, prop or avatar script, and read network health. Incoming messages arrive through the `Networking.OnReceiveMessage` delegate. It has 7 bound members and works in worlds and props.
+Sends byte messages to other players running the same world, prop or avatar script, and reports on network health. Incoming messages come in through the `Networking.OnReceiveMessage` delegate. Scripts in worlds and props can use 7 bound members.
 
 <ApiAvailability world="works" prop="works" avatar="works" />
 
 ## Example
 
-**Networked score counter** (world script). A button adds a point and sends the new score reliably to everyone, itself included through loopback. Wire `AddPoint` to a UnityEvent and assign the label.
+### Networked score counter
+
+Pressing the button adds a point and sends the new score reliably to everyone, with loopback delivering it to the sender as well. Hook `AddPoint` up to a UnityEvent and assign the label. This one is a world script.
 
 ```csharp
 using CVR;
@@ -45,7 +47,15 @@ public partial class ScoreSync : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -61,7 +71,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### GetInstanceOwner
 
-`GetInstanceOwner()` returns the instance owner's `Player`. Letting only that client start rounds avoids every player sending the same event; `OnInstanceOwnerChange` covers handoff. (world script)
+Returns the `Player` who owns the instance. If only that client starts rounds, you avoid every player sending the same event, and `OnInstanceOwnerChange` takes care of the handoff. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -94,7 +104,7 @@ Combine with [`LocalPlayer.PlayerObject`](/wasm/api/types/cvr/localplayer#player
 
 ### GetServerStartTime
 
-`GetServerStartTime()` is meant to return the server start as Unix milliseconds, but it returns 0 in the current game build. Handle the zero case so the sign still makes sense. (world script)
+Supposed to give the server start time in Unix milliseconds, but in the current game build it returns 0. Handle the zero case so the sign still reads sensibly. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -126,7 +136,7 @@ Combine with [`Networking.GetServerUptime`](/wasm/api/types/cvr/networking#getse
 
 ### GetServerUptime
 
-`GetServerUptime()` returns milliseconds since the server start time. Because that start time is 0 in the current game build, the value is effectively the current Unix time, which still gives every client the same clock. (world script)
+Milliseconds since the server start time. Since that start time is 0 in the current game build, what you actually get is the current Unix time, and that still gives every client the same clock. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -153,7 +163,7 @@ Combine with [`Networking.GetServerStartTime`](/wasm/api/types/cvr/networking#ge
 
 ### NetworkCloggedPercentage
 
-`NetworkCloggedPercentage()` reports how much of the burst budget is used (it can go above 1). The spawner's copy sends position updates less often while the network is busy. (prop script)
+Reports how much of the burst budget is in use, and the value can go above 1. Here the spawner's copy backs off and sends position updates less often while the network is busy. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -186,7 +196,7 @@ Combine with [`Networking.WillMessageBeDropped`](/wasm/api/types/cvr/networking#
 
 ### Ping
 
-`Networking.Ping` is the local client's round trip time to the game server in milliseconds. A wrist display colors it by quality. (prop script)
+The local client's round trip time to the game server, in milliseconds. On a wrist display it is colored by quality. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -213,7 +223,7 @@ Combine with [`Networking.NetworkCloggedPercentage`](/wasm/api/types/cvr/network
 
 ### SendMessage
 
-`SendMessage` queues a payload for every other player, or for a list of network IDs. With `loopback: true` the sender's own handler runs too, so everyone hears the same pitch. (prop script)
+Queues a payload for every other player, or only for the network IDs you list. Pass `loopback: true` and the sender's own handler runs too, which is how everyone ends up hearing the same pitch. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -251,7 +261,7 @@ Combine with [`Networking.WillMessageBeDropped`](/wasm/api/types/cvr/networking#
 
 ### WillMessageBeDropped
 
-`WillMessageBeDropped(int)` is true when a message of that size would overflow the queue or exceed the single message limit. Check it before each chunk of a large transfer. (world script)
+`WillMessageBeDropped(int)` tells you whether a message of that size would overflow the queue or go over the single message limit. For large transfers, check it before sending each chunk. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -287,8 +297,8 @@ Combine with [`Networking.NetworkCloggedPercentage`](/wasm/api/types/cvr/network
 
 ## Combine with
 
-These are often used together with this type: [`Player.GetNetworkId`](/wasm/api/types/cvr/player#getnetworkid), [`Networking.GetInstanceOwner`](/wasm/api/types/cvr/networking#getinstanceowner).
+You will often use this type together with [`Player.GetNetworkId`](/wasm/api/types/cvr/player#getnetworkid) and [`Networking.GetInstanceOwner`](/wasm/api/types/cvr/networking#getinstanceowner).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

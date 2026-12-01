@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.CubemapArray",
-  "summary": "An array of cubemaps in one texture that a shader indexes by slice, for example to blend between several reflection or sky cubemaps.",
+  "summary": "Several cubemaps in one texture that a shader indexes by slice, for example to blend between reflection or sky cubemaps.",
   "example": {
     "title": "Pack day and night skies for a shader",
     "target": "world",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SkyArrayBuilder : WasmBehaviour\n{\n    public Cubemap[] skies;\n    public Material blendMaterial;\n\n    void Start()\n    {\n        int size = skies[0].width;\n        CubemapArray array = new CubemapArray(size, skies.Length, TextureFormat.RGBA32, false);\n        for (int s = 0; s < skies.Length; s++)\n            for (int f = 0; f < 6; f++)\n            {\n                CubemapFace face = (CubemapFace)f;\n                array.SetPixels(skies[s].GetPixels(face), face, s);\n            }\n        array.Apply(false);\n        blendMaterial.SetTexture(\"_Skies\", array);\n        Debug.Log(\"Packed \" + array.cubemapCount + \" skies, \" + array.format);\n    }\n}\n",
-    "explanation": "Copies every face of several readable cubemaps into one `CubemapArray` and gives it to a material whose shader blends between slices for a day night cycle. The source cubemaps need Read/Write enabled and the same size."
+    "explanation": "Copies every face of several readable cubemaps into one `CubemapArray` and hands it to a material whose shader blends between slices for a day night cycle. The source cubemaps need Read/Write enabled and must all be the same size."
   },
   "combine": [
     "UnityEngine.Cubemap",
@@ -16,7 +16,7 @@
     "Apply": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TintedSkyArray : WasmBehaviour\n{\n    public Material mat;\n\n    void Start()\n    {\n        CubemapArray arr = new CubemapArray(16, 2, TextureFormat.RGBA32, false);\n        for (int f = 0; f < 6; f++)\n        {\n            arr.SetPixels(Fill(Color.cyan), (CubemapFace)f, 0);\n            arr.SetPixels(Fill(Color.magenta), (CubemapFace)f, 1);\n        }\n        arr.Apply(false, true);\n        mat.SetTexture(\"_Skies\", arr);\n    }\n\n    private static Color[] Fill(Color c)\n    {\n        Color[] px = new Color[16 * 16];\n        for (int i = 0; i < px.Length; i++) px[i] = c;\n        return px;\n    }\n}\n",
-      "explanation": "`Apply` uploads all face changes. With makeNoLongerReadable true, the CPU copy is freed afterwards, saving memory.",
+      "explanation": "Uploads all face changes. Pass makeNoLongerReadable as true to `Apply` and the CPU copy is freed afterwards to save memory.",
       "combine": [
         "UnityEngine.CubemapArray.SetPixels",
         "UnityEngine.Material.SetTexture"
@@ -25,7 +25,7 @@
     "GetPixels": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FaceBrightness : WasmBehaviour\n{\n    public CubemapArray skies;\n\n    void Start()\n    {\n        Color[] px = skies.GetPixels(CubemapFace.PositiveY, 0);\n        float sum = 0f;\n        foreach (Color c in px) sum += c.grayscale;\n        Debug.Log(\"Sky top brightness \" + sum / px.Length);\n    }\n}\n",
-      "explanation": "`GetPixels` reads one face of one cubemap in the array. Averaging the top face estimates how bright the sky is.",
+      "explanation": "Reads one face of one cubemap in the array. Averaging the top face from `GetPixels` gives a rough idea of how bright the sky is.",
       "combine": [
         "UnityEngine.CubemapArray.GetPixels32",
         "UnityEngine.CubemapArray.isReadable"
@@ -34,7 +34,7 @@
     "GetPixels32": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FaceCopy : WasmBehaviour\n{\n    public CubemapArray skies;\n    public Renderer screen;\n\n    void Start()\n    {\n        Color32[] px = skies.GetPixels32(CubemapFace.PositiveZ, 1);\n        Texture2D tex = new Texture2D(skies.width, skies.height, TextureFormat.RGBA32, false);\n        tex.SetPixels32(px);\n        tex.Apply();\n        screen.material.mainTexture = tex;\n    }\n}\n",
-      "explanation": "`GetPixels32` reads a face as Color32. The front face of the second sky is shown on a screen as a postcard.",
+      "explanation": "Reads a face as Color32. The script uses `GetPixels32` to show the front face of the second sky on a screen as a postcard.",
       "combine": [
         "UnityEngine.CubemapArray.GetPixels",
         "UnityEngine.Texture2D"
@@ -43,7 +43,7 @@
     "SetPixels": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CopyCubemaps : WasmBehaviour\n{\n    public Cubemap source;\n    public Material mat;\n\n    void Start()\n    {\n        CubemapArray arr = new CubemapArray(source.width, 1, TextureFormat.RGBA32, false);\n        for (int f = 0; f < 6; f++)\n            arr.SetPixels(source.GetPixels((CubemapFace)f), (CubemapFace)f, 0);\n        arr.Apply();\n        mat.SetTexture(\"_Skies\", arr);\n    }\n}\n",
-      "explanation": "`SetPixels` writes one face of one cubemap in the array. Each face of a readable cubemap is copied into slot 0.",
+      "explanation": "Writes one face of one cubemap in the array. The script copies each face of a readable cubemap into slot 0 with `SetPixels`.",
       "combine": [
         "UnityEngine.CubemapArray.Apply",
         "UnityEngine.Cubemap.GetPixels"
@@ -52,7 +52,7 @@
     "SetPixels32": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SolidSkies : WasmBehaviour\n{\n    public Material mat;\n\n    void Start()\n    {\n        CubemapArray arr = new CubemapArray(8, 1, TextureFormat.RGBA32, false);\n        Color32[] px = new Color32[8 * 8];\n        for (int i = 0; i < px.Length; i++) px[i] = new Color32(30, 40, 90, 255);\n        for (int f = 0; f < 6; f++) arr.SetPixels32(px, (CubemapFace)f, 0);\n        arr.Apply();\n        mat.SetTexture(\"_Skies\", arr);\n    }\n}\n",
-      "explanation": "`SetPixels32` fills a face from Color32 bytes, here a flat night blue on all six faces as a placeholder sky.",
+      "explanation": "Fills a face from Color32 bytes. `SetPixels32` writes a flat night blue on all six faces as a placeholder sky.",
       "combine": [
         "UnityEngine.CubemapArray.SetPixels",
         "UnityEngine.CubemapArray.Apply"
@@ -61,7 +61,7 @@
     "cubemapCount": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SkyIndex : WasmBehaviour\n{\n    public CubemapArray skies;\n    public Material mat;\n    private int index;\n\n    [ExternallyVisible]\n    public void NextSky()\n    {\n        index = (index + 1) % skies.cubemapCount;\n        mat.SetFloat(\"_SkyIndex\", index);\n    }\n}\n",
-      "explanation": "`cubemapCount` is how many cubemaps the array holds. A button steps through them in a shader.",
+      "explanation": "How many cubemaps the array holds. A button uses `cubemapCount` to step through them in a shader.",
       "combine": [
         "UnityEngine.CubemapArray.SetPixels",
         "UnityEngine.Material.SetFloat"
@@ -79,7 +79,7 @@
     "isReadable": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ReadableSkies : WasmBehaviour\n{\n    public CubemapArray skies;\n\n    void Start()\n    {\n        if (!skies.isReadable) { Debug.LogWarning(\"Enable Read/Write on \" + skies.name); return; }\n        Debug.Log(skies.GetPixels(CubemapFace.PositiveX, 0).Length + \" pixels per face\");\n    }\n}\n",
-      "explanation": "`isReadable` tells whether the CPU copy exists; reading pixels needs it.",
+      "explanation": "Tells you whether the CPU copy exists. Reading pixels needs it, so check `isReadable` first.",
       "combine": [
         "UnityEngine.CubemapArray.GetPixels",
         "UnityEngine.CubemapArray.format"

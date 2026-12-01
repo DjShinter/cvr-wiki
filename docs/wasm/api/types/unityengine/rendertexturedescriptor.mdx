@@ -4,15 +4,17 @@ description: "UnityEngine.RenderTextureDescriptor for ChilloutVR WASM scripts: 2
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: All settings needed to create a RenderTexture in one struct: size, formats, depth, MSAA and mipmaps. Pass it to `new RenderTexture(desc)` or `RenderTexture.GetTemporary(desc)`. It has 22 bound members and works in worlds and props. In avatars, 22 members throw in the current game build and none run.
+Every setting needed to create a RenderTexture in one struct: size, formats, depth, MSAA and mipmaps. Pass it to `new RenderTexture(desc)` or `RenderTexture.GetTemporary(desc)`. Scripts in worlds and props can use 22 bound members. Avatar scripts are a different story in the current game build: 22 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.RenderTextureDescriptor](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexturedescriptor) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexturedescriptor); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Create a camera feed texture** (world script). A security camera in a world renders into a 512 pixel texture with 2x MSAA, shown on a screen material. Keep sizes small, since every player renders the camera.
+### Create a camera feed texture
+
+A security camera in a world renders into a 512 pixel texture with 2x MSAA, shown on a screen material. Keep sizes small, because every player renders the camera. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -39,7 +41,15 @@ public partial class CameraFeed : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -70,7 +80,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### autoGenerateMips
 
-With `useMipMap` on, `autoGenerateMips` rebuilds the mip chain after each render, so a camera feed on a far away billboard stays smooth instead of shimmering. (world script)
+When `useMipMap` is on, `autoGenerateMips` rebuilds the mip chain after each render. A camera feed on a far away billboard then stays smooth instead of shimmering. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -97,7 +107,7 @@ Combine with [`RenderTextureDescriptor.useMipMap`](/wasm/api/types/unityengine/r
 
 ### bindMS
 
-`bindMS` keeps an MSAA texture unresolved for shaders that read individual samples. Leave it false for normal camera feeds so the texture is resolved before sampling. (world script)
+Shaders that read individual MSAA samples need the texture left unresolved, and `bindMS` does that. For normal camera feeds leave it false and the texture is resolved before sampling. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -125,7 +135,7 @@ Combine with [`RenderTextureDescriptor.msaaSamples`](/wasm/api/types/unityengine
 
 ### colorFormat
 
-`colorFormat` picks the pixel format. A half float format keeps bright highlights for a bloom heavy security camera, at twice the memory of ARGB32. (world script)
+`colorFormat` picks the pixel format. A half float format keeps bright highlights for a bloom heavy security camera, at twice the memory of ARGB32. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -151,7 +161,7 @@ Combine with [`RenderTextureDescriptor.graphicsFormat`](/wasm/api/types/unityeng
 
 ### depthBufferBits
 
-A texture only used as a blit target needs no depth buffer, so `depthBufferBits` 0 saves memory. Cameras rendering 3D scenes need 16 or 24. (world script)
+A texture used only as a blit target needs no depth buffer, and `depthBufferBits` 0 saves the memory. Cameras rendering 3D scenes need 16 or 24. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -178,7 +188,7 @@ Combine with [`RenderTextureDescriptor.depthStencilFormat`](/wasm/api/types/unit
 
 ### depthStencilFormat
 
-`depthStencilFormat` sets depth and stencil precision directly. D24 with an 8 bit stencil suits portal or mask shaders that rely on the stencil buffer. (world script)
+Sets depth and stencil precision directly. Portal or mask shaders that rely on the stencil buffer want D24 with an 8 bit stencil in `depthStencilFormat`. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -205,7 +215,7 @@ Combine with [`RenderTextureDescriptor.depthBufferBits`](/wasm/api/types/unityen
 
 ### dimension
 
-Setting `dimension` to Cube makes a cube render texture, which `Camera.RenderToCubemap` can fill for a live reflection. (world script)
+Set `dimension` to Cube for a cube render texture, which `Camera.RenderToCubemap` can fill for a live reflection. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -234,7 +244,7 @@ Combine with [`Camera.RenderToCubemap`](/wasm/api/types/unityengine/camera#rende
 
 ### enableRandomWrite
 
-`enableRandomWrite` lets compute shaders write to the texture, which is needed for a compute driven paint canvas. (world script)
+Compute shaders can only write to the texture with `enableRandomWrite` on. A compute driven paint canvas needs it. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -261,7 +271,7 @@ Combine with [`ComputeShader.SetTexture`](/wasm/api/types/unityengine/computesha
 
 ### flags
 
-`flags` is read only and sums up options such as MipMap, SRGB and EnableRandomWrite as they are set through the other properties. (world script)
+Read only. `flags` sums up options such as MipMap, SRGB and EnableRandomWrite as they are set through the other properties. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -288,7 +298,7 @@ Combine with [`RenderTextureDescriptor.useMipMap`](/wasm/api/types/unityengine/r
 
 ### graphicsFormat
 
-`graphicsFormat` is the exact format, more precise than `colorFormat`. An sRGB format gives correct colors on a display screen in a linear project. (world script)
+`graphicsFormat` is the exact format and more precise than `colorFormat`. In a linear project, an sRGB format gives correct colors on a display screen. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -315,7 +325,7 @@ Combine with [`RenderTextureDescriptor.colorFormat`](/wasm/api/types/unityengine
 
 ### height
 
-`width` and `height` set the size in pixels. A 16 by 9 feed fits a TV screen without stretching. (world script)
+`width` and `height` set the size in pixels. A 16 by 9 feed fits a TV screen without stretching. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -342,7 +352,7 @@ Combine with [`RenderTextureDescriptor.width`](/wasm/api/types/unityengine/rende
 
 ### memoryless
 
-On mobile GPUs a memoryless depth buffer lives only in tile memory, which saves RAM on standalone headsets. Desktop GPUs ignore the setting. (world script)
+On mobile GPUs a memoryless depth buffer lives only in tile memory and saves RAM on standalone headsets. Desktop GPUs ignore the setting. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -368,7 +378,7 @@ Combine with [`RenderTextureDescriptor.depthBufferBits`](/wasm/api/types/unityen
 
 ### mipCount
 
-`mipCount` limits how many mip levels are created, so a feed seen only at medium distance does not waste memory on tiny levels. (world script)
+Limits how many mip levels are created. With `mipCount` set, a feed seen only at medium distance does not waste memory on tiny levels. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -395,7 +405,7 @@ Combine with [`RenderTextureDescriptor.useMipMap`](/wasm/api/types/unityengine/r
 
 ### msaaSamples
 
-`msaaSamples` is the multisample count (1, 2, 4 or 8). Matching the player's anti aliasing setting keeps the feed as smooth as the main view. (world script)
+The multisample count (1, 2, 4 or 8). Match `msaaSamples` to the player's anti aliasing setting and the feed looks as smooth as the main view. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -421,7 +431,7 @@ Combine with [`RenderTextureDescriptor.bindMS`](/wasm/api/types/unityengine/rend
 
 ### shadowSamplingMode
 
-`shadowSamplingMode` sets how a depth texture is sampled. CompareDepths enables hardware shadow comparison, used for custom shadow map textures. (world script)
+`shadowSamplingMode` sets how a depth texture is sampled. CompareDepths turns on hardware shadow comparison for custom shadow map textures. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -449,7 +459,7 @@ Combine with [`RenderTextureDescriptor.colorFormat`](/wasm/api/types/unityengine
 
 ### sRGB
 
-`sRGB` off stores raw linear values, which suits textures holding data such as masks or heights rather than colors. (world script)
+Turn `sRGB` off to store raw linear values, the right choice for textures that hold data such as masks or heights rather than colors. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -475,7 +485,7 @@ Combine with [`RenderTextureDescriptor.graphicsFormat`](/wasm/api/types/unityeng
 
 ### stencilFormat
 
-`stencilFormat` lets shaders read the stencil buffer as its own texture. Most feeds leave it at None. (world script)
+`stencilFormat` lets shaders read the stencil buffer as its own texture. Most feeds leave it at None. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -503,7 +513,7 @@ Combine with [`RenderTextureDescriptor.depthStencilFormat`](/wasm/api/types/unit
 
 ### useDynamicScale
 
-With `useDynamicScale` the texture follows dynamic resolution scaling when the platform supports it, which lowers its cost under load. (world script)
+Where the platform supports it, `useDynamicScale` makes the texture follow dynamic resolution scaling and lowers its cost under load. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -529,7 +539,7 @@ Combine with [`RenderTextureDescriptor.width`](/wasm/api/types/unityengine/rende
 
 ### useMipMap
 
-`useMipMap` creates a mip chain for the texture. Without it, a camera feed on a distant screen aliases badly. (world script)
+`useMipMap` creates a mip chain for the texture. Leave it off and a camera feed on a distant screen aliases badly. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -555,7 +565,7 @@ Combine with [`RenderTextureDescriptor.autoGenerateMips`](/wasm/api/types/unitye
 
 ### volumeDepth
 
-`volumeDepth` is the slice count of a 3D texture or array. A two slice array can hold one image per eye. (world script)
+Slice count of a 3D texture or array. With a `volumeDepth` of two, an array can hold one image per eye. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -583,7 +593,7 @@ Combine with [`RenderTextureDescriptor.dimension`](/wasm/api/types/unityengine/r
 
 ### vrUsage
 
-`vrUsage` marks a texture as an eye texture. A security camera feed is a normal mono image, so keep it at None. (world script)
+`vrUsage` marks a texture as an eye texture. Keep it at None for a security camera feed, since that is a normal mono image. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -610,7 +620,7 @@ Combine with [`RenderTextureDescriptor.volumeDepth`](/wasm/api/types/unityengine
 
 ### width
 
-`width` in pixels. A 480 by 270 feed is plenty for a small monitor and costs far less to render than a full size one. (world script)
+`width` in pixels. For a small monitor a 480 by 270 feed is plenty and costs far less to render than a full size one. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -637,8 +647,8 @@ Combine with [`RenderTextureDescriptor.height`](/wasm/api/types/unityengine/rend
 
 ## Combine with
 
-These are often used together with this type: [`RenderTexture`](/wasm/api/types/unityengine/rendertexture), [`Camera.targetTexture`](/wasm/api/types/unityengine/camera#targettexture).
+You will often use this type together with [`RenderTexture`](/wasm/api/types/unityengine/rendertexture) and [`Camera.targetTexture`](/wasm/api/types/unityengine/camera#targettexture).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

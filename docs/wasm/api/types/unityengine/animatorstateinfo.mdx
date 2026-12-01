@@ -4,15 +4,17 @@ description: "UnityEngine.AnimatorStateInfo for ChilloutVR WASM scripts: 10 boun
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Information about the state an Animator layer is in: name and tag checks, normalized time, length, speed and loop flag. Get it from `GetCurrentAnimatorStateInfo` or `GetNextAnimatorStateInfo`. It has 10 bound members and works in worlds and props. In avatars, 10 members throw in the current game build and none run.
+Describes the state an Animator layer is in: name and tag checks, normalized time, length, speed and the loop flag. Get it from `GetCurrentAnimatorStateInfo` or `GetNextAnimatorStateInfo`. Scripts in worlds and props can use 10 bound members. Avatar scripts are a different story in the current game build: 10 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.AnimatorStateInfo](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatorstateinfo) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatorstateinfo); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Only accept input when the door is idle** (prop script). Ignores the button and plays a buzz while the door is in a transition or in a state tagged Moving that has not finished yet. Tag the opening and closing states Moving in the Animator.
+### Only accept input when the door is idle
+
+While the door is in a transition, or in a state tagged Moving that has not finished, the button is ignored and a buzz plays instead. Tag the opening and closing states Moving in the Animator. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -41,7 +43,15 @@ public partial class SafeDoor : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -60,7 +70,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### fullPathHash
 
-fullPathHash is the hash of the layer and state name. Comparing it frame to frame is a cheap way to detect a state change. (prop script)
+A hash of the layer and state name. Comparing it from one frame to the next is a cheap way to notice a state change. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -87,7 +97,7 @@ Combine with [`Animator.StringToHash`](/wasm/api/types/unityengine/animator#stri
 
 ### IsName
 
-IsName checks the current state by name (or layer.name path). The door plays a creak once when it enters its Opening state. (prop script)
+Checks the current state by name (or by layer.name path). The door uses it to play a creak once when it enters its Opening state. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -115,7 +125,7 @@ Combine with [`AudioSource.Play`](/wasm/api/types/unityengine/audiosource#play).
 
 ### IsTag
 
-IsTag checks the tag set on the state in the Animator window. Tag every busy state and the button is disabled while any of them plays. (prop script)
+Checks the tag set on the state in the Animator window. Tag every busy state and the button stays disabled while any of them plays. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -140,7 +150,7 @@ Combine with [`AnimatorStateInfo.IsName`](/wasm/api/types/unityengine/animatorst
 
 ### length
 
-length is the duration of the current state in seconds, after speed. With normalizedTime it gives the time left in a cutscene. (prop script)
+How long the current state lasts in seconds, after speed. Combine it with normalizedTime to get the time left in a cutscene. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -166,7 +176,7 @@ Combine with [`AnimatorStateInfo.normalizedTime`](/wasm/api/types/unityengine/an
 
 ### loop
 
-loop says whether the current clip loops. Only a non looping state can finish, so the done icon checks both. (prop script)
+Whether the current clip loops. A looping state never finishes, so the done icon checks both this and the time. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -191,7 +201,7 @@ Combine with [`AnimatorStateInfo.normalizedTime`](/wasm/api/types/unityengine/an
 
 ### normalizedTime
 
-normalizedTime is the state's progress, where 1 is one full play. Its integer part counts loops, so clamp it for a progress bar. (prop script)
+The state's progress, where 1 means one full play. The integer part counts loops, so clamp it before feeding a progress bar. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -216,7 +226,7 @@ Combine with [`Image.fillAmount`](/wasm/api/types/unityengine-ui/image#fillamoun
 
 ### shortNameHash
 
-shortNameHash is the hash of the state name without the layer. Comparing it with Animator.StringToHash is cheaper than IsName each frame. (prop script)
+The hash of the state name without the layer. Comparing it with Animator.StringToHash is cheaper than calling IsName every frame. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -242,7 +252,7 @@ Combine with [`Animator.StringToHash`](/wasm/api/types/unityengine/animator#stri
 
 ### speed
 
-speed is the speed set on the state in the Animator window, negative for reversed clips. (prop script)
+The speed set on the state in the Animator window. Reversed clips have a negative value. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -267,7 +277,7 @@ Combine with [`AnimatorStateInfo.speedMultiplier`](/wasm/api/types/unityengine/a
 
 ### speedMultiplier
 
-speedMultiplier is the value of the state's speed multiplier parameter. Multiplied by speed it gives the actual playback rate. (prop script)
+The value of the state's speed multiplier parameter. Multiply it by speed to get the actual playback rate. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -292,7 +302,7 @@ Combine with [`Animator.SetFloat`](/wasm/api/types/unityengine/animator#setfloat
 
 ### tagHash
 
-tagHash is the hash of the state's tag. A weapon prop enables its hitbox only during states tagged Attack. (prop script)
+The hash of the state's tag. A weapon prop uses it to enable its hitbox only during states tagged Attack. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -318,8 +328,8 @@ Combine with [`AnimatorStateInfo.IsTag`](/wasm/api/types/unityengine/animatorsta
 
 ## Combine with
 
-These are often used together with this type: [`Animator.GetCurrentAnimatorStateInfo`](/wasm/api/types/unityengine/animator#getcurrentanimatorstateinfo), [`AnimatorTransitionInfo`](/wasm/api/types/unityengine/animatortransitioninfo), [`Animator.IsInTransition`](/wasm/api/types/unityengine/animator#isintransition).
+You will often use this type together with [`Animator.GetCurrentAnimatorStateInfo`](/wasm/api/types/unityengine/animator#getcurrentanimatorstateinfo), [`AnimatorTransitionInfo`](/wasm/api/types/unityengine/animatortransitioninfo) and [`Animator.IsInTransition`](/wasm/api/types/unityengine/animator#isintransition).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

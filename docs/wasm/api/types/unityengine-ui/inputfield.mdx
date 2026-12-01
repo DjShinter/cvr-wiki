@@ -4,17 +4,19 @@ description: "UnityEngine.UI.InputField for ChilloutVR WASM scripts: 37 bound me
 tags: [wasm, api, "UnityEngine.UI"]
 ---
 
-TL;DR: The legacy UI text input field. Scripts read `text`, validate it and change it without triggering events. It has 37 bound members and works in worlds and props. In avatars, 37 members throw in the current game build and none run.
+The legacy UI text input field. Scripts read `text`, validate it, and can change it without triggering events. Scripts in worlds and props can use 37 bound members. Avatar scripts are a different story in the current game build: 37 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on props and worlds and strips it from other content when it loads.
 
-Unity reference: [UnityEngine.UI.InputField](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.InputField.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.InputField.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Name tag input with a character limit** (world script). The field accepts up to 16 alphanumeric characters. Wire its On End Edit event to `OnSubmit`, which copies the text to a name tag.
+### Name tag input with a character limit
+
+Up to 16 alphanumeric characters are accepted. Wire the field's On End Edit event to `OnSubmit`, which copies the text onto a name tag. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -44,7 +46,15 @@ public partial class NameTagInput : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -90,7 +100,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### ActivateInputField
 
-`ActivateInputField` focuses the field so the player can type right away. Hook `OpenChat` to a button or interactable next to a chat board. (prop script)
+Focuses the field and the player can start typing right away. Next to a chat board, hook `OpenChat` to a button or interactable, and it calls `ActivateInputField` for you. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -119,7 +129,7 @@ Combine with [`InputField.DeactivateInputField`](/wasm/api/types/unityengine-ui/
 
 ### asteriskChar
 
-In password mode each typed character is shown as `asteriskChar`, here a hash sign. The real text is still in `text` for the code check. (prop script)
+In password mode every typed character is drawn as `asteriskChar`, a hash sign in this case. The code check still reads the real text from `text`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -154,7 +164,7 @@ Combine with [`InputField.inputType`](/wasm/api/types/unityengine-ui/inputfield#
 
 ### caretBlinkRate
 
-`caretBlinkRate` is how many times per second the caret blinks; zero keeps it solid. Slower blinking is easier on the eyes in VR. (prop script)
+`caretBlinkRate` is how many times per second the caret blinks, and zero keeps it solid. In VR a slower blink is easier on the eyes. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -181,7 +191,7 @@ Combine with [`InputField.caretWidth`](/wasm/api/types/unityengine-ui/inputfield
 
 ### caretColor
 
-`caretColor` only applies when `customCaretColor` is on; otherwise the caret uses the text color. The selection is tinted with the same accent at lower alpha. (prop script)
+`caretColor` is ignored unless `customCaretColor` is on, and until then the caret uses the text color. The selection gets the same accent at lower alpha. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -209,7 +219,7 @@ Combine with [`InputField.customCaretColor`](/wasm/api/types/unityengine-ui/inpu
 
 ### caretPosition
 
-`caretPosition` is the character index of the caret. While the field is focused the label shows where the player is typing. (prop script)
+`caretPosition` is the character index of the caret. While the field has focus, the label shows where the player is typing. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -236,7 +246,7 @@ Combine with [`InputField.isFocused`](/wasm/api/types/unityengine-ui/inputfield#
 
 ### caretWidth
 
-A wider caret is easier to spot on a world space keyboard screen seen from a distance. The width is in pixels and is clamped between 1 and 5. (prop script)
+Width of the caret in pixels, clamped between 1 and 5. On a world space keyboard screen seen from a distance, a wider caret is easier to spot. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -263,7 +273,7 @@ Combine with [`InputField.caretColor`](/wasm/api/types/unityengine-ui/inputfield
 
 ### characterLimit
 
-`characterLimit` stops input after 80 characters (zero means no limit). The counter updates from the field's On Value Changed event. (prop script)
+With `characterLimit` at 80, input stops after 80 characters, and zero means no limit. The counter next to the field updates from its On Value Changed event. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -295,7 +305,7 @@ Combine with [`InputField.text`](/wasm/api/types/unityengine-ui/inputfield#text)
 
 ### characterValidation
 
-Integer validation only lets digits and a leading minus through, so `int.TryParse` almost always succeeds. Use it for score boards and counters. (prop script)
+Integer validation lets through only digits and a leading minus, and `int.TryParse` almost always succeeds on the result. Score boards and counters are the natural fit. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -330,7 +340,7 @@ Combine with [`InputField.contentType`](/wasm/api/types/unityengine-ui/inputfiel
 
 ### contentType
 
-`contentType` is a preset that sets validation, keyboard and line type together. EmailAddress switches validation to email characters, which the label shows. (prop script)
+A preset that sets validation, keyboard and line type together. Choosing EmailAddress for `contentType` switches validation to email characters, which the label shows. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -357,7 +367,7 @@ Combine with [`InputField.characterValidation`](/wasm/api/types/unityengine-ui/i
 
 ### customCaretColor
 
-With `customCaretColor` off the caret follows the text color; turning it on makes the yellow `caretColor` take effect. (prop script)
+Off, and the caret follows the text color. Turn `customCaretColor` on and the yellow `caretColor` takes effect. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -384,7 +394,7 @@ Combine with [`InputField.caretColor`](/wasm/api/types/unityengine-ui/inputfield
 
 ### DeactivateInputField
 
-Wire the field's On End Edit event to `Submit`. After the text is copied to the board, `DeactivateInputField` drops focus so the player's keyboard stops typing into it. (prop script)
+Wire the field's On End Edit event to `Submit`. Once the text is on the board, `DeactivateInputField` drops focus and the player's keyboard stops typing into the field. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -414,7 +424,7 @@ Combine with [`InputField.ActivateInputField`](/wasm/api/types/unityengine-ui/in
 
 ### flexibleHeight
 
-InputField reports layout values to layout groups. `flexibleHeight` and `flexibleWidth` are always -1, meaning the field does not ask for spare space; add a LayoutElement to change that. (prop script)
+InputField reports layout values to layout groups, and `flexibleHeight` and `flexibleWidth` are always -1: the field never asks for spare space. Add a LayoutElement to change that. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -440,7 +450,7 @@ Combine with [`LayoutElement`](/wasm/api/types/unityengine-ui/layoutelement), [`
 
 ### flexibleWidth
 
-A negative `flexibleWidth` means the field does not stretch inside a layout group. Read it before deciding whether to add a LayoutElement. (prop script)
+When `flexibleWidth` is negative the field does not stretch inside a layout group. Read it before deciding whether to add a LayoutElement. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -467,7 +477,7 @@ Combine with [`LayoutGroup`](/wasm/api/types/unityengine-ui/layoutgroup), [`Inpu
 
 ### ForceLabelUpdate
 
-Text changed from code is only redrawn on the next layout pass. `ForceLabelUpdate` refreshes the visible label immediately, before the caret is moved to the end. (prop script)
+Text set from code is normally redrawn only on the next layout pass. `ForceLabelUpdate` refreshes the visible label immediately, before the caret moves to the end. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -496,7 +506,7 @@ Combine with [`InputField.SetTextWithoutNotify`](/wasm/api/types/unityengine-ui/
 
 ### inputType
 
-Switching `inputType` between Password and Standard hides or shows the typed code. `ForceLabelUpdate` redraws the label right away. (prop script)
+Toggling `inputType` between Password and Standard hides or reveals the typed code, and `ForceLabelUpdate` redraws the label right away. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -525,7 +535,7 @@ Combine with [`InputField.asteriskChar`](/wasm/api/types/unityengine-ui/inputfie
 
 ### isFocused
 
-`isFocused` is true while the field has keyboard focus. The icon above a guestbook shows only while someone is typing in it locally. (prop script)
+Above the guestbook, an icon shows only while `isFocused` is true, that is while someone is typing in the field locally. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -551,7 +561,7 @@ Combine with [`InputField.ActivateInputField`](/wasm/api/types/unityengine-ui/in
 
 ### keyboardType
 
-`keyboardType` picks the on screen keyboard layout on touch devices. On desktop and VR it has no visible effect, so pair it with validation. (prop script)
+Picks the on screen keyboard layout on touch devices. On desktop and VR `keyboardType` has no visible effect, so pair it with validation. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -577,7 +587,7 @@ Combine with [`InputField.characterValidation`](/wasm/api/types/unityengine-ui/i
 
 ### layoutPriority
 
-`layoutPriority` decides which layout source wins when several components on one object report sizes. InputField reports 1, so a LayoutElement with a higher priority overrides it. (prop script)
+When several components on one object report sizes, `layoutPriority` decides which one wins. InputField reports 1, and a LayoutElement with a higher priority overrides it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -603,7 +613,7 @@ Combine with [`LayoutElement`](/wasm/api/types/unityengine-ui/layoutelement), [`
 
 ### lineType
 
-MultiLineNewline makes Enter insert a line break instead of ending the edit. Use it for a notes board where players write several lines. (prop script)
+With MultiLineNewline, Enter inserts a line break instead of ending the edit. A notes board where players write several lines needs it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -630,7 +640,7 @@ Combine with [`InputField.multiLine`](/wasm/api/types/unityengine-ui/inputfield#
 
 ### minHeight
 
-`minHeight` and `minWidth` are the minimum size the field reports to a layout group, which is zero for InputField. (prop script)
+`minHeight` and `minWidth` are the minimum size the field reports to a layout group. For InputField both are zero. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -656,7 +666,7 @@ Combine with [`InputField.preferredHeight`](/wasm/api/types/unityengine-ui/input
 
 ### minWidth
 
-The field's reported `minWidth` is zero, so the script enforces its own 120 unit minimum when sizing the box. (prop script)
+InputField reports a `minWidth` of zero, and the script enforces its own 120 unit minimum when it sizes the box. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -683,7 +693,7 @@ Combine with [`InputField.preferredWidth`](/wasm/api/types/unityengine-ui/inputf
 
 ### MoveTextEnd
 
-A quick insert button appends text and puts the caret after it. Passing `true` would select from the old caret position to the end instead of just moving. (prop script)
+A quick insert button appends text and puts the caret after it. Passing `true` would select from the old caret position to the end rather than just moving there. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -711,7 +721,7 @@ Combine with [`InputField.MoveTextStart`](/wasm/api/types/unityengine-ui/inputfi
 
 ### MoveTextStart
 
-`MoveTextStart(true)` moves the caret to the start while extending the selection, so after jumping to the end first the whole text is selected and the next key press replaces it. (prop script)
+`MoveTextStart(true)` moves the caret to the start while extending the selection. Jump to the end first and the whole text ends up selected, ready for the next key press to replace it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -739,7 +749,7 @@ Combine with [`InputField.MoveTextEnd`](/wasm/api/types/unityengine-ui/inputfiel
 
 ### multiLine
 
-`multiLine` is read only and is true for any line type other than SingleLine. Use it to show the right hint under the field. (prop script)
+Read only, and true for every line type except SingleLine. Check `multiLine` to show the right hint under the field. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -765,7 +775,7 @@ Combine with [`InputField.lineType`](/wasm/api/types/unityengine-ui/inputfield#l
 
 ### placeholder
 
-`placeholder` is the Graphic shown while the field is empty. Fading it keeps the hint visible without looking like real text. (prop script)
+The Graphic shown while the field is empty. A faded `placeholder` keeps the hint visible without looking like real text. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -791,7 +801,7 @@ Combine with [`Graphic`](/wasm/api/types/unityengine-ui/graphic), [`InputField.t
 
 ### preferredHeight
 
-`preferredHeight` is the height the current text needs. The notes box grows with each new line, clamped between 40 and 300 units. (prop script)
+`preferredHeight` is the height the current text needs. Each new line grows the notes box, clamped between 40 and 300 units. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -819,7 +829,7 @@ Combine with [`InputField.lineType`](/wasm/api/types/unityengine-ui/inputfield#l
 
 ### preferredWidth
 
-`preferredWidth` is the width the text wants. The tag box widens as the player types, with a 20 unit margin. (prop script)
+How wide the text wants to be. As the player types, the tag box widens to `preferredWidth` plus a 20 unit margin. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -847,7 +857,7 @@ Combine with [`InputField.preferredHeight`](/wasm/api/types/unityengine-ui/input
 
 ### readOnly
 
-A read only field can still be selected and its text copied, but not edited. A lock button freezes a finished note. (prop script)
+Players can still select a read only field and copy its text, they just cannot edit it. A lock button freezes a finished note. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -875,7 +885,7 @@ Combine with [`Selectable.interactable`](/wasm/api/types/unityengine-ui/selectab
 
 ### selectionAnchorPosition
 
-The selection runs from `selectionAnchorPosition` to `selectionFocusPosition`. Setting both highlights a range, ready to be typed over. (prop script)
+A selection runs from `selectionAnchorPosition` to `selectionFocusPosition`. Set both and the range is highlighted, ready to be typed over. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -905,7 +915,7 @@ Combine with [`InputField.selectionFocusPosition`](/wasm/api/types/unityengine-u
 
 ### selectionColor
 
-`selectionColor` tints highlighted text. Keep the alpha below one so the characters stay readable. (prop script)
+`selectionColor` tints highlighted text. Keep its alpha below one or the characters become hard to read. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -930,7 +940,7 @@ Combine with [`InputField.caretColor`](/wasm/api/types/unityengine-ui/inputfield
 
 ### selectionFocusPosition
 
-`selectionFocusPosition` is the moving end of the selection. Comparing it with the anchor gives the number of selected characters. (prop script)
+The moving end of the selection. Subtract the anchor from `selectionFocusPosition` and you have the number of selected characters. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -958,7 +968,7 @@ Combine with [`InputField.selectionAnchorPosition`](/wasm/api/types/unityengine-
 
 ### SetTextWithoutNotify
 
-The field is filled with the sign's current text without firing On Value Changed, so loading the value does not run `OnValueChanged` and overwrite anything. (prop script)
+Fills the field with the sign's current text without firing On Value Changed. Loading the value therefore never runs `OnValueChanged` and cannot overwrite anything. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -990,7 +1000,7 @@ Combine with [`InputField.text`](/wasm/api/types/unityengine-ui/inputfield#text)
 
 ### shouldActivateOnSelect
 
-With `shouldActivateOnSelect` off, selecting the field does not start editing, so laser pointing at it does not grab the keyboard. A separate Edit button activates it. (prop script)
+Turn `shouldActivateOnSelect` off and selecting the field no longer starts editing, which stops a laser pointer from grabbing the keyboard. A separate Edit button activates the field instead. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1021,7 +1031,7 @@ Combine with [`InputField.ActivateInputField`](/wasm/api/types/unityengine-ui/in
 
 ### shouldHideMobileInput
 
-On touch devices this hides the extra text box shown above the on screen keyboard. It has no effect on desktop or VR. (prop script)
+Hides the extra text box that touch devices show above the on screen keyboard. Desktop and VR are unaffected. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1047,7 +1057,7 @@ Combine with [`InputField.keyboardType`](/wasm/api/types/unityengine-ui/inputfie
 
 ### text
 
-Reading `text` gets what the player typed; setting it clears the field and fires On Value Changed. Use `SetTextWithoutNotify` when that event should not run. (prop script)
+Read `text` to get what the player typed. Setting it clears the field and fires On Value Changed; call `SetTextWithoutNotify` when that event should stay quiet. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1077,7 +1087,7 @@ Combine with [`InputField.SetTextWithoutNotify`](/wasm/api/types/unityengine-ui/
 
 ### textComponent
 
-`textComponent` is the Text that draws the typed characters. Changing its size and color restyles the field without touching the prefab. (prop script)
+The Text that draws the typed characters. Change its size and color through `textComponent` to restyle the field without touching the prefab. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1105,7 +1115,7 @@ Combine with [`Text`](/wasm/api/types/unityengine-ui/text), [`InputField.placeho
 
 ### wasCanceled
 
-`wasCanceled` is true when editing ended with Escape. The sign then keeps its old text and the field is reset to it. (prop script)
+When editing ends with Escape, `wasCanceled` is true. The sign then keeps its old text and the field is reset to it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1135,8 +1145,8 @@ Combine with [`InputField.SetTextWithoutNotify`](/wasm/api/types/unityengine-ui/
 
 ## Combine with
 
-These are often used together with this type: [`TMP_InputField`](/wasm/api/types/tmpro/tmp-inputfield), [`Text`](/wasm/api/types/unityengine-ui/text).
+You will often use this type together with [`TMP_InputField`](/wasm/api/types/tmpro/tmp-inputfield) and [`Text`](/wasm/api/types/unityengine-ui/text).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

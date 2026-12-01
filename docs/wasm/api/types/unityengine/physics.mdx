@@ -4,15 +4,17 @@ description: "UnityEngine.Physics for ChilloutVR WASM scripts: 45 bound members,
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Static physics queries and global physics settings. Use it to raycast, sweep shapes and test overlaps from a prop or world script, for things like laser pointers, ground checks, area pickups and line of sight. It has 45 bound members and works in worlds and props. Of these, 2 members are world-only, so props and avatars get a stub that does nothing. In avatars, 42 members throw in the current game build and none run.
+Static physics queries and the global physics settings. From a prop or world script you raycast, sweep shapes and test overlaps with it, for laser pointers, ground checks, area pickups, line of sight and the like. Scripts in worlds and props can use 45 bound members, although 2 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 42 of the members throw there and none of them run.
 
 <ApiAvailability world="limited" prop="limited" avatar="limited" />
 
-Unity reference: [UnityEngine.Physics](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Laser pointer that shows where it hits** (prop script). Casts a ray from the muzzle of a held prop every frame and places a small dot on whatever it hits, oriented to the surface. Assign the muzzle and the dot (a child of the prop) in the inspector; triggers are ignored so invisible zones do not block the beam.
+### Laser pointer that shows where it hits
+
+Every frame a ray goes out from the muzzle of the held prop, and a small dot sits on whatever it hits, turned to match the surface. Assign the muzzle and the dot (a child of the prop) in the inspector. Triggers are ignored, otherwise invisible zones would block the beam. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -44,7 +46,15 @@ public partial class LaserPointer : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -98,7 +108,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### autoSyncTransforms
 
-`autoSyncTransforms` is not bound in the current game build, so the call does nothing and returns a default value. Assume that a query right after moving a Transform may still see colliders at their positions from the last physics step. Query at the position you just computed, as this example does, or move bodies through `Rigidbody.position` and query in `FixedUpdate`. (prop script)
+Not bound in the current game build, so reading or setting `autoSyncTransforms` does nothing and returns a default value. Assume a query made right after moving a Transform can still see colliders where they were at the last physics step. Either query at the position you just computed, as the example does, or move bodies through `Rigidbody.position` and query in `FixedUpdate`. Written as a prop script.
 
 <ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
 
@@ -128,7 +138,7 @@ Combine with [`Physics.CheckSphere`](/wasm/api/types/unityengine/physics#checksp
 
 ### BakeMesh
 
-`BakeMesh` is not bound in the current game build, so the call does nothing and returns a default value. Assigning a mesh to a MeshCollider cooks it on the spot, so do that once in `Start` while the content loads, as this example does, or assign the mesh on the collider in the editor. (prop script)
+`BakeMesh` is not bound in the current game build: calling it does nothing and returns a default value. A MeshCollider cooks its mesh as soon as you assign one, so do that once in `Start` while the content loads, the way this example does, or assign the mesh on the collider in the editor. Written as a prop script.
 
 <ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
 
@@ -158,7 +168,7 @@ Combine with [`MeshCollider.sharedMesh`](/wasm/api/types/unityengine/meshcollide
 
 ### bounceThreshold
 
-bounceThreshold is the relative speed below which colliding objects stop bouncing. Reading it lets a ball play its bounce sound only for impacts that actually bounce. (prop script)
+Below this relative speed, colliding objects stop bouncing. Read it and the ball plays its bounce sound only for impacts that really bounce. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -186,7 +196,7 @@ Combine with [`Collision.relativeVelocity`](/wasm/api/types/unityengine/collisio
 
 ### BoxCast
 
-BoxCast sweeps a box along a direction and reports the first collider it would hit. Here a door checks that the space in front of it is clear before opening; wire TryOpen to an Interactable or button. (prop script)
+Sweeps a box along a direction and reports the first collider it would hit. The door checks that the space in front of it is clear before it opens; wire TryOpen to an Interactable or a button. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -220,7 +230,7 @@ Combine with [`RaycastHit.distance`](/wasm/api/types/unityengine/raycasthit#dist
 
 ### BoxCastAll
 
-BoxCastAll returns every collider the swept box passes through, not just the first. The example counts loose rigidbodies along a conveyor belt; it allocates a new array per call, so prefer BoxCastNonAlloc for frequent scans. (prop script)
+Gives you every collider the swept box passes through instead of only the first. The script counts loose rigidbodies along a conveyor belt. A new array is allocated on every call, so for frequent scans BoxCastNonAlloc is the better choice. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -254,7 +264,7 @@ Combine with [`Physics.BoxCastNonAlloc`](/wasm/api/types/unityengine/physics#box
 
 ### BoxCastNonAlloc
 
-BoxCastNonAlloc fills an array you own and returns how many hits it wrote, so repeated scans create no garbage. Only the first count entries are valid; the buffer size caps how many hits you get. (prop script)
+Writes hits into an array you own and returns how many it wrote, and repeated scans create no garbage. Only the first count entries are valid, and the buffer size caps how many hits you can get. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -288,7 +298,7 @@ Combine with [`Physics.BoxCastAll`](/wasm/api/types/unityengine/physics#boxcasta
 
 ### CapsuleCast
 
-CapsuleCast sweeps a capsule shaped like a character and stops at the first obstacle. A small robot prop walks forward and turns when its body would bump into something, which a thin ray could miss. (prop script)
+Sweeps a capsule shaped like a character and stops at the first obstacle. A small robot prop walks forward and turns whenever its body would bump into something a thin ray could miss. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -323,7 +333,7 @@ Combine with [`Rigidbody.MovePosition`](/wasm/api/types/unityengine/rigidbody#mo
 
 ### CapsuleCastAll
 
-CapsuleCastAll lists every collider a capsule would pass through between two points. Use it for one off checks such as verifying that a slide or tunnel is free before letting a player ride it. (prop script)
+Lists every collider a capsule would pass through between two points. Good for one off checks, such as making sure a slide or tunnel is free before a player rides it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -358,7 +368,7 @@ Combine with [`Physics.CapsuleCastNonAlloc`](/wasm/api/types/unityengine/physics
 
 ### CapsuleCastNonAlloc
 
-CapsuleCastNonAlloc sweeps a capsule into a reusable buffer, which suits checks that run every physics step. A coin pusher blade shoves the rigidbodies in front of it without allocating. (prop script)
+Sweeps a capsule into a reusable buffer, fine for checks that run every physics step. A coin pusher blade shoves the rigidbodies in front of it without allocating anything. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -393,7 +403,7 @@ Combine with [`Rigidbody.AddForce`](/wasm/api/types/unityengine/rigidbody#addfor
 
 ### CheckBox
 
-CheckBox only answers whether anything overlaps a box, which is cheaper than collecting the colliders. The pad refuses to place a crate while something already sits on it. (prop script)
+Only answers whether anything overlaps a box, and that is cheaper than collecting the colliders. The pad will not place a crate while something is already sitting on it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -426,7 +436,7 @@ Combine with [`Physics.OverlapBox`](/wasm/api/types/unityengine/physics#overlapb
 
 ### CheckCapsule
 
-CheckCapsule tests a capsule volume for any overlap and returns a bool. Here a seat prop only shows its stand button when a person sized capsule above it is free. (prop script)
+Tests a capsule volume for any overlap and returns a bool. The seat prop only shows its stand button when a person sized capsule above it is free. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -455,7 +465,7 @@ Combine with [`GameObject.SetActive`](/wasm/api/types/unityengine/gameobject#set
 
 ### CheckSphere
 
-CheckSphere is the usual grounded test: a small sphere at the bottom of an object either overlaps the ground layers or not. The ball only hops when it is resting on something, and the hop sets its upward speed with `AddForce` in `VelocityChange` mode. (prop script)
+The usual grounded test: a small sphere at the bottom of an object either overlaps the ground layers or it does not. The ball only hops while it rests on something, and the hop sets its upward speed with `AddForce` in `VelocityChange` mode. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -486,7 +496,7 @@ Combine with [`Rigidbody.GetPointVelocity`](/wasm/api/types/unityengine/rigidbod
 
 ### ClosestPoint
 
-Physics.ClosestPoint returns the nearest point on a collider placed at a pose you pass in, so you can also test hypothetical positions. The magnet snaps onto the surface once it is close enough. (prop script)
+Returns the nearest point on a collider placed at a pose you pass in, so it works for hypothetical positions as well. Once the magnet is close enough it snaps onto the surface. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -517,7 +527,7 @@ Combine with [`Collider.ClosestPoint`](/wasm/api/types/unityengine/collider#clos
 
 ### clothGravity
 
-clothGravity is the gravity vector applied to Cloth components, separate from rigidbody gravity. It is read only for scripts and mostly useful for debugging why a flag or cape hangs the way it does. (prop script)
+The gravity vector applied to Cloth components, kept separate from rigidbody gravity. Scripts can only read it; it mostly helps when you are debugging why a flag or cape hangs the way it does. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -546,7 +556,7 @@ Combine with [`Physics.gravity`](/wasm/api/types/unityengine/physics#gravity). [
 
 ### ComputePenetration
 
-ComputePenetration tells you whether two colliders overlap and gives the direction and distance that separate them. It is handy for kinematic props that you move by hand and want to keep out of walls. (prop script)
+Tells you whether two colliders overlap and gives the direction and distance that would separate them. Kinematic props you move by hand can use it to stay out of walls. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -577,7 +587,7 @@ Combine with [`Physics.ClosestPoint`](/wasm/api/types/unityengine/physics#closes
 
 ### defaultContactOffset
 
-defaultContactOffset is the distance at which the engine starts generating contacts for new colliders. Compare it with your geometry to spot parts that are too thin to collide cleanly. (prop script)
+The distance at which the engine starts generating contacts for new colliders. Compare it with your geometry to find parts too thin to collide cleanly. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -606,7 +616,7 @@ Combine with [`Collider.bounds`](/wasm/api/types/unityengine/collider#bounds), [
 
 ### defaultMaxAngularSpeed
 
-defaultMaxAngularSpeed is the angular speed limit new rigidbodies get, in radians per second. A spinner prop raises its own limit above it so a flick can spin it fast. (prop script)
+The angular speed limit new rigidbodies start with, in radians per second. A spinner prop raises its own limit above it, and a flick can spin it fast. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -634,7 +644,7 @@ Combine with [`Rigidbody.maxAngularVelocity`](/wasm/api/types/unityengine/rigidb
 
 ### defaultMaxDepenetrationVelocity
 
-defaultMaxDepenetrationVelocity caps how fast the solver pushes overlapping bodies apart. A prop that often spawns inside furniture lowers its own limit below the default so it slides out instead of flying off. (prop script)
+Caps how fast the solver pushes overlapping bodies apart. A prop that often spawns inside furniture lowers its own limit below the default and slides out instead of flying off. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -660,7 +670,7 @@ Combine with [`Rigidbody.maxDepenetrationVelocity`](/wasm/api/types/unityengine/
 
 ### defaultPhysicsScene
 
-defaultPhysicsScene returns the PhysicsScene handle that the static Physics queries run against. Its query methods take every argument explicitly, which some people prefer for clarity. (prop script)
+The PhysicsScene handle the static Physics queries run against. Its own query methods take every argument explicitly, which some people find clearer. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -688,7 +698,7 @@ Combine with [`PhysicsScene.Raycast`](/wasm/api/types/unityengine/physicsscene#r
 
 ### defaultSolverIterations
 
-defaultSolverIterations is the position solver iteration count new rigidbodies start with. A block tower prop raises it per body so the stack does not wobble apart. (prop script)
+The position solver iteration count that new rigidbodies start with. A block tower prop raises it per body to keep the stack from wobbling apart. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -716,7 +726,7 @@ Combine with [`Rigidbody.solverIterations`](/wasm/api/types/unityengine/rigidbod
 
 ### defaultSolverVelocityIterations
 
-defaultSolverVelocityIterations is the velocity solver iteration count new rigidbodies use. Raising it on the links of a chain or rope makes swinging and bouncing look more natural. (prop script)
+The velocity solver iteration count new rigidbodies use. Raise it on the links of a chain or rope and swinging and bouncing look more natural. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -745,7 +755,7 @@ Combine with [`Rigidbody.solverVelocityIterations`](/wasm/api/types/unityengine/
 
 ### GetIgnoreCollision
 
-GetIgnoreCollision reports whether collision between two specific colliders is currently switched off. Read it to flip the state with IgnoreCollision from a single toggle button. (prop script)
+Reports whether collision between two specific colliders is switched off at the moment. Read it, and a single toggle button can flip the state with IgnoreCollision. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -772,7 +782,7 @@ Combine with [`Physics.IgnoreCollision`](/wasm/api/types/unityengine/physics#ign
 
 ### GetIgnoreLayerCollision
 
-GetIgnoreLayerCollision reads the game's layer collision matrix for two layers. Scripts cannot change that matrix, but checking it explains why a prop passes through some objects. (prop script)
+Reads the game's layer collision matrix for two layers. Scripts cannot change the matrix, but checking it explains why a prop passes through some objects and not others. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -801,7 +811,7 @@ Combine with [`LayerMask.NameToLayer`](/wasm/api/types/unityengine/layermask#nam
 
 ### gravity
 
-Physics.gravity is the global acceleration for every rigidbody. Any script can read it, but only a world script can set it, so a world can offer a low gravity mode from a button and restore the original afterwards. (world script)
+The global acceleration applied to every rigidbody. Any script can read it, but only a world script can set it, so a world can offer a low gravity mode from a button and put the original back afterwards. Written as a world script.
 
 <ApiAvailability world="works" prop="limited" avatar="limited" access="any target" />
 
@@ -837,7 +847,7 @@ Combine with [`Rigidbody.useGravity`](/wasm/api/types/unityengine/rigidbody#useg
 
 ### IgnoreCollision
 
-IgnoreCollision turns contact between two colliders off, or back on with the bool overload. Both colliders must belong to your own content, so it suits parts of one prop such as a holster and the tools it carries. (prop script)
+Switches contact between two colliders off, or back on with the bool overload. Both colliders have to belong to your own content, which makes it a fit for parts of one prop, like a holster and the tools it carries. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -871,7 +881,7 @@ Combine with [`Physics.GetIgnoreCollision`](/wasm/api/types/unityengine/physics#
 
 ### improvedPatchFriction
 
-improvedPatchFriction reports whether the engine uses the more accurate friction model for large flat contacts. Scripts can only read it, which helps when tuning sliding props like air hockey pucks. Drag is set on the Rigidbody in the editor, because scripts cannot change it in the current game build. (prop script)
+Reports whether the engine uses the more accurate friction model for large flat contacts. Scripts can only read it, and it helps when tuning sliding props like air hockey pucks. Drag is set on the Rigidbody in the editor, since scripts cannot change it in the current game build. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -897,7 +907,7 @@ Combine with [`Collider.sharedMaterial`](/wasm/api/types/unityengine/collider#sh
 
 ### interCollisionDistance
 
-interCollisionDistance is the minimum spacing kept between particles of different cloths when inter collision is on. It is read only for scripts and mostly useful for diagnosing overlapping capes or curtains. (prop script)
+With cloth inter collision on, the minimum spacing kept between particles of different cloths. Read only for scripts, and mostly something to check when capes or curtains overlap. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -923,7 +933,7 @@ Combine with [`Physics.interCollisionSettingsToggle`](/wasm/api/types/unityengin
 
 ### interCollisionSettingsToggle
 
-interCollisionSettingsToggle says whether cloth inter collision is enabled in the scene. A prop with two layered curtains hides the inner one when they would clip through each other. (prop script)
+Whether cloth inter collision is enabled in the scene. A prop with two layered curtains hides the inner one when the two would clip through each other. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -948,7 +958,7 @@ Combine with [`Physics.interCollisionDistance`](/wasm/api/types/unityengine/phys
 
 ### interCollisionStiffness
 
-interCollisionStiffness is how strongly cloth particles push each other apart when inter collision is on. Scripts can only read it, so log it while testing layered cloth. (prop script)
+How hard cloth particles push each other apart when inter collision is on. Scripts can only read it, so log it while you test layered cloth. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -975,7 +985,7 @@ Combine with [`Physics.interCollisionSettingsToggle`](/wasm/api/types/unityengin
 
 ### invokeCollisionCallbacks
 
-invokeCollisionCallbacks reports whether the engine sends collision messages such as OnCollisionEnter at all. Check it once when collision handlers never seem to fire. (prop script)
+Reports whether the engine sends collision messages such as OnCollisionEnter at all. If your collision handlers never seem to fire, check this once. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1005,7 +1015,7 @@ Combine with [`Collision.gameObject`](/wasm/api/types/unityengine/collision#game
 
 ### Linecast
 
-Linecast checks for colliders on the straight segment between two points, which is the natural line of sight test. The turret aims at the local player's head only when the view is unobstructed; the small tolerance ignores the player's own colliders near the head. (prop script)
+Checks for colliders on the straight segment between two points, the natural line of sight test. The turret only aims at the local player's head when nothing is in the way, and a small tolerance keeps the player's own colliders near the head from counting. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1039,7 +1049,7 @@ Combine with [`LocalPlayer.PlayerObject`](/wasm/api/types/cvr/localplayer#player
 
 ### OverlapBox
 
-OverlapBox returns every collider inside a box at a pose. A world delivery zone counts tagged crates in it when a button is pressed and shows the total on a label. (world script)
+Returns every collider inside a box at a given pose. When a button is pressed, a world delivery zone counts the tagged crates in it and shows the total on a label. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1071,7 +1081,7 @@ Combine with [`Component.CompareTag`](/wasm/api/types/unityengine/component#comp
 
 ### OverlapCapsule
 
-OverlapCapsule collects the colliders inside a capsule, which fits tall narrow volumes such as a tractor beam. Every free rigidbody caught in the beam gets lifted. (prop script)
+Collects the colliders inside a capsule, a good shape for tall narrow volumes like a tractor beam. Any free rigidbody caught in the beam gets lifted. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1104,7 +1114,7 @@ Combine with [`Collider.attachedRigidbody`](/wasm/api/types/unityengine/collider
 
 ### OverlapSphere
 
-OverlapSphere finds every collider within a radius, the standard way to build area effects. The grenade prop pushes all nearby rigidbodies away from its center. (prop script)
+Finds every collider within a radius, the standard starting point for area effects. The grenade prop pushes all nearby rigidbodies away from its center. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1136,7 +1146,7 @@ Combine with [`Rigidbody.AddExplosionForce`](/wasm/api/types/unityengine/rigidbo
 
 ### queriesHitBackfaces
 
-queriesHitBackfaces tells you whether raycasts hit the back side of mesh collider triangles. Scripts can only read it, so account for it when you cast from inside a mesh. (prop script)
+Whether raycasts hit the back side of mesh collider triangles. It is read only for scripts, so take it into account when you cast from inside a mesh. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1166,7 +1176,7 @@ Combine with [`Physics.Raycast`](/wasm/api/types/unityengine/physics#raycast), [
 
 ### queriesHitTriggers
 
-queriesHitTriggers is the global default for whether queries report trigger colliders. Since scripts cannot change it, pass QueryTriggerInteraction.Ignore when invisible trigger zones would get in the way. (prop script)
+The global default for whether queries report trigger colliders. Scripts cannot change it, so pass QueryTriggerInteraction.Ignore whenever invisible trigger zones would get in the way. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1195,7 +1205,7 @@ Combine with [`Physics.Raycast`](/wasm/api/types/unityengine/physics#raycast). [
 
 ### Raycast
 
-Raycast traces a line and reports the first hit, with overloads for a Ray or an origin and direction, optional distance, layer mask and trigger handling. The hoverboard pushes itself up harder the closer the ground gets. (prop script)
+Traces a line and reports the first hit. Overloads take a Ray or an origin and direction, with an optional distance, layer mask and trigger handling. The hoverboard pushes itself up harder the closer the ground gets. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1226,7 +1236,7 @@ Combine with [`RaycastHit.distance`](/wasm/api/types/unityengine/raycasthit#dist
 
 ### RaycastAll
 
-RaycastAll returns every collider along the ray, in no guaranteed order, so sort by distance when order matters. A handheld scanner lists everything behind its lens. (prop script)
+Returns every collider along the ray in no guaranteed order; sort by distance if order matters. A handheld scanner lists everything behind its lens. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1259,7 +1269,7 @@ Combine with [`Physics.RaycastNonAlloc`](/wasm/api/types/unityengine/physics#ray
 
 ### RaycastNonAlloc
 
-RaycastNonAlloc writes all hits along a ray into your own buffer and returns the count. A piercing shot nudges every rigidbody it passes through at the exact hit point. (prop script)
+Writes every hit along a ray into your own buffer and returns the count. A piercing shot nudges each rigidbody it passes through at the exact hit point. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1292,7 +1302,7 @@ Combine with [`Rigidbody.AddForceAtPosition`](/wasm/api/types/unityengine/rigidb
 
 ### reuseCollisionCallbacks
 
-reuseCollisionCallbacks reports whether the engine reuses one Collision object between callbacks. If it does, copy the values you need inside the handler rather than storing the Collision. (prop script)
+Tells you whether the engine reuses one Collision object between callbacks. If it does, copy whatever values you need inside the handler instead of keeping the Collision around. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1320,7 +1330,7 @@ Combine with [`Collision.GetContact`](/wasm/api/types/unityengine/collision#getc
 
 ### simulationMode
 
-simulationMode tells you when the engine steps physics, normally in FixedUpdate. Apply forces in FixedUpdate in that case, and remember that in ChilloutVR the fixed timestep follows the display refresh rate. (prop script)
+When the engine steps physics, normally in FixedUpdate. In that case apply forces in FixedUpdate, and keep in mind that in ChilloutVR the fixed timestep follows the display refresh rate. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1345,7 +1355,7 @@ Combine with [`Time.fixedDeltaTime`](/wasm/api/types/unityengine/time#fixeddelta
 
 ### sleepThreshold
 
-sleepThreshold is the energy level below which a rigidbody goes to sleep. A dice prop uses it together with IsSleeping to report the result as soon as the die has settled. (prop script)
+The energy level below which a rigidbody goes to sleep. Combined with IsSleeping, a dice prop reports the result as soon as the die has settled. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1375,7 +1385,7 @@ Combine with [`Rigidbody.IsSleeping`](/wasm/api/types/unityengine/rigidbody#issl
 
 ### SphereCast
 
-SphereCast is a raycast with thickness, which makes small objects much easier to point at with a VR hand. The beam highlights the rigidbody it would grab. (prop script)
+A raycast with thickness. Small objects become much easier to point at with a VR hand, and the beam highlights the rigidbody it would grab. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1410,7 +1420,7 @@ Combine with [`RaycastHit.rigidbody`](/wasm/api/types/unityengine/raycasthit#rig
 
 ### SphereCastAll
 
-SphereCastAll sweeps a sphere and returns everything along the way. A bowling lane uses it once per roll to count the pins that are still upright. (prop script)
+Sweeps a sphere and returns everything along the way. A bowling lane runs it once per roll to count the pins still standing. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1442,7 +1452,7 @@ Combine with [`Component.CompareTag`](/wasm/api/types/unityengine/component#comp
 
 ### SphereCastNonAlloc
 
-SphereCastNonAlloc sweeps a sphere into a reused buffer, suitable for every physics step. A plow prop pushes snowballs forward and to the side. (prop script)
+Sweeps a sphere into a reused buffer, cheap enough for every physics step. A plow prop pushes snowballs forward and off to the side. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1473,8 +1483,8 @@ Combine with [`Rigidbody.AddForce`](/wasm/api/types/unityengine/rigidbody#addfor
 
 ## Combine with
 
-These are often used together with this type: [`RaycastHit`](/wasm/api/types/unityengine/raycasthit), [`Collider`](/wasm/api/types/unityengine/collider), [`Rigidbody`](/wasm/api/types/unityengine/rigidbody), [`LayerMask`](/wasm/api/types/unityengine/layermask).
+You will often use this type together with [`RaycastHit`](/wasm/api/types/unityengine/raycasthit), [`Collider`](/wasm/api/types/unityengine/collider), [`Rigidbody`](/wasm/api/types/unityengine/rigidbody) and [`LayerMask`](/wasm/api/types/unityengine/layermask).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

@@ -4,15 +4,17 @@ description: "TMPro.TMP_TextInfo for ChilloutVR WASM scripts: 23 bound members, 
 tags: [wasm, api, "TMPro"]
 ---
 
-TL;DR: Everything TextMeshPro worked out when it laid out a text: counts of characters, words, lines and pages, plus the per character, word, line, link and mesh arrays. Read it from `textInfo` after `ForceMeshUpdate`. It has 23 bound members and works in worlds and props. Of these, 2 members are world-only, so props and avatars get a stub that does nothing. In avatars, 21 members throw in the current game build and none run.
+Everything TextMeshPro worked out while laying out a text: how many characters, words, lines and pages there are, plus the per character, word, line, link and mesh arrays. Read it from `textInfo` after `ForceMeshUpdate`. Scripts in worlds and props can use 23 bound members, although 2 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 21 of the members throw there and none of them run.
 
 <ApiAvailability world="limited" prop="limited" avatar="limited" />
 
-Unity reference: [TMPro.TMP_TextInfo](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextInfo.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextInfo.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Notepad that warns when it overflows** (prop script). Every time the input changes the script lays the page out and reports word and line counts from `TMP_TextInfo`, turning the status red when the note is too long. Wire a `TMP_InputField` On Value Changed (string) to `OnTextChanged`.
+### Notepad that warns when it overflows
+
+On every input change the script lays the page out and reports word and line counts from `TMP_TextInfo`, and the status turns red when the note gets too long. Wire a `TMP_InputField` On Value Changed (string) to `OnTextChanged`. This one is a prop script.
 
 ```csharp
 using TMPro;
@@ -40,7 +42,15 @@ public partial class NotepadStats : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -72,7 +82,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### characterCount
 
-characterCount is the number of characters TMP parsed, after rich text tags are removed. A message board shows a live character limit with it. (prop script)
+How many characters TMP parsed, with rich text tags already removed. The message board uses it for a live character limit. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -102,7 +112,7 @@ Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#c
 
 ### characterInfo
 
-characterInfo holds per character layout data. The script reads it every frame to bob each visible letter on a wave and pushes the moved vertices back with UpdateVertexData. (prop script)
+Per character layout data. Each frame the script reads it to bob every visible letter on a wave, then pushes the moved vertices back with `UpdateVertexData`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -138,7 +148,7 @@ Combine with [`TMP_CharacterInfo.vertexIndex`](/wasm/api/types/tmpro/tmp-charact
 
 ### Clear
 
-`Clear` is not bound in the current game build, so the call does nothing and returns a default value. Forcing a reparse with `ForceMeshUpdate` rebuilds the info from the current text on its own, which helps when the counts look stale. (prop script)
+`Clear` is not bound in the current game build; it does nothing and returns a default value. If the counts look stale, force a reparse with `ForceMeshUpdate`, which rebuilds the info from the current text by itself. Written as a prop script.
 
 <ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
 
@@ -165,7 +175,7 @@ Combine with [`TMP_Text.ForceMeshUpdate`](/wasm/api/types/tmpro/tmp-text#forceme
 
 ### ClearAllMeshInfo
 
-ClearAllMeshInfo zeroes the vertex data of every sub mesh, so after UpdateVertexData the text disappears while keeping its string. The next text change rebuilds it. (prop script)
+Zeroes the vertex data of every sub mesh. After `UpdateVertexData` the text disappears but keeps its string, and the next text change rebuilds it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -194,7 +204,7 @@ Combine with [`TMP_TextInfo.ClearMeshInfo`](/wasm/api/types/tmpro/tmp-textinfo#c
 
 ### ClearLineInfo
 
-`ClearLineInfo` is not bound in the current game build, so the call does nothing and returns a default value. Call `ForceMeshUpdate` with `forceTextReparsing` set to true instead, which rebuilds the per line data from the current text. (prop script)
+Not bound in the current game build, so the call does nothing and returns a default value. To rebuild the per line data from the current text, call `ForceMeshUpdate` with `forceTextReparsing` set to true. Written as a prop script.
 
 <ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
 
@@ -222,7 +232,7 @@ Combine with [`TMP_TextInfo.lineInfo`](/wasm/api/types/tmpro/tmp-textinfo#linein
 
 ### ClearMeshInfo
 
-ClearMeshInfo clears the vertex data of every sub mesh; passing true also uploads the empty mesh right away. It hides a sign until its text is set again. (prop script)
+`ClearMeshInfo` clears the vertex data of every sub mesh, and passing true also uploads the empty mesh straight away. It hides a sign until its text is set again. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -250,7 +260,7 @@ Combine with [`TMP_TextInfo.ClearAllMeshInfo`](/wasm/api/types/tmpro/tmp-textinf
 
 ### ClearUnusedVertices
 
-ClearUnusedVertices zeroes vertices past what each material reference uses. TMP calls it internally; in scripts you rarely have filled MaterialReference data, so this mostly just shows the call. (prop script)
+Zeroes the vertices past what each material reference uses. TMP calls it internally, and scripts rarely have filled `MaterialReference` data, so the example mostly just shows the call. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -280,7 +290,7 @@ Combine with [`TMP_TextInfo.meshInfo`](/wasm/api/types/tmpro/tmp-textinfo#meshin
 
 ### CopyMeshInfoVertexData
 
-CopyMeshInfoVertexData snapshots the vertex arrays so you can animate from the untouched positions each frame. A spooky sign jitters its letters around their original spots. (prop script)
+Snapshots the vertex arrays, so each frame you can animate from the untouched positions. The spooky sign jitters its letters around their original spots. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -313,7 +323,7 @@ Combine with [`TMP_TextInfo.meshInfo`](/wasm/api/types/tmpro/tmp-textinfo#meshin
 
 ### lineCount
 
-lineCount is how many lines the text wrapped into. A name tag shrinks its font until the name fits in three lines. (prop script)
+Number of lines the text wrapped into. The name tag keeps shrinking its font until the name fits in three lines. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -346,7 +356,7 @@ Combine with [`TMP_Text.fontSize`](/wasm/api/types/tmpro/tmp-text#fontsize), [`T
 
 ### lineInfo
 
-lineInfo holds one entry per line with its character range, width and vertical metrics. Only the first lineCount entries are valid. (prop script)
+One entry per line, with its character range, width and vertical metrics. Only the first `lineCount` entries are valid. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -378,7 +388,7 @@ Combine with [`TMP_TextInfo.lineCount`](/wasm/api/types/tmpro/tmp-textinfo#linec
 
 ### linkCount
 
-linkCount is the number of link tags TMP found. A world info board tells players whether the page has tappable links. (prop script)
+`linkCount` is the number of link tags TMP found. A world info board uses it to tell players whether the page has links they can tap. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -406,7 +416,7 @@ Combine with [`TMP_TextInfo.linkInfo`](/wasm/api/types/tmpro/tmp-textinfo#linkin
 
 ### linkInfo
 
-linkInfo describes each link tag with its ID and visible text. The script lists them, a first step toward mapping link IDs to teleport spots. (prop script)
+Each link tag with its ID and visible text. The script lists them, which is the first step toward mapping link IDs to teleport spots. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -438,7 +448,7 @@ Combine with [`TMP_LinkInfo.GetLinkID`](/wasm/api/types/tmpro/tmp-linkinfo#getli
 
 ### materialCount
 
-materialCount is how many materials the text needs. More than one means fallback fonts or sprites were pulled in, each adding a draw call. (prop script)
+How many materials the text needs. Anything above one means fallback fonts or sprites were pulled in, and each adds a draw call. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -467,7 +477,7 @@ Combine with [`TMP_TextInfo.meshInfo`](/wasm/api/types/tmpro/tmp-textinfo#meshin
 
 ### meshInfo
 
-meshInfo holds the vertex arrays for each material the text uses. Editing colors32 and calling UpdateVertexData scrolls a rainbow across a sign. (prop script)
+The vertex arrays for each material the text uses. Edit `colors32`, call `UpdateVertexData`, and a rainbow scrolls across the sign. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -501,7 +511,7 @@ Combine with [`TMP_MeshInfo.colors32`](/wasm/api/types/tmpro/tmp-meshinfo#colors
 
 ### pageCount
 
-pageCount is the number of pages when the text overflow mode is Page. A book prop shows which page the reader is on. (prop script)
+Number of pages when the overflow mode is Page. The book prop shows the reader which page they are on. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -529,7 +539,7 @@ Combine with [`TMP_Text.pageToDisplay`](/wasm/api/types/tmpro/tmp-text#pagetodis
 
 ### pageInfo
 
-pageInfo gives the character range of each page in Page overflow mode, which lets a book prop jump to the page containing a bookmark. (prop script)
+In Page overflow mode, the character range of each page. A book prop uses it to jump to the page containing a bookmark. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -559,7 +569,7 @@ Combine with [`TMP_TextInfo.pageCount`](/wasm/api/types/tmpro/tmp-textinfo#pagec
 
 ### ResetVertexLayout
 
-ResetVertexLayout switches the vertex buffers between flat (false) and volumetric layout. TMP manages this itself, so call it only when you rebuild mesh info by hand. (prop script)
+Switches the vertex buffers between the flat layout (false) and the volumetric one. TMP manages this itself, so only call it if you rebuild mesh info by hand. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -587,7 +597,7 @@ Combine with [`TMP_TextInfo.meshInfo`](/wasm/api/types/tmpro/tmp-textinfo#meshin
 
 ### spaceCount
 
-spaceCount counts the spaces in the parsed text. A typing game uses it to estimate words typed before the player hits enter. (prop script)
+`spaceCount` counts the spaces in the parsed text. The typing game estimates how many words were typed before the player hits enter. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -616,7 +626,7 @@ Combine with [`TMP_TextInfo.wordCount`](/wasm/api/types/tmpro/tmp-textinfo#wordc
 
 ### spriteCount
 
-spriteCount is the number of inline sprites. A chat board stops rendering sprite tags when someone posts more than five emoji. (prop script)
+Number of inline sprites. The chat board stops rendering sprite tags once someone posts more than five emoji. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -645,7 +655,7 @@ Combine with [`TMP_CharacterInfo.elementType`](/wasm/api/types/tmpro/tmp-charact
 
 ### textComponent
 
-textComponent points back to the TMP text that owns this info, handy when a helper method only receives the TMP_TextInfo. (prop script)
+Points back to the TMP text that owns this info. That saves you passing both around when a helper method only receives the `TMP_TextInfo`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -674,7 +684,7 @@ Combine with [`TMP_Text`](/wasm/api/types/tmpro/tmp-text). [Unity reference](htt
 
 ### wordCount
 
-wordCount is the number of words TMP found. A world notice board estimates reading time from it. (prop script)
+How many words TMP found. The notice board estimates reading time from it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -704,7 +714,7 @@ Combine with [`TMP_TextInfo.wordInfo`](/wasm/api/types/tmpro/tmp-textinfo#wordin
 
 ### wordInfo
 
-wordInfo holds each word's character range and text. GetWord returns the word as a string. (prop script)
+Each word's character range and text. `GetWord` gives you the word as a string. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -733,8 +743,8 @@ Combine with [`TMP_WordInfo.GetWord`](/wasm/api/types/tmpro/tmp-wordinfo#getword
 
 ## Combine with
 
-These are often used together with this type: [`TMP_Text.textInfo`](/wasm/api/types/tmpro/tmp-text#textinfo), [`TMP_Text.ForceMeshUpdate`](/wasm/api/types/tmpro/tmp-text#forcemeshupdate), [`TMP_InputField`](/wasm/api/types/tmpro/tmp-inputfield).
+You will often use this type together with [`TMP_Text.textInfo`](/wasm/api/types/tmpro/tmp-text#textinfo), [`TMP_Text.ForceMeshUpdate`](/wasm/api/types/tmpro/tmp-text#forcemeshupdate) and [`TMP_InputField`](/wasm/api/types/tmpro/tmp-inputfield).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

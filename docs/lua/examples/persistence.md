@@ -4,9 +4,9 @@ description: "Store settings and player progress with the Storage global, using 
 tags: [lua, example, persistence]
 ---
 
-TL;DR: A world script for a hypothetical RPG that keeps settings in `Storage.Public` and player progress in `Storage.Private`, with a version number to detect old saves.
+This is the save and load part of a world script for a hypothetical RPG. Settings go in `Storage.Public`, player progress goes in `Storage.Private`, and each bin carries a version number so the script can tell when it is looking at an old save. The RPG code itself is left out, and every `Storage` member is documented in the [Storage API Reference](../api/storage).
 
-The RPG code itself is left out. See the [Storage API Reference](../api/storage) for every member. The data is stored on the user's computer, so the user can delete or edit it.
+Keep in mind that the data is stored on the user's computer, so the user can delete or edit it.
 
 ## Saving and loading
 
@@ -85,7 +85,7 @@ end
 
 ## Reading another asset's public bin
 
-You can read, but not write, the public bin of other content. See [Read-only public bin](../api/storage#read-only-public-bin).
+You can also read the public bin of other content, though you can't write to it. The details are under [Read-only public bin](../api/storage#read-only-public-bin).
 
 ```lua
 CVR = require("CVR")

@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.RangeInt",
-  "summary": "A start and length pair of integers with a computed `end`. Few bound APIs use it, but it works as a small helper for paging through arrays.",
+  "summary": "A start and a length, both integers, with a computed `end`. Few bound APIs use it, but it makes a small helper for paging through arrays.",
   "example": {
     "title": "Page through a scoreboard",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ScoreboardPager : WasmBehaviour\n{\n    public int[] scores = new int[30];\n    public int pageSize = 10;\n    private int page;\n\n    [ExternallyVisible]\n    public void NextPage()\n    {\n        RangeInt range = new RangeInt(page * pageSize, pageSize);\n        int last = Mathf.Min(range.end, scores.Length);\n        for (int i = range.start; i < last; i++)\n            Debug.Log($\"#{i + 1}: {scores[i]}\");\n        page = last >= scores.Length ? 0 : page + 1;\n    }\n}\n",
-    "explanation": "Each press logs one page of scores. `end` is `start + length`, clamped here so the last page stops at the array length."
+    "explanation": "Every press logs one page of scores. `end` is `start + length`, clamped here so the last page stops at the array length."
   },
   "combine": [
     "UnityEngine.Mathf"
@@ -14,7 +14,7 @@
     "end": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SlotRange : WasmBehaviour\n{\n    public GameObject[] slots;\n    public int first = 0;\n    public int count = 4;\n\n    [ExternallyVisible]\n    public void ShowRange()\n    {\n        RangeInt range = new RangeInt(first, count);\n        for (int i = 0; i < slots.Length; i++)\n            slots[i].SetActive(i >= range.start && i < range.end);\n    }\n}\n",
-      "explanation": "The index one past the last element, `start + length`. Using `i < range.end` shows exactly `count` inventory slots starting at `first`.",
+      "explanation": "The index one past the last element, `start + length`. Looping with `i < range.end` shows exactly `count` inventory slots, starting at `first`.",
       "combine": [
         "UnityEngine.GameObject.SetActive"
       ]

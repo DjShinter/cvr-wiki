@@ -4,15 +4,17 @@ description: "UnityEngine.Texture2D for ChilloutVR WASM scripts: 38 bound member
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A 2D texture. Props read readable textures and switch between them; worlds can also create textures and draw pixels into them, within the game's size guards. It has 38 bound members and works in worlds and props. Of these, 3 members are world-only, so props and avatars get a stub that does nothing. In avatars, 35 members throw in the current game build and none run.
+A 2D texture. Props can read readable textures and switch between them, and worlds can also create textures and draw pixels into them within the game's size guards. Scripts in worlds and props can use 38 bound members, although 3 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 35 of the members throw there and none of them run.
 
 <ApiAvailability world="limited" prop="limited" avatar="limited" />
 
-Unity reference: [UnityEngine.Texture2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture2d) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture2d); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Paint on a pixel board** (world script). A world creates a 64 by 64 texture, fills it white and shows it on a board; each button press paints one random pixel. Texture creation is world only, and the game refuses textures over 16384 pixels per side or 1 GiB and any uninitialized creation.
+### Paint on a pixel board
+
+The world creates a 64 by 64 texture, fills it white and puts it on a board, and every button press paints one random pixel. Only worlds can create textures, and the game refuses anything over 16384 pixels per side or 1 GiB as well as any uninitialized creation. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -50,7 +52,15 @@ public partial class PixelCanvas : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -97,7 +107,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### activeMipmapLimit
 
-`activeMipmapLimit` is how many top mip levels the user's texture quality setting removes from this texture. A value above 0 means they see a lower resolution version. (prop script)
+How many top mip levels the user's texture quality setting strips from this texture. When `activeMipmapLimit` is above 0, they are looking at a lower resolution version. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -121,7 +131,7 @@ Combine with [`Texture2D.ignoreMipmapLimit`](/wasm/api/types/unityengine/texture
 
 ### Apply
 
-`Apply` uploads pixel changes to the GPU. The overloads choose whether to rebuild mipmaps and whether to drop the CPU copy; after `makeNoLongerReadable` you can no longer read or write pixels. Creating textures is world only; sizes above 16384 per side or 1 GiB are refused, and so is `createUninitialized: true`. (world script)
+Pixel changes reach the GPU only when you call `Apply`. Its overloads decide whether mipmaps are rebuilt and whether the CPU copy is dropped, and after `makeNoLongerReadable` you can no longer read or write pixels. Texture creation is limited to worlds, and the game rejects sizes above 16384 per side or 1 GiB along with `createUninitialized: true`. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -151,7 +161,7 @@ Combine with [`Texture2D.SetPixel`](/wasm/api/types/unityengine/texture2d#setpix
 
 ### blackTexture
 
-`blackTexture` is a small built in black texture. Assigning it turns a screen off without a separate image asset. (prop script)
+Assign the built in `blackTexture`, a small solid black texture, to turn a screen off without shipping a separate image asset. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -181,7 +191,7 @@ Combine with [`Texture2D.whiteTexture`](/wasm/api/types/unityengine/texture2d#wh
 
 ### calculatedMipmapLevel
 
-`calculatedMipmapLevel` is the mip level texture streaming computed from camera distance, before memory budget limits. Comparing it with `loadedMipmapLevel` shows whether streaming is holding back detail. (prop script)
+Texture streaming works out `calculatedMipmapLevel` from camera distance, before memory budget limits apply. Compare it with `loadedMipmapLevel` to see whether streaming is holding back detail. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -208,7 +218,7 @@ Combine with [`Texture2D.loadedMipmapLevel`](/wasm/api/types/unityengine/texture
 
 ### ClearMinimumMipmapLevel
 
-`ClearMinimumMipmapLevel` removes a `minimumMipmapLevel` override so texture streaming decides again. It only matters for textures imported with streaming mipmaps enabled. (prop script)
+After `ClearMinimumMipmapLevel` the `minimumMipmapLevel` override is gone and texture streaming decides again. It only matters for textures imported with streaming mipmaps enabled. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -237,7 +247,7 @@ Combine with [`Texture2D.minimumMipmapLevel`](/wasm/api/types/unityengine/textur
 
 ### ClearRequestedMipmapLevel
 
-`ClearRequestedMipmapLevel` drops a manual `requestedMipmapLevel` so the streaming system picks the mip level from camera distance again. (prop script)
+Drops a manual `requestedMipmapLevel`. Once `ClearRequestedMipmapLevel` runs, the streaming system goes back to choosing the mip level from camera distance. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -267,7 +277,7 @@ Combine with [`Texture2D.requestedMipmapLevel`](/wasm/api/types/unityengine/text
 
 ### Compress
 
-`Compress` converts a generated texture to a GPU compressed format such as DXT, which saves video memory. Pass `true` for slower, higher quality compression. Sizes should be multiples of 4. Creating textures is world only; sizes above 16384 per side or 1 GiB are refused, and so is `createUninitialized: true`. (world script)
+To save video memory, `Compress` converts a generated texture to a GPU compressed format such as DXT. Pass `true` for slower compression with better quality, and keep sizes at multiples of 4. Worlds are the only place you can create textures, and anything over 16384 per side or 1 GiB is refused, as is `createUninitialized: true`. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -300,7 +310,7 @@ Combine with [`Texture2D.Apply`](/wasm/api/types/unityengine/texture2d#apply), [
 
 ### desiredMipmapLevel
 
-`desiredMipmapLevel` is the mip level the streaming system wants to load once the memory budget is taken into account. (prop script)
+Once the memory budget is taken into account, `desiredMipmapLevel` is the mip level the streaming system wants to load. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -326,7 +336,7 @@ Combine with [`Texture2D.calculatedMipmapLevel`](/wasm/api/types/unityengine/tex
 
 ### format
 
-`format` is the pixel format of the texture data. Code that works with raw bytes must know it, because the byte layout differs per format. (prop script)
+Byte layout differs per pixel format, so any code that works with raw bytes needs to check `format` first. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -352,7 +362,7 @@ Combine with [`Texture2D.GetRawTextureData`](/wasm/api/types/unityengine/texture
 
 ### GenerateAtlas
 
-`GenerateAtlas` only computes where rectangles of the given sizes would go in an atlas, with padding; it creates no texture. It returns false when they do not fit. (prop script)
+Despite the name, `GenerateAtlas` creates no texture. It only works out where rectangles of the given sizes would sit in an atlas, with padding, and returns false when they do not fit. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -384,7 +394,7 @@ Combine with [`Texture2D.PackTextures`](/wasm/api/types/unityengine/texture2d#pa
 
 ### GetPixel
 
-`GetPixel` reads one pixel by integer coordinates; an overload takes a mip level. The texture must be imported with Read/Write enabled, otherwise reading fails. (prop script)
+Reads one pixel by integer coordinates, and one overload of `GetPixel` takes a mip level. Reading fails unless the texture was imported with Read/Write enabled. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -412,7 +422,7 @@ Combine with [`Texture2D.isReadable`](/wasm/api/types/unityengine/texture2d#isre
 
 ### GetPixelBilinear
 
-`GetPixelBilinear` samples with 0 to 1 UV coordinates and blends neighbouring pixels, which gives smooth values from a heightmap. The texture must be readable. (prop script)
+For smooth values from a heightmap, `GetPixelBilinear` samples with 0 to 1 UV coordinates and blends neighbouring pixels. The texture must be readable. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -442,7 +452,7 @@ Combine with [`Texture2D.GetPixel`](/wasm/api/types/unityengine/texture2d#getpix
 
 ### GetPixels
 
-`GetPixels` reads a whole mip level, or a block with the overloads that take a rectangle, into a `Color` array. The world shows an inverted copy of a readable photo. Creating textures is world only; sizes above 16384 per side or 1 GiB are refused, and so is `createUninitialized: true`. (world script)
+`GetPixels` reads a whole mip level into a `Color` array, or just a block through the overloads that take a rectangle. Here the world shows an inverted copy of a readable photo. Remember that creating textures is world only, and the game turns down sizes over 16384 per side or 1 GiB and `createUninitialized: true`. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -473,7 +483,7 @@ Combine with [`Texture2D.SetPixels`](/wasm/api/types/unityengine/texture2d#setpi
 
 ### GetPixels32
 
-`GetPixels32` reads pixels as `Color32`, using bytes instead of floats, which is faster and lighter on memory. The wall counts how much of a paint layer is covered. (prop script)
+Pixels come back as `Color32`, bytes instead of floats, making `GetPixels32` faster and lighter on memory. The wall uses it to count how much of a paint layer is covered. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -502,7 +512,7 @@ Combine with [`Texture2D.GetPixels`](/wasm/api/types/unityengine/texture2d#getpi
 
 ### GetRawTextureData
 
-`GetRawTextureData` returns the texture's bytes exactly as stored in its format, without conversion. A small doodle fits into one network message for other players to load. Creating textures is world only; sizes above 16384 per side or 1 GiB are refused, and so is `createUninitialized: true`. (world script)
+No conversion happens in `GetRawTextureData`: you get the texture's bytes exactly as stored in its format. A small doodle fits into one network message that other players can load. Only worlds may create textures, and sizes above 16384 per side or 1 GiB are refused, together with `createUninitialized: true`. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -538,7 +548,7 @@ Combine with [`Texture2D.LoadRawTextureData`](/wasm/api/types/unityengine/textur
 
 ### grayTexture
 
-`grayTexture` is a built in mid gray texture in sRGB space. For detail maps that multiply by two it is the neutral value, so it removes the detail. (prop script)
+A built in mid gray texture in sRGB space. Detail maps that multiply by two treat `grayTexture` as neutral, and assigning it removes the detail. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -566,7 +576,7 @@ Combine with [`Texture2D.linearGrayTexture`](/wasm/api/types/unityengine/texture
 
 ### ignoreMipmapLimit
 
-`ignoreMipmapLimit` makes a texture keep full resolution regardless of the user's texture quality setting. Use it sparingly, for things like text that become unreadable when blurred. (prop script)
+Keeps a texture at full resolution whatever the user's texture quality setting is. Save `ignoreMipmapLimit` for things like text that become unreadable when blurred. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -590,7 +600,7 @@ Combine with [`Texture2D.activeMipmapLimit`](/wasm/api/types/unityengine/texture
 
 ### isReadable
 
-`isReadable` is true when the CPU copy of the pixels exists, which needs Read/Write enabled on import. Check it before `GetPixel`, `GetPixels` or `SetPixel`. (prop script)
+The CPU copy of the pixels exists only with Read/Write enabled on import, and `isReadable` tells you whether it does. Check it before calling `GetPixel`, `GetPixels` or `SetPixel`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -622,7 +632,7 @@ Combine with [`Texture2D.GetPixelBilinear`](/wasm/api/types/unityengine/texture2
 
 ### linearGrayTexture
 
-`linearGrayTexture` is a built in gray texture whose value is 0.5 in linear space. Use it for data textures such as masks, where `grayTexture` would read darker. (prop script)
+Gray with a value of 0.5 in linear space. Data textures such as masks want `linearGrayTexture`, because `grayTexture` would read darker. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -648,7 +658,7 @@ Combine with [`Texture2D.grayTexture`](/wasm/api/types/unityengine/texture2d#gra
 
 ### loadedMipmapLevel
 
-`loadedMipmapLevel` is the highest resolution mip currently in memory; 0 means full resolution. The script shows a hint until the painting has fully streamed in. (prop script)
+`loadedMipmapLevel` is the highest resolution mip currently in memory, and 0 means full resolution. Until the painting has fully streamed in, the script shows a hint. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -678,7 +688,7 @@ Combine with [`Texture2D.requestedMipmapLevel`](/wasm/api/types/unityengine/text
 
 ### loadingMipmapLevel
 
-`loadingMipmapLevel` is the mip level the streaming system is loading right now. When it differs from `loadedMipmapLevel`, a load is in progress. (prop script)
+The mip level being loaded right now. If `loadingMipmapLevel` differs from `loadedMipmapLevel`, a load is in progress. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -706,7 +716,7 @@ Combine with [`Texture2D.loadedMipmapLevel`](/wasm/api/types/unityengine/texture
 
 ### LoadRawTextureData
 
-`LoadRawTextureData` fills the texture from raw bytes in its own format; the length must match exactly. The world checks the size before loading a doodle another player sent, then calls `Apply`. Creating textures is world only; sizes above 16384 per side or 1 GiB are refused, and so is `createUninitialized: true`. (world script)
+Fills the texture from raw bytes in its own format, and the length passed to `LoadRawTextureData` has to match exactly. Before loading a doodle another player sent, the world checks the size, then calls `Apply`. Texture creation is world only, with sizes above 16384 per side or 1 GiB and `createUninitialized: true` refused. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -740,7 +750,7 @@ Combine with [`Texture2D.GetRawTextureData`](/wasm/api/types/unityengine/texture
 
 ### minimumMipmapLevel
 
-`minimumMipmapLevel` sets the lowest resolution mip that streaming must keep loaded, overriding the memory budget. `ClearMinimumMipmapLevel` removes the override. (prop script)
+Overrides the memory budget by setting the lowest resolution mip that streaming has to keep loaded. `ClearMinimumMipmapLevel` removes the `minimumMipmapLevel` override again. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -769,7 +779,7 @@ Combine with [`Texture2D.ClearMinimumMipmapLevel`](/wasm/api/types/unityengine/t
 
 ### mipmapLimitGroup
 
-`mipmapLimitGroup` is the name of the texture mipmap limit group set on import, or empty when the texture follows the global texture quality setting. (prop script)
+Name of the texture mipmap limit group set on import. `mipmapLimitGroup` is empty when the texture follows the global texture quality setting. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -796,7 +806,7 @@ Combine with [`Texture2D.activeMipmapLimit`](/wasm/api/types/unityengine/texture
 
 ### normalTexture
 
-`normalTexture` is a built in flat normal map. Putting it into `_BumpMap` turns off bump detail, and an empty block brings the material's own normal map back. (prop script)
+Put the built in flat `normalTexture` into `_BumpMap` to switch bump detail off, and clear the block to bring the material's own normal map back. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -827,7 +837,7 @@ Combine with [`MaterialPropertyBlock.SetTexture`](/wasm/api/types/unityengine/ma
 
 ### PackTextures
 
-`PackTextures` copies readable textures into this one as an atlas and returns each one's UV rectangle. The result lets every sticker share one material. Packing is world only. Creating textures is world only; sizes above 16384 per side or 1 GiB are refused, and so is `createUninitialized: true`. (world script)
+Readable textures are copied into this one as an atlas, and `PackTextures` returns the UV rectangle of each. After packing, every sticker can share one material. Packing is world only, and so is creating textures, which the game also refuses above 16384 per side or 1 GiB or with `createUninitialized: true`. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
 
@@ -860,7 +870,7 @@ Combine with [`Texture2D.GenerateAtlas`](/wasm/api/types/unityengine/texture2d#g
 
 ### ReadPixels
 
-`ReadPixels` copies pixels from the active render target into the texture. Inside `OnPostRender` that is the camera's own target, so the world prints a photo of what the camera sees. It is world only. Creating textures is world only; sizes above 16384 per side or 1 GiB are refused, and so is `createUninitialized: true`. (world script)
+Copies pixels from the active render target into the texture. Inside `OnPostRender` the active target is the camera's own, and the world calls `ReadPixels` there to print a photo of what the camera sees. It is world only. Creating textures is world only too, and the game refuses sizes above 16384 per side or 1 GiB and `createUninitialized: true`. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
 
@@ -899,7 +909,7 @@ Combine with [`Camera.targetTexture`](/wasm/api/types/unityengine/camera#targett
 
 ### redTexture
 
-`redTexture` is a built in solid red texture. Marking parts that have no main texture makes setup mistakes easy to spot while testing a prop. (prop script)
+While testing a prop, paint parts that have no main texture with the built in solid red `redTexture`, and setup mistakes stand out at a glance. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -931,7 +941,7 @@ Combine with [`Material.GetTexture`](/wasm/api/types/unityengine/material#gettex
 
 ### Reinitialize
 
-`Reinitialize` changes the size and optionally the format of an existing texture without making a new object. Materials that reference it keep working. The usual size guard still applies. (world script)
+`Reinitialize` changes the size, and optionally the format, of an existing texture without making a new object, and materials that reference the texture keep working. The usual size guard still applies. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -966,7 +976,7 @@ Combine with [`Texture2D.Apply`](/wasm/api/types/unityengine/texture2d#apply), [
 
 ### requestedMipmapLevel
 
-`requestedMipmapLevel` asks texture streaming to load a specific mip level, here full resolution while a viewer is close. Clearing the request returns control to the streaming system. (prop script)
+Asks texture streaming for a specific mip level, in this case full resolution while a viewer is close. Clear `requestedMipmapLevel` to give control back to the streaming system. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -994,7 +1004,7 @@ Combine with [`Texture2D.ClearRequestedMipmapLevel`](/wasm/api/types/unityengine
 
 ### SetPixel
 
-`SetPixel` writes one pixel; call `Apply` afterwards to upload it. A brush touching a one unit wide quad paints where it makes contact. Creating textures is world only; sizes above 16384 per side or 1 GiB are refused, and so is `createUninitialized: true`. (world script)
+`SetPixel` writes one pixel, which only shows up after you call `Apply`. A brush touching a one unit wide quad paints at the contact point. Keep in mind that only worlds can create textures, and sizes above 16384 per side or 1 GiB, or `createUninitialized: true`, are refused. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1032,7 +1042,7 @@ Combine with [`Texture2D.Apply`](/wasm/api/types/unityengine/texture2d#apply), [
 
 ### SetPixels
 
-`SetPixels` writes a whole mip level or, with the block overloads, a rectangle. Writing a block in one call is far faster than many `SetPixel` calls. Creating textures is world only; sizes above 16384 per side or 1 GiB are refused, and so is `createUninitialized: true`. (world script)
+Writes a whole mip level, or a rectangle with the block overloads. One `SetPixels` block write is far faster than many `SetPixel` calls. Creating textures is world only, and the game rejects sizes above 16384 per side or 1 GiB as well as `createUninitialized: true`. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1071,7 +1081,7 @@ Combine with [`Texture2D.SetPixel`](/wasm/api/types/unityengine/texture2d#setpix
 
 ### SetPixels32
 
-`SetPixels32` writes `Color32` bytes, the cheapest way to fill a texture. The board keeps a prepared blank array and resets to it on a button press. Creating textures is world only; sizes above 16384 per side or 1 GiB are refused, and so is `createUninitialized: true`. (world script)
+The cheapest way to fill a texture is `SetPixels32` with `Color32` bytes. The board keeps a blank array ready and resets to it when the button is pressed. As with every texture here, creation is world only, and anything above 16384 per side or 1 GiB, or `createUninitialized: true`, is refused. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1109,7 +1119,7 @@ Combine with [`Texture2D.GetPixels32`](/wasm/api/types/unityengine/texture2d#get
 
 ### streamingMipmaps
 
-`streamingMipmaps` is true when the texture was imported with mipmap streaming. All the `*MipmapLevel` members only do something for these textures. (prop script)
+True when the texture was imported with mipmap streaming. Without `streamingMipmaps`, none of the `*MipmapLevel` members do anything. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1135,7 +1145,7 @@ Combine with [`Texture2D.requestedMipmapLevel`](/wasm/api/types/unityengine/text
 
 ### streamingMipmapsPriority
 
-`streamingMipmapsPriority` is the import time priority that decides which textures keep detail first when the streaming budget is tight. It is read only at runtime. (prop script)
+When the streaming budget is tight, `streamingMipmapsPriority` decides which textures keep their detail first. It is set at import, and at runtime you can only read it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1162,7 +1172,7 @@ Combine with [`Texture2D.streamingMipmaps`](/wasm/api/types/unityengine/texture2
 
 ### vtOnly
 
-`vtOnly` is true when a texture exists only for streaming virtual texturing and has no regular GPU copy. ChilloutVR content rarely uses virtual texturing. (prop script)
+`vtOnly` is true when a texture exists only for streaming virtual texturing and has no regular GPU copy. ChilloutVR content rarely uses virtual texturing. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1189,7 +1199,7 @@ Combine with [`Shader.FindTextureStack`](/wasm/api/types/unityengine/shader#find
 
 ### whiteTexture
 
-`whiteTexture` is a built in solid white texture. As a mask or tint it means no change, so it is a handy reset value. (prop script)
+As a mask or tint, the built in solid white `whiteTexture` changes nothing, making it a good value to reset to. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1217,8 +1227,8 @@ Combine with [`Texture2D.blackTexture`](/wasm/api/types/unityengine/texture2d#bl
 
 ## Combine with
 
-These are often used together with this type: [`Material`](/wasm/api/types/unityengine/material), [`RenderTexture`](/wasm/api/types/unityengine/rendertexture), [`MaterialPropertyBlock`](/wasm/api/types/unityengine/materialpropertyblock).
+You will often use this type together with [`Material`](/wasm/api/types/unityengine/material), [`RenderTexture`](/wasm/api/types/unityengine/rendertexture) and [`MaterialPropertyBlock`](/wasm/api/types/unityengine/materialpropertyblock).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

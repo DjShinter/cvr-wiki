@@ -4,17 +4,19 @@ description: "Unity.AI.Navigation.NavMeshModifierVolume for ChilloutVR WASM scri
 tags: [wasm, api, "Unity.AI.Navigation"]
 ---
 
-TL;DR: A box shaped component that assigns an area type to every part of the NavMesh inside it on the next bake, without needing a collider or mesh there. It has 3 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and none run.
+A box that assigns an area type to every part of the NavMesh inside it on the next bake. Nothing needs a collider or mesh in that space. Scripts in worlds and props can use 3 bound members. Avatar scripts are a different story in the current game build: 3 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on worlds; on other content it is stripped when the content loads.
+The game keeps this component on worlds and strips it from other content when it loads.
 
-Unity reference: [Unity.AI.Navigation.NavMeshModifierVolume](https://docs.unity3d.com/Packages/com.unity.ai.navigation@2.0/api/Unity.AI.Navigation.NavMeshModifierVolume.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ai.navigation@2.0/api/Unity.AI.Navigation.NavMeshModifierVolume.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Lava pool that spreads** (world script). Each `Spread` call grows the volume and the lava mesh, then rebakes so wandering NPCs route around the bigger pool. Call it from a timer or an animation event, not every frame.
+### Lava pool that spreads
+
+Each call to `Spread` grows the volume and the lava mesh, then rebakes, so wandering NPCs route around the bigger pool. Drive it from a timer or an animation event rather than every frame. This one is a world script.
 
 ```csharp
 using Unity.AI.Navigation;
@@ -48,7 +50,15 @@ public partial class SpreadingLava : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -60,7 +70,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### area
 
-The navmesh area applied inside the volume. Changing it only takes effect when the surface is rebuilt, so the script calls `BuildNavMesh` afterwards. (world script)
+The navmesh area applied inside the volume. A change only takes effect once the surface is rebuilt, which is why the script calls `BuildNavMesh` afterwards. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -88,7 +98,7 @@ Combine with [`NavMeshSurface.BuildNavMesh`](/wasm/api/types/unity-ai-navigation
 
 ### center
 
-The volume's center in local space. Moving it over a hazard and updating the surface makes agents route around the hazard's new spot. (world script)
+Center of the volume in local space. Move it over a hazard, update the surface, and agents route around the hazard's new spot. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -117,7 +127,7 @@ Combine with [`NavMeshModifierVolume.size`](/wasm/api/types/unity-ai-navigation/
 
 ### size
 
-The size of the box in local space. Growing it each time a fire spreads blocks a larger area once the navmesh is rebuilt. (world script)
+`size` is the box's size in local space. Growing it every time a fire spreads blocks off a larger area once the navmesh is rebuilt. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -146,8 +156,8 @@ Combine with [`NavMeshModifierVolume.center`](/wasm/api/types/unity-ai-navigatio
 
 ## Combine with
 
-These are often used together with this type: [`NavMeshSurface`](/wasm/api/types/unity-ai-navigation/navmeshsurface), [`NavMeshModifier`](/wasm/api/types/unity-ai-navigation/navmeshmodifier), [`NavMeshAgent`](/wasm/api/types/unityengine-ai/navmeshagent).
+You will often use this type together with [`NavMeshSurface`](/wasm/api/types/unity-ai-navigation/navmeshsurface), [`NavMeshModifier`](/wasm/api/types/unity-ai-navigation/navmeshmodifier) and [`NavMeshAgent`](/wasm/api/types/unityengine-ai/navmeshagent).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

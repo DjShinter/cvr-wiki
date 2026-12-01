@@ -4,15 +4,17 @@ description: "UnityEngine.Mesh for ChilloutVR WASM scripts: 77 bound members, us
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Geometry data: vertices, triangles, normals, UVs, colors, submeshes and blend shapes. World scripts can build meshes from nothing with new Mesh(), and prop scripts can read and edit meshes that belong to their own content, such as the per object copy from MeshFilter.mesh. It has 77 bound members and works in worlds and props. Of these, 1 member is world-only, so props and avatars get a stub that does nothing. In avatars, 76 members throw in the current game build and none run.
+Geometry data: vertices, triangles, normals, UVs, colors, submeshes and blend shapes. World scripts can build a mesh from scratch with new Mesh(), while prop scripts can read and edit meshes that belong to their own content, such as the per object copy you get from MeshFilter.mesh. Scripts in worlds and props can use 77 bound members, although 1 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 76 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="limited" avatar="limited" />
 
-Unity reference: [UnityEngine.Mesh](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Build a rippling water plane in a world** (world script). The script creates a grid mesh at startup, assigns it to a MeshFilter, and moves the vertices every frame to make waves. Creating a mesh is a world feature, so put this on a world object with a MeshFilter and a MeshRenderer that uses a water material.
+### Build a rippling water plane in a world
+
+At startup the script creates a grid mesh and assigns it to a MeshFilter, then moves its vertices every frame to make waves. Creating a mesh is a world feature, so this goes on a world object with a MeshFilter and a MeshRenderer using a water material. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -57,7 +59,15 @@ public partial class WaterPlane : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -143,7 +153,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### AddBlendShapeFrame
 
-AddBlendShapeFrame adds a target shape made of per vertex offsets. The script copies a source mesh, adds a Bulge shape that pushes every vertex outward, and drives it at half strength on a SkinnedMeshRenderer. The source mesh needs Read/Write enabled. (world script)
+Adds a target shape made of per vertex offsets. Here a copy of a source mesh gets a Bulge shape that pushes every vertex outward, driven at half strength on a SkinnedMeshRenderer. Read/Write has to be enabled on the source mesh. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -175,7 +185,7 @@ Combine with [`SkinnedMeshRenderer.SetBlendShapeWeight`](/wasm/api/types/unityen
 
 ### bindposeCount
 
-bindposeCount returns how many bind pose matrices the mesh has without copying the array. It should equal the renderer's bone count, so the script uses it as a cheap sanity check on a skinned prop. (prop script)
+How many bind pose matrices the mesh has, without copying the array. It should equal the renderer's bone count, which makes it a cheap sanity check on a skinned prop. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -204,7 +214,7 @@ Combine with [`Mesh.bindposes`](/wasm/api/types/unityengine/mesh#bindposes), [`S
 
 ### bindposes
 
-bindposes are the inverse bone matrices at bind time, one per bone, in the same order as SkinnedMeshRenderer.bones. The script builds a two bone flag in a world: moving or animating the tip transform bends the cloth edge with it. (world script)
+The inverse bone matrices at bind time, one per bone, in the same order as SkinnedMeshRenderer.bones. The script builds a two bone flag in a world: move or animate the tip transform and the cloth edge bends with it. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -239,7 +249,7 @@ Combine with [`Mesh.boneWeights`](/wasm/api/types/unityengine/mesh#boneweights),
 
 ### blendShapeCount
 
-blendShapeCount is the number of blend shapes on the mesh, and shape indices run from 0 to that count minus one. Wire Randomize to an interactable to give a face prop a random expression on each press. (prop script)
+Number of blend shapes on the mesh; shape indices run from 0 to that count minus one. Wire Randomize to an interactable and a face prop gets a random expression on each press. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -267,7 +277,7 @@ Combine with [`SkinnedMeshRenderer.SetBlendShapeWeight`](/wasm/api/types/unityen
 
 ### boneWeights
 
-boneWeights returns up to four bone influences per vertex. The script audits a skinned prop for vertices whose weights do not add up to one, which usually shows up as stretching. The mesh needs Read/Write enabled. (prop script)
+Up to four bone influences per vertex. The script audits a skinned prop for vertices whose weights do not add up to one, the usual cause of stretching. Read/Write must be enabled on the mesh. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -299,7 +309,7 @@ Combine with [`BoneWeight`](/wasm/api/types/unityengine/boneweight), [`Mesh.bind
 
 ### bounds
 
-bounds is the mesh's box in local space. The script uses the bottom of that box to drop a prop so its lowest point rests exactly on the surface below it, whatever its pivot. (prop script)
+The mesh's box in local space. Using the bottom of that box, the script drops a prop so its lowest point rests exactly on the surface below, whatever its pivot. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -326,7 +336,7 @@ Combine with [`Mesh.RecalculateBounds`](/wasm/api/types/unityengine/mesh#recalcu
 
 ### Clear
 
-Clear empties the vertex and index data so you can fill the mesh again with a different vertex count. Without it, assigning fewer vertices than the old triangles reference throws an error. Wire MakeBig to a button to rebuild the tile larger. (world script)
+Empties the vertex and index data, letting you refill the mesh with a different vertex count. Skip it and assigning fewer vertices than the old triangles reference throws an error. Wire MakeBig to a button to rebuild the tile larger. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -364,7 +374,7 @@ Combine with [`Mesh.vertices`](/wasm/api/types/unityengine/mesh#vertices), [`Mes
 
 ### ClearBlendShapes
 
-ClearBlendShapes removes every blend shape from the mesh, which also drops the cost of evaluating them. Only do this on a mesh that belongs to your prop, because a shared asset changes for every object that uses it. (prop script)
+Removes every blend shape from the mesh and with them the cost of evaluating them. Do it only on a mesh your prop owns; on a shared asset the change hits every object using it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -393,7 +403,7 @@ Combine with [`Mesh.blendShapeCount`](/wasm/api/types/unityengine/mesh#blendshap
 
 ### colors
 
-colors holds one Color per vertex. The script lets a brush trigger collider paint a canvas prop by coloring nearby vertices, so denser meshes give finer strokes. The material needs a shader that shows vertex colors. (prop script)
+One Color per vertex. A brush trigger collider paints a canvas prop by coloring the vertices near it, and denser meshes give finer strokes. Use a material with a shader that shows vertex colors. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -434,7 +444,7 @@ Combine with [`Mesh.colors32`](/wasm/api/types/unityengine/mesh#colors32), [`Mes
 
 ### colors32
 
-colors32 stores vertex colors as four bytes each, which is smaller and faster to set than colors. The script recolors a flag prop for everyone when someone picks a team; loopback makes the sender's own copy update too. (prop script)
+Vertex colors at four bytes each, smaller and faster to set than colors. When someone picks a team the flag prop is recolored for everyone, and loopback updates the sender's own copy too. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -473,7 +483,7 @@ Combine with [`Mesh.colors`](/wasm/api/types/unityengine/mesh#colors), [`Network
 
 ### CombineMeshes
 
-CombineMeshes bakes many meshes into one so a cluster of world decorations draws with fewer calls. Each CombineInstance takes a mesh and a matrix that places it relative to the target. The parts are hidden after merging, and all of them should share one material when mergeSubMeshes is true. (world script)
+Bakes many meshes into one, and a cluster of world decorations then draws with fewer calls. Each CombineInstance carries a mesh plus a matrix placing it relative to the target. After merging, the parts are hidden. With mergeSubMeshes set to true they should all share one material. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -509,7 +519,7 @@ Combine with [`CombineInstance`](/wasm/api/types/unityengine/combineinstance), [
 
 ### GetBaseVertex
 
-GetBaseVertex returns the offset added to every index of a submesh. It is usually 0, but meshes made by CombineMeshes or SetIndices with a baseVertex can use it. The script lists the index layout of each submesh on a debug label. (prop script)
+The offset added to every index of a submesh. Usually it is 0, but meshes made by CombineMeshes, or by SetIndices with a baseVertex, can use it. Here the index layout of each submesh goes onto a debug label. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -538,7 +548,7 @@ Combine with [`Mesh.GetIndexStart`](/wasm/api/types/unityengine/mesh#getindexsta
 
 ### GetBlendShapeBufferRange
 
-GetBlendShapeBufferRange returns where a blend shape's deltas sit in the GPU blend shape buffer. The struct has no readable fields in the WASM module, so in practice this is only useful as a quick existence check; use GetBlendShapeFrameVertices to read the actual deltas. (prop script)
+Returns where a blend shape's deltas sit in the GPU blend shape buffer. The struct has no readable fields in the WASM module, so all you can really do with it is a quick existence check. To read the actual deltas, use GetBlendShapeFrameVertices. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -570,7 +580,7 @@ Combine with [`Mesh.GetBlendShapeIndex`](/wasm/api/types/unityengine/mesh#getble
 
 ### GetBlendShapeFrameCount
 
-Most blend shapes have one frame at weight 100, but in between shapes can have several frames that Unity blends between. GetBlendShapeFrameCount tells you how many to loop over before reading each frame. (prop script)
+Most blend shapes have a single frame at weight 100, but in between shapes can carry several frames that Unity blends across. This count is what you loop over before reading each frame. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -601,7 +611,7 @@ Combine with [`Mesh.GetBlendShapeFrameWeight`](/wasm/api/types/unityengine/mesh#
 
 ### GetBlendShapeFrameVertices
 
-GetBlendShapeFrameVertices fills arrays you provide with the per vertex offsets of one blend shape frame. The arrays must be vertexCount long; pass null for normals or tangents you do not need. The script measures how far a shape moves the mesh. (prop script)
+Fills arrays you provide with the per vertex offsets of one blend shape frame. The arrays have to be vertexCount long, and you can pass null for normals or tangents you do not need. The script uses it to measure how far a shape moves the mesh. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -633,7 +643,7 @@ Combine with [`Mesh.GetBlendShapeIndex`](/wasm/api/types/unityengine/mesh#getble
 
 ### GetBlendShapeFrameWeight
 
-GetBlendShapeFrameWeight returns the weight at which a frame is fully applied. Reading the last frame's weight means the sweep reaches the full shape even on meshes exported with a weight other than 100. (prop script)
+The weight at which a frame is fully applied. Reading it from the last frame lets the sweep reach the full shape even on meshes exported with a weight other than 100. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -670,7 +680,7 @@ Combine with [`SkinnedMeshRenderer.SetBlendShapeWeight`](/wasm/api/types/unityen
 
 ### GetBlendShapeIndex
 
-GetBlendShapeIndex looks up a blend shape by name and returns minus one when it is missing. Look it up once in Start and keep the index. The script makes a mascot prop blink at random intervals. (prop script)
+Looks up a blend shape by name, returning minus one when it is missing. Do the lookup once in Start and keep the index. In the example a mascot prop blinks at random intervals. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -706,7 +716,7 @@ Combine with [`SkinnedMeshRenderer.SetBlendShapeWeight`](/wasm/api/types/unityen
 
 ### GetBlendShapeName
 
-GetBlendShapeName returns the name of the shape at an index. The script fills a label with every shape on the prop's mesh, which helps when you need the exact names for GetBlendShapeIndex. (prop script)
+Gives you the name of the shape at an index. Filling a label with every shape on the prop's mesh is the quickest way to get the exact names GetBlendShapeIndex wants. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -735,7 +745,7 @@ Combine with [`Mesh.blendShapeCount`](/wasm/api/types/unityengine/mesh#blendshap
 
 ### GetIndexCount
 
-GetIndexCount reads how many indices a submesh has without copying the index array, so it works even when the mesh is not readable. Dividing by three gives triangles. The script totals the triangle count across a prop's parts. (prop script)
+Reads how many indices a submesh has without copying the index array, and therefore works even on a mesh that is not readable. Divide by three for triangles. The script totals the triangle count across a prop's parts. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -769,7 +779,7 @@ Combine with [`Mesh.GetTopology`](/wasm/api/types/unityengine/mesh#gettopology),
 
 ### GetIndexStart
 
-GetIndexStart gives the position of a submesh's first index in the shared index buffer. Together with GetIndexCount it tells you which slice of the full triangle list belongs to each material slot. (prop script)
+Where a submesh's first index sits in the shared index buffer. Paired with GetIndexCount, it tells you which slice of the full triangle list belongs to each material slot. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -799,7 +809,7 @@ Combine with [`Mesh.GetIndexCount`](/wasm/api/types/unityengine/mesh#getindexcou
 
 ### GetIndices
 
-GetIndices returns the index list of one submesh whatever its topology. Check GetTopology first so you know how to read it. The script outlines the first 50 triangles with a LineRenderer placed on the same object; the mesh needs Read/Write enabled. (prop script)
+Returns one submesh's index list whatever its topology, so call GetTopology first to know how to read it. In the example a LineRenderer on the same object outlines the first 50 triangles. Read/Write must be enabled on the mesh. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -832,7 +842,7 @@ Combine with [`Mesh.GetTopology`](/wasm/api/types/unityengine/mesh#gettopology),
 
 ### GetSubMesh
 
-GetSubMesh returns the descriptor Unity keeps for a submesh. Its fields are not readable from WASM, so use it to copy a descriptor back with SetSubMesh, and use GetIndexStart, GetIndexCount and GetTopology to read the values. The script copies only the first material slot of a mesh into a new one. (world script)
+Returns the descriptor Unity keeps for a submesh. WASM cannot read its fields, so its use is copying a descriptor back with SetSubMesh; to read the values, go through GetIndexStart, GetIndexCount and GetTopology. Here only the first material slot of a mesh is copied into a new one. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -865,7 +875,7 @@ Combine with [`Mesh.SetSubMesh`](/wasm/api/types/unityengine/mesh#setsubmesh), [
 
 ### GetTopology
 
-GetTopology tells you whether a submesh is triangles, quads, lines or points. Physics only works with triangle meshes, so the script assigns the mesh to a MeshCollider only when every submesh is made of triangles. (prop script)
+Tells you whether a submesh is triangles, quads, lines or points. Physics works only with triangle meshes, and the script hands the mesh to a MeshCollider only when every submesh is made of triangles. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -898,7 +908,7 @@ Combine with [`MeshCollider.sharedMesh`](/wasm/api/types/unityengine/meshcollide
 
 ### GetTriangles
 
-GetTriangles returns the triangle list of one submesh. Swapping two indices of each triangle reverses its winding, which turns a sphere prop inside out so you can stand in it. The mesh needs Read/Write enabled. (prop script)
+Returns the triangle list of one submesh. Swap two indices in each triangle and the winding reverses, turning a sphere prop inside out so you can stand in it. Read/Write must be enabled on the mesh. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -934,7 +944,7 @@ Combine with [`Mesh.SetTriangles`](/wasm/api/types/unityengine/mesh#settriangles
 
 ### GetUVDistributionMetric
 
-GetUVDistributionMetric returns the average ratio between world area and UV area that texture mipmap streaming uses. A value of zero means it was never calculated, so the script recalculates it on the prop's own copy first. (prop script)
+The average ratio between world area and UV area that texture mipmap streaming relies on. Zero means it was never calculated, and in that case the script recalculates it on the prop's own copy first. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -965,7 +975,7 @@ Combine with [`Mesh.RecalculateUVDistributionMetric`](/wasm/api/types/unityengin
 
 ### GetVertexAttribute
 
-GetVertexAttribute returns the descriptor at one position of the vertex layout. The descriptor's fields are not readable from WASM, so to inspect a specific attribute ask the mesh directly with GetVertexAttributeFormat or GetVertexAttributeDimension. (prop script)
+Returns the descriptor at one position in the vertex layout. Its fields are not readable from WASM, though, so to inspect a particular attribute ask the mesh directly with GetVertexAttributeFormat or GetVertexAttributeDimension. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -995,7 +1005,7 @@ Combine with [`Mesh.vertexAttributeCount`](/wasm/api/types/unityengine/mesh#vert
 
 ### GetVertexAttributeDimension
 
-GetVertexAttributeDimension returns how many components an attribute has, for example 2 for normal UVs or 4 for UVs that carry extra shader data. Check HasVertexAttribute first, because missing attributes return 0. (prop script)
+How many components an attribute has: 2 for normal UVs, for example, or 4 for UVs that carry extra shader data. Missing attributes return 0, so call HasVertexAttribute first. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1026,7 +1036,7 @@ Combine with [`Mesh.HasVertexAttribute`](/wasm/api/types/unityengine/mesh#hasver
 
 ### GetVertexAttributeFormat
 
-GetVertexAttributeFormat reports the storage type of an attribute, such as Float32 or Float16. Meshes imported with vertex compression store some attributes at half precision, which matters if your script deforms them. (prop script)
+Reports how an attribute is stored, such as Float32 or Float16. Meshes imported with vertex compression keep some attributes at half precision, and that matters once your script deforms them. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1055,7 +1065,7 @@ Combine with [`Mesh.GetVertexAttributeDimension`](/wasm/api/types/unityengine/me
 
 ### GetVertexAttributeOffset
 
-GetVertexAttributeOffset returns the byte offset of an attribute inside one vertex in its stream. This is mainly diagnostic in a WASM script, for example to confirm the layout a custom shader expects. (prop script)
+Byte offset of an attribute inside one vertex of its stream. In a WASM script it is mostly diagnostic, for instance to confirm the layout a custom shader expects. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1087,7 +1097,7 @@ Combine with [`Mesh.GetVertexAttributeStream`](/wasm/api/types/unityengine/mesh#
 
 ### GetVertexAttributes
 
-GetVertexAttributes returns the whole vertex layout as an array, and a second overload fills an array you pass in and returns the count. Passing the layout to SetVertexBufferParams gives a new mesh the same attributes and formats as the source. (world script)
+Returns the whole vertex layout as an array; a second overload fills an array you pass in and returns the count. Hand that layout to SetVertexBufferParams and a new mesh gets the same attributes and formats as the source. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1121,7 +1131,7 @@ Combine with [`Mesh.SetVertexBufferParams`](/wasm/api/types/unityengine/mesh#set
 
 ### GetVertexAttributeStream
 
-GetVertexAttributeStream returns which vertex buffer holds an attribute. Most meshes use one stream, while skinned meshes often keep blend weights in a separate one. (prop script)
+Which vertex buffer holds an attribute. Most meshes use a single stream, while skinned meshes often keep blend weights in a separate one. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1156,7 +1166,7 @@ Combine with [`Mesh.vertexBufferCount`](/wasm/api/types/unityengine/mesh#vertexb
 
 ### GetVertexBufferStride
 
-GetVertexBufferStride returns the size in bytes of one vertex in a stream. Multiplying by vertexCount for every stream gives a quick estimate of the GPU memory a prop's meshes use. (prop script)
+Size in bytes of one vertex in a stream. Multiply by vertexCount for every stream and you have a quick estimate of the GPU memory a prop's meshes take up. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1188,7 +1198,7 @@ Combine with [`Mesh.vertexBufferCount`](/wasm/api/types/unityengine/mesh#vertexb
 
 ### HasVertexAttribute
 
-HasVertexAttribute tells you whether the mesh stores an attribute at all. Here it decides whether to tint existing vertex colors or start from white, since reading colors on a mesh without them returns an empty array. The material must use a shader that shows vertex colors. (prop script)
+Tells you whether the mesh stores an attribute at all. Reading colors from a mesh that has none returns an empty array, and the script checks here before choosing between tinting existing vertex colors and starting from white. The material needs a shader that shows vertex colors. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1223,7 +1233,7 @@ Combine with [`Mesh.colors`](/wasm/api/types/unityengine/mesh#colors), [`Mesh.Ge
 
 ### indexBufferTarget
 
-indexBufferTarget sets extra usage flags for the mesh's index buffer, such as Raw for shaders that read it as a byte address buffer. GraphicsBuffer itself is not usable from WASM, so this only matters for shaders that sample the mesh buffers. Set it before filling the mesh. (world script)
+Extra usage flags for the mesh's index buffer, such as Raw for shaders that read it as a byte address buffer. GraphicsBuffer itself is not usable from WASM, so this matters only for shaders that sample the mesh buffers. Set it before filling the mesh. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1251,7 +1261,7 @@ Combine with [`Mesh.vertexBufferTarget`](/wasm/api/types/unityengine/mesh#vertex
 
 ### indexFormat
 
-indexFormat chooses 16 or 32 bit indices. The default UInt16 only addresses 65535 vertices, so a 300 by 300 terrain needs UInt32 set before the vertices are assigned. (world script)
+Picks 16 or 32 bit indices. The default UInt16 addresses only 65535 vertices, and a 300 by 300 terrain needs UInt32 set before the vertices are assigned. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1292,7 +1302,7 @@ Combine with [`Mesh.SetIndexBufferParams`](/wasm/api/types/unityengine/mesh#seti
 
 ### isReadable
 
-isReadable is false when the mesh's CPU data is not available, either because Read/Write is off in the import settings or because UploadMeshData freed it. Check it before reading vertices so the script fails with a clear message. (prop script)
+False when the mesh's CPU data is not available, either because Read/Write is off in the import settings or because UploadMeshData freed it. Check it before reading vertices and the script can fail with a clear message. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1326,7 +1336,7 @@ Combine with [`Mesh.UploadMeshData`](/wasm/api/types/unityengine/mesh#uploadmesh
 
 ### MarkDynamic
 
-MarkDynamic tells Unity the mesh will be rewritten often, so it keeps the buffers in memory that is cheaper to update. Call it once before the first upload. The script draws a line that trails behind a moving object every frame. (world script)
+Tells Unity the mesh will be rewritten often, and Unity keeps its buffers in memory that is cheaper to update. Call it once before the first upload. The script draws a line trailing behind a moving object every frame. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1366,7 +1376,7 @@ Combine with [`Mesh.SetIndices`](/wasm/api/types/unityengine/mesh#setindices), [
 
 ### MarkModified
 
-MarkModified tells renderers and colliders that use the mesh that its data changed, which matters when an update was done with flags that skip that notification. The script squashes a prop and hands the result to its MeshCollider so physics matches. (prop script)
+Notifies the renderers and colliders using the mesh that its data changed. It matters when an update was made with flags that skip that notification. In the example a squashed prop passes the result to its MeshCollider to keep physics in line. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1397,7 +1407,7 @@ Combine with [`MeshCollider.sharedMesh`](/wasm/api/types/unityengine/meshcollide
 
 ### normals
 
-normals holds one direction per vertex for lighting. Pushing vertices along their normals makes a prop breathe or pulse evenly over its whole surface. Read the arrays once in Start rather than every frame, since each read copies them. (prop script)
+One lighting direction per vertex. Push vertices along their normals and a prop breathes or pulses evenly over its whole surface. Each read copies the array, so read it once in Start rather than every frame. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1436,7 +1446,7 @@ Combine with [`Mesh.RecalculateNormals`](/wasm/api/types/unityengine/mesh#recalc
 
 ### Optimize
 
-Optimize reorders vertices and indices for better GPU cache use. It is slow, so run it once after you finish building a mesh, never every frame. The script makes a lumpy rock from a sphere and optimizes the result. (world script)
+Reorders vertices and indices for better GPU cache use. It is slow, so run it once when you finish building a mesh and never every frame. The script shapes a lumpy rock out of a sphere and optimizes the result. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1468,7 +1478,7 @@ Combine with [`Mesh.OptimizeIndexBuffers`](/wasm/api/types/unityengine/mesh#opti
 
 ### OptimizeIndexBuffers
 
-OptimizeIndexBuffers reorders only the triangle lists for the vertex cache and leaves vertex order alone, so vertex indices you keep for later edits stay valid. The script generates a Perlin noise terrain chunk for a world. (world script)
+Only the triangle lists get reordered for the vertex cache; vertex order stays as it was, and any vertex indices you keep for later edits stay valid. The script generates a Perlin noise terrain chunk for a world. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1508,7 +1518,7 @@ Combine with [`Mesh.Optimize`](/wasm/api/types/unityengine/mesh#optimize), [`Mes
 
 ### OptimizeReorderVertexBuffer
 
-OptimizeReorderVertexBuffer sorts vertices into the order the triangles use them, which improves memory fetches. Run it after OptimizeIndexBuffers. Vertex indices change, so do not use it on a mesh whose vertices you address by index later. (world script)
+Sorts vertices into the order the triangles use them, improving memory fetches. Run it after OptimizeIndexBuffers. It changes vertex indices, so avoid it on a mesh whose vertices you later address by index. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1540,7 +1550,7 @@ Combine with [`Mesh.OptimizeIndexBuffers`](/wasm/api/types/unityengine/mesh#opti
 
 ### RecalculateBounds
 
-RecalculateBounds fits the bounding box to the current vertices. Without correct bounds, a stretched prop gets culled when its old box leaves the view. The script skips the automatic bounds update in SetVertices and recalculates once explicitly. (prop script)
+Fits the bounding box to the current vertices. With stale bounds, a stretched prop gets culled once its old box leaves the view. The script skips the automatic bounds update in SetVertices and recalculates once, explicitly. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1580,7 +1590,7 @@ Combine with [`Mesh.bounds`](/wasm/api/types/unityengine/mesh#bounds), [`Mesh.Se
 
 ### RecalculateNormals
 
-After you move vertices, RecalculateNormals rebuilds the lighting normals so the shape shades correctly. The script dents a can prop toward its centre where something hits it. The mesh needs Read/Write enabled. (prop script)
+Once you have moved vertices, call this to rebuild the lighting normals and the shape shades correctly again. The script dents a can prop toward its centre where something hits it. Read/Write must be enabled on the mesh. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1614,7 +1624,7 @@ Combine with [`Mesh.vertices`](/wasm/api/types/unityengine/mesh#vertices), [`Col
 
 ### RecalculateTangents
 
-Tangents orient normal maps. After a deformation, recalculate normals first and then RecalculateTangents, which needs normals and UVs, or the normal map lighting looks wrong. The script twists a pillar prop around its vertical axis. (prop script)
+Tangents orient normal maps. After a deformation, recalculate normals first and then call RecalculateTangents (it needs normals and UVs), otherwise normal map lighting looks wrong. Here a pillar prop is twisted around its vertical axis. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1648,7 +1658,7 @@ Combine with [`Mesh.RecalculateNormals`](/wasm/api/types/unityengine/mesh#recalc
 
 ### RecalculateUVDistributionMetric
 
-RecalculateUVDistributionMetric computes the texel density metric for one UV channel. Generated meshes start without it, which makes texture mipmap streaming pick poor mip levels for them. The second argument ignores triangles with a UV area below that threshold. (world script)
+Computes the texel density metric for one UV channel. Generated meshes start without one, and texture mipmap streaming then picks poor mip levels for them. Triangles with a UV area below the second argument are ignored. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1679,7 +1689,7 @@ Combine with [`Mesh.GetUVDistributionMetric`](/wasm/api/types/unityengine/mesh#g
 
 ### RecalculateUVDistributionMetrics
 
-RecalculateUVDistributionMetrics computes the metric for every UV channel at once. The script builds a wavy banner strip for a world and finishes it with the metrics so mipmap streaming treats it like an imported mesh. (world script)
+The same metric, computed for every UV channel at once. A wavy banner strip built for a world is finished off with it, and mipmap streaming then treats the strip like an imported mesh. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1722,7 +1732,7 @@ Combine with [`Mesh.RecalculateUVDistributionMetric`](/wasm/api/types/unityengin
 
 ### SetColors
 
-SetColors assigns vertex colors from a list or array of Color or Color32, without allocating a new array each call. The script paints a vertical gradient on a prop using its bounds. Use a material whose shader shows vertex colors. (prop script)
+Assigns vertex colors from a list or array of Color or Color32 without allocating a new array on every call. A vertical gradient is painted across a prop using its bounds. Pick a material whose shader shows vertex colors. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1754,7 +1764,7 @@ Combine with [`Mesh.colors`](/wasm/api/types/unityengine/mesh#colors), [`Mesh.bo
 
 ### SetIndexBufferParams
 
-SetIndexBufferParams sizes the index buffer and picks 16 or 32 bit indices before you fill it. A mesh with more than 65535 vertices needs UInt32. The script fills a world with a star field drawn as points, which needs a shader that renders point topology. (world script)
+Sizes the index buffer and picks 16 or 32 bit indices before you fill it. Over 65535 vertices you need UInt32. The example fills a world with a star field drawn as points, and that needs a shader that renders point topology. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1790,7 +1800,7 @@ Combine with [`Mesh.indexFormat`](/wasm/api/types/unityengine/mesh#indexformat),
 
 ### SetIndices
 
-SetIndices sets the index list of a submesh with an explicit topology, which lets you draw lines or points instead of triangles. The script draws a floor grid for a world build area as one line mesh. (world script)
+Sets a submesh's index list with an explicit topology, letting you draw lines or points instead of triangles. A floor grid for a world build area is drawn here as one line mesh. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1829,7 +1839,7 @@ Combine with [`Mesh.GetTopology`](/wasm/api/types/unityengine/mesh#gettopology),
 
 ### SetNormals
 
-SetNormals assigns normals from a list or array, so you can give a mesh exact normals instead of calling RecalculateNormals. The script builds a flat hexagon tile for a board game world, with every normal pointing up. (world script)
+Assigns normals from a list or array, for when you want exact normals rather than whatever RecalculateNormals produces. The script builds a flat hexagon tile for a board game world with every normal pointing up. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1868,7 +1878,7 @@ Combine with [`Mesh.SetVertices`](/wasm/api/types/unityengine/mesh#setvertices),
 
 ### SetSubMesh
 
-SetSubMesh writes a submesh descriptor. SubMeshDescriptor has no settable fields from WASM, so the practical use is writing back a descriptor you got from GetSubMesh, here with flags that skip a bounds update. The script builds a sign with a different material on each side. (world script)
+Writes a submesh descriptor. SubMeshDescriptor has no settable fields from WASM, so in practice you write back a descriptor you got from GetSubMesh, here with flags that skip a bounds update. The result is a sign with a different material on each side. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1905,7 +1915,7 @@ Combine with [`Mesh.GetSubMesh`](/wasm/api/types/unityengine/mesh#getsubmesh), [
 
 ### SetSubMeshes
 
-SetSubMeshes writes several submesh descriptors in one call. Because descriptors can only come from GetSubMesh in WASM, the script copies all of a source mesh's descriptors onto a rebuilt copy so the material slots match the original. (world script)
+Writes several submesh descriptors in one call. Descriptors can only come from GetSubMesh in WASM. The script copies every descriptor of a source mesh onto a rebuilt copy, and the material slots match the original. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1941,7 +1951,7 @@ Combine with [`Mesh.GetSubMesh`](/wasm/api/types/unityengine/mesh#getsubmesh), [
 
 ### SetTangents
 
-SetTangents assigns tangents directly, with w set to 1 or minus 1 for the bitangent direction. For a flat floor tile the tangent is simply the U direction, so there is no need to call RecalculateTangents. A normal mapped material then lights correctly. (world script)
+Assigns tangents directly, with w set to 1 or minus 1 for the bitangent direction. On a flat floor tile the tangent is simply the U direction and RecalculateTangents is not needed. A normal mapped material then lights correctly. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1971,7 +1981,7 @@ Combine with [`Mesh.RecalculateTangents`](/wasm/api/types/unityengine/mesh#recal
 
 ### SetTriangles
 
-SetTriangles replaces the triangles of a submesh, and the overload with start and length uses only part of an array. The script toggles between the full prop and its first half of triangles, which works as a simple cutaway effect. (prop script)
+Replaces a submesh's triangles; the overload with start and length uses only part of an array. Toggling between the full prop and the first half of its triangles gives a simple cutaway effect. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2007,7 +2017,7 @@ Combine with [`Mesh.GetTriangles`](/wasm/api/types/unityengine/mesh#gettriangles
 
 ### SetUVs
 
-SetUVs writes any UV channel with 2, 3 or 4 components, which is how you pass custom per vertex data to a shader. The script stores a sway weight that grows with height and a random phase in channel 2 of a plant prop, for a wind shader to read. (prop script)
+Writes any UV channel with 2, 3 or 4 components, and that is how custom per vertex data reaches a shader. A plant prop gets a sway weight that grows with height, plus a random phase, in channel 2 for a wind shader to read. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2040,7 +2050,7 @@ Combine with [`Mesh.uv3`](/wasm/api/types/unityengine/mesh#uv3), [`Mesh.GetVerte
 
 ### SetVertexBufferParams
 
-SetVertexBufferParams sets the vertex count and the attribute layout in one step. VertexAttributeDescriptor cannot be configured from WASM, so take the layout from an existing mesh with GetVertexAttributes. The script makes a quad that matches a template mesh's layout. (world script)
+Sets the vertex count and attribute layout in one step. VertexAttributeDescriptor cannot be configured from WASM, so take the layout from an existing mesh with GetVertexAttributes. The script makes a quad matching a template mesh's layout. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2073,7 +2083,7 @@ Combine with [`Mesh.GetVertexAttributes`](/wasm/api/types/unityengine/mesh#getve
 
 ### SetVertices
 
-SetVertices takes a List or array of positions, and the list overload is handy when you do not know the vertex count up front. The script builds a pipe segment for a world. Set the vertices before the triangles that reference them. (world script)
+Takes a List or an array of positions. The list overload helps when you do not know the vertex count up front. The script builds a pipe segment for a world; set the vertices before the triangles that reference them. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2116,7 +2126,7 @@ Combine with [`Mesh.SetTriangles`](/wasm/api/types/unityengine/mesh#settriangles
 
 ### skinWeightBufferLayout
 
-skinWeightBufferLayout reports how many bone influences per vertex the mesh stores. It is read only and helps you decide whether boneWeights (four bones) describes the mesh fully. (prop script)
+Read only; reports how many bone influences per vertex the mesh stores. It tells you whether boneWeights, with its four bones, describes the mesh fully. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -2146,7 +2156,7 @@ Combine with [`Mesh.boneWeights`](/wasm/api/types/unityengine/mesh#boneweights),
 
 ### subMeshCount
 
-subMeshCount is the number of material slots in a mesh. Each submesh draws with the material at the same index. Setting it on your own mesh resizes the list before you call SetTriangles for each slot. (prop script)
+The number of material slots in a mesh, with each submesh drawn by the material at the same index. On your own mesh, setting it resizes the list before you call SetTriangles for each slot. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2173,7 +2183,7 @@ Combine with [`Mesh.SetTriangles`](/wasm/api/types/unityengine/mesh#settriangles
 
 ### tangents
 
-tangents holds a Vector4 per vertex, where w gives the bitangent sign. An empty array means the mesh has none, so the script generates them before a normal mapped material is used on the prop. (prop script)
+A Vector4 per vertex, where w gives the bitangent sign. An empty array means the mesh has none, and the script generates them before a normal mapped material goes on the prop. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2206,7 +2216,7 @@ Combine with [`Mesh.RecalculateTangents`](/wasm/api/types/unityengine/mesh#recal
 
 ### triangles
 
-triangles is the index list of every submesh joined together, three indices per triangle. The script gives each triangle its own vertices and pushes it away from the centre, which makes a prop look like it bursts apart. Large meshes may need IndexFormat.UInt32. (prop script)
+Every submesh's index list joined together, three indices per triangle. Give each triangle its own vertices and push it away from the centre, and the prop looks like it bursts apart. Large meshes may need IndexFormat.UInt32. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2248,7 +2258,7 @@ Combine with [`Mesh.vertices`](/wasm/api/types/unityengine/mesh#vertices), [`Mes
 
 ### UploadMeshData
 
-UploadMeshData sends pending changes to the GPU now, and passing true frees the CPU copy so the mesh becomes unreadable. Do it last, after a MeshCollider has used the data, since you can no longer read or edit the mesh afterwards. (world script)
+Sends pending changes to the GPU immediately. Pass true and the CPU copy is freed, leaving the mesh unreadable, so make this the last step, after a MeshCollider has used the data. You cannot read or edit the mesh afterwards. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2280,7 +2290,7 @@ Combine with [`Mesh.isReadable`](/wasm/api/types/unityengine/mesh#isreadable), [
 
 ### uv
 
-uv is the main texture coordinate channel. Shifting it scrolls the texture across the mesh, which suits a news ticker prop. A material with wrap mode Repeat keeps the texture tiling; for big meshes a material offset is cheaper. (prop script)
+The main texture coordinate channel. Shifting it scrolls the texture across the mesh, a good fit for a news ticker prop. A material with wrap mode Repeat keeps the texture tiling; on big meshes a material offset is cheaper. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2317,7 +2327,7 @@ Combine with [`Mesh.SetUVs`](/wasm/api/types/unityengine/mesh#setuvs), [`Materia
 
 ### uv2
 
-uv2 is the second UV channel, which Unity uses for lightmap coordinates. When the source has none, the script falls back to the main UVs so a shader that samples the second channel still has data. (world script)
+The second UV channel, used by Unity for lightmap coordinates. If the source has none, the script falls back to the main UVs and a shader sampling the second channel still has data. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2347,7 +2357,7 @@ Combine with [`Mesh.uv`](/wasm/api/types/unityengine/mesh#uv), [`Renderer.lightm
 
 ### uv3
 
-uv3 is the third UV channel (TEXCOORD2 in a shader) and is free for custom data. The script fills it with random values per vertex so a sparkle shader on a crystal prop can vary its flicker per point. (prop script)
+Third UV channel (TEXCOORD2 in a shader), free for custom data. Random per vertex values in it let a sparkle shader on a crystal prop vary its flicker point by point. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2376,7 +2386,7 @@ Combine with [`Mesh.SetUVs`](/wasm/api/types/unityengine/mesh#setuvs), [`Mesh.uv
 
 ### uv4
 
-uv4 is the fourth UV channel (TEXCOORD3). The script copies a terrain mesh and stores normalized height in it, so a world shader can blend grass, rock and snow without recomputing height per pixel. (world script)
+Fourth UV channel (TEXCOORD3). The script copies a terrain mesh and stores normalized height here, and a world shader can then blend grass, rock and snow without recomputing height per pixel. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2407,7 +2417,7 @@ Combine with [`Mesh.uv3`](/wasm/api/types/unityengine/mesh#uv3), [`Mesh.CombineM
 
 ### uv5
 
-uv5 is the fifth UV channel (TEXCOORD4). Each uv property returns an empty array when the channel is unused, so their lengths show which channels a mesh carries. The script prints all eight for a prop. (prop script)
+Fifth UV channel (TEXCOORD4). An unused channel comes back as an empty array from its uv property, and the lengths show which channels a mesh carries. All eight are printed for a prop. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2434,7 +2444,7 @@ Combine with [`Mesh.HasVertexAttribute`](/wasm/api/types/unityengine/mesh#hasver
 
 ### uv6
 
-uv6 is the sixth UV channel (TEXCOORD5). The script stores the prop's horizontal centre in every vertex so a shader can rotate or sway the whole object around its pivot. (prop script)
+Sixth UV channel (TEXCOORD5). Storing the prop's horizontal centre in every vertex lets a shader rotate or sway the whole object around its pivot. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2463,7 +2473,7 @@ Combine with [`Mesh.uv5`](/wasm/api/types/unityengine/mesh#uv5), [`Mesh.bounds`]
 
 ### uv7
 
-uv7 is the seventh UV channel (TEXCOORD6). The script stores each vertex's distance from the centre, from 0 to 1, which a dissolve shader can use to burn the prop away from the middle outward. (prop script)
+Seventh UV channel (TEXCOORD6). Each vertex gets its distance from the centre, from 0 to 1, and a dissolve shader can use that to burn the prop away from the middle outward. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2492,7 +2502,7 @@ Combine with [`Mesh.uv8`](/wasm/api/types/unityengine/mesh#uv8), [`Mesh.SetUVs`]
 
 ### uv8
 
-uv8 is the last UV channel (TEXCOORD7). Exporters sometimes leave unused channels behind. Assigning an empty array removes the channel from the prop's mesh copy, which shrinks each vertex. (prop script)
+The last UV channel (TEXCOORD7). Exporters sometimes leave unused channels behind; assigning an empty array removes the channel from the prop's mesh copy and each vertex gets smaller. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2520,7 +2530,7 @@ Combine with [`Mesh.uv7`](/wasm/api/types/unityengine/mesh#uv7), [`Mesh.GetVerte
 
 ### vertexAttributeCount
 
-vertexAttributeCount returns how many attributes, such as position, normal and UV0, the vertex layout contains. Use it as the loop bound for GetVertexAttribute. (prop script)
+How many attributes the vertex layout contains, such as position, normal and UV0. It is the loop bound for GetVertexAttribute. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -2547,7 +2557,7 @@ Combine with [`Mesh.GetVertexAttribute`](/wasm/api/types/unityengine/mesh#getver
 
 ### vertexBufferCount
 
-vertexBufferCount is the number of vertex streams the mesh uses. Loop up to it when you query GetVertexBufferStride for each stream. (prop script)
+Number of vertex streams the mesh uses. Loop up to it when querying GetVertexBufferStride for each stream. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -2573,7 +2583,7 @@ Combine with [`Mesh.GetVertexBufferStride`](/wasm/api/types/unityengine/mesh#get
 
 ### vertexBufferTarget
 
-vertexBufferTarget adds usage flags to the vertex buffers, for example Raw so a shader can read vertex data as a byte address buffer. WASM scripts cannot use GraphicsBuffer directly, so this only helps shaders that read the buffers themselves. (world script)
+Adds usage flags to the vertex buffers, for example Raw, letting a shader read vertex data as a byte address buffer. WASM scripts cannot use GraphicsBuffer directly, and only shaders that read the buffers themselves benefit. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2601,7 +2611,7 @@ Combine with [`Mesh.indexBufferTarget`](/wasm/api/types/unityengine/mesh#indexbu
 
 ### vertexCount
 
-vertexCount returns the number of vertices without copying them, so it works on meshes that are not readable. The script adds up a prop's parts against a vertex budget. (prop script)
+Vertex count without copying anything, and it works on meshes that are not readable. Here a prop's parts are added up against a vertex budget. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -2629,7 +2639,7 @@ Combine with [`Mesh.vertices`](/wasm/api/types/unityengine/mesh#vertices), [`Mes
 
 ### vertices
 
-vertices returns a copy of all positions, and assigning an array writes them back. Keep the original array from Start and write into a reused buffer to avoid garbage every frame. The script melts an ice cream prop into a puddle; the mesh needs Read/Write enabled. (prop script)
+Returns a copy of all positions; assign an array to write them back. Keep the original array from Start and write into a reused buffer to avoid garbage every frame. The script melts an ice cream prop into a puddle, and Read/Write must be enabled on the mesh. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2674,8 +2684,8 @@ Combine with [`Mesh.SetVertices`](/wasm/api/types/unityengine/mesh#setvertices),
 
 ## Combine with
 
-These are often used together with this type: [`MeshFilter`](/wasm/api/types/unityengine/meshfilter), [`MeshRenderer`](/wasm/api/types/unityengine/meshrenderer), [`MeshCollider`](/wasm/api/types/unityengine/meshcollider), [`SkinnedMeshRenderer`](/wasm/api/types/unityengine/skinnedmeshrenderer).
+You will often use this type together with [`MeshFilter`](/wasm/api/types/unityengine/meshfilter), [`MeshRenderer`](/wasm/api/types/unityengine/meshrenderer), [`MeshCollider`](/wasm/api/types/unityengine/meshcollider) and [`SkinnedMeshRenderer`](/wasm/api/types/unityengine/skinnedmeshrenderer).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

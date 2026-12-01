@@ -4,17 +4,19 @@ description: "UnityEngine.SpriteRenderer for ChilloutVR WASM scripts: 10 bound m
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Draws a Sprite in the scene with tint, flipping and tiling. Common for 2D signs, cards and billboards. It has 10 bound members and works in worlds and props. In avatars, 10 members throw in the current game build and none run.
+Draws a Sprite in the scene with tint, flipping and tiling. Common for 2D signs, cards and billboards. Scripts in worlds and props can use 10 bound members. Avatar scripts are a different story in the current game build: 10 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on worlds; on other content it is stripped when the content loads.
+The game keeps this component on worlds and strips it from other content when it loads.
 
-Unity reference: [UnityEngine.SpriteRenderer](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/spriterenderer) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/spriterenderer); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Flip a card and tint it** (world script). Each interaction swaps between the front and back sprite of a card in a world card game and tints the back slightly blue.
+### Flip a card and tint it
+
+In a world card game, each interaction swaps a card between its front and back sprite and tints the back slightly blue. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -40,7 +42,15 @@ public partial class FlipCard : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -59,7 +69,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### adaptiveModeThreshold
 
-In Adaptive tile mode the sprite stretches until the size reaches this fraction of a tile, then adds another tile. It avoids half tiles at the edges. (world script)
+In Adaptive tile mode the sprite stretches until the size reaches this fraction of a tile, then adds another tile. That avoids half tiles at the edges. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -84,7 +94,7 @@ Combine with [`SpriteRenderer.tileMode`](/wasm/api/types/unityengine/spriterende
 
 ### color
 
-`color` tints the sprite. A 2D arcade cabinet enemy flashes red when hit and fades back. (world script)
+`color` tints the sprite. An enemy in a 2D arcade cabinet flashes red when hit and fades back. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -114,7 +124,7 @@ Combine with [`SpriteRenderer.sprite`](/wasm/api/types/unityengine/spriterendere
 
 ### drawMode
 
-Sliced draw mode uses the sprite's borders so corners stay sharp while the middle stretches to `size`. The sprite needs borders set in its import settings. (world script)
+Sliced draw mode uses the sprite's borders to keep corners sharp while the middle stretches to `size`. Set the borders in the sprite's import settings first. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -139,7 +149,7 @@ Combine with [`SpriteRenderer.size`](/wasm/api/types/unityengine/spriterenderer#
 
 ### flipX
 
-`flipX` mirrors the sprite horizontally, so a 2D character faces the way it moves without a second sprite. (world script)
+Mirrors the sprite horizontally. With `flipX` a 2D character can face the way it moves without a second sprite. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -165,7 +175,7 @@ Combine with [`SpriteRenderer.flipY`](/wasm/api/types/unityengine/spriterenderer
 
 ### flipY
 
-`flipY` mirrors vertically. When the gravity flips, the character is drawn upside down to stand on the ceiling. (world script)
+`flipY` mirrors vertically. When the gravity flips, the character is drawn upside down to stand on the ceiling. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -191,7 +201,7 @@ Combine with [`SpriteRenderer.flipX`](/wasm/api/types/unityengine/spriterenderer
 
 ### maskInteraction
 
-`maskInteraction` makes a sprite respect Sprite Masks. VisibleInsideMask shows it only inside the mask, like a flashlight reveal. (world script)
+`maskInteraction` makes a sprite respect Sprite Masks. With VisibleInsideMask it shows only inside the mask, like a flashlight reveal. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -215,7 +225,7 @@ Combine with [`Renderer.sortingOrder`](/wasm/api/types/unityengine/renderer#sort
 
 ### size
 
-`size` sets the drawn size in Sliced or Tiled mode. A health bar sprite is shortened as health drops while its rounded ends stay intact. (world script)
+The drawn size in Sliced or Tiled mode. As health drops, a health bar sprite gets a shorter `size` while its rounded ends stay intact. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -241,7 +251,7 @@ Combine with [`SpriteRenderer.drawMode`](/wasm/api/types/unityengine/spriterende
 
 ### sprite
 
-`sprite` is the image drawn. Cycling through an array is a simple flipbook animation for a 2D sign or pixel art character. (world script)
+The image drawn. Cycle `sprite` through an array for a simple flipbook animation on a 2D sign or pixel art character. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -267,7 +277,7 @@ Combine with [`Sprite`](/wasm/api/types/unityengine/sprite), [`SpriteRenderer.fl
 
 ### spriteSortPoint
 
-Sorting from the pivot instead of the centre lets tall sprites such as trees sort by where their base touches the ground in top down scenes. (world script)
+Sorting from the pivot instead of the centre lets tall sprites such as trees sort by where their base touches the ground in top down scenes. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -290,7 +300,7 @@ Combine with [`Renderer.sortingOrder`](/wasm/api/types/unityengine/renderer#sort
 
 ### tileMode
 
-In Tiled draw mode `tileMode` decides how the sprite repeats: Continuous tiles evenly, Adaptive stretches until a threshold first. (world script)
+In Tiled draw mode, `tileMode` decides how the sprite repeats. Continuous tiles evenly, Adaptive stretches until a threshold first. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -316,8 +326,8 @@ Combine with [`SpriteRenderer.adaptiveModeThreshold`](/wasm/api/types/unityengin
 
 ## Combine with
 
-These are often used together with this type: [`Sprite`](/wasm/api/types/unityengine/sprite), [`Renderer.sortingOrder`](/wasm/api/types/unityengine/renderer#sortingorder).
+You will often use this type together with [`Sprite`](/wasm/api/types/unityengine/sprite) and [`Renderer.sortingOrder`](/wasm/api/types/unityengine/renderer#sortingorder).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

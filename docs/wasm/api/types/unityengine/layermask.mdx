@@ -4,15 +4,17 @@ description: "UnityEngine.LayerMask for ChilloutVR WASM scripts: 3 bound members
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A bit mask of physics layers, usually shown as a dropdown in the inspector and passed to raycasts and overlap queries. It also converts between layer names and layer numbers. It has 3 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and none run.
+A bit mask of physics layers. In the inspector it usually shows as a dropdown, and you pass it to raycasts and overlap queries. It also converts between layer names and layer numbers. Scripts in worlds and props can use 3 bound members. Avatar scripts are a different story in the current game build: 3 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.LayerMask](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/layermask) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/layermask); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Laser pointer that only hits chosen layers** (prop script). A public LayerMask field shows a layer dropdown in the inspector. Passing it to Physics.Raycast makes the laser ignore every layer you did not tick, such as players or the prop itself.
+### Laser pointer that only hits chosen layers
+
+A public LayerMask field shows up as a layer dropdown in the inspector. Pass it to Physics.Raycast and the laser ignores every layer you did not tick, such as players or the prop itself. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -42,7 +44,15 @@ public partial class LaserPointer : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -54,7 +64,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### LayerToName
 
-LayerToName turns a layer number into the name set in the project, and returns an empty string for unused layers. This debugging prop reports which layer the thing in front of it is on, which helps when building layer masks. (prop script)
+LayerToName turns a layer number into the name set in the project, or an empty string for unused layers. The debugging prop reports which layer the thing in front of it is on, and that helps when you build layer masks. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -84,7 +94,7 @@ Combine with [`LayerMask.NameToLayer`](/wasm/api/types/unityengine/layermask#nam
 
 ### NameToLayer
 
-NameToLayer looks up the number of a layer by its name and returns minus one when no layer has that name. Look it up once in Start, check the result, then assign it to GameObject.layer. (prop script)
+NameToLayer looks up a layer's number by name and returns minus one when no layer has that name. Look it up once in Start, check the result, then assign it to GameObject.layer. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -118,7 +128,7 @@ Combine with [`GameObject.layer`](/wasm/api/types/unityengine/gameobject#layer),
 
 ### value
 
-value is the raw bit mask, with bit n set for layer n. The zone falls back to the Default layer when nothing was ticked in the inspector, then tests each entering collider's layer bit against the mask. (prop script)
+The raw bit mask, with bit n set for layer n. If nothing was ticked in the inspector the zone falls back to the Default layer, then it tests each entering collider's layer bit against the mask. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -150,8 +160,8 @@ Combine with [`GameObject.layer`](/wasm/api/types/unityengine/gameobject#layer),
 
 ## Combine with
 
-These are often used together with this type: [`Physics.Raycast`](/wasm/api/types/unityengine/physics#raycast), [`GameObject.layer`](/wasm/api/types/unityengine/gameobject#layer).
+You will often use this type together with [`Physics.Raycast`](/wasm/api/types/unityengine/physics#raycast) and [`GameObject.layer`](/wasm/api/types/unityengine/gameobject#layer).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.CapsuleCollider2D",
-  "summary": "A capsule collider for 2D physics, vertical or horizontal. Only kept on world content.",
+  "summary": "A capsule collider for 2D physics, either vertical or horizontal. Only kept on world content.",
   "example": {
     "title": "Crouching 2D character",
     "target": "world",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Crouch2D : WasmBehaviour\n{\n    public CapsuleCollider2D body;\n    public Vector2 standingSize = new Vector2(0.6f, 1.8f);\n    public Vector2 crouchSize = new Vector2(0.6f, 1.0f);\n\n    void Start()\n    {\n        body.direction = CapsuleDirection2D.Vertical;\n        body.size = standingSize;\n    }\n\n    [ExternallyVisible]\n    public void SetCrouching(bool crouching)\n    {\n        Vector2 size = crouching ? crouchSize : standingSize;\n        body.size = size;\n        body.offset = new Vector2(0f, size.y * 0.5f);\n    }\n}\n",
-    "explanation": "Shrinks the capsule and moves its offset so the feet stay on the ground when the player character in a 2D arcade cabinet crouches."
+    "explanation": "When the player character in a 2D arcade cabinet crouches, the capsule shrinks and its offset moves so the feet stay on the ground."
   },
   "combine": [
     "UnityEngine.Collider2D.offset",
@@ -16,7 +16,7 @@
     "direction": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LieDown : WasmBehaviour\n{\n    public CapsuleCollider2D body;\n\n\n    [ExternallyVisible]\n    public void SetLying(bool lying)\n    {\n        body.direction = lying ? CapsuleDirection2D.Horizontal : CapsuleDirection2D.Vertical;\n        body.size = lying ? new Vector2(1.8f, 0.6f) : new Vector2(0.6f, 1.8f);\n    }\n}\n",
-      "explanation": "direction sets which axis the capsule's rounded ends lie on. A 2D character lies down by turning the capsule horizontal.",
+      "explanation": "Sets which axis the capsule's rounded ends lie on. To make a 2D character lie down, turn the capsule horizontal.",
       "combine": [
         "UnityEngine.CapsuleCollider2D.size"
       ]
@@ -24,7 +24,7 @@
     "size": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GrowPickup : WasmBehaviour\n{\n    public CapsuleCollider2D body;\n\n\n    [ExternallyVisible]\n    public void Grow()\n    {\n        body.size *= 1.25f;\n        body.transform.localScale *= 1.25f;\n    }\n}\n",
-      "explanation": "size is the capsule's width and height in local space. A power up grows the character and its collider together.",
+      "explanation": "The capsule's width and height in local space. A power up grows the character and its collider together.",
       "combine": [
         "UnityEngine.CapsuleCollider2D.direction"
       ]

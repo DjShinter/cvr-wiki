@@ -4,15 +4,17 @@ description: "UnityEngine.RaycastHit for ChilloutVR WASM scripts: 13 bound membe
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Information about what a raycast hit: point, normal, distance, collider, rigidbody and texture coordinates. It comes back from `Physics.Raycast` and other casts as an `out` value. It has 13 bound members and works in worlds and props. Of these, 1 member is world-only, so props and avatars get a stub that does nothing. In avatars, 12 members throw in the current game build and none run.
+What a raycast hit: point, normal, distance, collider, rigidbody and texture coordinates. `Physics.Raycast` and the other casts hand it back as an `out` value. Scripts in worlds and props can use 13 bound members, although 1 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 12 of the members throw there and none of them run.
 
 <ApiAvailability world="limited" prop="limited" avatar="limited" />
 
-Unity reference: [UnityEngine.RaycastHit](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/raycasthit) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/raycasthit); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Push whatever a pointer hits** (prop script). The pointer prop raycasts forward and, if the collider has a rigidbody, pushes it at the exact hit `point`. Pushing a rigidbody needs it to belong to your own content.
+### Push whatever a pointer hits
+
+The pointer prop raycasts forward, and when the collider has a rigidbody it pushes it at the exact hit `point`. You can only push a rigidbody that belongs to your own content. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -36,7 +38,15 @@ public partial class ForcePointer : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -58,7 +68,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### articulationBody
 
-`articulationBody` is the ArticulationBody that owns the hit collider, or null. ArticulationBody is stripped in props, so this robot arm poke targets a world. (world script)
+The ArticulationBody that owns the hit collider, or null. ArticulationBody is stripped in props, which is why the robot arm poke targets a world. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -86,7 +96,7 @@ Combine with [`RaycastHit.rigidbody`](/wasm/api/types/unityengine/raycasthit#rig
 
 ### barycentricCoordinate
 
-`barycentricCoordinate` gives the weights of the three triangle corners at the hit point. Together with `triangleIndex` it lets you blend per vertex data such as colors. It is only filled for MeshColliders. (prop script)
+The weights of the triangle's three corners at the hit point. Combined with `triangleIndex` you can blend per vertex data such as colors. Only MeshColliders fill it in. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -114,7 +124,7 @@ Combine with [`RaycastHit.triangleIndex`](/wasm/api/types/unityengine/raycasthit
 
 ### collider
 
-`collider` is the Collider that was hit. The scanner shows its name or reports a trigger zone. (prop script)
+The Collider that was hit. The scanner shows its name, or reports that it found a trigger zone. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -141,7 +151,7 @@ Combine with [`Collider`](/wasm/api/types/unityengine/collider), [`TMP_Text.text
 
 ### colliderInstanceID
 
-`colliderInstanceID` is not bound in the current game build, so the call does nothing and returns a default value. Use `collider` instead and compare the colliders directly. The shooting gallery counts consecutive hits on the same target. (prop script)
+`colliderInstanceID` is not bound in the current game build: the call does nothing and returns a default value. Use `collider` and compare the colliders directly. The shooting gallery counts consecutive hits on the same target. Written as a prop script.
 
 <ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
 
@@ -171,7 +181,7 @@ Combine with [`RaycastHit.collider`](/wasm/api/types/unityengine/raycasthit#coll
 
 ### distance
 
-`distance` is how far along the ray the hit happened, in metres. A laser range finder prop shows it on its screen. (prop script)
+How far along the ray the hit happened, in metres. A laser range finder prop shows it on its screen. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -197,7 +207,7 @@ Combine with [`RaycastHit.point`](/wasm/api/types/unityengine/raycasthit#point),
 
 ### lightmapCoord
 
-`lightmapCoord` is the lightmap UV at the hit point, useful for debugging baked lighting on world geometry. It needs a MeshCollider on a lightmapped mesh. (prop script)
+The lightmap UV at the hit point. It helps when debugging baked lighting on world geometry, and needs a MeshCollider on a lightmapped mesh. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -223,7 +233,7 @@ Combine with [`RaycastHit.textureCoord2`](/wasm/api/types/unityengine/raycasthit
 
 ### normal
 
-`normal` is the surface direction at the hit. Placing a decal slightly off the surface and facing into it is the classic bullet hole or sticker pattern. (prop script)
+The direction the surface faces at the hit. Put a decal slightly off the surface and turn it to face into it, and you have the classic bullet hole or sticker. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -250,7 +260,7 @@ Combine with [`RaycastHit.point`](/wasm/api/types/unityengine/raycasthit#point).
 
 ### point
 
-`point` is the world position where the ray hit. The pointer moves a marker object to that spot and plays a sound. (prop script)
+World position where the ray hit. The pointer moves a marker object there and plays a sound. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -278,7 +288,7 @@ Combine with [`RaycastHit.normal`](/wasm/api/types/unityengine/raycasthit#normal
 
 ### rigidbody
 
-`rigidbody` is the Rigidbody of the hit collider, or null. The gun pushes non kinematic objects at the exact hit point so they spin realistically. (prop script)
+The hit collider's Rigidbody, or null. The gun pushes non kinematic objects at the exact hit point, and they spin the way you would expect. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -306,7 +316,7 @@ Combine with [`Rigidbody.AddForceAtPosition`](/wasm/api/types/unityengine/rigidb
 
 ### textureCoord
 
-`textureCoord` is the UV at the hit point on a MeshCollider. Converting it to pixels lets players paint on a readable texture. (world script)
+The UV at the hit point on a MeshCollider. Convert it to pixels and players can paint on a readable texture. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -335,7 +345,7 @@ Combine with [`Texture2D.SetPixel`](/wasm/api/types/unityengine/texture2d#setpix
 
 ### textureCoord2
 
-`textureCoord2` is the hit position in the mesh's second UV channel, often a unique unwrap used for masks or baked detail. Like the first UV it needs a MeshCollider. (prop script)
+The hit position in the mesh's second UV channel, often a unique unwrap used for masks or baked detail. As with the first UV, a MeshCollider is required. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -360,7 +370,7 @@ Combine with [`RaycastHit.textureCoord`](/wasm/api/types/unityengine/raycasthit#
 
 ### transform
 
-`transform` is the Transform of the hit Rigidbody or, without one, of the collider. Walking up to its root finds the object a part belongs to. (prop script)
+The Transform of the hit Rigidbody, or of the collider when there is no Rigidbody. Walk up to its root to find the object a part belongs to. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -387,7 +397,7 @@ Combine with [`RaycastHit.collider`](/wasm/api/types/unityengine/raycasthit#coll
 
 ### triangleIndex
 
-`triangleIndex` is the index of the hit triangle on a MeshCollider (-1 otherwise). Multiplying by three gives its first entry in the mesh's triangle array. (prop script)
+Index of the hit triangle on a MeshCollider, and -1 for anything else. Multiply by three to get its first entry in the mesh's triangle array. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -416,8 +426,8 @@ Combine with [`RaycastHit.barycentricCoordinate`](/wasm/api/types/unityengine/ra
 
 ## Combine with
 
-These are often used together with this type: [`Physics.Raycast`](/wasm/api/types/unityengine/physics#raycast), [`Rigidbody.AddForceAtPosition`](/wasm/api/types/unityengine/rigidbody#addforceatposition), [`PhysicsScene`](/wasm/api/types/unityengine/physicsscene).
+You will often use this type together with [`Physics.Raycast`](/wasm/api/types/unityengine/physics#raycast), [`Rigidbody.AddForceAtPosition`](/wasm/api/types/unityengine/rigidbody#addforceatposition) and [`PhysicsScene`](/wasm/api/types/unityengine/physicsscene).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

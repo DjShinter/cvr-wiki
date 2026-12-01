@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.GraphicsBufferHandle",
-  "summary": "An opaque ID for the GPU resource behind a `GraphicsBuffer`, read from `bufferHandle`. Compare handles to tell whether two buffers share the same GPU allocation. World only, like the buffer.",
+  "summary": "An opaque ID for the GPU resource behind a `GraphicsBuffer`, read from `bufferHandle`. Two buffers with equal handles share the same GPU allocation. World only, like the buffer itself.",
   "example": {
     "title": "Notice when a buffer was reallocated",
     "target": "world",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BufferWatcher : WasmBehaviour\n{\n    public int size = 1024;\n    private GraphicsBuffer buffer;\n    private GraphicsBufferHandle lastHandle;\n\n    [ExternallyVisible]\n    public void Resize(int newSize)\n    {\n        buffer?.Release();\n        size = newSize;\n        buffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, size, sizeof(float));\n\n        GraphicsBufferHandle handle = buffer.bufferHandle;\n        if (!handle.Equals(lastHandle))\n            Debug.Log(\"New GPU buffer, rebind materials (handle \" + handle.GetHashCode() + \")\");\n        lastHandle = handle;\n    }\n\n    void OnDestroy() { buffer?.Release(); }\n}\n",
-    "explanation": "Remembers the handle of the last buffer and logs when a resize produced a new GPU allocation, which is the moment materials and compute shaders need the buffer bound again."
+    "explanation": "Remembers the handle of the last buffer and logs when a resize produced a new GPU allocation. That is the moment materials and compute shaders need the buffer bound again."
   },
   "combine": [
     "UnityEngine.GraphicsBuffer",
@@ -16,7 +16,7 @@
     "CompareTo": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HandleOrder : WasmBehaviour\n{\n    private GraphicsBuffer a;\n    private GraphicsBuffer b;\n\n    void Start()\n    {\n        a = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 64, sizeof(float));\n        b = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 64, sizeof(float));\n        int order = a.bufferHandle.CompareTo(b.bufferHandle);\n        Debug.Log(order < 0 ? \"Buffer A was created first\" : \"Buffer B sorts first\");\n    }\n\n    void OnDestroy() { a.Release(); b.Release(); }\n}\n",
-      "explanation": "`CompareTo` orders two handles, which lets you sort buffers by handle in a list.",
+      "explanation": "`CompareTo` orders two handles, so you can sort a list of buffers by handle.",
       "combine": [
         "UnityEngine.GraphicsBuffer.bufferHandle",
         "UnityEngine.GraphicsBufferHandle.Equals"
@@ -25,7 +25,7 @@
     "Equals": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HandleSame : WasmBehaviour\n{\n    private GraphicsBuffer a;\n    private GraphicsBuffer b;\n\n    void Start()\n    {\n        a = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 64, sizeof(float));\n        b = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 64, sizeof(float));\n        GraphicsBufferHandle h = a.bufferHandle;\n        Debug.Log($\"A equals itself: {h.Equals(a.bufferHandle)}, equals B: {h.Equals(b.bufferHandle)}\");\n    }\n\n    void OnDestroy() { a.Release(); b.Release(); }\n}\n",
-      "explanation": "`Equals` tells whether two handles refer to the same GPU buffer, useful to detect when a buffer was recreated.",
+      "explanation": "`Equals` tells you whether two handles point at the same GPU buffer. Use it to spot a buffer that was recreated.",
       "combine": [
         "UnityEngine.GraphicsBufferHandle.GetHashCode",
         "UnityEngine.GraphicsBuffer"
@@ -34,7 +34,7 @@
     "GetHashCode": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HandleKey : WasmBehaviour\n{\n    private GraphicsBuffer a;\n    private GraphicsBuffer b;\n\n    void Start()\n    {\n        a = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 64, sizeof(float));\n        b = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 64, sizeof(float));\n        Debug.Log($\"Handles {a.bufferHandle.GetHashCode()} and {b.bufferHandle.GetHashCode()}\");\n    }\n\n    void OnDestroy() { a.Release(); b.Release(); }\n}\n",
-      "explanation": "`GetHashCode` gives a number for the handle, usable as a dictionary key when tracking per buffer state.",
+      "explanation": "`GetHashCode` turns the handle into a number you can use as a dictionary key for per buffer state.",
       "combine": [
         "UnityEngine.GraphicsBufferHandle.Equals",
         "UnityEngine.GraphicsBuffer.bufferHandle"

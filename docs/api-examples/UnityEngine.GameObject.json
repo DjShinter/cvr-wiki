@@ -1,6 +1,6 @@
 {
   "type": "UnityEngine.GameObject",
-  "summary": "A node in the scene that holds components and children. Scripts use it to turn parts of a prop or world on and off, look up components, and in worlds create new objects.",
+  "summary": "A node in the scene that holds components and children. Scripts use it to turn parts of a prop or world on and off, look up components and, in worlds, create new objects.",
   "example": {
     "title": "Desk lamp with a switch",
     "target": "prop",
@@ -16,7 +16,7 @@
     "GetComponent": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Doorbell : WasmBehaviour\n{\n    public GameObject bell;\n    private AudioSource chime;\n    private Animator swing;\n\n    void Start()\n    {\n        chime = bell.GetComponent<AudioSource>();\n        bell.TryGetComponent(out swing);\n    }\n\n    [ExternallyVisible]\n    public void Ring()\n    {\n        if (chime != null) chime.Play();\n        if (swing != null) swing.SetTrigger(\"Ring\");\n    }\n}\n",
-      "explanation": "GetComponent finds a component of the given type on that exact GameObject and returns null when there is none. Look components up once in Start and keep them in fields instead of calling GetComponent every frame. TryGetComponent does the same lookup with a bool result.",
+      "explanation": "Finds a component of the given type on that exact GameObject, or returns null when there is none. Look components up once in Start and keep them in fields rather than calling GetComponent every frame. TryGetComponent does the same lookup with a bool result.",
       "combine": [
         "UnityEngine.AudioSource.Play",
         "UnityEngine.Animator.SetTrigger",
@@ -26,7 +26,7 @@
     "GetComponentInChildren": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LanternDimmer : WasmBehaviour\n{\n    public GameObject lantern;\n    public float[] levels = { 0f, 0.5f, 1f, 2f };\n    private Light flame;\n    private int level = 2;\n\n    void Start()\n    {\n        flame = lantern.GetComponentInChildren<Light>(true);\n    }\n\n    [ExternallyVisible]\n    public void NextLevel()\n    {\n        if (flame == null) return;\n        level = (level + 1) % levels.Length;\n        flame.intensity = levels[level];\n        flame.enabled = levels[level] > 0f;\n    }\n}\n",
-      "explanation": "GetComponentInChildren searches the object and all of its children, depth first, so you can point the script at the lantern root and not care where the Light sits in the model. Passing true also finds components on inactive children.",
+      "explanation": "Searches the object and all of its children, depth first. Point the script at the lantern root and GetComponentInChildren finds the Light wherever it sits in the model. Pass true to also find components on inactive children.",
       "combine": [
         "UnityEngine.Light.intensity",
         "UnityEngine.Behaviour.enabled"
@@ -35,7 +35,7 @@
     "GetComponentInParent": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpeedTrap : WasmBehaviour\n{\n    public float limit = 5f;\n\n    void OnTriggerEnter(Collider other)\n    {\n        Rigidbody body = other.gameObject.GetComponentInParent<Rigidbody>();\n        if (body == null) return;\n        float speed = body.GetPointVelocity(body.worldCenterOfMass).magnitude;\n        if (speed > limit)\n            Debug.Log($\"{body.name} passed at {speed:F1} m/s\");\n    }\n}\n",
-      "explanation": "Colliders often sit on child objects while the Rigidbody is on the root, so GetComponentInParent walks up from the collider's GameObject until it finds one. The example reads the speed of whatever rolls through a trigger. The speed comes from `GetPointVelocity` at the body's `worldCenterOfMass`, because `Rigidbody.velocity` is not bound in the current game build.",
+      "explanation": "Colliders often sit on child objects while the Rigidbody is on the root, and GetComponentInParent walks up from the collider's GameObject until it finds one. The example reads the speed of whatever rolls through a trigger. `Rigidbody.velocity` is not bound in the current game build, so the speed comes from `GetPointVelocity` at the body's `worldCenterOfMass`.",
       "combine": [
         "UnityEngine.Rigidbody.GetPointVelocity",
         "UnityEngine.Component.gameObject"
@@ -44,7 +44,7 @@
     "GetComponents": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RandomSqueak : WasmBehaviour\n{\n    public GameObject toy;\n    private AudioSource[] squeaks;\n\n    void Start()\n    {\n        squeaks = toy.GetComponents<AudioSource>();\n        Debug.Log($\"Found {squeaks.Length} squeak sounds\");\n    }\n\n    void OnCollisionEnter(Collision collision)\n    {\n        if (squeaks.Length == 0) return;\n        int pick = UnityEngine.Random.Range(0, squeaks.Length);\n        squeaks[pick].Play();\n    }\n}\n",
-      "explanation": "GetComponents returns every component of a type on one GameObject. Here a rubber toy prop has several AudioSources on the same object and plays a random one each time it bumps into something.",
+      "explanation": "Returns every component of a type on one GameObject. The rubber toy prop has several AudioSources on the same object and plays a random one each time it bumps into something.",
       "combine": [
         "UnityEngine.Random.Range",
         "UnityEngine.AudioSource.Play"
@@ -53,7 +53,7 @@
     "GetComponentsInChildren": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GhostMode : WasmBehaviour\n{\n    public GameObject model;\n    private Renderer[] parts;\n    private bool hidden;\n\n    void Start()\n    {\n        parts = model.GetComponentsInChildren<Renderer>(true);\n    }\n\n    [ExternallyVisible]\n    public void ToggleVisible()\n    {\n        hidden = !hidden;\n        foreach (Renderer part in parts)\n            part.enabled = !hidden;\n    }\n}\n",
-      "explanation": "GetComponentsInChildren collects every component of a type on the object and below it, which is the usual way to act on a whole model at once. This prop hides all of its renderers without disabling the colliders or scripts.",
+      "explanation": "Collects every component of a type on the object and below it, the usual way to act on a whole model at once. The prop hides all of its renderers without disabling the colliders or scripts.",
       "combine": [
         "UnityEngine.Renderer.enabled",
         "UnityEngine.GameObject.SetActive"
@@ -62,7 +62,7 @@
     "GetComponentsInParent": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PassThroughHandle : WasmBehaviour\n{\n    public GameObject handle;\n    private Collider[] chain;\n\n    void Start()\n    {\n        chain = handle.GetComponentsInParent<Collider>();\n    }\n\n    [ExternallyVisible]\n    public void SetSolid(bool solid)\n    {\n        foreach (Collider c in chain)\n            c.isTrigger = !solid;\n        Debug.Log($\"{chain.Length} colliders now solid: {solid}\");\n    }\n}\n",
-      "explanation": "GetComponentsInParent returns the components found on the object and on every parent above it. The example flips every collider between the handle and the prop root to triggers so the prop can pass through walls while it is being carried.",
+      "explanation": "Returns the components found on the object and on every parent above it. While the prop is carried, the example flips every collider between the handle and the prop root to triggers so it can pass through walls.",
       "combine": [
         "UnityEngine.Collider.isTrigger",
         "UnityEngine.Transform.parent"
@@ -71,7 +71,7 @@
     "AddComponent": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BeaconSpawner : WasmBehaviour\n{\n    public Transform[] spots;\n    public Color beaconColor = Color.cyan;\n\n    void Start()\n    {\n        foreach (Transform spot in spots)\n        {\n            GameObject beacon = new GameObject(\"Beacon\");\n            beacon.transform.SetParent(spot, false);\n            Light glow = beacon.AddComponent<Light>();\n            glow.color = beaconColor;\n            glow.range = 4f;\n            glow.intensity = 2f;\n        }\n    }\n}\n",
-      "explanation": "AddComponent attaches a new component to a GameObject and returns it ready to configure. It is world only, like creating objects with new GameObject. The example places a colored point light at each spawn spot when the world loads.",
+      "explanation": "Attaches a new component to a GameObject and returns it ready to configure. Like creating objects with new GameObject, AddComponent is world only. The example places a colored point light at each spawn spot when the world loads.",
       "combine": [
         "UnityEngine.Transform.SetParent",
         "UnityEngine.Light.color",
@@ -81,7 +81,7 @@
     "CompareTag": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BasketScore : WasmBehaviour\n{\n    public AudioSource swish;\n    private int score;\n\n    void OnTriggerEnter(Collider other)\n    {\n        if (!other.gameObject.CompareTag(\"Ball\")) return;\n        score++;\n        swish.Play();\n        Debug.Log($\"Score: {score}\");\n    }\n}\n",
-      "explanation": "CompareTag checks the GameObject's tag without allocating a string, which makes it the cheap way to filter triggers. Give the ball the tag Ball in the editor; only tags that exist in the project can be used.",
+      "explanation": "Checks the GameObject's tag without allocating a string, the cheap way to filter triggers. Give the ball the tag Ball in the editor; only tags that exist in the project can be used.",
       "combine": [
         "UnityEngine.GameObject.tag",
         "UnityEngine.Component.CompareTag"
@@ -90,7 +90,7 @@
     "Find": {
       "target": "world",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class ScoreboardHookup : WasmBehaviour\n{\n    private TextMeshProUGUI label;\n\n    void Start()\n    {\n        GameObject board = GameObject.Find(\"Scoreboard\");\n        if (board == null)\n        {\n            Debug.LogWarning(\"No Scoreboard object in the scene\");\n            return;\n        }\n        label = board.GetComponentInChildren<TextMeshProUGUI>();\n        label.text = \"Waiting for players\";\n    }\n}\n",
-      "explanation": "GameObject.Find searches the loaded scenes for an active object with that name. It is slow and breaks when someone renames the object, so call it once in Start and prefer an inspector field when you can.",
+      "explanation": "GameObject.Find searches the loaded scenes for an active object with that name. It is slow and breaks as soon as someone renames the object, so call it once in Start, and prefer an inspector field when you can.",
       "combine": [
         "UnityEngine.Transform.Find",
         "UnityEngine.GameObject.GetComponentInChildren"
@@ -99,7 +99,7 @@
     "SetActive": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ToolboxLid : WasmBehaviour\n{\n    public GameObject openLid;\n    public GameObject closedLid;\n    public GameObject tools;\n\n    [ExternallyVisible]\n    public void SetOpen(bool open)\n    {\n        openLid.SetActive(open);\n        closedLid.SetActive(!open);\n        tools.SetActive(open);\n    }\n}\n",
-      "explanation": "SetActive turns a GameObject and everything under it on or off. Wire a toggle on the toolbox prop to SetOpen; inactive objects stop rendering, colliding and running scripts. The targets must belong to your own content.",
+      "explanation": "Turns a GameObject and everything under it on or off; inactive objects stop rendering, colliding and running scripts. Wire a toggle on the toolbox prop to SetOpen. The targets must belong to your own content.",
       "combine": [
         "UnityEngine.GameObject.activeSelf",
         "UnityEngine.GameObject.activeInHierarchy"
@@ -108,7 +108,7 @@
     "activeInHierarchy": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RadioSpeaker : WasmBehaviour\n{\n    public GameObject speaker;\n    public AudioSource music;\n\n    void Update()\n    {\n        bool reallyOn = speaker.activeInHierarchy;\n        if (reallyOn && !music.isPlaying) music.Play();\n        if (!reallyOn && music.isPlaying) music.Stop();\n    }\n}\n",
-      "explanation": "activeInHierarchy is true only when the object and all of its parents are active, while activeSelf only reports the object's own flag. The radio uses it so the music stops when any parent, such as a folded panel, is switched off.",
+      "explanation": "True only when the object and all of its parents are active, whereas activeSelf only reports the object's own flag. The radio checks activeInHierarchy so the music stops when any parent, such as a folded panel, is switched off.",
       "combine": [
         "UnityEngine.GameObject.activeSelf",
         "UnityEngine.AudioSource.isPlaying"
@@ -117,7 +117,7 @@
     "activeSelf": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LightSwitchPanel : WasmBehaviour\n{\n    public GameObject[] lamps;\n\n    [ExternallyVisible]\n    public void ToggleLamp(int index)\n    {\n        if (index < 0 || index >= lamps.Length) return;\n        GameObject lamp = lamps[index];\n        lamp.SetActive(!lamp.activeSelf);\n    }\n\n    [ExternallyVisible]\n    public void AllOff()\n    {\n        foreach (GameObject lamp in lamps)\n            if (lamp.activeSelf) lamp.SetActive(false);\n    }\n}\n",
-      "explanation": "activeSelf is the object's own active flag, the one SetActive changes, so it is what you read to flip a toggle. Each button passes its lamp index as a static int argument.",
+      "explanation": "The object's own active flag, the one SetActive changes, and the one to read when flipping a toggle. Each button passes its lamp index as a static int argument.",
       "combine": [
         "UnityEngine.GameObject.SetActive",
         "UnityEngine.GameObject.activeInHierarchy"
@@ -126,7 +126,7 @@
     "gameObject": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HideAll : WasmBehaviour\n{\n    public GameObject[] objects;\n    public Component[] components;\n\n    [ExternallyVisible]\n    public void Hide()\n    {\n        foreach (GameObject go in objects)\n            Deactivate(go.gameObject);\n        foreach (Component c in components)\n            Deactivate(c.gameObject);\n    }\n\n    private static void Deactivate(GameObject target)\n    {\n        if (target != null) target.SetActive(false);\n    }\n}\n",
-      "explanation": "On a GameObject, gameObject simply returns the same object. It exists so code written against both GameObjects and components can use the same property, as the two loops here do; in most scripts you will use the component version instead.",
+      "explanation": "On a GameObject this simply returns the same object. It exists so code written against both GameObjects and components can use one property, as the two loops in the example do. In most scripts you will use the component version.",
       "combine": [
         "UnityEngine.Component.gameObject",
         "UnityEngine.GameObject.SetActive"
@@ -135,7 +135,7 @@
     "isStatic": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PlatformCheck : WasmBehaviour\n{\n    public GameObject[] movingParts;\n\n    void Start()\n    {\n        foreach (GameObject part in movingParts)\n        {\n            if (!part.isStatic) continue;\n            Debug.LogWarning($\"{part.name} is marked static but this script moves it\");\n            part.isStatic = false;\n        }\n    }\n}\n",
-      "explanation": "isStatic reports whether the object was marked static in the editor. Static batching has already happened by the time a script runs, so changing it at runtime does not undo batching; the example only warns about parts that should not have been static and clears the flag.",
+      "explanation": "Reports whether the object was marked static in the editor. Static batching has already happened by the time a script runs, so changing isStatic at runtime does not undo it; the example only warns about parts that should not have been static and clears the flag.",
       "combine": [
         "UnityEngine.Object.name",
         "UnityEngine.Debug.LogWarning"
@@ -144,7 +144,7 @@
     "layer": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HeldItemLayer : WasmBehaviour\n{\n    public GameObject item;\n    private int normalLayer;\n\n    void Start()\n    {\n        normalLayer = item.layer;\n    }\n\n    [ExternallyVisible]\n    public void OnGrabbed()\n    {\n        item.layer = LayerMask.NameToLayer(\"Ignore Raycast\");\n    }\n\n    [ExternallyVisible]\n    public void OnDropped()\n    {\n        item.layer = normalLayer;\n    }\n}\n",
-      "explanation": "layer is the GameObject's physics and rendering layer as an index from 0 to 31. The example moves an item to Ignore Raycast while it is held, so pointers and raycasts pass through it, and restores the original layer when it is dropped. Wire the pickup's grab and drop events to the two methods.",
+      "explanation": "The GameObject's physics and rendering layer, as an index from 0 to 31. While an item is held the example moves it to Ignore Raycast, letting pointers and raycasts pass through, and restores the original layer when it is dropped. Wire the pickup's grab and drop events to the two methods.",
       "combine": [
         "UnityEngine.LayerMask.NameToLayer",
         "UnityEngine.LayerMask.LayerToName"
@@ -153,7 +153,7 @@
     "tag": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TeamFlag : WasmBehaviour\n{\n    public GameObject flag;\n    public Renderer cloth;\n\n    void OnTriggerEnter(Collider other)\n    {\n        string team = other.gameObject.tag;\n        if (team != \"Red\" && team != \"Blue\") return;\n        flag.tag = team;\n        cloth.material.color = team == \"Red\" ? Color.red : Color.blue;\n        Debug.Log($\"Flag captured by {flag.tag}\");\n    }\n}\n",
-      "explanation": "tag reads a GameObject's tag on anything and writes it on your own content. The flag takes over the tag of the team zone it is carried into and recolors itself. Use CompareTag when you only need to test a tag.",
+      "explanation": "You can read a GameObject's tag on anything but only write it on your own content. The flag takes over the tag of the team zone it is carried into and recolors itself. If you only need to test a tag, use CompareTag.",
       "combine": [
         "UnityEngine.GameObject.CompareTag",
         "UnityEngine.Material.color"
@@ -162,7 +162,7 @@
     "transform": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Weathervane : WasmBehaviour\n{\n    public GameObject arrow;\n    public float swingSpeed = 0.3f;\n    public float maxAngle = 40f;\n\n    void Update()\n    {\n        float angle = Mathf.Sin(Time.time * swingSpeed) * maxAngle;\n        arrow.transform.localRotation = Quaternion.Euler(0f, angle, 0f);\n    }\n}\n",
-      "explanation": "Every GameObject has a Transform, and transform is the quick way to reach it for moving, rotating and parenting. The arrow of this prop swings back and forth around its local up axis.",
+      "explanation": "Every GameObject has a Transform, and transform is the quick way to reach it for moving, rotating and parenting. The arrow on this prop swings back and forth around its local up axis.",
       "combine": [
         "UnityEngine.Transform.localRotation",
         "UnityEngine.Time.time"

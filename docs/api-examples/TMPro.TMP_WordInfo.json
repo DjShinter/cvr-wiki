@@ -1,11 +1,11 @@
 {
   "type": "TMPro.TMP_WordInfo",
-  "summary": "One word of a laid out TextMeshPro text with its first and last character index and length. Read the array from `textInfo.wordInfo` and call `GetWord` for the string.",
+  "summary": "One word of laid out TextMeshPro text, with the index of its first and last character and its length. The array is in `textInfo.wordInfo`, and `GetWord` gives you the string.",
   "example": {
     "title": "Find the longest word on a sign",
     "target": "prop",
     "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class LongestWord : WasmBehaviour\n{\n    public TextMeshPro sign;\n    public TextMeshPro readout;\n\n    [ExternallyVisible]\n    public void Analyse()\n    {\n        sign.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = sign.textInfo;\n        TMP_WordInfo[] words = info.wordInfo;\n        int best = -1, bestLength = 0;\n        for (int i = 0; i < info.wordCount; i++)\n        {\n            if (words[i].characterCount <= bestLength) continue;\n            best = i;\n            bestLength = words[i].characterCount;\n        }\n        if (best >= 0)\n            readout.text = \"Longest: \" + words[best].GetWord() + \" (\" + bestLength + \")\";\n    }\n}\n",
-    "explanation": "Walks every `TMP_WordInfo` on the sign, keeps the one with the most characters and prints it with `GetWord`. Call `Analyse` from a button."
+    "explanation": "Checks every `TMP_WordInfo` on the sign, keeps the one with the most characters and prints it with `GetWord`. Call `Analyse` from a button."
   },
   "combine": [
     "TMPro.TMP_TextInfo.wordInfo",
@@ -16,7 +16,7 @@
     "characterCount": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class ShortWord : WasmBehaviour\n{\n    public TMP_Text label;\n    public TMP_Text readout;\n\n    [ExternallyVisible]\n    public void Analyse()\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (info.wordCount == 0) return;\n        TMP_WordInfo word = info.wordInfo[0];\n        readout.text = \"First word has \" + word.characterCount + \" letters\";\n    }\n}\n",
-      "explanation": "characterCount is the number of characters in the word. A spelling game shows how long the first word is.",
+      "explanation": "How many characters the word has. The spelling game shows the length of the first word.",
       "combine": [
         "TMPro.TMP_WordInfo.GetWord"
       ]
@@ -24,7 +24,7 @@
     "firstCharacterIndex": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class CapitalTint : WasmBehaviour\n{\n    public TMP_Text label;\n    public Color tint = Color.yellow;\n\n    [ExternallyVisible]\n    public void Analyse()\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (info.wordCount == 0) return;\n        TMP_WordInfo word = info.wordInfo[0];\n        TMP_CharacterInfo c = info.characterInfo[word.firstCharacterIndex];\n        Color32[] colors = info.meshInfo[c.materialReferenceIndex].colors32;\n        for (int i = 0; i < 4; i++) colors[c.vertexIndex + i] = tint;\n        info.meshInfo[c.materialReferenceIndex].colors32 = colors;\n        label.UpdateVertexData(TMP_VertexDataUpdateFlags.Colors32);\n    }\n}\n",
-      "explanation": "firstCharacterIndex is the index into characterInfo of the word's first letter. The script tints the first letter like a drop cap.",
+      "explanation": "Index into `characterInfo` of the word's first letter. The script tints that letter like a drop cap.",
       "combine": [
         "TMPro.TMP_CharacterInfo.vertexIndex"
       ]
@@ -32,7 +32,7 @@
     "lastCharacterIndex": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class WordEnd : WasmBehaviour\n{\n    public TMP_Text label;\n    public Transform marker;\n\n    [ExternallyVisible]\n    public void Analyse()\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (info.wordCount == 0) return;\n        TMP_WordInfo word = info.wordInfo[0];\n        TMP_CharacterInfo last = info.characterInfo[word.lastCharacterIndex];\n        marker.position = label.transform.TransformPoint(last.bottomRight);\n    }\n}\n",
-      "explanation": "lastCharacterIndex is the index of the word's last letter. A marker sits right after the first word.",
+      "explanation": "`lastCharacterIndex` points at the word's last letter. A marker sits just after the first word.",
       "combine": [
         "TMPro.TMP_CharacterInfo.bottomRight"
       ]
@@ -40,7 +40,7 @@
     "textComponent": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class WordOwner : WasmBehaviour\n{\n    public TMP_Text label;\n\n\n    [ExternallyVisible]\n    public void Analyse()\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (info.wordCount == 0) return;\n        TMP_WordInfo word = info.wordInfo[0];\n        Debug.Log(\"'\" + word.GetWord() + \"' belongs to \" + word.textComponent.name);\n    }\n}\n",
-      "explanation": "textComponent points back to the TMP text the word came from, useful when a helper only receives the word.",
+      "explanation": "The TMP text the word came from, for when a helper only gets the word passed in.",
       "combine": [
         "TMPro.TMP_Text"
       ]
@@ -48,7 +48,7 @@
     "GetWord": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class TitleWord : WasmBehaviour\n{\n    public TMP_Text label;\n    public TMP_Text readout;\n\n    [ExternallyVisible]\n    public void Analyse()\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (info.wordCount == 0) return;\n        TMP_WordInfo word = info.wordInfo[0];\n        readout.text = \"Topic: \" + word.GetWord().ToUpper();\n    }\n}\n",
-      "explanation": "GetWord returns the word's text as a string. A notice board shows its first word as the topic.",
+      "explanation": "Returns the word as a string. The notice board shows its first word as the topic.",
       "combine": [
         "TMPro.TMP_WordInfo.characterCount"
       ]

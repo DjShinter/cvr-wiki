@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.AI.NavMeshLinkData",
-  "summary": "A plain description of an off mesh link: start and end positions, width, cost, area and agent type. Pass it to `NavMesh.AddLink`, which is world only, to create a link without a component.",
+  "summary": "A plain description of an off mesh link: start and end positions, width, cost, area and agent type. Hand it to `NavMesh.AddLink` (world only) to create a link without a component.",
   "example": {
     "title": "Jump pad link between two platforms",
     "target": "world",
     "code": "using System;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class JumpPadLink : WasmBehaviour\n{\n    public Transform launchPoint;\n    public Transform landingPoint;\n    private Action removeLink;\n\n    void Start()\n    {\n        NavMeshLinkData data = new NavMeshLinkData();\n        data.startPosition = launchPoint.position;\n        data.endPosition = landingPoint.position;\n        data.width = 1f;\n        data.bidirectional = false;\n        data.area = NavMesh.GetAreaFromName(\"Jump\");\n        data.costModifier = 2f;\n        var added = NavMesh.AddLink(data);\n        removeLink = () => NavMesh.RemoveLink(added);\n    }\n\n    void OnDestroy()\n    {\n        if (removeLink != null) { removeLink(); removeLink = null; }\n    }\n}\n",
-    "explanation": "Fills a `NavMeshLinkData` with world positions of a jump pad and its landing spot, registers it with `NavMesh.AddLink` so NPCs can use the pad one way, and removes it with `NavMesh.RemoveLink` when the script goes away. The returned handle is kept inside a small remove action, because `NavMeshLinkInstance.valid` and `NavMeshLinkInstance.Remove` are not bound in the current game build."
+    "explanation": "Fills a `NavMeshLinkData` with the world positions of a jump pad and its landing spot and registers it with `NavMesh.AddLink`, so NPCs can use the pad in one direction. When the script goes away, `NavMesh.RemoveLink` removes it. The returned handle lives inside a small remove action, because `NavMeshLinkInstance.valid` and `NavMeshLinkInstance.Remove` are not bound in the current game build."
   },
   "combine": [
     "UnityEngine.AI.NavMesh.AddLink",
@@ -16,7 +16,7 @@
     "agentTypeID": {
       "target": "world",
       "code": "using System;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class BigAgentLink : WasmBehaviour\n{\n    public Transform from;\n    public Transform to;\n    public NavMeshAgent giant;\n    private Action removeLink;\n\n    void Start()\n    {\n        NavMeshLinkData data = new NavMeshLinkData();\n        data.startPosition = from.position;\n        data.endPosition = to.position;\n        data.agentTypeID = giant.agentTypeID;\n        var added = NavMesh.AddLink(data);\n        removeLink = () => NavMesh.RemoveLink(added);\n    }\n\n    void OnDestroy()\n    {\n        if (removeLink != null) { removeLink(); removeLink = null; }\n    }\n}\n",
-      "explanation": "Which agent type may use the runtime link. Copy it from the agent that should cross, here a large creature.",
+      "explanation": "The agent type allowed to use the runtime link. Copy it from the agent that should cross, a large creature in this case.",
       "combine": [
         "UnityEngine.AI.NavMeshAgent.agentTypeID",
         "UnityEngine.AI.NavMesh.AddLink"
@@ -25,7 +25,7 @@
     "area": {
       "target": "world",
       "code": "using System;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class LadderArea : WasmBehaviour\n{\n    public Transform from;\n    public Transform to;\n\n    private Action removeLink;\n\n    void Start()\n    {\n        NavMeshLinkData data = new NavMeshLinkData();\n        data.startPosition = from.position;\n        data.endPosition = to.position;\n        data.area = NavMesh.GetAreaFromName(\"Ladder\");\n        var added = NavMesh.AddLink(data);\n        removeLink = () => NavMesh.RemoveLink(added);\n    }\n\n    void OnDestroy()\n    {\n        if (removeLink != null) { removeLink(); removeLink = null; }\n    }\n}\n",
-      "explanation": "The navmesh area of the link, which decides its cost and whether an agent's area mask allows it.",
+      "explanation": "The link's navmesh area. It decides the cost and whether an agent's area mask lets it through.",
       "combine": [
         "UnityEngine.AI.NavMesh.GetAreaFromName",
         "UnityEngine.AI.NavMeshLinkData.costModifier"
@@ -34,7 +34,7 @@
     "bidirectional": {
       "target": "world",
       "code": "using System;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class SlideDown : WasmBehaviour\n{\n    public Transform from;\n    public Transform to;\n\n    private Action removeLink;\n\n    void Start()\n    {\n        NavMeshLinkData data = new NavMeshLinkData();\n        data.startPosition = from.position;\n        data.endPosition = to.position;\n        data.bidirectional = false;\n        var added = NavMesh.AddLink(data);\n        removeLink = () => NavMesh.RemoveLink(added);\n    }\n\n    void OnDestroy()\n    {\n        if (removeLink != null) { removeLink(); removeLink = null; }\n    }\n}\n",
-      "explanation": "Whether the link can be crossed both ways. A slide only goes down, so the link is one way from start to end.",
+      "explanation": "Whether the link works in both directions. A slide only goes down, so this link is one way from start to end.",
       "combine": [
         "UnityEngine.AI.NavMeshLinkData.startPosition"
       ]
@@ -42,7 +42,7 @@
     "costModifier": {
       "target": "world",
       "code": "using System;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class ExpensiveShortcut : WasmBehaviour\n{\n    public Transform from;\n    public Transform to;\n\n    private Action removeLink;\n\n    void Start()\n    {\n        NavMeshLinkData data = new NavMeshLinkData();\n        data.startPosition = from.position;\n        data.endPosition = to.position;\n        data.costModifier = 5f;\n        var added = NavMesh.AddLink(data);\n        removeLink = () => NavMesh.RemoveLink(added);\n    }\n\n    void OnDestroy()\n    {\n        if (removeLink != null) { removeLink(); removeLink = null; }\n    }\n}\n",
-      "explanation": "Multiplies the area cost for this link. A high value means agents only take a shortcut when the alternative is much longer.",
+      "explanation": "`costModifier` multiplies the area cost for this link. Set it high and agents only take the shortcut when the alternative is much longer.",
       "combine": [
         "UnityEngine.AI.NavMeshLinkData.area"
       ]
@@ -50,7 +50,7 @@
     "endPosition": {
       "target": "world",
       "code": "using System;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class EndCheck : WasmBehaviour\n{\n    public Transform from;\n    public Transform to;\n\n    private Action removeLink;\n\n    void Start()\n    {\n        NavMeshLinkData data = new NavMeshLinkData();\n        data.startPosition = from.position;\n        data.endPosition = to.position;\n        Debug.Log($\"Link ends {Vector3.Distance(data.startPosition, data.endPosition):F1} m away\");\n        var added = NavMesh.AddLink(data);\n        removeLink = () => NavMesh.RemoveLink(added);\n    }\n\n    void OnDestroy()\n    {\n        if (removeLink != null) { removeLink(); removeLink = null; }\n    }\n}\n",
-      "explanation": "The world position where the link ends, set before passing the data to `NavMesh.AddLink`.",
+      "explanation": "World position where the link ends. Set it before passing the data to `NavMesh.AddLink`.",
       "combine": [
         "UnityEngine.AI.NavMeshLinkData.startPosition",
         "UnityEngine.AI.NavMesh.AddLink"
@@ -59,7 +59,7 @@
     "startPosition": {
       "target": "world",
       "code": "using System;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class GapLink : WasmBehaviour\n{\n    public Transform from;\n    public Transform to;\n\n    private Action removeLink;\n\n    void Start()\n    {\n        NavMeshLinkData data = new NavMeshLinkData();\n        data.startPosition = from.position;\n        data.endPosition = to.position;\n        data.width = 0f;\n        Debug.Log($\"Link starts at {data.startPosition}\");\n        var added = NavMesh.AddLink(data);\n        removeLink = () => NavMesh.RemoveLink(added);\n    }\n\n    void OnDestroy()\n    {\n        if (removeLink != null) { removeLink(); removeLink = null; }\n    }\n}\n",
-      "explanation": "The world position where the link starts. Both ends should be close to the navmesh or the link won't connect.",
+      "explanation": "World position where the link starts. Keep both ends close to the navmesh, otherwise the link won't connect.",
       "combine": [
         "UnityEngine.AI.NavMeshLinkData.endPosition",
         "UnityEngine.AI.NavMesh.SamplePosition"
@@ -68,7 +68,7 @@
     "width": {
       "target": "world",
       "code": "using System;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class WideLink : WasmBehaviour\n{\n    public Transform from;\n    public Transform to;\n\n    private Action removeLink;\n\n    void Start()\n    {\n        NavMeshLinkData data = new NavMeshLinkData();\n        data.startPosition = from.position;\n        data.endPosition = to.position;\n        data.width = 2.5f;\n        var added = NavMesh.AddLink(data);\n        removeLink = () => NavMesh.RemoveLink(added);\n    }\n\n    void OnDestroy()\n    {\n        if (removeLink != null) { removeLink(); removeLink = null; }\n    }\n}\n",
-      "explanation": "The width of the link, so agents can cross anywhere along a wide gap instead of one point.",
+      "explanation": "How wide the link is, which lets agents cross anywhere along a wide gap rather than at a single point.",
       "combine": [
         "UnityEngine.AI.NavMeshLinkData.startPosition"
       ]

@@ -4,15 +4,17 @@ description: "UnityEngine.ParticlePhysicsExtensions for ChilloutVR WASM scripts:
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Static helpers for particle collision and trigger buffers. In scripts they are called as static methods, `ParticlePhysicsExtensions.Method(ps, ...)`, not as extension methods. It has 3 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and none run.
+Static helpers for particle collision and trigger buffers. Scripts call them as static methods, `ParticlePhysicsExtensions.Method(ps, ...)`, rather than as extension methods. Scripts in worlds and props can use 3 bound members. Avatar scripts are a different story in the current game build: 3 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.ParticlePhysicsExtensions](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlephysicsextensions) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlephysicsextensions); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Size a buffer and tint particles in a trigger** (world script). `GetSafeTriggerParticlesSize` reports how many particles entered a trigger, and `SetTriggerParticles` writes a modified list back. `GetTriggerParticles` is not bound, so the list here has to be filled by your own logic, which limits how useful these helpers are today.
+### Size a buffer and tint particles in a trigger
+
+`GetSafeTriggerParticlesSize` reports how many particles entered a trigger and `SetTriggerParticles` writes a modified list back. Because `GetTriggerParticles` is not bound, your own logic has to fill the list, and that limits what these helpers can do today. This one is a world script.
 
 ```csharp
 using System.Collections.Generic;
@@ -41,7 +43,15 @@ public partial class TriggerTint : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -53,7 +63,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### GetSafeCollisionEventSize
 
-`GetSafeCollisionEventSize` returns an array size big enough for all collision events of the system, so you can allocate a buffer once. (world script)
+An array size big enough for every collision event of the system, letting you allocate the buffer once. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -77,7 +87,7 @@ Combine with [`ParticleCollisionEvent`](/wasm/api/types/unityengine/particlecoll
 
 ### GetSafeTriggerParticlesSize
 
-`GetSafeTriggerParticlesSize` returns how many particles match a trigger event type, which sizes the list you pass to trigger particle functions. (world script)
+How many particles match a trigger event type. Size the list you pass to the trigger particle functions with it. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -104,7 +114,7 @@ Combine with [`ParticlePhysicsExtensions.SetTriggerParticles`](/wasm/api/types/u
 
 ### SetTriggerParticles
 
-`SetTriggerParticles` writes modified particles back for a trigger event type. There is no bound way to read the trigger particles, so the list here stays empty in the current game build and the call does nothing visible. (world script)
+Writes modified particles back for a trigger event type. With no bound way to read the trigger particles, the list here stays empty in the current game build and the call has no visible effect. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -135,8 +145,8 @@ Combine with [`ParticlePhysicsExtensions.GetSafeTriggerParticlesSize`](/wasm/api
 
 ## Combine with
 
-These are often used together with this type: [`ParticleSystem.TriggerModule`](/wasm/api/types/unityengine/particlesystem-triggermodule), [`ParticleSystem.Particle`](/wasm/api/types/unityengine/particlesystem-particle).
+You will often use this type together with [`ParticleSystem.TriggerModule`](/wasm/api/types/unityengine/particlesystem-triggermodule) and [`ParticleSystem.Particle`](/wasm/api/types/unityengine/particlesystem-particle).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

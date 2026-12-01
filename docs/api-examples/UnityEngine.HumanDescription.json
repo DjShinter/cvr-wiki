@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.HumanDescription",
-  "summary": "The humanoid setup of a Unity rig: bone mapping, skeleton and stretch and twist settings. Read it from `Avatar.humanDescription`; with `AvatarBuilder` in worlds you can also build a rig from one.",
+  "summary": "The humanoid setup of a Unity rig: the bone mapping, the skeleton, and the stretch and twist settings. Read it from `Avatar.humanDescription`. In worlds you can also build a rig from one with `AvatarBuilder`.",
   "example": {
     "title": "Report a rig's twist settings",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RigTwistReport : WasmBehaviour\n{\n    public Animator puppet;\n\n    void Start()\n    {\n        Avatar rig = puppet.avatar;\n        if (rig == null || !rig.isHuman) return;\n\n        HumanDescription desc = rig.humanDescription;\n        Debug.Log(\"Upper arm twist \" + desc.upperArmTwist + \", lower arm \" + desc.lowerArmTwist);\n        Debug.Log(\"Arm stretch \" + desc.armStretch + \", leg stretch \" + desc.legStretch);\n        Debug.Log(\"Feet spacing \" + desc.feetSpacing + \", translation DoF \" + desc.hasTranslationDoF);\n        Debug.Log(desc.human.Length + \" bones mapped, skeleton has \" + desc.skeleton.Length);\n    }\n}\n",
-    "explanation": "Logs the twist, stretch and mapping counts from a humanoid puppet's description, which explains odd elbow or knee bending in animations."
+    "explanation": "Logs the twist and stretch values and the mapping counts from a humanoid puppet's description. Those numbers usually explain odd elbow or knee bending in animations."
   },
   "combine": [
     "UnityEngine.HumanBone",
@@ -16,7 +16,7 @@
     "human": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BoneMapList : WasmBehaviour\n{\n    public Animator puppet;\n\n    void Start()\n    {\n        Avatar rig = puppet.avatar;\n        if (rig == null || !rig.isHuman) return;\n        HumanDescription desc = rig.humanDescription;\n        foreach (HumanBone bone in desc.human)\n            Debug.Log($\"{bone.humanName} is mapped to {bone.boneName}\");\n    }\n}\n",
-      "explanation": "human lists the mapping from Unity's humanoid bone names to the model's own bone names. Logging it shows how a puppet in the world was rigged. humanDescription returns a copy, so writing to it only matters when you rebuild an Avatar from it.",
+      "explanation": "human maps Unity's humanoid bone names to the model's own bone names, and logging it shows how a puppet in the world was rigged. Note that humanDescription returns a copy, so writing to it only matters if you rebuild an Avatar from it.",
       "combine": [
         "UnityEngine.HumanDescription.skeleton",
         "UnityEngine.HumanBone"
@@ -25,7 +25,7 @@
     "skeleton": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RestPoseInfo : WasmBehaviour\n{\n    public Animator puppet;\n\n    void Start()\n    {\n        Avatar rig = puppet.avatar;\n        if (rig == null || !rig.isHuman) return;\n        HumanDescription desc = rig.humanDescription;\n        foreach (SkeletonBone bone in desc.skeleton)\n            if (bone.name.Contains(\"Hips\")) Debug.Log($\"Hips rest at {bone.position}\");\n    }\n}\n",
-      "explanation": "skeleton holds the rest pose of every bone in the model. Looking up the hips shows how high the rig stands in its T pose.",
+      "explanation": "skeleton holds the rest pose of every bone in the model. Look up the hips to see how high the rig stands in its T pose.",
       "combine": [
         "UnityEngine.HumanDescription.human",
         "UnityEngine.SkeletonBone"
@@ -34,7 +34,7 @@
     "armStretch": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ArmReach : WasmBehaviour\n{\n    public Animator puppet;\n\n    [ExternallyVisible]\n    public void Retune(float amount)\n    {\n        Avatar rig = puppet.avatar;\n        if (rig == null || !rig.isHuman) return;\n        HumanDescription desc = rig.humanDescription;\n        desc.armStretch = Mathf.Clamp(amount, 0f, 1f) * 0.1f;\n        Avatar tuned = AvatarBuilder.BuildHumanAvatar(puppet.gameObject, desc);\n        if (tuned.isValid) puppet.avatar = tuned;\n    }\n}\n",
-      "explanation": "armStretch is how far the arms may stretch beyond their length to reach IK targets. Changing it requires building a new Avatar from the edited description, which AvatarBuilder only allows in worlds.",
+      "explanation": "armStretch is how far the arms may stretch past their length to reach IK targets. A change only applies to a new Avatar built from the edited description, and AvatarBuilder is only allowed in worlds.",
       "combine": [
         "UnityEngine.HumanDescription.legStretch",
         "UnityEngine.AvatarBuilder.BuildHumanAvatar"
@@ -43,7 +43,7 @@
     "feetSpacing": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StanceWidth : WasmBehaviour\n{\n    public Animator puppet;\n    public TMPro.TMP_Text label;\n\n    void Start()\n    {\n        Avatar rig = puppet.avatar;\n        if (rig == null || !rig.isHuman) return;\n        HumanDescription desc = rig.humanDescription;\n        label.text = $\"Feet spacing {desc.feetSpacing:F2}\";\n    }\n}\n",
-      "explanation": "feetSpacing is the minimum distance kept between the feet in humanoid poses. Here it is shown on a label next to a puppet in the scene.",
+      "explanation": "feetSpacing is the minimum distance kept between the feet in humanoid poses. The example shows it on a label next to a puppet in the scene.",
       "combine": [
         "UnityEngine.HumanDescription.legStretch"
       ]
@@ -51,7 +51,7 @@
     "hasTranslationDoF": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TranslationCheck : WasmBehaviour\n{\n    public Animator puppet;\n\n    void Start()\n    {\n        Avatar rig = puppet.avatar;\n        if (rig == null || !rig.isHuman) return;\n        HumanDescription desc = rig.humanDescription;\n        if (!desc.hasTranslationDoF) Debug.Log(\"Spine and limb translation is ignored for \" + puppet.name);\n    }\n}\n",
-      "explanation": "hasTranslationDoF tells whether the rig's humanoid animation includes bone translation, not just rotation. Without it, animations that stretch the spine look flatter.",
+      "explanation": "hasTranslationDoF tells you whether the rig's humanoid animation includes bone translation as well as rotation. Without it, animations that stretch the spine look flatter.",
       "combine": [
         "UnityEngine.HumanDescription.human"
       ]
@@ -59,7 +59,7 @@
     "legStretch": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LegReach : WasmBehaviour\n{\n    public Animator puppet;\n\n    [ExternallyVisible]\n    public void Retune(float amount)\n    {\n        Avatar rig = puppet.avatar;\n        if (rig == null || !rig.isHuman) return;\n        HumanDescription desc = rig.humanDescription;\n        desc.legStretch = Mathf.Clamp(amount, 0f, 1f) * 0.1f;\n        Avatar tuned = AvatarBuilder.BuildHumanAvatar(puppet.gameObject, desc);\n        if (tuned.isValid) puppet.avatar = tuned;\n    }\n}\n",
-      "explanation": "legStretch allows the legs to stretch to reach foot IK targets. Like the other settings it only takes effect on an Avatar rebuilt from the description.",
+      "explanation": "legStretch lets the legs stretch to reach foot IK targets. As with the other settings, it only takes effect on an Avatar rebuilt from the description.",
       "combine": [
         "UnityEngine.HumanDescription.armStretch"
       ]
@@ -67,7 +67,7 @@
     "lowerArmTwist": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ForearmTwist : WasmBehaviour\n{\n    public Animator puppet;\n\n    [ExternallyVisible]\n    public void Retune(float amount)\n    {\n        Avatar rig = puppet.avatar;\n        if (rig == null || !rig.isHuman) return;\n        HumanDescription desc = rig.humanDescription;\n        desc.lowerArmTwist = Mathf.Clamp01(amount);\n        Avatar tuned = AvatarBuilder.BuildHumanAvatar(puppet.gameObject, desc);\n        if (tuned.isValid) puppet.avatar = tuned;\n    }\n}\n",
-      "explanation": "lowerArmTwist is how much of the wrist roll the forearm takes, from 0 to 1. More twist avoids candy wrapper wrists on a puppet that rotates its hands.",
+      "explanation": "How much of the wrist roll the forearm takes, from 0 to 1. Raise it to avoid candy wrapper wrists on a puppet that rotates its hands.",
       "combine": [
         "UnityEngine.HumanDescription.upperArmTwist"
       ]

@@ -4,15 +4,17 @@ description: "UnityEngine.AI.NavMeshHit for ChilloutVR WASM scripts: 5 bound mem
 tags: [wasm, api, "UnityEngine.AI"]
 ---
 
-TL;DR: The result of a NavMesh query such as `NavMesh.SamplePosition`, `Raycast` or `FindClosestEdge`: the point found, its normal, distance and area mask. It has 5 bound members and works in worlds and props. In avatars, 5 members throw in the current game build and none run.
+What a NavMesh query like `NavMesh.SamplePosition`, `Raycast` or `FindClosestEdge` found: the point, its normal, the distance and the area mask. Scripts in worlds and props can use 5 bound members. Avatar scripts are a different story in the current game build: 5 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.AI.NavMeshHit](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshhit) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshhit); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Drop a pet onto the NavMesh** (prop script). When the player lets go of the pet, the script looks for the nearest NavMesh point within two meters and warps the agent there, or keeps the agent off if there is none. Wire the pickup's drop event to `OnDropped`.
+### Drop a pet onto the NavMesh
+
+When the player lets go of the pet, the script looks for the nearest NavMesh point within two meters and warps the agent there. If there is none, the agent stays off. Wire the pickup's drop event to `OnDropped`. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -44,7 +46,15 @@ public partial class PetDropper : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -58,7 +68,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### distance
 
-From `FindClosestEdge`, `distance` is how far the agent is from the nearest NavMesh edge. The NPC slows down when walking close to walls or ledges. (prop script)
+Coming from `FindClosestEdge`, this is how far the agent is from the nearest NavMesh edge. The NPC slows down when it walks close to walls or ledges. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -86,7 +96,7 @@ Combine with [`NavMeshAgent.FindClosestEdge`](/wasm/api/types/unityengine-ai/nav
 
 ### hit
 
-`hit` is true when the NavMesh raycast was blocked by an edge. When nothing blocks the straight line, the guard walks straight at the intruder. (prop script)
+True when an edge blocked the NavMesh raycast. With nothing in the way, the guard walks straight at the intruder. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -112,7 +122,7 @@ Combine with [`NavMeshAgent.Raycast`](/wasm/api/types/unityengine-ai/navmeshagen
 
 ### mask
 
-`mask` is the area bit mask of the polygon that was hit. Testing the water bit slows the pet down while it swims. (prop script)
+`mask` is the area bit mask of the polygon that was hit. Test the water bit and the pet slows down while it swims. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -139,7 +149,7 @@ Combine with [`NavMesh.SamplePosition`](/wasm/api/types/unityengine-ai/navmesh#s
 
 ### normal
 
-`normal` points away from the closest edge. Reflecting the velocity over it makes a NavMesh driven ball bounce off walls. (prop script)
+Points away from the closest edge. Reflect the velocity over it and a NavMesh driven ball bounces off walls. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -165,7 +175,7 @@ Combine with [`NavMeshHit.distance`](/wasm/api/types/unityengine-ai/navmeshhit#d
 
 ### position
 
-`position` is the nearest point on the NavMesh. Warping there instead of to the raw spawn point keeps the NPC from spawning off mesh. (prop script)
+The nearest point on the NavMesh. Warping there rather than to the raw spawn point keeps the NPC from spawning off the mesh. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -192,8 +202,8 @@ Combine with [`NavMesh.SamplePosition`](/wasm/api/types/unityengine-ai/navmesh#s
 
 ## Combine with
 
-These are often used together with this type: [`NavMesh.SamplePosition`](/wasm/api/types/unityengine-ai/navmesh#sampleposition), [`NavMeshAgent.Warp`](/wasm/api/types/unityengine-ai/navmeshagent#warp), [`NavMesh.Raycast`](/wasm/api/types/unityengine-ai/navmesh#raycast).
+You will often use this type together with [`NavMesh.SamplePosition`](/wasm/api/types/unityengine-ai/navmesh#sampleposition), [`NavMeshAgent.Warp`](/wasm/api/types/unityengine-ai/navmeshagent#warp) and [`NavMesh.Raycast`](/wasm/api/types/unityengine-ai/navmesh#raycast).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

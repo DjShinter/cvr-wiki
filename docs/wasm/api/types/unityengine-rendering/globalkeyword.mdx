@@ -4,15 +4,17 @@ description: "UnityEngine.Rendering.GlobalKeyword for ChilloutVR WASM scripts: 4
 tags: [wasm, api, "UnityEngine.Rendering"]
 ---
 
-TL;DR: A handle to a global shader keyword, created once with `GlobalKeyword.Create(name)` and toggled with a CommandBuffer. It has 4 bound members and works in worlds and props. In avatars, 4 members throw in the current game build and none run.
+A handle to a global shader keyword. Create it once with `GlobalKeyword.Create(name)` and toggle it with a CommandBuffer. Scripts in worlds and props can use 4 bound members. Avatar scripts are a different story in the current game build: 4 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.Rendering.GlobalKeyword](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/globalkeyword) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/globalkeyword); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Toggle a global rain keyword** (world script). Every world shader that declares `_WORLD_WET` switches to its wet variant when the command buffer sets the keyword before opaques render.
+### Toggle a global rain keyword
+
+Once the command buffer sets the keyword before opaques render, every world shader that declares `_WORLD_WET` switches to its wet variant. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -44,7 +46,15 @@ public partial class RainKeyword : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -57,7 +67,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### Create
 
-Create registers a global shader keyword by name and returns it. A command buffer then enables it for the world's shaders. (world script)
+Registers a global shader keyword by name and returns it. In the example a command buffer then enables it for the world's shaders. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -85,7 +95,7 @@ Combine with [`CommandBuffer.SetKeyword`](/wasm/api/types/unityengine-rendering/
 
 ### name
 
-name is the keyword string the shader declares. Logging it confirms which keyword the command buffer toggles. (world script)
+The keyword string the shader declares. Log it to confirm which keyword the command buffer is toggling. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -114,7 +124,7 @@ Combine with [`GlobalKeyword.Create`](/wasm/api/types/unityengine-rendering/glob
 
 ### ToString
 
-ToString returns the keyword's name, handy in log messages. (world script)
+Returns the keyword's name, for log messages. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -140,8 +150,8 @@ Combine with [`GlobalKeyword.name`](/wasm/api/types/unityengine-rendering/global
 
 ## Combine with
 
-These are often used together with this type: [`CommandBuffer.SetKeyword`](/wasm/api/types/unityengine-rendering/commandbuffer#setkeyword), [`LocalKeyword`](/wasm/api/types/unityengine-rendering/localkeyword).
+You will often use this type together with [`CommandBuffer.SetKeyword`](/wasm/api/types/unityengine-rendering/commandbuffer#setkeyword) and [`LocalKeyword`](/wasm/api/types/unityengine-rendering/localkeyword).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

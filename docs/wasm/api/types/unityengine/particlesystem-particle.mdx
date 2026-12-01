@@ -4,15 +4,17 @@ description: "UnityEngine.ParticleSystem.Particle for ChilloutVR WASM scripts: 2
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: One live particle with its position, velocity, color, size and remaining lifetime. Read them with `GetParticles`, change them and write them back with `SetParticles`. It has 20 bound members and works in worlds and props. In avatars, 20 members throw in the current game build and none run.
+A single live particle: position, velocity, color, size and remaining lifetime. Read them with `GetParticles`, change what you need and write them back with `SetParticles`. Scripts in worlds and props can use 20 bound members. Avatar scripts are a different story in the current game build: 20 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.ParticleSystem.Particle](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Pull particles toward a hand** (prop script). Particles accelerate toward the magnet transform and vanish when they reach it. The script uses world positions, so set the system simulation space to World, and size the buffer to the max particle count.
+### Pull particles toward a hand
+
+Particles accelerate toward the magnet transform and disappear once they reach it. Because the script works in world positions, set the system's simulation space to World, and size the buffer to the max particle count. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -41,7 +43,15 @@ public partial class ParticleMagnet : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -70,7 +80,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### angularVelocity
 
-The spin speed in degrees per second for 2D rotation. Damping it each frame makes leaves slow their spin as they fall. (prop script)
+Spin speed for 2D rotation, in degrees per second. Damp it every frame and leaves slow their spin as they fall. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -99,7 +109,7 @@ Combine with [`ParticleSystem.Particle.rotation`](/wasm/api/types/unityengine/pa
 
 ### angularVelocity3D
 
-Per axis spin speed for mesh particles using 3D rotation. Particles without spin get a random tumble. (prop script)
+Per axis spin speed for mesh particles using 3D rotation. Any particle that has no spin gets a random tumble. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -130,7 +140,7 @@ Combine with [`ParticleSystem.Particle.rotation3D`](/wasm/api/types/unityengine/
 
 ### animatedVelocity
 
-The part of the velocity that comes from modules such as velocity over lifetime and noise, separate from the particle's own `velocity`. It is read only. (prop script)
+The share of velocity that comes from modules like velocity over lifetime and noise, kept apart from the particle's own `velocity`. You can only read it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -160,7 +170,7 @@ Combine with [`ParticleSystem.Particle.totalVelocity`](/wasm/api/types/unityengi
 
 ### axisOfRotation
 
-The axis a particle spins around when it uses 2D rotation with a custom axis, here making all particles roll like wheels around X. (prop script)
+When a particle uses 2D rotation with a custom axis, this is the axis it spins around. Every particle here rolls around X like a wheel. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -189,7 +199,7 @@ Combine with [`ParticleSystem.Particle.rotation`](/wasm/api/types/unityengine/pa
 
 ### GetCurrentColor
 
-Returns the color the particle is drawn with right now, after the color over lifetime and color by speed modules. Here a light takes the color of a visible spark. (prop script)
+The color the particle is being drawn with right now, after the color over lifetime and color by speed modules have had their say. A light here picks up the color of a visible spark. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -221,7 +231,7 @@ Combine with [`ParticleSystem.Particle.startColor`](/wasm/api/types/unityengine/
 
 ### GetCurrentSize
 
-Returns the size the particle is drawn at now, including size over lifetime. Here particles that have shrunk below a visible size are removed early to save fill rate. (prop script)
+The size the particle is drawn at at this moment, size over lifetime included. Particles that have shrunk below a visible size get removed early to save fill rate. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -251,7 +261,7 @@ Combine with [`ParticleSystem.Particle.startSize`](/wasm/api/types/unityengine/p
 
 ### GetCurrentSize3D
 
-The per axis version of `GetCurrentSize` for systems using 3D start size. Here it finds the tallest particle this frame. (prop script)
+Per axis version of `GetCurrentSize`, for systems that use 3D start size. The example finds the tallest particle this frame. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -282,7 +292,7 @@ Combine with [`ParticleSystem.Particle.startSize3D`](/wasm/api/types/unityengine
 
 ### GetMeshIndex
 
-Returns which mesh of the renderer's mesh list the particle uses, here counting how many particles are cubes. (prop script)
+Tells you which entry in the renderer's mesh list the particle uses. The script counts how many particles are cubes. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -312,7 +322,7 @@ Combine with [`ParticleSystem.Particle.SetMeshIndex`](/wasm/api/types/unityengin
 
 ### position
 
-The particle's position, in world or local space depending on the system's simulation space. Rotating it around a center each frame turns any system into a vortex. (prop script)
+Where the particle is, in world or local space depending on the system's simulation space. Rotate it around a center each frame and any system becomes a vortex. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -344,7 +354,7 @@ Combine with [`ParticleSystem.MainModule.simulationSpace`](/wasm/api/types/unity
 
 ### randomSeed
 
-A per particle random number that stays fixed for its life. Using it as a phase makes fireflies flicker out of sync. (prop script)
+A random number per particle that stays the same for its whole life. Used as a phase, it makes fireflies flicker out of sync. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -377,7 +387,7 @@ Combine with [`ParticleSystem.Particle.startColor`](/wasm/api/types/unityengine/
 
 ### remainingLifetime
 
-Seconds left before the particle dies. Setting it to 0 removes the particle on the next update, here when a player's hand catches a bubble. (prop script)
+Seconds left until the particle dies. Set it to 0 and the particle is removed on the next update; here that happens when a player's hand catches a bubble. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -408,7 +418,7 @@ Combine with [`ParticleSystem.Particle.startLifetime`](/wasm/api/types/unityengi
 
 ### rotation
 
-The 2D rotation in degrees. Pointing it along the velocity makes streaks or arrows line up with their movement. (prop script)
+2D rotation in degrees. Point it along the velocity and streaks or arrows line up with the way they move. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -438,7 +448,7 @@ Combine with [`ParticleSystem.Particle.angularVelocity`](/wasm/api/types/unityen
 
 ### rotation3D
 
-Per axis rotation in degrees for mesh particles, here laying all petals flat while keeping their yaw. (prop script)
+Per axis rotation in degrees for mesh particles. All petals are laid flat here while keeping their yaw. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -467,7 +477,7 @@ Combine with [`ParticleSystem.Particle.angularVelocity3D`](/wasm/api/types/unity
 
 ### SetMeshIndex
 
-Picks which renderer mesh a particle uses. Newly born particles get a small chance to become the second mesh, like a rare gold nugget among rocks. The renderer must have several meshes assigned. (prop script)
+Chooses which renderer mesh a particle uses. New particles get a small chance of becoming the second mesh, like a rare gold nugget among rocks. The renderer needs several meshes assigned for this to work. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -498,7 +508,7 @@ Combine with [`ParticleSystem.Particle.GetMeshIndex`](/wasm/api/types/unityengin
 
 ### startColor
 
-The base color of the particle before color modules are applied. Lerping it by age gives embers that cool from yellow to red. (prop script)
+Base color of the particle before any color module applies. Lerp it by age and embers cool from yellow to red. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -528,7 +538,7 @@ Combine with [`ParticleSystem.Particle.GetCurrentColor`](/wasm/api/types/unityen
 
 ### startLifetime
 
-The lifetime the particle was born with. Subtracting `remainingLifetime` gives its age. (prop script)
+The lifetime the particle was born with. Subtract `remainingLifetime` from it to get the particle's age. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -559,7 +569,7 @@ Combine with [`ParticleSystem.Particle.remainingLifetime`](/wasm/api/types/unity
 
 ### startSize
 
-The base size before size modules are applied. Here motes get bigger as the referenced transform approaches. (prop script)
+Base size before size modules apply. Motes grow as the referenced transform gets closer. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -590,7 +600,7 @@ Combine with [`ParticleSystem.Particle.GetCurrentSize`](/wasm/api/types/unityeng
 
 ### startSize3D
 
-The per axis base size, which needs 3D start size enabled in the main module. Stretching Y with speed makes fast particles look like streaks. (prop script)
+Per axis base size, which needs 3D start size turned on in the main module. Stretch Y with speed and fast particles look like streaks. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -620,7 +630,7 @@ Combine with [`ParticleSystem.MainModule.startSize3D`](/wasm/api/types/unityengi
 
 ### totalVelocity
 
-The velocity the particle actually moves with, its own velocity plus animated velocity. It is read only, so the script slows the own velocity when the total gets too high. (prop script)
+The velocity the particle actually moves with: its own velocity plus the animated velocity. It is read only, and that is why the script slows the particle's own velocity when the total gets too high. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -650,7 +660,7 @@ Combine with [`ParticleSystem.Particle.velocity`](/wasm/api/types/unityengine/pa
 
 ### velocity
 
-The particle's own velocity. Adding to it each frame gives smoke a steady updraft without the force module. (prop script)
+The particle's own velocity. Add a little to it every frame and smoke gets a steady updraft without the force module. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -680,8 +690,8 @@ Combine with [`ParticleSystem.Particle.totalVelocity`](/wasm/api/types/unityengi
 
 ## Combine with
 
-These are often used together with this type: [`ParticleSystem.GetParticles`](/wasm/api/types/unityengine/particlesystem#getparticles), [`ParticleSystem.SetParticles`](/wasm/api/types/unityengine/particlesystem#setparticles), [`ParticleSystem.MainModule`](/wasm/api/types/unityengine/particlesystem-mainmodule).
+You will often use this type together with [`ParticleSystem.GetParticles`](/wasm/api/types/unityengine/particlesystem#getparticles), [`ParticleSystem.SetParticles`](/wasm/api/types/unityengine/particlesystem#setparticles) and [`ParticleSystem.MainModule`](/wasm/api/types/unityengine/particlesystem-mainmodule).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

@@ -1,11 +1,11 @@
 {
   "type": "TMPro.TMP_Dropdown.OptionData",
-  "summary": "One entry of a `TMP_Dropdown`: a label and an optional sprite. Build a list of them to fill a dropdown from script and read them back from `dropdown.options` when the selection changes.",
+  "summary": "One entry in a `TMP_Dropdown`, made of a label and an optional sprite. Build a list of these to fill a dropdown from script, and read them back from `dropdown.options` when the selection changes.",
   "example": {
     "title": "Fill a destination dropdown",
     "target": "world",
     "code": "using System.Collections.Generic;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class DestinationPicker : WasmBehaviour\n{\n    public TMP_Dropdown dropdown;\n    public Transform[] destinations;\n    public Sprite pinIcon;\n    public Transform marker;\n\n    void Start()\n    {\n        List<TMP_Dropdown.OptionData> items = new List<TMP_Dropdown.OptionData>();\n        foreach (Transform t in destinations)\n            items.Add(new TMP_Dropdown.OptionData(t.name, pinIcon));\n        dropdown.ClearOptions();\n        dropdown.AddOptions(items);\n    }\n\n    [ExternallyVisible]\n    public void OnDestinationChanged(int index)\n    {\n        TMP_Dropdown.OptionData picked = dropdown.options[index];\n        marker.position = destinations[index].position;\n        Debug.Log(\"Showing \" + picked.text);\n    }\n}\n",
-    "explanation": "Creates one `OptionData` per destination transform, using its name and a pin sprite, then moves a map marker when the player picks one. Wire the dropdown's On Value Changed (int) to `OnDestinationChanged`."
+    "explanation": "For each destination transform the script creates an `OptionData` with the transform's name and a pin sprite, and moves a map marker when the player picks one. Wire the dropdown's On Value Changed (int) to `OnDestinationChanged`."
   },
   "combine": [
     "TMPro.TMP_Dropdown",
@@ -16,7 +16,7 @@
     "image": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class OptionIcon : WasmBehaviour\n{\n    public TMP_Dropdown dropdown;\n    public Image preview;\n\n    [ExternallyVisible]\n    public void OnPicked(int index)\n    {\n        TMP_Dropdown.OptionData option = dropdown.options[index];\n        preview.sprite = option.image;\n        preview.enabled = option.image != null;\n    }\n}\n",
-      "explanation": "`image` is the option's sprite. When the player picks a color swatch, its icon also shows on a large preview image.",
+      "explanation": "The option's sprite. Picking a color swatch also puts its icon on a large preview image.",
       "combine": [
         "TMPro.TMP_Dropdown.OptionData.text",
         "UnityEngine.UI.Image.sprite"
@@ -25,7 +25,7 @@
     "text": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class RenameOption : WasmBehaviour\n{\n    public TMP_Dropdown dropdown;\n\n    [ExternallyVisible]\n    public void MarkSelected()\n    {\n        TMP_Dropdown.OptionData option = dropdown.options[dropdown.value];\n        if (!option.text.EndsWith(\" (fav)\")) option.text += \" (fav)\";\n        dropdown.RefreshShownValue();\n    }\n}\n",
-      "explanation": "`text` is the label of the option. Changing it and calling `RefreshShownValue` updates the caption.",
+      "explanation": "The option's label. Change it and call `RefreshShownValue` to update the caption.",
       "combine": [
         "TMPro.TMP_Dropdown.OptionData.image",
         "TMPro.TMP_Dropdown.RefreshShownValue"

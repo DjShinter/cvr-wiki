@@ -4,15 +4,17 @@ description: "UnityEngine.RectTransformUtility for ChilloutVR WASM scripts: 10 b
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Static helpers that convert between screen, world and RectTransform local space, and test whether a point lies inside a UI rect. It has 10 bound members and works in worlds and props. In avatars, 10 members throw in the current game build and none run.
+Static helpers for converting between screen, world and RectTransform local space, and for testing whether a point lies inside a UI rect. Scripts in worlds and props can use 10 bound members. Avatar scripts are a different story in the current game build: 10 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.RectTransformUtility](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/recttransformutility) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/recttransformutility); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Place a marker on a world space map** (world script). The target is projected to the screen of a world camera, converted into the map local space and the marker is moved there. The marker hides when the point falls outside the map rect.
+### Place a marker on a world space map
+
+The target is projected to the screen of a world camera, converted into the map's local space, and the marker moves there. When the point falls outside the map rect, the marker hides. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -37,7 +39,15 @@ public partial class MapMarker : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -56,7 +66,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### CalculateRelativeRectTransformBounds
 
-CalculateRelativeRectTransformBounds measures a RectTransform and its children in another transform's space. A scroll list checks how big its content really is. (world script)
+Measures a RectTransform and its children in another transform's space. A scroll list uses it to check how big its content really is. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -82,7 +92,7 @@ public partial class ContentSize : WasmBehaviour
 
 ### FlipLayoutAxes
 
-FlipLayoutAxes swaps x and y of a RectTransform's anchors, size and pivot, optionally for all children. A menu turns from a row into a column. (world script)
+Swaps x and y of a RectTransform's anchors, size and pivot, optionally for all its children too. A menu turns from a row into a column. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -108,7 +118,7 @@ Combine with [`RectTransformUtility.FlipLayoutOnAxis`](/wasm/api/types/unityengi
 
 ### FlipLayoutOnAxis
 
-FlipLayoutOnAxis mirrors anchors and pivots on one axis (0 is x). A left handed option mirrors a wrist menu. (world script)
+Mirrors anchors and pivots on one axis, where 0 is x. A left handed option mirrors the wrist menu. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -134,7 +144,7 @@ Combine with [`RectTransformUtility.FlipLayoutAxes`](/wasm/api/types/unityengine
 
 ### PixelAdjustPoint
 
-PixelAdjustPoint snaps a point to the pixel grid when the canvas has Pixel Perfect enabled, keeping a crosshair crisp. (world script)
+On a canvas with Pixel Perfect enabled, snaps a point to the pixel grid. A crosshair stays crisp. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -160,7 +170,7 @@ Combine with [`RectTransformUtility.PixelAdjustRect`](/wasm/api/types/unityengin
 
 ### PixelAdjustRect
 
-PixelAdjustRect returns the RectTransform's rect snapped to pixels on a pixel perfect canvas. (world script)
+The RectTransform's rect snapped to pixels, for a pixel perfect canvas. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -186,7 +196,7 @@ Combine with [`RectTransformUtility.PixelAdjustPoint`](/wasm/api/types/unityengi
 
 ### RectangleContainsScreenPoint
 
-RectangleContainsScreenPoint tests whether a screen point lies inside a RectTransform as seen by a camera. A world panel lights up while a pointer is over it. (world script)
+Tests whether a screen point lies inside a RectTransform as a camera sees it. A world panel lights up while a pointer is over it. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -213,7 +223,7 @@ Combine with [`Camera.WorldToScreenPoint`](/wasm/api/types/unityengine/camera#wo
 
 ### ScreenPointToLocalPointInRectangle
 
-ScreenPointToLocalPointInRectangle turns a screen point into the panel's local coordinates. A dot follows the pointer on a drawing board. (world script)
+Turns a screen point into the panel's local coordinates. On the drawing board, a dot follows the pointer. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -241,7 +251,7 @@ Combine with [`RectTransform.anchoredPosition`](/wasm/api/types/unityengine/rect
 
 ### ScreenPointToRay
 
-ScreenPointToRay makes a ray from a camera through a screen point, falling back to a forward ray when the camera is null. (world script)
+Makes a ray from a camera through a screen point. If the camera is null, you get a forward ray instead. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -267,7 +277,7 @@ Combine with [`Physics.Raycast`](/wasm/api/types/unityengine/physics#raycast). [
 
 ### ScreenPointToWorldPointInRectangle
 
-ScreenPointToWorldPointInRectangle projects a screen point onto the panel's plane in world space. A sticky note slides along a world space board. (world script)
+Projects a screen point onto the panel's plane in world space. A sticky note slides along a world space board. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -295,7 +305,7 @@ Combine with [`RectTransformUtility.ScreenPointToLocalPointInRectangle`](/wasm/a
 
 ### WorldToScreenPoint
 
-WorldToScreenPoint converts a world position to screen coordinates for a camera. An arrow shows when the target is outside the minimap panel. (world script)
+Converts a world position to screen coordinates for a camera. An arrow appears when the target is outside the minimap panel. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -322,8 +332,8 @@ Combine with [`RectTransformUtility.RectangleContainsScreenPoint`](/wasm/api/typ
 
 ## Combine with
 
-These are often used together with this type: [`RectTransform`](/wasm/api/types/unityengine/recttransform), [`Camera.WorldToScreenPoint`](/wasm/api/types/unityengine/camera#worldtoscreenpoint).
+You will often use this type together with [`RectTransform`](/wasm/api/types/unityengine/recttransform) and [`Camera.WorldToScreenPoint`](/wasm/api/types/unityengine/camera#worldtoscreenpoint).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

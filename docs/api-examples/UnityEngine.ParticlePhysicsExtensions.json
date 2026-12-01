@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.ParticlePhysicsExtensions",
-  "summary": "Static helpers for particle collision and trigger buffers. In scripts they are called as static methods, `ParticlePhysicsExtensions.Method(ps, ...)`, not as extension methods.",
+  "summary": "Static helpers for particle collision and trigger buffers. Scripts call them as static methods, `ParticlePhysicsExtensions.Method(ps, ...)`, rather than as extension methods.",
   "example": {
     "title": "Size a buffer and tint particles in a trigger",
     "target": "world",
     "code": "using System.Collections.Generic;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class TriggerTint : WasmBehaviour\n{\n    public ParticleSystem ps;\n    private List<ParticleSystem.Particle> inside = new List<ParticleSystem.Particle>();\n\n    void OnParticleTrigger()\n    {\n        int size = ParticlePhysicsExtensions.GetSafeTriggerParticlesSize(ps, ParticleSystemTriggerEventType.Enter);\n        Debug.Log($\"Up to {size} particles entered, {ParticlePhysicsExtensions.GetSafeCollisionEventSize(ps)} collision events\");\n        for (int i = 0; i < inside.Count; i++)\n        {\n            ParticleSystem.Particle p = inside[i];\n            p.startColor = new Color32(80, 200, 255, 255);\n            inside[i] = p;\n        }\n        ParticlePhysicsExtensions.SetTriggerParticles(ps, ParticleSystemTriggerEventType.Enter, inside);\n    }\n}\n",
-    "explanation": "`GetSafeTriggerParticlesSize` reports how many particles entered a trigger, and `SetTriggerParticles` writes a modified list back. `GetTriggerParticles` is not bound, so the list here has to be filled by your own logic, which limits how useful these helpers are today."
+    "explanation": "`GetSafeTriggerParticlesSize` reports how many particles entered a trigger and `SetTriggerParticles` writes a modified list back. Because `GetTriggerParticles` is not bound, your own logic has to fill the list, and that limits what these helpers can do today."
   },
   "combine": [
     "UnityEngine.ParticleSystem.TriggerModule",
@@ -15,7 +15,7 @@
     "GetSafeCollisionEventSize": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CollisionBudget : WasmBehaviour\n{\n    public ParticleSystem rain;\n\n    void OnParticleCollision(GameObject other)\n    {\n        int size = ParticlePhysicsExtensions.GetSafeCollisionEventSize(rain);\n        Debug.Log($\"Up to {size} rain collision events this frame on {other.name}\");\n    }\n}\n",
-      "explanation": "`GetSafeCollisionEventSize` returns an array size big enough for all collision events of the system, so you can allocate a buffer once.",
+      "explanation": "An array size big enough for every collision event of the system, letting you allocate the buffer once.",
       "combine": [
         "UnityEngine.ParticleCollisionEvent",
         "UnityEngine.ParticlePhysicsExtensions.GetSafeTriggerParticlesSize"
@@ -24,7 +24,7 @@
     "GetSafeTriggerParticlesSize": {
       "target": "world",
       "code": "using System.Collections.Generic;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class TriggerBudget : WasmBehaviour\n{\n    public ParticleSystem bubbles;\n    private List<ParticleSystem.Particle> inside = new List<ParticleSystem.Particle>();\n\n    void OnParticleTrigger()\n    {\n        int size = ParticlePhysicsExtensions.GetSafeTriggerParticlesSize(bubbles, ParticleSystemTriggerEventType.Inside);\n        if (inside.Capacity < size) inside.Capacity = size;\n        Debug.Log($\"{size} bubbles inside the trigger\");\n    }\n}\n",
-      "explanation": "`GetSafeTriggerParticlesSize` returns how many particles match a trigger event type, which sizes the list you pass to trigger particle functions.",
+      "explanation": "How many particles match a trigger event type. Size the list you pass to the trigger particle functions with it.",
       "combine": [
         "UnityEngine.ParticlePhysicsExtensions.SetTriggerParticles",
         "UnityEngine.ParticleSystemTriggerEventType"
@@ -33,7 +33,7 @@
     "SetTriggerParticles": {
       "target": "world",
       "code": "using System.Collections.Generic;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class FreezeInZone : WasmBehaviour\n{\n    public ParticleSystem snow;\n    private List<ParticleSystem.Particle> entered = new List<ParticleSystem.Particle>();\n\n    void OnParticleTrigger()\n    {\n        for (int i = 0; i < entered.Count; i++)\n        {\n            ParticleSystem.Particle p = entered[i];\n            p.velocity = Vector3.zero;\n            entered[i] = p;\n        }\n        ParticlePhysicsExtensions.SetTriggerParticles(snow, ParticleSystemTriggerEventType.Enter, entered);\n    }\n}\n",
-      "explanation": "`SetTriggerParticles` writes modified particles back for a trigger event type. There is no bound way to read the trigger particles, so the list here stays empty in the current game build and the call does nothing visible.",
+      "explanation": "Writes modified particles back for a trigger event type. With no bound way to read the trigger particles, the list here stays empty in the current game build and the call has no visible effect.",
       "combine": [
         "UnityEngine.ParticlePhysicsExtensions.GetSafeTriggerParticlesSize",
         "UnityEngine.ParticleSystem.Particle"

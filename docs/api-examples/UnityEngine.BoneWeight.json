@@ -5,7 +5,7 @@
     "title": "Find which vertices a bone moves",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BoneInfluence : WasmBehaviour\n{\n    public SkinnedMeshRenderer skin;\n    public int boneIndex;\n\n    [ExternallyVisible]\n    public void Report()\n    {\n        Mesh mesh = skin.sharedMesh;\n        BoneWeight[] weights = mesh.boneWeights;\n        int count = 0;\n        float total = 0f;\n        foreach (BoneWeight w in weights)\n        {\n            float influence = 0f;\n            if (w.boneIndex0 == boneIndex) influence += w.weight0;\n            if (w.boneIndex1 == boneIndex) influence += w.weight1;\n            if (w.boneIndex2 == boneIndex) influence += w.weight2;\n            if (w.boneIndex3 == boneIndex) influence += w.weight3;\n            if (influence > 0f) { count++; total += influence; }\n        }\n        Debug.Log(skin.bones[boneIndex].name + \" moves \" + count + \" vertices, avg weight \" + (count > 0 ? total / count : 0f));\n    }\n}\n",
-    "explanation": "Counts how many vertices a bone influences and their average weight, which helps when picking a bone to attach effects to. The mesh must have Read/Write enabled in its import settings."
+    "explanation": "Counts how many vertices a bone influences and their average weight, which tells you whether that bone is a good place to attach effects. The mesh needs Read/Write enabled in its import settings."
   },
   "combine": [
     "UnityEngine.Mesh.boneWeights",
@@ -16,7 +16,7 @@
     "boneIndex0": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Slot0Bones : WasmBehaviour\n{\n    public SkinnedMeshRenderer skin;\n\n    [ExternallyVisible]\n    public void Inspect()\n    {\n        BoneWeight[] weights = skin.sharedMesh.boneWeights;\n        int[] uses = new int[skin.bones.Length];\n        foreach (BoneWeight w in weights) if (w.weight0 > 0f) uses[w.boneIndex0]++;\n        for (int b = 0; b < uses.Length; b++)\n            if (uses[b] > 0) Debug.Log($\"{skin.bones[b].name} is influence 0 on {uses[b]} vertices\");\n    }\n}\n",
-      "explanation": "The index into `skin.bones` of the strongest influence on a vertex. Pair it with `weight0` to know how much that bone moves the vertex.",
+      "explanation": "The index into `skin.bones` of the strongest influence on a vertex. Read it with `weight0` to know how much that bone moves the vertex.",
       "combine": [
         "UnityEngine.BoneWeight.weight0",
         "UnityEngine.SkinnedMeshRenderer.bones"
@@ -25,7 +25,7 @@
     "weight0": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Weight0Stats : WasmBehaviour\n{\n    public SkinnedMeshRenderer skin;\n\n    [ExternallyVisible]\n    public void Inspect()\n    {\n        BoneWeight[] weights = skin.sharedMesh.boneWeights;\n        float max = 0f;\n        foreach (BoneWeight w in weights) max = Mathf.Max(max, w.weight0);\n        Debug.Log($\"Largest weight in slot 0: {max:F2}\");\n    }\n}\n",
-      "explanation": "The weight of influence 0, between 0 and 1. All four weights of a vertex add up to 1.",
+      "explanation": "The weight of influence 0, between 0 and 1. The four weights of a vertex add up to 1.",
       "combine": [
         "UnityEngine.BoneWeight.boneIndex0",
         "UnityEngine.Mesh.boneWeights"
@@ -34,7 +34,7 @@
     "boneIndex1": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Slot1Bones : WasmBehaviour\n{\n    public SkinnedMeshRenderer skin;\n\n    [ExternallyVisible]\n    public void Inspect()\n    {\n        BoneWeight[] weights = skin.sharedMesh.boneWeights;\n        int[] uses = new int[skin.bones.Length];\n        foreach (BoneWeight w in weights) if (w.weight1 > 0f) uses[w.boneIndex1]++;\n        for (int b = 0; b < uses.Length; b++)\n            if (uses[b] > 0) Debug.Log($\"{skin.bones[b].name} is influence 1 on {uses[b]} vertices\");\n    }\n}\n",
-      "explanation": "The index into `skin.bones` of the second influence on a vertex. Pair it with `weight1` to know how much that bone moves the vertex.",
+      "explanation": "The index into `skin.bones` of the second influence on a vertex. Read it with `weight1` to know how much that bone moves the vertex.",
       "combine": [
         "UnityEngine.BoneWeight.weight1",
         "UnityEngine.SkinnedMeshRenderer.bones"
@@ -43,7 +43,7 @@
     "weight1": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Weight1Stats : WasmBehaviour\n{\n    public SkinnedMeshRenderer skin;\n\n    [ExternallyVisible]\n    public void Inspect()\n    {\n        BoneWeight[] weights = skin.sharedMesh.boneWeights;\n        float max = 0f;\n        foreach (BoneWeight w in weights) max = Mathf.Max(max, w.weight1);\n        Debug.Log($\"Largest weight in slot 1: {max:F2}\");\n    }\n}\n",
-      "explanation": "The weight of influence 1, between 0 and 1. All four weights of a vertex add up to 1.",
+      "explanation": "The weight of influence 1, between 0 and 1. The four weights of a vertex add up to 1.",
       "combine": [
         "UnityEngine.BoneWeight.boneIndex1",
         "UnityEngine.Mesh.boneWeights"
@@ -52,7 +52,7 @@
     "boneIndex2": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Slot2Bones : WasmBehaviour\n{\n    public SkinnedMeshRenderer skin;\n\n    [ExternallyVisible]\n    public void Inspect()\n    {\n        BoneWeight[] weights = skin.sharedMesh.boneWeights;\n        int[] uses = new int[skin.bones.Length];\n        foreach (BoneWeight w in weights) if (w.weight2 > 0f) uses[w.boneIndex2]++;\n        for (int b = 0; b < uses.Length; b++)\n            if (uses[b] > 0) Debug.Log($\"{skin.bones[b].name} is influence 2 on {uses[b]} vertices\");\n    }\n}\n",
-      "explanation": "The index into `skin.bones` of the third influence on a vertex. Pair it with `weight2` to know how much that bone moves the vertex.",
+      "explanation": "The index into `skin.bones` of the third influence on a vertex. Read it with `weight2` to know how much that bone moves the vertex.",
       "combine": [
         "UnityEngine.BoneWeight.weight2",
         "UnityEngine.SkinnedMeshRenderer.bones"
@@ -61,7 +61,7 @@
     "weight2": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Weight2Stats : WasmBehaviour\n{\n    public SkinnedMeshRenderer skin;\n\n    [ExternallyVisible]\n    public void Inspect()\n    {\n        BoneWeight[] weights = skin.sharedMesh.boneWeights;\n        float max = 0f;\n        foreach (BoneWeight w in weights) max = Mathf.Max(max, w.weight2);\n        Debug.Log($\"Largest weight in slot 2: {max:F2}\");\n    }\n}\n",
-      "explanation": "The weight of influence 2, between 0 and 1. All four weights of a vertex add up to 1.",
+      "explanation": "The weight of influence 2, between 0 and 1. The four weights of a vertex add up to 1.",
       "combine": [
         "UnityEngine.BoneWeight.boneIndex2",
         "UnityEngine.Mesh.boneWeights"
@@ -70,7 +70,7 @@
     "boneIndex3": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Slot3Bones : WasmBehaviour\n{\n    public SkinnedMeshRenderer skin;\n\n    [ExternallyVisible]\n    public void Inspect()\n    {\n        BoneWeight[] weights = skin.sharedMesh.boneWeights;\n        int[] uses = new int[skin.bones.Length];\n        foreach (BoneWeight w in weights) if (w.weight3 > 0f) uses[w.boneIndex3]++;\n        for (int b = 0; b < uses.Length; b++)\n            if (uses[b] > 0) Debug.Log($\"{skin.bones[b].name} is influence 3 on {uses[b]} vertices\");\n    }\n}\n",
-      "explanation": "The index into `skin.bones` of the fourth influence on a vertex. Pair it with `weight3` to know how much that bone moves the vertex.",
+      "explanation": "The index into `skin.bones` of the fourth influence on a vertex. Read it with `weight3` to know how much that bone moves the vertex.",
       "combine": [
         "UnityEngine.BoneWeight.weight3",
         "UnityEngine.SkinnedMeshRenderer.bones"
@@ -79,7 +79,7 @@
     "weight3": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Weight3Stats : WasmBehaviour\n{\n    public SkinnedMeshRenderer skin;\n\n    [ExternallyVisible]\n    public void Inspect()\n    {\n        BoneWeight[] weights = skin.sharedMesh.boneWeights;\n        float max = 0f;\n        foreach (BoneWeight w in weights) max = Mathf.Max(max, w.weight3);\n        Debug.Log($\"Largest weight in slot 3: {max:F2}\");\n    }\n}\n",
-      "explanation": "The weight of influence 3, between 0 and 1. All four weights of a vertex add up to 1. A slot whose largest weight is near zero is wasted on this mesh.",
+      "explanation": "The weight of influence 3, between 0 and 1. The four weights of a vertex add up to 1. If the largest weight in this slot is near zero, the slot is wasted on this mesh.",
       "combine": [
         "UnityEngine.BoneWeight.boneIndex3",
         "UnityEngine.Mesh.boneWeights"
@@ -96,7 +96,7 @@
     "GetHashCode": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class UniqueWeights : WasmBehaviour\n{\n    public SkinnedMeshRenderer skin;\n\n    [ExternallyVisible]\n    public void Inspect()\n    {\n        BoneWeight[] weights = skin.sharedMesh.boneWeights;\n        System.Collections.Generic.HashSet<int> seen = new System.Collections.Generic.HashSet<int>();\n        foreach (BoneWeight w in weights) seen.Add(w.GetHashCode());\n        Debug.Log($\"About {seen.Count} distinct weight sets\");\n    }\n}\n",
-      "explanation": "A hash of the indices and weights, which lets you count roughly how many distinct weight combinations a mesh uses.",
+      "explanation": "A hash of the indices and weights. With it you can count roughly how many distinct weight combinations a mesh uses.",
       "combine": [
         "UnityEngine.BoneWeight.Equals"
       ]

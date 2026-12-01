@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.PhysicsScene2D",
-  "summary": "The 2D physics world of a scene. `Physics2D.defaultPhysicsScene` gives the main one, with raycasts, casts and overlap queries.",
+  "summary": "A scene's 2D physics world. `Physics2D.defaultPhysicsScene` gives you the main one, with raycasts, casts and overlap queries.",
   "example": {
     "title": "Check a 2D minigame board",
     "target": "world",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BoardChecker : WasmBehaviour\n{\n    public Transform cursor;\n    public LayerMask pieces;\n\n    [ExternallyVisible]\n    public void Probe()\n    {\n        PhysicsScene2D scene = Physics2D.defaultPhysicsScene;\n        Vector2 p = cursor.position;\n        Collider2D under = scene.OverlapPoint(p, pieces);\n        RaycastHit2D below = scene.Raycast(p, Vector2.down, 5f, pieces);\n        Debug.Log($\"Under cursor: {(under != null ? under.name : \"nothing\")}, below: {(below.collider != null ? below.collider.name : \"nothing\")}\");\n    }\n}\n",
-    "explanation": "A 2D board game in a world checks which piece sits under the cursor with `OverlapPoint` and what lies below it with `Raycast`."
+    "explanation": "A 2D board game in a world uses `OverlapPoint` to find the piece under the cursor and `Raycast` to see what lies below it."
   },
   "combine": [
     "UnityEngine.RaycastHit2D",
@@ -16,7 +16,7 @@
     "BoxCast": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CratePusher2D : WasmBehaviour\n{\n    public Transform crate;\n    public Vector2 crateSize = new Vector2(1f, 1f);\n    public LayerMask walls;\n\n    [ExternallyVisible]\n    public void PushRight()\n    {\n        PhysicsScene2D scene = Physics2D.defaultPhysicsScene;\n        RaycastHit2D hit = scene.BoxCast(crate.position, crateSize * 0.95f, 0f, Vector2.right, 1f, walls);\n        if (hit.collider == null) crate.position += Vector3.right;\n        else Debug.Log(\"Blocked by \" + hit.collider.name);\n    }\n}\n",
-      "explanation": "`BoxCast` sweeps a box through the 2D scene and returns the first hit. A Sokoban style puzzle only moves the crate one tile if nothing on the wall layers is in the way.",
+      "explanation": "Sweeps a box through the 2D scene and returns the first hit. The Sokoban style puzzle only moves a crate one tile when nothing on the wall layers blocks it.",
       "combine": [
         "UnityEngine.RaycastHit2D",
         "UnityEngine.PhysicsScene2D.OverlapBox"
@@ -25,7 +25,7 @@
     "CapsuleCast": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CharacterSweep2D : WasmBehaviour\n{\n    public Transform hero;\n    public Vector2 size = new Vector2(0.5f, 1.8f);\n    public LayerMask ground;\n\n    [ExternallyVisible]\n    public void Dash()\n    {\n        PhysicsScene2D scene = Physics2D.defaultPhysicsScene;\n        RaycastHit2D hit = scene.CapsuleCast(hero.position, size, CapsuleDirection2D.Vertical, 0f, Vector2.right, 3f, ground);\n        float distance = hit.collider != null ? hit.distance - 0.05f : 3f;\n        hero.position += Vector3.right * distance;\n    }\n}\n",
-      "explanation": "`CapsuleCast` sweeps a capsule, the usual character shape. The dash moves the hero up to three metres and stops just before the first obstacle.",
+      "explanation": "Sweeps a capsule, the usual character shape. The dash carries the hero up to three metres and stops just short of the first obstacle.",
       "combine": [
         "UnityEngine.PhysicsScene2D.BoxCast",
         "UnityEngine.CapsuleDirection2D"
@@ -34,7 +34,7 @@
     "CircleCast": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BallAim2D : WasmBehaviour\n{\n    public Transform ball;\n    public Transform aim;\n    public LineRenderer guide;\n    public LayerMask table;\n\n    void Update()\n    {\n        PhysicsScene2D scene = Physics2D.defaultPhysicsScene;\n        Vector2 dir = aim.right;\n        RaycastHit2D hit = scene.CircleCast(ball.position, 0.1f, dir, 5f, table);\n        guide.SetPosition(0, ball.position);\n        guide.SetPosition(1, hit.collider != null ? hit.centroid : (Vector2)ball.position + dir * 5f);\n    }\n}\n",
-      "explanation": "`CircleCast` sweeps a circle the size of the ball. `centroid` is where the ball's centre would be on impact, which is the right end point for a billiards aiming guide.",
+      "explanation": "Sweeps a circle as big as the ball. `centroid` is where the ball's centre would be at impact, the right end point for a billiards aiming guide.",
       "combine": [
         "UnityEngine.RaycastHit2D.centroid",
         "UnityEngine.LineRenderer.SetPosition"
@@ -43,7 +43,7 @@
     "Equals": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SceneCompare2D : WasmBehaviour\n{\n    private PhysicsScene2D cached;\n\n    void Start()\n    {\n        cached = Physics2D.defaultPhysicsScene;\n    }\n\n    [ExternallyVisible]\n    public void Check()\n    {\n        bool same = cached.Equals(Physics2D.defaultPhysicsScene);\n        Debug.Log($\"Cached 2D physics scene is still the default: {same}\");\n    }\n}\n",
-      "explanation": "`Equals` compares two physics scene handles. Scripts can only reach the default 2D scene, so in practice this confirms a cached handle still refers to it.",
+      "explanation": "Compares two physics scene handles. Scripts can only reach the default 2D scene, so in practice it confirms a cached handle still refers to that one.",
       "combine": [
         "UnityEngine.Physics2D.defaultPhysicsScene",
         "UnityEngine.PhysicsScene2D.IsValid"
@@ -52,7 +52,7 @@
     "GetRayIntersection": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PointAt2DBoard : WasmBehaviour\n{\n    public Transform pointer;\n    public LayerMask board;\n\n    [ExternallyVisible]\n    public void Select()\n    {\n        PhysicsScene2D scene = Physics2D.defaultPhysicsScene;\n        Ray ray = new Ray(pointer.position, pointer.forward);\n        RaycastHit2D hit = scene.GetRayIntersection(ray, 10f, board);\n        if (hit.collider != null) Debug.Log(\"Selected \" + hit.collider.name);\n    }\n}\n",
-      "explanation": "`GetRayIntersection` casts a 3D ray against 2D colliders, so a player's 3D pointer can pick pieces on a 2D board standing in the world.",
+      "explanation": "Casts a 3D ray against 2D colliders. A player's 3D pointer can pick pieces on a 2D board standing in the world.",
       "combine": [
         "UnityEngine.Ray",
         "UnityEngine.PhysicsScene2D.Raycast"
@@ -61,7 +61,7 @@
     "IsEmpty": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class EmptySceneCheck : WasmBehaviour\n{\n    void Start()\n    {\n        PhysicsScene2D scene = Physics2D.defaultPhysicsScene;\n        if (scene.IsEmpty())\n            Debug.Log(\"No 2D physics objects in this world\");\n    }\n}\n",
-      "explanation": "`IsEmpty` is true when the physics scene contains no bodies or colliders, a cheap way to skip 2D logic in worlds without 2D content.",
+      "explanation": "True when the physics scene has no bodies or colliders. Worlds without 2D content can skip their 2D logic cheaply with it.",
       "combine": [
         "UnityEngine.PhysicsScene2D.IsValid",
         "UnityEngine.Physics2D"
@@ -70,7 +70,7 @@
     "IsValid": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ValidSceneCheck : WasmBehaviour\n{\n    public Transform cursor;\n\n    void Update()\n    {\n        PhysicsScene2D scene = Physics2D.defaultPhysicsScene;\n        if (!scene.IsValid()) return;\n        Collider2D under = scene.OverlapPoint(cursor.position, ~0);\n        if (under != null) Debug.Log(\"Hovering \" + under.name);\n    }\n}\n",
-      "explanation": "`IsValid` checks the handle still points to a live physics scene before querying it.",
+      "explanation": "Confirms the handle still points to a live physics scene before you query it.",
       "combine": [
         "UnityEngine.PhysicsScene2D.IsEmpty",
         "UnityEngine.PhysicsScene2D.OverlapPoint"
@@ -79,7 +79,7 @@
     "Linecast": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LineOfSight2D : WasmBehaviour\n{\n    public Transform guard;\n    public Transform player;\n    public LayerMask walls;\n    public SpriteRenderer alert;\n\n    void Update()\n    {\n        PhysicsScene2D scene = Physics2D.defaultPhysicsScene;\n        RaycastHit2D hit = scene.Linecast(guard.position, player.position, walls);\n        alert.enabled = hit.collider == null;\n    }\n}\n",
-      "explanation": "`Linecast` checks the segment between two points. If no wall is in between, the guard sees the player and the alert icon shows.",
+      "explanation": "Checks the segment between two points. With no wall in between, the guard sees the player and the alert icon appears.",
       "combine": [
         "UnityEngine.PhysicsScene2D.Raycast",
         "UnityEngine.SpriteRenderer"
@@ -88,7 +88,7 @@
     "OverlapArea": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SelectionBox2D : WasmBehaviour\n{\n    public Transform cornerA;\n    public Transform cornerB;\n    public LayerMask units;\n\n    [ExternallyVisible]\n    public void SelectFirst()\n    {\n        PhysicsScene2D scene = Physics2D.defaultPhysicsScene;\n        Collider2D unit = scene.OverlapArea(cornerA.position, cornerB.position, units);\n        Debug.Log(unit != null ? \"Selected \" + unit.name : \"Nothing in the box\");\n    }\n}\n",
-      "explanation": "`OverlapArea` returns a collider inside the axis aligned rectangle between two corners, the basis of a drag selection box on a strategy table.",
+      "explanation": "Returns a collider inside the axis aligned rectangle between two corners. A drag selection box on a strategy table is built on it.",
       "combine": [
         "UnityEngine.PhysicsScene2D.OverlapBox",
         "UnityEngine.ContactFilter2D"
@@ -97,7 +97,7 @@
     "OverlapBox": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ParkingSpot : WasmBehaviour\n{\n    public Transform spot;\n    public Vector2 size = new Vector2(2f, 4f);\n    public LayerMask cars;\n    public SpriteRenderer sign;\n\n    void FixedUpdate()\n    {\n        PhysicsScene2D scene = Physics2D.defaultPhysicsScene;\n        Collider2D car = scene.OverlapBox(spot.position, size, spot.eulerAngles.z, cars);\n        sign.color = car != null ? Color.red : Color.green;\n    }\n}\n",
-      "explanation": "`OverlapBox` checks a rotated box for colliders. The parking spot sign turns red while any car overlaps it.",
+      "explanation": "Checks a rotated box for colliders. The parking spot sign stays red while any car overlaps it.",
       "combine": [
         "UnityEngine.PhysicsScene2D.OverlapArea",
         "UnityEngine.PhysicsScene2D.OverlapCircle"
@@ -106,7 +106,7 @@
     "OverlapCapsule": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DoorwayClear : WasmBehaviour\n{\n    public Transform doorway;\n    public LayerMask players;\n    public Animator door;\n\n    void FixedUpdate()\n    {\n        PhysicsScene2D scene = Physics2D.defaultPhysicsScene;\n        Collider2D blocker = scene.OverlapCapsule(doorway.position, new Vector2(0.8f, 2f), CapsuleDirection2D.Vertical, 0f, players);\n        door.SetBool(\"Blocked\", blocker != null);\n    }\n}\n",
-      "explanation": "`OverlapCapsule` checks a capsule shaped area, which matches a standing character. The door refuses to close while someone stands in it.",
+      "explanation": "Checks a capsule shaped area, a good match for a standing character. The door will not close while someone is standing in it.",
       "combine": [
         "UnityEngine.PhysicsScene2D.OverlapBox",
         "UnityEngine.Animator.SetBool"
@@ -115,7 +115,7 @@
     "OverlapCircle": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Bomb2D : WasmBehaviour\n{\n    public float radius = 2f;\n    public LayerMask breakable;\n    public AudioSource boom;\n\n    [ExternallyVisible]\n    public void Explode()\n    {\n        PhysicsScene2D scene = Physics2D.defaultPhysicsScene;\n        Collider2D hit = scene.OverlapCircle(transform.position, radius, breakable);\n        boom.Play();\n        if (hit != null) hit.gameObject.SetActive(false);\n    }\n}\n",
-      "explanation": "`OverlapCircle` finds a collider within a radius. The bomb destroys the breakable block in range and plays the explosion sound.",
+      "explanation": "Finds a collider within a radius. The bomb destroys the breakable block in range and plays its explosion sound.",
       "combine": [
         "UnityEngine.PhysicsScene2D.OverlapPoint",
         "UnityEngine.AudioSource.Play"
@@ -124,7 +124,7 @@
     "OverlapPoint": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TileHover : WasmBehaviour\n{\n    public Transform cursor;\n    public LayerMask tiles;\n    public TMPro.TMP_Text label;\n\n    void Update()\n    {\n        PhysicsScene2D scene = Physics2D.defaultPhysicsScene;\n        Collider2D tile = scene.OverlapPoint(cursor.position, tiles);\n        label.text = tile != null ? tile.name : \"\";\n    }\n}\n",
-      "explanation": "`OverlapPoint` returns the collider at a single point on the given layers. The label names the map tile under the cursor.",
+      "explanation": "The collider at a single point on the given layers. A label names the map tile under the cursor.",
       "combine": [
         "UnityEngine.Collider2D.OverlapPoint",
         "TMPro.TMP_Text.text"
@@ -133,7 +133,7 @@
     "Raycast": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Laser2D : WasmBehaviour\n{\n    public Transform emitter;\n    public LineRenderer beam;\n    public LayerMask mirrors;\n\n    void Update()\n    {\n        PhysicsScene2D scene = Physics2D.defaultPhysicsScene;\n        Vector2 dir = emitter.right;\n        RaycastHit2D hit = scene.Raycast(emitter.position, dir, 20f, mirrors);\n        beam.SetPosition(0, emitter.position);\n        beam.SetPosition(1, hit.collider != null ? hit.point : (Vector2)emitter.position + dir * 20f);\n    }\n}\n",
-      "explanation": "`Raycast` casts a 2D ray and returns the first hit. The laser puzzle draws its beam up to the first mirror it reaches.",
+      "explanation": "Casts a 2D ray and returns the first hit. The laser puzzle draws its beam up to the first mirror in the way.",
       "combine": [
         "UnityEngine.RaycastHit2D",
         "UnityEngine.PhysicsScene2D.Linecast"
@@ -142,7 +142,7 @@
     "Simulate": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Physics2DReplay : WasmBehaviour\n{\n    public Rigidbody2D ball;\n    public int steps = 50;\n\n    [ExternallyVisible]\n    public void FastForward()\n    {\n        PhysicsScene2D scene = Physics2D.defaultPhysicsScene;\n        for (int i = 0; i < steps; i++)\n            scene.Simulate(Time.fixedDeltaTime);\n        Debug.Log($\"Ball after {steps} steps: {ball.position}\");\n    }\n}\n",
-      "explanation": "`Simulate` steps the 2D physics scene by hand. It only has an effect when the 2D simulation mode is set to Script; otherwise Unity already steps it every physics frame.",
+      "explanation": "Steps the 2D physics scene by hand. It only does anything when the 2D simulation mode is Script; otherwise Unity already steps it every physics frame.",
       "combine": [
         "UnityEngine.Physics2D.simulationMode",
         "UnityEngine.Rigidbody2D.position"

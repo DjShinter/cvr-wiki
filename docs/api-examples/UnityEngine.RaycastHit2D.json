@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.RaycastHit2D",
-  "summary": "The result of a 2D raycast or shape cast. Unlike the 3D version it is returned directly; test `collider != null` to see whether it hit.",
+  "summary": "The result of a 2D raycast or shape cast. The 3D version comes back as an out value, but this one is returned directly; test `collider != null` to see whether anything was hit.",
   "example": {
     "title": "Ground check for a 2D character",
     "target": "world",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Ground2D : WasmBehaviour\n{\n    public Rigidbody2D body;\n    public LayerMask ground;\n    public float jumpSpeed = 6f;\n\n    [ExternallyVisible]\n    public void Jump()\n    {\n        RaycastHit2D hit = Physics2D.Raycast(body.position, Vector2.down, 0.6f, ground);\n        if (hit.collider == null) return;\n        Debug.Log($\"Standing on {hit.collider.name}, {hit.distance:F2} below, slope {hit.normal}\");\n        Vector2 v = body.GetPointVelocity(body.worldCenterOfMass);\n        body.AddForce(new Vector2(0f, jumpSpeed - v.y) * body.mass, ForceMode2D.Impulse);\n    }\n}\n",
-    "explanation": "The character only jumps when a short ray below it hits the ground layer. `normal` tells you the slope it stands on. The jump replaces the vertical speed with an `Impulse` scaled by the mass, because Rigidbody2D `velocity` is not bound in the current game build."
+    "explanation": "The character only jumps when a short ray below it hits the ground layer, and `normal` tells you the slope it is standing on. Rigidbody2D `velocity` is not bound in the current game build, so the jump replaces the vertical speed with an `Impulse` scaled by the mass."
   },
   "combine": [
     "UnityEngine.Physics2D",
@@ -16,7 +16,7 @@
     "CompareTo": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class NearestHits : WasmBehaviour\n{\n    public LayerMask targets;\n\n    [ExternallyVisible]\n    public void Scan()\n    {\n        RaycastHit2D[] hits = Physics2D.RaycastAll(transform.position, Vector2.right, 20f, targets);\n        System.Array.Sort(hits, (a, b) => a.CompareTo(b));\n        foreach (RaycastHit2D hit in hits)\n            Debug.Log($\"{hit.collider.name} at {hit.distance:F1}\");\n    }\n}\n",
-      "explanation": "CompareTo orders hits by their fraction along the ray, so sorting with it lists the closest hit first.",
+      "explanation": "Orders hits by their fraction along the ray. Sort with it and the closest hit comes first.",
       "combine": [
         "UnityEngine.RaycastHit2D.fraction",
         "UnityEngine.Physics2D.RaycastAll"
@@ -25,7 +25,7 @@
     "centroid": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CircleCastLanding : WasmBehaviour\n{\n    public Rigidbody2D ball;\n    public LayerMask ground;\n    public Transform shadow;\n\n    void Update()\n    {\n        RaycastHit2D hit = Physics2D.CircleCast(ball.position, 0.25f, Vector2.down, 10f, ground);\n        if (hit.collider != null) shadow.position = hit.centroid;\n    }\n}\n",
-      "explanation": "centroid is where the center of the cast shape is when it touches something. A shadow marker shows exactly where the ball would land.",
+      "explanation": "Where the center of the cast shape is at the moment it touches something. A shadow marker shows exactly where the ball would land.",
       "combine": [
         "UnityEngine.RaycastHit2D.point",
         "UnityEngine.Physics2D.CircleCast"
@@ -34,7 +34,7 @@
     "collider": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GroundType : WasmBehaviour\n{\n    public Rigidbody2D body;\n    public LayerMask ground;\n\n    void FixedUpdate()\n    {\n        RaycastHit2D hit = Physics2D.Raycast(body.position, Vector2.down, 2f, ground);\n        if (hit.collider == null) return;\n        Debug.Log(\"Standing on \" + hit.collider.name);\n    }\n}\n",
-      "explanation": "collider is the Collider2D that was hit, null when nothing was hit. Checking it is the usual way to test whether the ray hit at all.",
+      "explanation": "The Collider2D that was hit, or null when nothing was. Checking it is the usual way to find out whether the ray hit at all.",
       "combine": [
         "UnityEngine.RaycastHit2D.rigidbody",
         "UnityEngine.RaycastHit2D.transform"
@@ -43,7 +43,7 @@
     "distance": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HoverBoard : WasmBehaviour\n{\n    public Rigidbody2D body;\n    public LayerMask ground;\n    public float hoverHeight = 1f;\n    public float spring = 20f;\n\n    void FixedUpdate()\n    {\n        RaycastHit2D hit = Physics2D.Raycast(body.position, Vector2.down, 2f, ground);\n        if (hit.collider == null) return;\n        float push = (hoverHeight - hit.distance) * spring;\n        body.AddForce(Vector2.up * push);\n    }\n}\n",
-      "explanation": "distance is how far along the ray the hit is. A hover board pushes up harder the closer it gets to the ground.",
+      "explanation": "How far along the ray the hit is. A hover board pushes up harder the closer it gets to the ground.",
       "combine": [
         "UnityEngine.RaycastHit2D.fraction",
         "UnityEngine.RaycastHit2D.point"
@@ -52,7 +52,7 @@
     "fraction": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RayProgress : WasmBehaviour\n{\n    public Rigidbody2D body;\n    public LayerMask ground;\n\n    void FixedUpdate()\n    {\n        RaycastHit2D hit = Physics2D.Raycast(body.position, Vector2.down, 2f, ground);\n        if (hit.collider == null) return;\n        Debug.Log($\"Hit after {hit.fraction * 100f:F0}% of the ray\");\n    }\n}\n",
-      "explanation": "fraction is the hit distance as a share of the ray length, from 0 to 1.",
+      "explanation": "The hit distance as a share of the ray's length, from 0 to 1.",
       "combine": [
         "UnityEngine.RaycastHit2D.distance",
         "UnityEngine.RaycastHit2D.CompareTo"
@@ -61,7 +61,7 @@
     "normal": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SlopeSlide : WasmBehaviour\n{\n    public Rigidbody2D body;\n    public LayerMask ground;\n    public float maxSlope = 40f;\n\n    void FixedUpdate()\n    {\n        RaycastHit2D hit = Physics2D.Raycast(body.position, Vector2.down, 2f, ground);\n        if (hit.collider == null) return;\n        float slope = Vector2.Angle(hit.normal, Vector2.up);\n        if (slope > maxSlope) body.AddForce(new Vector2(hit.normal.x, 0f) * 10f);\n    }\n}\n",
-      "explanation": "normal is the surface direction at the hit. On slopes steeper than the limit, the player gets pushed downhill.",
+      "explanation": "The surface direction at the hit. On slopes steeper than the limit the player gets pushed downhill.",
       "combine": [
         "UnityEngine.RaycastHit2D.point"
       ]
@@ -69,7 +69,7 @@
     "point": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LaserDot : WasmBehaviour\n{\n    public Rigidbody2D body;\n    public LayerMask ground;\n    public Transform dot;\n\n    void FixedUpdate()\n    {\n        RaycastHit2D hit = Physics2D.Raycast(body.position, Vector2.down, 2f, ground);\n        if (hit.collider == null) return;\n        dot.position = hit.point;\n    }\n}\n",
-      "explanation": "point is the world position where the ray hit. A dot marker follows it like a laser pointer.",
+      "explanation": "World position where the ray hit. A dot marker follows it like a laser pointer.",
       "combine": [
         "UnityEngine.RaycastHit2D.normal",
         "UnityEngine.RaycastHit2D.distance"
@@ -78,7 +78,7 @@
     "rigidbody": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MovingPlatformRide : WasmBehaviour\n{\n    public Rigidbody2D body;\n    public LayerMask ground;\n\n    void FixedUpdate()\n    {\n        RaycastHit2D hit = Physics2D.Raycast(body.position, Vector2.down, 2f, ground);\n        if (hit.collider == null) return;\n        Rigidbody2D platform = hit.rigidbody;\n        if (platform == null) return;\n        Vector2 carry = platform.GetPointVelocity(hit.point);\n        body.AddForce(carry * Time.fixedDeltaTime * body.mass, ForceMode2D.Impulse);\n    }\n}\n",
-      "explanation": "rigidbody is the Rigidbody2D of the hit collider, null for static ground. Standing on a moving platform adds some of its velocity, read with `GetPointVelocity` at the hit point, to the player.",
+      "explanation": "The hit collider's Rigidbody2D, or null for static ground. A player standing on a moving platform gets some of its velocity added, read with `GetPointVelocity` at the hit point.",
       "combine": [
         "UnityEngine.RaycastHit2D.collider",
         "UnityEngine.Rigidbody2D.GetPointVelocity"
@@ -87,7 +87,7 @@
     "transform": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StandOnTag : WasmBehaviour\n{\n    public Rigidbody2D body;\n    public LayerMask ground;\n\n    void FixedUpdate()\n    {\n        RaycastHit2D hit = Physics2D.Raycast(body.position, Vector2.down, 2f, ground);\n        if (hit.collider == null) return;\n        if (hit.transform.CompareTag(\"Finish\")) Debug.Log(\"Reached the goal\");\n    }\n}\n",
-      "explanation": "transform is the Transform of the hit object, handy for tags, names and parents.",
+      "explanation": "The hit object's Transform, for looking at tags, names and parents.",
       "combine": [
         "UnityEngine.RaycastHit2D.collider"
       ]

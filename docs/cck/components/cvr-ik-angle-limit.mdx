@@ -1,11 +1,11 @@
 ---
 title: "CVR IK Angle Limit"
-description: "Angle constraint placed on an IK bone to limit cone swing and twist range."
+description: "Angle constraint for an IK bone that limits how far it can swing and twist."
 tags: [cck, components, ik]
 source: "ABI.CCK.Components.CVRIKAngleLimit (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Limits a bone's rotation to a cone around an axis, with an optional twist cap. In game it sets up a Final IK `RotationLimitAngle` on the same GameObject.
+IK Angle Limit keeps a bone's rotation inside a cone around an axis, with an optional cap on twist. In game it sets up a Final IK `RotationLimitAngle` on the same GameObject.
 
 <Badge text="Whitelisted: Props" variant="success" />
 
@@ -19,9 +19,9 @@ TL;DR: Limits a bone's rotation to a cone around an axis, with an optional twist
 
 ## Behaviour
 
-On `Awake` the game adds a Final IK `RotationLimitAngle` to the same GameObject and copies the three values into it. They're copied again every `LateUpdate`, so you can animate them.
+On `Awake` the game adds a Final IK `RotationLimitAngle` to the same GameObject and copies the three values into it. Because they are copied again every `LateUpdate`, you can animate them.
 
-When selected, the editor draws the axis and a cyan cone that shows the swing limit.
+With the object selected, the editor draws the axis and a cyan cone showing the swing limit.
 
 ## Related
 
@@ -29,4 +29,4 @@ See [CVR IK Hinge Limit](cvr-ik-hinge-limit) and [CVR Leg](cvr-leg).
 
 ## Source
 
-The component is `ABI.CCK.Components.CVRIKAngleLimit` in `Assembly-CSharp.dll`.
+`ABI.CCK.Components.CVRIKAngleLimit` in `Assembly-CSharp.dll`.

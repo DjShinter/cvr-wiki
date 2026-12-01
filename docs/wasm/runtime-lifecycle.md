@@ -1,25 +1,25 @@
 ---
 title: Runtime Lifecycle
-description: Step-by-step journey of a CVR WASM script from the module on its WasmVMAnchor to dispatched events and teardown.
+description: What happens to a CVR WASM script between the module on its WasmVMAnchor, the events the host dispatches into it, and teardown.
 tags: [wasm, lifecycle]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
 ---
 
-TL;DR: A `WasmVMAnchor` on the content root holds the compiled `WasmModuleAsset`. When the content loads, CVR adds a `WasmVM`, loads or compiles the module, instantiates it against the world or prop linker, and calls `scripting_create_instance` and `scripting_deserialize_instance` for every behaviour. After that the host calls `scripting_call_*` exports for Unity, physics and game events.
+A script's life starts with the `WasmVMAnchor` on the content root, which holds the compiled `WasmModuleAsset`. When the content loads, CVR adds a `WasmVM`, loads or compiles the module, instantiates it against the world or prop linker, and calls `scripting_create_instance` and `scripting_deserialize_instance` for every behaviour. From then on the host drives the script by calling `scripting_call_*` exports for Unity, physics and game events.
 
 ## Stages
 
-1. **Build time.** The [Build Pipeline](build-pipeline.md) compiles your C# into `Assets/WasmModule.wasm`, replaces each `WasmBehaviour` with a `WasmRuntimeBehaviour`, and fills the `WasmVMAnchor` (`behaviourInfos`, `moduleAsset`, `definedGameEvents`, `bindingVersion`).
-2. **Content load.** `WasmScriptingBridge` hooks two paths. Props and avatars go through a content-loader task (`SetupWasmOnGameObject`) that runs `WasmVM.Setup` with `WasmManager.PropLinker`. The world runs `SetupWasmInScene` after the scene load event, with `WasmManager.WorldLinker`, for all `WasmRuntimeBehaviour`s collected while the world was filtered.
-3. **VM setup.** Module load, Store, instantiation, init exports, per-behaviour create and deserialize.
-4. **Event dispatch.** Unity callbacks on `WasmVM` and `WasmRuntimeBehaviour`, plus CVR game events, call into the guest.
-5. **Teardown.** `WasmVM.OnDestroy` disposes the Store and Module. `WasmManager.OnDestroy` disposes the linkers, Engine and Config at quit.
+1. Build time: the [Build Pipeline](build-pipeline.md) compiles your C# into `Assets/WasmModule.wasm`, replaces each `WasmBehaviour` with a `WasmRuntimeBehaviour`, and fills the `WasmVMAnchor` (`behaviourInfos`, `moduleAsset`, `definedGameEvents`, `bindingVersion`).
+2. Content load: `WasmScriptingBridge` hooks two paths. Props and avatars go through a content-loader task (`SetupWasmOnGameObject`) that runs `WasmVM.Setup` with `WasmManager.PropLinker`. The world runs `SetupWasmInScene` after the scene load event, with `WasmManager.WorldLinker`, for all `WasmRuntimeBehaviour`s collected while the world was filtered.
+3. VM setup: the module is loaded, the Store is created and the module instantiated, the init exports run, and every behaviour is created and deserialized.
+4. Event dispatch: Unity callbacks on `WasmVM` and `WasmRuntimeBehaviour`, plus CVR game events, call into the guest.
+5. Teardown: `WasmVM.OnDestroy` disposes the Store and Module, and at quit `WasmManager.OnDestroy` disposes the linkers, Engine and Config.
 
-If a world is processed late (`FilteredInCVRWorldAwake` is false), the bridge logs "World processing was done late, WASM will not be available for this world." and skips setup.
+If a world is processed late (`FilteredInCVRWorldAwake` is false), the bridge logs "World processing was done late, WASM will not be available for this world." and skips setup entirely.
 
 ## Setup (per VM)
 
-From `WasmVM.Setup` in `WasmVM`, shortened:
+This is `WasmVM.Setup` in `WasmVM`, shortened:
 
 ```csharp
 LoadCachedWasmModule(assetInfo, moduleAsset, out _module);
@@ -43,15 +43,15 @@ MTJobManager.RunOnMainThread("InitializeVM", () => {
 }, true);
 ```
 
-For props and avatars, module load and stub filling run on a content-loader worker task; instantiation and every guest call run on the main thread. Any exception during setup is logged and marks the VM `IsCrashed`.
+For props and avatars, loading the module and filling stubs happen on a content-loader worker task, while instantiation and every guest call run on the main thread. Any exception during setup is logged and marks the VM `IsCrashed`.
 
 ### Module cache
 
-`LoadCachedWasmModule` hashes the module bytes with FNV-1a and looks for a serialized module under the content's cache path. A hit is loaded with `Module.DeserializeFile`, or `Module.Deserialize` from a byte array when the client runs under Wine or Proton. A miss compiles with `Module.FromBytes` and writes `module.Serialize()` back to the cache. A failed cache read falls back to compiling.
+`LoadCachedWasmModule` hashes the module bytes with FNV-1a and looks for a serialized module under the content's cache path. On a hit it loads that with `Module.DeserializeFile`, or with `Module.Deserialize` from a byte array when the client runs under Wine or Proton. On a miss it compiles with `Module.FromBytes` and writes `module.Serialize()` back to the cache, and if reading the cache fails it falls back to compiling.
 
 ### Stub filling
 
-`FillNonLinkedWithEmptyStubs` walks the module's function imports. Every import the linker does not define gets a stub that clears its result slots. This is how a prop module that imports a world-only function still loads, and how a module built against a newer CCK still runs on an older client.
+`FillNonLinkedWithEmptyStubs` walks the module's function imports and gives every import the linker does not define a stub that clears its result slots. That is why a prop module that imports a world-only function still loads, and why a module built against a newer CCK still runs on an older client.
 
 ## Per-behaviour instantiation
 
@@ -63,19 +63,19 @@ int state = behaviour.serializationData.MarshalSerializedObject(_data);
 _deserializeInstance(handle, state);
 ```
 
-`behaviourId` is the index of the behaviour's class in the build: `WasmBuildProcessor` sorts classes by the FNV-1a hash of the class name and numbers them from 0. The guest uses it to create the right subclass. A trap in either call logs "WasmVM threw a trap exception", sets `IsCrashed` and disables the `WasmVM` component.
+`behaviourId` is the index of the behaviour's class in the build. `WasmBuildProcessor` sorts classes by the FNV-1a hash of the class name and numbers them from 0, and the guest uses the ID to create the right subclass. A trap in either call logs "WasmVM threw a trap exception", sets `IsCrashed` and disables the `WasmVM` component.
 
-Behaviours added at runtime with `WasmUtils.AddWasmBehaviour` go through `WasmRuntimeBehaviour.LateInitialize` instead.
+Behaviours added at runtime with `WasmUtils.AddWasmBehaviour` take a different route, through `WasmRuntimeBehaviour.LateInitialize`.
 
 ## Event export table
 
-`WasmVM.InitializeEvents` caches these guest exports.
+`WasmVM.InitializeEvents` looks up the following guest exports once and caches them.
 
 ### Unity lifecycle
 
-Per-behaviour events (`Awake`, `Start`, `OnEnable`, `OnDisable`, `OnDestroy`, render and mouse events, ...) go through one export, `scripting_call_event(handle, scriptEventId)`, where `scriptEventId` comes from `WasmScripting.Enums.ScriptEvent`.
+Per-behaviour events (`Awake`, `Start`, `OnEnable`, `OnDisable`, `OnDestroy`, render and mouse events, ...) all go through a single export, `scripting_call_event(handle, scriptEventId)`, where `scriptEventId` comes from `WasmScripting.Enums.ScriptEvent`.
 
-The update family fans out to all active behaviours in one call:
+The update family is different: one call fans out to every active behaviour.
 
 | Guest export | Called from |
 | --- | --- |
@@ -86,7 +86,7 @@ The update family fans out to all active behaviours in one call:
 | `scripting_call_fixed_update(...)` | `WasmVM.FixedUpdate` |
 | `scripting_call_post_fixed_update(...)` | `CVRFrameDriver.OnPostFixedUpdate` |
 
-`behavioursPtr` points at a `long[count]` of behaviour handles that the host allocates in guest memory for each call.
+Here `behavioursPtr` points at a `long[count]` of behaviour handles, which the host allocates in guest memory for each call.
 
 ### Physics
 
@@ -99,11 +99,11 @@ The update family fans out to all active behaviours in one call:
 | `scripting_call_on_trigger_stay(handle, colliderHandle, colliderTypeId)` | `OnTriggerStay` |
 | `scripting_call_on_trigger_exit(handle, colliderHandle, colliderTypeId)` | `OnTriggerExit` |
 
-`colliderTypeId` comes from `TypeMap` so the guest can wrap the concrete collider type.
+`colliderTypeId` comes from `TypeMap`, so the guest can wrap the concrete collider type.
 
 ### Script events
 
-Used by rewired UnityEvents and `TriggerScriptEvent`:
+Rewired UnityEvents and `TriggerScriptEvent` use these:
 
 | Guest export | Argument |
 | --- | --- |
@@ -130,22 +130,22 @@ Used by rewired UnityEvents and `TriggerScriptEvent`:
 | `CVR_WorldPermissions_OnWorldPermissionsChanged(structPtr)` | world VMs only |
 | `CVR_Input_GetInputPointer() -> i32` | read once at init: where the host writes `CVRInputStruct` |
 
-Game events are subscribed only when some behaviour in the module defines them (`WasmVMAnchor.definedGameEvents`). Full author-facing list: [Events](events.md).
+A game event is only subscribed when some behaviour in the module defines it (`WasmVMAnchor.definedGameEvents`). The full author-facing list is on [Events](events.md).
 
 ## Per-call sequence
 
-For every dispatch the VM:
+Every dispatch goes through the same four steps:
 
-1. Returns early if `IsCrashed` is set (and, for update and game events, if no behaviour is active).
-2. Calls `StartEpochTimer()`: sets `VMData.Current`, refills the compute bucket, and arms the budget (see [Limits](limits.md#compute-budget)).
-3. Marshals arguments into guest memory and invokes the export.
-4. Calls `StopEpochTimer()`: subtracts the time spent from the bucket and parks the timer thread.
+1. Return early if `IsCrashed` is set (and, for update and game events, if no behaviour is active).
+2. Call `StartEpochTimer()`, which sets `VMData.Current`, refills the compute bucket and arms the budget (see [Limits](limits.md#compute-budget)).
+3. Marshal the arguments into guest memory and invoke the export.
+4. Call `StopEpochTimer()`, which subtracts the time spent from the bucket and parks the timer thread.
 
-In this build only setup, create and deserialize catch `TrapException`. A trap during a normal event propagates to Unity's log; the VM is not marked crashed.
+In this build only setup, create and deserialize catch `TrapException`. A trap during a normal event goes to Unity's log and the VM is not marked crashed.
 
 ## Exception flow
 
-Every binding wraps its body in `try`/`catch` and passes exceptions to `WasmBindingUtils.RaiseException`:
+Every binding wraps its body in `try`/`catch` and hands exceptions to `WasmBindingUtils.RaiseException`:
 
 ```csharp
 catch (Exception exception) {
@@ -153,13 +153,13 @@ catch (Exception exception) {
 }
 ```
 
-`RaiseException` logs the exception as an error, looks up a numeric ID for the exception type (walking base types), writes the UTF-8 message into guest memory with `scripting_alloc`, and calls `scripting_raise_exception(id, msgPtr, msgLen)`. In this build `BindingManager.Initialize` registers only `System.Exception` as ID 1, so your script receives a generic exception carrying the host message. Match on the message, not the type.
+`RaiseException` logs the exception as an error, looks up a numeric ID for the exception type (walking base types), writes the UTF-8 message into guest memory with `scripting_alloc`, and calls `scripting_raise_exception(id, msgPtr, msgLen)`. In this build `BindingManager.Initialize` registers only `System.Exception`, as ID 1, so your script always receives a generic exception carrying the host message. If you catch these, match on the message rather than the type.
 
 ## Teardown
 
-`WasmRuntimeBehaviour` forwards `OnDestroy` to the guest if the behaviour defined it. `WasmVM.OnDestroy` sets `Disposed`, unhooks frame-driver, game-event, input and world-permission subscriptions, detaches host event handlers, clears `VMData.Current`, disposes the Store and Module, and calls `WasmNetworkManager.UnregisterVM`. At quit, `WasmManager.OnDestroy` disposes both linkers, the Engine and the Config, and stops the timer thread.
+`WasmRuntimeBehaviour` forwards `OnDestroy` to the guest if the behaviour defined it. `WasmVM.OnDestroy` then sets `Disposed`, unhooks the frame-driver, game-event, input and world-permission subscriptions, detaches host event handlers, clears `VMData.Current`, disposes the Store and Module, and calls `WasmNetworkManager.UnregisterVM`. At quit, `WasmManager.OnDestroy` disposes both linkers, the Engine and the Config, and stops the timer thread.
 
-On world unload, `WasmGlobalStateGuards.RestoreAll()` resets global state that world scripts changed (see [Limits](limits.md#guards)).
+When a world unloads, `WasmGlobalStateGuards.RestoreAll()` also resets the global state that world scripts changed (see [Limits](limits.md#guards)).
 
 ## Source
 
@@ -173,4 +173,4 @@ On world unload, `WasmGlobalStateGuards.RestoreAll()` resets global state that w
 
 ## Related
 
-See [Events](events.md) for the author-facing event list, [Architecture](architecture.md) for the static wiring, and [Permissions](permissions.md) for what a binding can throw.
+[Events](events.md) has the author-facing event list, [Architecture](architecture.md) the static wiring, and [Permissions](permissions.md) what a binding can throw.

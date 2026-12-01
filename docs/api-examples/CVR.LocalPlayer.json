@@ -1,11 +1,11 @@
 {
   "type": "CVR.LocalPlayer",
-  "summary": "Static access to the player running the script: their `Player` handle, play space data, head hiding for cameras and respawn. Movement lives in the nested `LocalPlayer.CharacterController`.",
+  "summary": "Static access to the player running the script: their `Player` handle, play space data, hiding the head for cameras, and respawning. Movement is in the nested `LocalPlayer.CharacterController`.",
   "example": {
     "title": "Respawn the local player from a button",
     "target": "world",
     "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class RespawnPanel : WasmBehaviour\n{\n    public TMP_Text info;\n\n    void Update()\n    {\n        Player me = LocalPlayer.PlayerObject;\n        info.text = me.GetUsername() + \"  scale \" + LocalPlayer.GetPlaySpaceScale().ToString(\"0.00\");\n    }\n\n    [ExternallyVisible]\n    public void RespawnMe() => LocalPlayer.Respawn();\n}\n",
-    "explanation": "A world panel that shows the local player's name and play space scale, with a button that calls `RespawnMe` through a UnityEvent."
+    "explanation": "A world panel showing the local player's name and play space scale. Its button calls `RespawnMe` through a UnityEvent."
   },
   "combine": [
     "CVR.Player",
@@ -15,7 +15,7 @@
     "PlayerObject": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class OwnerOnlyButton : WasmBehaviour\n{\n    public GameObject panel;\n\n    void Start()\n    {\n        Player me = LocalPlayer.PlayerObject;\n        Player spawner = Prop.GetCurrentProp().GetSpawner();\n        panel.SetActive(me == spawner);\n    }\n}\n",
-      "explanation": "`LocalPlayer.PlayerObject` is the `Player` handle for the person running this copy of the script. Comparing it with the prop's spawner shows a control panel only to the spawner.",
+      "explanation": "The `Player` handle for whoever is running this copy of the script. Compare it with the prop's spawner and you can show a control panel to the spawner alone.",
       "combine": [
         "CVR.Prop.GetSpawner",
         "CVR.WasmUtils.GetOwnerContext"
@@ -24,7 +24,7 @@
     "GetPlaySpaceScale": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class ScaledGrabHandle : WasmBehaviour\n{\n    public Transform handle;\n    public float baseSize = 0.08f;\n\n    void Update()\n    {\n        float scale = LocalPlayer.GetPlaySpaceScale();\n        handle.localScale = Vector3.one * baseSize * scale;\n    }\n}\n",
-      "explanation": "`GetPlaySpaceScale()` is the local player's play space scale, which grows when the avatar is larger. A handle keeps a comfortable grab size for big and small avatars.",
+      "explanation": "The local player's play space scale, which gets bigger with larger avatars. A grab handle uses it to stay a comfortable size for big and small avatars alike.",
       "combine": [
         "CVR.Player.GetCurrentHeight",
         "CVR.LocalPlayer.GetPlaySpaceOffset"
@@ -33,7 +33,7 @@
     "GetPlaySpaceOffset": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PlaySpaceMarker : WasmBehaviour\n{\n    public Transform marker;\n\n    void Update()\n    {\n        Vector3 feet = LocalPlayer.PlayerObject.GetGameObject().transform.position;\n        Vector3 offset = LocalPlayer.GetPlaySpaceOffset();\n        marker.position = feet - new Vector3(offset.x, 0f, offset.z);\n    }\n}\n",
-      "explanation": "`GetPlaySpaceOffset()` returns how far the player has walked from the center of their room scale play space. The marker shows that center on the floor so VR users can find it.",
+      "explanation": "How far the player has walked from the center of their room scale play space. VR users can find that center again thanks to a marker drawn on the floor.",
       "combine": [
         "CVR.LocalPlayer.GetPlaySpaceScale",
         "CVR.Player.GetGameObject"
@@ -42,7 +42,7 @@
     "SetHeadHiddenCamera": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SelfieStick : WasmBehaviour\n{\n    public Camera selfieCamera;\n    public bool showHead = true;\n\n    void Start() => Apply();\n\n    [ExternallyVisible]\n    public void ToggleHead()\n    {\n        showHead = !showHead;\n        Apply();\n    }\n\n    void Apply() => LocalPlayer.SetHeadHiddenCamera(selfieCamera, !showHead);\n}\n",
-      "explanation": "`SetHeadHiddenCamera(Camera, bool)` controls whether the local avatar's head is hidden for one camera. The camera must belong to your own content, so use a camera inside this prop.",
+      "explanation": "`SetHeadHiddenCamera(Camera, bool)` decides whether the local avatar's head is hidden for one particular camera. The catch is that the camera has to belong to your own content, so use one inside this prop.",
       "combine": [
         "UnityEngine.Camera",
         "CVR.LocalPlayer.PlayerObject"
@@ -51,7 +51,7 @@
     "Respawn": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class KillPlane : WasmBehaviour\n{\n    public float minY = -50f;\n\n    void Update()\n    {\n        if (LocalPlayer.CharacterController.GetPosition().y < minY)\n            LocalPlayer.Respawn();\n    }\n\n    void OnPlayerRespawned(Player player)\n    {\n        if (player == LocalPlayer.PlayerObject) LocalPlayer.CharacterController.Reset();\n    }\n}\n",
-      "explanation": "`LocalPlayer.Respawn()` sends the local player back to the world spawn. This world respawns anyone who falls below a height and resets movement tuning after the respawn.",
+      "explanation": "Sends the local player back to the world spawn. Anyone who falls below a set height is respawned, and their movement tuning is reset afterwards.",
       "combine": [
         "CVR.CharacterController.GetPosition",
         "CVR.CharacterController.Reset"

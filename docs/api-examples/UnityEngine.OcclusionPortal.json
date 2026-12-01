@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.OcclusionPortal",
-  "summary": "A baked occlusion portal, usually placed in a doorway. Setting `open` tells the culling system whether it can see through it.",
+  "summary": "A baked occlusion portal, usually sitting in a doorway. Setting `open` tells the culling system whether it can see through.",
   "example": {
     "title": "Cull rooms behind a closed door",
     "target": "world",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DoorPortal : WasmBehaviour\n{\n    public OcclusionPortal portal;\n    public Animator doorAnimator;\n    private bool isOpen;\n\n    void Start()\n    {\n        portal.open = false;\n    }\n\n    [ExternallyVisible]\n    public void ToggleDoor()\n    {\n        isOpen = !isOpen;\n        doorAnimator.SetBool(\"Open\", isOpen);\n        portal.open = isOpen;\n    }\n}\n",
-    "explanation": "When the door animator closes the door, `open` is set to false so Unity skips rendering the room behind it. Open the portal at the same moment as the door so nobody sees a gap."
+    "explanation": "When the door animator closes the door, `open` goes to false and Unity stops rendering the room behind it. Open the portal at the same moment as the door, otherwise players can catch a gap."
   },
   "combine": [
     "UnityEngine.OcclusionArea",
@@ -15,7 +15,7 @@
     "open": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class VaultDoor : WasmBehaviour\n{\n    public OcclusionPortal portal;\n    public Collider doorTrigger;\n\n\n    void Update()\n    {\n        portal.open = doorTrigger.enabled == false;\n    }\n}\n",
-      "explanation": "open tells occlusion culling whether the doorway can be seen through. Close it while the vault door is shut so the room behind it is culled.",
+      "explanation": "Whether occlusion culling can see through the doorway. Close it while the vault door is shut and the room behind it gets culled.",
       "combine": [
         "UnityEngine.OcclusionPortal"
       ]

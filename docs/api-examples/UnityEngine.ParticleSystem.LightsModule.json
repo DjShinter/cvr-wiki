@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.ParticleSystem.LightsModule",
-  "summary": "Attaches real lights to a share of the particles, using a Light as the template. Get it from `particleSystem.lights`; keep `maxLights` low.",
+  "summary": "Attaches real lights to a share of the particles, copied from a template Light. You get it from `particleSystem.lights`, and `maxLights` should stay low.",
   "example": {
     "title": "Fireflies that light their surroundings",
     "target": "world",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FireflyLights : WasmBehaviour\n{\n    public ParticleSystem fireflies;\n    public Light template;\n\n    [ExternallyVisible]\n    public void SetNight(bool night)\n    {\n        ParticleSystem.LightsModule lights = fireflies.lights;\n        lights.enabled = night;\n        lights.light = template;\n        lights.ratio = 0.2f;\n        lights.maxLights = 8;\n        lights.useParticleColor = true;\n        lights.rangeMultiplier = 1.5f;\n    }\n}\n",
-    "explanation": "At night one firefly in five carries a copy of the template light, capped at eight lights. Each light is a real pixel light, so the cap matters for performance."
+    "explanation": "At night one firefly in five carries a copy of the template light, up to a cap of eight. Every one of them is a real pixel light, and that is why the cap matters for performance."
   },
   "combine": [
     "UnityEngine.Light",
@@ -15,7 +15,7 @@
     "alphaAffectsIntensity": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FadingGlow : WasmBehaviour\n{\n    public ParticleSystem sparks;\n    public Light glowTemplate;\n    void Start()\n    {\n        ParticleSystem.LightsModule lights = sparks.lights;\n        lights.enabled = true;\n        lights.light = glowTemplate;\n        lights.alphaAffectsIntensity = true;\n    }\n}\n",
-      "explanation": "With `alphaAffectsIntensity` on, a particle's light dims as the particle fades out, so embers stop lighting the floor as they die.",
+      "explanation": "When this is on, a particle's light dims as the particle fades out. Dying embers stop lighting the floor.",
       "combine": [
         "UnityEngine.ParticleSystem.LightsModule.useParticleColor",
         "UnityEngine.ParticleSystem.ColorOverLifetimeModule"
@@ -24,7 +24,7 @@
     "enabled": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LightsToggle : WasmBehaviour\n{\n    public ParticleSystem sparks;\n\n    [ExternallyVisible]\n    public void SetLights(bool on)\n    {\n        ParticleSystem.LightsModule lights = sparks.lights;\n        lights.enabled = on;\n    }\n}\n",
-      "explanation": "`enabled` switches per particle lights on or off. Real time lights are expensive, so a quality button that turns them off helps weaker PCs.",
+      "explanation": "Switches per particle lights on or off. Real time lights are expensive, and a quality button that turns them off helps weaker PCs.",
       "combine": [
         "UnityEngine.ParticleSystem.LightsModule.maxLights",
         "UnityEngine.ParticleSystem.lights"
@@ -33,7 +33,7 @@
     "intensity": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FlickerSparks : WasmBehaviour\n{\n    public ParticleSystem sparks;\n\n    void Start()\n    {\n        ParticleSystem.LightsModule lights = sparks.lights;\n        lights.intensity = new ParticleSystem.MinMaxCurve(0.5f, 2f);\n    }\n}\n",
-      "explanation": "`intensity` is a MinMaxCurve, here a random value between 0.5 and 2 for each particle, which makes sparks flicker unevenly.",
+      "explanation": "A MinMaxCurve, set here to a random value between 0.5 and 2 for each particle. The sparks flicker unevenly as a result.",
       "combine": [
         "UnityEngine.ParticleSystem.LightsModule.intensityMultiplier",
         "UnityEngine.ParticleSystem.MinMaxCurve"
@@ -42,7 +42,7 @@
     "intensityMultiplier": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BeatGlow : WasmBehaviour\n{\n    public ParticleSystem sparks;\n    public AudioSource music;\n    private readonly float[] samples = new float[64];\n    void Update()\n    {\n        ParticleSystem.LightsModule lights = sparks.lights;\n        music.GetOutputData(samples, 0);\n        float peak = 0f;\n        foreach (float s in samples) peak = Mathf.Max(peak, Mathf.Abs(s));\n        lights.intensityMultiplier = 0.5f + peak * 4f;\n    }\n}\n",
-      "explanation": "`intensityMultiplier` scales the intensity curve without rebuilding it. Driving it from the music's loudness makes the particle lights pulse to the beat.",
+      "explanation": "Scales the intensity curve without rebuilding it. Drive it from the music's loudness and the particle lights pulse to the beat.",
       "combine": [
         "UnityEngine.AudioSource.GetOutputData",
         "UnityEngine.ParticleSystem.LightsModule.intensity"
@@ -51,7 +51,7 @@
     "light": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TemplateSwap : WasmBehaviour\n{\n    public ParticleSystem sparks;\n    public Light warmTemplate;\n    public Light coldTemplate;\n    [ExternallyVisible]\n    public void SetCold(bool cold)\n    {\n        ParticleSystem.LightsModule lights = sparks.lights;\n        lights.light = cold ? coldTemplate : warmTemplate;\n    }\n}\n",
-      "explanation": "`light` is the template Light copied for each lit particle. Swapping templates changes color, range and shadows of all particle lights at once.",
+      "explanation": "The template Light that gets copied for each lit particle. Swap the template and every particle light changes color, range and shadows at once.",
       "combine": [
         "UnityEngine.Light",
         "UnityEngine.ParticleSystem.LightsModule.ratio"
@@ -60,7 +60,7 @@
     "maxLights": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LightBudget : WasmBehaviour\n{\n    public ParticleSystem sparks;\n    public int budget = 6;\n    void Start()\n    {\n        ParticleSystem.LightsModule lights = sparks.lights;\n        lights.maxLights = budget;\n        lights.ratio = 1f;\n    }\n}\n",
-      "explanation": "`maxLights` caps how many particle lights exist at once, however many particles there are. Keep it low to protect frame rate.",
+      "explanation": "An upper limit on how many particle lights exist at the same time, no matter how many particles there are. Keep it low to protect frame rate.",
       "combine": [
         "UnityEngine.ParticleSystem.LightsModule.ratio",
         "UnityEngine.ParticleSystem.LightsModule.enabled"
@@ -69,7 +69,7 @@
     "range": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GrowingLightRange : WasmBehaviour\n{\n    public ParticleSystem sparks;\n\n    void Start()\n    {\n        ParticleSystem.LightsModule lights = sparks.lights;\n        AnimationCurve grow = AnimationCurve.Linear(0f, 0.2f, 1f, 1f);\n        lights.range = new ParticleSystem.MinMaxCurve(3f, grow);\n    }\n}\n",
-      "explanation": "`range` over the particle's lifetime, built in code because curves on a script are not serialized. Each light starts small and reaches three metres at the end.",
+      "explanation": "Light range over the particle's lifetime. It is built in code because curves on a script are not serialized. Each light starts small and reaches three metres at the end.",
       "combine": [
         "UnityEngine.ParticleSystem.LightsModule.rangeMultiplier",
         "UnityEngine.AnimationCurve"
@@ -78,7 +78,7 @@
     "rangeMultiplier": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RangeSlider : WasmBehaviour\n{\n    public ParticleSystem sparks;\n    public UnityEngine.UI.Slider slider;\n    [ExternallyVisible]\n    public void OnSlider()\n    {\n        ParticleSystem.LightsModule lights = sparks.lights;\n        lights.rangeMultiplier = slider.value;\n    }\n}\n",
-      "explanation": "`rangeMultiplier` scales the light range quickly from a slider without touching the curve.",
+      "explanation": "Scales light range quickly from a slider without touching the curve.",
       "combine": [
         "UnityEngine.ParticleSystem.LightsModule.range",
         "UnityEngine.UI.Slider"
@@ -87,7 +87,7 @@
     "ratio": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SomeLit : WasmBehaviour\n{\n    public ParticleSystem sparks;\n    [Range(0f, 1f)] public float share = 0.1f;\n    void Start()\n    {\n        ParticleSystem.LightsModule lights = sparks.lights;\n        lights.ratio = share;\n    }\n}\n",
-      "explanation": "`ratio` is the share of particles that get a light, 0.1 meaning one in ten. Lighting only a few still sells the effect.",
+      "explanation": "The share of particles that get a light; 0.1 means one in ten. Lighting just a few still sells the effect.",
       "combine": [
         "UnityEngine.ParticleSystem.LightsModule.maxLights",
         "UnityEngine.ParticleSystem.LightsModule.useRandomDistribution"
@@ -96,7 +96,7 @@
     "sizeAffectsRange": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SizeRange : WasmBehaviour\n{\n    public ParticleSystem sparks;\n\n    void Start()\n    {\n        ParticleSystem.LightsModule lights = sparks.lights;\n        lights.sizeAffectsRange = true;\n        lights.rangeMultiplier = 2f;\n    }\n}\n",
-      "explanation": "With `sizeAffectsRange` the light range is multiplied by the particle's size, so big fireballs light more of the room than small sparks.",
+      "explanation": "Multiplies the light range by the particle's size. Big fireballs light up more of the room than small sparks do.",
       "combine": [
         "UnityEngine.ParticleSystem.LightsModule.rangeMultiplier",
         "UnityEngine.ParticleSystem.SizeBySpeedModule"
@@ -105,7 +105,7 @@
     "useParticleColor": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RainbowLights : WasmBehaviour\n{\n    public ParticleSystem sparks;\n\n    void Start()\n    {\n        ParticleSystem.LightsModule lights = sparks.lights;\n        lights.useParticleColor = true;\n        var main = sparks.main;\n        main.startColor = new ParticleSystem.MinMaxGradient(Color.red, Color.cyan);\n    }\n}\n",
-      "explanation": "With `useParticleColor` each light takes its particle's color, so a two color confetti burst lights the walls in matching colors.",
+      "explanation": "Each light takes on its particle's color. A two color confetti burst lights the walls in matching colors.",
       "combine": [
         "UnityEngine.ParticleSystem.MainModule.startColor",
         "UnityEngine.ParticleSystem.LightsModule.light"
@@ -114,7 +114,7 @@
     "useRandomDistribution": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class EvenLights : WasmBehaviour\n{\n    public ParticleSystem sparks;\n\n    void Start()\n    {\n        ParticleSystem.LightsModule lights = sparks.lights;\n        lights.useRandomDistribution = false;\n        lights.ratio = 0.25f;\n    }\n}\n",
-      "explanation": "With `useRandomDistribution` off, lights are given to every fourth particle in order rather than at random, which looks steadier on slow effects.",
+      "explanation": "Turn it off and lights go to every fourth particle in order instead of at random, which looks steadier on slow effects.",
       "combine": [
         "UnityEngine.ParticleSystem.LightsModule.ratio"
       ]

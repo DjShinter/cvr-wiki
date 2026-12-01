@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.AnimatorClipInfo",
-  "summary": "Which clip an Animator layer is playing and how much it contributes to the blend. Get the array from `Animator.GetCurrentAnimatorClipInfo`.",
+  "summary": "Tells you which clip an Animator layer is playing and how much it contributes to the blend. You get the array from `Animator.GetCurrentAnimatorClipInfo`.",
   "example": {
     "title": "Show the playing clip on a debug panel",
     "target": "prop",
     "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class ClipReadout : WasmBehaviour\n{\n    public Animator dancer;\n    public TextMeshPro panel;\n\n    void Update()\n    {\n        AnimatorClipInfo[] clips = dancer.GetCurrentAnimatorClipInfo(0);\n        string text = \"\";\n        foreach (AnimatorClipInfo info in clips)\n        {\n            if (info.clip == null) continue;\n            text += info.clip.name + \"  \" + (info.weight * 100f).ToString(\"F0\") + \"%\\n\";\n        }\n        panel.text = text;\n    }\n}\n",
-    "explanation": "Lists each clip on the base layer with its blend weight, which is handy for checking blend trees on a dancing prop. Calling this every frame costs a host call, so move it to a slower timer for production."
+    "explanation": "Lists each clip on the base layer with its blend weight, a quick way to check blend trees on a dancing prop. Every call costs a host call, so once the prop works, move the readout from every frame to a slower timer."
   },
   "combine": [
     "UnityEngine.Animator.GetCurrentAnimatorClipInfo",
@@ -16,7 +16,7 @@
     "clip": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ClipEventSound : WasmBehaviour\n{\n    public Animator animator;\n    public AudioSource voice;\n    public AudioClip cheer;\n    private string last;\n\n    void Update()\n    {\n        AnimatorClipInfo[] clips = animator.GetCurrentAnimatorClipInfo(0);\n        if (clips.Length == 0 || clips[0].clip.name == last) return;\n        last = clips[0].clip.name;\n        if (last == \"Victory\") voice.PlayOneShot(cheer);\n    }\n}\n",
-      "explanation": "`clip` is the AnimationClip playing in the current state. A cheer plays when the main clip changes to Victory.",
+      "explanation": "`clip` is the AnimationClip playing in the current state. When the main clip changes to Victory, a cheer plays.",
       "combine": [
         "UnityEngine.AnimatorClipInfo.weight",
         "UnityEngine.AudioSource.PlayOneShot"
@@ -25,7 +25,7 @@
     "weight": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class DominantClip : WasmBehaviour\n{\n    public Animator animator;\n    public TMP_Text label;\n\n    void Update()\n    {\n        AnimatorClipInfo best = default;\n        foreach (AnimatorClipInfo info in animator.GetCurrentAnimatorClipInfo(0))\n            if (info.weight > best.weight) best = info;\n        if (best.clip != null) label.text = best.clip.name;\n    }\n}\n",
-      "explanation": "`weight` is the clip's share of the blend. In a blend tree, the label shows whichever clip dominates.",
+      "explanation": "Each clip's share of the blend. In a blend tree the label ends up showing whichever clip dominates.",
       "combine": [
         "UnityEngine.AnimatorClipInfo.clip",
         "UnityEngine.Animator.GetCurrentAnimatorClipInfo"

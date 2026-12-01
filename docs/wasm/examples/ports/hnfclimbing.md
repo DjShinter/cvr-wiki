@@ -1,11 +1,11 @@
 ---
 title: HnFClimbing port
-description: Porting HeroesNFools' HnFClimbing (VRChat Udon) to CVR WASM, translating hand-grip climbing to CVRInput grip axes with viewpoint fallback.
+description: A port of HeroesNFools' HnFClimbing (VRChat Udon) to CVR WASM that drives hand-grip climbing from CVRInput grip axes and the head viewpoint.
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/HnFClimbing/HnFClimbing.cs
 ---
 
-TL;DR: HnFClimbing detects VR controller grip and anchors the player's motion to the hand that started the grab. CVR WASM exposes grip axes (`CVRInput.GripLeft`, `CVRInput.GripRight`) but no hand transforms. The port uses the head viewpoint (`Player.GetViewPoint()`) as a "hand" proxy, moves the player through `LocalPlayer.CharacterController`, and drops the player-grab-other-player feature (it needs remote bone access).
+HnFClimbing lets VR players climb walls by gripping: it detects controller grip and anchors the player's motion to the hand that started the grab. CVR WASM exposes grip axes (`CVRInput.GripLeft`, `CVRInput.GripRight`) but no hand transforms, so the port uses the head viewpoint (`Player.GetViewPoint()`) as a stand-in for the hand and moves the player through `LocalPlayer.CharacterController`. The feature that lets one player grab another is dropped, because it needs remote bone access.
 
 ## What ports and what doesn't
 
@@ -22,15 +22,17 @@ TL;DR: HnFClimbing detects VR controller grip and anchors the player's motion to
 
 ## Port strategy
 
-`OnPlayerTriggerEnter(Player player)` fires on the wall's behaviour when any player enters its trigger. Filter to the local player (`LocalPlayer.PlayerObject`) and track `insideTrigger`. In `Update`, while `insideTrigger` and a grip axis is above the threshold, measure the head viewpoint relative to `LocalPlayer.CharacterController.GetPosition()` and move the player by the opposite of how far that offset changed. Measuring relative to the player keeps the script's own movement out of the delta. Each grab frame zeroes the velocity (so gravity doesn't pull the player off), calls `LocalPlayer.CharacterController.SetPosition(..., false)` and `SignalDiscontinuity()`. Stamina ticks down while gripping and recovers otherwise.
+`OnPlayerTriggerEnter(Player player)` fires on the wall's behaviour when any player enters its trigger. The script filters that to the local player (`LocalPlayer.PlayerObject`) and tracks `insideTrigger`. In `Update`, while `insideTrigger` is set and a grip axis is above the threshold, it measures the head viewpoint relative to `LocalPlayer.CharacterController.GetPosition()` and moves the player by the opposite of how far that offset changed. Measuring relative to the player keeps the script's own movement out of the delta.
 
-The HUD (`HnFStaminaBar`) pins itself to the head with `view.GetPointPosition()` + `view.GetPointRotation() * headOffset` every `LateUpdate`. The original's `renderOnLeftHand` option is gone, as there is no hand transform to pin to.
+On each grab frame the script zeroes the velocity so gravity doesn't pull the player off, then calls `LocalPlayer.CharacterController.SetPosition(..., false)` and `SignalDiscontinuity()`. Stamina ticks down while gripping and recovers otherwise.
+
+The HUD (`HnFStaminaBar`) pins itself to the head every `LateUpdate` with `view.GetPointPosition()` + `view.GetPointRotation() * headOffset`. The original's `renderOnLeftHand` option is gone, as there is no hand transform to pin to.
 
 ## Wiring
 
-1. Collider on the climbable wall, `IsTrigger = true`. Add `HnFClimbing` to it.
-2. Separate HUD root with `HnFStaminaBar`. Assign `currentStaminaOutput` and `maxStaminaOutput` (world-space `Text` components) and `staminaGraphicAnimator` if you have one. Drop it onto `HnFClimbing.staminaBar`.
-3. Tune `GripThreshold` (0.75 is a good default), `MaxStamina` (seconds of continuous grab), and `StaminaRecoveryRate`.
+1. Put a collider with `IsTrigger = true` on the climbable wall and add `HnFClimbing` to it.
+2. Make a separate HUD root with `HnFStaminaBar`. Assign `currentStaminaOutput` and `maxStaminaOutput` (world-space `Text` components) and `staminaGraphicAnimator` if you have one, then drop it onto `HnFClimbing.staminaBar`.
+3. Tune `GripThreshold` (0.75 is a good default), `MaxStamina` (seconds of continuous grab) and `StaminaRecoveryRate`.
 
 ## Source
 

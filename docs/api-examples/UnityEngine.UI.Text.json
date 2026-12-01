@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.UI.Text",
-  "summary": "The legacy UI text component. Prefer TextMeshPro for new content, but many existing worlds and props still use it.",
+  "summary": "The legacy UI text component. TextMeshPro is the better choice for new content, but plenty of existing worlds and props still use this one.",
   "example": {
     "title": "A countdown label",
     "target": "prop",
     "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class CountdownLabel : WasmBehaviour\n{\n    public Text label;\n    public float seconds = 60f;\n    private float endTime;\n\n    [ExternallyVisible]\n    public void StartCountdown()\n    {\n        endTime = Time.time + seconds;\n    }\n\n    void Update()\n    {\n        float left = Mathf.Max(0f, endTime - Time.time);\n        label.text = $\"{Mathf.FloorToInt(left / 60f)}:{Mathf.FloorToInt(left % 60f):00}\";\n        label.color = left < 10f ? Color.red : Color.white;\n        label.fontStyle = left < 10f ? FontStyle.Bold : FontStyle.Normal;\n    }\n}\n",
-    "explanation": "The label shows minutes and seconds left and turns red and bold for the last ten seconds."
+    "explanation": "Minutes and seconds left are shown on the label, which turns red and bold for the last ten seconds."
   },
   "combine": [
     "TMPro.TextMeshProUGUI",
@@ -16,7 +16,7 @@
     "GetGenerationSettings": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class FitCheck : WasmBehaviour\n{\n    public Text label;\n    public string candidate = \"A much longer headline\";\n\n    [ExternallyVisible]\n    public void TryHeadline()\n    {\n        Vector2 size = label.rectTransform.rect.size;\n        TextGenerationSettings settings = label.GetGenerationSettings(size);\n        float needed = label.cachedTextGeneratorForLayout.GetPreferredWidth(candidate, settings);\n        if (needed <= size.x) label.text = candidate;\n    }\n}\n",
-      "explanation": "`GetGenerationSettings` returns the font, size and wrap settings the label would use for a box of the given size. Feeding them to a TextGenerator measures a string before showing it.",
+      "explanation": "`GetGenerationSettings` returns the font, size and wrap settings the label would use for a box of the given size. Hand them to a TextGenerator to measure a string before you show it.",
       "combine": [
         "UnityEngine.UI.Text.cachedTextGeneratorForLayout",
         "UnityEngine.TextGenerator"
@@ -25,7 +25,7 @@
     "GetTextAnchorPivot": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class AnchorPivot : WasmBehaviour\n{\n    public Text label;\n    public RectTransform marker;\n\n    void Start()\n    {\n        label.alignment = TextAnchor.LowerRight;\n        marker.pivot = Text.GetTextAnchorPivot(label.alignment);\n    }\n}\n",
-      "explanation": "The static `GetTextAnchorPivot` turns a TextAnchor into a normalized pivot, here (1, 0). It lines up a badge's pivot with the label's alignment.",
+      "explanation": "A static helper, `GetTextAnchorPivot` turns a TextAnchor into a normalized pivot, here (1, 0). The badge uses it to line up its pivot with the label's alignment.",
       "combine": [
         "UnityEngine.UI.Text.alignment",
         "UnityEngine.RectTransform.pivot"
@@ -34,7 +34,7 @@
     "alignByGeometry": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class TightAlign : WasmBehaviour\n{\n    public Text bigNumber;\n\n    void Start()\n    {\n        bigNumber.alignByGeometry = true;\n        bigNumber.alignment = TextAnchor.MiddleCenter;\n    }\n}\n",
-      "explanation": "`alignByGeometry` aligns by the drawn glyph bounds instead of the font metrics, so a large countdown number sits exactly centred on its panel.",
+      "explanation": "Aligns by the drawn glyph bounds rather than the font metrics. With `alignByGeometry` on, a large countdown number sits exactly centred on its panel.",
       "combine": [
         "UnityEngine.UI.Text.alignment"
       ]
@@ -42,7 +42,7 @@
     "alignment": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class AlignCycle : WasmBehaviour\n{\n    public Text label;\n    private int index;\n    private readonly TextAnchor[] modes = { TextAnchor.UpperLeft, TextAnchor.MiddleCenter, TextAnchor.LowerRight };\n\n    [ExternallyVisible]\n    public void NextAlignment()\n    {\n        index = (index + 1) % modes.Length;\n        label.alignment = modes[index];\n    }\n}\n",
-      "explanation": "`alignment` sets where the text sits inside its rectangle. A button on a sign cycles through three layouts.",
+      "explanation": "Where the text sits inside its rectangle. A button on a sign cycles `alignment` through three layouts.",
       "combine": [
         "UnityEngine.UI.Text.GetTextAnchorPivot",
         "UnityEngine.UI.Text.alignByGeometry"
@@ -51,7 +51,7 @@
     "cachedTextGenerator": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class LineCounter : WasmBehaviour\n{\n    public Text label;\n    public TMP_Text info;\n\n    void LateUpdate()\n    {\n        TextGenerator gen = label.cachedTextGenerator;\n        info.text = $\"{gen.lineCount} lines, {gen.characterCountVisible} visible characters\";\n    }\n}\n",
-      "explanation": "`cachedTextGenerator` holds the result of the last draw of the label, so it reports how many lines and visible characters ended up on screen.",
+      "explanation": "Holds the result of the label's last draw. Ask `cachedTextGenerator` how many lines and visible characters actually ended up on screen.",
       "combine": [
         "UnityEngine.TextGenerator",
         "UnityEngine.UI.Text.verticalOverflow"
@@ -60,7 +60,7 @@
     "cachedTextGeneratorForLayout": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class MeasureName : WasmBehaviour\n{\n    public Text label;\n    public RectTransform panel;\n\n    [ExternallyVisible]\n    public void ShowName()\n    {\n        label.text = \"Welcome back\";\n        TextGenerationSettings settings = label.GetGenerationSettings(Vector2.zero);\n        float width = label.cachedTextGeneratorForLayout.GetPreferredWidth(label.text, settings) / label.pixelsPerUnit;\n        panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width + 24f);\n    }\n}\n",
-      "explanation": "`cachedTextGeneratorForLayout` is the generator used for measuring rather than drawing. The panel is sized to the measured text width plus padding.",
+      "explanation": "`cachedTextGeneratorForLayout` measures instead of drawing. The panel is sized to the measured text width plus padding.",
       "combine": [
         "UnityEngine.UI.Text.GetGenerationSettings",
         "UnityEngine.UI.Text.pixelsPerUnit"
@@ -69,7 +69,7 @@
     "flexibleHeight": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class TextFlexible : WasmBehaviour\n{\n    public Text label;\n\n    void Start()\n    {\n        Debug.Log($\"Text flexible size {label.flexibleWidth} x {label.flexibleHeight}\");\n    }\n}\n",
-      "explanation": "Text reports -1 for `flexibleHeight` and `flexibleWidth`, so it never asks a layout group for spare space by itself.",
+      "explanation": "Text reports -1 for `flexibleHeight` and `flexibleWidth`, and on its own never asks a layout group for spare space.",
       "combine": [
         "UnityEngine.UI.LayoutElement",
         "UnityEngine.UI.Text.preferredHeight"
@@ -78,7 +78,7 @@
     "flexibleWidth": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class StretchCheck : WasmBehaviour\n{\n    public Text label;\n    public LayoutElement element;\n\n    void Start()\n    {\n        if (label.flexibleWidth < 0f) element.flexibleWidth = 1f;\n    }\n}\n",
-      "explanation": "When the label itself does not stretch (`flexibleWidth` below zero), a LayoutElement on the same object is told to take spare width instead.",
+      "explanation": "If the label does not stretch by itself (`flexibleWidth` below zero), the script tells a LayoutElement on the same object to take the spare width.",
       "combine": [
         "UnityEngine.UI.LayoutElement",
         "UnityEngine.UI.LayoutGroup"
@@ -87,7 +87,7 @@
     "font": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class FontSwap : WasmBehaviour\n{\n    public Text label;\n    public Font funFont;\n    public Font plainFont;\n\n    [ExternallyVisible]\n    public void ToggleFont()\n    {\n        label.font = label.font == funFont ? plainFont : funFont;\n    }\n}\n",
-      "explanation": "`font` swaps the Font asset used to draw the label. Both fonts are assigned in the inspector.",
+      "explanation": "Swap the Font asset the label draws with by setting `font`. Both fonts are assigned in the inspector.",
       "combine": [
         "UnityEngine.Font",
         "UnityEngine.UI.Text.fontStyle"
@@ -96,7 +96,7 @@
     "fontSize": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class PulseSize : WasmBehaviour\n{\n    public Text label;\n    public int baseSize = 28;\n\n    void Update()\n    {\n        label.fontSize = baseSize + Mathf.RoundToInt(Mathf.Sin(Time.time * 4f) * 3f);\n    }\n}\n",
-      "explanation": "`fontSize` is an integer point size. Pulsing it slightly draws attention to a sale sign or a countdown.",
+      "explanation": "`fontSize` is an integer point size. A slight pulse in size draws the eye to a sale sign or a countdown.",
       "combine": [
         "UnityEngine.UI.Text.resizeTextForBestFit",
         "UnityEngine.UI.Text.fontStyle"
@@ -105,7 +105,7 @@
     "fontStyle": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class BoldWinner : WasmBehaviour\n{\n    public Text[] names;\n\n    [ExternallyVisible]\n    public void MarkWinner(int index)\n    {\n        for (int i = 0; i < names.Length; i++)\n            names[i].fontStyle = i == index ? FontStyle.Bold : FontStyle.Normal;\n    }\n}\n",
-      "explanation": "`fontStyle` switches a label between normal, bold and italic. The winner's name on a scoreboard is shown in bold.",
+      "explanation": "Switches a label between normal, bold and italic. On the scoreboard, `fontStyle` puts the winner's name in bold.",
       "combine": [
         "UnityEngine.UI.Graphic.color",
         "UnityEngine.UI.Text.supportRichText"
@@ -114,7 +114,7 @@
     "horizontalOverflow": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class TickerText : WasmBehaviour\n{\n    public Text ticker;\n    public RectTransform tickerRect;\n    public float speed = 60f;\n\n    void Start()\n    {\n        ticker.horizontalOverflow = HorizontalWrapMode.Overflow;\n    }\n\n    void Update()\n    {\n        Vector2 p = tickerRect.anchoredPosition;\n        p.x -= speed * Time.deltaTime;\n        if (p.x < -ticker.preferredWidth) p.x = 400f;\n        tickerRect.anchoredPosition = p;\n    }\n}\n",
-      "explanation": "With Overflow the line never wraps, so a news ticker can scroll one long line sideways across a masked panel.",
+      "explanation": "Set to Overflow, the line never wraps. A news ticker relies on that to scroll one long line sideways across a masked panel.",
       "combine": [
         "UnityEngine.UI.Text.verticalOverflow",
         "UnityEngine.UI.Text.preferredWidth"
@@ -123,7 +123,7 @@
     "layoutPriority": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class TextPriority : WasmBehaviour\n{\n    public Text label;\n\n    void Start()\n    {\n        Debug.Log($\"{label.name} layout priority {label.layoutPriority}\");\n    }\n}\n",
-      "explanation": "Text reports a `layoutPriority` of 0. Any LayoutElement with priority 1 on the same object overrides the sizes the Text reports.",
+      "explanation": "Text reports a `layoutPriority` of 0, and any LayoutElement with priority 1 on the same object overrides the sizes it reports.",
       "combine": [
         "UnityEngine.UI.LayoutElement"
       ]
@@ -131,7 +131,7 @@
     "lineSpacing": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class SpacedCredits : WasmBehaviour\n{\n    public Text credits;\n    public float spacing = 1.4f;\n\n    void Start()\n    {\n        credits.lineSpacing = spacing;\n        credits.alignment = TextAnchor.UpperCenter;\n    }\n}\n",
-      "explanation": "`lineSpacing` multiplies the distance between lines. A credits board reads better with a little extra space.",
+      "explanation": "`lineSpacing` multiplies the distance between lines. A credits board reads better with a little extra.",
       "combine": [
         "UnityEngine.UI.Text.alignment",
         "UnityEngine.UI.Text.verticalOverflow"
@@ -140,7 +140,7 @@
     "mainTexture": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class FontAtlasPreview : WasmBehaviour\n{\n    public Text label;\n    public RawImage preview;\n\n    void Start()\n    {\n        preview.texture = label.mainTexture;\n    }\n}\n",
-      "explanation": "`mainTexture` is the font atlas the label draws from. Showing it on a RawImage is a quick way to check which glyphs a dynamic font has rendered.",
+      "explanation": "The font atlas the label draws from. Put `mainTexture` on a RawImage for a quick look at which glyphs a dynamic font has rendered.",
       "combine": [
         "UnityEngine.UI.RawImage",
         "UnityEngine.Font.RequestCharactersInTexture"
@@ -149,7 +149,7 @@
     "minHeight": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class TextMinSize : WasmBehaviour\n{\n    public Text label;\n    public TMP_Text info;\n\n    void Start()\n    {\n        info.text = $\"min {label.minWidth} x {label.minHeight}\";\n    }\n}\n",
-      "explanation": "Text reports zero for `minHeight` and `minWidth`; layout groups size it from the preferred values instead.",
+      "explanation": "`minHeight` and `minWidth` are both zero for Text. Layout groups size it from the preferred values instead.",
       "combine": [
         "UnityEngine.UI.Text.preferredHeight"
       ]
@@ -157,7 +157,7 @@
     "minWidth": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class TextMinWidth : WasmBehaviour\n{\n    public Text label;\n    public LayoutElement element;\n\n    void Start()\n    {\n        element.minWidth = Mathf.Max(label.minWidth, 100f);\n    }\n}\n",
-      "explanation": "Because Text has no minimum width of its own, the script gives the LayoutElement a 100 unit floor so the label never collapses.",
+      "explanation": "Text has no minimum width of its own, and the script gives the LayoutElement a 100 unit floor to stop the label from collapsing.",
       "combine": [
         "UnityEngine.UI.LayoutElement"
       ]
@@ -165,7 +165,7 @@
     "pixelsPerUnit": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class PixelDensity : WasmBehaviour\n{\n    public Text label;\n\n    void Start()\n    {\n        Debug.Log($\"{label.name}: {label.pixelsPerUnit} pixels per unit on canvas {label.canvas.name}\");\n    }\n}\n",
-      "explanation": "`pixelsPerUnit` comes from the canvas scaler and the font. Divide generator sizes by it to convert them to rect units.",
+      "explanation": "Comes from the canvas scaler and the font. Divide generator sizes by `pixelsPerUnit` to convert them to rect units.",
       "combine": [
         "UnityEngine.UI.Text.cachedTextGeneratorForLayout",
         "UnityEngine.UI.CanvasScaler"
@@ -174,7 +174,7 @@
     "preferredHeight": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class AutoHeightNote : WasmBehaviour\n{\n    public Text note;\n    public RectTransform box;\n\n    [ExternallyVisible]\n    public void SetNote(string value)\n    {\n        note.text = value;\n        box.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, note.preferredHeight + 16f);\n    }\n}\n",
-      "explanation": "`preferredHeight` is the height the text needs at the current width. The note box grows to fit whatever is written.",
+      "explanation": "The height the text needs at the current width. The note box grows to `preferredHeight` to fit whatever is written.",
       "combine": [
         "UnityEngine.UI.Text.preferredWidth",
         "UnityEngine.RectTransform.SetSizeWithCurrentAnchors"
@@ -183,7 +183,7 @@
     "preferredWidth": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class BadgeWidth : WasmBehaviour\n{\n    public Text badge;\n    public RectTransform background;\n\n    void Start()\n    {\n        background.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, badge.preferredWidth + 20f);\n    }\n}\n",
-      "explanation": "`preferredWidth` is the width of the text on one line. The badge background is sized to the text plus a margin.",
+      "explanation": "`preferredWidth` is the width of the text laid out on one line. The badge background is sized to it plus a margin.",
       "combine": [
         "UnityEngine.UI.Text.preferredHeight",
         "UnityEngine.UI.ContentSizeFitter"
@@ -192,7 +192,7 @@
     "resizeTextForBestFit": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class BestFitTitle : WasmBehaviour\n{\n    public Text title;\n\n    void Start()\n    {\n        title.resizeTextForBestFit = true;\n        title.resizeTextMinSize = 12;\n        title.resizeTextMaxSize = 60;\n    }\n}\n",
-      "explanation": "Best fit shrinks or grows the font between the min and max sizes until the text fits its rectangle, so long world names still fit the title plate.",
+      "explanation": "Best fit grows or shrinks the font between the min and max sizes until the text fits its rectangle. Long world names still fit the title plate this way.",
       "combine": [
         "UnityEngine.UI.Text.resizeTextMinSize",
         "UnityEngine.UI.Text.resizeTextMaxSize"
@@ -201,7 +201,7 @@
     "resizeTextMaxSize": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class MaxFitSize : WasmBehaviour\n{\n    public Text label;\n    public int max = 48;\n\n    void Start()\n    {\n        label.resizeTextForBestFit = true;\n        label.resizeTextMaxSize = max;\n    }\n}\n",
-      "explanation": "`resizeTextMaxSize` caps how large best fit may make the text, so a one word label does not fill the whole panel.",
+      "explanation": "Caps how large best fit may make the text. Without `resizeTextMaxSize`, a one word label would fill the whole panel.",
       "combine": [
         "UnityEngine.UI.Text.resizeTextForBestFit",
         "UnityEngine.UI.Text.resizeTextMinSize"
@@ -210,7 +210,7 @@
     "resizeTextMinSize": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class MinFitSize : WasmBehaviour\n{\n    public Text label;\n    public TMP_Text info;\n\n    void Start()\n    {\n        label.resizeTextForBestFit = true;\n        label.resizeTextMinSize = 14;\n    }\n\n    void LateUpdate()\n    {\n        info.text = $\"Using size {label.cachedTextGenerator.fontSizeUsedForBestFit}\";\n    }\n}\n",
-      "explanation": "`resizeTextMinSize` is the smallest size best fit may pick, which keeps text readable in VR. The generator reports the size it actually used.",
+      "explanation": "The smallest size best fit may pick. Keep `resizeTextMinSize` high enough for text to stay readable in VR; the generator reports the size it actually used.",
       "combine": [
         "UnityEngine.UI.Text.resizeTextMaxSize",
         "UnityEngine.UI.Text.cachedTextGenerator"
@@ -219,7 +219,7 @@
     "supportRichText": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class RichScore : WasmBehaviour\n{\n    public Text score;\n    public int points;\n\n    void Start()\n    {\n        score.supportRichText = true;\n    }\n\n    [ExternallyVisible]\n    public void AddPoint()\n    {\n        points++;\n        score.text = $\"Score <b><color=#ffcc00>{points}</color></b>\";\n    }\n}\n",
-      "explanation": "With `supportRichText` on, tags such as `<b>` and `<color>` are rendered instead of shown literally. Turn it off when displaying text players typed.",
+      "explanation": "With `supportRichText` on, tags such as `<b>` and `<color>` are rendered instead of shown literally. Turn it off for text that players typed.",
       "combine": [
         "UnityEngine.UI.Text.text",
         "UnityEngine.UI.Text.fontStyle"
@@ -228,7 +228,7 @@
     "text": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ClockText : WasmBehaviour\n{\n    public Text clock;\n\n    void Update()\n    {\n        clock.text = System.DateTime.Now.ToString(\"HH:mm:ss\");\n    }\n}\n",
-      "explanation": "`text` is the string the label shows. A wall clock in the world shows each player's local time.",
+      "explanation": "The string the label shows. A wall clock in the world sets `text` to each player's local time.",
       "combine": [
         "UnityEngine.UI.Text.fontSize",
         "TMPro.TMP_Text"
@@ -237,7 +237,7 @@
     "verticalOverflow": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ChatLog : WasmBehaviour\n{\n    public Text log;\n    public int maxLines = 8;\n    private readonly System.Collections.Generic.List<string> lines = new System.Collections.Generic.List<string>();\n\n    void Start()\n    {\n        log.verticalOverflow = VerticalWrapMode.Truncate;\n    }\n\n    [ExternallyVisible]\n    public void Add(string line)\n    {\n        lines.Add(line);\n        if (lines.Count > maxLines) lines.RemoveAt(0);\n        log.text = string.Join(\"\\n\", lines);\n    }\n}\n",
-      "explanation": "Truncate cuts off lines that do not fit, while Overflow lets them spill outside the box. The log also keeps only the last eight lines.",
+      "explanation": "Truncate cuts off lines that do not fit, and Overflow lets them spill outside the box. On top of that, the log keeps only the last eight lines.",
       "combine": [
         "UnityEngine.UI.Text.horizontalOverflow",
         "UnityEngine.UI.Text.lineSpacing"

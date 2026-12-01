@@ -4,15 +4,17 @@ description: "UnityEngine.ParticleSystem.LimitVelocityOverLifetimeModule for Chi
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Caps or damps particle speed over their lifetime and can add drag. Get it from `particleSystem.limitVelocityOverLifetime`. It has 16 bound members and works in worlds and props. In avatars, 16 members throw in the current game build and none run.
+Caps or damps particle speed across their lifetime, and can add drag on top. You get it from `particleSystem.limitVelocityOverLifetime`. Scripts in worlds and props can use 16 bound members. Avatar scripts are a different story in the current game build: 16 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.ParticleSystem.LimitVelocityOverLifetimeModule](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Slow a firework burst after the pop** (prop script). The speed cap falls from 10 to 1 over each lifetime and particles above it lose 30 percent of the excess per frame, which gives the hanging look of a real firework.
+### Slow a firework burst after the pop
+
+Over each lifetime the speed cap falls from 10 to 1, and any particle above it loses 30 percent of the excess per frame. That gives the hanging look of a real firework. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -36,7 +38,15 @@ public partial class FireworkDrag : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -61,7 +71,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### dampen
 
-dampen is how much of the speed above the limit is removed each frame, from 0 (none) to 1 (all of it at once). Low values slow sparks gradually to the limit. (prop script)
+How much of the speed above the limit gets removed each frame, from 0 (none) to 1 (all of it at once). With low values, sparks slow down to the limit gradually. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -88,7 +98,7 @@ Combine with [`ParticleSystem.LimitVelocityOverLifetimeModule.limit`](/wasm/api/
 
 ### drag
 
-drag applies linear drag to the particles. A curve that rises over the lifetime makes particles fly freely first and then slow down, like confetti. (prop script)
+Linear drag on the particles. Make it a curve that rises over the lifetime and particles fly freely at first, then slow down like confetti. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -114,7 +124,7 @@ Combine with [`ParticleSystem.LimitVelocityOverLifetimeModule.dragMultiplier`](/
 
 ### dragMultiplier
 
-dragMultiplier scales the drag curve. Bubbles get heavy drag when the prop is underwater and light drag in air. (prop script)
+Scales the drag curve. Bubbles get heavy drag while the prop is underwater and light drag in air. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -140,7 +150,7 @@ Combine with [`ParticleSystem.LimitVelocityOverLifetimeModule.drag`](/wasm/api/t
 
 ### enabled
 
-enabled turns the whole limit velocity module on or off. Turning it off lets particles keep all their speed. (prop script)
+Turns the whole limit velocity module on or off. With it off, particles keep all of their speed. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -166,7 +176,7 @@ Combine with [`ParticleSystem.LimitVelocityOverLifetimeModule.limit`](/wasm/api/
 
 ### limit
 
-limit is the maximum speed over the particle's lifetime when separateAxes is off. A falling curve lets an explosion start fast and settle into slow drifting debris. (prop script)
+When separateAxes is off, this is the maximum speed across the particle's lifetime. Give it a falling curve and an explosion starts fast, then settles into slowly drifting debris. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -193,7 +203,7 @@ Combine with [`ParticleSystem.LimitVelocityOverLifetimeModule.limitMultiplier`](
 
 ### limitMultiplier
 
-limitMultiplier scales the limit curve as one number, easy to drive from a slider on the prop. (prop script)
+Scales the limit curve as a single number, easy to drive from a slider on the prop. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -219,7 +229,7 @@ Combine with [`ParticleSystem.LimitVelocityOverLifetimeModule.limit`](/wasm/api/
 
 ### limitX
 
-limitX is the speed limit along the X axis, used only when separateAxes is on. Limiting a single axis keeps particles moving freely in the other directions. (prop script)
+Speed limit along the X axis, only used while separateAxes is on. Limit just one axis and particles still move freely in the other directions. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -246,7 +256,7 @@ Combine with [`ParticleSystem.LimitVelocityOverLifetimeModule.separateAxes`](/wa
 
 ### limitXMultiplier
 
-limitXMultiplier scales the X axis limit curve. A slider sets the maximum X speed directly. (prop script)
+Scales the X axis limit curve, letting a slider set the maximum X speed directly. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -273,7 +283,7 @@ Combine with [`ParticleSystem.LimitVelocityOverLifetimeModule.limitX`](/wasm/api
 
 ### limitY
 
-limitY is the speed limit along the Y axis, used only when separateAxes is on. Limiting a single axis keeps particles moving freely in the other directions. (prop script)
+Speed limit along the Y axis, only used while separateAxes is on. Limit just one axis and particles still move freely in the other directions. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -300,7 +310,7 @@ Combine with [`ParticleSystem.LimitVelocityOverLifetimeModule.separateAxes`](/wa
 
 ### limitYMultiplier
 
-limitYMultiplier scales the Y axis limit curve. A slider sets the maximum Y speed directly. (prop script)
+Scales the Y axis limit curve, letting a slider set the maximum Y speed directly. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -327,7 +337,7 @@ Combine with [`ParticleSystem.LimitVelocityOverLifetimeModule.limitY`](/wasm/api
 
 ### limitZ
 
-limitZ is the speed limit along the Z axis, used only when separateAxes is on. Limiting a single axis keeps particles moving freely in the other directions. (prop script)
+Speed limit along the Z axis, only used while separateAxes is on. Limit just one axis and particles still move freely in the other directions. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -354,7 +364,7 @@ Combine with [`ParticleSystem.LimitVelocityOverLifetimeModule.separateAxes`](/wa
 
 ### limitZMultiplier
 
-limitZMultiplier scales the Z axis limit curve. A slider sets the maximum Z speed directly. (prop script)
+Scales the Z axis limit curve, letting a slider set the maximum Z speed directly. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -381,7 +391,7 @@ Combine with [`ParticleSystem.LimitVelocityOverLifetimeModule.limitZ`](/wasm/api
 
 ### multiplyDragByParticleSize
 
-multiplyDragByParticleSize makes larger particles feel more drag, so big leaves drift while small seeds keep flying. (prop script)
+Larger particles feel more drag with this on. Big leaves drift while small seeds keep flying. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -408,7 +418,7 @@ Combine with [`ParticleSystem.LimitVelocityOverLifetimeModule.multiplyDragByPart
 
 ### multiplyDragByParticleVelocity
 
-multiplyDragByParticleVelocity scales drag with speed, which is closer to real air resistance: fast particles slow down sharply, slow ones barely at all. (prop script)
+Drag scales with speed, closer to how real air resistance behaves: fast particles slow down sharply and slow ones barely at all. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -435,7 +445,7 @@ Combine with [`ParticleSystem.LimitVelocityOverLifetimeModule.multiplyDragByPart
 
 ### separateAxes
 
-separateAxes switches from one overall limit to a limit per axis. A waterfall can then fall quickly while barely spreading sideways. (prop script)
+Swaps one overall limit for a limit per axis. A waterfall can then fall quickly while hardly spreading sideways. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -464,7 +474,7 @@ Combine with [`ParticleSystem.LimitVelocityOverLifetimeModule.limitX`](/wasm/api
 
 ### space
 
-space picks whether the per axis limits are measured in local or world axes. In local space, tilting the emitter tilts the limited axis with it. (prop script)
+Picks whether the per axis limits are measured along local or world axes. In local space the limited axis tilts along with the emitter. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -492,8 +502,8 @@ Combine with [`ParticleSystem.LimitVelocityOverLifetimeModule.separateAxes`](/wa
 
 ## Combine with
 
-These are often used together with this type: [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve), [`AnimationCurve`](/wasm/api/types/unityengine/animationcurve).
+You will often use this type together with [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve) and [`AnimationCurve`](/wasm/api/types/unityengine/animationcurve).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

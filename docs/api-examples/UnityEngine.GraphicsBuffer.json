@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.GraphicsBuffer",
-  "summary": "A GPU buffer you can fill from script with `SetData` and read back with `GetData`, for compute shaders and materials. World only.",
+  "summary": "A GPU buffer for compute shaders and materials. Fill it from script with `SetData` and read it back with `GetData`. World only.",
   "example": {
     "title": "Count lit pixels with a compute shader",
     "target": "world",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LitPixelCounter : WasmBehaviour\n{\n    public ComputeShader counter;\n    public RenderTexture source;\n    private GraphicsBuffer result;\n    private uint[] readback = new uint[1];\n    private int kernel;\n\n    void Start()\n    {\n        result = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 1, sizeof(uint));\n        kernel = counter.FindKernel(\"CountLit\");\n        counter.SetBuffer(kernel, \"_Result\", result);\n        counter.SetTexture(kernel, \"_Source\", source);\n    }\n\n    [ExternallyVisible]\n    public void Measure()\n    {\n        readback[0] = 0;\n        result.SetData(readback);\n        counter.Dispatch(kernel, source.width / 8, source.height / 8, 1);\n        result.GetData(readback);\n        Debug.Log(readback[0] + \" lit pixels\");\n    }\n\n    void OnDestroy() { result?.Release(); }\n}\n",
-    "explanation": "Clears a one element buffer, lets a compute shader count bright pixels of a render texture into it with an atomic add, then reads the count back. `GetData` waits for the GPU, so only call it on demand."
+    "explanation": "Clears a one element buffer, has a compute shader count the bright pixels of a render texture into it with an atomic add, and reads the count back. `GetData` waits for the GPU, so only call it when you need the number."
   },
   "combine": [
     "UnityEngine.ComputeShader",
@@ -16,7 +16,7 @@
     "SetData": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HeightUpload : WasmBehaviour\n{\n    public ComputeShader shader;\n    public int size = 64;\n    private GraphicsBuffer heights;\n    private float[] values;\n\n    void Start()\n    {\n        values = new float[size * size];\n        heights = new GraphicsBuffer(GraphicsBuffer.Target.Structured, values.Length, sizeof(float));\n        shader.SetBuffer(shader.FindKernel(\"CSMain\"), \"_Heights\", heights);\n    }\n\n    [ExternallyVisible]\n    public void Randomize()\n    {\n        for (int i = 0; i < values.Length; i++) values[i] = UnityEngine.Random.value;\n        heights.SetData(values);\n    }\n\n    void OnDestroy() { heights?.Release(); }\n}\n",
-      "explanation": "SetData copies an array or List of unmanaged values from the script to the GPU buffer. The overload with start indices and a count updates only part of the buffer.",
+      "explanation": "SetData copies an array or List of unmanaged values from the script into the GPU buffer. To update only part of the buffer, use the overload that takes start indices and a count.",
       "combine": [
         "UnityEngine.GraphicsBuffer.GetData",
         "UnityEngine.ComputeShader.SetBuffer"
@@ -25,7 +25,7 @@
     "GetData": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GpuSumReadback : WasmBehaviour\n{\n    public ComputeShader shader;\n    private GraphicsBuffer total;\n    private readonly int[] result = new int[1];\n    private int kernel;\n\n    void Start()\n    {\n        total = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 1, sizeof(int));\n        kernel = shader.FindKernel(\"Sum\");\n        shader.SetBuffer(kernel, \"_Total\", total);\n    }\n\n    [ExternallyVisible]\n    public void Count()\n    {\n        result[0] = 0;\n        total.SetData(result);\n        shader.Dispatch(kernel, 64, 1, 1);\n        total.GetData(result);\n        Debug.Log(\"GPU counted \" + result[0]);\n    }\n\n    void OnDestroy() { total?.Release(); }\n}\n",
-      "explanation": "GetData copies the buffer back into a script array. It waits for the GPU to finish, so call it on demand rather than every frame.",
+      "explanation": "GetData copies the buffer back into a script array. It waits for the GPU to finish, so call it on demand and not every frame.",
       "combine": [
         "UnityEngine.GraphicsBuffer.SetData",
         "UnityEngine.ComputeShader.Dispatch"
@@ -34,7 +34,7 @@
     "CopyCount": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AppendCountReader : WasmBehaviour\n{\n    public ComputeShader shader;\n    private GraphicsBuffer hits;\n    private GraphicsBuffer countBuffer;\n    private readonly uint[] count = new uint[1];\n\n    void Start()\n    {\n        hits = new GraphicsBuffer(GraphicsBuffer.Target.Append, 1024, sizeof(float) * 4);\n        countBuffer = new GraphicsBuffer(GraphicsBuffer.Target.Raw, 1, sizeof(uint));\n        shader.SetBuffer(shader.FindKernel(\"FindHits\"), \"_Hits\", hits);\n    }\n\n    [ExternallyVisible]\n    public void Scan()\n    {\n        hits.SetCounterValue(0);\n        shader.Dispatch(shader.FindKernel(\"FindHits\"), 16, 1, 1);\n        GraphicsBuffer.CopyCount(hits, countBuffer, 0);\n        countBuffer.GetData(count);\n        Debug.Log(count[0] + \" hits found\");\n    }\n\n    void OnDestroy() { hits?.Release(); countBuffer?.Release(); }\n}\n",
-      "explanation": "CopyCount copies the hidden counter of an Append or Counter buffer into another buffer at a byte offset. Reading that buffer back tells you how many items the kernel appended.",
+      "explanation": "CopyCount writes the hidden counter of an Append or Counter buffer into another buffer at a byte offset. Read that buffer back to find out how many items the kernel appended.",
       "combine": [
         "UnityEngine.GraphicsBuffer.SetCounterValue",
         "UnityEngine.GraphicsBuffer.GetData"
@@ -43,7 +43,7 @@
     "Dispose": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ScopedBuffer : WasmBehaviour\n{\n    public ComputeShader shader;\n\n    [ExternallyVisible]\n    public void RunOnce()\n    {\n        GraphicsBuffer temp = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 256, sizeof(float));\n        int kernel = shader.FindKernel(\"CSMain\");\n        shader.SetBuffer(kernel, \"_Temp\", temp);\n        shader.Dispatch(kernel, 4, 1, 1);\n        temp.Dispose();\n    }\n}\n",
-      "explanation": "Dispose frees the GPU memory of the buffer, the same as Release. Use it for a short lived buffer that only one dispatch needs.",
+      "explanation": "Dispose frees the buffer's GPU memory, the same as Release. It fits a short lived buffer that only one dispatch needs.",
       "combine": [
         "UnityEngine.GraphicsBuffer.Release",
         "UnityEngine.GraphicsBuffer.IsValid"
@@ -52,7 +52,7 @@
     "IsValid": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SafeBufferUse : WasmBehaviour\n{\n    public ComputeShader shader;\n    private GraphicsBuffer data;\n\n    void Start()\n    {\n        data = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 128, sizeof(float));\n    }\n\n    [ExternallyVisible]\n    public void Run()\n    {\n        if (data == null || !data.IsValid()) return;\n        int kernel = shader.FindKernel(\"CSMain\");\n        shader.SetBuffer(kernel, \"_Data\", data);\n        shader.Dispatch(kernel, 2, 1, 1);\n    }\n\n    [ExternallyVisible]\n    public void Free() { data?.Release(); }\n}\n",
-      "explanation": "IsValid is false once the buffer has been released. Checking it keeps a button from dispatching with a buffer that another button already freed.",
+      "explanation": "IsValid turns false once the buffer has been released. The check stops a button from dispatching with a buffer that another button already freed.",
       "combine": [
         "UnityEngine.GraphicsBuffer.Release",
         "UnityEngine.GraphicsBuffer.Dispose"
@@ -61,7 +61,7 @@
     "Release": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ResizableBuffer : WasmBehaviour\n{\n    public int count = 1000;\n    private GraphicsBuffer points;\n\n    [ExternallyVisible]\n    public void Resize(int newCount)\n    {\n        points?.Release();\n        count = Mathf.Clamp(newCount, 1, 100000);\n        points = new GraphicsBuffer(GraphicsBuffer.Target.Structured, count, sizeof(float) * 3);\n    }\n\n    void OnDestroy() { points?.Release(); }\n}\n",
-      "explanation": "Release frees the buffer's GPU memory. A buffer cannot change size, so resizing means releasing the old one and creating a new one; always release in OnDestroy too.",
+      "explanation": "Release frees the buffer's GPU memory. Buffers cannot change size, so to resize you release the old one and create a new one. Release in OnDestroy as well.",
       "combine": [
         "UnityEngine.GraphicsBuffer.Dispose",
         "UnityEngine.GraphicsBuffer.count"
@@ -70,7 +70,7 @@
     "SetCounterValue": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AppendReset : WasmBehaviour\n{\n    public ComputeShader shader;\n    private GraphicsBuffer sparks;\n    private int kernel;\n\n    void Start()\n    {\n        sparks = new GraphicsBuffer(GraphicsBuffer.Target.Append, 512, sizeof(float) * 4);\n        kernel = shader.FindKernel(\"Emit\");\n        shader.SetBuffer(kernel, \"_Sparks\", sparks);\n    }\n\n    void Update()\n    {\n        sparks.SetCounterValue(0);\n        shader.Dispatch(kernel, 8, 1, 1);\n    }\n\n    void OnDestroy() { sparks?.Release(); }\n}\n",
-      "explanation": "SetCounterValue resets the hidden counter of an Append or Counter buffer. Setting it to zero each frame starts the append list empty before the kernel fills it.",
+      "explanation": "SetCounterValue resets the hidden counter of an Append or Counter buffer. Setting it to zero every frame empties the append list before the kernel fills it again.",
       "combine": [
         "UnityEngine.GraphicsBuffer.CopyCount",
         "UnityEngine.GraphicsBuffer.target"
@@ -79,7 +79,7 @@
     "bufferHandle": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BufferIdentity : WasmBehaviour\n{\n    private GraphicsBuffer a;\n    private GraphicsBuffer b;\n\n    void Start()\n    {\n        a = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 16, sizeof(float));\n        b = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 16, sizeof(float));\n        Debug.Log($\"Handles {a.bufferHandle.value} and {b.bufferHandle.value}, same: {a.bufferHandle.Equals(b.bufferHandle)}\");\n    }\n\n    void OnDestroy() { a?.Release(); b?.Release(); }\n}\n",
-      "explanation": "bufferHandle is a unique handle for the underlying GPU buffer. It is mainly useful for logging or comparing which buffer is which.",
+      "explanation": "A unique handle for the GPU buffer underneath. In practice you only need it for logging or for telling buffers apart.",
       "combine": [
         "UnityEngine.GraphicsBuffer.name"
       ]
@@ -87,7 +87,7 @@
     "count": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BufferInfo : WasmBehaviour\n{\n    private GraphicsBuffer buffer;\n\n    void Start()\n    {\n        buffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, GraphicsBuffer.UsageFlags.None, 256, sizeof(float) * 4);\n        Debug.Log($\"{buffer.count} elements of {buffer.stride} bytes\");\n    }\n\n    void OnDestroy() { buffer?.Release(); }\n}\n",
-      "explanation": "count is the number of elements the buffer was created with. Multiplied by stride it gives the size in bytes.",
+      "explanation": "count is the number of elements the buffer was created with. Multiply it by stride for the size in bytes.",
       "combine": [
         "UnityEngine.GraphicsBuffer.count",
         "UnityEngine.GraphicsBuffer.stride",
@@ -97,7 +97,7 @@
     "stride": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BufferStrideCheck : WasmBehaviour\n{\n    private GraphicsBuffer buffer;\n\n    void Start()\n    {\n        buffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, GraphicsBuffer.UsageFlags.None, 256, sizeof(float) * 4);\n        if (buffer.stride != sizeof(float) * 4) Debug.Log(\"Expected float4 elements\");\n    }\n\n    void OnDestroy() { buffer?.Release(); }\n}\n",
-      "explanation": "stride is the size of one element in bytes. Checking it guards against binding a buffer whose layout does not match the shader's struct.",
+      "explanation": "The size of one element in bytes. Check it before binding to catch a buffer whose layout does not match the shader's struct.",
       "combine": [
         "UnityEngine.GraphicsBuffer.count",
         "UnityEngine.GraphicsBuffer.stride",
@@ -107,7 +107,7 @@
     "target": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BufferKindCheck : WasmBehaviour\n{\n    private GraphicsBuffer buffer;\n\n    void Start()\n    {\n        buffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, GraphicsBuffer.UsageFlags.None, 256, sizeof(float) * 4);\n        bool appendable = (buffer.target & GraphicsBuffer.Target.Append) != 0;\n        Debug.Log(\"Append buffer: \" + appendable);\n    }\n\n    void OnDestroy() { buffer?.Release(); }\n}\n",
-      "explanation": "target holds the flags the buffer was created with. Testing the Append flag tells you whether SetCounterValue and CopyCount make sense.",
+      "explanation": "target holds the flags the buffer was created with. If the Append flag is set, SetCounterValue and CopyCount make sense for it.",
       "combine": [
         "UnityEngine.GraphicsBuffer.count",
         "UnityEngine.GraphicsBuffer.stride",
@@ -117,7 +117,7 @@
     "usageFlags": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BufferUsageCheck : WasmBehaviour\n{\n    private GraphicsBuffer buffer;\n\n    void Start()\n    {\n        buffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, GraphicsBuffer.UsageFlags.None, 256, sizeof(float) * 4);\n        Debug.Log(\"Usage: \" + buffer.usageFlags);\n    }\n\n    void OnDestroy() { buffer?.Release(); }\n}\n",
-      "explanation": "usageFlags is the usage mode passed to the four argument constructor, None for a normal buffer or LockBufferForWrite for one written through locking.",
+      "explanation": "The usage mode passed to the four argument constructor: None for a normal buffer, or LockBufferForWrite for one you write through locking.",
       "combine": [
         "UnityEngine.GraphicsBuffer.count",
         "UnityEngine.GraphicsBuffer.stride",
@@ -127,7 +127,7 @@
     "name": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class NamedBuffers : WasmBehaviour\n{\n    private GraphicsBuffer velocities;\n\n    void Start()\n    {\n        velocities = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 2048, sizeof(float) * 3);\n        velocities.name = \"Boids Velocities\";\n    }\n\n    void OnDestroy() { velocities?.Release(); }\n}\n",
-      "explanation": "name labels the buffer for graphics debuggers and profilers. It can only be set from a script, not read back.",
+      "explanation": "name labels the buffer in graphics debuggers and profilers. Scripts can set it but cannot read it back.",
       "combine": [
         "UnityEngine.GraphicsBuffer.bufferHandle"
       ]

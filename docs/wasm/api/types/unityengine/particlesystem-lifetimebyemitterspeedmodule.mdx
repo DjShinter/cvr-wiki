@@ -4,15 +4,17 @@ description: "UnityEngine.ParticleSystem.LifetimeByEmitterSpeedModule for Chillo
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Scales the starting lifetime of particles by how fast the emitter moves. Get it from `particleSystem.lifetimeByEmitterSpeed`. It has 4 bound members and works in worlds and props. In avatars, 4 members throw in the current game build and none run.
+Scales the starting lifetime of particles by how fast the emitter is moving. You get it from `particleSystem.lifetimeByEmitterSpeed`. Scripts in worlds and props can use 4 bound members. Avatar scripts are a different story in the current game build: 4 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.ParticleSystem.LifetimeByEmitterSpeedModule](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Shorter dust trails at high speed** (prop script). When the prop moves at 8 m/s the dust lives only 30 percent of its normal lifetime, so the trail stays short. The emitter velocity comes from the transform because the prop has no rigidbody driving the system.
+### Shorter dust trails at high speed
+
+At 8 m/s the dust only lives 30 percent of its normal lifetime and the trail stays short. Because no rigidbody drives the system, the emitter velocity comes from the transform. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -37,7 +39,15 @@ public partial class DustBySpeed : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -50,7 +60,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### curve
 
-`curve` scales each particle's start lifetime by the emitter's speed. A racing prop leaves short puffs at speed and long lazy smoke when idle. (prop script)
+Scales each particle's start lifetime by the emitter's speed. A racing prop leaves short puffs when it is fast and long lazy smoke when it sits idle. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -76,7 +86,7 @@ Combine with [`ParticleSystem.LifetimeByEmitterSpeedModule.range`](/wasm/api/typ
 
 ### curveMultiplier
 
-`curveMultiplier` scales the lifetime curve without rebuilding it. (prop script)
+Scales the lifetime curve without rebuilding it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -101,7 +111,7 @@ Combine with [`ParticleSystem.LifetimeByEmitterSpeedModule.curve`](/wasm/api/typ
 
 ### enabled
 
-`enabled` switches the module on or off; with it off, particles always use their normal start lifetime. (prop script)
+Switches the module on or off. When it is off, particles always get their normal start lifetime. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -126,7 +136,7 @@ Combine with [`ParticleSystem.LifetimeByEmitterSpeedModule.curve`](/wasm/api/typ
 
 ### range
 
-`range` sets which emitter speeds map to the start and end of the curve, in metres per second. Matching it to the vehicle's top speed uses the whole curve. (prop script)
+The emitter speeds, in metres per second, that map to the start and end of the curve. Match it to the vehicle's top speed and the whole curve gets used. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -153,8 +163,8 @@ Combine with [`ParticleSystem.LifetimeByEmitterSpeedModule.curve`](/wasm/api/typ
 
 ## Combine with
 
-These are often used together with this type: [`ParticleSystem.MainModule`](/wasm/api/types/unityengine/particlesystem-mainmodule), [`AnimationCurve.Linear`](/wasm/api/types/unityengine/animationcurve#linear).
+You will often use this type together with [`ParticleSystem.MainModule`](/wasm/api/types/unityengine/particlesystem-mainmodule) and [`AnimationCurve.Linear`](/wasm/api/types/unityengine/animationcurve#linear).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

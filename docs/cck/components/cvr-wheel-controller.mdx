@@ -1,17 +1,17 @@
 ---
 title: "CVR Wheel Controller"
-description: "Drives a single WheelCollider and keeps the wheel model, axle, and contact point transforms in sync with it."
+description: "Drives a single WheelCollider and keeps the wheel model, axle and contact point transforms in sync with it."
 tags: [cck, components, vehicles, physics]
 source: "ABI.CCK.Components.CVRWheelController (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Sits next to a `WheelCollider` (required) and passes motor torque, brake torque, and steer angle into it, then moves your visual wheel, axle, and contact point to match. A [CVR Wheel Hub Controller](cvr-wheel-hub-controller) normally sets the drive values for you.
+A Wheel Controller goes next to a `WheelCollider`, which it requires. It passes motor torque, brake torque and steer angle into the collider and then moves your visual wheel, axle and contact point to match. You normally don't set the drive values yourself, because a [CVR Wheel Hub Controller](cvr-wheel-hub-controller) does that for every wheel it manages.
 
 <Badge text="Whitelisted: Props, Worlds" variant="success" />
 
 ## Control
 
-Managed by the Wheel Hub Controller when one is assigned.
+When a Wheel Hub Controller is assigned, it manages these values.
 
 | Name                        | Type    | Default | Description                                                          |
 |-----------------------------|---------|---------|----------------------------------------------------------------------|
@@ -32,7 +32,7 @@ Managed by the Wheel Hub Controller when one is assigned.
 
 ## Settings for the wheel hub
 
-The hub reads these; they don't change the wheel on their own.
+These are read by the hub and don't change the wheel on their own.
 
 | Name                        | Type    | Default | Description                                                     |
 |-----------------------------|---------|---------|-----------------------------------------------------------------|
@@ -44,15 +44,13 @@ The hub reads these; they don't change the wheel on their own.
 | `sidewaysFriction`          | `float` | `1`     | Sideways friction stiffness in normal driving.                  |
 | `skidSteerSidewaysFriction` | `float` | `0.2`   | Sideways friction stiffness below the hub's low skid steering speed. |
 
-At runtime the game also has a `managingHub` reference that the hub fills in.
+At runtime the game also keeps a `managingHub` reference, which the hub fills in.
 
 ## Behaviour
 
-Every physics step the drive values are copied into the `WheelCollider`. The vehicle substep count follows the physics rate (about 250 substeps per second, clamped to 1 to 20 per step).
+On every physics step the drive values are copied into the `WheelCollider`. The vehicle substep count follows the physics rate, at about 250 substeps per second clamped to 1 to 20 per step.
 
-Every frame the display transforms follow the wheel pose. This is skipped while the managing hub's Rigidbody is kinematic, so animated vehicles aren't overwritten.
-
-With runtime gizmos on, the game draws the wheel and labels with motor, brake, angle, RPM, and grounded state.
+On every frame the display transforms follow the wheel pose, except while the managing hub's Rigidbody is kinematic. That way an animated vehicle isn't overwritten. With runtime gizmos turned on, the game also draws the wheel with labels for motor, brake, angle, RPM and grounded state.
 
 ## Methods and properties
 

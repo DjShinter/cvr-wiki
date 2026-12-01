@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.AI.NavMeshTriangulation",
-  "summary": "A snapshot of the live NavMesh as vertices, triangle indices and per triangle areas, returned by `NavMesh.CalculateTriangulation` (world only). Use it for random spawn points or a minimap.",
+  "summary": "A snapshot of the live NavMesh as vertices, triangle indices and per triangle areas, returned by `NavMesh.CalculateTriangulation` (world only). It is good for random spawn points or a minimap.",
   "example": {
     "title": "Random spawn point on the NavMesh",
     "target": "world",
     "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class RandomNavSpawner : WasmBehaviour\n{\n    public GameObject[] collectibles;\n    private NavMeshTriangulation tri;\n\n    void Start()\n    {\n        tri = NavMesh.CalculateTriangulation();\n        foreach (GameObject item in collectibles)\n            item.transform.position = RandomPoint();\n    }\n\n    private Vector3 RandomPoint()\n    {\n        int[] idx = tri.indices;\n        Vector3[] v = tri.vertices;\n        int t = UnityEngine.Random.Range(0, idx.Length / 3) * 3;\n        float a = UnityEngine.Random.value, b = UnityEngine.Random.value;\n        if (a + b > 1f) { a = 1f - a; b = 1f - b; }\n        Vector3 p0 = v[idx[t]];\n        return p0 + a * (v[idx[t + 1]] - p0) + b * (v[idx[t + 2]] - p0) + Vector3.up * 0.3f;\n    }\n}\n",
-    "explanation": "Takes one triangulation at start and drops each collectible at a random point inside a random NavMesh triangle, so items always land somewhere players can walk. Big triangles are not weighted by size here; store `areas` too if you want to skip some area types."
+    "explanation": "Takes a single triangulation at start, then drops each collectible at a random point inside a random NavMesh triangle, so items always land where players can walk. Triangles are not weighted by size here, and if you want to skip some area types, store `areas` as well."
   },
   "combine": [
     "UnityEngine.AI.NavMesh.CalculateTriangulation",
@@ -16,7 +16,7 @@
     "areas": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class AreaStats : WasmBehaviour\n{\n    void Start()\n    {\n        NavMeshTriangulation tri = NavMesh.CalculateTriangulation();\n        int jumpArea = NavMesh.GetAreaFromName(\"Jump\");\n        int count = 0;\n        foreach (int a in tri.areas) if (a == jumpArea) count++;\n        Debug.Log(count + \" of \" + tri.areas.Length + \" triangles are Jump area\");\n    }\n}\n",
-      "explanation": "`areas` holds the NavMesh area index of each triangle, in the same order as the index triplets.",
+      "explanation": "The NavMesh area index of each triangle, in the same order as the index triplets.",
       "combine": [
         "UnityEngine.AI.NavMeshTriangulation.indices",
         "UnityEngine.AI.NavMesh.GetAreaFromName"
@@ -25,7 +25,7 @@
     "indices": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class NavMeshArea : WasmBehaviour\n{\n    void Start()\n    {\n        NavMeshTriangulation tri = NavMesh.CalculateTriangulation();\n        int[] idx = tri.indices;\n        Vector3[] v = tri.vertices;\n        float total = 0f;\n        for (int i = 0; i < idx.Length; i += 3)\n            total += Vector3.Cross(v[idx[i + 1]] - v[idx[i]], v[idx[i + 2]] - v[idx[i]]).magnitude * 0.5f;\n        Debug.Log(\"Walkable area \" + total.ToString(\"F0\") + \" square metres\");\n    }\n}\n",
-      "explanation": "`indices` lists three vertex indices per triangle. Summing triangle areas gives the total walkable surface of the world.",
+      "explanation": "Three vertex indices per triangle. Add up the triangle areas and you have the world's total walkable surface.",
       "combine": [
         "UnityEngine.AI.NavMeshTriangulation.vertices",
         "UnityEngine.AI.NavMeshTriangulation.areas"
@@ -34,7 +34,7 @@
     "vertices": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class NavMeshPreview : WasmBehaviour\n{\n    public MeshFilter preview;\n\n    void Start()\n    {\n        NavMeshTriangulation tri = NavMesh.CalculateTriangulation();\n        Mesh mesh = new Mesh();\n        mesh.vertices = tri.vertices;\n        mesh.triangles = tri.indices;\n        mesh.RecalculateNormals();\n        preview.mesh = mesh;\n    }\n}\n",
-      "explanation": "`vertices` are the NavMesh points in world space. Building a mesh from them shows the walkable surface on a minimap model.",
+      "explanation": "`vertices` are the NavMesh points in world space. Build a mesh from them to show the walkable surface on a minimap model.",
       "combine": [
         "UnityEngine.AI.NavMeshTriangulation.indices",
         "UnityEngine.Mesh"

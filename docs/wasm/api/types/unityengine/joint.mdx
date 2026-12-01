@@ -4,15 +4,17 @@ description: "UnityEngine.Joint for ChilloutVR WASM scripts: 14 bound members, u
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: The base class of 3D physics joints (hinge, spring, configurable, character). It holds the connected body, anchors, break limits and the force the joint is currently applying. It has 14 bound members and works in worlds and props. In avatars, 14 members throw in the current game build and none run.
+The base class of the 3D physics joints (hinge, spring, configurable, character). It holds the connected body, the anchors, the break limits and the force the joint is applying right now. Scripts in worlds and props can use 14 bound members. Avatar scripts are a different story in the current game build: 14 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.Joint](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/joint) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/joint); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Rope bridge plank that snaps under load** (prop script). Watches the force on each rope joint holding a plank, creaks when it nears the limit and detaches the rope once it goes over. Any 3D joint type works in the array.
+### Rope bridge plank that snaps under load
+
+Watches the force on each rope joint holding a plank, creaks as it nears the limit, and detaches the rope once it goes over. Any 3D joint type works in the array. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -48,7 +50,15 @@ public partial class SnappingPlank : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -71,7 +81,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### anchor
 
-The anchor point in the joint object's local space. Converting a world position with `InverseTransformPoint` puts the pivot exactly at a handle. (prop script)
+The anchor point in the joint object's local space. Convert a world position with `InverseTransformPoint` to put the pivot exactly on a handle. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -95,7 +105,7 @@ Combine with [`Joint.connectedAnchor`](/wasm/api/types/unityengine/joint#connect
 
 ### autoConfigureConnectedAnchor
 
-When on, Unity computes the connected anchor to match the anchor. Turn it off before setting `connectedAnchor` yourself. (prop script)
+When this is on, Unity computes the connected anchor to match the anchor. Turn it off before you set `connectedAnchor` yourself. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -120,7 +130,7 @@ Combine with [`Joint.connectedAnchor`](/wasm/api/types/unityengine/joint#connect
 
 ### axis
 
-The main axis in local space. For a hinge it is the rotation axis, so up makes a door swing sideways. (prop script)
+The main axis in local space. For a hinge it is the rotation axis, so pointing it up makes a door swing sideways. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -143,7 +153,7 @@ Combine with [`HingeJoint`](/wasm/api/types/unityengine/hingejoint), [`Joint.anc
 
 ### breakForce
 
-The force at which the joint breaks and is destroyed. `OnJointBreak` reports the force when it happens. (prop script)
+The force at which the joint breaks and is destroyed. When that happens, `OnJointBreak` reports the force. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -172,7 +182,7 @@ Combine with [`Joint.breakTorque`](/wasm/api/types/unityengine/joint#breaktorque
 
 ### breakTorque
 
-The torque at which the joint breaks. With an infinite break force, the lid only snaps off when twisted. (prop script)
+The torque at which the joint breaks. Leave the break force infinite and the lid only snaps off when twisted. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -196,7 +206,7 @@ Combine with [`Joint.breakForce`](/wasm/api/types/unityengine/joint#breakforce),
 
 ### connectedAnchor
 
-The anchor point in the connected body's local space. Zero attaches the rope to the hook's origin. (prop script)
+The anchor point in the connected body's local space. Zero attaches the rope to the hook's origin. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -223,7 +233,7 @@ Combine with [`Joint.autoConfigureConnectedAnchor`](/wasm/api/types/unityengine/
 
 ### connectedArticulationBody
 
-Connects the joint to an ArticulationBody instead of a Rigidbody. Articulation bodies are only allowed in worlds. (world script)
+Connects the joint to an ArticulationBody in place of a Rigidbody. Articulation bodies are only allowed in worlds. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -248,7 +258,7 @@ Combine with [`Joint.connectedBody`](/wasm/api/types/unityengine/joint#connected
 
 ### connectedBody
 
-The Rigidbody the joint is attached to, or null to attach it to the world. Setting it on a collision makes a sticky claw. (prop script)
+The Rigidbody the joint is attached to, or null to attach it to the world. Set it on a collision and you have a sticky claw. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -277,7 +287,7 @@ Combine with [`Joint.connectedAnchor`](/wasm/api/types/unityengine/joint#connect
 
 ### connectedMassScale
 
-Scales the connected body's mass as the joint sees it, so a light train car can pull a heavy one without jitter. (prop script)
+Scales the connected body's mass as the joint sees it. A light train car can then pull a heavy one without jitter. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -301,7 +311,7 @@ Combine with [`Joint.massScale`](/wasm/api/types/unityengine/joint#massscale). [
 
 ### currentForce
 
-The force the joint applied in the last physics step. Dividing by gravity turns a spring scale into a weight readout. (prop script)
+The force the joint applied in the last physics step. Divide it by gravity and a spring scale becomes a weight readout. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -326,7 +336,7 @@ Combine with [`Joint.breakForce`](/wasm/api/types/unityengine/joint#breakforce),
 
 ### currentTorque
 
-The torque the joint applied in the last physics step, here playing a strain sound when an axle is overloaded. (prop script)
+The torque the joint applied in the last physics step. The example plays a strain sound when an axle is overloaded. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -350,7 +360,7 @@ Combine with [`Joint.breakTorque`](/wasm/api/types/unityengine/joint#breaktorque
 
 ### enableCollision
 
-Lets the two connected bodies collide with each other, which keeps chain links from passing through one another. (prop script)
+Lets the two connected bodies collide with each other. Turn it on to keep chain links from passing through one another. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -373,7 +383,7 @@ Combine with [`Joint.connectedBody`](/wasm/api/types/unityengine/joint#connected
 
 ### enablePreprocessing
 
-Turning preprocessing off can make joints with impossible constraints more stable, such as a ragdoll whose limits fight each other. (prop script)
+Joints with impossible constraints, such as a ragdoll whose limits fight each other, can get more stable with preprocessing turned off. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -396,7 +406,7 @@ Combine with [`Joint.massScale`](/wasm/api/types/unityengine/joint#massscale). [
 
 ### massScale
 
-Scales this body's mass as the joint sees it. A larger value makes the joint favour this body, reducing wobble when a light handle drags a heavy object. (prop script)
+Scales this body's mass as the joint sees it. A larger value makes the joint favour this body and cuts the wobble when a light handle drags a heavy object. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -419,8 +429,8 @@ Combine with [`Joint.connectedMassScale`](/wasm/api/types/unityengine/joint#conn
 
 ## Combine with
 
-These are often used together with this type: [`HingeJoint`](/wasm/api/types/unityengine/hingejoint), [`ConfigurableJoint`](/wasm/api/types/unityengine/configurablejoint), [`Rigidbody`](/wasm/api/types/unityengine/rigidbody).
+You will often use this type together with [`HingeJoint`](/wasm/api/types/unityengine/hingejoint), [`ConfigurableJoint`](/wasm/api/types/unityengine/configurablejoint) and [`Rigidbody`](/wasm/api/types/unityengine/rigidbody).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

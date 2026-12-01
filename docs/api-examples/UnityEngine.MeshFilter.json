@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.MeshFilter",
-  "summary": "Holds the mesh a MeshRenderer draws. Scripts read it to inspect geometry or swap it to change what an object looks like, for example a prop that cycles through shapes.",
+  "summary": "Holds the mesh a MeshRenderer draws. Read it to inspect geometry, or swap it to change what an object looks like, as in a prop that cycles through shapes.",
   "example": {
     "title": "Cycle a prop through several shapes",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ShapeCycler : WasmBehaviour\n{\n    public MeshFilter filter;\n    public Mesh[] shapes;\n\n    [WasmSerialized] private int index;\n\n    [ExternallyVisible]\n    public void NextShape()\n    {\n        if (filter == null || shapes == null || shapes.Length == 0) return;\n        index = (index + 1) % shapes.Length;\n        filter.sharedMesh = shapes[index];\n    }\n}\n",
-    "explanation": "Each call to NextShape puts the next mesh from the list on the filter. Wire NextShape to a CVR Interactable or a UI button, and drag the prop's MeshFilter and the meshes you want into the inspector."
+    "explanation": "Every call to NextShape puts the next mesh from the list on the filter. Wire NextShape to a CVR Interactable or a UI button, then drag the prop's MeshFilter and the meshes you want into the inspector."
   },
   "combine": [
     "UnityEngine.Mesh",
@@ -16,7 +16,7 @@
     "mesh": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WobbleMesh : WasmBehaviour\n{\n    public MeshFilter filter;\n    public float amount = 0.05f;\n\n    private Mesh mesh;\n    private Vector3[] baseVertices;\n    private Vector3[] work;\n\n    void Start()\n    {\n        mesh = filter.mesh;\n        baseVertices = mesh.vertices;\n        work = new Vector3[baseVertices.Length];\n    }\n\n    void Update()\n    {\n        float t = Time.time * 3f;\n        for (int i = 0; i < baseVertices.Length; i++)\n        {\n            Vector3 v = baseVertices[i];\n            work[i] = v + v.normalized * Mathf.Sin(t + v.y * 6f) * amount;\n        }\n        mesh.vertices = work;\n        mesh.RecalculateNormals();\n    }\n}\n",
-      "explanation": "Reading mesh gives this renderer its own copy of the mesh, so you can edit the vertices without changing other objects that share the asset. The script makes a jelly wobble by offsetting every vertex along its direction from the centre. The mesh asset needs Read/Write enabled in its import settings.",
+      "explanation": "Reading mesh gives this renderer its own copy of the mesh, and you can edit the vertices without touching other objects that share the asset. The jelly wobble comes from offsetting every vertex along its direction from the centre. Read/Write must be enabled in the mesh asset's import settings.",
       "combine": [
         "UnityEngine.Mesh.vertices",
         "UnityEngine.Mesh.RecalculateNormals",
@@ -26,7 +26,7 @@
     "sharedMesh": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class MeshInfoLabel : WasmBehaviour\n{\n    public MeshFilter filter;\n    public TMP_Text label;\n\n    void Start()\n    {\n        Mesh shared = filter.sharedMesh;\n        if (shared == null)\n        {\n            label.text = \"No mesh\";\n            return;\n        }\n        label.text = $\"{shared.name}: {shared.vertexCount} vertices, {shared.subMeshCount} submeshes\";\n    }\n}\n",
-      "explanation": "sharedMesh is the mesh asset itself, without making a per object copy, so it is the right choice for reading data or swapping in a different mesh. Writing to a shared mesh changes every object that uses it. This script prints a few stats about the mesh to a label.",
+      "explanation": "The mesh asset itself, with no per object copy made. Use it to read data or swap in a different mesh, and remember that writing to a shared mesh changes every object using it. Here a few stats about the mesh go to a label.",
       "combine": [
         "UnityEngine.Mesh.vertexCount",
         "UnityEngine.Mesh.subMeshCount",

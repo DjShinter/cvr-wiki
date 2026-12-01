@@ -4,17 +4,19 @@ description: "UnityEngine.Animations.ParentConstraint for ChilloutVR WASM script
 tags: [wasm, api, "UnityEngine.Animations"]
 ---
 
-TL;DR: A constraint that moves and rotates its object as if it were parented to one or more sources, with per source offsets. Use it to attach things to other objects without changing the hierarchy. It has 19 bound members and works in worlds and props. In avatars, 19 members throw in the current game build and none run.
+Moves and rotates its object as if it were parented to one or more sources, with offsets per source. It lets you attach things to other objects without touching the hierarchy. Scripts in worlds and props can use 19 bound members. Avatar scripts are a different story in the current game build: 19 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on avatars, props and worlds.
 
-Unity reference: [UnityEngine.Animations.ParentConstraint](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/parentconstraint) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/parentconstraint); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Snap a cup into a holder** (prop script). When the cup is dropped close to the holder it gets the slot as its parent source with zero offsets, so it sits exactly in the slot and follows the holder around. Grabbing it turns the constraint off again; wire both events from the pickup.
+### Snap a cup into a holder
+
+Drop the cup close to the holder and it gets the slot as its parent source with zero offsets, so it sits exactly in the slot and follows the holder around. Grabbing it switches the constraint off again. Wire both events from the pickup. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -51,7 +53,15 @@ public partial class CupHolder : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -79,7 +89,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### AddSource
 
-AddSource adds a transform the object follows and returns its index. A holster prop snaps a tool to the hip slot when holstered. (prop script)
+Adds a transform for the object to follow and returns its index. The holster prop snaps a tool to the hip slot when it is holstered. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -110,7 +120,7 @@ Combine with [`ParentConstraint.SetTranslationOffset`](/wasm/api/types/unityengi
 
 ### constraintActive
 
-constraintActive turns the constraint on or off without losing its sources. A pickup disables it while a player holds the item and re enables it when dropped. (prop script)
+`constraintActive` turns the constraint on or off without losing its sources. A pickup disables it while a player is holding the item and enables it again on drop. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -136,7 +146,7 @@ Combine with [`ParentConstraint.locked`](/wasm/api/types/unityengine-animations/
 
 ### GetRotationOffset
 
-GetRotationOffset returns the rotation offset in degrees for one source. Logging them helps when an attached object sits at an odd angle. (prop script)
+One source's rotation offset, in degrees. If an attached object sits at an odd angle, log these. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -162,7 +172,7 @@ Combine with [`ParentConstraint.SetRotationOffset`](/wasm/api/types/unityengine-
 
 ### GetSource
 
-GetSource returns one source with its transform and weight. A display shows which slot currently holds the item. (prop script)
+Returns one source with its transform and weight. A display shows which slot holds the item right now. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -191,7 +201,7 @@ Combine with [`ParentConstraint.SetSource`](/wasm/api/types/unityengine-animatio
 
 ### GetTranslationOffset
 
-GetTranslationOffset reads the position offset of a source. The script resets the offset when it has drifted too far from the slot. (prop script)
+`GetTranslationOffset` reads a source's position offset. When the offset has drifted too far from the slot, the script resets it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -218,7 +228,7 @@ Combine with [`ParentConstraint.SetTranslationOffset`](/wasm/api/types/unityengi
 
 ### locked
 
-locked freezes the current offsets. Unlocking, activating and locking again captures the object's current offset from its source, like the Activate button in the inspector. (prop script)
+Freezes the current offsets. Unlock, activate and lock again, and the object's current offset from its source is captured, just like the Activate button in the inspector. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -246,7 +256,7 @@ Combine with [`ParentConstraint.constraintActive`](/wasm/api/types/unityengine-a
 
 ### RemoveSource
 
-RemoveSource deletes a source by index. Detaching removes all of them so the object stays where it was dropped. (prop script)
+Deletes a source by index. Detaching removes all of them, so the object stays where it was dropped. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -273,7 +283,7 @@ Combine with [`ParentConstraint.sourceCount`](/wasm/api/types/unityengine-animat
 
 ### rotationAtRest
 
-rotationAtRest is the local rotation used when the weight is zero or no source is active. Setting it keeps the object upright while unattached. (prop script)
+The local rotation used when the weight is zero or no source is active. Set it to keep the object upright while it is not attached. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -299,7 +309,7 @@ Combine with [`ParentConstraint.translationAtRest`](/wasm/api/types/unityengine-
 
 ### rotationAxis
 
-rotationAxis picks which rotation axes are constrained. A lantern on a pole follows its source's yaw but keeps hanging straight. (prop script)
+Which rotation axes are constrained. A lantern on a pole follows its source's yaw but keeps hanging straight down. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -324,7 +334,7 @@ Combine with [`ParentConstraint.translationAxis`](/wasm/api/types/unityengine-an
 
 ### rotationOffsets
 
-rotationOffsets is the array of rotation offsets for all sources. Zeroing them makes the item match each slot's rotation exactly. (prop script)
+Rotation offsets for all the sources, as an array. Zero them and the item matches each slot's rotation exactly. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -352,7 +362,7 @@ Combine with [`ParentConstraint.translationOffsets`](/wasm/api/types/unityengine
 
 ### SetRotationOffset
 
-SetRotationOffset changes the rotation offset of one source in degrees. A button flips a held sign around to face the other way. (prop script)
+Changes one source's rotation offset, in degrees. A button flips a held sign around to face the other way. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -379,7 +389,7 @@ Combine with [`ParentConstraint.GetRotationOffset`](/wasm/api/types/unityengine-
 
 ### SetSource
 
-SetSource replaces a source, here only to change its weight. With two slots on a seat or table, the item moves to whichever slot has full weight. (prop script)
+Replaces a source; here it is only used to change the weight. With two slots on a seat or table, the item moves to whichever slot has full weight. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -411,7 +421,7 @@ Combine with [`ParentConstraint.GetSource`](/wasm/api/types/unityengine-animatio
 
 ### SetSources
 
-SetSources replaces the whole source list at once. A shelf registers all its slots and starts with the item on the first one. (prop script)
+Replaces the whole list of sources in one go. The shelf registers all its slots and starts with the item on the first. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -445,7 +455,7 @@ Combine with [`ParentConstraint.SetSource`](/wasm/api/types/unityengine-animatio
 
 ### SetTranslationOffset
 
-SetTranslationOffset moves an attached object relative to one source. A seat cushion slider raises the item resting on a shelf slot by a few centimetres. (prop script)
+`SetTranslationOffset` moves an attached object relative to one source. A seat cushion slider raises whatever is resting on a shelf slot by a few centimetres. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -471,7 +481,7 @@ Combine with [`ParentConstraint.GetTranslationOffset`](/wasm/api/types/unityengi
 
 ### sourceCount
 
-sourceCount is the number of sources on the constraint, which you need before looping with GetSource. (prop script)
+`sourceCount` is the number of sources on the constraint, which you need before looping with `GetSource`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -496,7 +506,7 @@ Combine with [`ParentConstraint.GetSource`](/wasm/api/types/unityengine-animatio
 
 ### translationAtRest
 
-translationAtRest is the local position the object returns to when the weight is zero. Setting it to the current spot lets the object stay put when detached. (prop script)
+The local position the object returns to at zero weight. Set it to the current spot and the object stays put when detached. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -523,7 +533,7 @@ Combine with [`ParentConstraint.weight`](/wasm/api/types/unityengine-animations/
 
 ### translationAxis
 
-translationAxis picks which position axes follow the source. A pet follows the player on the ground plane but keeps its own height. (prop script)
+Which position axes follow the source. The pet follows the player across the ground plane but keeps its own height. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -548,7 +558,7 @@ Combine with [`ParentConstraint.rotationAxis`](/wasm/api/types/unityengine-anima
 
 ### translationOffsets
 
-translationOffsets is the array of position offsets per source. The button lifts the item slightly above every slot. (prop script)
+Position offsets per source, as an array. The button lifts the item slightly above every slot. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -576,7 +586,7 @@ Combine with [`ParentConstraint.rotationOffsets`](/wasm/api/types/unityengine-an
 
 ### weight
 
-weight blends between the rest pose and the constrained pose. Easing it gives a smooth snap instead of an instant jump. (prop script)
+Blends between the rest pose and the constrained one. Ease it for a smooth snap rather than an instant jump. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -605,8 +615,8 @@ Combine with [`ParentConstraint.translationAtRest`](/wasm/api/types/unityengine-
 
 ## Combine with
 
-These are often used together with this type: [`ConstraintSource`](/wasm/api/types/unityengine-animations/constraintsource), [`PositionConstraint`](/wasm/api/types/unityengine-animations/positionconstraint), [`ParentConstraint.SetTranslationOffset`](/wasm/api/types/unityengine-animations/parentconstraint#settranslationoffset).
+You will often use this type together with [`ConstraintSource`](/wasm/api/types/unityengine-animations/constraintsource), [`PositionConstraint`](/wasm/api/types/unityengine-animations/positionconstraint) and [`ParentConstraint.SetTranslationOffset`](/wasm/api/types/unityengine-animations/parentconstraint#settranslationoffset).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

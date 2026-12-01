@@ -4,15 +4,17 @@ description: "UnityEngine.RangeInt for ChilloutVR WASM scripts: 2 bound members,
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A start and length pair of integers with a computed `end`. Few bound APIs use it, but it works as a small helper for paging through arrays. It has 2 bound members and works in worlds and props. In avatars, 2 members throw in the current game build and none run.
+A start and a length, both integers, with a computed `end`. Few bound APIs use it, but it makes a small helper for paging through arrays. Scripts in worlds and props can use 2 bound members. Avatar scripts are a different story in the current game build: 2 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.RangeInt](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rangeint) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rangeint); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Page through a scoreboard** (prop script). Each press logs one page of scores. `end` is `start + length`, clamped here so the last page stops at the array length.
+### Page through a scoreboard
+
+Every press logs one page of scores. `end` is `start + length`, clamped here so the last page stops at the array length. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -38,7 +40,15 @@ public partial class ScoreboardPager : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -49,7 +59,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### end
 
-The index one past the last element, `start + length`. Using `i < range.end` shows exactly `count` inventory slots starting at `first`. (prop script)
+The index one past the last element, `start + length`. Looping with `i < range.end` shows exactly `count` inventory slots, starting at `first`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -77,4 +87,4 @@ Combine with [`GameObject.SetActive`](/wasm/api/types/unityengine/gameobject#set
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

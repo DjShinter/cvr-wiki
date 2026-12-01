@@ -4,7 +4,7 @@ description: "Get the player count, all players, remote players, the local playe
 tags: [lua, recipes, players]
 ---
 
-TL;DR: Everything comes from the `PlayerAPI` global. See [PlayerAPI](../api/player-api) for the full list.
+Everything you need for finding players comes from the `PlayerAPI` global. These snippets cover the common cases, and the full list of members is on the [PlayerAPI](../api/player-api) page.
 
 ## Player count
 

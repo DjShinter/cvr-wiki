@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.ArticulationBody",
-  "summary": "A physics body for reduced coordinate articulations: robot arms and ragdolls built from a chain of joints that stay stable under load. It is only kept on world content.",
+  "summary": "A physics body for reduced coordinate articulations, meaning robot arms and ragdolls built from a chain of joints that stay stable under load. It is only kept on world content.",
   "example": {
     "title": "Robot arm joint driven by a slider",
     "target": "world",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RobotArmJoint : WasmBehaviour\n{\n    public ArticulationBody shoulder;\n    public float minAngle = -90f;\n    public float maxAngle = 90f;\n\n    void Start()\n    {\n        shoulder.jointType = ArticulationJointType.RevoluteJoint;\n        shoulder.SetDriveLimits(ArticulationDriveAxis.X, minAngle, maxAngle);\n        shoulder.SetDriveStiffness(ArticulationDriveAxis.X, 5000f);\n        shoulder.SetDriveDamping(ArticulationDriveAxis.X, 200f);\n    }\n\n    [ExternallyVisible]\n    public void SetAngle(float normalized)\n    {\n        float angle = Mathf.Lerp(minAngle, maxAngle, normalized);\n        shoulder.SetDriveTarget(ArticulationDriveAxis.X, angle);\n        shoulder.WakeUp();\n    }\n}\n",
-    "explanation": "Sets up a revolute drive with limits, stiffness and damping, then moves its target angle from a UI slider wired to `SetAngle` (On Value Changed, float from 0 to 1)."
+    "explanation": "Sets up a revolute drive with limits, stiffness and damping, then moves its target angle from a UI slider. Wire the slider's On Value Changed (float from 0 to 1) to `SetAngle`."
   },
   "combine": [
     "UnityEngine.ArticulationReducedSpace",
@@ -16,7 +16,7 @@
     "AddForce": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RobotCartPush : WasmBehaviour\n{\n    public ArticulationBody body;\n    public float strength = 50f;\n\n    [ExternallyVisible]\n    public void Push()\n    {\n        body.AddForce(transform.forward * strength, ForceMode.Impulse);\n        body.WakeUp();\n    }\n}\n",
-      "explanation": "AddForce pushes the articulation body through its center of mass. A button on the cart calls Push to give the robot base a short impulse forward; the overload without a ForceMode applies a continuous force.",
+      "explanation": "Pushes the articulation body through its center of mass. A button on the cart calls Push to give the robot base a short impulse forward. The overload without a ForceMode applies a continuous force.",
       "combine": [
         "UnityEngine.ArticulationBody.AddTorque",
         "UnityEngine.ArticulationBody.GetPointVelocity"
@@ -25,7 +25,7 @@
     "AddForceAtPosition": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CraneHookPunch : WasmBehaviour\n{\n    public ArticulationBody body;\n    public float strength = 50f;\n\n    [ExternallyVisible]\n    public void Push()\n    {\n        Vector3 hitPoint = body.worldCenterOfMass + Vector3.up * 0.5f;\n        body.AddForceAtPosition(transform.right * strength, hitPoint, ForceMode.Impulse);\n    }\n}\n",
-      "explanation": "AddForceAtPosition applies the force at a world point, so hitting above the center of mass also makes the link swing. Here the crane hook gets knocked sideways at a point half a meter above its center.",
+      "explanation": "Applies the force at a world point, so a hit above the center of mass also makes the link swing. The crane hook gets knocked sideways at a point half a meter above its center.",
       "combine": [
         "UnityEngine.ArticulationBody.worldCenterOfMass",
         "UnityEngine.ArticulationBody.AddForce"
@@ -34,7 +34,7 @@
     "AddRelativeForce": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RobotThruster : WasmBehaviour\n{\n    public ArticulationBody body;\n    public float strength = 50f;\n\n    [ExternallyVisible]\n    public void Push()\n    {\n        body.AddRelativeForce(Vector3.forward * strength);\n    }\n}\n",
-      "explanation": "AddRelativeForce takes the direction in the body's local space, so Vector3.forward always means the robot's own front no matter how it is rotated.",
+      "explanation": "Takes the direction in the body's local space. Vector3.forward is always the robot's own front, however it is rotated.",
       "combine": [
         "UnityEngine.ArticulationBody.AddForce",
         "UnityEngine.ArticulationBody.AddRelativeTorque"
@@ -43,7 +43,7 @@
     "AddRelativeTorque": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TurretSpinKick : WasmBehaviour\n{\n    public ArticulationBody body;\n    public float strength = 50f;\n\n    [ExternallyVisible]\n    public void Push()\n    {\n        body.AddRelativeTorque(Vector3.up * strength, ForceMode.Impulse);\n    }\n}\n",
-      "explanation": "AddRelativeTorque spins the link around one of its own local axes. The button gives a turret link an impulse around its local up axis.",
+      "explanation": "Spins the link around one of its own local axes. The button gives a turret link an impulse around its local up axis.",
       "combine": [
         "UnityEngine.ArticulationBody.AddTorque",
         "UnityEngine.ArticulationBody.angularVelocity"
@@ -52,7 +52,7 @@
     "AddTorque": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpinningPlatform : WasmBehaviour\n{\n    public ArticulationBody body;\n    public float strength = 50f;\n\n    [ExternallyVisible]\n    public void Push()\n    {\n        body.AddTorque(Vector3.up * strength, ForceMode.Acceleration);\n    }\n}\n",
-      "explanation": "AddTorque spins the body around a world axis. ForceMode.Acceleration ignores mass, so the platform speeds up the same amount whatever it weighs.",
+      "explanation": "Spins the body around a world axis. ForceMode.Acceleration ignores mass, and the platform speeds up by the same amount whatever it weighs.",
       "combine": [
         "UnityEngine.ArticulationBody.AddRelativeTorque",
         "UnityEngine.ArticulationBody.maxAngularVelocity"
@@ -61,7 +61,7 @@
     "GetAccumulatedForce": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ForceReadout : WasmBehaviour\n{\n    public ArticulationBody body;\n    public TMPro.TMP_Text label;\n\n    void FixedUpdate()\n    {\n        body.AddForce(Vector3.up * 5f);\n        Vector3 total = body.GetAccumulatedForce();\n        label.text = $\"Pending force {total.magnitude:F1} N\";\n    }\n}\n",
-      "explanation": "GetAccumulatedForce returns the force queued on the body for the current physics step, before the solver applies it. It is useful as a debug readout on a world test rig.",
+      "explanation": "Returns the force queued on the body for the current physics step, before the solver applies it. Good for a debug readout on a world test rig.",
       "combine": [
         "UnityEngine.ArticulationBody.AddForce",
         "UnityEngine.ArticulationBody.GetAccumulatedTorque"
@@ -70,7 +70,7 @@
     "GetAccumulatedTorque": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TorqueReadout : WasmBehaviour\n{\n    public ArticulationBody wheel;\n    public float motorTorque = 3f;\n\n    void FixedUpdate()\n    {\n        wheel.AddRelativeTorque(Vector3.right * motorTorque);\n        Vector3 pending = wheel.GetAccumulatedTorque(Time.fixedDeltaTime);\n        if (pending.magnitude > 10f) Debug.Log(\"Torque spike on \" + wheel.name);\n    }\n}\n",
-      "explanation": "GetAccumulatedTorque gives the torque queued for the step; the overload with a step length scales it for that time. The script warns when the queued torque on a wheel link gets unexpectedly large.",
+      "explanation": "Gives the torque queued for the step. The overload that takes a step length scales it for that time. The script warns when the queued torque on a wheel link gets unexpectedly large.",
       "combine": [
         "UnityEngine.ArticulationBody.GetAccumulatedForce",
         "UnityEngine.ArticulationBody.AddRelativeTorque"
@@ -79,7 +79,7 @@
     "GetClosestPoint": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GripperProximity : WasmBehaviour\n{\n    public ArticulationBody finger;\n    public Transform item;\n    public float grabRange = 0.05f;\n\n    [ExternallyVisible]\n    public void TryGrab()\n    {\n        Vector3 nearest = finger.GetClosestPoint(item.position);\n        if (Vector3.Distance(nearest, item.position) < grabRange)\n            item.SetParent(finger.transform, true);\n    }\n}\n",
-      "explanation": "GetClosestPoint returns the point on the body's colliders closest to a world position. The gripper only picks up the item when it is within a few centimeters of the finger surface.",
+      "explanation": "Returns the point on the body's colliders closest to a world position. The gripper only picks up the item when it is within a few centimeters of the finger surface.",
       "combine": [
         "UnityEngine.ArticulationBody.SnapAnchorToClosestContact",
         "UnityEngine.Transform.SetParent"
@@ -88,7 +88,7 @@
     "GetJointForcesForAcceleration": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ArmFeedForward : WasmBehaviour\n{\n    public ArticulationBody elbow;\n\n    [ExternallyVisible]\n    public void HoldStill()\n    {\n        ArticulationReducedSpace zero = new ArticulationReducedSpace(0f);\n        ArticulationReducedSpace needed = elbow.GetJointForcesForAcceleration(zero);\n        elbow.jointForce = needed;\n        Debug.Log($\"Elbow needs {needed[0]:F2} to cancel its motion\");\n    }\n}\n",
-      "explanation": "GetJointForcesForAcceleration asks the solver which joint force produces a given joint acceleration. Asking for zero acceleration and applying the answer as jointForce helps a single degree of freedom elbow hold its pose.",
+      "explanation": "Asks the solver which joint force produces a given joint acceleration. Ask for zero acceleration, apply the answer as jointForce, and a single degree of freedom elbow holds its pose more easily.",
       "combine": [
         "UnityEngine.ArticulationBody.jointForce",
         "UnityEngine.ArticulationReducedSpace"
@@ -97,7 +97,7 @@
     "GetPointVelocity": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SwingingBladeDamage : WasmBehaviour\n{\n    public ArticulationBody blade;\n    public Transform tip;\n    public TMPro.TMP_Text speedLabel;\n\n    void Update()\n    {\n        Vector3 v = blade.GetPointVelocity(tip.position);\n        speedLabel.text = $\"Tip speed {v.magnitude:F1} m/s\";\n    }\n}\n",
-      "explanation": "GetPointVelocity returns the world velocity of a world point that moves with the body, including the part caused by rotation. The tip of a swinging blade moves much faster than its center, which the label shows.",
+      "explanation": "Returns the world velocity of a world point that moves with the body, including the part that comes from rotation. The label shows how much faster the tip of a swinging blade moves than its center.",
       "combine": [
         "UnityEngine.ArticulationBody.GetRelativePointVelocity",
         "UnityEngine.ArticulationBody.angularVelocity"
@@ -106,7 +106,7 @@
     "GetRelativePointVelocity": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PropellerTipSpeed : WasmBehaviour\n{\n    public ArticulationBody propeller;\n    public float bladeLength = 0.6f;\n\n    void Update()\n    {\n        Vector3 v = propeller.GetRelativePointVelocity(new Vector3(bladeLength, 0f, 0f));\n        if (v.magnitude > 30f) Debug.Log(\"Propeller tip is near its speed limit\");\n    }\n}\n",
-      "explanation": "GetRelativePointVelocity does the same as GetPointVelocity but takes the point in the body's local space, which is handy for fixed spots such as a blade tip.",
+      "explanation": "Same as GetPointVelocity, but the point is given in the body's local space. That suits fixed spots such as a blade tip.",
       "combine": [
         "UnityEngine.ArticulationBody.GetPointVelocity",
         "UnityEngine.ArticulationBody.maxAngularVelocity"
@@ -115,7 +115,7 @@
     "IsSleeping": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SettledIndicator : WasmBehaviour\n{\n    public ArticulationBody robotRoot;\n    public Renderer lamp;\n\n    void Update()\n    {\n        lamp.material.color = robotRoot.IsSleeping() ? Color.green : Color.red;\n    }\n}\n",
-      "explanation": "IsSleeping is true once the physics engine has put the articulation to rest. A status lamp turns green when the robot has settled and red while it still moves.",
+      "explanation": "True once the physics engine has put the articulation to rest. A status lamp turns green when the robot has settled and stays red while it still moves.",
       "combine": [
         "UnityEngine.ArticulationBody.Sleep",
         "UnityEngine.ArticulationBody.WakeUp",
@@ -125,7 +125,7 @@
     "ResetCenterOfMass": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CargoUnload : WasmBehaviour\n{\n    public ArticulationBody truckBed;\n\n    [ExternallyVisible]\n    public void LoadHeavyCargo()\n    {\n        truckBed.centerOfMass = new Vector3(0f, 0.2f, -1f);\n    }\n\n    [ExternallyVisible]\n    public void Unload()\n    {\n        truckBed.ResetCenterOfMass();\n    }\n}\n",
-      "explanation": "ResetCenterOfMass throws away a custom center of mass and goes back to the one computed from the colliders. Loading cargo shifts it backwards and unloading restores the automatic value.",
+      "explanation": "Throws away a custom center of mass and goes back to the one computed from the colliders. Loading cargo shifts the center backwards, and unloading restores the automatic value.",
       "combine": [
         "UnityEngine.ArticulationBody.centerOfMass",
         "UnityEngine.ArticulationBody.automaticCenterOfMass"
@@ -134,7 +134,7 @@
     "ResetInertiaTensor": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FlywheelTuning : WasmBehaviour\n{\n    public ArticulationBody flywheel;\n    public bool heavyRim;\n\n    [ExternallyVisible]\n    public void ToggleRim()\n    {\n        heavyRim = !heavyRim;\n        if (heavyRim) flywheel.inertiaTensor = new Vector3(2f, 4f, 2f);\n        else flywheel.ResetInertiaTensor();\n    }\n}\n",
-      "explanation": "ResetInertiaTensor returns the inertia tensor to the value derived from the colliders. The toggle switches a flywheel between a custom heavy rim and its natural inertia.",
+      "explanation": "Returns the inertia tensor to the value derived from the colliders. The toggle switches a flywheel between a custom heavy rim and its natural inertia.",
       "combine": [
         "UnityEngine.ArticulationBody.inertiaTensor",
         "UnityEngine.ArticulationBody.automaticInertiaTensor"
@@ -143,7 +143,7 @@
     "SetDriveDamping": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SoftElbow : WasmBehaviour\n{\n    public ArticulationBody elbow;\n\n    [ExternallyVisible]\n    public void SetSoft(bool soft)\n    {\n        elbow.SetDriveDamping(ArticulationDriveAxis.X, soft ? 20f : 300f);\n        elbow.SetDriveStiffness(ArticulationDriveAxis.X, soft ? 500f : 5000f);\n    }\n}\n",
-      "explanation": "SetDriveDamping changes one value of the drive on one axis without copying the whole ArticulationDrive struct. Low damping makes the elbow wobble around its target, high damping makes it move calmly.",
+      "explanation": "Changes one value of the drive on one axis without copying the whole ArticulationDrive struct. With low damping the elbow wobbles around its target; with high damping it moves calmly.",
       "combine": [
         "UnityEngine.ArticulationBody.SetDriveStiffness",
         "UnityEngine.ArticulationBody.xDrive"
@@ -152,7 +152,7 @@
     "SetDriveForceLimit": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SafeGripper : WasmBehaviour\n{\n    public ArticulationBody jaw;\n    public float gentleForce = 20f;\n    public float firmForce = 200f;\n\n    [ExternallyVisible]\n    public void SetGrip(bool firm)\n    {\n        jaw.SetDriveForceLimit(ArticulationDriveAxis.X, firm ? firmForce : gentleForce);\n        jaw.SetDriveTarget(ArticulationDriveAxis.X, 0f);\n    }\n}\n",
-      "explanation": "SetDriveForceLimit caps how hard the drive may push. A gentle grip setting lets the gripper close on fragile objects without crushing through them.",
+      "explanation": "Caps how hard the drive may push. The gentle grip setting lets the gripper close on fragile objects without crushing through them.",
       "combine": [
         "UnityEngine.ArticulationBody.SetDriveTarget",
         "UnityEngine.ArticulationBody.driveForce"
@@ -161,7 +161,7 @@
     "SetDriveLimits": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AdjustableDoorStop : WasmBehaviour\n{\n    public ArticulationBody door;\n\n    [ExternallyVisible]\n    public void SetMaxOpen(float degrees)\n    {\n        door.SetDriveLimits(ArticulationDriveAxis.X, 0f, Mathf.Clamp(degrees, 10f, 120f));\n        door.twistLock = ArticulationDofLock.LimitedMotion;\n    }\n}\n",
-      "explanation": "SetDriveLimits sets the lower and upper limit of one axis; the limits only apply when the matching lock is LimitedMotion. A slider sets how far the door may open.",
+      "explanation": "Sets the lower and upper limit of one axis. The limits only apply when the matching lock is LimitedMotion. A slider sets how far the door may open.",
       "combine": [
         "UnityEngine.ArticulationBody.twistLock",
         "UnityEngine.ArticulationBody.SetDriveTarget"
@@ -170,7 +170,7 @@
     "SetDriveStiffness": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ArmPowerSwitch : WasmBehaviour\n{\n    public ArticulationBody[] joints;\n\n    [ExternallyVisible]\n    public void SetPowered(bool on)\n    {\n        foreach (ArticulationBody j in joints)\n        {\n            j.SetDriveStiffness(ArticulationDriveAxis.X, on ? 8000f : 0f);\n            j.WakeUp();\n        }\n    }\n}\n",
-      "explanation": "SetDriveStiffness is the spring strength pulling the joint to its target. Turning it to zero on every joint makes the robot arm go limp, like cutting its power.",
+      "explanation": "The spring strength that pulls the joint to its target. Turn it to zero on every joint and the robot arm goes limp, as if its power were cut.",
       "combine": [
         "UnityEngine.ArticulationBody.SetDriveDamping",
         "UnityEngine.ArticulationBody.WakeUp"
@@ -179,7 +179,7 @@
     "SetDriveTarget": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LeverControlledArm : WasmBehaviour\n{\n    public ArticulationBody shoulder;\n    public Transform lever;\n\n    void Update()\n    {\n        float lean = Mathf.DeltaAngle(0f, lever.localEulerAngles.x);\n        shoulder.SetDriveTarget(ArticulationDriveAxis.X, lean * 2f);\n    }\n}\n",
-      "explanation": "SetDriveTarget sets the target position of one drive axis in degrees for revolute joints or meters for prismatic ones. Tilting a lever in the world moves the robot shoulder twice as far.",
+      "explanation": "Sets the target position of one drive axis, in degrees for revolute joints or meters for prismatic ones. Tilting a lever in the world moves the robot shoulder twice as far.",
       "combine": [
         "UnityEngine.ArticulationBody.SetDriveTargetVelocity",
         "UnityEngine.ArticulationBody.jointPosition"
@@ -188,7 +188,7 @@
     "SetDriveTargets": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PosePresets : WasmBehaviour\n{\n    public ArticulationBody robotRoot;\n    private readonly System.Collections.Generic.List<float> targets = new System.Collections.Generic.List<float>();\n\n    [ExternallyVisible]\n    public void Wave()\n    {\n        targets.Clear();\n        for (int i = 0; i < robotRoot.dofCount; i++)\n            targets.Add(i % 2 == 0 ? 45f : -30f);\n        robotRoot.SetDriveTargets(targets);\n    }\n}\n",
-      "explanation": "SetDriveTargets is called on the root and sets the drive target of every degree of freedom in the whole articulation at once, in reduced coordinate order. The list must hold one value per degree of freedom of the hierarchy.",
+      "explanation": "Call it on the root to set the drive target of every degree of freedom in the whole articulation at once, in reduced coordinate order. The list must hold one value per degree of freedom of the hierarchy.",
       "combine": [
         "UnityEngine.ArticulationBody.SetDriveTarget",
         "UnityEngine.ArticulationBody.dofCount",
@@ -198,7 +198,7 @@
     "SetDriveTargetVelocities": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ConveyorRollers : WasmBehaviour\n{\n    public ArticulationBody lineRoot;\n    public float rollerSpeed = 180f;\n    private readonly System.Collections.Generic.List<float> speeds = new System.Collections.Generic.List<float>();\n\n    [ExternallyVisible]\n    public void Run(bool forward)\n    {\n        speeds.Clear();\n        for (int i = 0; i < lineRoot.dofCount; i++) speeds.Add(forward ? rollerSpeed : -rollerSpeed);\n        lineRoot.SetDriveTargetVelocities(speeds);\n    }\n}\n",
-      "explanation": "SetDriveTargetVelocities sets the target velocity of every degree of freedom in the articulation from the root, which suits a row of roller joints on a conveyor that should all turn together.",
+      "explanation": "Sets the target velocity of every degree of freedom in the articulation from the root. A row of roller joints on a conveyor that should all turn together is the typical case.",
       "combine": [
         "UnityEngine.ArticulationBody.SetDriveTargetVelocity",
         "UnityEngine.ArticulationBody.SetDriveTargets"
@@ -207,7 +207,7 @@
     "SetDriveTargetVelocity": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WinchMotor : WasmBehaviour\n{\n    public ArticulationBody drum;\n    public float speed = 90f;\n\n    [ExternallyVisible]\n    public void Reel(int direction)\n    {\n        drum.SetDriveStiffness(ArticulationDriveAxis.X, 0f);\n        drum.SetDriveDamping(ArticulationDriveAxis.X, 1000f);\n        drum.SetDriveTargetVelocity(ArticulationDriveAxis.X, speed * Mathf.Clamp(direction, -1, 1));\n    }\n}\n",
-      "explanation": "SetDriveTargetVelocity turns a drive into a speed controller: with zero stiffness and some damping the drum spins at the target speed. The buttons pass 1, 0 or -1.",
+      "explanation": "Turns a drive into a speed controller: with zero stiffness and some damping, the drum spins at the target speed. The buttons pass 1, 0 or -1.",
       "combine": [
         "UnityEngine.ArticulationBody.SetDriveTarget",
         "UnityEngine.ArticulationBody.jointVelocity"
@@ -216,7 +216,7 @@
     "SetJointForces": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ApplyRecordedForces : WasmBehaviour\n{\n    public ArticulationBody robotRoot;\n    private readonly System.Collections.Generic.List<float> forces = new System.Collections.Generic.List<float>();\n\n    [ExternallyVisible]\n    public void Relax()\n    {\n        robotRoot.GetJointForcesForAcceleration(new ArticulationReducedSpace(0f));\n        forces.Clear();\n        for (int i = 0; i < robotRoot.dofCount; i++) forces.Add(0f);\n        robotRoot.SetJointForces(forces);\n    }\n}\n",
-      "explanation": "SetJointForces writes the joint force of every degree of freedom in the articulation from the root. Writing zeros clears any force a previous script left on the joints.",
+      "explanation": "Writes the joint force of every degree of freedom in the articulation from the root. Writing zeros clears any force a previous script left on the joints.",
       "combine": [
         "UnityEngine.ArticulationBody.jointForce",
         "UnityEngine.ArticulationBody.dofCount"
@@ -225,7 +225,7 @@
     "SetJointPositions": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RobotResetPose : WasmBehaviour\n{\n    public ArticulationBody robotRoot;\n    private readonly System.Collections.Generic.List<float> zeros = new System.Collections.Generic.List<float>();\n\n    [ExternallyVisible]\n    public void ResetPose()\n    {\n        zeros.Clear();\n        for (int i = 0; i < robotRoot.dofCount; i++) zeros.Add(0f);\n        robotRoot.SetJointPositions(zeros);\n        robotRoot.SetJointVelocities(zeros);\n        robotRoot.SetDriveTargets(zeros);\n    }\n}\n",
-      "explanation": "SetJointPositions snaps every joint of the articulation to a position immediately, in radians or meters, instead of driving there. Resetting velocities and drive targets too keeps the robot from springing back.",
+      "explanation": "Snaps every joint of the articulation to a position immediately, in radians or meters, instead of driving it there. Reset the velocities and drive targets too, or the robot springs back.",
       "combine": [
         "UnityEngine.ArticulationBody.SetJointVelocities",
         "UnityEngine.ArticulationBody.SetDriveTargets"
@@ -234,7 +234,7 @@
     "SetJointVelocities": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RobotFreeze : WasmBehaviour\n{\n    public ArticulationBody robotRoot;\n    private readonly System.Collections.Generic.List<float> still = new System.Collections.Generic.List<float>();\n\n    [ExternallyVisible]\n    public void Freeze()\n    {\n        still.Clear();\n        for (int i = 0; i < robotRoot.dofCount; i++) still.Add(0f);\n        robotRoot.SetJointVelocities(still);\n        robotRoot.AddForce(-robotRoot.GetPointVelocity(robotRoot.worldCenterOfMass), ForceMode.VelocityChange);\n        robotRoot.angularVelocity = Vector3.zero;\n    }\n}\n",
-      "explanation": "SetJointVelocities sets the speed of every joint in the articulation. Zeroing them and cancelling the root's own motion stops a flailing robot on the spot. Since `ArticulationBody.velocity` is not bound in the current game build, the root is stopped with `AddForce` in `ForceMode.VelocityChange` against the speed read from `GetPointVelocity`.",
+      "explanation": "Sets the speed of every joint in the articulation. Zero them and cancel the root's own motion, and a flailing robot stops on the spot. `ArticulationBody.velocity` is not bound in the current game build, so the root is stopped with `AddForce` in `ForceMode.VelocityChange` against the speed read from `GetPointVelocity`.",
       "combine": [
         "UnityEngine.ArticulationBody.SetJointPositions",
         "UnityEngine.ArticulationBody.GetPointVelocity"
@@ -243,7 +243,7 @@
     "Sleep": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ParkedRobot : WasmBehaviour\n{\n    public ArticulationBody robotRoot;\n\n    [ExternallyVisible]\n    public void Park()\n    {\n        robotRoot.AddForce(-robotRoot.GetPointVelocity(robotRoot.worldCenterOfMass), ForceMode.VelocityChange);\n        robotRoot.Sleep();\n    }\n\n    [ExternallyVisible]\n    public void Activate() { robotRoot.WakeUp(); }\n}\n",
-      "explanation": "Sleep forces the articulation to rest so it stops costing physics time until something hits it or WakeUp is called. Parking the robot puts it to sleep, activating it wakes it again. Before sleeping, the root's motion is cancelled with `AddForce` in `ForceMode.VelocityChange`, because `ArticulationBody.velocity` is not bound in the current game build.",
+      "explanation": "Forces the articulation to rest, after which it costs no physics time until something hits it or WakeUp is called. Parking the robot puts it to sleep and activating it wakes it again. Before sleeping, the root's motion is cancelled with `AddForce` in `ForceMode.VelocityChange`, because `ArticulationBody.velocity` is not bound in the current game build.",
       "combine": [
         "UnityEngine.ArticulationBody.WakeUp",
         "UnityEngine.ArticulationBody.IsSleeping"
@@ -252,7 +252,7 @@
     "SnapAnchorToClosestContact": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AutoHingeSetup : WasmBehaviour\n{\n    public ArticulationBody flap;\n\n    void Start()\n    {\n        flap.SnapAnchorToClosestContact();\n        flap.jointType = ArticulationJointType.RevoluteJoint;\n        Debug.Log(\"Hinge anchor placed at \" + flap.anchorPosition);\n    }\n}\n",
-      "explanation": "SnapAnchorToClosestContact moves the joint anchor to the point where this link is closest to its parent, which places the hinge of a flap where the two parts actually touch.",
+      "explanation": "Moves the joint anchor to the point where this link is closest to its parent. For a flap, that puts the hinge where the two parts actually touch.",
       "combine": [
         "UnityEngine.ArticulationBody.anchorPosition",
         "UnityEngine.ArticulationBody.GetClosestPoint"
@@ -261,7 +261,7 @@
     "TeleportRoot": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RobotRespawn : WasmBehaviour\n{\n    public ArticulationBody robotRoot;\n    public Transform spawnPoint;\n\n    [ExternallyVisible]\n    public void Respawn()\n    {\n        robotRoot.TeleportRoot(spawnPoint.position, spawnPoint.rotation);\n        robotRoot.AddForce(-robotRoot.GetPointVelocity(robotRoot.worldCenterOfMass), ForceMode.VelocityChange);\n        robotRoot.angularVelocity = Vector3.zero;\n    }\n}\n",
-      "explanation": "TeleportRoot moves the whole articulation by its root body; moving the transform directly would tear the joints apart. The respawn button puts the robot back on its pad. Afterwards the root's leftover motion is cancelled with `AddForce` in `ForceMode.VelocityChange`, because `ArticulationBody.velocity` is not bound in the current game build.",
+      "explanation": "Moves the whole articulation by its root body. Moving the transform directly would tear the joints apart. The respawn button puts the robot back on its pad, and the root's leftover motion is then cancelled with `AddForce` in `ForceMode.VelocityChange`, because `ArticulationBody.velocity` is not bound in the current game build.",
       "combine": [
         "UnityEngine.ArticulationBody.isRoot",
         "UnityEngine.ArticulationBody.GetPointVelocity"
@@ -270,7 +270,7 @@
     "WakeUp": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WakeOnApproach : WasmBehaviour\n{\n    public ArticulationBody robotRoot;\n\n    void OnTriggerEnter(Collider other)\n    {\n        if (robotRoot.IsSleeping())\n            robotRoot.WakeUp();\n    }\n}\n",
-      "explanation": "WakeUp brings a sleeping articulation back into the simulation. A trigger volume around the robot wakes it when anything walks in, so drive changes apply right away.",
+      "explanation": "Brings a sleeping articulation back into the simulation. A trigger volume around the robot wakes it when anything walks in, and drive changes apply right away.",
       "combine": [
         "UnityEngine.ArticulationBody.Sleep",
         "UnityEngine.ArticulationBody.IsSleeping"
@@ -279,7 +279,7 @@
     "velocity": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RobotSpeedometer : WasmBehaviour\n{\n    public ArticulationBody robotRoot;\n    public TMPro.TMP_Text label;\n    public float maxSpeed = 3f;\n\n    void Start()\n    {\n        robotRoot.maxLinearVelocity = maxSpeed;\n    }\n\n    void FixedUpdate()\n    {\n        Vector3 v = robotRoot.GetPointVelocity(robotRoot.worldCenterOfMass);\n        label.text = $\"{v.magnitude:F2} m/s\";\n    }\n}\n",
-      "explanation": "`ArticulationBody.velocity` is not bound in the current game build, so the call does nothing and returns a default value. Read the linear speed with `GetPointVelocity` at the body's `worldCenterOfMass` instead, and cap it with `maxLinearVelocity`; to change it, use `AddForce` with `ForceMode.VelocityChange`. The script shows the robot's speed and clamps it to a maximum.",
+      "explanation": "`ArticulationBody.velocity` is not bound in the current game build, so the call does nothing and returns a default value. To read the linear speed, call `GetPointVelocity` at the body's `worldCenterOfMass`, and cap it with `maxLinearVelocity`. To change it, use `AddForce` with `ForceMode.VelocityChange`. The script shows the robot's speed and clamps it to a maximum.",
       "combine": [
         "UnityEngine.ArticulationBody.GetPointVelocity",
         "UnityEngine.ArticulationBody.maxLinearVelocity"
@@ -288,7 +288,7 @@
     "anchorPosition": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HingeAnchorPicker : WasmBehaviour\n{\n    public ArticulationBody lid;\n    public Transform hingeMarker;\n\n    void Start()\n    {\n        lid.anchorPosition = lid.transform.InverseTransformPoint(hingeMarker.position);\n        lid.matchAnchors = true;\n    }\n}\n",
-      "explanation": "anchorPosition is the joint anchor in the body's local space. Placing an empty marker at the hinge and converting its position lets you set up the lid's pivot visually.",
+      "explanation": "The joint anchor in the body's local space. Put an empty marker at the hinge and convert its position, and you can set up the lid's pivot visually.",
       "combine": [
         "UnityEngine.ArticulationBody.parentAnchorPosition",
         "UnityEngine.ArticulationBody.matchAnchors"
@@ -297,7 +297,7 @@
     "anchorRotation": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SidewaysHinge : WasmBehaviour\n{\n    public ArticulationBody gate;\n\n    void Start()\n    {\n        gate.anchorRotation = Quaternion.Euler(0f, 0f, 90f);\n        gate.parentAnchorRotation = Quaternion.Euler(0f, 0f, 90f);\n    }\n}\n",
-      "explanation": "anchorRotation orients the joint frame, which decides which local axis the joint turns around. Rotating both anchors by 90 degrees makes the gate swing around its up axis instead of the default X axis.",
+      "explanation": "Orients the joint frame, which decides the local axis the joint turns around. Rotating both anchors by 90 degrees makes the gate swing around its up axis instead of the default X axis.",
       "combine": [
         "UnityEngine.ArticulationBody.parentAnchorRotation",
         "UnityEngine.ArticulationBody.jointType"
@@ -306,7 +306,7 @@
     "angularDamping": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpinBrake : WasmBehaviour\n{\n    public ArticulationBody turntable;\n\n    [ExternallyVisible]\n    public void SetBrake(bool on)\n    {\n        turntable.angularDamping = on ? 10f : 0.05f;\n    }\n}\n",
-      "explanation": "angularDamping slows the body's spin every step. The brake button raises it so a spinning turntable stops quickly.",
+      "explanation": "Slows the body's spin every step. The brake button raises it and the spinning turntable stops quickly.",
       "combine": [
         "UnityEngine.ArticulationBody.linearDamping",
         "UnityEngine.ArticulationBody.angularVelocity"
@@ -315,7 +315,7 @@
     "angularVelocity": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpinMeter : WasmBehaviour\n{\n    public ArticulationBody wheel;\n    public AudioSource hum;\n\n    void Update()\n    {\n        float rps = wheel.angularVelocity.magnitude / (2f * Mathf.PI);\n        hum.pitch = Mathf.Lerp(0.5f, 2f, rps / 5f);\n    }\n}\n",
-      "explanation": "angularVelocity is the spin of the body in radians per second, in world space. The wheel's hum gets higher the faster it turns.",
+      "explanation": "The spin of the body in radians per second, in world space. The wheel's hum gets higher the faster it turns.",
       "combine": [
         "UnityEngine.ArticulationBody.GetPointVelocity",
         "UnityEngine.AudioSource.pitch"
@@ -324,7 +324,7 @@
     "automaticCenterOfMass": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BottomHeavyToy : WasmBehaviour\n{\n    public ArticulationBody toy;\n\n    void Start()\n    {\n        toy.automaticCenterOfMass = false;\n        toy.centerOfMass = new Vector3(0f, -0.3f, 0f);\n    }\n}\n",
-      "explanation": "automaticCenterOfMass decides whether physics computes the center of mass from the colliders. Turning it off and placing the center low makes a roly poly toy that always stands back up.",
+      "explanation": "Decides whether physics computes the center of mass from the colliders. Turn it off, place the center low, and you get a roly poly toy that always stands back up.",
       "combine": [
         "UnityEngine.ArticulationBody.centerOfMass",
         "UnityEngine.ArticulationBody.ResetCenterOfMass"
@@ -333,7 +333,7 @@
     "automaticInertiaTensor": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StableSpinner : WasmBehaviour\n{\n    public ArticulationBody top;\n\n    void Start()\n    {\n        top.automaticInertiaTensor = false;\n        top.inertiaTensor = new Vector3(1f, 3f, 1f);\n        top.inertiaTensorRotation = Quaternion.identity;\n    }\n}\n",
-      "explanation": "automaticInertiaTensor switches between computed and hand set rotational inertia. A spinning top with a larger inertia around its up axis keeps spinning steadily.",
+      "explanation": "Switches between computed and hand set rotational inertia. Give a spinning top a larger inertia around its up axis and it keeps spinning steadily.",
       "combine": [
         "UnityEngine.ArticulationBody.inertiaTensor",
         "UnityEngine.ArticulationBody.ResetInertiaTensor"
@@ -342,7 +342,7 @@
     "centerOfMass": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BalanceTester : WasmBehaviour\n{\n    public ArticulationBody tower;\n    public Transform marker;\n\n    [ExternallyVisible]\n    public void ShiftWeight(float height)\n    {\n        tower.centerOfMass = new Vector3(0f, height, 0f);\n        marker.position = tower.worldCenterOfMass;\n    }\n}\n",
-      "explanation": "centerOfMass is set in the body's local space. Raising it with a slider makes the tower easier to tip over, and a marker shows where it ended up in the world.",
+      "explanation": "Set in the body's local space. Raising it with a slider makes the tower easier to tip over, and a marker shows where it ended up in the world.",
       "combine": [
         "UnityEngine.ArticulationBody.worldCenterOfMass",
         "UnityEngine.ArticulationBody.automaticCenterOfMass"
@@ -351,7 +351,7 @@
     "collisionDetectionMode": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FastPiston : WasmBehaviour\n{\n    public ArticulationBody piston;\n\n    void Start()\n    {\n        piston.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;\n        piston.SetDriveStiffness(ArticulationDriveAxis.X, 20000f);\n    }\n}\n",
-      "explanation": "collisionDetectionMode picks how carefully physics checks for collisions. A fast stiff piston uses continuous detection so it does not punch through thin objects.",
+      "explanation": "Picks how carefully physics checks for collisions. A fast, stiff piston uses continuous detection so it does not punch through thin objects.",
       "combine": [
         "UnityEngine.ArticulationBody.maxLinearVelocity",
         "UnityEngine.CollisionDetectionMode"
@@ -360,7 +360,7 @@
     "dofCount": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class JointCountLabel : WasmBehaviour\n{\n    public ArticulationBody link;\n    public TMPro.TMP_Text label;\n\n    void Start()\n    {\n        label.text = $\"{link.name}: {link.dofCount} degrees of freedom, {link.jointType}\";\n    }\n}\n",
-      "explanation": "dofCount is the number of unlocked degrees of freedom of the joint, from zero for a fixed joint to three for a free spherical one. Called on the root it is the count used by the list based Set methods.",
+      "explanation": "The number of unlocked degrees of freedom of the joint, from zero for a fixed joint to three for a free spherical one. On the root it is the count the list based Set methods expect.",
       "combine": [
         "UnityEngine.ArticulationBody.jointType",
         "UnityEngine.ArticulationBody.SetDriveTargets"
@@ -369,7 +369,7 @@
     "driveForce": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LoadGauge : WasmBehaviour\n{\n    public ArticulationBody lift;\n    public TMPro.TMP_Text gauge;\n\n    void FixedUpdate()\n    {\n        ArticulationReducedSpace f = lift.driveForce;\n        if (f.dofCount > 0) gauge.text = $\"Drive load {Mathf.Abs(f[0]):F0}\";\n    }\n}\n",
-      "explanation": "driveForce is the force the drive applied in the last step, one value per degree of freedom. The lift shows how hard its motor works as players stand on it.",
+      "explanation": "The force the drive applied in the last step, one value per degree of freedom. The lift shows how hard its motor works as players stand on it.",
       "combine": [
         "UnityEngine.ArticulationBody.SetDriveForceLimit",
         "UnityEngine.ArticulationReducedSpace"
@@ -378,7 +378,7 @@
     "excludeLayers": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GhostArm : WasmBehaviour\n{\n    public ArticulationBody arm;\n    public LayerMask playerLayers;\n\n    [ExternallyVisible]\n    public void SetGhost(bool ghost)\n    {\n        arm.excludeLayers = ghost ? playerLayers : (LayerMask)0;\n    }\n}\n",
-      "explanation": "excludeLayers removes layers from this body's collisions on top of the project's collision matrix. Ghost mode lets the arm pass through players while still hitting the world.",
+      "explanation": "Removes layers from this body's collisions on top of the project's collision matrix. In ghost mode the arm passes through players but still hits the world.",
       "combine": [
         "UnityEngine.ArticulationBody.includeLayers",
         "UnityEngine.LayerMask"
@@ -387,7 +387,7 @@
     "immovable": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AnchoredBase : WasmBehaviour\n{\n    public ArticulationBody robotRoot;\n\n    [ExternallyVisible]\n    public void SetBolted(bool bolted)\n    {\n        if (robotRoot.isRoot) robotRoot.immovable = bolted;\n    }\n}\n",
-      "explanation": "immovable only works on the root body and pins the articulation to the world, like bolting a robot arm to the floor. Unbolting lets the base slide when the arm swings.",
+      "explanation": "Only works on the root body. It pins the articulation to the world, like bolting a robot arm to the floor; unbolt it and the base slides when the arm swings.",
       "combine": [
         "UnityEngine.ArticulationBody.isRoot",
         "UnityEngine.ArticulationBody.TeleportRoot"
@@ -396,7 +396,7 @@
     "includeLayers": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MagnetLink : WasmBehaviour\n{\n    public ArticulationBody magnet;\n    public LayerMask metalLayers;\n\n    void Start()\n    {\n        magnet.includeLayers = metalLayers;\n    }\n}\n",
-      "explanation": "includeLayers forces collisions with layers that the collision matrix would otherwise ignore, so the magnet link still touches metal objects on a separate layer.",
+      "explanation": "Forces collisions with layers the collision matrix would otherwise ignore. The magnet link still touches metal objects that sit on a separate layer.",
       "combine": [
         "UnityEngine.ArticulationBody.excludeLayers",
         "UnityEngine.LayerMask"
@@ -405,7 +405,7 @@
     "index": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LinkDirectory : WasmBehaviour\n{\n    public ArticulationBody[] links;\n\n    void Start()\n    {\n        foreach (ArticulationBody link in links)\n            Debug.Log($\"{link.name} is link {link.index}, root {link.isRoot}\");\n    }\n}\n",
-      "explanation": "index is the position of a link inside its articulation, with the root at zero. It is useful for logs and for matching links to your own arrays.",
+      "explanation": "The position of a link inside its articulation, with the root at zero. Use it in logs or to match links to your own arrays.",
       "combine": [
         "UnityEngine.ArticulationBody.isRoot",
         "UnityEngine.ArticulationBody.dofCount"
@@ -414,7 +414,7 @@
     "inertiaTensor": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HeavyDoor : WasmBehaviour\n{\n    public ArticulationBody door;\n    public float heaviness = 5f;\n\n    void Start()\n    {\n        door.automaticInertiaTensor = false;\n        door.inertiaTensor = door.inertiaTensor * heaviness;\n    }\n}\n",
-      "explanation": "inertiaTensor is the resistance to rotation along each principal axis. Scaling it up makes a door feel heavy to swing without changing how much it weighs on its hinges.",
+      "explanation": "The resistance to rotation along each principal axis. Scale it up and a door feels heavy to swing without weighing more on its hinges.",
       "combine": [
         "UnityEngine.ArticulationBody.inertiaTensorRotation",
         "UnityEngine.ArticulationBody.automaticInertiaTensor"
@@ -423,7 +423,7 @@
     "inertiaTensorRotation": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TiltedFlywheel : WasmBehaviour\n{\n    public ArticulationBody flywheel;\n\n    void Start()\n    {\n        flywheel.automaticInertiaTensor = false;\n        flywheel.inertiaTensor = new Vector3(0.5f, 2f, 0.5f);\n        flywheel.inertiaTensorRotation = Quaternion.Euler(0f, 0f, 30f);\n    }\n}\n",
-      "explanation": "inertiaTensorRotation rotates the principal axes of the inertia tensor. Here the heavy spin axis of a flywheel is tilted 30 degrees from the link's up axis.",
+      "explanation": "Rotates the principal axes of the inertia tensor. The flywheel's heavy spin axis is tilted 30 degrees from the link's up axis.",
       "combine": [
         "UnityEngine.ArticulationBody.inertiaTensor"
       ]
@@ -431,7 +431,7 @@
     "isRoot": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RootFinder : WasmBehaviour\n{\n    public ArticulationBody anyLink;\n\n    [ExternallyVisible]\n    public void ResetRobot()\n    {\n        ArticulationBody root = anyLink;\n        while (!root.isRoot) root = root.transform.parent.GetComponent<ArticulationBody>();\n        root.TeleportRoot(root.transform.position + Vector3.up, Quaternion.identity);\n    }\n}\n",
-      "explanation": "isRoot is true for the top body of an articulation. Walking up the hierarchy until it is true finds the root, which is the only body you can teleport.",
+      "explanation": "True for the top body of an articulation. Walk up the hierarchy until it is true to find the root, the only body you can teleport.",
       "combine": [
         "UnityEngine.ArticulationBody.TeleportRoot",
         "UnityEngine.ArticulationBody.immovable"
@@ -440,7 +440,7 @@
     "jointForce": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PushbackJoint : WasmBehaviour\n{\n    public ArticulationBody hatch;\n    public float holdForce = 30f;\n\n    void FixedUpdate()\n    {\n        hatch.jointForce = new ArticulationReducedSpace(-holdForce);\n    }\n}\n",
-      "explanation": "jointForce applies a force directly in joint space, one value per degree of freedom. A constant negative value keeps a hatch pressed shut until a player pushes harder.",
+      "explanation": "Applies a force directly in joint space, one value per degree of freedom. A constant negative value keeps a hatch pressed shut until a player pushes harder.",
       "combine": [
         "UnityEngine.ArticulationBody.SetJointForces",
         "UnityEngine.ArticulationBody.driveForce"
@@ -449,7 +449,7 @@
     "jointFriction": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StiffKnob : WasmBehaviour\n{\n    public ArticulationBody knob;\n\n    [ExternallyVisible]\n    public void SetLoose(bool loose)\n    {\n        knob.jointFriction = loose ? 0.01f : 2f;\n    }\n}\n",
-      "explanation": "jointFriction resists motion in the joint itself. A high value makes a knob stay where a player turns it instead of spinning on.",
+      "explanation": "Friction inside the joint itself. With a high value, a knob stays where a player turns it instead of spinning on.",
       "combine": [
         "UnityEngine.ArticulationBody.angularDamping",
         "UnityEngine.ArticulationBody.jointVelocity"
@@ -458,7 +458,7 @@
     "jointPosition": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DoorAngleSensor : WasmBehaviour\n{\n    public ArticulationBody door;\n    public AudioSource creak;\n\n    void Update()\n    {\n        float radians = door.jointPosition[0];\n        bool open = Mathf.Abs(radians * Mathf.Rad2Deg) > 20f;\n        if (open && !creak.isPlaying) creak.Play();\n    }\n}\n",
-      "explanation": "jointPosition holds the current joint coordinates, radians for rotating joints and meters for sliding ones. The door plays a creak once it has swung more than 20 degrees.",
+      "explanation": "The current joint coordinates: radians for rotating joints, meters for sliding ones. The door plays a creak once it has swung more than 20 degrees.",
       "combine": [
         "UnityEngine.ArticulationBody.jointVelocity",
         "UnityEngine.ArticulationBody.SetJointPositions"
@@ -467,7 +467,7 @@
     "jointType": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class JointModeSwitch : WasmBehaviour\n{\n    public ArticulationBody link;\n\n    [ExternallyVisible]\n    public void SetMode(int mode)\n    {\n        link.jointType = mode == 0 ? ArticulationJointType.FixedJoint\n            : mode == 1 ? ArticulationJointType.RevoluteJoint\n            : ArticulationJointType.PrismaticJoint;\n    }\n}\n",
-      "explanation": "jointType chooses fixed, revolute, prismatic or spherical motion for the link. A control panel switches one link between welded, hinged and sliding.",
+      "explanation": "Chooses fixed, revolute, prismatic or spherical motion for the link. A control panel switches one link between welded, hinged and sliding.",
       "combine": [
         "UnityEngine.ArticulationBody.dofCount",
         "UnityEngine.ArticulationBody.twistLock"
@@ -476,7 +476,7 @@
     "jointVelocity": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WheelSpeedLabel : WasmBehaviour\n{\n    public ArticulationBody wheel;\n    public TMPro.TMP_Text label;\n\n    void Update()\n    {\n        float rpm = wheel.jointVelocity[0] * 60f / (2f * Mathf.PI);\n        label.text = $\"{rpm:F0} rpm\";\n    }\n}\n",
-      "explanation": "jointVelocity holds the speed of each degree of freedom in joint space. A revolute wheel link reports radians per second, converted here to rpm.",
+      "explanation": "The speed of each degree of freedom in joint space. A revolute wheel link reports radians per second, which the script converts to rpm.",
       "combine": [
         "UnityEngine.ArticulationBody.jointPosition",
         "UnityEngine.ArticulationBody.SetDriveTargetVelocity"
@@ -485,7 +485,7 @@
     "linearDamping": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class UnderwaterRobot : WasmBehaviour\n{\n    public ArticulationBody robotRoot;\n\n    void OnTriggerEnter(Collider other) { if (other.name == \"Water\") robotRoot.linearDamping = 3f; }\n    void OnTriggerExit(Collider other) { if (other.name == \"Water\") robotRoot.linearDamping = 0.05f; }\n}\n",
-      "explanation": "linearDamping slows straight line motion every step. Raising it when the robot enters a water volume makes it move sluggishly underwater.",
+      "explanation": "Slows straight line motion every step. Raise it when the robot enters a water volume and it moves sluggishly underwater.",
       "combine": [
         "UnityEngine.ArticulationBody.angularDamping",
         "UnityEngine.ArticulationBody.useGravity"
@@ -494,7 +494,7 @@
     "linearLockX": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SliderXLock : WasmBehaviour\n{\n    public ArticulationBody carriage;\n    public float travel = 0.5f;\n\n    void Start()\n    {\n        carriage.jointType = ArticulationJointType.PrismaticJoint;\n        carriage.linearLockX = ArticulationDofLock.LimitedMotion;\n        carriage.SetDriveLimits(ArticulationDriveAxis.X, -travel, travel);\n    }\n}\n",
-      "explanation": "linearLockX locks, limits or frees sliding along the joint's X axis on a prismatic joint. Here the carriage may slide half a meter each way along X.",
+      "explanation": "Locks, limits or frees sliding along the joint's X axis on a prismatic joint. The carriage may slide half a meter each way along X.",
       "combine": [
         "UnityEngine.ArticulationBody.jointType",
         "UnityEngine.ArticulationBody.SetDriveLimits"
@@ -503,7 +503,7 @@
     "linearLockY": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SliderYLock : WasmBehaviour\n{\n    public ArticulationBody carriage;\n    public float travel = 0.5f;\n\n    void Start()\n    {\n        carriage.jointType = ArticulationJointType.PrismaticJoint;\n        carriage.linearLockY = ArticulationDofLock.LimitedMotion;\n        carriage.SetDriveLimits(ArticulationDriveAxis.Y, -travel, travel);\n    }\n}\n",
-      "explanation": "linearLockY locks, limits or frees sliding along the joint's Y axis on a prismatic joint. Here the carriage may slide half a meter each way along Y.",
+      "explanation": "Locks, limits or frees sliding along the joint's Y axis on a prismatic joint. The carriage may slide half a meter each way along Y.",
       "combine": [
         "UnityEngine.ArticulationBody.jointType",
         "UnityEngine.ArticulationBody.SetDriveLimits"
@@ -512,7 +512,7 @@
     "linearLockZ": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SliderZLock : WasmBehaviour\n{\n    public ArticulationBody carriage;\n    public float travel = 0.5f;\n\n    void Start()\n    {\n        carriage.jointType = ArticulationJointType.PrismaticJoint;\n        carriage.linearLockZ = ArticulationDofLock.LimitedMotion;\n        carriage.SetDriveLimits(ArticulationDriveAxis.Z, -travel, travel);\n    }\n}\n",
-      "explanation": "linearLockZ locks, limits or frees sliding along the joint's Z axis on a prismatic joint. Here the carriage may slide half a meter each way along Z.",
+      "explanation": "Locks, limits or frees sliding along the joint's Z axis on a prismatic joint. The carriage may slide half a meter each way along Z.",
       "combine": [
         "UnityEngine.ArticulationBody.jointType",
         "UnityEngine.ArticulationBody.SetDriveLimits"
@@ -521,7 +521,7 @@
     "mass": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CargoScale : WasmBehaviour\n{\n    public ArticulationBody platform;\n    public TMPro.TMP_Text readout;\n    public float emptyMass = 10f;\n\n    [ExternallyVisible]\n    public void AddCrate()\n    {\n        platform.mass += 25f;\n        readout.text = $\"{platform.mass - emptyMass:F0} kg loaded\";\n    }\n}\n",
-      "explanation": "mass is the weight of this one link in kilograms. Each crate button makes the platform heavier, which the lift drive then has to work against.",
+      "explanation": "The weight of this one link in kilograms. Each crate button makes the platform heavier, and the lift drive has to work against it.",
       "combine": [
         "UnityEngine.ArticulationBody.centerOfMass",
         "UnityEngine.ArticulationBody.driveForce"
@@ -530,7 +530,7 @@
     "matchAnchors": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ManualAnchors : WasmBehaviour\n{\n    public ArticulationBody arm;\n    public Vector3 parentSocket = new Vector3(0f, 1f, 0f);\n\n    void Start()\n    {\n        arm.matchAnchors = false;\n        arm.parentAnchorPosition = parentSocket;\n        arm.anchorPosition = Vector3.zero;\n    }\n}\n",
-      "explanation": "matchAnchors keeps the parent anchor in sync with the child anchor. Turning it off lets you place the socket on the parent separately from the pivot on the child.",
+      "explanation": "Keeps the parent anchor in sync with the child anchor. Turn it off when the socket on the parent needs to sit somewhere other than the pivot on the child.",
       "combine": [
         "UnityEngine.ArticulationBody.anchorPosition",
         "UnityEngine.ArticulationBody.parentAnchorPosition"
@@ -539,7 +539,7 @@
     "maxAngularVelocity": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FanSpeedCap : WasmBehaviour\n{\n    public ArticulationBody fan;\n\n    [ExternallyVisible]\n    public void SetLevel(int level)\n    {\n        fan.maxAngularVelocity = Mathf.Clamp(level, 1, 3) * 20f;\n        fan.AddRelativeTorque(Vector3.forward * 100f, ForceMode.Impulse);\n    }\n}\n",
-      "explanation": "maxAngularVelocity caps the spin speed in radians per second. The fan's level buttons raise the cap and give it a kick so it spins up.",
+      "explanation": "Caps the spin speed in radians per second. The fan's level buttons raise the cap and give it a kick to spin it up.",
       "combine": [
         "UnityEngine.ArticulationBody.angularVelocity",
         "UnityEngine.ArticulationBody.AddRelativeTorque"
@@ -548,7 +548,7 @@
     "maxDepenetrationVelocity": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GentleUnstick : WasmBehaviour\n{\n    public ArticulationBody robotRoot;\n\n    void Start()\n    {\n        robotRoot.maxDepenetrationVelocity = 1f;\n    }\n}\n",
-      "explanation": "maxDepenetrationVelocity limits how fast the solver pushes the body out of geometry it overlaps. A low value stops a robot that spawns slightly inside the floor from being launched.",
+      "explanation": "Limits how fast the solver pushes the body out of geometry it overlaps. Keep it low and a robot that spawns slightly inside the floor is not launched into the air.",
       "combine": [
         "UnityEngine.ArticulationBody.collisionDetectionMode",
         "UnityEngine.ArticulationBody.TeleportRoot"
@@ -557,7 +557,7 @@
     "maxJointVelocity": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SlowServo : WasmBehaviour\n{\n    public ArticulationBody servo;\n\n    [ExternallyVisible]\n    public void SetSafeMode(bool safe)\n    {\n        servo.maxJointVelocity = safe ? 0.5f : 10f;\n    }\n}\n",
-      "explanation": "maxJointVelocity caps the speed of the joint itself. Safe mode makes the servo move slowly even when its drive target jumps.",
+      "explanation": "Caps the speed of the joint itself. In safe mode the servo moves slowly even when its drive target jumps.",
       "combine": [
         "UnityEngine.ArticulationBody.jointVelocity",
         "UnityEngine.ArticulationBody.SetDriveTarget"
@@ -566,7 +566,7 @@
     "maxLinearVelocity": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpeedGovernor : WasmBehaviour\n{\n    public ArticulationBody kart;\n\n    [ExternallyVisible]\n    public void SetLimit(float metersPerSecond)\n    {\n        kart.maxLinearVelocity = Mathf.Clamp(metersPerSecond, 1f, 20f);\n    }\n}\n",
-      "explanation": "maxLinearVelocity caps the body's speed through the solver, which is smoother than clamping velocity yourself. A slider sets the kart's top speed.",
+      "explanation": "Caps the body's speed inside the solver, which is smoother than clamping velocity yourself. A slider sets the kart's top speed.",
       "combine": [
         "UnityEngine.ArticulationBody.GetPointVelocity",
         "UnityEngine.ArticulationBody.maxAngularVelocity"
@@ -575,7 +575,7 @@
     "parentAnchorPosition": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SocketShift : WasmBehaviour\n{\n    public ArticulationBody arm;\n\n    [ExternallyVisible]\n    public void MoveSocket(float height)\n    {\n        arm.matchAnchors = false;\n        arm.parentAnchorPosition = new Vector3(0f, height, 0f);\n    }\n}\n",
-      "explanation": "parentAnchorPosition is the anchor in the parent link's space. Changing it moves where on the parent the arm is attached.",
+      "explanation": "The anchor in the parent link's space. Change it to move where on the parent the arm is attached.",
       "combine": [
         "UnityEngine.ArticulationBody.anchorPosition",
         "UnityEngine.ArticulationBody.matchAnchors"
@@ -584,7 +584,7 @@
     "parentAnchorRotation": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ReorientSocket : WasmBehaviour\n{\n    public ArticulationBody wrist;\n\n    void Start()\n    {\n        wrist.matchAnchors = false;\n        wrist.parentAnchorRotation = Quaternion.Euler(0f, 90f, 0f);\n    }\n}\n",
-      "explanation": "parentAnchorRotation orients the joint frame on the parent side. Turning it 90 degrees changes where the wrist's zero angle points relative to the forearm.",
+      "explanation": "Orients the joint frame on the parent side. Turning it 90 degrees changes where the wrist's zero angle points relative to the forearm.",
       "combine": [
         "UnityEngine.ArticulationBody.anchorRotation",
         "UnityEngine.ArticulationBody.matchAnchors"
@@ -593,7 +593,7 @@
     "sleepThreshold": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class QuickSleep : WasmBehaviour\n{\n    public ArticulationBody robotRoot;\n\n    void Start()\n    {\n        robotRoot.sleepThreshold = 0.05f;\n    }\n}\n",
-      "explanation": "sleepThreshold is the energy below which the body may fall asleep. A higher value lets a resting robot stop simulating sooner and save physics time.",
+      "explanation": "The energy below which the body may fall asleep. A higher value lets a resting robot stop simulating sooner and saves physics time.",
       "combine": [
         "UnityEngine.ArticulationBody.IsSleeping",
         "UnityEngine.ArticulationBody.Sleep"
@@ -602,7 +602,7 @@
     "solverIterations": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PreciseChain : WasmBehaviour\n{\n    public ArticulationBody chainRoot;\n\n    void Start()\n    {\n        chainRoot.solverIterations = 20;\n        chainRoot.solverVelocityIterations = 4;\n    }\n}\n",
-      "explanation": "solverIterations sets how many position passes the solver runs for this articulation. A long chain of links stays together better with more iterations.",
+      "explanation": "How many position passes the solver runs for this articulation. Long chains of links hold together better with more iterations.",
       "combine": [
         "UnityEngine.ArticulationBody.solverVelocityIterations"
       ]
@@ -610,7 +610,7 @@
     "solverVelocityIterations": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BouncyChain : WasmBehaviour\n{\n    public ArticulationBody chainRoot;\n\n    [ExternallyVisible]\n    public void SetQuality(bool high)\n    {\n        chainRoot.solverVelocityIterations = high ? 8 : 1;\n    }\n}\n",
-      "explanation": "solverVelocityIterations sets the velocity passes of the solver, which mostly affect how well bounces and joint speeds are resolved. A quality toggle trades accuracy for cost.",
+      "explanation": "The number of velocity passes, which mostly affect how well bounces and joint speeds are resolved. A quality toggle trades accuracy for cost.",
       "combine": [
         "UnityEngine.ArticulationBody.solverIterations"
       ]
@@ -618,7 +618,7 @@
     "swingYLock": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SphericalYLock : WasmBehaviour\n{\n    public ArticulationBody shoulder;\n\n    [ExternallyVisible]\n    public void SetFree(bool free)\n    {\n        shoulder.jointType = ArticulationJointType.SphericalJoint;\n        shoulder.swingYLock = free ? ArticulationDofLock.FreeMotion : ArticulationDofLock.LimitedMotion;\n        shoulder.SetDriveLimits(ArticulationDriveAxis.Y, -45f, 45f);\n    }\n}\n",
-      "explanation": "swingYLock locks, limits or frees the swing around Y of a spherical joint. When limited, the drive limits on the Y axis apply.",
+      "explanation": "Locks, limits or frees the swing around Y of a spherical joint. When it is limited, the drive limits on the Y axis apply.",
       "combine": [
         "UnityEngine.ArticulationBody.jointType",
         "UnityEngine.ArticulationBody.SetDriveLimits"
@@ -627,7 +627,7 @@
     "swingZLock": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SphericalZLock : WasmBehaviour\n{\n    public ArticulationBody shoulder;\n\n    [ExternallyVisible]\n    public void SetFree(bool free)\n    {\n        shoulder.jointType = ArticulationJointType.SphericalJoint;\n        shoulder.swingZLock = free ? ArticulationDofLock.FreeMotion : ArticulationDofLock.LimitedMotion;\n        shoulder.SetDriveLimits(ArticulationDriveAxis.Z, -45f, 45f);\n    }\n}\n",
-      "explanation": "swingZLock locks, limits or frees the swing around Z of a spherical joint. When limited, the drive limits on the Z axis apply.",
+      "explanation": "Locks, limits or frees the swing around Z of a spherical joint. When it is limited, the drive limits on the Z axis apply.",
       "combine": [
         "UnityEngine.ArticulationBody.jointType",
         "UnityEngine.ArticulationBody.SetDriveLimits"
@@ -636,7 +636,7 @@
     "twistLock": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SphericalXLock : WasmBehaviour\n{\n    public ArticulationBody shoulder;\n\n    [ExternallyVisible]\n    public void SetFree(bool free)\n    {\n        shoulder.jointType = ArticulationJointType.SphericalJoint;\n        shoulder.twistLock = free ? ArticulationDofLock.FreeMotion : ArticulationDofLock.LimitedMotion;\n        shoulder.SetDriveLimits(ArticulationDriveAxis.X, -45f, 45f);\n    }\n}\n",
-      "explanation": "twistLock locks, limits or frees the twist around X of a spherical joint. When limited, the drive limits on the X axis apply.",
+      "explanation": "Locks, limits or frees the twist around X of a spherical joint. When it is limited, the drive limits on the X axis apply.",
       "combine": [
         "UnityEngine.ArticulationBody.jointType",
         "UnityEngine.ArticulationBody.SetDriveLimits"
@@ -645,7 +645,7 @@
     "useGravity": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ZeroGRoom : WasmBehaviour\n{\n    public ArticulationBody robotRoot;\n\n    void OnTriggerEnter(Collider other) { if (other.name == \"ZeroG\") robotRoot.useGravity = false; }\n    void OnTriggerExit(Collider other) { if (other.name == \"ZeroG\") robotRoot.useGravity = true; }\n}\n",
-      "explanation": "useGravity turns gravity on or off for this link. A zero gravity room turns it off while the robot is inside.",
+      "explanation": "Turns gravity on or off for this link. A zero gravity room switches it off while the robot is inside.",
       "combine": [
         "UnityEngine.ArticulationBody.linearDamping"
       ]
@@ -653,7 +653,7 @@
     "worldCenterOfMass": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TipOverWarning : WasmBehaviour\n{\n    public ArticulationBody crane;\n    public Transform baseCenter;\n    public float safeRadius = 1f;\n\n    void Update()\n    {\n        Vector3 offset = crane.worldCenterOfMass - baseCenter.position;\n        offset.y = 0f;\n        if (offset.magnitude > safeRadius) Debug.Log(\"Crane is about to tip over\");\n    }\n}\n",
-      "explanation": "worldCenterOfMass is the center of mass in world space. Comparing it with the base shows when the crane's load leans too far out.",
+      "explanation": "The center of mass in world space. Compare it with the base to see when the crane's load leans too far out.",
       "combine": [
         "UnityEngine.ArticulationBody.centerOfMass"
       ]
@@ -661,7 +661,7 @@
     "xDrive": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DriveXTuner : WasmBehaviour\n{\n    public ArticulationBody joint;\n\n    [ExternallyVisible]\n    public void SetTarget(float value)\n    {\n        ArticulationDrive d = joint.xDrive;\n        d.stiffness = 4000f;\n        d.damping = 150f;\n        d.forceLimit = 1000f;\n        d.target = value;\n        joint.xDrive = d;\n    }\n}\n",
-      "explanation": "xDrive is the whole drive struct for the X axis. It is a copy, so change the fields and assign it back; SetDriveTarget does the same for a single value.",
+      "explanation": "The whole drive struct for the X axis. You get a copy, so change the fields and assign it back. SetDriveTarget does the same for a single value.",
       "combine": [
         "UnityEngine.ArticulationBody.SetDriveTarget",
         "UnityEngine.ArticulationDrive"
@@ -670,7 +670,7 @@
     "yDrive": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DriveYTuner : WasmBehaviour\n{\n    public ArticulationBody joint;\n\n    [ExternallyVisible]\n    public void SetTarget(float value)\n    {\n        ArticulationDrive d = joint.yDrive;\n        d.stiffness = 4000f;\n        d.damping = 150f;\n        d.forceLimit = 1000f;\n        d.target = value;\n        joint.yDrive = d;\n    }\n}\n",
-      "explanation": "yDrive is the whole drive struct for the Y axis. It is a copy, so change the fields and assign it back; SetDriveTarget does the same for a single value.",
+      "explanation": "The whole drive struct for the Y axis. You get a copy, so change the fields and assign it back. SetDriveTarget does the same for a single value.",
       "combine": [
         "UnityEngine.ArticulationBody.SetDriveTarget",
         "UnityEngine.ArticulationDrive"
@@ -679,7 +679,7 @@
     "zDrive": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DriveZTuner : WasmBehaviour\n{\n    public ArticulationBody joint;\n\n    [ExternallyVisible]\n    public void SetTarget(float value)\n    {\n        ArticulationDrive d = joint.zDrive;\n        d.stiffness = 4000f;\n        d.damping = 150f;\n        d.forceLimit = 1000f;\n        d.target = value;\n        joint.zDrive = d;\n    }\n}\n",
-      "explanation": "zDrive is the whole drive struct for the Z axis. It is a copy, so change the fields and assign it back; SetDriveTarget does the same for a single value.",
+      "explanation": "The whole drive struct for the Z axis. You get a copy, so change the fields and assign it back. SetDriveTarget does the same for a single value.",
       "combine": [
         "UnityEngine.ArticulationBody.SetDriveTarget",
         "UnityEngine.ArticulationDrive"

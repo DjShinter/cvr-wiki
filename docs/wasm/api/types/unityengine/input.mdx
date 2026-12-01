@@ -4,15 +4,17 @@ description: "UnityEngine.Input for ChilloutVR WASM scripts: 15 bound members, u
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Unity's legacy input manager: keyboard keys, mouse buttons and the project's named axes and buttons. It is world only and reads the local desktop devices, so it suits desktop shortcuts and debug keys; use CVRInput for controls that must also work in VR. It has 15 bound members and works in worlds only.
+Unity's legacy input manager, with keyboard keys, mouse buttons and the project's named axes and buttons. It is world only and reads the local desktop devices, so keep it for desktop shortcuts and debug keys and use CVRInput for controls that also have to work in VR. Scripts in worlds only can use 15 bound members.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" />
 
-Unity reference: [UnityEngine.Input](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/input) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/input); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Desktop flashlight hotkey** (world script). In a world, Input.GetKeyDown is true on the frame a key goes down. Desktop players press F to toggle the world's flashlight. Keys the game already uses for movement or menus still trigger their normal action too, so pick free keys, and offer an in world button for VR players.
+### Desktop flashlight hotkey
+
+Input.GetKeyDown is true on the frame a key goes down, and here desktop players press F to toggle the world's flashlight. Keys the game already uses for movement or menus still do their normal job too, so pick free keys and give VR players a button in the world. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -34,7 +36,15 @@ public partial class FlashlightHotkey : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -58,7 +68,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### anyKey
 
-anyKey is true while any key or mouse button is held. The world shows a screensaver on an in world monitor after a minute without desktop input and hides it as soon as something is pressed. (world script)
+anyKey is true while any key or mouse button is held. After a minute without desktop input the world shows a screensaver on a monitor, and hides it as soon as something is pressed. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -85,7 +95,7 @@ Combine with [`Input.anyKeyDown`](/wasm/api/types/unityengine/input#anykeydown),
 
 ### anyKeyDown
 
-anyKeyDown is true on the frame any key or mouse button is first pressed. It drives a classic press any key splash on an arcade cabinet in the world. (world script)
+anyKeyDown is true on the frame any key or mouse button is first pressed. It drives a classic press any key splash on an arcade cabinet. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -114,7 +124,7 @@ Combine with [`Input.anyKey`](/wasm/api/types/unityengine/input#anykey), [`Input
 
 ### GetAxis
 
-GetAxis reads a named axis from the input manager, smoothed between minus one and one. The world's remote control car drives with the default Horizontal and Vertical axes; the player's own avatar may move with the same keys at the same time. (world script)
+GetAxis reads a named axis from the input manager, smoothed between minus one and one. The remote control car in the world drives with the default Horizontal and Vertical axes, and the player's own avatar may move with the same keys at the same time. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -142,7 +152,7 @@ Combine with [`Input.GetAxisRaw`](/wasm/api/types/unityengine/input#getaxisraw),
 
 ### GetAxisRaw
 
-GetAxisRaw returns the axis without smoothing, so keys give exactly minus one, zero or one. That suits step movement such as this board game cursor, which moves one cell per key press. (world script)
+GetAxisRaw returns the axis without smoothing, so keys give exactly minus one, zero or one. That fits step movement like this board game cursor, which moves one cell per key press. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -172,7 +182,7 @@ Combine with [`Input.GetAxis`](/wasm/api/types/unityengine/input#getaxis), [`Tra
 
 ### GetButton
 
-GetButton is true every frame a named button from the input manager is held. The meter fills while Fire1 (left mouse or left Ctrl by default) is held and drains when released. (world script)
+GetButton is true every frame a named button from the input manager is held. The meter fills while Fire1 (left mouse or left Ctrl by default) is held and drains once it is released. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -201,7 +211,7 @@ Combine with [`Input.GetButtonDown`](/wasm/api/types/unityengine/input#getbutton
 
 ### GetButtonDown
 
-GetButtonDown is true only on the frame the button is pressed, so each press counts once. The world counts how often the local desktop player presses the Jump button; the jump itself still happens as usual. (world script)
+GetButtonDown is only true on the frame the button is pressed, so each press counts once. The world counts how often the local desktop player presses Jump; the jump itself still happens as usual. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -228,7 +238,7 @@ Combine with [`Input.GetButton`](/wasm/api/types/unityengine/input#getbutton). [
 
 ### GetButtonUp
 
-GetButtonUp is true on the frame the button is released. Together with GetButtonDown it measures how long the button was held, which sets the throw strength of the ball. Because `Rigidbody.velocity` is not bound in the current game build, the throw replaces the ball's speed with `AddForce` in `ForceMode.VelocityChange`, subtracting the current speed read with `GetPointVelocity`. (world script)
+GetButtonUp is true on the frame the button is released. Paired with GetButtonDown it measures how long the button was held, and that sets how hard the ball is thrown. `Rigidbody.velocity` is not bound in the current game build, so the throw replaces the ball's speed with `AddForce` in `ForceMode.VelocityChange` after subtracting the current speed read with `GetPointVelocity`. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -259,7 +269,7 @@ Combine with [`Input.GetButtonDown`](/wasm/api/types/unityengine/input#getbutton
 
 ### GetKey
 
-GetKey is true every frame the key is held. It takes a KeyCode or a key name string; the KeyCode form avoids typos. The world's camera dolly moves up and down with Page Up and Page Down, faster while Shift is held. (world script)
+GetKey is true every frame the key is held. It accepts a KeyCode or a key name string, and the KeyCode form saves you from typos. The world's camera dolly moves up and down with Page Up and Page Down, faster while Shift is held. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -287,7 +297,7 @@ Combine with [`Input.GetKeyDown`](/wasm/api/types/unityengine/input#getkeydown).
 
 ### GetKeyDown
 
-GetKeyDown fires once on the frame a key is pressed. Tab toggles the world's scoreboard, and the number keys pick a station, using the fact that Alpha1 to Alpha9 are consecutive KeyCode values. (world script)
+GetKeyDown fires once, on the frame a key is pressed. Tab toggles the scoreboard and the number keys pick a station, relying on Alpha1 to Alpha9 being consecutive KeyCode values. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -318,7 +328,7 @@ Combine with [`Input.GetKeyUp`](/wasm/api/types/unityengine/input#getkeyup), [`G
 
 ### GetKeyUp
 
-GetKeyUp fires once on the frame a key is released. The hidden path of this puzzle world is visible only while R is held down. (world script)
+GetKeyUp fires once, on the frame a key is released. In this puzzle world the hidden path only shows while R is held down. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -344,7 +354,7 @@ Combine with [`Input.GetKeyDown`](/wasm/api/types/unityengine/input#getkeydown),
 
 ### GetMouseButton
 
-GetMouseButton is true while a mouse button is held: 0 is left, 1 is right and 2 is middle. Holding the right button and moving the mouse spins the showcase turntable in this world. (world script)
+GetMouseButton is true while a mouse button is held: 0 is left, 1 is right and 2 is middle. Hold the right button and move the mouse to spin the showcase turntable. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -370,7 +380,7 @@ Combine with [`Input.GetAxis`](/wasm/api/types/unityengine/input#getaxis), [`Tra
 
 ### GetMouseButtonDown
 
-GetMouseButtonDown is true on the frame a mouse button goes down. On each left click the world casts a ray from a view source you place and moves a paint mark to the surface it hits. (world script)
+True on the frame a mouse button goes down. On every left click the world casts a ray from a view source you place and moves a paint mark to the surface it hits. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -399,7 +409,7 @@ Combine with [`Physics.Raycast`](/wasm/api/types/unityengine/physics#raycast), [
 
 ### GetMouseButtonUp
 
-GetMouseButtonUp is true on the frame a mouse button is released. Pressing and releasing the left button marks the start and end of a measurement taken from a pointer object in the world. (world script)
+True on the frame a mouse button is released. Press and release the left button to mark the start and end of a measurement taken from a pointer object in the world. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -426,7 +436,7 @@ Combine with [`Input.GetMouseButtonDown`](/wasm/api/types/unityengine/input#getm
 
 ### imeIsSelected
 
-imeIsSelected is true while the player has an input method editor active, which many players use to type Japanese, Chinese or Korean. Skipping single key shortcuts while it is on keeps them from firing while the player is composing text. (world script)
+imeIsSelected is true while the player has an input method editor active, which many players use to type Japanese, Chinese or Korean. Skip single key shortcuts while it is on so they do not fire while the player is composing text. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -451,7 +461,7 @@ Combine with [`Input.inputString`](/wasm/api/types/unityengine/input#inputstring
 
 ### inputString
 
-inputString holds the characters typed this frame, including backspace as a backspace character and Enter as a newline. The typing board in this world shows what the desktop player types and clears on Enter. (world script)
+inputString holds the characters typed this frame, with backspace as a backspace character and Enter as a newline. The typing board shows what the desktop player types and clears on Enter. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -482,8 +492,8 @@ Combine with [`Input.imeIsSelected`](/wasm/api/types/unityengine/input#imeissele
 
 ## Combine with
 
-These are often used together with this type: [`LocalPlayer`](/wasm/api/types/cvr/localplayer).
+You will often use this type together with [`LocalPlayer`](/wasm/api/types/cvr/localplayer).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

@@ -4,17 +4,19 @@ description: "UnityEngine.Animations.PositionConstraint for ChilloutVR WASM scri
 tags: [wasm, api, "UnityEngine.Animations"]
 ---
 
-TL;DR: A constraint that moves its object to the weighted position of its sources, optionally per axis and with an offset. Rotation is left alone. It has 12 bound members and works in worlds and props. In avatars, 12 members throw in the current game build and none run.
+Moves its object to the weighted position of its sources, optionally per axis and with an offset. Rotation is left alone. Scripts in worlds and props can use 12 bound members. Avatar scripts are a different story in the current game build: 12 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on avatars, props and worlds.
 
-Unity reference: [UnityEngine.Animations.PositionConstraint](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/positionconstraint) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/positionconstraint); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Name tag that hovers over a moving kart** (prop script). Makes a label follow the kart's position with a vertical offset while keeping its own rotation, and can stop following the kart's height so the tag stays at a fixed level over bumpy tracks.
+### Name tag that hovers over a moving kart
+
+A label follows the kart's position with a vertical offset but keeps its own rotation. It can also stop following the kart's height, so the tag stays level over a bumpy track. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -49,7 +51,15 @@ public partial class HoverTag : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -70,7 +80,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### AddSource
 
-`AddSource` appends a source and returns its index. The ball starts following the hand transform once the constraint is active. (prop script)
+Appends a source and returns its index. Once the constraint is active, the ball starts following the hand transform. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -101,7 +111,7 @@ Combine with [`PositionConstraint.RemoveSource`](/wasm/api/types/unityengine-ani
 
 ### constraintActive
 
-`constraintActive` turns the constraint on or off. When off, the object returns to `translationAtRest`, so the script stores the current position there first. (prop script)
+Turns the constraint on or off. When it is off the object goes back to `translationAtRest`, which is why the script stores the current position there first. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -127,7 +137,7 @@ Combine with [`PositionConstraint.translationAtRest`](/wasm/api/types/unityengin
 
 ### GetSource
 
-`GetSource` returns a copy of the source at an index. Loop to `sourceCount` to list all of them. (prop script)
+A copy of the source at an index. Loop up to `sourceCount` to list them all. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -155,7 +165,7 @@ Combine with [`PositionConstraint.SetSource`](/wasm/api/types/unityengine-animat
 
 ### locked
 
-With `locked` on, the offset is not recalculated when the constraint activates. The script captures the current offset to the source first so the object does not jump. (prop script)
+While `locked` is on, the offset is not recalculated when the constraint activates. The script captures the current offset to the source beforehand, so the object does not jump. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -182,7 +192,7 @@ Combine with [`PositionConstraint.translationOffset`](/wasm/api/types/unityengin
 
 ### RemoveSource
 
-`RemoveSource` deletes the source at an index. Removing them all and switching the constraint off lets the object stay where it is. (prop script)
+`RemoveSource` deletes the source at an index. Remove them all and switch the constraint off, and the object stays where it is. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -208,7 +218,7 @@ Combine with [`PositionConstraint.AddSource`](/wasm/api/types/unityengine-animat
 
 ### SetSource
 
-`SetSource` writes back a changed source. Sources are structs, so read, change and set them. A slider moves the object between two points. (prop script)
+Writes a changed source back. Sources are structs, so you read one, change it, then set it. Here a slider moves the object between two points. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -238,7 +248,7 @@ Combine with [`PositionConstraint.GetSource`](/wasm/api/types/unityengine-animat
 
 ### SetSources
 
-`SetSources` replaces every source at once with a list. With equal weights the object sits at the average of all seats. (prop script)
+Replaces all sources at once with a list. With equal weights, the object sits at the average of all the seats. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -272,7 +282,7 @@ Combine with [`PositionConstraint.AddSource`](/wasm/api/types/unityengine-animat
 
 ### sourceCount
 
-`sourceCount` is how many sources the constraint has. (prop script)
+How many sources the constraint has. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -298,7 +308,7 @@ Combine with [`PositionConstraint.GetSource`](/wasm/api/types/unityengine-animat
 
 ### translationAtRest
 
-`translationAtRest` is the local position used when the constraint is off or has no active sources. (prop script)
+The local position used when the constraint is off or none of its sources are active. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -322,7 +332,7 @@ Combine with [`PositionConstraint.constraintActive`](/wasm/api/types/unityengine
 
 ### translationAxis
 
-`translationAxis` chooses which axes are constrained. A shadow blob follows its owner across the ground but keeps its own height. (prop script)
+Chooses which axes are constrained. A shadow blob follows its owner across the ground and keeps its own height. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -346,7 +356,7 @@ Combine with [`PositionConstraint.translationOffset`](/wasm/api/types/unityengin
 
 ### translationOffset
 
-`translationOffset` adds an offset to the constrained position, so a pet floats beside and above its source. (prop script)
+`translationOffset` shifts the constrained position, so a pet can float beside and above its source. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -371,7 +381,7 @@ Combine with [`PositionConstraint.locked`](/wasm/api/types/unityengine-animation
 
 ### weight
 
-`weight` blends between the rest position (0) and the constrained position (1). Easing it makes the object glide onto and off its source. (prop script)
+Blends between the rest position (0) and the constrained one (1). Ease it and the object glides onto and off its source. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -402,8 +412,8 @@ Combine with [`PositionConstraint.translationAtRest`](/wasm/api/types/unityengin
 
 ## Combine with
 
-These are often used together with this type: [`ConstraintSource`](/wasm/api/types/unityengine-animations/constraintsource), [`RotationConstraint`](/wasm/api/types/unityengine-animations/rotationconstraint), [`ParentConstraint`](/wasm/api/types/unityengine-animations/parentconstraint).
+You will often use this type together with [`ConstraintSource`](/wasm/api/types/unityengine-animations/constraintsource), [`RotationConstraint`](/wasm/api/types/unityengine-animations/rotationconstraint) and [`ParentConstraint`](/wasm/api/types/unityengine-animations/parentconstraint).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

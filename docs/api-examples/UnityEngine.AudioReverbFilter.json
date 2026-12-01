@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.AudioReverbFilter",
-  "summary": "An audio filter that adds room reverb to one `AudioSource`, either from a preset (cave, hallway, bathroom and so on) or from individual settings.",
+  "summary": "An audio filter that adds room reverb to a single `AudioSource`, either from a preset (cave, hallway, bathroom and so on) or from individual settings.",
   "example": {
     "title": "Boombox room size switch",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BoomboxRoom : WasmBehaviour\n{\n    public AudioReverbFilter reverb;\n    private int mode;\n\n    [ExternallyVisible]\n    public void NextRoom()\n    {\n        mode = (mode + 1) % 4;\n        switch (mode)\n        {\n            case 0: reverb.reverbPreset = AudioReverbPreset.Off; break;\n            case 1: reverb.reverbPreset = AudioReverbPreset.Bathroom; break;\n            case 2: reverb.reverbPreset = AudioReverbPreset.Hallway; break;\n            case 3:\n                reverb.reverbPreset = AudioReverbPreset.User;\n                reverb.room = -500f;\n                reverb.decayTime = 6f;\n                reverb.reverbLevel = 400f;\n                break;\n        }\n    }\n}\n",
-    "explanation": "Cycles the boombox's reverb through off, two presets and a custom huge hall. Custom values only apply while `reverbPreset` is `User`."
+    "explanation": "Cycles the boombox's reverb through off, two presets and a custom huge hall. Custom values only take effect while `reverbPreset` is `User`."
   },
   "combine": [
     "UnityEngine.AudioReverbZone",
@@ -16,7 +16,7 @@
     "decayHFRatio": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DampRoom : WasmBehaviour\n{\n    public AudioReverbFilter reverb;\n\n\n    [ExternallyVisible]\n    public void SetCarpet(bool soft)\n    {\n        reverb.reverbPreset = AudioReverbPreset.User;\n        reverb.decayHFRatio = soft ? 0.3f : 1.2f;\n    }\n}\n",
-      "explanation": "decayHFRatio is how fast high frequencies die out compared to lows. A carpet toggle makes the room sound softer by lowering it.",
+      "explanation": "How fast high frequencies die out compared to lows. The carpet toggle lowers it and the room sounds softer.",
       "combine": [
         "UnityEngine.AudioReverbFilter.reverbPreset",
         "UnityEngine.AudioSource"
@@ -25,7 +25,7 @@
     "decayTime": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CaveSize : WasmBehaviour\n{\n    public AudioReverbFilter reverb;\n\n\n    [ExternallyVisible]\n    public void SetSize(float size)\n    {\n        reverb.reverbPreset = AudioReverbPreset.User;\n        reverb.decayTime = Mathf.Lerp(0.5f, 10f, size);\n    }\n}\n",
-      "explanation": "decayTime is the reverb tail length in seconds. A slider grows the echo from a small room to a huge cave.",
+      "explanation": "Length of the reverb tail in seconds. A slider grows the echo from a small room to a huge cave.",
       "combine": [
         "UnityEngine.AudioReverbFilter.reverbLevel"
       ]
@@ -33,7 +33,7 @@
     "density": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SparseEcho : WasmBehaviour\n{\n    public AudioReverbFilter reverb;\n\n\n    void Start()\n    {\n        reverb.reverbPreset = AudioReverbPreset.User;\n        reverb.density = 30f;\n    }\n}\n",
-      "explanation": "density is the modal density of the tail in percent. Low values give a grainy, sparse echo for a metal tank.",
+      "explanation": "The modal density of the tail in percent. Low values give the grainy, sparse echo of a metal tank.",
       "combine": [
         "UnityEngine.AudioReverbFilter.diffusion"
       ]
@@ -41,7 +41,7 @@
     "diffusion": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ClearEcho : WasmBehaviour\n{\n    public AudioReverbFilter reverb;\n\n\n    void Start()\n    {\n        reverb.reverbPreset = AudioReverbPreset.User;\n        reverb.diffusion = 20f;\n    }\n}\n",
-      "explanation": "diffusion is the echo density of the tail in percent. Lowering it makes separate echoes audible, like a canyon.",
+      "explanation": "Echo density of the tail in percent. Lower it and you start hearing separate echoes, like in a canyon.",
       "combine": [
         "UnityEngine.AudioReverbFilter.density"
       ]
@@ -49,7 +49,7 @@
     "dryLevel": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WetOnly : WasmBehaviour\n{\n    public AudioReverbFilter reverb;\n\n\n    [ExternallyVisible]\n    public void SetMuffled(bool muffled)\n    {\n        reverb.reverbPreset = AudioReverbPreset.User;\n        reverb.dryLevel = muffled ? -2000f : 0f;\n    }\n}\n",
-      "explanation": "dryLevel is the mix level of the original signal in millibels. Dropping it leaves mostly reverb, as if the speaker were behind a wall.",
+      "explanation": "Mix level of the original signal in millibels. Drop it and mostly reverb is left, as if the speaker were behind a wall.",
       "combine": [
         "UnityEngine.AudioReverbFilter.reverbLevel"
       ]
@@ -57,7 +57,7 @@
     "hfReference": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HighRef : WasmBehaviour\n{\n    public AudioReverbFilter reverb;\n\n\n    void Start()\n    {\n        reverb.reverbPreset = AudioReverbPreset.User;\n        reverb.hfReference = 4000f;\n        reverb.roomHF = -800f;\n    }\n}\n",
-      "explanation": "hfReference is the frequency in Hz where roomHF and decayHFRatio start acting. Raising it keeps more treble before damping kicks in.",
+      "explanation": "The frequency in Hz where roomHF and decayHFRatio start acting. Raise it to keep more treble before the damping kicks in.",
       "combine": [
         "UnityEngine.AudioReverbFilter.roomHF"
       ]
@@ -65,7 +65,7 @@
     "lfReference": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LowRef : WasmBehaviour\n{\n    public AudioReverbFilter reverb;\n\n\n    void Start()\n    {\n        reverb.reverbPreset = AudioReverbPreset.User;\n        reverb.lfReference = 200f;\n        reverb.roomLF = -600f;\n    }\n}\n",
-      "explanation": "lfReference is the frequency in Hz below which roomLF applies. Together they thin out the bass in a tiled bathroom.",
+      "explanation": "The frequency in Hz below which roomLF applies. The two together thin out the bass in a tiled bathroom.",
       "combine": [
         "UnityEngine.AudioReverbFilter.roomLF"
       ]
@@ -73,7 +73,7 @@
     "reflectionsDelay": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WallDistance : WasmBehaviour\n{\n    public AudioReverbFilter reverb;\n    public Transform wall;\n\n    void Start()\n    {\n        reverb.reverbPreset = AudioReverbPreset.User;\n        float meters = Vector3.Distance(transform.position, wall.position);\n        reverb.reflectionsDelay = Mathf.Clamp(meters * 2f / 343f, 0f, 0.3f);\n    }\n}\n",
-      "explanation": "reflectionsDelay is the delay before the first reflection in seconds. The script derives it from the distance to a wall and the speed of sound.",
+      "explanation": "Delay before the first reflection, in seconds. The script works it out from the distance to a wall and the speed of sound.",
       "combine": [
         "UnityEngine.AudioReverbFilter.reflectionsLevel"
       ]
@@ -81,7 +81,7 @@
     "reflectionsLevel": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HardWalls : WasmBehaviour\n{\n    public AudioReverbFilter reverb;\n\n\n    [ExternallyVisible]\n    public void SetHardWalls(bool hard)\n    {\n        reverb.reverbPreset = AudioReverbPreset.User;\n        reverb.reflectionsLevel = hard ? 500f : -2000f;\n    }\n}\n",
-      "explanation": "reflectionsLevel is the loudness of early reflections in millibels. Hard concrete walls give strong early reflections.",
+      "explanation": "Loudness of the early reflections in millibels. Hard concrete walls give strong ones.",
       "combine": [
         "UnityEngine.AudioReverbFilter.reflectionsDelay"
       ]
@@ -89,7 +89,7 @@
     "reverbDelay": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LateTail : WasmBehaviour\n{\n    public AudioReverbFilter reverb;\n\n\n    void Start()\n    {\n        reverb.reverbPreset = AudioReverbPreset.User;\n        reverb.reverbDelay = 0.08f;\n    }\n}\n",
-      "explanation": "reverbDelay is the gap between the early reflections and the late reverb in seconds. A longer gap makes a space feel bigger.",
+      "explanation": "The gap in seconds between the early reflections and the late reverb. A longer gap makes a space feel bigger.",
       "combine": [
         "UnityEngine.AudioReverbFilter.decayTime"
       ]
@@ -97,7 +97,7 @@
     "reverbLevel": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ReverbFader : WasmBehaviour\n{\n    public AudioReverbFilter reverb;\n\n\n    [ExternallyVisible]\n    public void SetAmount(float amount)\n    {\n        reverb.reverbPreset = AudioReverbPreset.User;\n        reverb.reverbLevel = Mathf.Lerp(-10000f, 2000f, amount);\n    }\n}\n",
-      "explanation": "reverbLevel is the loudness of the late reverb in millibels. A DJ booth knob fades the reverb from off to heavy.",
+      "explanation": "Loudness of the late reverb in millibels. A DJ booth knob fades the reverb from off to heavy.",
       "combine": [
         "UnityEngine.AudioReverbFilter.dryLevel"
       ]
@@ -105,7 +105,7 @@
     "reverbPreset": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RoomPresets : WasmBehaviour\n{\n    public AudioReverbFilter reverb;\n    public AudioReverbPreset[] presets;\n    private int index;\n\n    [ExternallyVisible]\n    public void Next()\n    {\n        index = (index + 1) % presets.Length;\n        reverb.reverbPreset = presets[index];\n    }\n}\n",
-      "explanation": "reverbPreset applies a built in environment like Bathroom or Hangar, or User to use your own values. A button cycles through presets set in the inspector.",
+      "explanation": "Applies a built in environment like Bathroom or Hangar, or User for your own values. A button cycles through presets set in the inspector.",
       "combine": [
         "UnityEngine.AudioReverbFilter.room"
       ]
@@ -113,7 +113,7 @@
     "room": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RoomVolume : WasmBehaviour\n{\n    public AudioReverbFilter reverb;\n\n\n    [ExternallyVisible]\n    public void SetRoom(float amount)\n    {\n        reverb.reverbPreset = AudioReverbPreset.User;\n        reverb.room = Mathf.Lerp(-10000f, 0f, amount);\n    }\n}\n",
-      "explanation": "room is the overall room effect level in millibels. It is the main wet level control in User mode.",
+      "explanation": "The overall room effect level in millibels, and the main wet level control in User mode.",
       "combine": [
         "UnityEngine.AudioReverbFilter.roomHF"
       ]
@@ -121,7 +121,7 @@
     "roomHF": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DarkRoom : WasmBehaviour\n{\n    public AudioReverbFilter reverb;\n\n\n    void Start()\n    {\n        reverb.reverbPreset = AudioReverbPreset.User;\n        reverb.roomHF = -3000f;\n    }\n}\n",
-      "explanation": "roomHF lowers the room effect at high frequencies in millibels, making the reverb sound darker, like a room full of curtains.",
+      "explanation": "Lowers the room effect at high frequencies, in millibels. The reverb sounds darker, like a room full of curtains.",
       "combine": [
         "UnityEngine.AudioReverbFilter.hfReference"
       ]
@@ -129,7 +129,7 @@
     "roomLF": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ThinRoom : WasmBehaviour\n{\n    public AudioReverbFilter reverb;\n\n\n    void Start()\n    {\n        reverb.reverbPreset = AudioReverbPreset.User;\n        reverb.roomLF = -2000f;\n    }\n}\n",
-      "explanation": "roomLF lowers the room effect at low frequencies, which removes boom from a small tiled room.",
+      "explanation": "Lowers the room effect at low frequencies. That takes the boom out of a small tiled room.",
       "combine": [
         "UnityEngine.AudioReverbFilter.lfReference"
       ]

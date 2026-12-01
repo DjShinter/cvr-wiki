@@ -4,17 +4,19 @@ description: "UnityEngine.UI.CanvasScaler for ChilloutVR WASM scripts: 10 bound 
 tags: [wasm, api, "UnityEngine.UI"]
 ---
 
-TL;DR: Controls how a canvas scales its UI. On world space canvases `dynamicPixelsPerUnit` sets text sharpness. It has 10 bound members and works in worlds and props. In avatars, 10 members throw in the current game build and none run.
+Controls how a canvas scales its UI. On world space canvases, `dynamicPixelsPerUnit` decides how sharp text looks. Scripts in worlds and props can use 10 bound members. Avatar scripts are a different story in the current game build: 10 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on worlds; on other content it is stripped when the content loads.
+The game keeps this component on worlds and strips it from other content when it loads.
 
-Unity reference: [UnityEngine.UI.CanvasScaler](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.CanvasScaler.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.CanvasScaler.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Sharper text on a world canvas** (world script). World space canvases in ChilloutVR often look blurry up close. Raising `dynamicPixelsPerUnit` renders dynamic text at higher resolution at some memory cost.
+### Sharper text on a world canvas
+
+World space canvases in ChilloutVR often look blurry up close. Raising `dynamicPixelsPerUnit` renders dynamic text at a higher resolution, at some memory cost. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -37,7 +39,15 @@ public partial class CanvasSharpness : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -56,7 +66,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### defaultSpriteDPI
 
-defaultSpriteDPI is the DPI assumed for sprites in Constant Physical Size mode. Sprites drawn at 96 DPI keep their intended physical size. (world script)
+In Constant Physical Size mode, sprites are assumed to have the DPI in defaultSpriteDPI. Sprites drawn at 96 DPI then keep their intended physical size. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -81,7 +91,7 @@ Combine with [`CanvasScaler.fallbackScreenDPI`](/wasm/api/types/unityengine-ui/c
 
 ### dynamicPixelsPerUnit
 
-dynamicPixelsPerUnit sets how many pixels per unit dynamically generated UI such as Text uses. On a world space menu, raising it keeps legacy Text sharp when players walk close. (world script)
+Pixels per unit for dynamically generated UI such as Text. Raise it on a world space menu and legacy Text stays sharp when players walk close. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -105,7 +115,7 @@ Combine with [`CanvasScaler.referencePixelsPerUnit`](/wasm/api/types/unityengine
 
 ### fallbackScreenDPI
 
-fallbackScreenDPI is used in Constant Physical Size mode when the screen's real DPI is unknown. (world script)
+When the screen's real DPI is unknown, Constant Physical Size mode falls back to fallbackScreenDPI. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -130,7 +140,7 @@ Combine with [`CanvasScaler.defaultSpriteDPI`](/wasm/api/types/unityengine-ui/ca
 
 ### matchWidthOrHeight
 
-matchWidthOrHeight blends between scaling by width (0) and by height (1) in Scale With Screen Size mode. (world script)
+In Scale With Screen Size mode, matchWidthOrHeight blends between scaling by width (0) and by height (1). Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -157,7 +167,7 @@ Combine with [`CanvasScaler.screenMatchMode`](/wasm/api/types/unityengine-ui/can
 
 ### physicalUnit
 
-physicalUnit is the unit UI positions and sizes are measured in for Constant Physical Size mode. (world script)
+The unit UI positions and sizes are measured in for Constant Physical Size mode. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -182,7 +192,7 @@ Combine with [`CanvasScaler.uiScaleMode`](/wasm/api/types/unityengine-ui/canvass
 
 ### referencePixelsPerUnit
 
-referencePixelsPerUnit means a sprite with this pixels per unit setting covers one UI unit per pixel. Match it to your sprites' import setting so they appear at their native size. (world script)
+A sprite whose pixels per unit setting equals referencePixelsPerUnit covers one UI unit per pixel. Match it to your sprites' import setting and they appear at native size. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -206,7 +216,7 @@ Combine with [`CanvasScaler.dynamicPixelsPerUnit`](/wasm/api/types/unityengine-u
 
 ### referenceResolution
 
-referenceResolution is the resolution the UI was designed for in Scale With Screen Size mode. It mostly matters for screen space canvases. (world script)
+The resolution the UI was designed for in Scale With Screen Size mode. In practice it matters mostly for screen space canvases. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -231,7 +241,7 @@ Combine with [`CanvasScaler.matchWidthOrHeight`](/wasm/api/types/unityengine-ui/
 
 ### scaleFactor
 
-scaleFactor scales every UI element in Constant Pixel Size mode. A zoom slider lets players make a screen space menu bigger. (world script)
+In Constant Pixel Size mode every UI element is scaled by scaleFactor. A zoom slider uses it to let players make a screen space menu bigger. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -257,7 +267,7 @@ Combine with [`CanvasScaler.uiScaleMode`](/wasm/api/types/unityengine-ui/canvass
 
 ### screenMatchMode
 
-screenMatchMode decides how the canvas adapts when the aspect ratio differs from the reference: match width or height, expand, or shrink. (world script)
+When the aspect ratio differs from the reference, screenMatchMode picks how the canvas adapts: match width or height, expand, or shrink. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -282,7 +292,7 @@ Combine with [`CanvasScaler.matchWidthOrHeight`](/wasm/api/types/unityengine-ui/
 
 ### uiScaleMode
 
-uiScaleMode picks Constant Pixel Size, Scale With Screen Size or Constant Physical Size. World space canvases ignore the mode except for the pixels per unit settings. (world script)
+Choose between Constant Pixel Size, Scale With Screen Size and Constant Physical Size. World space canvases ignore the mode apart from the pixels per unit settings. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -307,8 +317,8 @@ Combine with [`CanvasScaler.scaleFactor`](/wasm/api/types/unityengine-ui/canvass
 
 ## Combine with
 
-These are often used together with this type: [`Canvas`](/wasm/api/types/unityengine/canvas), [`Text`](/wasm/api/types/unityengine-ui/text).
+You will often use this type together with [`Canvas`](/wasm/api/types/unityengine/canvas) and [`Text`](/wasm/api/types/unityengine-ui/text).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

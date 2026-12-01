@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.AI.NavMeshData",
-  "summary": "A baked NavMesh asset with its own position, rotation and source bounds. A `NavMeshSurface` keeps its bake in `navMeshData`; worlds can also add one to the live NavMesh with `NavMesh.AddNavMeshData`.",
+  "summary": "A baked NavMesh asset with its own position, rotation and source bounds. A `NavMeshSurface` keeps its bake in `navMeshData`, and worlds can also add one to the live NavMesh with `NavMesh.AddNavMeshData`.",
   "example": {
     "title": "Keep NPCs inside the baked area",
     "target": "world",
     "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class StayInBakedArea : WasmBehaviour\n{\n    public NavMeshSurface surface;\n    public NavMeshAgent npc;\n    public Transform home;\n\n    void Update()\n    {\n        NavMeshData data = surface.navMeshData;\n        if (data == null) return;\n\n        Matrix4x4 toWorld = Matrix4x4.TRS(data.position, data.rotation, Vector3.one);\n        Vector3 local = toWorld.inverse.MultiplyPoint3x4(npc.transform.position);\n        Bounds area = data.sourceBounds;\n        Vector3 min = area.min, max = area.max;\n        bool inside = local.x >= min.x && local.x <= max.x && local.z >= min.z && local.z <= max.z;\n        if (!inside)\n            npc.SetDestination(home.position);\n    }\n}\n",
-    "explanation": "Converts the NPC's position into the data's space using its `position` and `rotation` and sends it home when it leaves the `sourceBounds` of the bake."
+    "explanation": "Uses the data's `position` and `rotation` to convert the NPC's position into the data's space, and sends the NPC home once it leaves the bake's `sourceBounds`."
   },
   "combine": [
     "Unity.AI.Navigation.NavMeshSurface.navMeshData",
@@ -16,7 +16,7 @@
     "position": {
       "target": "world",
       "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class NavMeshOrigin : WasmBehaviour\n{\n    public NavMeshSurface surface;\n    public Transform marker;\n\n    void Start()\n    {\n        NavMeshData data = surface.navMeshData;\n        if (data != null) marker.position = data.position;\n    }\n}\n",
-      "explanation": "position is where the NavMesh data sits in the world. A marker shows the origin of a surface's baked NavMesh; setting position moves the NavMesh with it.",
+      "explanation": "Where the NavMesh data sits in the world. A marker shows the origin of a surface's baked NavMesh, and setting `position` moves the NavMesh along with it.",
       "combine": [
         "UnityEngine.AI.NavMeshData.rotation",
         "Unity.AI.Navigation.NavMeshSurface.navMeshData"
@@ -25,7 +25,7 @@
     "rotation": {
       "target": "world",
       "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class NavMeshFacing : WasmBehaviour\n{\n    public NavMeshSurface surface;\n\n    void Start()\n    {\n        NavMeshData data = surface.navMeshData;\n        if (data != null) Debug.Log(\"NavMesh rotated by \" + data.rotation.eulerAngles);\n    }\n}\n",
-      "explanation": "rotation is the orientation of the NavMesh data in the world, useful for NavMeshes baked on tilted or moving platforms.",
+      "explanation": "The NavMesh data's orientation in the world. It comes into play for NavMeshes baked on tilted or moving platforms.",
       "combine": [
         "UnityEngine.AI.NavMeshData.position"
       ]
@@ -33,7 +33,7 @@
     "sourceBounds": {
       "target": "world",
       "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class BakedAreaSize : WasmBehaviour\n{\n    public NavMeshSurface surface;\n    public TMPro.TMP_Text label;\n\n    void Start()\n    {\n        NavMeshData data = surface.navMeshData;\n        if (data == null) return;\n        Bounds b = data.sourceBounds;\n        label.text = $\"Baked area {b.size.x:F0} by {b.size.z:F0} m\";\n    }\n}\n",
-      "explanation": "sourceBounds is the box of geometry the NavMesh was built from, in the data's local space.",
+      "explanation": "`sourceBounds` is the box of geometry the NavMesh was built from, in the data's local space.",
       "combine": [
         "UnityEngine.AI.NavMeshData.position"
       ]

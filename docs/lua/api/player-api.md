@@ -5,11 +5,9 @@ tags: [lua, api, player]
 source: "ABI_RC.API.Player (Assembly-CSharp.dll)"
 ---
 
-TL;DR: `PlayerAPI` lists the players in the instance and returns [Player](#player) objects. Every player exposes identity, core animator values and positions; the local player also exposes movement, teleport, flight, avatar switching and IK weights, most of which are gated by ownership and by the player's movement settings.
+`PlayerAPI` lists the players in the instance and hands you [Player](#player) objects. Every player gives you its identity, core animator values and positions. The local player also has movement, teleport, flight, avatar switching and IK weights, and most of those are gated by ownership and by the player's own movement settings. For join and leave callbacks, see [Player Events](./events#player-events).
 
-See [Player Events](./events#player-events) for join and leave callbacks.
-
-## Static Functions
+## Static functions
 
 | Name | Description |
 | --- | --- |
@@ -18,7 +16,7 @@ See [Player Events](./events#player-events) for join and leave callbacks.
 | `GetClosestPlayer(Vector3 position) : Player` | The player (local or remote) closest to `position`. |
 | `IsFriendsWith(string userId) : bool` | Whether the local player is friends with that user. |
 
-## Static Properties
+## Static properties
 
 | Name | Description |
 | --- | --- |
@@ -29,24 +27,24 @@ See [Player Events](./events#player-events) for join and leave callbacks.
 
 ## Player
 
-A `Player` is either the local player or a remote player. The members in this section work on both. Check `IsValid(player)` before using a player you stored earlier; players who left are no longer valid.
+A `Player` is either the local player or a remote player, and the members in this section work on both. If you stored a player earlier, check `IsValid(player)` before using it, because players who left are no longer valid.
 
 ### Properties
 
 | Name | Description |
 | --- | --- |
-| `IsLocal : bool` | This is the local player. |
-| `IsRemote : bool` | This is a remote player. |
+| `IsLocal : bool` | Whether this is the local player. |
+| `IsRemote : bool` | Whether this is a remote player. |
 | `Username : string` | The player's username. |
-| `UserID : string` | The player's user ID. Use this, not the username, to identify players. |
+| `UserID : string` | The player's user ID. Identify players by this, not by the username. |
 | `Avatar : Avatar` | The player's [Avatar](./avatar-api#avatar). |
 | `Spawnables : List<Spawnable>` | Props the player spawned (see [Spawnable](./spawnable-api#spawnable)). |
 | `Core` | The player's [core parameters](#core-parameters). |
 | `IsNameplateActive : bool` | Whether nameplates are shown for this player (local or remote nameplate setting). |
 
-### Core Parameters
+### Core parameters
 
-`Player.Core` is a read-only view of the avatar's core animator values. The game drives these to animate the avatar; they may not match the player's raw input. See [Animator Parameters](/avatars/animator-parameters/) for how each one is produced.
+`Player.Core` is a read-only view of the avatar's core animator values. The game drives these to animate the avatar, so they may not match the player's raw input. [Animator Parameters](/avatars/animator-parameters/) explains how each one is produced.
 
 | Name | Description |
 | --- | --- |
@@ -72,7 +70,7 @@ A `Player` is either the local player or a remote player. The members in this se
 
 #### Gesture values
 
-These match the CCK enum `ABI.CCK.Scripts.CVRCommon.GestureIndex` in `Assembly-CSharp.dll`:
+These match the CCK enum `ABI.CCK.Scripts.CVRCommon.GestureIndex` in `Assembly-CSharp.dll`.
 
 | Value | Gesture |
 | --- | --- |
@@ -85,7 +83,7 @@ These match the CCK enum `ABI.CCK.Scripts.CVRCommon.GestureIndex` in `Assembly-C
 | `5` | Victory (peace) |
 | `6` | Rock and roll |
 
-See [Hand Gestures](/avatars/hand-gestures/) for how each input device produces them.
+How each input device produces these values is covered in [Hand Gestures](/avatars/hand-gestures/).
 
 #### Viseme values
 
@@ -97,7 +95,7 @@ See [Hand Gestures](/avatars/hand-gestures/) for how each input device produces 
 | `3` | TH | `8` | nn | `13` | O |
 | `4` | DD | `9` | RR | `14` | U |
 
-### Position and Orientation
+### Position and orientation
 
 | Name                         | Description                                    |
 |------------------------------|------------------------------------------------|
@@ -105,7 +103,7 @@ See [Hand Gestures](/avatars/hand-gestures/) for how each input device produces 
 | `GetRotation() : Quaternion` | Current rotation of the player in world space. |
 | `GetForward(): Vector3`      | The forward direction vector of the player.    |
 
-### View and Voice Points
+### View and voice points
 
 | Name                                   | Description                               |
 |----------------------------------------|-------------------------------------------|
@@ -121,9 +119,9 @@ See [Hand Gestures](/avatars/hand-gestures/) for how each input device produces 
 | `GetGravity() : Vector3`          | Current gravity vector affecting the player.   |
 | `GetGravityDirection() : Vector3` | Direction of the gravity affecting the player. |
 
-### Profile Picture
+### Profile picture
 
-The picture has to be downloaded first, so `RequestProfileImage` returns nothing and calls your function when the request finishes. See the [Player Profile and Avatar Picture example](../examples/player-profile-picture).
+The picture has to be downloaded first, so `RequestProfileImage` returns nothing and calls your function once the request finishes. The [Player Profile and Avatar Picture example](../examples/player-profile-picture) shows the whole flow.
 
 | Name | Description |
 | --- | --- |
@@ -136,29 +134,29 @@ The picture has to be downloaded first, so `RequestProfileImage` returns nothing
 | --- | --- |
 | `GetNameplatePosition() : Vector3` | World position above the player where the nameplate sits. |
 
-## Local Player
+## Local player
 
-These members only return values for the local player. On a remote player the getters return `nil` and the methods do nothing.
+The members below only return values for the local player. On a remote player the getters return `nil` and the methods do nothing.
 
 ### Who can call what
 
-Two checks apply on top of the [context rules](./context-and-permissions):
+Two checks apply on top of the [context rules](./context-and-permissions).
 
-**Owner-only methods** (`Respawn`, `SetFlight`, `SetImmobilized`, `SwitchAvatar`, `SetBodyControl*`) require the script's owner context to be local: any world script, an avatar script for its wearer (`IsWornByMe`), or a prop script for its spawner (`IsSpawnedByMe`). Other scripts get an access error.
+The owner-only methods (`Respawn`, `SetFlight`, `SetImmobilized`, `SwitchAvatar`, `SetBodyControl*`) require the script's owner context to be local. That means any world script, an avatar script for its wearer (`IsWornByMe`), or a prop script for its spawner (`IsSpawnedByMe`). Any other script gets an access error.
 
-**Movement methods** (`SetPosition`, `SetRotation`, `SetControllerVelocity`, `AddForce`, `LaunchCharacter`, `ResetAllForces`, `PauseGroundConstraint`, `TeleportPlayerTo`) can be called from any script, but the game only applies them when the player's *move without user input* setting allows the script's source. World scripts and world-spawned props are always allowed. For avatar and prop scripts the setting decides (the default allows content worn or spawned by the local player or a friend). In addition, `AddForce`, `LaunchCharacter`, `ResetAllForces`, `PauseGroundConstraint` and most `TeleportPlayerTo` overloads only work from avatars and props when the world allows flight.
+The movement methods (`SetPosition`, `SetRotation`, `SetControllerVelocity`, `AddForce`, `LaunchCharacter`, `ResetAllForces`, `PauseGroundConstraint`, `TeleportPlayerTo`) can be called from any script, but the game only applies them when the player's *move without user input* setting allows the script's source. World scripts and world-spawned props are always allowed. For avatar and prop scripts the setting decides, and by default it allows content worn or spawned by the local player or a friend. On top of that, `AddForce`, `LaunchCharacter`, `ResetAllForces`, `PauseGroundConstraint` and most `TeleportPlayerTo` overloads only work from avatars and props when the world allows flight. If a movement call from your avatar seems to do nothing, these two settings are the first thing to check.
 
 ### Properties
 
 | Name | Description |
 | --- | --- |
-| `IsAuthenticated : bool` | The player is authenticated. |
-| `IsUsingVR : bool` | The player is in VR. |
+| `IsAuthenticated : bool` | Whether the player is authenticated. |
+| `IsUsingVR : bool` | Whether the player is in VR. |
 | `ImmersionDepth : float` | How deep the player is in water, from `0` (not immersed) to `1` (fully immersed). |
-| `IsImmobilized : bool` | The player is immobilized. |
-| `IsFlying : bool` | The player is flying. |
-| `IsFlyingWithNoClip : bool` | The player is flying with no-clip. |
-| `IsFlightAllowed : bool` | The current world allows flight. |
+| `IsImmobilized : bool` | Whether the player is immobilized. |
+| `IsFlying : bool` | Whether the player is flying. |
+| `IsFlyingWithNoClip : bool` | Whether the player is flying with no-clip. |
+| `IsFlightAllowed : bool` | Whether the current world allows flight. |
 
 ### Methods
 
@@ -193,13 +191,13 @@ Two checks apply on top of the [context rules](./context-and-permissions):
 | `TeleportPlayerTo(Vector3 targetPos, Quaternion targetRot, bool interpolate, bool updateGround, bool preserveVelocity = false)` | Teleports to a position and rotation. This overload skips the world flight check. |
 | `TeleportPlayerTo(Transform targetTransform, bool interpolate, bool updateGround, bool preserveVelocity = false)` | Teleports to a transform's position and orientation. |
 
-### Avatar Management
+### Avatar management
 
 | Name | Description |
 | --- | --- |
 | `SwitchAvatar(string avatarId) : bool` | Loads an avatar for the local player. Returns `false` while the shared 3-second avatar-switch cooldown is running. Owner-only. |
 
-### IK Control
+### IK control
 
 #### Properties
 
@@ -212,7 +210,7 @@ Two checks apply on top of the [context rules](./context-and-permissions):
 
 #### Methods
 
-All weights range from `0.0` to `1.0`. These methods are owner-only.
+All weights range from `0.0` to `1.0`, and all of these methods are owner-only.
 
 | Name | Description |
 | --- | --- |

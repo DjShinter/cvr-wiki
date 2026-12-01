@@ -4,9 +4,9 @@ description: "How the ChilloutVR game build drives avatar Animators: core parame
 tags: [avatars, runtime, animator, overview]
 ---
 
-TL;DR: This section covers the runtime side of avatars: which parameters the game writes on your `Animator`, how values reach other players, what gestures mean, which override slots and layers the game uses, and every path that can change a parameter.
+These pages cover what happens to an avatar once it is running in the game: which parameters the game writes on your `Animator`, how their values reach other players, what each gesture value means, which override slots and layers the game uses, and every path that can change a parameter.
 
-The core parameters most guides list (`MovementX`, `MovementY`, `Emote`, `Grounded`, `GestureLeft`, `GestureRight` and so on) are only part of the set. The game also drives `Swimming`, `AFK`, `IsLocal`, `IsFriend`, `DistanceTo`, `VelocityX/Y/Z`, `IsAnimatorEnabled` and more when you declare them with the matching name and type.
+Most guides list the same handful of core parameters (`MovementX`, `MovementY`, `Emote`, `Grounded`, `GestureLeft`, `GestureRight` and so on), but that is only part of the set. The game also drives `Swimming`, `AFK`, `IsLocal`, `IsFriend`, `DistanceTo`, `VelocityX/Y/Z`, `IsAnimatorEnabled` and more, as long as you declare them with the matching name and type.
 
 ## Reference
 
@@ -49,5 +49,5 @@ The core parameters most guides list (`MovementX`, `MovementY`, `Emote`, `Ground
 </CardGrid>
 
 <Aside type="note" title="Source">
-The parameter names come from `ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions` in `Assembly-CSharp.dll`. Each page names the game class it documents in its `source:` field.
+The parameter names come from `ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions` in `Assembly-CSharp.dll`, and each page names the game class it documents in its `source:` field.
 </Aside>

@@ -4,13 +4,15 @@ description: "CVR.Prop for ChilloutVR WASM scripts: 11 bound members, usable in 
 tags: [wasm, api, "CVR"]
 ---
 
-TL;DR: A handle to a spawned prop: its spawner, name, content ID, root object, collision exclude layers and deletion. `Prop.GetCurrentProp()` gives a prop script its own handle. It has 11 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and 8 members run.
+A spawned prop: its spawner, name, content ID, root object and collision exclude layers, plus deleting it. A prop script gets its own handle from `Prop.GetCurrentProp()`. Scripts in worlds and props can use 11 bound members. Avatar scripts are a different story in the current game build: 3 of the members throw there and only 8 run.
 
 <ApiAvailability world="works" prop="works" avatar="limited" />
 
 ## Example
 
-**Prop that only its spawner can delete** (prop script). Shows the prop's name and spawner on a label and offers a delete button that only works for the spawner. Wire `Delete` to a button's UnityEvent.
+### Prop that only its spawner can delete
+
+A label shows the prop's name and who spawned it, and the delete button only works for the spawner. Wire `Delete` to the button's UnityEvent. This one is a prop script.
 
 ```csharp
 using CVR;
@@ -39,7 +41,15 @@ public partial class Deleter : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -59,7 +69,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### Destroy
 
-`Destroy()` deletes the prop for everyone. From a prop script it only works on the spawner's client, so gate it with `GetOwnerContext()`; world scripts can call it on any prop. (prop script)
+Deletes the prop for everyone. From a prop script it only works on the spawner's client, so gate it with `GetOwnerContext()`. World scripts can call it on any prop. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="spawner's copy only" />
 
@@ -88,7 +98,7 @@ Combine with [`WasmUtils.GetOwnerContext`](/wasm/api/types/cvr/wasmutils#getowne
 
 ### GetAllProps
 
-`Prop.GetAllProps()` returns every prop spawned in the instance. A world sign keeps a running count and turns red past a soft limit. (world script)
+Returns every prop spawned in the instance. A sign in the world keeps count and turns red once it passes a soft limit. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -119,7 +129,7 @@ Combine with [`Prop.GetSpawner`](/wasm/api/types/cvr/prop#getspawner), [`Player.
 
 ### GetCollisionExcludeLayers
 
-`GetCollisionExcludeLayers()` returns the last mask applied to the prop. An indicator fades while the prop ignores any layers. (prop script)
+Reads back the last mask applied to the prop. An indicator fades out while the prop is ignoring any layers. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -145,7 +155,7 @@ Combine with [`Prop.SetCollisionExcludeLayers`](/wasm/api/types/cvr/prop#setcoll
 
 ### GetContentId
 
-`GetContentId()` returns the prop's content ID, a stable identifier that survives renames. A world door opens when a specific published prop touches its trigger. (world script)
+A stable identifier for the prop that survives renames. A door in the world opens when one specific published prop touches its trigger. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -171,7 +181,7 @@ Combine with [`Prop.GetName`](/wasm/api/types/cvr/prop#getname).
 
 ### GetCurrentProp
 
-`Prop.GetCurrentProp()` returns the prop this script runs on, and null in a world. It is the usual starting point for reading your own spawner or root. (prop script)
+The prop this script is running on, or null in a world. Most prop scripts start here before reading their spawner or root. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -195,7 +205,7 @@ Combine with [`Prop.GetSpawner`](/wasm/api/types/cvr/prop#getspawner), [`Prop.Ge
 
 ### GetName
 
-`GetName()` returns the prop's published name. A world removes props with names on a list; only the spawner's client calls `Destroy` so it runs once. (world script)
+Published name of the prop. The world removes props whose names are on a list, and only the spawner's client calls `Destroy`, so it runs once. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -223,7 +233,7 @@ Combine with [`Prop.GetContentId`](/wasm/api/types/cvr/prop#getcontentid), [`Pro
 
 ### GetRootObject
 
-`GetRootObject()` returns the prop's root GameObject, so you can search its components. This lists the materials on every prop the spawner has out. (prop script)
+The prop's root GameObject, which you can search for components. The script lists the materials on every prop the spawner has out. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -253,7 +263,7 @@ Combine with [`Prop.GetRootTransform`](/wasm/api/types/cvr/prop#getroottransform
 
 ### GetRootTransform
 
-`GetRootTransform()` returns the prop's root transform. The world checks every prop's distance from the arena center and tells spawners when theirs leave it. (world script)
+`GetRootTransform()` returns the root transform. The world measures each prop's distance from the arena center and tells the spawner when theirs leaves. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -283,7 +293,7 @@ Combine with [`Prop.GetRootObject`](/wasm/api/types/cvr/prop#getrootobject), [`P
 
 ### GetSpawner
 
-`GetSpawner()` returns the `Player` who spawned the prop. The remote only works for that player. (prop script)
+The `Player` who spawned the prop. The remote ignores everyone else. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -314,7 +324,7 @@ Combine with [`LocalPlayer.PlayerObject`](/wasm/api/types/cvr/localplayer#player
 
 ### ResetCollisionExcludeLayers
 
-`ResetCollisionExcludeLayers()` clears any exclude mask on the prop's colliders. A world zone lets props pass through scenery inside it and restores normal collision on exit. (world script)
+Clears whatever exclude mask is on the prop's colliders. Inside a zone in the world, props can pass through scenery, and they collide normally again once they leave. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -343,7 +353,7 @@ Combine with [`Prop.SetCollisionExcludeLayers`](/wasm/api/types/cvr/prop#setcoll
 
 ### SetCollisionExcludeLayers
 
-`SetCollisionExcludeLayers(LayerMask)` makes all colliders under the prop ignore the given layers. A toggle lets people walk through a large prop while it is phased. (prop script)
+All colliders under the prop ignore the layers in the `LayerMask`. With the toggle on, the prop is phased and people can walk through it even though it is large. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -372,8 +382,8 @@ Combine with [`Prop.ResetCollisionExcludeLayers`](/wasm/api/types/cvr/prop#reset
 
 ## Combine with
 
-These are often used together with this type: [`Player.GetSpawnedProps`](/wasm/api/types/cvr/player#getspawnedprops), [`WasmUtils.GetOwnerContext`](/wasm/api/types/cvr/wasmutils#getownercontext), [`Player`](/wasm/api/types/cvr/player).
+You will often use this type together with [`Player.GetSpawnedProps`](/wasm/api/types/cvr/player#getspawnedprops), [`WasmUtils.GetOwnerContext`](/wasm/api/types/cvr/wasmutils#getownercontext) and [`Player`](/wasm/api/types/cvr/player).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

@@ -4,15 +4,17 @@ description: "UnityEngine.AnimationState for ChilloutVR WASM scripts: 15 bound m
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Playback state of one clip inside a legacy `Animation` component: speed, time, weight and blend mode. You only get one from an `Animation`, which the current game build strips from all content, so in practice you control the same things on an `Animator`. It has 15 bound members and works in worlds and props. In avatars, 15 members throw in the current game build and none run.
+Playback state for one clip inside a legacy `Animation` component, covering speed, time, weight and blend mode. You can only get one from an `Animation`, which the current game build strips from all content, so in practice you control the same things on an `Animator`. Scripts in worlds and props can use 15 bound members. Avatar scripts are a different story in the current game build: 15 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.AnimationState](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationstate) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationstate); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Speed and time control without AnimationState** (prop script). Where legacy code would change an `AnimationState`'s speed or rewind it, this uses `Animator.speed` and `Animator.Play` with a normalized time of zero on the current state.
+### Speed and time control without AnimationState
+
+Where legacy code would change an `AnimationState`'s speed or rewind it, this script uses `Animator.speed`, and `Animator.Play` on the current state with a normalized time of zero. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -48,7 +50,15 @@ public partial class TurntableSpeed : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -72,7 +82,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### AddMixingTransform
 
-`AddMixingTransform` limits a clip to part of the body. In an Animator, put the wave on a layer with an arm Avatar Mask and fade that layer in. An `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent. (prop script)
+Limits a clip to part of the body. In an Animator, put the wave on a layer with an arm Avatar Mask and fade that layer in. An `AnimationState` only ever comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -97,7 +107,7 @@ Combine with [`AnimationState.RemoveMixingTransform`](/wasm/api/types/unityengin
 
 ### blendMode
 
-`blendMode` Additive adds a clip on top of others. Set the Animator layer's blending to Additive in the controller and play the clip on it. An `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent. (prop script)
+In Additive mode a clip is added on top of the others. The Animator version is a layer whose blending is set to Additive in the controller, with the clip played on it. The legacy Animation component that `AnimationState` comes from is stripped from loaded content, so the code shows that Animator equivalent. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -123,7 +133,7 @@ Combine with [`AnimationState.weight`](/wasm/api/types/unityengine/animationstat
 
 ### clip
 
-`clip` is the clip the state plays. `GetCurrentAnimatorClipInfo` gives the clips of the current Animator state. An `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent. (prop script)
+The clip the state plays. `GetCurrentAnimatorClipInfo` gives you the clips of the current Animator state. The code shows the Animator side because `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -148,7 +158,7 @@ Combine with [`AnimationState.length`](/wasm/api/types/unityengine/animationstat
 
 ### enabled
 
-`enabled` on a state pauses it. Setting `Animator.speed` to zero freezes the Animator in place. An `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent. (prop script)
+Disabling a state pauses it. On an Animator, setting `speed` to zero freezes it in place. You will never hold an `AnimationState` in practice, since its legacy Animation component is stripped from loaded content, so the code shows the Animator equivalent. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -173,7 +183,7 @@ Combine with [`AnimationState.speed`](/wasm/api/types/unityengine/animationstate
 
 ### layer
 
-`layer` picks which layer a state lives on. Animator layers are set in the controller, and `GetLayerIndex` finds one by name. An `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent. (prop script)
+Which layer a state lives on. Animator layers are set up in the controller, and `GetLayerIndex` finds one by name. An `AnimationState` only comes from the legacy Animation component, which is stripped from loaded content, so the code goes the Animator way. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -198,7 +208,7 @@ Combine with [`AnimationState.weight`](/wasm/api/types/unityengine/animationstat
 
 ### length
 
-`length` is the clip length in seconds. `AnimatorStateInfo.length` gives it for the current state. An `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent. (prop script)
+`length` is the clip length in seconds. For the current Animator state, `AnimatorStateInfo.length` gives the same number. The legacy Animation component, the only source of an `AnimationState`, is stripped from loaded content, so the code shows the Animator equivalent. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -223,7 +233,7 @@ Combine with [`AnimationState.time`](/wasm/api/types/unityengine/animationstate#
 
 ### name
 
-`name` is the state's name. Animator states are compared by name with `AnimatorStateInfo.IsName`. An `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent. (prop script)
+The state's name. Animator states are compared by name with `AnimatorStateInfo.IsName`. Because the game strips the legacy Animation component (the only place an `AnimationState` comes from) from loaded content, the code shows the Animator equivalent. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -247,7 +257,7 @@ Combine with [`AnimationState.clip`](/wasm/api/types/unityengine/animationstate#
 
 ### normalizedSpeed
 
-`normalizedSpeed` sets playback in clip lengths per second. With an Animator, scale `speed` by the state length to fit it into three seconds. An `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent. (prop script)
+Playback speed in clip lengths per second. With an Animator, scale `speed` by the state length, which here fits the state into three seconds. An `AnimationState` only comes from the legacy Animation component, and the game strips that from loaded content, so the code uses the Animator. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -272,7 +282,7 @@ Combine with [`AnimationState.speed`](/wasm/api/types/unityengine/animationstate
 
 ### normalizedTime
 
-`normalizedTime` is the position in the clip from 0 to 1. `Animator.Play` with a normalized time and zero speed scrubs a state from a slider. An `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent. (prop script)
+Position in the clip, from 0 to 1. `Animator.Play` with a normalized time and zero speed lets a slider scrub a state. The code sticks to the Animator, since `AnimationState` only comes from the legacy Animation component that the game strips from loaded content. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -298,7 +308,7 @@ Combine with [`AnimationState.time`](/wasm/api/types/unityengine/animationstate#
 
 ### RemoveMixingTransform
 
-`RemoveMixingTransform` takes a bone out of the mask. With an Animator, stop the masked layer and play the full body version on the base layer. An `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent. (prop script)
+`RemoveMixingTransform` takes a bone back out of the mask. With an Animator, stop the masked layer and play the full body version on the base layer instead. Since `AnimationState` only comes from the legacy Animation component, and the game strips that from loaded content, the code uses the Animator. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -324,7 +334,7 @@ Combine with [`AnimationState.AddMixingTransform`](/wasm/api/types/unityengine/a
 
 ### speed
 
-`speed` changes how fast one clip plays. In an Animator, use a float parameter as the state's speed multiplier. An `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent. (prop script)
+`speed` changes how fast one clip plays. In an Animator, use a float parameter as the state's speed multiplier. An `AnimationState` only comes from the legacy Animation component, which is stripped from loaded content, so the code shows the Animator equivalent. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -349,7 +359,7 @@ Combine with [`AnimationState.normalizedSpeed`](/wasm/api/types/unityengine/anim
 
 ### time
 
-`time` is the position in seconds. `Animator.Play` takes a normalized time, so divide by the state length to start 1.5 seconds in. An `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent. (prop script)
+Position in seconds. `Animator.Play` takes a normalized time, so divide by the state length to start 1.5 seconds in. The code shows the Animator call because the legacy Animation component that `AnimationState` belongs to is stripped from loaded content. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -374,7 +384,7 @@ Combine with [`AnimationState.normalizedTime`](/wasm/api/types/unityengine/anima
 
 ### weight
 
-`weight` is how much a state contributes. For an Animator, weight is per layer through `SetLayerWeight`, or per motion inside a blend tree. An `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent. (prop script)
+How much a state contributes. On an Animator, weight is per layer through `SetLayerWeight`, or per motion inside a blend tree. As `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, the code shows the Animator equivalent. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -399,7 +409,7 @@ Combine with [`AnimationState.layer`](/wasm/api/types/unityengine/animationstate
 
 ### wrapMode
 
-`wrapMode` controls what a clip does at its end. Animator states without Loop Time hold their last frame, and `AnimatorStateInfo.loop` tells which kind is playing. An `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent. (prop script)
+What a clip does when it reaches the end. Animator states without Loop Time hold their last frame, and `AnimatorStateInfo.loop` tells you which kind is playing. An `AnimationState` only comes from the legacy Animation component, stripped from loaded content by the game, so the code uses the Animator. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -424,8 +434,8 @@ Combine with [`Animation.wrapMode`](/wasm/api/types/unityengine/animation#wrapmo
 
 ## Combine with
 
-These are often used together with this type: [`Animator`](/wasm/api/types/unityengine/animator), [`AnimatorStateInfo`](/wasm/api/types/unityengine/animatorstateinfo), [`Animation`](/wasm/api/types/unityengine/animation).
+You will often use this type together with [`Animator`](/wasm/api/types/unityengine/animator), [`AnimatorStateInfo`](/wasm/api/types/unityengine/animatorstateinfo) and [`Animation`](/wasm/api/types/unityengine/animation).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

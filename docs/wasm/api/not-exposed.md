@@ -1,17 +1,17 @@
 ---
 title: Not Exposed
-description: APIs a CVR WASM script cannot reach in CCK 4.0.2 Preview.3-Wasm.44, how a missing import behaves, and what to use instead.
+description: The APIs a CVR WASM script cannot reach in CCK 4.0.2 Preview.3-Wasm.44, what happens when you call one anyway, and what to use instead.
 tags: [wasm, api, security]
 source: "WasmScripting.WasmStubs (Assembly-CSharp.dll)"
 ---
 
-TL;DR: A script can only reach Unity types that have a binder, the `CVR` host functions, and a handful of WASI stubs. A call to anything else either fails to compile against the guest runtime or links to an empty stub that returns zeroes. This page lists the notable gaps and the replacements.
+A WASM script can reach Unity types that have a binder, the `CVR` host functions and a handful of WASI stubs, and nothing else. Anything outside that either fails to compile against the guest runtime or links to an empty stub that returns zeroes. Below are the gaps you are most likely to hit, with what to use instead.
 
 ## How a missing API behaves
 
-The surface is an allow-list. A call works only if its import is defined in the linker your content uses. That means the generated Unity binders in `WasmScripting.Bindings.*` (see [Bindings Surface](bindings-surface.mdx)), the `CVR` host functions (see [CVR Host Functions](cvr-bindings.md)), and the WASI and runtime stubs in `WasmStubs`.
+The surface is an allow-list: a call works only if its import is defined in the linker your content uses. Those definitions are the generated Unity binders in `WasmScripting.Bindings.*` (see [Bindings Surface](bindings-surface.mdx)), the `CVR` host functions (see [CVR Host Functions](cvr-bindings.md)), and the WASI and runtime stubs in `WasmStubs`.
 
-Any import that a module needs but the linker lacks is filled with an empty stub before instantiation (`WasmVM.FillNonLinkedWithEmptyStubs`). The stub clears its results, so the call returns `0`, `false`, a zero struct or an empty string and never throws. An object result comes back as handle `0`, which the module wraps as a non-null object because only `-1` means null, so a null check does not catch it. This is also what happens when an avatar or prop script calls a world-only function, because the prop linker does not define it. See [UnityEngine Surface → Two linkers](unity-surface.md#two-linkers).
+Any import that a module needs but the linker lacks is filled with an empty stub before instantiation (`WasmVM.FillNonLinkedWithEmptyStubs`). The stub clears its results, so the call returns `0`, `false`, a zero struct or an empty string and never throws. An object result comes back as handle `0`, which the module wraps as a non-null object because only `-1` means null, so a null check does not catch it. The same thing happens when an avatar or prop script calls a world-only function, since the prop linker does not define it. See [Two linkers on the UnityEngine Surface page](unity-surface.md#two-linkers).
 
 ## UnityEngine.Application
 
@@ -25,9 +25,9 @@ Not bound.
 
 ## UnityEngine.Input (avatars and props)
 
-`Input` is bound for worlds only. World scripts can call `GetKey`, `GetKeyDown`, `GetAxis`, `GetButton`, `GetMouseButton`, `anyKey`, `inputString` and the related members. While CVR blocks input, for example while a menu has focus, all of them return `0`, `false` or an empty string.
+`Input` is bound for worlds only. World scripts can call `GetKey`, `GetKeyDown`, `GetAxis`, `GetButton`, `GetMouseButton`, `anyKey`, `inputString` and the related members, and while CVR blocks input (for example while a menu has focus) all of them return `0`, `false` or an empty string.
 
-Avatar and prop scripts have no `Input` binding. Use the CVR input API instead (see [CVR Input](cvr-input.md)) or interaction components with persistent UnityEvents (see [Unity Events Rewiring](../unity-events-rewiring.md)). In VR, `Input` does not reflect controller buttons in a useful way anyway, so prefer the CVR input API in worlds too.
+Avatar and prop scripts have no `Input` binding. Use the CVR input API instead (see [CVR Input](cvr-input.md)), or interaction components with persistent UnityEvents (see [Unity Events Rewiring](../unity-events-rewiring.md)). `Input` does not reflect VR controller buttons in a useful way anyway, so the CVR input API is the better choice in worlds too.
 
 ## UnityEngine.Screen, PlayerPrefs, Resources, AssetBundle
 
@@ -41,37 +41,37 @@ None of these are bound.
 
 ## UnityEngine.SceneManagement
 
-Not bound, including the `Scene` struct that earlier builds exposed. CVR loads world scenes itself.
+Not bound, and that includes the `Scene` struct earlier builds exposed. CVR loads world scenes itself.
 
 ## Audio mixers and AudioListener
 
-`AudioMixer`, `AudioMixerSnapshot` and `AudioListener` are no longer bound. `AudioMixerGroup` only appears as the value of `AudioSource.outputAudioMixerGroup`, and the setter requires both the source and the group to be in your own content. An `AudioSource` added at runtime, or played through `AudioSource.PlayClipAtPoint`, is routed to the world mixer group automatically.
+`AudioMixer`, `AudioMixerSnapshot` and `AudioListener` are no longer bound. `AudioMixerGroup` only shows up as the value of `AudioSource.outputAudioMixerGroup`, and setting that requires both the source and the group to be in your own content. An `AudioSource` added at runtime, or played through `AudioSource.PlayClipAtPoint`, is routed to the world mixer group automatically.
 
 ## Coroutines and yield instructions
 
-`Coroutine`, `MonoBehaviour.StartCoroutine` and the `WaitFor*` types have no binders. Drive timed work from `Update` with your own timers, or from a small state machine you tick yourself.
+`Coroutine`, `MonoBehaviour.StartCoroutine` and the `WaitFor*` types have no binders, so timed work has to run from `Update` with your own timers, or from a small state machine you tick yourself.
 
 ## Most of UnityEngine.Rendering
 
-Only 9 Rendering types are bound (`CommandBuffer`, `RenderTargetIdentifier`, `RenderTargetBinding`, `ShaderTagId`, `GlobalKeyword`, `LocalKeyword`, `LocalKeywordSpace`, `SortingGroup`, `SphericalHarmonicsL2`). Gone compared with earlier builds: `AsyncGPUReadbackRequest`, `GraphicsFence`, `RendererList`, `ScriptableCullingParameters`, the ray tracing types from `UnityEngine.Experimental.Rendering`, and others. Attaching a command buffer to a camera is world-only.
+Only 9 Rendering types are bound: `CommandBuffer`, `RenderTargetIdentifier`, `RenderTargetBinding`, `ShaderTagId`, `GlobalKeyword`, `LocalKeyword`, `LocalKeywordSpace`, `SortingGroup` and `SphericalHarmonicsL2`. Compared with earlier builds, `AsyncGPUReadbackRequest`, `GraphicsFence`, `RendererList`, `ScriptableCullingParameters`, the ray tracing types from `UnityEngine.Experimental.Rendering` and others are gone. Attaching a command buffer to a camera is world-only.
 
 ## World-only APIs
 
-These exist, but only in the world linker. From an avatar or prop they resolve to empty stubs:
+These exist, but only in the world linker, so from an avatar or prop they resolve to empty stubs.
 
 | Group | APIs |
 | --- | --- |
 | Object creation | `Object.Instantiate`, `GameObject.AddComponent`, `new GameObject()`, `new Material()`, `new Mesh()`, texture and render texture constructors, `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` |
 | Global state setters | `RenderSettings.*`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, `QualitySettings` shadow settings, NavMesh data and links |
-| GPU and direct rendering | `Graphics.Blit` and every `Graphics.DrawMeshInstanced` overload except the twelve argument one, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, the `RenderParams` constructors, `Camera.Render*`, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels` |
+| GPU and direct rendering | `Graphics.Blit` and every `Graphics.DrawMeshInstanced` overload, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, the `RenderParams` constructors, `Camera.Render*`, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels` |
 | Input and avatars | `Input`, `AvatarBuilder` |
 | CVR world APIs | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage` |
 
-The full member list is in [UnityEngine Surface → World-only members](unity-surface.md#world-only-members).
+The full member list is under [World-only members](unity-surface.md#world-only-members) on the UnityEngine Surface page.
 
 ## In the module but not callable
 
-A few names compile without working anywhere, because the CCK WASM module and the game build disagree.
+A few names compile but don't work anywhere, because the CCK WASM module and the game build disagree about them.
 
 | API | What happens in the current game build |
 | --- | --- |
@@ -82,7 +82,7 @@ A few names compile without working anywhere, because the CCK WASM module and th
 
 ## Unity 2022 names the game no longer binds
 
-The CCK WASM module was generated against the game's older Unity 2022 binding set and still offers those names. The current game build dropped that set, so 125 of these host functions are gone from both linkers. A script that uses one still compiles and loads, but the call is an empty stub in worlds, props and avatars: it does nothing and returns `0`, `false`, a zero vector or a handle `0` object, with no error. The Unity 6 names that replaced several of them (`linearVelocity`, `linearDamping`, `angularDamping`, `textWrappingMode`) are not bound either. Each member's page in the [Type Reference](/wasm/api/types/) marks it as doing nothing, and the [validator](../validator.mdx) flags it.
+The CCK WASM module was generated against the game's older Unity 2022 binding set and still offers those names, but the current game build dropped that set, so 125 of these host functions are gone from both linkers. A script that uses one still compiles and loads. The call is an empty stub in worlds, props and avatars alike: it does nothing and returns `0`, `false`, a zero vector or a handle `0` object, with no error. The Unity 6 names that replaced several of them (`linearVelocity`, `linearDamping`, `angularDamping`, `textWrappingMode`) are not bound either. Each member's page in the [Type Reference](/wasm/api/types/) marks it as doing nothing, and the [validator](../validator.mdx) flags it.
 
 | Removed | What to use instead |
 | --- | --- |
@@ -106,17 +106,17 @@ The CCK WASM module was generated against the game's older Unity 2022 binding se
 
 These are bound, but the scope check limits what you can do with them.
 
-`GameObject.Find` is bound for every content type. It can return objects from other content, and those come back with `ExternalContent` scope: you can read them but not change them. `Object.Destroy` and `DestroyImmediate` need the target to be in your own content.
+`GameObject.Find` is bound for every content type and can return objects from other content. Those come back with `ExternalContent` scope, so you can read them but not change them. `Object.Destroy` and `DestroyImmediate` need the target to be in your own content.
 
-Prefab assets have scope `None`. Every call on a handle to a prefab asset is denied, including reads. `Instantiate` (world only) is how you use them.
+Prefab assets have scope `None`, and every call on a handle to a prefab asset is denied, reads included. The only way to use one is `Instantiate`, which is world only.
 
 ## ScriptableObject
 
-Not supported. `ScriptableObject` only appears as a referenced base type and has no binder. A field that holds a `ScriptableObject` is not carried into the module. Put shared data in `[WasmSerialized]` classes on a `WasmBehaviour`, or in plain fields on a "config" behaviour. See [Serialization](../serialization.md).
+Not supported. `ScriptableObject` only appears as a referenced base type and has no binder, and a field that holds a `ScriptableObject` is not carried into the module. Put shared data in `[WasmSerialized]` classes on a `WasmBehaviour`, or in plain fields on a "config" behaviour. See [Serialization](../serialization.md).
 
 ## System.IO
 
-There is no filesystem. The WASI imports are stubs in `WasmStubs`:
+There is no filesystem. The WASI imports are stubs in `WasmStubs` that behave like this:
 
 | Import | Behavior |
 | --- | --- |
@@ -127,11 +127,11 @@ There is no filesystem. The WASI imports are stubs in `WasmStubs`:
 | `random_get`, `mono_wasm_browser_entropy` | fill the buffer from `System.Random` |
 | `sched_yield`, `poll_oneoff` | return `0` |
 
-Use [File Storage](../file-storage.md) for persistent data in worlds. `System.Random` entropy is not cryptographically secure.
+For persistent data in worlds, use [File Storage](../file-storage.md). Note that because `random_get` draws from `System.Random`, the entropy is not cryptographically secure.
 
 ## System.Net and sockets
 
-There is no raw TCP, UDP or HTTP. Use [Networking](../networking.md) to talk to other players in the instance. The `HttpApiAllowed` and `HttpAllowedDomains` world permissions exist, but there is no HTTP host function in this build. See [World Permissions](../world-permissions.md).
+There is no raw TCP, UDP or HTTP; to talk to other players in the instance, use [Networking](../networking.md). The `HttpApiAllowed` and `HttpAllowedDomains` world permissions exist, but this build has no HTTP host function to go with them. See [World Permissions](../world-permissions.md).
 
 ## Processes, P/Invoke and Reflection.Emit
 
@@ -143,13 +143,11 @@ There is no raw TCP, UDP or HTTP. Use [Networking](../networking.md) to talk to 
 
 ## Threads and async
 
-WASM threads are not enabled in the Wasmtime config, and `System.Threading.Thread` cannot start a real thread. `Task` and `async` compile, but everything runs on the single VM thread during the event call that started it.
-
-Every Unity and CVR binding throws `InvalidOperationException` if it is called off the main thread.
+WASM threads are not enabled in the Wasmtime config, and `System.Threading.Thread` cannot start a real thread. `Task` and `async` compile, but everything runs on the single VM thread during the event call that started it. Every Unity and CVR binding also throws `InvalidOperationException` if it is called off the main thread.
 
 ## Disallowed events
 
-`OnGUI`, `OnApplicationQuit`, `OnApplicationFocus`, `OnApplicationPause`, `OnServerInitialized` and `OnConnectedToServer` are never dispatched. See [Events](../events.md).
+The host never dispatches `OnGUI`, `OnApplicationQuit`, `OnApplicationFocus`, `OnApplicationPause`, `OnServerInitialized` or `OnConnectedToServer`. See [Events](../events.md).
 
 ## Summary
 

@@ -1,14 +1,14 @@
 ---
 title: "CVR Pickup Object"
-description: "Marks a GameObject as pickup-able, with grip types, grip origin, theft protection, throw tuning, and snapping references."
+description: "Makes a GameObject something players can grab, with settings for grip, theft, grab distance, snapping and throwing."
 source: "ABI.CCK.Components.CVRPickupObject (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Makes a GameObject grabbable by players' hands or the desktop cursor, with rules for theft, grab distance, grip pose, snapping, movement mode and throwing.
+Add CVR Pickup Object to anything players should be able to grab with their hands or the desktop cursor. Its fields set who may take it from whom, how far away it can be grabbed, how it sits in the hand, where it snaps, how it moves while held and how hard it is thrown.
 
 <Badge text="Whitelisted: Props, Worlds" variant="success" />
 
-The object needs a collider on the same GameObject to be grabbed. In game the component derives from `Pickupable`. On `Awake` it adds a kinematic, gravity-free `Rigidbody` if none exists, and a [CVR Shared Physics Controller](cvr-shared-physics-controller) if missing.
+The object needs a collider on the same GameObject, or it can't be grabbed. In game the component derives from `Pickupable`, and on `Awake` it adds a kinematic, gravity-free `Rigidbody` if there isn't one, plus a [CVR Shared Physics Controller](cvr-shared-physics-controller) if that's missing too.
 
 ## Fields
 
@@ -45,19 +45,19 @@ The inspector groups the fields into Rules, Grip and Snap, and Physics.
 
 ### Migration of old pickups
 
-When `version` is `0`, both the CCK (`OnValidate`) and the game (`Start`) upgrade the data to version `1`: if `updateWithPhysics` was off or `gripType` is `Origin`, `moveMode` becomes `Transform`, and a `maximumGrabDistance` of `0` (formerly unlimited) becomes `100`.
+A pickup with `version` `0` is upgraded to version `1` by both the CCK (in `OnValidate`) and the game (in `Start`): if `updateWithPhysics` was off or `gripType` is `Origin`, `moveMode` becomes `Transform`, and a `maximumGrabDistance` of `0`, which used to mean unlimited, becomes `100`.
 
 ### Game-only fields
 
-The game-side class also has `disableTelepathicGrab`. The CCK doesn't serialize it, so telepathic grab is always allowed on uploaded pickups. The game's `SnappingReference` also carries `target`, `distance` (default `9999`) and a cached `point`, which aren't serialized by the CCK either.
+The game-side class also has `disableTelepathicGrab`, but the CCK doesn't serialize it, so telepathic grab is always allowed on uploaded pickups. Likewise the game's `SnappingReference` carries `target`, `distance` (default `9999`) and a cached `point` that the CCK never writes.
 
 ## Behaviour
 
-`CanPickup` is true when the pickup is pickupable, active and enabled, has an enabled collider, and, with `disallowTheft`, isn't held by someone else.
+`CanPickup` is true when the pickup is pickupable, active and enabled, has an enabled collider, and (if `disallowTheft` is on) isn't held by someone else.
 
-On `Start` the current pose is stored as the respawn pose and the world's respawn height (or `-100`) as the respawn height. Pickups that fall below it are reset.
+On `Start` the current pose is stored as the respawn pose, and the world's respawn height (or `-100`) becomes the respawn height. A pickup that falls below that height is reset.
 
-In the game's runtime gizmo view, the grip origin is drawn as a hand-shaped wire gizmo, as in the editor.
+The game's runtime gizmo view draws the grip origin as the same hand-shaped wire gizmo you see in the editor.
 
 ## Runtime API
 
@@ -76,8 +76,4 @@ In the game's runtime gizmo view, the grip origin is drawn as a hand-shaped wire
 
 ## Related
 
-See [CVR Interactable](cvr-interactable), [CVR Spawnable](cvr-spawnable), [CVR Snapping Point](cvr-snapping-point) and [CVR Object Sync](cvr-object-sync).
-
-## Source
-
-The code behind this page is `ABI.CCK.Components.CVRPickupObject`, `CollisionWithPlayer` and `ABI.CCK.Components.SnappingReference` in `Assembly-CSharp.dll`.
+The code behind this page is `ABI.CCK.Components.CVRPickupObject`, `CollisionWithPlayer` and `ABI.CCK.Components.SnappingReference` in `Assembly-CSharp.dll`. See also [CVR Interactable](cvr-interactable), [CVR Spawnable](cvr-spawnable), [CVR Snapping Point](cvr-snapping-point) and [CVR Object Sync](cvr-object-sync).

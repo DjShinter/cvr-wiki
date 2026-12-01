@@ -4,17 +4,19 @@ description: "UnityEngine.CapsuleCollider for ChilloutVR WASM scripts: 4 bound m
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A capsule shaped collider, the usual shape for characters, poles and bottles. Scripts change its height, radius, center and axis for crouching NPCs, stretching ropes and resizable props. It has 4 bound members and works in worlds and props. In avatars, 4 members throw in the current game build and none run.
+A capsule shaped collider, the usual shape for characters, poles and bottles. Scripts change its height, radius, center and axis for things like crouching NPCs, stretching ropes and resizable props. Scripts in worlds and props can use 4 bound members. Avatar scripts are a different story in the current game build: 4 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on avatars, props and worlds.
 
-Unity reference: [UnityEngine.CapsuleCollider](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/capsulecollider) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/capsulecollider); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Crouching NPC hitbox** (world script). The NPC's capsule shrinks and lowers its center when Crouch is called and returns to full height on Stand, so thrown objects only hit what is visible. Wire both methods to animation events or buttons.
+### Crouching NPC hitbox
+
+When Crouch is called the NPC's capsule shrinks and its center drops, and Stand brings it back to full height, so thrown objects only hit what is visible. Wire both methods to animation events or buttons. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -42,7 +44,15 @@ public partial class NpcHitbox : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -55,7 +65,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### center
 
-center is the capsule's local offset. A lamp post prop keeps its capsule standing on the ground by placing the center at half the height whenever the height changes. (prop script)
+center is the capsule's local offset. Whenever its height changes, the lamp post prop puts the center at half the height to keep the capsule standing on the ground. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -83,7 +93,7 @@ Combine with [`CapsuleCollider.height`](/wasm/api/types/unityengine/capsulecolli
 
 ### direction
 
-direction picks the capsule axis: 0 is x, 1 is y and 2 is z. A log prop can be stood up or laid down, and the script switches the capsule axis to match the mesh. (prop script)
+direction picks the capsule axis: 0 is x, 1 is y and 2 is z. The log prop can be stood up or laid down, and the script switches the capsule axis to match the mesh. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -113,7 +123,7 @@ Combine with [`CapsuleCollider.height`](/wasm/api/types/unityengine/capsulecolli
 
 ### height
 
-height is the full capsule length including both rounded ends. A telescoping stick prop extends a little each frame while held and keeps its collider in step with the mesh. (prop script)
+height is the full capsule length, both rounded ends included. While held, the telescoping stick prop extends a little each frame and keeps its collider in step with the mesh. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -147,7 +157,7 @@ Combine with [`CapsuleCollider.radius`](/wasm/api/types/unityengine/capsulecolli
 
 ### radius
 
-radius sets the capsule thickness. A world tree grows over a minute after it is planted and widens its trunk collider so players cannot walk through it. (world script)
+radius sets how thick the capsule is. Over the minute after it is planted, a world tree grows and widens its trunk collider so players cannot walk through it. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -180,8 +190,8 @@ Combine with [`CapsuleCollider.height`](/wasm/api/types/unityengine/capsulecolli
 
 ## Combine with
 
-These are often used together with this type: [`Collider`](/wasm/api/types/unityengine/collider), [`Rigidbody`](/wasm/api/types/unityengine/rigidbody), [`CharacterController`](/wasm/api/types/unityengine/charactercontroller).
+You will often use this type together with [`Collider`](/wasm/api/types/unityengine/collider), [`Rigidbody`](/wasm/api/types/unityengine/rigidbody) and [`CharacterController`](/wasm/api/types/unityengine/charactercontroller).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

@@ -4,15 +4,17 @@ description: "UnityEngine.UI.Navigation for ChilloutVR WASM scripts: 8 bound mem
 tags: [wasm, api, "UnityEngine.UI"]
 ---
 
-TL;DR: How a Selectable passes focus to neighbours with a gamepad or keyboard. Copy `selectable.navigation`, change it and assign it back. It has 8 bound members and works in worlds and props. In avatars, 8 members throw in the current game build and none run.
+How a Selectable passes focus to its neighbours with a gamepad or keyboard. Copy `selectable.navigation`, change the copy and assign it back. Scripts in worlds and props can use 8 bound members. Avatar scripts are a different story in the current game build: 8 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.UI.Navigation](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Navigation.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Navigation.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Explicit navigation between two sliders** (world script). Down from the volume slider goes to brightness and up comes back, regardless of where the sliders sit on screen.
+### Explicit navigation between two sliders
+
+Pressing down on the volume slider goes to brightness and pressing up comes back, wherever the two sliders sit on screen. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -41,7 +43,15 @@ public partial class SliderNavigation : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -58,7 +68,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### defaultNavigation
 
-`defaultNavigation` is automatic navigation with default settings. Assigning it undoes custom wiring on a menu. (world script)
+Automatic navigation with default settings. Assigning `defaultNavigation` undoes custom wiring on a menu. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -83,7 +93,7 @@ Combine with [`Navigation.mode`](/wasm/api/types/unityengine-ui/navigation#mode)
 
 ### Equals
 
-`Equals` compares every navigation field. It tells whether a selectable still uses default automatic navigation. (world script)
+`Equals` compares every navigation field. Use it to tell whether a selectable still has the default automatic navigation. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -108,7 +118,7 @@ Combine with [`Navigation.defaultNavigation`](/wasm/api/types/unityengine-ui/nav
 
 ### mode
 
-`mode` chooses None, Horizontal, Vertical, Automatic or Explicit. None keeps a slider from stealing controller input. Navigation is a struct, so copy, change and assign it back. (world script)
+`mode` picks None, Horizontal, Vertical, Automatic or Explicit, and None stops a slider from stealing controller input. Navigation is a struct: copy it, change it and assign it back. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -134,7 +144,7 @@ Combine with [`Navigation.selectOnDown`](/wasm/api/types/unityengine-ui/navigati
 
 ### selectOnDown
 
-`selectOnDown` is the selectable reached by pressing down in Explicit mode. Link the reverse with `selectOnUp` on the other control. (world script)
+In Explicit mode, pressing down moves to `selectOnDown`. Set `selectOnUp` on the other control for the way back. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
 
@@ -162,7 +172,7 @@ Combine with [`Navigation.selectOnUp`](/wasm/api/types/unityengine-ui/navigation
 
 ### selectOnLeft
 
-`selectOnLeft` is the selectable reached by pressing left in Explicit mode. Link the reverse with `selectOnRight` on the other control. (world script)
+In Explicit mode, pressing left moves to `selectOnLeft`. Set `selectOnRight` on the other control for the way back. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
 
@@ -190,7 +200,7 @@ Combine with [`Navigation.selectOnRight`](/wasm/api/types/unityengine-ui/navigat
 
 ### selectOnRight
 
-`selectOnRight` is the selectable reached by pressing right in Explicit mode. Link the reverse with `selectOnLeft` on the other control. (world script)
+In Explicit mode, pressing right moves to `selectOnRight`. Set `selectOnLeft` on the other control for the way back. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
 
@@ -218,7 +228,7 @@ Combine with [`Navigation.selectOnLeft`](/wasm/api/types/unityengine-ui/navigati
 
 ### selectOnUp
 
-`selectOnUp` is the selectable reached by pressing up in Explicit mode. Link the reverse with `selectOnDown` on the other control. (world script)
+In Explicit mode, pressing up moves to `selectOnUp`. Set `selectOnDown` on the other control for the way back. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
 
@@ -246,7 +256,7 @@ Combine with [`Navigation.selectOnDown`](/wasm/api/types/unityengine-ui/navigati
 
 ### wrapAround
 
-`wrapAround` lets Horizontal or Vertical navigation loop from the last item back to the first. (world script)
+Lets Horizontal or Vertical navigation loop from the last item back to the first when `wrapAround` is on. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -276,8 +286,8 @@ Combine with [`Navigation.mode`](/wasm/api/types/unityengine-ui/navigation#mode)
 
 ## Combine with
 
-These are often used together with this type: [`Selectable.navigation`](/wasm/api/types/unityengine-ui/selectable#navigation), [`Slider`](/wasm/api/types/unityengine-ui/slider).
+You will often use this type together with [`Selectable.navigation`](/wasm/api/types/unityengine-ui/selectable#navigation) and [`Slider`](/wasm/api/types/unityengine-ui/slider).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

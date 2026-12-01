@@ -15,7 +15,7 @@
     "ToHtmlStringRGB": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PaintCode : WasmBehaviour\n{\n    public Renderer paint;\n    public TMP_Text code;\n\n\n    [ExternallyVisible]\n    public void Show()\n    {\n        code.text = \"#\" + ColorUtility.ToHtmlStringRGB(paint.material.color);\n    }\n}\n",
-      "explanation": "ToHtmlStringRGB turns a color into six hex digits without the hash. A paint mixer shows the code of the mixed color.",
+      "explanation": "Turns a color into six hex digits with no hash in front. A paint mixer uses ToHtmlStringRGB to show the code of the mixed color.",
       "combine": [
         "UnityEngine.ColorUtility.TryParseHtmlString"
       ]
@@ -23,7 +23,7 @@
     "ToHtmlStringRGBA": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class TagColor : WasmBehaviour\n{\n    public Color nameColor = Color.cyan;\n    public TMP_Text label;\n    public string playerName = \"Guest\";\n\n\n    void Start()\n    {\n        label.text = \"<color=#\" + ColorUtility.ToHtmlStringRGBA(nameColor) + \">\" + playerName + \"</color>\";\n    }\n}\n",
-      "explanation": "ToHtmlStringRGBA includes alpha as eight hex digits, ready for a TMP color rich text tag.",
+      "explanation": "Same as the RGB version but with alpha, giving eight hex digits that drop straight into a TMP color rich text tag.",
       "combine": [
         "UnityEngine.ColorUtility.ToHtmlStringRGB"
       ]
@@ -31,7 +31,7 @@
     "TryParseHtmlString": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class NamedColor : WasmBehaviour\n{\n    public Light lamp;\n\n\n    [ExternallyVisible]\n    public void SetColor(string name)\n    {\n        if (ColorUtility.TryParseHtmlString(name, out Color c)) lamp.color = c;\n    }\n}\n",
-      "explanation": "TryParseHtmlString parses #RRGGBB, #RRGGBBAA and names like red. A lamp accepts color names from a keyboard input.",
+      "explanation": "Accepts #RRGGBB, #RRGGBBAA and color names like red. The lamp in the example takes whatever name the player types on a keyboard input and tries TryParseHtmlString on it.",
       "combine": [
         "UnityEngine.Light.color"
       ]

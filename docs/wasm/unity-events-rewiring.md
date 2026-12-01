@@ -1,15 +1,15 @@
 ---
 title: Unity Events Rewiring
-description: How the CCK build rewrites Unity persistent event listeners so UI buttons/toggles/sliders invoke WASM behaviours.
+description: How the CCK build rewrites Unity persistent event listeners so that UI buttons, toggles and sliders can call methods on WASM behaviours.
 tags: [wasm, unity-events]
 source: "WasmBuildProcessor (Assembly-CSharp-Editor.dll)"
 ---
 
-TL;DR: Unity's `UnityEvent` (used by `Button.onClick`, `Slider.onValueChanged`, CCK triggers, etc.) stores "persistent calls" as serialized data pointing at a specific `Object` + method name. At build time, any persistent call whose target is a `WasmBehaviour` is rewritten so the target becomes the replacement `WasmRuntimeBehaviour` and the method becomes one of a fixed set of trampolines that dispatch into WASM by method name.
+When you hook a button to a script in the inspector, Unity's `UnityEvent` (used by `Button.onClick`, `Slider.onValueChanged`, CCK triggers and so on) stores it as a "persistent call": serialized data pointing at a specific `Object` and method name. Since each `WasmBehaviour` is replaced at build time, the CCK build also rewrites every persistent call that targets one. The target becomes the replacement `WasmRuntimeBehaviour`, and the method becomes one of a fixed set of trampolines that dispatch into WASM by method name.
 
 ## The rewrite map
 
-From `WasmBuildProcessor.RewireMap`:
+The rewrite is driven by `WasmBuildProcessor.RewireMap`:
 
 | Original arg type (`m_Mode`) | Setter method | Trigger method | Serialized arg field |
 | --- | --- | --- | --- |
@@ -19,7 +19,7 @@ From `WasmBuildProcessor.RewireMap`:
 | `string` | `set__InternalEventStringArg` | `TriggerScriptEventString` | `m_StringArgument` |
 | `bool` | `set__InternalEventBoolArg` | `TriggerScriptEventBool` | `m_BoolArgument` |
 
-`m_Mode` values (Unity's `PersistentListenerMode`):
+The `m_Mode` values are Unity's `PersistentListenerMode`:
 
 | Value | Name | Action |
 | --- | --- | --- |
@@ -35,26 +35,26 @@ From `WasmBuildProcessor.RewireMap`:
 
 For any mode that carries an argument, the build processor expands the single serialized call into two consecutive calls:
 
-1. **Setter**: `set__InternalEventXxxArg(value)` stores the hard-coded or event-defined argument on the runtime behaviour.
-2. **Trigger**: `TriggerScriptEventXxx("MethodName")` dispatches to the guest, which pulls the stored arg and invokes the guest method.
+1. The setter, `set__InternalEventXxxArg(value)`, stores the hard-coded or event-defined argument on the runtime behaviour.
+2. The trigger, `TriggerScriptEventXxx("MethodName")`, dispatches to the guest, which pulls the stored argument and invokes the guest method.
 
-The setter call's mode encodes the original typed argument (2 to 6). The trigger call is always mode `5` (String) because the method-name string is the trigger's serialized argument.
+The setter call's mode encodes the original typed argument (2 to 6). The trigger call is always mode `5` (String), because the method-name string is the trigger's serialized argument.
 
 ## Hardcoded vs event-defined arguments
 
-A **hardcoded** argument is one baked into the serialized persistent call (e.g. you typed `42` in the inspector for an int event). `isHardcoded = true`; the setter receives that same baked value.
+A hardcoded argument is baked into the serialized persistent call, for example when you type `42` in the inspector for an int event. In that case `isHardcoded = true` and the setter receives that same baked value.
 
-An **event-defined** argument comes from the runtime invocation (e.g. `Slider.onValueChanged(float)` passes the current value). `isHardcoded = false`; the setter's arg field is zeroed at build time and the runtime fills it.
+An event-defined argument comes from the invocation at runtime, such as the current value that `Slider.onValueChanged(float)` passes. Here `isHardcoded = false`, the setter's argument field is zeroed at build time, and the runtime fills it in.
 
 ## `m_TargetAssemblyTypeName`
 
-All rewritten calls set this to `"WasmScripting.WasmRuntimeBehaviour, Assembly-CSharp"`. This is the fully-qualified name of the runtime behaviour host type; Unity uses it to resolve the method reflectively at runtime even when the original MonoScript no longer exists.
+Every rewritten call sets this to `"WasmScripting.WasmRuntimeBehaviour, Assembly-CSharp"`, the fully qualified name of the runtime behaviour host type. Unity uses it to resolve the method by reflection at runtime, even though the original MonoScript no longer exists.
 
 ## `[ExternallyVisible]` is required
 
-The attribute `WasmScripting.ExternallyVisibleAttribute` (`WasmScripting.ExternallyVisibleAttribute`) marks a method as callable from outside the WASM module, that is, by the host via `TriggerScriptEvent(methodName)`. Since Preview.11-WASM it's the sole route for host-initiated name-based dispatch.
+The attribute `WasmScripting.ExternallyVisibleAttribute` (`WasmScripting.ExternallyVisibleAttribute`) marks a method as callable from outside the WASM module, that is, by the host through `TriggerScriptEvent(methodName)`. Since Preview.11-WASM it has been the only route for the host to call a method by name.
 
-**Every method you wire to a UnityEvent persistent listener (Button.onClick, Toggle.onValueChanged, Slider.onValueChanged, animation events, CVRInteractable, etc.) must be `public` and carry `[ExternallyVisible]`.**
+That means every method you wire to a UnityEvent persistent listener (Button.onClick, Toggle.onValueChanged, Slider.onValueChanged, animation events, CVRInteractable, etc.) must be `public` and carry `[ExternallyVisible]`.
 
 ```csharp
 using WasmScripting;
@@ -68,25 +68,21 @@ public partial class Panel : WasmBehaviour
 
 ### What needs the attribute
 
-Any method referenced by a persistent UnityEvent listener needs it, even if the listener args mode is zero-arg (`UnityEngine.UI.Button.onClick`). So does any method the host invokes by name: `CVRInteractable` method calls, `CVRPointer` events routed through `TriggerScriptEvent`, animation event callbacks, etc.
+Any method referenced by a persistent UnityEvent listener needs it, even when the listener takes no arguments (`UnityEngine.UI.Button.onClick`). So does any method the host invokes by name: `CVRInteractable` method calls, `CVRPointer` events routed through `TriggerScriptEvent`, animation event callbacks and the like.
 
 ### What doesn't
 
-**Unity lifecycle methods** (`Start`, `Update`, `LateUpdate`, `FixedUpdate`, `OnEnable`, `OnDisable`, `OnDestroy`, the `OnTrigger*` / `OnCollision*` family). Found by enum-name scan in `WasmBuildProcessor.ScanForUnityEvents`.
+Unity lifecycle methods (`Start`, `Update`, `LateUpdate`, `FixedUpdate`, `OnEnable`, `OnDisable`, `OnDestroy`, the `OnTrigger*` / `OnCollision*` family) do not need it, because `WasmBuildProcessor.ScanForUnityEvents` finds them by an enum-name scan. Game events (`OnPlayerJoined`, `OnPlayerLeft`, `OnPlayerRespawned`, `OnPropSpawned/Despawned`, `OnPlayerTriggerEnter/Stay/Exit`, `OnPlayerCollisionEnter/Stay/Exit`, `OnPropTrigger*`, `OnPropCollision*`, `OnPortalCreated/Destroyed`, `OnInstanceOwnerChange`, `OnInputReady`, `OnWorldPermissionsChanged`) are found the same way by `ScanForGameEvents`.
 
-**Game events** (`OnPlayerJoined`, `OnPlayerLeft`, `OnPlayerRespawned`, `OnPropSpawned/Despawned`, `OnPlayerTriggerEnter/Stay/Exit`, `OnPlayerCollisionEnter/Stay/Exit`, `OnPropTrigger*`, `OnPropCollision*`, `OnPortalCreated/Destroyed`, `OnInstanceOwnerChange`, `OnInputReady`, `OnWorldPermissionsChanged`). Found by `ScanForGameEvents`.
-
-**Delegate subscriptions** (e.g. `Networking.OnReceiveMessage += HandleMessage`). The host calls these through the delegate pointer, not by name, so there's no dispatcher lookup.
-
-**Direct same-VM calls** between behaviours (`other.RunMethod()`) are plain C#, and no host boundary is crossed.
+Delegate subscriptions (for example `Networking.OnReceiveMessage += HandleMessage`) do not need it either, since the host calls them through the delegate pointer rather than by name and there is no dispatcher lookup. Neither do direct calls between behaviours in the same VM (`other.RunMethod()`), which are plain C# and never cross the host boundary.
 
 ### Failure mode
 
-Omitting the attribute on a UnityEvent-targeted method produces no editor error and no build error. The rewire step still replaces the listener with `TriggerScriptEvent("YourMethod")`, but the guest-side dispatcher generated by the CCK toolchain has no entry for that name, so the call **silently no-ops at runtime**. Buttons appear wired but do nothing.
+Leaving the attribute off a method that a UnityEvent targets gives you no editor error and no build error. The rewire step still replaces the listener with `TriggerScriptEvent("YourMethod")`, but the guest-side dispatcher generated by the CCK toolchain has no entry for that name, so at runtime the call silently does nothing. The button looks wired in the inspector and never fires your code.
 
 ## Supported signatures
 
-Only single-argument methods are rewireable:
+Only methods with at most one argument can be rewired:
 
 ```csharp
 public partial class Panel : WasmBehaviour
@@ -100,43 +96,39 @@ public partial class Panel : WasmBehaviour
 }
 ```
 
-Multi-argument methods can't be targeted by Unity's persistent call system in the first place. Call them from a single-arg handler that wraps the payload.
+Unity's persistent call system cannot target multi-argument methods in the first place. Call them from a single-argument handler that wraps the payload.
 
 ## Integration in the build flow
 
-Inside `WasmBuildProcessor.BuildScripts`:
+Inside `WasmBuildProcessor.BuildScripts` the rewiring runs as the last of three steps:
 
 1. Replace `WasmBehaviour` with `WasmRuntimeBehaviour` and remember the instance ID mapping.
 2. `RemapWasmBehaviourReferences(...)`: for any serialized object reference that pointed at the old behaviour, redirect to the new runtime behaviour.
-3. `RewireUnityEvents(...)`: recursively scan every Component for `SerializedProperty` entries of type `PersistentCall`, detect ones targeting a replaced instance ID, and rewrite per the table above.
+3. `RewireUnityEvents(...)`: recursively scan every Component for `SerializedProperty` entries of type `PersistentCall`, find the ones targeting a replaced instance ID, and rewrite them according to the table above.
 
 ## Debug logging
 
-The build processor emits log lines like:
+The build processor logs each rewrite, with lines like these:
 
 ```text
 [RerouteUnityEvents] -> Step 1: Panel.set__InternalEventIntArg
 [RerouteUnityEvents] -> Step 2: Panel.TriggerScriptEventInt("OnCountSet")
 ```
 
-Check the Unity console after a CCK build if you suspect a persistent call didn't get rewired.
+If you suspect a persistent call was not rewired, look for its lines in the Unity console after a CCK build.
 
 ## What to avoid
 
-Avoid dynamic `UnityEvent.AddListener(lambda)`. Those aren't persistent calls; they live at C# runtime only, and the WASM runtime behaviour has no equivalent. Use persistent calls via the inspector, or implement your own event dispatch inside the guest.
-
-Multi-arg methods from UI are not rewireable.
-
-Non-serializable argument types (for example a user struct) don't work either: the rewrite table only covers the five Unity-serializable primitives + `Object`.
+Dynamic `UnityEvent.AddListener(lambda)` listeners are not persistent calls. They exist only in the C# runtime, and the WASM runtime behaviour has no equivalent, so use persistent calls set up in the inspector or write your own event dispatch inside the guest. Multi-argument methods called from UI cannot be rewired, and neither can non-serializable argument types such as a user struct, because the rewrite table only covers the five Unity-serializable primitives plus `Object`.
 
 ## Source
 
 | Type | Role |
 | --- | --- |
-| `WasmBuildProcessor` | `RewireUnityEvents`, `RecursiveRewire`, `RewireCall`, `RewireVoidTarget`, `RewireEventDefinedTarget`, and the `RewireMap` dictionary that drives the mode → setter/trigger pair. |
+| `WasmBuildProcessor` | `RewireUnityEvents`, `RecursiveRewire`, `RewireCall`, `RewireVoidTarget`, `RewireEventDefinedTarget`, and the `RewireMap` dictionary that maps each mode to its setter and trigger pair. |
 | `WasmRuntimeBehaviour` | The `_InternalEventXxxArg` setters and `TriggerScriptEvent` / `TriggerScriptEvent{String,Int,Float,Bool,Object}` trampolines the rewire points at. |
 | `WasmScripting.ExternallyVisibleAttribute` | The attribute the guest-side dispatcher looks for. |
 
 ## Related
 
-[Events](events.md) lists the canonical Unity/game events the build processor scans for (a different mechanism). [Runtime Lifecycle](runtime-lifecycle.md) covers the `scripting_call_trigger_script_event*` exports that receive these, and [Authoring](authoring.md) covers recommended method signatures on your behaviour.
+[Events](events.md) lists the Unity and game events the build processor scans for, which is a separate mechanism. [Runtime Lifecycle](runtime-lifecycle.md) covers the `scripting_call_trigger_script_event*` exports that receive these calls, and [Authoring](authoring.md) has the recommended method signatures for your behaviour.

@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.PhysicsMaterial",
-  "summary": "The Unity 6 name for the friction and bounce material of a 3D collider. Scripts cannot change physics materials in the current game build: this type cannot be used from a script, and the CCK name `PhysicMaterial` is not bound either, so its members do nothing and return default values. Set the material on the collider in the editor. To change how a surface behaves at runtime, prepare colliders with different materials and toggle them, or push bodies with forces from collision events.",
+  "summary": "Unity 6's name for the friction and bounce material on a 3D collider. Scripts cannot change physics materials in the current game build. This type is not usable from a script, and the CCK name `PhysicMaterial` is not bound either, so its members do nothing and return default values. Set the material on the collider in the editor. If a surface has to behave differently at runtime, prepare colliders with different materials and toggle them, or push bodies with forces from collision events.",
   "example": {
     "title": "Bouncy pad from a collider material",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BouncePad : WasmBehaviour\n{\n    // The pad's bouncy material is set on its collider in the editor.\n    public float boost = 0.9f;\n\n    void OnCollisionEnter(Collision collision)\n    {\n        Rigidbody body = collision.rigidbody;\n        if (body == null) return;\n        float into = Mathf.Abs(Vector3.Dot(collision.relativeVelocity, transform.up));\n        if (into > 0.01f)\n            body.AddForce(transform.up * into * boost, ForceMode.VelocityChange);\n    }\n}\n",
-    "explanation": "Scripts cannot read or change collider materials in the current game build, so the pad's bounce material is set in the editor. For extra bounce that does not depend on the other object's material, the script adds an upward speed change to each of your own bodies that lands on the pad, scaled by the impact speed."
+    "explanation": "Collider materials cannot be read or changed by scripts in the current game build, so the pad's bounce material is set in the editor. For extra bounce that does not depend on the other object's material, the script adds an upward speed change to each of your own bodies that lands on the pad, scaled by the impact speed."
   },
   "combine": [
     "UnityEngine.Collision.relativeVelocity",
@@ -15,7 +15,7 @@
     "bounceCombine": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SuperBall : WasmBehaviour\n{\n    public float bounce = 0.95f;\n\n    void OnCollisionEnter(Collision collision)\n    {\n        Rigidbody body = collision.rigidbody;\n        if (body == null) return;\n        Vector3 v = body.GetPointVelocity(body.worldCenterOfMass);\n        Vector3 up = transform.up;\n        float into = Mathf.Abs(Vector3.Dot(collision.relativeVelocity, up));\n        if (into < 0.01f) return;\n        body.AddForce(up * (into * bounce - Vector3.Dot(v, up)), ForceMode.VelocityChange);\n    }\n}\n",
-      "explanation": "`bounceCombine` cannot be used from a script in the current game build, because scripts reach it through `PhysicMaterial`, which is not bound, so the call does nothing and returns a default value. Set the combine mode on the material in the editor. For a surface that bounces anything off it whatever its material, this script sets the upward speed of each of your own bodies that hits it from the impact speed.",
+      "explanation": "Scripts would reach `bounceCombine` through `PhysicMaterial`, which is not bound in the current game build, so the call does nothing and returns a default value. Set the combine mode on the material in the editor. For a surface that bounces anything off it regardless of material, this script sets the upward speed of each of your own bodies that hits it from the impact speed.",
       "combine": [
         "UnityEngine.Collision.relativeVelocity",
         "UnityEngine.Rigidbody.AddForce"
@@ -24,7 +24,7 @@
     "bounciness": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BounceDial : WasmBehaviour\n{\n    public float bounce = 0.5f;\n\n    void OnCollisionEnter(Collision collision)\n    {\n        Rigidbody body = collision.rigidbody;\n        if (body == null) return;\n        Vector3 v = body.GetPointVelocity(body.worldCenterOfMass);\n        Vector3 up = transform.up;\n        float into = Mathf.Abs(Vector3.Dot(collision.relativeVelocity, up));\n        if (into < 0.01f) return;\n        body.AddForce(up * (into * bounce - Vector3.Dot(v, up)), ForceMode.VelocityChange);\n    }\n\n    [ExternallyVisible]\n    public void SetBounce(float amount)\n    {\n        bounce = Mathf.Clamp01(amount);\n    }\n}\n",
-      "explanation": "`bounciness` cannot be used from a script in the current game build, because scripts reach it through `PhysicMaterial`, which is not bound, so the call does nothing and returns a default value. Set it on the material in the editor. To tune bounce from a dial at runtime, this surface gives each of your own bodies that hits it an upward speed equal to a share of its impact speed.",
+      "explanation": "Not usable from a script in the current game build: scripts would reach `bounciness` through `PhysicMaterial`, which is not bound, and the call does nothing and returns a default value. Set it on the material in the editor. For bounce you can tune from a dial at runtime, this surface gives each of your own bodies that hits it an upward speed equal to a share of its impact speed.",
       "combine": [
         "UnityEngine.Collision.relativeVelocity",
         "UnityEngine.Rigidbody.AddForce"
@@ -33,7 +33,7 @@
     "dynamicFriction": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class IcePatch : WasmBehaviour\n{\n    // Both colliders are set up in the editor, the ice one with a\n    // nearly frictionless material using Minimum combine.\n    public Collider floor;\n    public Collider ice;\n\n    [ExternallyVisible]\n    public void Freeze()\n    {\n        ice.enabled = true;\n        floor.enabled = false;\n    }\n}\n",
-      "explanation": "`dynamicFriction` cannot be used from a script in the current game build, because scripts reach it through `PhysicMaterial`, which is not bound, so the call does nothing and returns a default value. Set the sliding friction on the material in the editor. To turn a floor into ice at runtime, give a second collider an icy material and enable it in place of the normal one.",
+      "explanation": "`dynamicFriction` goes through `PhysicMaterial`, which is not bound in the current game build, so from a script the call does nothing and returns a default value. Set sliding friction on the material in the editor. To turn a floor into ice at runtime, give a second collider an icy material and enable it in place of the normal one.",
       "combine": [
         "UnityEngine.Collider.enabled"
       ]
@@ -41,7 +41,7 @@
     "frictionCombine": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GripPads : WasmBehaviour\n{\n    public float grip = 20f;\n\n    void OnCollisionStay(Collision collision)\n    {\n        Rigidbody body = collision.rigidbody;\n        if (body == null) return;\n        Vector3 v = body.GetPointVelocity(body.worldCenterOfMass);\n        Vector3 sliding = Vector3.ProjectOnPlane(v, transform.up);\n        body.AddForce(-sliding * grip, ForceMode.Acceleration);\n    }\n}\n",
-      "explanation": "`frictionCombine` cannot be used from a script in the current game build, because scripts reach it through `PhysicMaterial`, which is not bound, so the call does nothing and returns a default value. Set the combine mode on the material in the editor. For pads that grip even on slippery objects, this script brakes the sideways movement of each of your own bodies touching them.",
+      "explanation": "In the current game build scripts cannot use `frictionCombine`. They would go through `PhysicMaterial`, which is not bound, so the call does nothing and returns a default value. Set the combine mode on the material in the editor. For pads that grip even slippery objects, this script brakes the sideways movement of each of your own bodies touching them.",
       "combine": [
         "UnityEngine.Collision.rigidbody",
         "UnityEngine.Vector3.ProjectOnPlane"
@@ -50,7 +50,7 @@
     "staticFriction": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StayPut : WasmBehaviour\n{\n    public float holdBelow = 0.2f;\n\n    void OnCollisionStay(Collision collision)\n    {\n        Rigidbody body = collision.rigidbody;\n        if (body == null) return;\n        Vector3 v = body.GetPointVelocity(body.worldCenterOfMass);\n        Vector3 sliding = Vector3.ProjectOnPlane(v, transform.up);\n        if (sliding.magnitude < holdBelow)\n            body.AddForce(-sliding, ForceMode.VelocityChange);\n    }\n}\n",
-      "explanation": "`staticFriction` cannot be used from a script in the current game build, because scripts reach it through `PhysicMaterial`, which is not bound, so the call does nothing and returns a default value. Set it on the material in the editor. To keep a cup from sliding off a tilted tray from a script, this example cancels the slow sideways movement of each of your own bodies resting on the tray.",
+      "explanation": "Like the other members, `staticFriction` is reached through `PhysicMaterial`, which is not bound in the current game build; the call does nothing and returns a default value. Set it on the material in the editor. To keep a cup from sliding off a tilted tray with a script, this example cancels the slow sideways movement of each of your own bodies resting on the tray.",
       "combine": [
         "UnityEngine.Collision.rigidbody",
         "UnityEngine.Rigidbody.AddForce"

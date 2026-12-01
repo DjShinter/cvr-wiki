@@ -4,17 +4,19 @@ description: "UnityEngine.SkinnedMeshRenderer for ChilloutVR WASM scripts: 10 bo
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Renders a mesh deformed by bones and blendshapes. Scripts use it to drive blendshape weights, swap skinned meshes and bake the current pose. It has 10 bound members and works in worlds and props. In avatars, 10 members throw in the current game build and none run.
+Draws a mesh deformed by bones and blendshapes. From a script you drive blendshape weights, swap skinned meshes and bake the current pose. Scripts in worlds and props can use 10 bound members. Avatar scripts are a different story in the current game build: 10 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on avatars, props and worlds.
 
-Unity reference: [UnityEngine.SkinnedMeshRenderer](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/skinnedmeshrenderer) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/skinnedmeshrenderer); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Make a plush prop blink** (prop script). A plush prop with a blink blendshape on its face. The script looks up the blendshape index by name once and drives its weight from 0 to 100 in a short sine pulse every few seconds.
+### Make a plush prop blink
+
+The plush prop has a blink blendshape on its face. Its index is looked up by name once, then the weight runs from 0 to 100 in a short sine pulse every few seconds. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -48,7 +50,15 @@ public partial class BlinkingPlush : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -67,7 +77,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### BakeMesh
 
-`BakeMesh` writes the current skinned pose into a regular `Mesh`. A world button freezes an animated dancer into a statue next to it. Creating the `Mesh` is world only, and the mesh is reused on every press. (world script)
+Writes the current skinned pose into a regular `Mesh`. Here a world button calls `BakeMesh` to freeze an animated dancer into a statue standing next to it, reusing the same mesh on every press. Creating the `Mesh` is world only. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -98,7 +108,7 @@ Combine with [`Mesh`](/wasm/api/types/unityengine/mesh), [`MeshFilter.sharedMesh
 
 ### bones
 
-`bones` is the array of Transforms that skin the mesh, in the order the mesh's bind poses expect. The script finds one bone by name and attaches an effect to it after animation runs. (prop script)
+The Transforms that skin the mesh, listed in `bones` in the order the mesh's bind poses expect. The script finds one bone by name and attaches an effect to it after animation has run. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -134,7 +144,7 @@ Combine with [`SkinnedMeshRenderer.rootBone`](/wasm/api/types/unityengine/skinne
 
 ### forceMatrixRecalculationPerRender
 
-`forceMatrixRecalculationPerRender` makes Unity recompute skinning for every render, which can fix wrong poses in extra cameras that render after a script moves bones. It costs performance, so only enable it where you see the problem. (prop script)
+Extra cameras that render after a script moves bones can show a wrong pose. `forceMatrixRecalculationPerRender` fixes that by recomputing skinning for every render, at a performance cost, so turn it on only where you actually see the problem. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -159,7 +169,7 @@ Combine with [`SkinnedMeshRenderer.updateWhenOffscreen`](/wasm/api/types/unityen
 
 ### GetBlendShapeWeight
 
-`GetBlendShapeWeight` returns the current weight, usually 0 to 100. Reading it back each frame lets the script ease toward a target and stop writing once it gets there. (prop script)
+Current weight of a blendshape, usually 0 to 100. Reading it back with `GetBlendShapeWeight` each frame lets the script ease toward a target and stop writing once it arrives. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -194,7 +204,7 @@ Combine with [`SkinnedMeshRenderer.SetBlendShapeWeight`](/wasm/api/types/unityen
 
 ### quality
 
-`quality` limits how many bones influence each vertex. Dropping to one bone for distant copies saves skinning cost, and the check avoids setting the value every frame. (prop script)
+Distant copies can save skinning cost by dropping `quality` to one bone per vertex. The check in the script avoids setting the value every frame. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -221,7 +231,7 @@ Combine with [`SkinnedMeshRenderer.updateWhenOffscreen`](/wasm/api/types/unityen
 
 ### rootBone
 
-`rootBone` is the bone the skinned bounds are calculated from, usually the hips. Following it keeps a name tag above an animated pet even when the GameObject itself stays put. (prop script)
+Skinned bounds are calculated from `rootBone`, usually the hips. A name tag that follows it stays above an animated pet even when the pet's GameObject never moves. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -248,7 +258,7 @@ Combine with [`SkinnedMeshRenderer.bones`](/wasm/api/types/unityengine/skinnedme
 
 ### SetBlendShapeWeight
 
-`SetBlendShapeWeight` sets one blendshape by index; look the index up once with `Mesh.GetBlendShapeIndex`. A slider on the puppet calls `SetMouth`, which applies the weight locally and sends it to everyone else. (prop script)
+Blendshapes are set by index, so look the index up once with `Mesh.GetBlendShapeIndex` and keep it for `SetBlendShapeWeight`. On the puppet, a slider calls `SetMouth`, which applies the weight locally and sends it to everyone else. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -290,7 +300,7 @@ Combine with [`Mesh.GetBlendShapeIndex`](/wasm/api/types/unityengine/mesh#getble
 
 ### sharedMesh
 
-`sharedMesh` is the mesh the renderer skins. Swapping it changes a hairstyle or outfit, as long as every mesh was exported against the same skeleton and bone order. (prop script)
+Swap `sharedMesh`, the mesh the renderer skins, to change a hairstyle or outfit. It works as long as every mesh was exported against the same skeleton and bone order. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -319,7 +329,7 @@ Combine with [`SkinnedMeshRenderer.bones`](/wasm/api/types/unityengine/skinnedme
 
 ### skinnedMotionVectors
 
-`skinnedMotionVectors` keeps the previous frame's skinned vertices so motion blur and temporal effects can use them. Turning it off on background characters saves memory and GPU time. (prop script)
+Motion blur and temporal effects read the previous frame's skinned vertices, which `skinnedMotionVectors` keeps around. Background characters rarely need it, and turning it off there saves memory and GPU time. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -344,7 +354,7 @@ Combine with [`Renderer.motionVectorGenerationMode`](/wasm/api/types/unityengine
 
 ### updateWhenOffscreen
 
-`updateWhenOffscreen` makes Unity compute the skinned bounds every frame, even while the renderer is outside the view. It prevents culling when bones swing far outside the original bounds, at a CPU cost. (prop script)
+When bones swing far outside the original bounds, the mesh can get culled by mistake. `updateWhenOffscreen` computes the skinned bounds every frame, even out of view, at a CPU cost. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -369,8 +379,8 @@ Combine with [`Renderer.localBounds`](/wasm/api/types/unityengine/renderer#local
 
 ## Combine with
 
-These are often used together with this type: [`Renderer`](/wasm/api/types/unityengine/renderer), [`Mesh`](/wasm/api/types/unityengine/mesh), [`Animator`](/wasm/api/types/unityengine/animator).
+You will often use this type together with [`Renderer`](/wasm/api/types/unityengine/renderer), [`Mesh`](/wasm/api/types/unityengine/mesh) and [`Animator`](/wasm/api/types/unityengine/animator).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

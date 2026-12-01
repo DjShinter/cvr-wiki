@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.LOD",
-  "summary": "One level of a LODGroup: the screen height at which it switches and the renderers it shows. You get them from `LODGroup.GetLODs` and write them back with `SetLODs`.",
+  "summary": "One level of a LODGroup: the screen height where it switches and the renderers it shows. Get the levels from `LODGroup.GetLODs` and write them back with `SetLODs`.",
   "example": {
     "title": "Push LOD switches further out",
     "target": "world",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LodDistanceTuner : WasmBehaviour\n{\n    public LODGroup group;\n    public float scale = 0.5f;\n\n    [ExternallyVisible]\n    public void ApplyHighDetail()\n    {\n        LOD[] lods = group.GetLODs();\n        for (int i = 0; i < lods.Length; i++)\n        {\n            LOD lod = lods[i];\n            lod.screenRelativeTransitionHeight *= scale;\n            Debug.Log($\"LOD {i}: {lod.renderers.Length} renderers, switch at {lod.screenRelativeTransitionHeight}\");\n            lods[i] = lod;\n        }\n        group.SetLODs(lods);\n    }\n}\n",
-    "explanation": "A world quality button scales every `screenRelativeTransitionHeight` down so detailed meshes stay visible from further away, then hands the edited array back to `SetLODs`."
+    "explanation": "A quality button in the world scales every `screenRelativeTransitionHeight` down, which keeps detailed meshes visible from further away, then passes the edited array back to `SetLODs`."
   },
   "combine": [
     "UnityEngine.LODGroup",
@@ -16,7 +16,7 @@
     "fadeTransitionWidth": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WiderFade : WasmBehaviour\n{\n    public LODGroup group;\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        LOD[] lods = group.GetLODs();\n        for (int i = 0; i < lods.Length; i++)\n        {\n            LOD lod = lods[i];\n            lod.fadeTransitionWidth = 0.3f;\n            lods[i] = lod;\n        }\n        group.SetLODs(lods);\n    }\n}\n",
-      "explanation": "The share of the level's range used for cross fading, used when the group's fade mode is CrossFade without animation. LOD is a struct, so write the copy back into the array.",
+      "explanation": "The share of the level's range used for cross fading when the group's fade mode is CrossFade without animation. LOD is a struct, so write the copy back into the array.",
       "combine": [
         "UnityEngine.LODGroup.fadeMode",
         "UnityEngine.LOD.screenRelativeTransitionHeight"
@@ -25,7 +25,7 @@
     "renderers": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HideLastLevel : WasmBehaviour\n{\n    public LODGroup group;\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        LOD[] lods = group.GetLODs();\n        LOD last = lods[lods.Length - 1];\n        foreach (Renderer r in last.renderers) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;\n        group.SetLODs(lods);\n    }\n}\n",
-      "explanation": "The renderers shown for the level. Here the lowest level stops casting shadows to save performance.",
+      "explanation": "The renderers shown for the level. In the example the lowest level stops casting shadows to save performance.",
       "combine": [
         "UnityEngine.Renderer.shadowCastingMode",
         "UnityEngine.LODGroup.GetLODs"
@@ -34,7 +34,7 @@
     "screenRelativeTransitionHeight": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CullSooner : WasmBehaviour\n{\n    public LODGroup group;\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        LOD[] lods = group.GetLODs();\n        LOD last = lods[lods.Length - 1];\n        last.screenRelativeTransitionHeight = 0.1f;\n        lods[lods.Length - 1] = last;\n        group.SetLODs(lods);\n    }\n}\n",
-      "explanation": "The screen height fraction below which the next level takes over. Raising it on the last level culls the object sooner.",
+      "explanation": "The screen height fraction below which the next level takes over. Raise it on the last level to cull the object sooner.",
       "combine": [
         "UnityEngine.LODGroup.SetLODs",
         "UnityEngine.LOD.fadeTransitionWidth"

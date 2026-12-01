@@ -1,10 +1,10 @@
 ---
 title: "CVR Audio Material Parser"
-description: "Parses spectrum or output data from an AudioSource into shader parameters for reactive visuals."
+description: "Copies spectrum or output data from an AudioSource into shader parameters so world visuals can react to audio."
 source: "ABI.CCK.Components.CVRAudioMaterialParser (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Every frame it copies an AudioSource's output or spectrum samples, plus volume, distance, pitch, doppler and spatial blend, into float arrays and floats on a material. Use it to build world visuals that react to music or a video player.
+Use the Audio Material Parser when you want world visuals that react to music or a video player. Every frame it copies an AudioSource's output or spectrum samples into float arrays on a material, along with the source's volume, distance, pitch, doppler and spatial blend as single floats.
 
 <Badge text="Whitelisted: Worlds" variant="success" />
 
@@ -26,15 +26,13 @@ TL;DR: Every frame it copies an AudioSource's output or spectrum samples, plus v
 | `dopplerParameterName` | `string` | `_doppler` | Source doppler level. |
 | `spatialParameterName` | `string` | `_spatial` | Source spatial blend. |
 
-The CCK's defaults for the left channel names are lowercase (`_leftSamples1`). The game class defaults to `_LeftSamples1`, but the values serialized by the CCK are what load. A parameter name left empty is skipped.
+The CCK's default left channel names are lowercase (`_leftSamples1`). The game class defaults to `_LeftSamples1`, but what loads is the value the CCK serialized. Any parameter name you leave empty is skipped.
 
 ## Behaviour
 
-The game samples 4096 values per channel each frame. It then splits them into four consecutive arrays of `fragmentSize` floats (`L1`..`L4`, `R1`..`R4`), so `fragmentSize * 4` shouldn't exceed 4096. The default of `1024` uses the whole buffer.
+Each frame the game samples 4096 values per channel and splits them into four consecutive arrays of `fragmentSize` floats (`L1`..`L4`, `R1`..`R4`). That means `fragmentSize * 4` shouldn't go above 4096; the default of `1024` uses the whole buffer.
 
-With separate sources, the scalar parameters are the average of both sources. Distance is measured to the midpoint between them.
-
-Nothing updates while a required source is unassigned.
+With separate sources, the scalar parameters are the average of the two sources and distance is measured to the midpoint between them. Nothing updates while a required source is unassigned.
 
 ## Related
 

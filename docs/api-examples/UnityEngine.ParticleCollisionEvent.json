@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.ParticleCollisionEvent",
-  "summary": "Details of one particle collision: where it hit, the surface normal, the particle velocity and the collider. The bound surface has no `GetCollisionEvents`, so a script cannot fill these yet; `OnParticleCollision(GameObject)` only gives the object that was hit.",
+  "summary": "Details of a single particle collision: hit position, surface normal, particle velocity and the collider. The bound surface has no `GetCollisionEvents`, so scripts cannot fill these yet, and `OnParticleCollision(GameObject)` only gives you the object that was hit.",
   "example": {
     "title": "Handle particle hits",
     "target": "world",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SplashHandler : WasmBehaviour\n{\n    public ParticleSystem splash;\n\n    void OnParticleCollision(GameObject other)\n    {\n        Debug.Log($\"Particles hit {other.name}\");\n    }\n\n    private void Describe(ParticleCollisionEvent hit)\n    {\n        Component target = hit.colliderComponent;\n        Debug.Log($\"Hit {target} at {hit.intersection}, normal {hit.normal}, speed {hit.velocity.magnitude:F1}\");\n    }\n}\n",
-    "explanation": "`OnParticleCollision` tells you which object was hit. The `Describe` helper shows what a `ParticleCollisionEvent` carries, but no bound call returns one in the current game build, so for hit positions use a raycast instead."
+    "explanation": "`OnParticleCollision` tells you which object was hit. The `Describe` helper shows what a `ParticleCollisionEvent` carries, but in the current game build no bound call returns one; for hit positions, use a raycast instead."
   },
   "combine": [
     "UnityEngine.ParticleSystem.CollisionModule",
@@ -16,7 +16,7 @@
     "colliderComponent": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HitComponent : WasmBehaviour\n{\n    public ParticleSystem hose;\n\n    void OnParticleCollision(GameObject other)\n    {\n        Debug.Log(\"Water hit \" + other.name);\n    }\n\n    private void Handle(ParticleCollisionEvent hit)\n    {\n        Component c = hit.colliderComponent;\n        Rigidbody rb = c != null ? c.GetComponent<Rigidbody>() : null;\n        if (rb != null) rb.AddForce(hit.velocity * 0.1f, ForceMode.Impulse);\n    }\n}\n",
-      "explanation": "`colliderComponent` is the Collider or Collider2D a particle hit. No bound call fills ParticleCollisionEvent values in the current game build, so the helper shows the field and the game event `OnParticleCollision` gives you the object that was hit.",
+      "explanation": "The Collider or Collider2D a particle hit. Nothing bound in the current game build fills ParticleCollisionEvent values. The helper only shows the field, and the hit object comes from the game event `OnParticleCollision`.",
       "combine": [
         "UnityEngine.ParticleCollisionEvent.velocity",
         "UnityEngine.Rigidbody.AddForce"
@@ -25,7 +25,7 @@
     "intersection": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SplashPoint : WasmBehaviour\n{\n    public ParticleSystem hose;\n    public ParticleSystem splash;\n\n    void OnParticleCollision(GameObject other)\n    {\n        Debug.Log(\"Water hit \" + other.name);\n    }\n\n    private void Handle(ParticleCollisionEvent hit)\n    {\n        splash.transform.position = hit.intersection;\n        splash.Emit(5);\n    }\n}\n",
-      "explanation": "`intersection` is the world position where a particle hit. No bound call fills ParticleCollisionEvent values in the current game build, so the helper shows the field and the game event `OnParticleCollision` gives you the object that was hit.",
+      "explanation": "World position of a particle hit. Since no bound call fills ParticleCollisionEvent values in the current game build, the helper just shows the field while `OnParticleCollision` supplies the object that was hit.",
       "combine": [
         "UnityEngine.ParticleCollisionEvent.normal",
         "UnityEngine.ParticleSystem.Emit"
@@ -34,7 +34,7 @@
     "normal": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DecalAlign : WasmBehaviour\n{\n    public ParticleSystem hose;\n    public Transform decal;\n\n    void OnParticleCollision(GameObject other)\n    {\n        Debug.Log(\"Water hit \" + other.name);\n    }\n\n    private void Handle(ParticleCollisionEvent hit)\n    {\n        decal.rotation = Quaternion.LookRotation(-hit.normal);\n    }\n}\n",
-      "explanation": "`normal` is the surface normal at the hit point, for aligning a decal. No bound call fills ParticleCollisionEvent values in the current game build, so the helper shows the field and the game event `OnParticleCollision` gives you the object that was hit.",
+      "explanation": "Surface normal at the hit point, the thing you would align a decal to. The current game build has no bound call that fills ParticleCollisionEvent values, leaving the helper to just show the field; `OnParticleCollision` gives you the hit object.",
       "combine": [
         "UnityEngine.ParticleCollisionEvent.intersection",
         "UnityEngine.Quaternion.LookRotation"
@@ -43,7 +43,7 @@
     "velocity": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ImpactSpeed : WasmBehaviour\n{\n    public ParticleSystem hose;\n\n    void OnParticleCollision(GameObject other)\n    {\n        Debug.Log(\"Water hit \" + other.name);\n    }\n\n    private void Handle(ParticleCollisionEvent hit)\n    {\n        if (hit.velocity.magnitude > 5f) Debug.Log(\"Hard splash\");\n    }\n}\n",
-      "explanation": "`velocity` is the particle's velocity at impact. No bound call fills ParticleCollisionEvent values in the current game build, so the helper shows the field and the game event `OnParticleCollision` gives you the object that was hit.",
+      "explanation": "The particle's velocity at impact. As with the other fields, no bound call fills ParticleCollisionEvent values in the current game build; the helper shows the field and you get the hit object from the game event `OnParticleCollision`.",
       "combine": [
         "UnityEngine.ParticleCollisionEvent.colliderComponent",
         "UnityEngine.ParticleCollisionEvent.normal"

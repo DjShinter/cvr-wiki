@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.AudioSettings",
-  "summary": "Global audio info. `dspTime` is the audio clock in seconds, which is the right clock for sample accurate scheduling with `AudioSource.PlayScheduled`; `outputSampleRate` is the mixer rate.",
+  "summary": "Global audio info. `dspTime` is the audio clock in seconds, the one to use for sample accurate scheduling with `AudioSource.PlayScheduled`, and `outputSampleRate` is the mixer rate.",
   "example": {
     "title": "Metronome scheduled on the audio clock",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Metronome : WasmBehaviour\n{\n    public AudioSource tickA;\n    public AudioSource tickB;\n    public float bpm = 120f;\n    private double nextTick;\n    private bool useA;\n\n    [ExternallyVisible]\n    public void StartMetronome()\n    {\n        nextTick = AudioSettings.dspTime + 0.1;\n        Debug.Log(\"Mixer runs at \" + AudioSettings.outputSampleRate + \" Hz\");\n    }\n\n    void Update()\n    {\n        if (nextTick <= 0) return;\n        double now = AudioSettings.dspTime;\n        if (now + 0.2 < nextTick) return;\n\n        AudioSource src = useA ? tickA : tickB;\n        src.PlayScheduled(nextTick);\n        useA = !useA;\n        nextTick += 60.0 / bpm;\n    }\n}\n",
-    "explanation": "Schedules each tick slightly ahead on the audio clock and alternates two sources so a tick never cuts off the previous one. Frame rate drops do not affect the timing."
+    "explanation": "Each tick is scheduled slightly ahead on the audio clock, and two sources take turns so a tick never cuts off the one before it. Frame rate drops do not affect the timing."
   },
   "combine": [
     "UnityEngine.AudioSource.PlayScheduled",
@@ -16,7 +16,7 @@
     "dspTime": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BeatSync : WasmBehaviour\n{\n    public AudioSource kick;\n    public float bpm = 128f;\n    private double next;\n\n    void Start()\n    {\n        next = AudioSettings.dspTime + 0.5;\n    }\n\n    void Update()\n    {\n        if (AudioSettings.dspTime + 0.1 < next) return;\n        kick.PlayScheduled(next);\n        next += 60.0 / bpm;\n    }\n}\n",
-      "explanation": "The audio system's clock in seconds as a double. Scheduling with `PlayScheduled` against it keeps beats sample accurate, unlike `Time.time`.",
+      "explanation": "The audio system's clock in seconds, as a double. Schedule against it with `PlayScheduled` and beats stay sample accurate, which `Time.time` cannot give you.",
       "combine": [
         "UnityEngine.AudioSource.PlayScheduled",
         "UnityEngine.AudioSettings.outputSampleRate"

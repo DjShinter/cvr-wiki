@@ -4,17 +4,19 @@ description: "UnityEngine.CompositeCollider2D for ChilloutVR WASM scripts: 11 bo
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Merges the 2D colliders under a `Rigidbody2D` into one outline or polygon shape, which removes seams between tiles. Only kept on world content. It has 11 bound members and works in worlds and props. In avatars, 11 members throw in the current game build and none run.
+Merges the 2D colliders under a `Rigidbody2D` into one outline or polygon shape, removing the seams between tiles. Only kept on world content. Scripts in worlds and props can use 11 bound members. Avatar scripts are a different story in the current game build: 11 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on worlds; on other content it is stripped when the content loads.
+The game keeps this component on worlds and strips it from other content when it loads.
 
-Unity reference: [UnityEngine.CompositeCollider2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/compositecollider2d) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/compositecollider2d); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Rebuild a destructible 2D level outline** (world script). After tiles are removed, regenerates the merged collider and draws its first outline path with a `LineRenderer`. Set the composite's generation type to Manual so it only rebuilds when you ask.
+### Rebuild a destructible 2D level outline
+
+After tiles are removed, the script regenerates the merged collider and draws its first outline path with a `LineRenderer`. Set the composite's generation type to Manual so it only rebuilds when you ask. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -43,7 +45,15 @@ public partial class LevelOutline : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -63,7 +73,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### edgeRadius
 
-`edgeRadius` rounds outline geometry, so a 2D character slides over the seams between tiles instead of catching on corners. (world script)
+Rounds off the outline geometry. With some `edgeRadius`, a 2D character slides over the seams between tiles instead of catching on corners. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -87,7 +97,7 @@ Combine with [`CompositeCollider2D.geometryType`](/wasm/api/types/unityengine/co
 
 ### GenerateGeometry
 
-`GenerateGeometry` rebuilds the merged shape from its child colliders. Call it after a block is removed so the hole becomes part of the collision outline right away. (world script)
+Rebuilds the merged shape from its child colliders. Call `GenerateGeometry` after a block is removed and the hole becomes part of the collision outline right away. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -113,7 +123,7 @@ Combine with [`CompositeCollider2D.generationType`](/wasm/api/types/unityengine/
 
 ### generationType
 
-Manual generation stops the composite rebuilding on every child change. While many tiles are placed it waits, then one `GenerateGeometry` call builds the result. (world script)
+With Manual generation the composite stops rebuilding on every child change. It waits while many tiles are placed, and one `GenerateGeometry` call builds the result afterwards. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -142,7 +152,7 @@ Combine with [`CompositeCollider2D.GenerateGeometry`](/wasm/api/types/unityengin
 
 ### geometryType
 
-Polygons make a filled shape that detects objects inside it; Outlines only collide at the edges, which suits a cave a character moves inside. (world script)
+Polygons make a filled shape that detects objects inside it. Outlines only collide at the edges, the better choice for a cave a character moves around inside. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -166,7 +176,7 @@ Combine with [`CompositeCollider2D.edgeRadius`](/wasm/api/types/unityengine/comp
 
 ### GetPath
 
-`GetPath` copies one path's points (in local space) into an array and returns how many it wrote. Make the array at least `GetPathPointCount` long. (world script)
+`GetPath` copies one path's points (in local space) into an array and returns how many it wrote. Make the array at least `GetPathPointCount` long. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -193,7 +203,7 @@ Combine with [`CompositeCollider2D.GetPathPointCount`](/wasm/api/types/unityengi
 
 ### GetPathPointCount
 
-`GetPathPointCount` tells how many points a path has, so the buffer passed to `GetPath` is sized exactly. (world script)
+Tells you how many points a path has. Use `GetPathPointCount` to size the buffer you pass to `GetPath` exactly. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -221,7 +231,7 @@ Combine with [`CompositeCollider2D.GetPath`](/wasm/api/types/unityengine/composi
 
 ### offsetDistance
 
-`offsetDistance` merges vertices closer than this distance, closing hairline gaps between tiles that are not quite touching. (world script)
+Vertices closer together than `offsetDistance` are merged, closing hairline gaps between tiles that are not quite touching. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -245,7 +255,7 @@ Combine with [`CompositeCollider2D.vertexDistance`](/wasm/api/types/unityengine/
 
 ### pathCount
 
-`pathCount` is the number of separate closed paths, one per island of connected tiles. (world script)
+The number of separate closed paths. You get one per island of connected tiles, and `pathCount` tells you how many to loop over. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -270,7 +280,7 @@ Combine with [`CompositeCollider2D.GetPath`](/wasm/api/types/unityengine/composi
 
 ### pointCount
 
-`pointCount` is the total number of points over all paths, a quick measure of how expensive the shape is. (world script)
+`pointCount` is the total number of points over all paths, a quick measure of how expensive the shape is. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -295,7 +305,7 @@ Combine with [`CompositeCollider2D.vertexDistance`](/wasm/api/types/unityengine/
 
 ### useDelaunayMesh
 
-`useDelaunayMesh` triangulates polygon geometry with fewer thin slivers, which can make collisions with complex shapes more stable. (world script)
+Triangulates polygon geometry with fewer thin slivers. Turning on `useDelaunayMesh` can make collisions with complex shapes more stable. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -320,7 +330,7 @@ Combine with [`CompositeCollider2D.geometryType`](/wasm/api/types/unityengine/co
 
 ### vertexDistance
 
-`vertexDistance` is the minimum spacing between points. A larger value simplifies the outline and makes physics cheaper. (world script)
+The minimum spacing between points. Raise `vertexDistance` to simplify the outline and make physics cheaper. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -345,8 +355,8 @@ Combine with [`CompositeCollider2D.pointCount`](/wasm/api/types/unityengine/comp
 
 ## Combine with
 
-These are often used together with this type: [`Collider2D`](/wasm/api/types/unityengine/collider2d), [`LineRenderer`](/wasm/api/types/unityengine/linerenderer), [`Rigidbody2D`](/wasm/api/types/unityengine/rigidbody2d).
+You will often use this type together with [`Collider2D`](/wasm/api/types/unityengine/collider2d), [`LineRenderer`](/wasm/api/types/unityengine/linerenderer) and [`Rigidbody2D`](/wasm/api/types/unityengine/rigidbody2d).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

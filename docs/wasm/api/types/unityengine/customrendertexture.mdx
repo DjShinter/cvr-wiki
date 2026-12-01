@@ -4,15 +4,17 @@ description: "UnityEngine.CustomRenderTexture for ChilloutVR WASM scripts: 20 bo
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A render texture updated by a material shader, optionally double buffered so each update reads the previous frame. Use it for ripples, paint and simple GPU simulations without a camera. It has 20 bound members and works in worlds and props. Of these, 1 member is world-only, so props and avatars get a stub that does nothing. In avatars, 19 members throw in the current game build and none run.
+A render texture updated by a material shader, optionally double buffered so each update reads the previous frame. Use it for ripples, paint and simple GPU simulations without a camera. Scripts in worlds and props can use 20 bound members, although 1 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 19 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="limited" avatar="limited" />
 
-Unity reference: [UnityEngine.CustomRenderTexture](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/customrendertexture) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/customrendertexture); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Water ripples on demand** (prop script). Runs the ripple shader at a fixed 30 steps per second regardless of frame rate, capped at four steps per frame, and clears the pond back to the initialization color on request.
+### Water ripples on demand
+
+Runs the ripple shader at a fixed 30 steps per second whatever the frame rate, at most four steps per frame, and clears the pond back to the initialization color on request. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -50,7 +52,15 @@ public partial class RipplePond : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -79,7 +89,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### ClearUpdateZones
 
-`ClearUpdateZones` removes any zones set with `SetUpdateZones`, so the next update covers the whole texture again. (prop script)
+Removes any zones set with `SetUpdateZones`. After `ClearUpdateZones` the next update covers the whole texture again. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -104,7 +114,7 @@ Combine with [`CustomRenderTexture.SetUpdateZones`](/wasm/api/types/unityengine/
 
 ### cubemapFaceMask
 
-For a cube custom texture, `cubemapFaceMask` picks which faces update. Updating only the top face animates clouds without redrawing the sides. (prop script)
+On a cube custom texture, `cubemapFaceMask` picks which faces update. Update only the top face and the clouds animate without redrawing the sides. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -128,7 +138,7 @@ Combine with [`Cubemap.GetPixels`](/wasm/api/types/unityengine/cubemap#getpixels
 
 ### doubleBuffered
 
-A double buffered texture lets its shader read the previous step while writing the next, which wave and life simulations need. (prop script)
+With double buffering the shader can read the previous step while writing the next. Wave and life simulations need `doubleBuffered` on. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -153,7 +163,7 @@ Combine with [`CustomRenderTexture.EnsureDoubleBufferConsistency`](/wasm/api/typ
 
 ### EnsureDoubleBufferConsistency
 
-After switching `doubleBuffered` on at runtime, `EnsureDoubleBufferConsistency` creates the second buffer so the first update reads valid data. (prop script)
+If you switch `doubleBuffered` on at runtime, call `EnsureDoubleBufferConsistency` to create the second buffer; otherwise the first update can read invalid data. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -178,7 +188,7 @@ Combine with [`CustomRenderTexture.doubleBuffered`](/wasm/api/types/unityengine/
 
 ### GetDoubleBufferRenderTexture
 
-`GetDoubleBufferRenderTexture` returns the other buffer of a double buffered texture, the previous step of the simulation. A debug quad shows it beside the live one. (prop script)
+Returns the other buffer of a double buffered texture, which holds the previous step of the simulation. In the example a debug quad shows what `GetDoubleBufferRenderTexture` returns next to the live one. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -203,7 +213,7 @@ Combine with [`CustomRenderTexture.doubleBuffered`](/wasm/api/types/unityengine/
 
 ### initializationColor
 
-`initializationColor` is what `Initialize` fills the texture with when the source is TextureAndColor. A capture zone floor resets to the winning team's color. (prop script)
+What `Initialize` fills the texture with when the source is TextureAndColor. A capture zone floor resets to the winning team's `initializationColor`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -230,7 +240,7 @@ Combine with [`CustomRenderTexture.Initialize`](/wasm/api/types/unityengine/cust
 
 ### initializationMaterial
 
-With a Material source, `Initialize` renders `initializationMaterial` into the texture, for example random noise to seed a simulation. (prop script)
+With a Material source, `Initialize` renders `initializationMaterial` into the texture, for example random noise to seed a simulation. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -256,7 +266,7 @@ Combine with [`CustomRenderTexture.initializationSource`](/wasm/api/types/unitye
 
 ### initializationMode
 
-`initializationMode` decides when initialization runs: once on load, every frame (Realtime) or only when `Initialize` is called (OnDemand). (prop script)
+Decides when initialization runs: once on load, every frame (Realtime) or only when `Initialize` is called (OnDemand). Set it through `initializationMode`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -280,7 +290,7 @@ Combine with [`CustomRenderTexture.Initialize`](/wasm/api/types/unityengine/cust
 
 ### initializationSource
 
-`initializationSource` chooses between a texture tinted by a color and a material. Here a coloring book page is loaded as the starting image. (prop script)
+Chooses between a texture tinted by a color and a material. The example sets `initializationSource` to load a coloring book page as the starting image. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -308,7 +318,7 @@ Combine with [`CustomRenderTexture.initializationTexture`](/wasm/api/types/unity
 
 ### initializationTexture
 
-`initializationTexture` is copied in by `Initialize` (tinted by the initialization color). Cycling it flips through drawing templates. (prop script)
+The texture `Initialize` copies in, tinted by the initialization color. Cycling `initializationTexture` flips through drawing templates. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -336,7 +346,7 @@ Combine with [`CustomRenderTexture.initializationSource`](/wasm/api/types/unitye
 
 ### Initialize
 
-`Initialize` fills the texture from its initialization color, texture or material. A wipe button resets a paint wall to white. (prop script)
+Fills the texture from its initialization color, texture or material. A wipe button calls `Initialize` to reset a paint wall to white. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -361,7 +371,7 @@ Combine with [`CustomRenderTexture.initializationColor`](/wasm/api/types/unityen
 
 ### material
 
-`material` is the shader that runs on each update. Swapping it changes what the texture does from the next update on. (prop script)
+The shader that runs on each update. Swap `material` and the texture does something else from the next update on. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -387,7 +397,7 @@ Combine with [`CustomRenderTexture.shaderPass`](/wasm/api/types/unityengine/cust
 
 ### SetUpdateZones
 
-`SetUpdateZones` limits the next update to small rectangles, so the brush shader only runs where the brush touched instead of on the whole canvas. (prop script)
+Limits the next update to small rectangles. With `SetUpdateZones` the brush shader only runs where the brush touched instead of over the whole canvas. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -418,7 +428,7 @@ Combine with [`CustomRenderTexture.ClearUpdateZones`](/wasm/api/types/unityengin
 
 ### shaderPass
 
-`shaderPass` selects which pass of the update material runs, so one shader can hold several modes such as draw and erase. (prop script)
+Selects which pass of the update material runs. Through `shaderPass` one shader can hold several modes, such as draw and erase. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -443,7 +453,7 @@ Combine with [`CustomRenderTexture.material`](/wasm/api/types/unityengine/custom
 
 ### Update
 
-In OnDemand mode the texture only updates when `Update` is called. The count overload runs several simulation steps in one frame. (prop script)
+In OnDemand mode the texture only updates when `Update` is called. The overload that takes a count runs several simulation steps in one frame. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -472,7 +482,7 @@ Combine with [`CustomRenderTexture.updateMode`](/wasm/api/types/unityengine/cust
 
 ### updateMode
 
-Realtime updates the texture on its own; OnDemand only updates when `Update` is called. A pause button switches between them. (prop script)
+Realtime updates the texture on its own, while OnDemand waits for `Update`. A pause button switches `updateMode` between the two. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -496,7 +506,7 @@ Combine with [`CustomRenderTexture.updatePeriod`](/wasm/api/types/unityengine/cu
 
 ### updatePeriod
 
-`updatePeriod` is the time between realtime updates in seconds. Ten steps per second keeps a cellular automaton readable and cheap. (prop script)
+The time between realtime updates, in seconds. Setting `updatePeriod` for ten steps per second keeps a cellular automaton readable and cheap. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -521,7 +531,7 @@ Combine with [`CustomRenderTexture.updateMode`](/wasm/api/types/unityengine/cust
 
 ### updateZoneSpace
 
-`updateZoneSpace` sets whether update zone centres and sizes are in pixels or normalized 0 to 1 coordinates. (prop script)
+`updateZoneSpace` sets whether update zone centres and sizes are in pixels or normalized 0 to 1 coordinates. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -545,7 +555,7 @@ Combine with [`CustomRenderTexture.SetUpdateZones`](/wasm/api/types/unityengine/
 
 ### wrapUpdateZones
 
-With `wrapUpdateZones` on, a zone that crosses an edge continues on the opposite side, which keeps paint on a tiling texture seamless. (prop script)
+With `wrapUpdateZones` on, a zone that crosses an edge continues on the opposite side. Paint on a tiling texture stays seamless. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -568,8 +578,8 @@ Combine with [`CustomRenderTexture.SetUpdateZones`](/wasm/api/types/unityengine/
 
 ## Combine with
 
-These are often used together with this type: [`RenderTexture`](/wasm/api/types/unityengine/rendertexture), [`Material`](/wasm/api/types/unityengine/material), [`Graphics.Blit`](/wasm/api/types/unityengine/graphics#blit).
+You will often use this type together with [`RenderTexture`](/wasm/api/types/unityengine/rendertexture), [`Material`](/wasm/api/types/unityengine/material) and [`Graphics.Blit`](/wasm/api/types/unityengine/graphics#blit).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

@@ -4,15 +4,17 @@ description: "UnityEngine.UI.BaseMeshEffect for ChilloutVR WASM scripts: 1 bound
 tags: [wasm, api, "UnityEngine.UI"]
 ---
 
-TL;DR: Base class of UI mesh effects such as Shadow and Outline. Scripts mostly toggle an effect or reach its subclass fields. It has 1 bound member and works in worlds and props. In avatars, 1 member throws in the current game build and none run.
+Base class of UI mesh effects such as Shadow and Outline. Scripts mostly toggle an effect or reach the fields of its subclass. Scripts in worlds and props can use 1 bound member. Avatar scripts are a different story in the current game build: 1 of the members throw there and none of them run.
 
 <ApiAvailability world="limited" prop="limited" avatar="fails" />
 
-Unity reference: [UnityEngine.UI.BaseMeshEffect](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.BaseMeshEffect.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.BaseMeshEffect.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Toggle a text shadow effect** (prop script). Any mesh effect component (a Shadow or Outline) can be dragged into `effect`. After toggling it, `SetVerticesDirty` makes the graphic rebuild its mesh.
+### Toggle a text shadow effect
+
+Drag any mesh effect component (a Shadow or Outline) into `effect`. After it is toggled, `SetVerticesDirty` tells the graphic to rebuild its mesh. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -36,7 +38,15 @@ public partial class EffectToggle : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -46,7 +56,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### ModifyMesh
 
-`ModifyMesh` runs the effect on a VertexHelper (or directly on a Mesh) by hand. Graphics already call it on every rebuild, so calling it yourself is only useful for baking an effect into a mesh you draw elsewhere. (prop script)
+`ModifyMesh` runs the effect by hand on a VertexHelper (or directly on a Mesh). Graphics already call it on every rebuild, so you only need it to bake an effect into a mesh you draw elsewhere. Written as a prop script.
 
 <ApiAvailability world="limited" prop="limited" avatar="fails" access="own content only" note="One of the 2 overloads (void ModifyMesh(Mesh mesh)) is no longer bound by the current game build, so that overload does nothing and return a default value." />
 
@@ -75,8 +85,8 @@ Combine with [`VertexHelper`](/wasm/api/types/unityengine-ui/vertexhelper), [`Sh
 
 ## Combine with
 
-These are often used together with this type: [`Shadow`](/wasm/api/types/unityengine-ui/shadow), [`Graphic.SetVerticesDirty`](/wasm/api/types/unityengine-ui/graphic#setverticesdirty).
+You will often use this type together with [`Shadow`](/wasm/api/types/unityengine-ui/shadow) and [`Graphic.SetVerticesDirty`](/wasm/api/types/unityengine-ui/graphic#setverticesdirty).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

@@ -1,11 +1,11 @@
 ---
 title: "CVR IK Hinge Limit"
-description: "Hinge constraint placed on an IK bone to limit its rotation around a single axis."
+description: "Hinge constraint for an IK bone that limits its rotation to a single axis."
 tags: [cck, components, ik]
 source: "ABI.CCK.Components.CVRIKHingeLimit (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Restricts a bone to rotate around one axis, optionally between a minimum and maximum angle. In game it sets up a Final IK `RotationLimitHinge` on the same GameObject.
+IK Hinge Limit lets a bone rotate around one axis only, and optionally only between a minimum and a maximum angle. In game it sets up a Final IK `RotationLimitHinge` on the same GameObject.
 
 <Badge text="Whitelisted: Props" variant="success" />
 
@@ -21,9 +21,9 @@ TL;DR: Restricts a bone to rotate around one axis, optionally between a minimum 
 
 ## Behaviour
 
-On `Awake` the game adds a Final IK `RotationLimitHinge` to the same GameObject and copies `axis`, `useLimits`, `minAngle` and `maxAngle` into it. They're copied again every `LateUpdate`, so you can animate them.
+On `Awake` the game adds a Final IK `RotationLimitHinge` to the same GameObject and copies `axis`, `useLimits`, `minAngle` and `maxAngle` into it. Because they are copied again every `LateUpdate`, you can animate them.
 
-When selected, the editor draws the axis and a cyan fan covering the allowed range, plus a white line for `displayRotation`.
+With the object selected, the editor draws the axis, a cyan fan over the allowed range and a white line for `displayRotation`.
 
 ## Related
 

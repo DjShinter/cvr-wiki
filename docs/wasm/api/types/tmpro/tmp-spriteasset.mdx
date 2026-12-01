@@ -4,15 +4,17 @@ description: "TMPro.TMP_SpriteAsset for ChilloutVR WASM scripts: 7 bound members
 tags: [wasm, api, "TMPro"]
 ---
 
-TL;DR: A TextMeshPro sprite sheet that `<sprite>` tags draw from. Look a sprite up by name or unicode to build rich text that shows icons inline. It has 7 bound members and works in worlds and props. Of these, 1 member is world-only, so props and avatars get a stub that does nothing. In avatars, 6 members throw in the current game build and none run.
+A TextMeshPro sprite sheet that `<sprite>` tags draw from. Look sprites up by name or unicode to build rich text with inline icons. Scripts in worlds and props can use 7 bound members, although 1 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 6 of the members throw there and none of them run.
 
 <ApiAvailability world="limited" prop="limited" avatar="limited" />
 
-Unity reference: [TMPro.TMP_SpriteAsset](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_SpriteAsset.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_SpriteAsset.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Emote buttons for a chat board** (prop script). Each emote button passes a sprite name; the script finds its index in the sprite asset and appends a `<sprite index=N>` tag to the board. Assign the sprite asset and wire buttons to `PostEmote` with the sprite's name.
+### Emote buttons for a chat board
+
+Each emote button passes in a sprite name. The script finds that sprite's index in the asset and appends a `<sprite index=N>` tag to the board. Assign the sprite asset and wire the buttons to `PostEmote` with the sprite's name. This one is a prop script.
 
 ```csharp
 using TMPro;
@@ -41,7 +43,15 @@ public partial class EmoteBoard : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -57,7 +67,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### GetSpriteIndexFromHashcode
 
-GetSpriteIndexFromHashcode looks a sprite up by the hash of its name, which is how TextMeshPro looks names up internally. It returns -1 when no sprite matches. (prop script)
+Finds a sprite by the hash of its name, the same way TextMeshPro looks names up internally. Returns -1 when nothing matches. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -85,7 +95,7 @@ Combine with [`TMP_SpriteAsset.GetSpriteIndexFromName`](/wasm/api/types/tmpro/tm
 
 ### GetSpriteIndexFromName
 
-GetSpriteIndexFromName returns the index of a sprite by name, or -1. The index goes into a sprite tag on the board. (prop script)
+`GetSpriteIndexFromName` returns a sprite's index by name, or -1 if there is none. That index goes into a sprite tag on the board. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -114,7 +124,7 @@ Combine with [`TMP_SpriteAsset.GetSpriteIndexFromUnicode`](/wasm/api/types/tmpro
 
 ### GetSpriteIndexFromUnicode
 
-GetSpriteIndexFromUnicode finds the sprite assigned to a Unicode code point, here the heart symbol. Sprites need a unicode value set in the sprite asset for this to work. (prop script)
+Finds the sprite assigned to a Unicode code point, the heart symbol in this case. For this to work, the sprites need a unicode value set in the sprite asset. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -141,7 +151,7 @@ Combine with [`TMP_SpriteAsset.SearchForSpriteByUnicode`](/wasm/api/types/tmpro/
 
 ### SearchForSpriteByHashCode
 
-SearchForSpriteByHashCode also searches the asset's fallback sprite assets and returns the asset that contains the sprite, so the board switches to that asset before adding the tag. (prop script)
+Also searches the asset's fallback sprite assets and returns whichever asset contains the sprite. The board switches to that asset before adding the tag. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -171,7 +181,7 @@ Combine with [`TMP_SpriteAsset.GetSpriteIndexFromHashcode`](/wasm/api/types/tmpr
 
 ### SearchForSpriteByUnicode
 
-SearchForSpriteByUnicode searches by code point through the asset and its fallbacks. Naming the found asset in the sprite tag works even if it is not the board's own sprite asset. (prop script)
+Searches by code point, through the asset and its fallbacks. If you name the found asset in the sprite tag, it works even when that is not the board's own sprite asset. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -198,7 +208,7 @@ Combine with [`TMP_SpriteAsset.GetSpriteIndexFromUnicode`](/wasm/api/types/tmpro
 
 ### spriteSheet
 
-spriteSheet is the texture that holds all sprites of the asset. Showing it on a quad gives players a cheat sheet of available emotes. (prop script)
+The texture holding every sprite in the asset. Put it on a quad and players get a cheat sheet of the emotes they can use. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -224,7 +234,7 @@ Combine with [`TMP_SpriteAsset.GetSpriteIndexFromName`](/wasm/api/types/tmpro/tm
 
 ### version
 
-`version` is not bound in the current game build, so the call does nothing and returns a default value. For logs about an old sprite asset, report its name and `spriteSheet` instead. (prop script)
+Not bound in the current game build, so calling it does nothing and returns a default value. When logging about an old sprite asset, report its name and `spriteSheet` instead. Written as a prop script.
 
 <ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
 
@@ -249,8 +259,8 @@ Combine with [`TMP_SpriteAsset.spriteSheet`](/wasm/api/types/tmpro/tmp-spriteass
 
 ## Combine with
 
-These are often used together with this type: [`TMP_Text.spriteAsset`](/wasm/api/types/tmpro/tmp-text#spriteasset), [`TMP_Text.text`](/wasm/api/types/tmpro/tmp-text#text), [`TMP_SpriteAsset.GetSpriteIndexFromUnicode`](/wasm/api/types/tmpro/tmp-spriteasset#getspriteindexfromunicode).
+You will often use this type together with [`TMP_Text.spriteAsset`](/wasm/api/types/tmpro/tmp-text#spriteasset), [`TMP_Text.text`](/wasm/api/types/tmpro/tmp-text#text) and [`TMP_SpriteAsset.GetSpriteIndexFromUnicode`](/wasm/api/types/tmpro/tmp-spriteasset#getspriteindexfromunicode).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

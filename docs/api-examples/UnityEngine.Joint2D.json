@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.Joint2D",
-  "summary": "The base class of every 2D joint, with the connected body, break thresholds and the reaction force and torque the joint applies. World content only, like all 2D physics.",
+  "summary": "The base class of every 2D joint. It holds the connected body, the break thresholds, and the reaction force and torque the joint applies. World content only, like all 2D physics.",
   "example": {
     "title": "Weight sensor on a 2D crane",
     "target": "world",
     "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class CraneScale : WasmBehaviour\n{\n    public Joint2D hook;\n    public TextMeshPro readout;\n    public float maxLoad = 200f;\n\n    void Start()\n    {\n        hook.breakForce = maxLoad;\n        hook.breakAction = JointBreakAction2D.Disable;\n    }\n\n    void FixedUpdate()\n    {\n        if (!hook.enabled)\n        {\n            readout.text = \"Overloaded!\";\n            return;\n        }\n        Vector2 force = hook.GetReactionForce(Time.fixedDeltaTime);\n        readout.text = force.magnitude.ToString(\"F0\") + \" N\";\n    }\n}\n",
-    "explanation": "Shows the pulling force on a crane's hook joint and lets the joint disable itself when the load goes over the limit, instead of being destroyed."
+    "explanation": "Shows the pull on a crane's hook joint and has the joint disable itself, not get destroyed, when the load goes over the limit."
   },
   "combine": [
     "UnityEngine.DistanceJoint2D",
@@ -16,7 +16,7 @@
     "GetReactionForce": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ChainStrain : WasmBehaviour\n{\n    public Joint2D joint;\n    public SpriteRenderer link;\n\n    void FixedUpdate()\n    {\n        float f = joint.GetReactionForce(Time.fixedDeltaTime).magnitude;\n        link.color = Color.Lerp(Color.white, Color.red, f / 100f);\n    }\n}\n",
-      "explanation": "The force the joint applied in the last step, computed for the time step you pass. Coloring a chain link by it shows where the strain is.",
+      "explanation": "Returns the force the joint applied in the last step, computed for the time step you pass in. Color a chain link by it to see where the strain is.",
       "combine": [
         "UnityEngine.Joint2D.reactionForce",
         "UnityEngine.Joint2D.breakForce"
@@ -25,7 +25,7 @@
     "GetReactionTorque": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WheelTorque : WasmBehaviour\n{\n    public Joint2D joint;\n\n    void FixedUpdate()\n    {\n        float t = joint.GetReactionTorque(Time.fixedDeltaTime);\n        if (Mathf.Abs(t) > 50f) Debug.Log($\"High torque {t:F0}\");\n    }\n}\n",
-      "explanation": "The torque the joint applied in the last step for a given time step.",
+      "explanation": "Returns the torque the joint applied in the last step for a given time step.",
       "combine": [
         "UnityEngine.Joint2D.reactionTorque",
         "UnityEngine.Joint2D.breakTorque"
@@ -34,7 +34,7 @@
     "attachedRigidbody": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class OwnerBody : WasmBehaviour\n{\n    public Joint2D joint;\n\n    void Start()\n    {\n        Rigidbody2D body = joint.attachedRigidbody;\n        body.gravityScale = 0.5f;\n    }\n}\n",
-      "explanation": "The Rigidbody2D on the same object as the joint, here making a hanging sign float a little.",
+      "explanation": "The Rigidbody2D on the same object as the joint. The example uses it to make a hanging sign float a little.",
       "combine": [
         "UnityEngine.Joint2D.connectedBody",
         "UnityEngine.Rigidbody2D"
@@ -43,7 +43,7 @@
     "breakAction": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DisableOnBreak : WasmBehaviour\n{\n    public Joint2D joint;\n\n    void Start()\n    {\n        joint.breakForce = 80f;\n        joint.breakAction = JointBreakAction2D.Disable;\n    }\n\n    [ExternallyVisible]\n    public void Repair()\n    {\n        joint.enabled = true;\n    }\n}\n",
-      "explanation": "What happens when a 2D joint breaks. Disable keeps the component so a repair button can turn it back on, unlike Destroy.",
+      "explanation": "Decides what happens when a 2D joint breaks. Unlike Destroy, Disable keeps the component, so a repair button can turn it back on.",
       "combine": [
         "UnityEngine.Joint2D.breakForce"
       ]
@@ -86,7 +86,7 @@
     "reactionForce": {
       "target": "world",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class ForceLabel : WasmBehaviour\n{\n    public Joint2D joint;\n    public TMP_Text label;\n\n    void FixedUpdate()\n    {\n        label.text = $\"{joint.reactionForce.magnitude:F0} N\";\n    }\n}\n",
-      "explanation": "The reaction force for the last fixed time step, the same as `GetReactionForce(Time.fixedDeltaTime)`.",
+      "explanation": "The reaction force for the last fixed time step. It equals `GetReactionForce(Time.fixedDeltaTime)`.",
       "combine": [
         "UnityEngine.Joint2D.GetReactionForce"
       ]

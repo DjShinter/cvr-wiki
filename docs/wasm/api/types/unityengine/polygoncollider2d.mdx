@@ -4,17 +4,19 @@ description: "UnityEngine.PolygonCollider2D for ChilloutVR WASM scripts: 7 bound
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A 2D collider shaped by one or more point paths. Scripts can read and replace the paths at runtime. It has 7 bound members and works in worlds and props. In avatars, 7 members throw in the current game build and none run.
+A 2D collider shaped by one or more paths of points. Scripts can read the paths and replace them at runtime. Scripts in worlds and props can use 7 bound members. Avatar scripts are a different story in the current game build: 7 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on worlds; on other content it is stripped when the content loads.
+The game keeps this component on worlds and strips it from other content when it loads.
 
-Unity reference: [UnityEngine.PolygonCollider2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/polygoncollider2d) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/polygoncollider2d); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Shrink a 2D collider path** (world script). Every path is scaled toward the local origin by ten percent and written back with `SetPath`, so a 2D island minigame gets smaller each round.
+### Shrink a 2D collider path
+
+Each round of a 2D island minigame, every path is scaled ten percent toward the local origin and written back with `SetPath`, and the island shrinks. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -41,7 +43,15 @@ public partial class ShrinkingIsland : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -57,7 +67,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### autoTiling
 
-`autoTiling` makes the collider follow the size of a tiled SpriteRenderer automatically when its draw mode is Tiled. (world script)
+The collider follows the size of its SpriteRenderer automatically while the sprite's draw mode is Tiled. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -81,7 +91,7 @@ Combine with [`SpriteRenderer.drawMode`](/wasm/api/types/unityengine/spriterende
 
 ### GetPath
 
-`GetPath` returns one outline of the polygon in local space. Drawing it with a LineRenderer shows the hitbox in the world. (world script)
+One outline of the polygon, in local space. Draw it with a LineRenderer to see the hitbox in the world. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -108,7 +118,7 @@ Combine with [`PolygonCollider2D.SetPath`](/wasm/api/types/unityengine/polygonco
 
 ### GetTotalPointCount
 
-`GetTotalPointCount` counts the points across every path, a quick way to flag overly detailed colliders. (world script)
+Counts the points across all paths. A quick way to flag colliders with far too much detail. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -132,7 +142,7 @@ Combine with [`PolygonCollider2D.pathCount`](/wasm/api/types/unityengine/polygon
 
 ### pathCount
 
-`pathCount` is the number of separate outlines. Extra paths make holes or separate islands in one collider. (world script)
+Number of separate outlines. Extra paths cut holes or add separate islands within one collider. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -155,7 +165,7 @@ Combine with [`PolygonCollider2D.GetPath`](/wasm/api/types/unityengine/polygonco
 
 ### points
 
-`points` reads and writes the first path directly. Scaling each point by a sine wave makes a wobbly slime collider. (world script)
+Reads and writes the first path directly. Scale each point by a sine wave and you get a wobbly slime collider. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -184,7 +194,7 @@ Combine with [`PolygonCollider2D.SetPath`](/wasm/api/types/unityengine/polygonco
 
 ### SetPath
 
-`SetPath` replaces one outline with new local space points. The button turns the collider into a triangle. (world script)
+Replaces one outline with new points in local space. The button turns the collider into a triangle. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -209,7 +219,7 @@ Combine with [`PolygonCollider2D.GetPath`](/wasm/api/types/unityengine/polygonco
 
 ### useDelaunayMesh
 
-`useDelaunayMesh` triangulates the polygon with Delaunay triangulation, which often produces fewer thin triangles for complex outlines. (world script)
+Triangulates the polygon with Delaunay triangulation, which on complex outlines often means fewer thin triangles. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -233,8 +243,8 @@ Combine with [`Collider2D.shapeCount`](/wasm/api/types/unityengine/collider2d#sh
 
 ## Combine with
 
-These are often used together with this type: [`Collider2D`](/wasm/api/types/unityengine/collider2d).
+You will often use this type together with [`Collider2D`](/wasm/api/types/unityengine/collider2d).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

@@ -5,7 +5,7 @@
     "title": "Statue that turns to watch the prop's spawner",
     "target": "prop",
     "code": "using CVR;\nusing UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class WatchingStatue : WasmBehaviour\n{\n    public LookAtConstraint head;\n    public Transform eyeTarget;\n    private Player owner;\n\n    void Start()\n    {\n        owner = Prop.GetCurrentProp().GetSpawner();\n        head.useUpObject = false;\n        head.roll = 0f;\n        head.weight = 0.8f;\n        head.constraintActive = true;\n    }\n\n    void Update()\n    {\n        if (owner == null) return;\n        Vector3 view = owner.GetViewPoint().GetPointPosition();\n        eyeTarget.position = view;\n        head.locked = Vector3.Distance(view, transform.position) > 10f;\n    }\n}\n",
-    "explanation": "Moves the constraint's source to the head of the player who spawned the prop and locks the constraint (freezing the pose) once they walk more than ten meters away. Add `eyeTarget` as the constraint's source in the inspector."
+    "explanation": "The constraint's source follows the head of whoever spawned the prop, and once they walk more than ten meters away the constraint is locked, freezing the pose. Add `eyeTarget` as the constraint's source in the inspector."
   },
   "combine": [
     "UnityEngine.Animations.AimConstraint",
@@ -16,7 +16,7 @@
     "AddSource": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class AddLookTarget : WasmBehaviour\n{\n    public LookAtConstraint eyes;\n    public Transform newTarget;\n\n    [ExternallyVisible]\n    public void Track()\n    {\n        ConstraintSource src = new ConstraintSource();\n        src.sourceTransform = newTarget;\n        src.weight = 1f;\n        int index = eyes.AddSource(src);\n        Debug.Log(\"Added look target at index \" + index);\n    }\n}\n",
-      "explanation": "AddSource adds a transform to look at and returns its index. With several sources the constraint aims at their weighted average.",
+      "explanation": "Adds a transform to look at and returns its index. With several sources, the constraint aims at their weighted average.",
       "combine": [
         "UnityEngine.Animations.LookAtConstraint.RemoveSource",
         "UnityEngine.Animations.ConstraintSource"
@@ -25,7 +25,7 @@
     "GetSource": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class SourceWeightFade : WasmBehaviour\n{\n    public LookAtConstraint eyes;\n\n    void Update()\n    {\n        if (eyes.sourceCount == 0) return;\n        ConstraintSource src = eyes.GetSource(0);\n        src.weight = Mathf.PingPong(Time.time * 0.5f, 1f);\n        eyes.SetSource(0, src);\n    }\n}\n",
-      "explanation": "GetSource returns a copy of the source at an index. Change it and write it back with SetSource; here the first target's weight fades in and out.",
+      "explanation": "`GetSource` returns a copy of the source at an index. Change it and write it back with `SetSource`; the example fades the first target's weight in and out.",
       "combine": [
         "UnityEngine.Animations.LookAtConstraint.SetSource",
         "UnityEngine.Animations.LookAtConstraint.sourceCount"
@@ -34,7 +34,7 @@
     "RemoveSource": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class StopTracking : WasmBehaviour\n{\n    public LookAtConstraint eyes;\n\n    [ExternallyVisible]\n    public void Forget()\n    {\n        if (eyes.sourceCount > 0) eyes.RemoveSource(eyes.sourceCount - 1);\n    }\n}\n",
-      "explanation": "RemoveSource removes the source at an index; later sources move down by one. The button drops the most recently added target.",
+      "explanation": "Removes the source at an index, and later sources shift down by one. The button drops the most recently added target.",
       "combine": [
         "UnityEngine.Animations.LookAtConstraint.AddSource",
         "UnityEngine.Animations.LookAtConstraint.sourceCount"
@@ -43,7 +43,7 @@
     "SetSource": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class RetargetEyes : WasmBehaviour\n{\n    public LookAtConstraint eyes;\n    public Transform[] targets;\n\n    [ExternallyVisible]\n    public void LookAt(int index)\n    {\n        if (eyes.sourceCount == 0 || index < 0 || index >= targets.Length) return;\n        ConstraintSource src = eyes.GetSource(0);\n        src.sourceTransform = targets[index];\n        eyes.SetSource(0, src);\n    }\n}\n",
-      "explanation": "SetSource replaces the source at an index. A picker on the statue chooses which of several points of interest it watches.",
+      "explanation": "Replaces the source at an index. A picker on the statue chooses which of several points of interest it watches.",
       "combine": [
         "UnityEngine.Animations.LookAtConstraint.GetSource",
         "UnityEngine.Animations.LookAtConstraint.SetSources"
@@ -52,7 +52,7 @@
     "SetSources": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class TrackAllTargets : WasmBehaviour\n{\n    public LookAtConstraint eyes;\n    public Transform[] targets;\n    private readonly System.Collections.Generic.List<ConstraintSource> list = new System.Collections.Generic.List<ConstraintSource>();\n\n    void Start()\n    {\n        list.Clear();\n        foreach (Transform t in targets)\n        {\n            ConstraintSource src = new ConstraintSource();\n            src.sourceTransform = t;\n            src.weight = 1f / targets.Length;\n            list.Add(src);\n        }\n        eyes.SetSources(list);\n    }\n}\n",
-      "explanation": "SetSources replaces every source at once from a list. Equal weights make the head aim at the middle of all targets.",
+      "explanation": "Replaces every source at once from a list. Give them equal weights and the head aims at the middle of all the targets.",
       "combine": [
         "UnityEngine.Animations.LookAtConstraint.AddSource",
         "UnityEngine.Animations.LookAtConstraint.sourceCount"
@@ -61,7 +61,7 @@
     "constraintActive": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class EyesOnOff : WasmBehaviour\n{\n    public LookAtConstraint eyes;\n\n    [ExternallyVisible]\n    public void SetWatching(bool watching)\n    {\n        eyes.constraintActive = watching;\n    }\n}\n",
-      "explanation": "constraintActive turns the constraint's evaluation on or off. When off, the object keeps whatever rotation it last had.",
+      "explanation": "Turns the constraint's evaluation on or off. When it is off, the object keeps the last rotation it had.",
       "combine": [
         "UnityEngine.Animations.LookAtConstraint.weight",
         "UnityEngine.Animations.LookAtConstraint.rotationAtRest"
@@ -70,7 +70,7 @@
     "locked": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class LockedAim : WasmBehaviour\n{\n    public LookAtConstraint eyes;\n\n    void Start()\n    {\n        eyes.rotationOffset = new Vector3(0f, 180f, 0f);\n        eyes.locked = true;\n    }\n}\n",
-      "explanation": "locked makes the constraint use rotationOffset and rotationAtRest as set instead of recalculating them from the current pose. Lock it after setting an offset, for example when the model faces backwards.",
+      "explanation": "Makes the constraint use `rotationOffset` and `rotationAtRest` exactly as set, rather than recalculating them from the current pose. Lock it after setting an offset, for example when the model faces backwards.",
       "combine": [
         "UnityEngine.Animations.LookAtConstraint.rotationOffset",
         "UnityEngine.Animations.LookAtConstraint.rotationAtRest"
@@ -79,7 +79,7 @@
     "roll": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class TiltedHead : WasmBehaviour\n{\n    public LookAtConstraint eyes;\n\n    void Update()\n    {\n        eyes.roll = Mathf.Sin(Time.time) * 15f;\n    }\n}\n",
-      "explanation": "roll spins the object around its aiming axis in degrees. A gentle sine gives a curious head tilt while it keeps looking at the target.",
+      "explanation": "`roll` spins the object around its aiming axis, in degrees. A gentle sine on it gives a curious head tilt while the statue keeps looking at the target.",
       "combine": [
         "UnityEngine.Animations.LookAtConstraint.useUpObject"
       ]
@@ -87,7 +87,7 @@
     "rotationAtRest": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class RestPose : WasmBehaviour\n{\n    public LookAtConstraint eyes;\n\n    void Start()\n    {\n        eyes.rotationAtRest = Vector3.zero;\n        eyes.locked = true;\n        eyes.weight = 0.5f;\n    }\n}\n",
-      "explanation": "rotationAtRest is the rotation used where the constraint has no influence, such as when weight is below 1 or there are no sources. With weight 0.5 the head turns half way from rest toward the target.",
+      "explanation": "The rotation used wherever the constraint has no influence, such as when weight is below 1 or there are no sources. At weight 0.5 the head turns halfway from rest toward the target.",
       "combine": [
         "UnityEngine.Animations.LookAtConstraint.weight",
         "UnityEngine.Animations.LookAtConstraint.locked"
@@ -96,7 +96,7 @@
     "rotationOffset": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class BackwardsModelFix : WasmBehaviour\n{\n    public LookAtConstraint eyes;\n\n    void Start()\n    {\n        eyes.rotationOffset = new Vector3(0f, 180f, 0f);\n        eyes.locked = true;\n    }\n}\n",
-      "explanation": "rotationOffset is added after aiming. A model whose front faces its negative Z axis needs a 180 degree offset to look at the target with its face.",
+      "explanation": "Added after aiming. A model whose front faces its negative Z axis needs a 180 degree offset to look at the target with its face.",
       "combine": [
         "UnityEngine.Animations.LookAtConstraint.locked"
       ]
@@ -104,7 +104,7 @@
     "sourceCount": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class TargetCounter : WasmBehaviour\n{\n    public LookAtConstraint eyes;\n    public TMPro.TMP_Text label;\n\n    void Update()\n    {\n        label.text = eyes.sourceCount + \" targets\";\n    }\n}\n",
-      "explanation": "sourceCount is how many sources the constraint has, the bound for index based methods.",
+      "explanation": "How many sources the constraint has, and so the upper bound for the index based methods.",
       "combine": [
         "UnityEngine.Animations.LookAtConstraint.GetSource",
         "UnityEngine.Animations.LookAtConstraint.AddSource"
@@ -113,7 +113,7 @@
     "useUpObject": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class UprightTurret : WasmBehaviour\n{\n    public LookAtConstraint eyes;\n    public Transform turretBase;\n\n    void Start()\n    {\n        eyes.worldUpObject = turretBase;\n        eyes.useUpObject = true;\n    }\n}\n",
-      "explanation": "useUpObject uses the worldUpObject's up direction to keep the object from rolling, which keeps a turret upright when its base is tilted.",
+      "explanation": "Uses the `worldUpObject`'s up direction to keep the object from rolling. A turret stays upright even when its base is tilted.",
       "combine": [
         "UnityEngine.Animations.LookAtConstraint.worldUpObject",
         "UnityEngine.Animations.LookAtConstraint.roll"
@@ -122,7 +122,7 @@
     "weight": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class AttentionLevel : WasmBehaviour\n{\n    public LookAtConstraint eyes;\n    public float speed = 2f;\n    private bool interested;\n\n    void Update()\n    {\n        eyes.weight = Mathf.MoveTowards(eyes.weight, interested ? 1f : 0f, speed * Time.deltaTime);\n    }\n\n    [ExternallyVisible]\n    public void SetInterested(bool on)\n    {\n        interested = on;\n    }\n}\n",
-      "explanation": "weight blends between the rest rotation and the constrained one. Moving it smoothly makes the head turn toward a target gradually instead of snapping.",
+      "explanation": "Blends between the rest rotation and the constrained one. Move it smoothly and the head turns toward a target gradually instead of snapping.",
       "combine": [
         "UnityEngine.Animations.LookAtConstraint.rotationAtRest",
         "UnityEngine.Animations.LookAtConstraint.constraintActive"
@@ -131,7 +131,7 @@
     "worldUpObject": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class ShipCompass : WasmBehaviour\n{\n    public LookAtConstraint eyes;\n    public Transform ship;\n\n    void Start()\n    {\n        eyes.worldUpObject = ship;\n        eyes.useUpObject = true;\n    }\n}\n",
-      "explanation": "worldUpObject provides the up direction when useUpObject is on. Using the ship as up keeps a compass needle aligned with the deck as the ship rolls.",
+      "explanation": "`worldUpObject` provides the up direction when `useUpObject` is on. With the ship as up, a compass needle stays aligned with the deck as the ship rolls.",
       "combine": [
         "UnityEngine.Animations.LookAtConstraint.useUpObject"
       ]

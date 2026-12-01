@@ -1,11 +1,11 @@
 ---
 title: "CVR Material Data Provider"
-description: "Feeds transform matrices, mesh buffers, skinned vertex buffers, or render textures into material properties or UAV slots each frame."
+description: "Feeds transform matrices, mesh buffers, skinned vertex buffers or render textures into material properties or UAV slots each frame."
 tags: [cck, components, rendering, shaders]
 source: "ABI.CCK.Components.CVRMaterialDataProvider (Assembly-CSharp.dll)"
 ---
 
-TL;DR: `CVRMaterialDataProvider` pushes data a shader can't normally see (transform matrices, raw vertex or index buffers, a render texture) into a material property or a random-write (UAV) slot. List it in a [CVR Render Controller](cvr-render-controller), which runs it every frame.
+`CVRMaterialDataProvider` hands a shader data it normally can't see, such as transform matrices, raw vertex or index buffers, or a render texture, through a material property or a random-write (UAV) slot. It doesn't run by itself: list it in a [CVR Render Controller](cvr-render-controller), which runs it every frame.
 
 <Badge text="Whitelisted: Avatars, Props" variant="success" />
 
@@ -24,7 +24,7 @@ TL;DR: `CVRMaterialDataProvider` pushes data a shader can't normally see (transf
 | `rt`                 | `RenderTexture`        | none           | Source for `RenderTextureData`.                                                   |
 | `BufferSize`, `StrideSize` | `int`            | `0`            | Debug information only.                                                           |
 
-`dataMode`, `dataType`, and `uavSlot` are marked not keyable, so you can't animate them.
+`dataMode`, `dataType` and `uavSlot` are marked not keyable, so they can't be animated.
 
 ### DataMode
 
@@ -47,15 +47,15 @@ TL;DR: `CVRMaterialDataProvider` pushes data a shader can't normally see (transf
 | `ReadOnly`  | Binds the buffer or texture to `shaderPropertyName` on every material.                |
 | `ReadWrite` | Binds the buffer or texture as a random write target on `uavSlot` (`U2` to `U7`).     |
 
-The matrix modes and `SkinnedMeshRendererPreviousVertexBuffer` always write to the material property; they don't use `dataType`.
+The matrix modes and `SkinnedMeshRendererPreviousVertexBuffer` ignore `dataType` and always write to the material property.
 
 ## Behaviour
 
-In the game the provider has no update loop of its own. It's set up and run only by a `CVRRenderController` that lists it. On setup the provider checks its source. If the source for the selected mode is missing (no renderer or mesh, no `smr`, no `rt`), the component is removed.
+In the game the provider has no update loop of its own; only a `CVRRenderController` that lists it sets it up and runs it. During setup the provider checks its source, and if the source for the selected mode is missing (no renderer or mesh, no `smr`, no `rt`), the component is removed.
 
-Mesh and skinned modes add the raw buffer flag to the mesh or renderer so the buffer can be bound. To avoid changing a shared mesh asset, add the renderer to the controller's `renderersToInstantiate`. `RenderTextureData` turns on random write for `rt` if it's off, which recreates the texture.
+The mesh and skinned modes add the raw buffer flag to the mesh or renderer so the buffer can be bound. If you don't want a shared mesh asset changed, add the renderer to the controller's `renderersToInstantiate`. `RenderTextureData` turns on random write for `rt` when it is off, which recreates the texture.
 
-On an avatar worn by the local player, skinned modes set `updateWhenOffscreen` on `smr` so the buffer keeps updating when the mesh is out of view. The previous-frame skinned mode copies the vertex buffer into two alternating buffers each frame.
+When the avatar is worn by the local player, the skinned modes set `updateWhenOffscreen` on `smr` so the buffer keeps updating while the mesh is out of view. The previous-frame skinned mode copies the vertex buffer into two alternating buffers every frame.
 
 ## Related
 
@@ -63,4 +63,4 @@ See [CVR Render Controller](cvr-render-controller), [CVR Blitter](cvr-blitter) a
 
 ## Source
 
-The code behind this page is `ABI.CCK.Components.CVRMaterialDataProvider` in `Assembly-CSharp.dll`, and `ABI.CCK.Components.CCK_CVRMaterialDataProviderEditor` in `Assembly-CSharp-Editor.dll`.
+`ABI.CCK.Components.CVRMaterialDataProvider` in `Assembly-CSharp.dll`, and `ABI.CCK.Components.CCK_CVRMaterialDataProviderEditor` in `Assembly-CSharp-Editor.dll`.

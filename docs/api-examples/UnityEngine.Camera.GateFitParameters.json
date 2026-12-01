@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.Camera.GateFitParameters",
-  "summary": "A small struct pairing a gate fit mode with an aspect ratio. Its only use in the WASM surface is as the last argument of `Camera.CalculateProjectionMatrixFromPhysicalProperties`.",
+  "summary": "A small struct that pairs a gate fit mode with an aspect ratio. In the WASM surface its only job is to be the last argument of `Camera.CalculateProjectionMatrixFromPhysicalProperties`.",
   "example": {
     "title": "Physical lens on a photo camera prop",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PhysicalLens : WasmBehaviour\n{\n    public Camera photoCam;\n    public float focalLength = 35f;\n    public Vector2 sensorSize = new Vector2(36f, 24f);\n\n    [ExternallyVisible]\n    public void SetFocalLength(float mm)\n    {\n        focalLength = mm;\n        RenderTexture rt = photoCam.targetTexture;\n        float aspect = rt != null ? (float)rt.width / rt.height : 1.5f;\n\n        Camera.GateFitParameters gate = new Camera.GateFitParameters(Camera.GateFitMode.Horizontal, aspect);\n        Matrix4x4 proj;\n        Camera.CalculateProjectionMatrixFromPhysicalProperties(out proj, focalLength, sensorSize,\n            Vector2.zero, photoCam.nearClipPlane, photoCam.farClipPlane, gate);\n        photoCam.projectionMatrix = proj;\n    }\n}\n",
-    "explanation": "Builds a `GateFitParameters` that fits the sensor horizontally to the render texture's aspect, computes a projection matrix from a real focal length and sensor size, and applies it to the prop's camera. Wire a zoom slider to `SetFocalLength`."
+    "explanation": "The script builds a `GateFitParameters` that fits the sensor horizontally to the render texture's aspect, computes a projection matrix from a real focal length and sensor size, and applies it to the prop's camera. Wire a zoom slider to `SetFocalLength`."
   },
   "combine": [
     "UnityEngine.Camera.CalculateProjectionMatrixFromPhysicalProperties",
@@ -16,7 +16,7 @@
     "aspect": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AspectFromTexture : WasmBehaviour\n{\n    public Camera cam;\n    public Vector2 sensor = new Vector2(36f, 24f);\n\n    void Start()\n    {\n        Camera.GateFitParameters gate = new Camera.GateFitParameters(Camera.GateFitMode.Fill, 1f);\n        RenderTexture rt = cam.targetTexture;\n        gate.aspect = rt != null ? (float)rt.width / rt.height : 16f / 9f;\n        Matrix4x4 proj;\n        Camera.CalculateProjectionMatrixFromPhysicalProperties(out proj, 50f, sensor, Vector2.zero, cam.nearClipPlane, cam.farClipPlane, gate);\n        cam.projectionMatrix = proj;\n    }\n}\n",
-      "explanation": "`aspect` is the output aspect ratio the sensor is fitted to. Matching it to the camera's render texture keeps a photo camera prop undistorted.",
+      "explanation": "`aspect` is the output aspect ratio the sensor gets fitted to. Match it to the camera's render texture and a photo camera prop stays undistorted.",
       "combine": [
         "UnityEngine.Camera.GateFitParameters.mode",
         "UnityEngine.Camera.CalculateProjectionMatrixFromPhysicalProperties"
@@ -25,7 +25,7 @@
     "mode": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GateModeSwitch : WasmBehaviour\n{\n    public Camera cam;\n    public bool overscan;\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        Camera.GateFitParameters gate = new Camera.GateFitParameters(Camera.GateFitMode.Fill, 1.5f);\n        gate.mode = overscan ? Camera.GateFitMode.Overscan : Camera.GateFitMode.Fill;\n        Matrix4x4 proj;\n        Camera.CalculateProjectionMatrixFromPhysicalProperties(out proj, 35f, new Vector2(36f, 24f), Vector2.zero, cam.nearClipPlane, cam.farClipPlane, gate);\n        cam.projectionMatrix = proj;\n    }\n}\n",
-      "explanation": "`mode` decides how the sensor gate fits the output: Fill crops, Overscan shows the whole sensor, or fit to width or height.",
+      "explanation": "`mode` decides how the sensor gate fits the output. Fill crops, Overscan shows the whole sensor, and the other modes fit to width or height.",
       "combine": [
         "UnityEngine.Camera.GateFitParameters.aspect",
         "UnityEngine.Camera.GateFitMode"

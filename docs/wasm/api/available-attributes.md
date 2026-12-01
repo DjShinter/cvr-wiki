@@ -1,15 +1,15 @@
 ---
 title: Available Attributes
-description: C# attributes that matter in CVR WASM scripts, covering serialization, UnityEvent exposure, and which Unity attributes do or do not affect the runtime.
+description: The C# attributes that matter in CVR WASM scripts, for serialization and UnityEvent calls, and which Unity attributes the runtime ignores.
 tags: [wasm, api, attributes]
 source: "WasmScripting (Assembly-CSharp.dll)"
 ---
 
-TL;DR: CVR defines four attributes in the `WasmScripting` namespace: `[WasmSerialized]`, `[NonWasmSerialized]`, `[ExternallyVisible]` and the placeholder `[WasmRuntimeInitializeOnLoadMethod]`. The first three drive serialization and host-to-script calls. Unity's inspector attributes still work in the editor, but CVR's runtime never reads them. They are unchanged in CCK 4.0.2 Preview.3-Wasm.44.
+CVR adds four attributes of its own in the `WasmScripting` namespace: `[WasmSerialized]`, `[NonWasmSerialized]`, `[ExternallyVisible]` and the placeholder `[WasmRuntimeInitializeOnLoadMethod]`. You use the first three to control what gets serialized into your module and which methods the host can call by name. Unity's inspector attributes keep working in the editor, but CVR's runtime never reads them. None of this changed in CCK 4.0.2 Preview.3-Wasm.44.
 
 ## CVR attributes
 
-The CCK sources are in the `WasmScripting` namespace (Assembly-CSharp.dll). The game has matching copies in its `WasmScripting` namespace (`WasmScripting.WasmSerializedAttribute`, `WasmScripting.NonWasmSerializedAttribute`, `WasmScripting.ExternallyVisibleAttribute`, `WasmScripting.WasmRuntimeInitializeOnLoadMethod`).
+The CCK sources are in the `WasmScripting` namespace (Assembly-CSharp.dll), and the game has matching copies in its own `WasmScripting` namespace (`WasmScripting.WasmSerializedAttribute`, `WasmScripting.NonWasmSerializedAttribute`, `WasmScripting.ExternallyVisibleAttribute`, `WasmScripting.WasmRuntimeInitializeOnLoadMethod`).
 
 | Attribute | Targets | Purpose |
 | --- | --- | --- |
@@ -20,7 +20,7 @@ The CCK sources are in the `WasmScripting` namespace (Assembly-CSharp.dll). The 
 
 ### `[WasmSerialized]`
 
-Defined in `WasmScripting.allow`. Per its doc comment, these are serialized by default: C# basic types (`int`, `bool`, `string`, ...), Unity objects, arrays, `IList` and `IDictionary`. A field whose type is a custom class without `[WasmSerialized]` is skipped entirely.
+Defined in `WasmScripting.allow`. According to its doc comment, C# basic types (`int`, `bool`, `string`, ...), Unity objects, arrays, `IList` and `IDictionary` are serialized by default. A field whose type is a custom class without `[WasmSerialized]` is skipped entirely, so whatever you set on it in the inspector never reaches the module.
 
 ```csharp
 [WasmSerialized]
@@ -37,11 +37,11 @@ public partial class Track : WasmBehaviour
 }
 ```
 
-The serializer runs at build time (`WasmScripting.Serialization.WasmSerializer`) and writes each behaviour's values into its `WasmRuntimeBehaviour`. See [Serialization](../serialization.md).
+The serializer (`WasmScripting.Serialization.WasmSerializer`) runs at build time and writes each behaviour's values into its `WasmRuntimeBehaviour`. See [Serialization](../serialization.md).
 
 ### `[NonWasmSerialized]`
 
-Also in `WasmScripting.allow`. Use it on a public field that should stay out of the module, such as debug or editor-only state.
+This one is also in `WasmScripting.allow`. Put it on a public field that should stay out of the module, such as debug or editor-only state.
 
 ```csharp
 [NonWasmSerialized] public float debugTimer;
@@ -51,7 +51,7 @@ Also in `WasmScripting.allow`. Use it on a public field that should stay out of 
 
 Defined in `WasmScripting.ExternallyVisibleAttribute` as `[AttributeUsage(AttributeTargets.Method)]`.
 
-Put it on every method that the host calls by name. That covers persistent UnityEvent listeners (`Button.onClick`, `Toggle.onValueChanged`, `Slider.onValueChanged`, animation events) and any script event the host triggers by method name. The build processor rewires the listener either way, but without the attribute the guest dispatcher has no entry for the name. The call then does nothing, so the button looks wired in the inspector and does nothing when pressed.
+Every method the host calls by name needs it. That includes persistent UnityEvent listeners (`Button.onClick`, `Toggle.onValueChanged`, `Slider.onValueChanged`, animation events) and any script event the host triggers by method name. The build processor rewires the listener whether or not the attribute is there, but without it the guest dispatcher has no entry for the name and the call does nothing. The button looks wired up in the inspector and does nothing when pressed.
 
 ```csharp
 public partial class Panel : WasmBehaviour

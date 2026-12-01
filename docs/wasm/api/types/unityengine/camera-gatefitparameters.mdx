@@ -4,15 +4,17 @@ description: "UnityEngine.Camera.GateFitParameters for ChilloutVR WASM scripts: 
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A small struct pairing a gate fit mode with an aspect ratio. Its only use in the WASM surface is as the last argument of `Camera.CalculateProjectionMatrixFromPhysicalProperties`. It has 3 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and none run.
+A small struct that pairs a gate fit mode with an aspect ratio. In the WASM surface its only job is to be the last argument of `Camera.CalculateProjectionMatrixFromPhysicalProperties`. Scripts in worlds and props can use 3 bound members. Avatar scripts are a different story in the current game build: 3 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.Camera.GateFitParameters](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/camera) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/camera); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Physical lens on a photo camera prop** (prop script). Builds a `GateFitParameters` that fits the sensor horizontally to the render texture's aspect, computes a projection matrix from a real focal length and sensor size, and applies it to the prop's camera. Wire a zoom slider to `SetFocalLength`.
+### Physical lens on a photo camera prop
+
+The script builds a `GateFitParameters` that fits the sensor horizontally to the render texture's aspect, computes a projection matrix from a real focal length and sensor size, and applies it to the prop's camera. Wire a zoom slider to `SetFocalLength`. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -42,7 +44,15 @@ public partial class PhysicalLens : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -54,7 +64,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### aspect
 
-`aspect` is the output aspect ratio the sensor is fitted to. Matching it to the camera's render texture keeps a photo camera prop undistorted. (prop script)
+`aspect` is the output aspect ratio the sensor gets fitted to. Match it to the camera's render texture and a photo camera prop stays undistorted. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -83,7 +93,7 @@ Combine with [`Camera.GateFitParameters.mode`](/wasm/api/types/unityengine/camer
 
 ### mode
 
-`mode` decides how the sensor gate fits the output: Fill crops, Overscan shows the whole sensor, or fit to width or height. (prop script)
+`mode` decides how the sensor gate fits the output. Fill crops, Overscan shows the whole sensor, and the other modes fit to width or height. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -112,8 +122,8 @@ Combine with [`Camera.GateFitParameters.aspect`](/wasm/api/types/unityengine/cam
 
 ## Combine with
 
-These are often used together with this type: [`Camera.CalculateProjectionMatrixFromPhysicalProperties`](/wasm/api/types/unityengine/camera#calculateprojectionmatrixfromphysicalproperties), [`Camera.projectionMatrix`](/wasm/api/types/unityengine/camera#projectionmatrix), [`Camera.focalLength`](/wasm/api/types/unityengine/camera#focallength).
+You will often use this type together with [`Camera.CalculateProjectionMatrixFromPhysicalProperties`](/wasm/api/types/unityengine/camera#calculateprojectionmatrixfromphysicalproperties), [`Camera.projectionMatrix`](/wasm/api/types/unityengine/camera#projectionmatrix) and [`Camera.focalLength`](/wasm/api/types/unityengine/camera#focallength).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

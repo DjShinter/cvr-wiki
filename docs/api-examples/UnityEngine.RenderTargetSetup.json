@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.RenderTargetSetup",
-  "summary": "Describes color and depth buffers, mip level and cube face to render into. Built from a RenderTexture `colorBuffer` and `depthBuffer`, it is mainly passed to a RenderTargetBinding.",
+  "summary": "Describes what to render into: color and depth buffers, a mip level and a cube face. You build it from a RenderTexture's `colorBuffer` and `depthBuffer`, and mostly pass it on to a RenderTargetBinding.",
   "example": {
     "title": "Bind a render texture through a setup",
     "target": "world",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SetupTarget : WasmBehaviour\n{\n    public RenderTexture target;\n    public Camera cam;\n\n    void Start()\n    {\n        RenderTargetSetup setup = new RenderTargetSetup(target.colorBuffer, target.depthBuffer, 0);\n        Debug.Log($\"Mip {setup.mipLevel}, face {setup.cubemapFace}\");\n\n        UnityEngine.Rendering.CommandBuffer cmd = new UnityEngine.Rendering.CommandBuffer();\n        cmd.SetRenderTarget(new UnityEngine.Rendering.RenderTargetBinding(setup));\n        cmd.ClearRenderTarget(true, true, Color.black);\n        cam.AddCommandBuffer(UnityEngine.Rendering.CameraEvent.BeforeForwardOpaque, cmd);\n    }\n}\n",
-    "explanation": "The setup wraps the render texture buffers at mip 0 and a RenderTargetBinding turns it into something a command buffer can target. Here the buffer simply clears the texture each frame before the camera renders."
+    "explanation": "The setup wraps the render texture's buffers at mip 0, and a RenderTargetBinding turns that into a target a command buffer can use. Here the command buffer just clears the texture each frame before the camera renders."
   },
   "combine": [
     "UnityEngine.Rendering.RenderTargetBinding",
@@ -16,7 +16,7 @@
     "color": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class ColorBuffers : WasmBehaviour\n{\n    public RenderTexture target;\n    public Camera cam;\n\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        RenderTargetSetup setup = new RenderTargetSetup(target.colorBuffer, target.depthBuffer, 0);\n        Debug.Log($\"{setup.color.Length} color buffer(s)\");\n        cmd = new CommandBuffer();\n        cmd.SetRenderTarget(new RenderTargetBinding(setup));\n        cmd.ClearRenderTarget(true, true, Color.black);\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n}\n",
-      "explanation": "The color buffers to render into. It is an array because a setup can target several buffers at once.",
+      "explanation": "The color buffers to render into. A setup can target several buffers at once, hence the array.",
       "combine": [
         "UnityEngine.RenderTargetSetup.depth",
         "UnityEngine.RenderTexture.colorBuffer"
@@ -25,7 +25,7 @@
     "colorLoad": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class LoadActions : WasmBehaviour\n{\n    public RenderTexture target;\n    public Camera cam;\n\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        RenderTargetSetup setup = new RenderTargetSetup(target.colorBuffer, target.depthBuffer, 0);\n        setup.colorLoad = new RenderBufferLoadAction[] { RenderBufferLoadAction.DontCare };\n        cmd = new CommandBuffer();\n        cmd.SetRenderTarget(new RenderTargetBinding(setup));\n        cmd.ClearRenderTarget(true, true, Color.black);\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n}\n",
-      "explanation": "What happens to each color buffer's old contents when it is bound. DontCare skips loading because the buffer is cleared right after anyway.",
+      "explanation": "What happens to each color buffer's old contents on binding. DontCare skips the load, since the buffer gets cleared right after anyway.",
       "combine": [
         "UnityEngine.RenderTargetSetup.colorStore",
         "UnityEngine.RenderTargetSetup.depthLoad"
@@ -34,7 +34,7 @@
     "colorStore": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class StoreActions : WasmBehaviour\n{\n    public RenderTexture target;\n    public Camera cam;\n\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        RenderTargetSetup setup = new RenderTargetSetup(target.colorBuffer, target.depthBuffer, 0);\n        setup.colorStore = new RenderBufferStoreAction[] { RenderBufferStoreAction.Store };\n        cmd = new CommandBuffer();\n        cmd.SetRenderTarget(new RenderTargetBinding(setup));\n        cmd.ClearRenderTarget(true, true, Color.black);\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n}\n",
-      "explanation": "Whether each color buffer's result is kept after rendering. Store is needed for a texture another material samples later.",
+      "explanation": "Whether each color buffer keeps its result after rendering. Use Store when another material samples the texture later.",
       "combine": [
         "UnityEngine.RenderTargetSetup.colorLoad"
       ]
@@ -42,7 +42,7 @@
     "cubemapFace": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class CubeFace : WasmBehaviour\n{\n    public RenderTexture target;\n    public Camera cam;\n\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        RenderTargetSetup setup = new RenderTargetSetup(target.colorBuffer, target.depthBuffer, 0, CubemapFace.Unknown);\n        Debug.Log($\"Rendering into face {setup.cubemapFace}\");\n        cmd = new CommandBuffer();\n        cmd.SetRenderTarget(new RenderTargetBinding(setup));\n        cmd.ClearRenderTarget(true, true, Color.black);\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n}\n",
-      "explanation": "The cubemap face to render into, or Unknown for a normal texture. Pass it to the constructor that takes a face when the target is a cubemap render texture.",
+      "explanation": "The cubemap face to render into, or Unknown for a normal texture. When the target is a cubemap render texture, pass the face to the constructor that takes one.",
       "combine": [
         "UnityEngine.RenderTargetSetup.mipLevel"
       ]
@@ -50,7 +50,7 @@
     "depth": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class DepthBuffer : WasmBehaviour\n{\n    public RenderTexture target;\n    public Camera cam;\n\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        RenderTargetSetup setup = new RenderTargetSetup(target.colorBuffer, target.depthBuffer, 0);\n        setup.depth = target.depthBuffer;\n        cmd = new CommandBuffer();\n        cmd.SetRenderTarget(new RenderTargetBinding(setup));\n        cmd.ClearRenderTarget(true, true, Color.black);\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n}\n",
-      "explanation": "The depth buffer to use with the color buffers.",
+      "explanation": "The depth buffer used alongside the color buffers.",
       "combine": [
         "UnityEngine.RenderTargetSetup.color",
         "UnityEngine.RenderTexture.depthBuffer"
@@ -59,7 +59,7 @@
     "depthLoad": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class DepthLoad : WasmBehaviour\n{\n    public RenderTexture target;\n    public Camera cam;\n\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        RenderTargetSetup setup = new RenderTargetSetup(target.colorBuffer, target.depthBuffer, 0);\n        setup.depthLoad = RenderBufferLoadAction.Clear;\n        cmd = new CommandBuffer();\n        cmd.SetRenderTarget(new RenderTargetBinding(setup));\n        cmd.ClearRenderTarget(true, true, Color.black);\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n}\n",
-      "explanation": "What happens to the old depth when bound. Clear resets it without a separate clear call.",
+      "explanation": "What happens to the old depth on binding. Clear resets it without a separate clear call.",
       "combine": [
         "UnityEngine.RenderTargetSetup.depthStore"
       ]
@@ -67,7 +67,7 @@
     "depthSlice": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class ArraySlice : WasmBehaviour\n{\n    public RenderTexture target;\n    public Camera cam;\n\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        RenderTargetSetup setup = new RenderTargetSetup(target.colorBuffer, target.depthBuffer, 0);\n        setup.depthSlice = 0;\n        Debug.Log($\"Slice {setup.depthSlice}\");\n        cmd = new CommandBuffer();\n        cmd.SetRenderTarget(new RenderTargetBinding(setup));\n        cmd.ClearRenderTarget(true, true, Color.black);\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n}\n",
-      "explanation": "The slice of a texture array or 3D texture to render into. For an ordinary render texture leave it at 0.",
+      "explanation": "The slice of a texture array or 3D texture to render into. Leave it at 0 for an ordinary render texture.",
       "combine": [
         "UnityEngine.RenderTargetSetup.mipLevel"
       ]
@@ -75,7 +75,7 @@
     "depthStore": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class DiscardDepth : WasmBehaviour\n{\n    public RenderTexture target;\n    public Camera cam;\n\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        RenderTargetSetup setup = new RenderTargetSetup(target.colorBuffer, target.depthBuffer, 0);\n        setup.depthStore = RenderBufferStoreAction.DontCare;\n        cmd = new CommandBuffer();\n        cmd.SetRenderTarget(new RenderTargetBinding(setup));\n        cmd.ClearRenderTarget(true, true, Color.black);\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n}\n",
-      "explanation": "Whether depth is kept after rendering. Discarding it saves bandwidth when nothing reads the depth later.",
+      "explanation": "Whether depth survives after rendering. If nothing reads the depth later, discarding it saves bandwidth.",
       "combine": [
         "UnityEngine.RenderTargetSetup.depthLoad"
       ]
@@ -83,7 +83,7 @@
     "mipLevel": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class MipTarget : WasmBehaviour\n{\n    public RenderTexture target;\n    public Camera cam;\n\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        RenderTargetSetup setup = new RenderTargetSetup(target.colorBuffer, target.depthBuffer, 0);\n        Debug.Log($\"Rendering into mip {setup.mipLevel}\");\n        cmd = new CommandBuffer();\n        cmd.SetRenderTarget(new RenderTargetBinding(setup));\n        cmd.ClearRenderTarget(true, true, Color.black);\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n}\n",
-      "explanation": "The mip level to render into. The constructor sets it; here mip 0 is the full size level.",
+      "explanation": "The mip level to render into, set by the constructor. Mip 0, used here, is the full size level.",
       "combine": [
         "UnityEngine.RenderTargetSetup.cubemapFace"
       ]

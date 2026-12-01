@@ -4,15 +4,17 @@ description: "UnityEngine.GraphicsBuffer for ChilloutVR WASM scripts: 14 bound m
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A GPU buffer you can fill from script with `SetData` and read back with `GetData`, for compute shaders and materials. World only. It has 14 bound members and works in worlds only.
+A GPU buffer for compute shaders and materials. Fill it from script with `SetData` and read it back with `GetData`. World only. Scripts in worlds only can use 14 bound members.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" />
 
-Unity reference: [UnityEngine.GraphicsBuffer](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/graphicsbuffer) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/graphicsbuffer); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Count lit pixels with a compute shader** (world script). Clears a one element buffer, lets a compute shader count bright pixels of a render texture into it with an atomic add, then reads the count back. `GetData` waits for the GPU, so only call it on demand.
+### Count lit pixels with a compute shader
+
+Clears a one element buffer, has a compute shader count the bright pixels of a render texture into it with an atomic add, and reads the count back. `GetData` waits for the GPU, so only call it when you need the number. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -50,7 +52,15 @@ public partial class LitPixelCounter : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -73,7 +83,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### bufferHandle
 
-bufferHandle is a unique handle for the underlying GPU buffer. It is mainly useful for logging or comparing which buffer is which. (world script)
+A unique handle for the GPU buffer underneath. In practice you only need it for logging or for telling buffers apart. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own or other content" />
 
@@ -101,7 +111,7 @@ Combine with [`GraphicsBuffer.name`](/wasm/api/types/unityengine/graphicsbuffer#
 
 ### CopyCount
 
-CopyCount copies the hidden counter of an Append or Counter buffer into another buffer at a byte offset. Reading that buffer back tells you how many items the kernel appended. (world script)
+CopyCount writes the hidden counter of an Append or Counter buffer into another buffer at a byte offset. Read that buffer back to find out how many items the kernel appended. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
 
@@ -141,7 +151,7 @@ Combine with [`GraphicsBuffer.SetCounterValue`](/wasm/api/types/unityengine/grap
 
 ### count
 
-count is the number of elements the buffer was created with. Multiplied by stride it gives the size in bytes. (world script)
+count is the number of elements the buffer was created with. Multiply it by stride for the size in bytes. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own or other content" />
 
@@ -167,7 +177,7 @@ Combine with [`GraphicsBuffer.count`](/wasm/api/types/unityengine/graphicsbuffer
 
 ### Dispose
 
-Dispose frees the GPU memory of the buffer, the same as Release. Use it for a short lived buffer that only one dispatch needs. (world script)
+Dispose frees the buffer's GPU memory, the same as Release. It fits a short lived buffer that only one dispatch needs. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
 
@@ -195,7 +205,7 @@ Combine with [`GraphicsBuffer.Release`](/wasm/api/types/unityengine/graphicsbuff
 
 ### GetData
 
-GetData copies the buffer back into a script array. It waits for the GPU to finish, so call it on demand rather than every frame. (world script)
+GetData copies the buffer back into a script array. It waits for the GPU to finish, so call it on demand and not every frame. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
 
@@ -235,7 +245,7 @@ Combine with [`GraphicsBuffer.SetData`](/wasm/api/types/unityengine/graphicsbuff
 
 ### IsValid
 
-IsValid is false once the buffer has been released. Checking it keeps a button from dispatching with a buffer that another button already freed. (world script)
+IsValid turns false once the buffer has been released. The check stops a button from dispatching with a buffer that another button already freed. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own or other content" />
 
@@ -271,7 +281,7 @@ Combine with [`GraphicsBuffer.Release`](/wasm/api/types/unityengine/graphicsbuff
 
 ### name
 
-name labels the buffer for graphics debuggers and profilers. It can only be set from a script, not read back. (world script)
+name labels the buffer in graphics debuggers and profilers. Scripts can set it but cannot read it back. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
 
@@ -297,7 +307,7 @@ Combine with [`GraphicsBuffer.bufferHandle`](/wasm/api/types/unityengine/graphic
 
 ### Release
 
-Release frees the buffer's GPU memory. A buffer cannot change size, so resizing means releasing the old one and creating a new one; always release in OnDestroy too. (world script)
+Release frees the buffer's GPU memory. Buffers cannot change size, so to resize you release the old one and create a new one. Release in OnDestroy as well. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
 
@@ -326,7 +336,7 @@ Combine with [`GraphicsBuffer.Dispose`](/wasm/api/types/unityengine/graphicsbuff
 
 ### SetCounterValue
 
-SetCounterValue resets the hidden counter of an Append or Counter buffer. Setting it to zero each frame starts the append list empty before the kernel fills it. (world script)
+SetCounterValue resets the hidden counter of an Append or Counter buffer. Setting it to zero every frame empties the append list before the kernel fills it again. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
 
@@ -361,7 +371,7 @@ Combine with [`GraphicsBuffer.CopyCount`](/wasm/api/types/unityengine/graphicsbu
 
 ### SetData
 
-SetData copies an array or List of unmanaged values from the script to the GPU buffer. The overload with start indices and a count updates only part of the buffer. (world script)
+SetData copies an array or List of unmanaged values from the script into the GPU buffer. To update only part of the buffer, use the overload that takes start indices and a count. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
 
@@ -398,7 +408,7 @@ Combine with [`GraphicsBuffer.GetData`](/wasm/api/types/unityengine/graphicsbuff
 
 ### stride
 
-stride is the size of one element in bytes. Checking it guards against binding a buffer whose layout does not match the shader's struct. (world script)
+The size of one element in bytes. Check it before binding to catch a buffer whose layout does not match the shader's struct. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own or other content" />
 
@@ -424,7 +434,7 @@ Combine with [`GraphicsBuffer.count`](/wasm/api/types/unityengine/graphicsbuffer
 
 ### target
 
-target holds the flags the buffer was created with. Testing the Append flag tells you whether SetCounterValue and CopyCount make sense. (world script)
+target holds the flags the buffer was created with. If the Append flag is set, SetCounterValue and CopyCount make sense for it. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own or other content" />
 
@@ -451,7 +461,7 @@ Combine with [`GraphicsBuffer.count`](/wasm/api/types/unityengine/graphicsbuffer
 
 ### usageFlags
 
-usageFlags is the usage mode passed to the four argument constructor, None for a normal buffer or LockBufferForWrite for one written through locking. (world script)
+The usage mode passed to the four argument constructor: None for a normal buffer, or LockBufferForWrite for one you write through locking. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own or other content" />
 
@@ -477,8 +487,8 @@ Combine with [`GraphicsBuffer.count`](/wasm/api/types/unityengine/graphicsbuffer
 
 ## Combine with
 
-These are often used together with this type: [`ComputeShader`](/wasm/api/types/unityengine/computeshader), [`ComputeBuffer`](/wasm/api/types/unityengine/computebuffer), [`GraphicsBufferHandle`](/wasm/api/types/unityengine/graphicsbufferhandle).
+You will often use this type together with [`ComputeShader`](/wasm/api/types/unityengine/computeshader), [`ComputeBuffer`](/wasm/api/types/unityengine/computebuffer) and [`GraphicsBufferHandle`](/wasm/api/types/unityengine/graphicsbufferhandle).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

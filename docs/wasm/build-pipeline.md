@@ -5,11 +5,11 @@ tags: [wasm, build]
 source: "WasmBuildUtility (Assembly-CSharp-Editor.dll)"
 ---
 
-TL;DR: On every CCK avatar, prop or world build, `WasmBuildProcessor` gathers every `WasmBehaviour` and every script in `CCKWasmProjectDescriptor.includedScripts`, generates a `WasmModule.csproj`, and runs `dotnet publish`. The result, `Assets/WasmModule.wasm`, is stored on the root's `WasmVMAnchor`. The toolchain (.NET 10 preview SDK, WASI SDK 25, CCK WASM module 0.0.86) is downloaded on demand into `ChilloutVR/CVRBuildTools/` under the local application data folder.
+Every time you build an avatar, prop or world with the CCK, `WasmBuildProcessor` gathers each `WasmBehaviour` and every script in `CCKWasmProjectDescriptor.includedScripts`, generates a `WasmModule.csproj` and runs `dotnet publish` on it. The resulting `Assets/WasmModule.wasm` is stored on the root's `WasmVMAnchor`. The toolchain (.NET 10 preview SDK, WASI SDK 25 and CCK WASM module 0.0.86) is downloaded the first time it is needed, into `ChilloutVR/CVRBuildTools/` under the local application data folder.
 
 ## Pinned tool versions
 
-Source: `WasmBuildUtility`
+The versions are constants in `WasmBuildUtility`.
 
 ```csharp
 private const string DotnetVersion          = "10.0.100-preview.5.25277.114";
@@ -19,13 +19,13 @@ private const string CCKWasmModuleVersion   = "0.0.86";
 
 | Tool | Role |
 |------|------|
-| .NET SDK 10.0.100-preview | NativeAOT compiler (ILC) targets WASI/WASM. |
-| WASI SDK 25.0 | `clang`/`wasm-ld` toolchain. |
-| CCK WASM module 0.0.86 (CCK 4.0.2 Preview.3-Wasm.44) | Provides `WasmModule.props` and the shim assemblies your scripts compile against. |
+| .NET SDK 10.0.100-preview | The NativeAOT compiler (ILC), targeting WASI/WASM. |
+| WASI SDK 25.0 | The `clang`/`wasm-ld` toolchain. |
+| CCK WASM module 0.0.86 (CCK 4.0.2 Preview.3-Wasm.44) | `WasmModule.props` and the shim assemblies your scripts compile against. |
 
 ## Tool install location
 
-`ChilloutVR/CVRBuildTools/` under `Environment.SpecialFolder.LocalApplicationData` (`%LOCALAPPDATA%` on Windows):
+The tools go into `ChilloutVR/CVRBuildTools/` under `Environment.SpecialFolder.LocalApplicationData`, which is `%LOCALAPPDATA%` on Windows.
 
 ```text
 CVRBuildTools/
@@ -34,11 +34,11 @@ CVRBuildTools/
   CCKWasmModule/     WasmModule.props and shim assemblies, version pinned in .version
 ```
 
-`EnsureDotnetInstalled`, `EnsureWasiInstalled` and `EnsureCCKWasmModuleInstalled` in `WasmBuildUtility` each check the installed version and download the pinned one if it differs. The .NET SDK comes from the official `dotnet-install.ps1` or `dotnet-install.sh` script (x64), the WASI SDK from the `github.com/WebAssembly/wasi-sdk` releases, and the CCK WASM module as `release-0.0.86.zip` from `files.chilloutvr.net/wasm_module/`. With the `UseDevWasmModule` editor preference set, the module download is skipped and the csproj imports `CCKWasmModule-dev` instead.
+`EnsureDotnetInstalled`, `EnsureWasiInstalled` and `EnsureCCKWasmModuleInstalled` in `WasmBuildUtility` each check the installed version and download the pinned one if it differs. The .NET SDK comes from the official `dotnet-install.ps1` or `dotnet-install.sh` script (x64), the WASI SDK from the `github.com/WebAssembly/wasi-sdk` releases, and the CCK WASM module as `release-0.0.86.zip` from `files.chilloutvr.net/wasm_module/`. If the `UseDevWasmModule` editor preference is set, the module download is skipped and the csproj imports `CCKWasmModule-dev` instead.
 
 ## Generated csproj
 
-For the standard flow (no `externalProjectPath`), `WasmBuildUtility.GenerateCsproj` writes:
+In the standard flow, where `externalProjectPath` is empty, `WasmBuildUtility.GenerateCsproj` writes this project file.
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
@@ -59,72 +59,68 @@ For the standard flow (no `externalProjectPath`), `WasmBuildUtility.GenerateCspr
 </Project>
 ```
 
-The `WasmModule.props` import is what injects the WASI/WASM target framework and RID, the shim assemblies (Unity types, CVR API surface), the ILC options, and the output path `{WasmOutputPath}WasmModule.wasm`.
+Most of the real configuration comes from the `WasmModule.props` import: the WASI/WASM target framework and RID, the shim assemblies for the Unity types and CVR API surface, the ILC options and the output path `{WasmOutputPath}WasmModule.wasm`.
 
 ## Script discovery
 
-`WasmBuildProcessor.BuildScripts` (runs on `OnPreProcess{Avatar|Spawnable|World}`):
+`WasmBuildProcessor.BuildScripts` runs on `OnPreProcess{Avatar|Spawnable|World}` and works through these steps.
 
-1. Iterate every `WasmBehaviour` component in the current hierarchy. Add its source `MonoScript` path to the compile set, add a `WasmRuntimeBehaviour` in place with `CCKCommonTools.AddComponentInPlace` (copying `enabled` and the serialized field data), and destroy the original after references and UnityEvents are remapped.
-2. Iterate `CCKWasmProjectDescriptor.includedScripts`: add each `MonoScript`'s file path. Skip abstract types and non-`WasmBehaviour` descendants.
-3. Reflect over every resulting type. `ScanForUnityEvents` looks for a method name matching each `UnityEvents` enum flag and sets the bit, and `ScanForGameEvents` does the same for `GameEvents`. Store the result in `WasmBehaviourInfo { behaviourId, definedEvents, definedGameEvents }`.
+1. Go through every `WasmBehaviour` component in the current hierarchy. Its source `MonoScript` path goes into the compile set, a `WasmRuntimeBehaviour` is added in its place with `CCKCommonTools.AddComponentInPlace` (copying `enabled` and the serialized field data), and the original is destroyed once references and UnityEvents have been remapped.
+2. Go through `CCKWasmProjectDescriptor.includedScripts` and add each `MonoScript`'s file path, skipping abstract types and anything that does not descend from `WasmBehaviour`.
+3. Reflect over every resulting type. `ScanForUnityEvents` looks for a method whose name matches each `UnityEvents` enum flag and sets that bit, and `ScanForGameEvents` does the same for `GameEvents`. The result is stored in `WasmBehaviourInfo { behaviourId, definedEvents, definedGameEvents }`.
 4. Sort the classes by `WasmBuildUtility.GetHash` (FNV-1a of the class name) and number them from 0. That index is the `behaviourId`.
-5. Generate `UnityEventRegister.cs` from the `UnityEventSerializationContext` and drop it alongside the csproj. This registers all persistent event listeners found in the scene.
-6. Run `dotnet publish -c Release` (or `-c Debug` when debugging/playmode). Output is read line-by-line and categorized into `Debug.LogWarning`, `Debug.LogError`, or plain `Debug.Log` based on `error CS`/`warning CS`/`error NETSDK` markers.
-7. Import the resulting `Assets/WasmModule.wasm`, add a `WasmVMAnchor` to the root if missing, and set `moduleAsset`, `behaviourInfos`, the union of all `definedGameEvents`, and `bindingVersion` (`WasmBuildProcessor.CurrentBindingInterfaceVersion`, currently `1`).
+5. Generate `UnityEventRegister.cs` from the `UnityEventSerializationContext` and put it next to the csproj. It registers every persistent event listener found in the scene.
+6. Run `dotnet publish -c Release`, or `-c Debug` when debugging or in Play Mode. The output is read line by line and logged as `Debug.LogWarning`, `Debug.LogError` or plain `Debug.Log` depending on the `error CS`/`warning CS`/`error NETSDK` markers.
+7. Import the resulting `Assets/WasmModule.wasm`, add a `WasmVMAnchor` to the root if it has none, and set `moduleAsset`, `behaviourInfos`, the union of all `definedGameEvents`, and `bindingVersion` (`WasmBuildProcessor.CurrentBindingInterfaceVersion`, currently `1`).
 
 If no script paths were collected, the processor stops before compiling and the content ships without a module.
 
 ## Project directory
 
-Without an external project, the generated project lives in `Library/CCKWasmBuilds/{localEditorIdentifier}/` inside your Unity project. The csproj and `UnityEventRegister.cs` are rewritten only when their content changes, so unchanged builds stay incremental.
+Without an external project, the generated project lives in `Library/CCKWasmBuilds/{localEditorIdentifier}/` inside your Unity project. The csproj and `UnityEventRegister.cs` are only rewritten when their content changes, which keeps unchanged builds incremental.
 
 ## Prop and avatar modules
 
-The build does not change with the content type except for the `CVR_SCRIPTING_CONTEXT_*` define. The difference shows up at load: world modules link against the world linker, prop and avatar modules against the prop linker. A prop or avatar module that calls world-only APIs still builds and loads, and those calls become no-ops. See [Architecture](architecture.md#two-linkers-world-and-prop).
+Apart from the `CVR_SCRIPTING_CONTEXT_*` define, the build is the same for every content type. The difference shows up at load, where world modules link against the world linker and prop and avatar modules against the prop linker. A prop or avatar module that calls world-only APIs still builds and loads, and those calls simply do nothing. The [two linkers section of Architecture](architecture.md#two-linkers-world-and-prop) explains why.
 
 ## External project path
 
-If `CCKWasmProjectDescriptor.externalProjectPath` is set, the pipeline skips csproj generation entirely and runs `dotnet publish` on the user-managed project. Use this to consume NuGet packages (add `<PackageReference>` lines yourself), organize code into your own folder structure, or share the WASM module project with non-Unity tooling.
+If `CCKWasmProjectDescriptor.externalProjectPath` is set, the pipeline skips csproj generation entirely and runs `dotnet publish` on your own project. That is the route to take when you want NuGet packages (you add the `<PackageReference>` lines yourself), your own folder layout, or a WASM module project that non-Unity tooling can also use.
 
 ## Debug vs Release
 
 | Configuration | When | Command | Result |
 |---------------|------|---------|--------|
-| Release | `enableDebugging == false`, not Play Mode | `dotnet publish -c Release` | Smaller, faster `.wasm`. No debug info. |
-| Debug | `enableDebugging == true` or Play Mode | `dotnet publish -c Debug` | Larger `.wasm` with DWARF sections; Wasmtime's `WithDebugInfo(true)` in `WasmManager` config makes stack traces usable. |
+| Release | `enableDebugging == false`, not Play Mode | `dotnet publish -c Release` | Smaller, faster `.wasm` without debug info. |
+| Debug | `enableDebugging == true` or Play Mode | `dotnet publish -c Debug` | Larger `.wasm` with DWARF sections. Wasmtime's `WithDebugInfo(true)` in the `WasmManager` config makes the stack traces usable. |
 
-`CCKEditorPrefs.WasmVerboseBuild` adds `-bl` to the publish command (binary log) and logs all output lines via `Debug.Log`.
+`CCKEditorPrefs.WasmVerboseBuild` adds `-bl` (binary log) to the publish command and logs every output line through `Debug.Log`.
 
 ## Reflection
 
-By default the csproj sets `<IlcDisableReflection>true</IlcDisableReflection>`, which ILC uses to strip the reflection metadata tables. This keeps the module small but breaks any code path that reflects over types.
-
-Toggle `CCKWasmProjectDescriptor.enableReflection` to remove that property and publish a full-reflection module. Expect a significant size increase.
+By default the csproj sets `<IlcDisableReflection>true</IlcDisableReflection>`, which tells ILC to strip the reflection metadata tables. The module stays small, but any code path that reflects over types breaks. Turning on `CCKWasmProjectDescriptor.enableReflection` removes that property and publishes a module with full reflection, at the cost of a much larger file.
 
 ## Unity event rewiring
 
-During `BuildScripts`, the processor scans every `SerializedProperty` whose type is `PersistentCall` (Unity's serialized event handler data) and rewrites any that target a `WasmBehaviour` instance to instead target the replacement `WasmRuntimeBehaviour` + a string method name. Detail: [Unity Events Rewiring](unity-events-rewiring.md).
+During `BuildScripts` the processor also scans every `SerializedProperty` of type `PersistentCall` (Unity's serialized event handler data). Any that target a `WasmBehaviour` instance are rewritten to target the replacement `WasmRuntimeBehaviour` with the method name as a string. [Unity Events Rewiring](unity-events-rewiring.md) has the details.
 
 ## Output
 
 | Output | Description |
 |--------|-------------|
-| `Assets/WasmModule.wasm` | The module binary. Do not commit or hand-edit it; every build regenerates it. |
-| `WasmVMAnchor` on the root GameObject | Runtime pointer to the module + behaviour metadata. |
+| `Assets/WasmModule.wasm` | The module binary. Every build regenerates it, so do not commit or hand-edit it. |
+| `WasmVMAnchor` on the root GameObject | Points to the module at runtime and holds the behaviour metadata. |
 | `{projectDirectory}/UnityEventRegister.cs` | Rewritten when its content changes; registers persistent UnityEvent listeners. |
 | `{projectDirectory}/WasmModule.csproj` | Rewritten when its content changes. |
 
 ## Common issues
 
-**Build hangs at 50 %.** This is usually the first-time install of .NET SDK or WASI SDK. Check the progress bar label; if it says "Installing .NET SDK" a download is in progress.
+A build that sits at 50 % is usually the first-time install of the .NET SDK or WASI SDK. Look at the progress bar label: if it says "Installing .NET SDK", a download is still running.
 
-**`error CS0103` inside `WasmModule` classes.** The csproj uses `Microsoft.NET.Sdk`, not Unity's built-in compiler. Types like `UnityEngine.Object` are supplied by the `WasmModule.props` shim assemblies. Namespace mismatches against what the shim exposes will fail to compile here even when Unity's editor compile was happy.
+An `error CS0103` inside `WasmModule` classes comes from the fact that the csproj builds with `Microsoft.NET.Sdk`, not Unity's compiler, and types like `UnityEngine.Object` come from the `WasmModule.props` shim assemblies. Code whose namespaces don't match what the shim exposes fails here even when Unity's editor compile was happy.
 
-**`NotImplementedException` from a bound function.** A few bindings still throw it, for example `Player.SetOriginPosition`. Check [CVR Host Functions](api/cvr-bindings.md).
-
-**A call compiles but does nothing in a prop or avatar.** It is world-only. Check [Bindings Surface](api/bindings-surface.mdx).
+A few bindings still throw `NotImplementedException`, for example `Player.SetOriginPosition`; [CVR Host Functions](api/cvr-bindings.md) lists them. And if a call compiles but does nothing in a prop or avatar, it is world-only, which you can confirm on [Bindings Surface](api/bindings-surface.mdx).
 
 ## Related
 
-[Authoring](authoring.md) covers the author-facing workflow, [Runtime Lifecycle](runtime-lifecycle.md) covers what the module does after it's produced, and [Limits](limits.md) covers what happens if the resulting module takes too long per call.
+[Authoring](authoring.md) covers writing the scripts, [Runtime Lifecycle](runtime-lifecycle.md) what the module does once it is built, and [Limits](limits.md) what happens when a call takes too long.

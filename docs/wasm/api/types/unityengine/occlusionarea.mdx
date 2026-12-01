@@ -4,17 +4,19 @@ description: "UnityEngine.OcclusionArea for ChilloutVR WASM scripts: 2 bound mem
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Marks a volume where baked occlusion culling uses finer data. Scripts can only read and change its center and size, which matters little at runtime. It has 2 bound members and works in worlds and props. In avatars, 2 members throw in the current game build and none run.
+Marks a volume where baked occlusion culling uses finer data. Scripts can read and change only its center and size, and at runtime that matters little. Scripts in worlds and props can use 2 bound members. Avatar scripts are a different story in the current game build: 2 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on worlds; on other content it is stripped when the content loads.
+The game keeps this component on worlds and strips it from other content when it loads.
 
-Unity reference: [UnityEngine.OcclusionArea](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/occlusionarea) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/occlusionarea); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Log the occlusion area of a room** (world script). Occlusion data is baked in the editor, so changing `center` or `size` at runtime does not rebake anything. This script reads them to check whether a spawn point sits inside the detailed area.
+### Log the occlusion area of a room
+
+Occlusion data is baked in the editor, and changing `center` or `size` at runtime does not rebake anything. The script just reads them to check whether a spawn point sits inside the detailed area. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -38,7 +40,15 @@ public partial class OcclusionAreaInfo : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -49,7 +59,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### center
 
-`center` is the area's centre in local space. Transforming it to world space places a debug marker in the middle of the occlusion volume. (world script)
+The area's centre in local space. Transformed to world space, it places a debug marker in the middle of the occlusion volume. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -73,7 +83,7 @@ Combine with [`OcclusionArea.size`](/wasm/api/types/unityengine/occlusionarea#si
 
 ### size
 
-`size` is the box size of the occlusion area. It is set up for baking; changing it at runtime does not rebake occlusion data. (world script)
+Box size of the occlusion area. It is meant for baking, and changing it at runtime does not rebake occlusion data. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -97,8 +107,8 @@ Combine with [`OcclusionArea.center`](/wasm/api/types/unityengine/occlusionarea#
 
 ## Combine with
 
-These are often used together with this type: [`OcclusionPortal`](/wasm/api/types/unityengine/occlusionportal), [`Transform.TransformPoint`](/wasm/api/types/unityengine/transform#transformpoint).
+You will often use this type together with [`OcclusionPortal`](/wasm/api/types/unityengine/occlusionportal) and [`Transform.TransformPoint`](/wasm/api/types/unityengine/transform#transformpoint).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

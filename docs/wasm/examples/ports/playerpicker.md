@@ -1,11 +1,11 @@
 ---
 title: PlayerPicker port
-description: Porting Reimajo's PickingAvatarsUp (VRChat Udon) to CVR WASM, rewiring bone-grab player pickup as a message-based self-follow.
+description: A port of Reimajo's PickingAvatarsUp (VRChat Udon) to CVR WASM, where the held player follows the picker based on network messages instead of being moved by them.
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/PlayerPicker/PlayerPicker.cs
 ---
 
-TL;DR: The original picks up another player by checking hand distance to their bones and teleporting that player's origin each frame. CVR WASM never lets one client move another client's player; each client can only move its own local player. The port inverts the mechanic: the picker broadcasts a "you're being held" message, and the target's own script moves them toward the picker on its own client. This respects the security boundary and still visually presents a pickup.
+The original picks up another player by checking hand distance to their bones and teleporting that player's origin each frame. CVR WASM never lets one client move another client's player, since each client can only move its own local player, so the port turns the mechanic around. The picker broadcasts a "you're being held" message, and the target's own script moves them toward the picker on the target's client. That stays inside the security boundary and still looks like a pickup.
 
 ## What ports and what doesn't
 
@@ -20,25 +20,25 @@ TL;DR: The original picks up another player by checking hand distance to their b
 
 ## Port strategy
 
-Two network messages:
+The port uses two network messages.
 
 | Tag | Payload | Direction | Effect on receiver |
 | --- | --- | --- | --- |
 | `MSG_HOLD` | target network id | picker → target | target sets `beingHeld = true`, enters self-move |
 | `MSG_RELEASE` | target network id | picker → target | target sets `beingHeld = false`, stops self-move |
 
-`LateUpdate` on the target's client moves its own player to the picker's transform each frame (zeroing velocity, then `SetPosition` and `SignalDiscontinuity`). Only that client does this, so there's no cross-client authority.
+On the target's client, `LateUpdate` moves its own player to the picker's transform each frame (zeroing velocity, then `SetPosition` and `SignalDiscontinuity`). Only that client does this, so no cross-client authority is involved.
 
 ## Why the inversion matters
 
-The original moves the held player from the picker's side. In CVR, `LocalPlayer.CharacterController` only moves the player on the client that runs the call. Any pattern that relies on remote-move-another-player needs this inversion. The [Networking](../../networking.md) page covers the message model in depth.
+The original moves the held player from the picker's side, but in CVR `LocalPlayer.CharacterController` only moves the player on the client that runs the call. Any pattern where one player moves another has to be turned around the same way. The [Networking](../../networking.md) page covers the message model in depth.
 
 ## Wiring
 
 1. Add `PlayerPicker` to a grab trigger volume or a handheld prop root.
 2. Hook a CCK button (or trigger volume) to `OnGrabClicked()` and `OnReleaseClicked()`.
-3. The world script runs on every client, so the target's copy of `PlayerPicker` receives the message and moves its own player. Nothing extra needs to be added for the receiving side.
-4. `whitelist`: leave empty to allow everyone, or fill with comma-separated user ids. The whitelist path calls `GetUserId()`, which returns an all-zero GUID unless the user granted the `AccessUserIdentity` world permission. Request it once at startup (see [World Permissions](../../world-permissions.md)) or leave the whitelist empty.
+3. Nothing extra is needed for the receiving side. The world script runs on every client, so the target's copy of `PlayerPicker` receives the message and moves its own player.
+4. Leave `whitelist` empty to allow everyone, or fill it with comma-separated user ids. The whitelist path calls `GetUserId()`, which returns an all-zero GUID unless the user granted the `AccessUserIdentity` world permission, so either request that once at startup (see [World Permissions](../../world-permissions.md)) or leave the whitelist empty.
 
 ## Source
 

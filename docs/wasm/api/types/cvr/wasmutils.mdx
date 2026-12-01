@@ -4,13 +4,15 @@ description: "CVR.WasmUtils for ChilloutVR WASM scripts: 5 bound members, usable
 tags: [wasm, api, "CVR"]
 ---
 
-TL;DR: Helpers about the script itself: which content and owner it runs as, whether an object is in its scope, whether a handle is still alive, plus adding behaviours and crashing the VM on purpose. It has 5 bound members and works in worlds and props. In avatars, 1 member throws in the current game build and 4 members run.
+Helpers about the script itself: which content and owner it runs as, whether an object is in its scope and whether a handle is still alive. It can also add behaviours and crash the VM on purpose. Scripts in worlds and props can use 5 bound members. Avatar scripts are a different story in the current game build: 1 of the members throw there and only 4 run.
 
 <ApiAvailability world="works" prop="works" avatar="limited" />
 
 ## Example
 
-**Run owner only logic in a prop** (prop script). Logs what kind of content the script is on, whether this is the owner's copy, and the scope of an assigned collider. `GetObjectContext` is answered by the guest without a host call.
+### Run owner only logic in a prop
+
+Logs which kind of content the script sits on, whether this copy belongs to the owner, and the scope of an assigned collider. The guest answers `GetObjectContext` itself, without a host call. This one is a prop script.
 
 ```csharp
 using CVR;
@@ -34,7 +36,15 @@ public partial class ContextReport : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -48,7 +58,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### AddWasmBehaviour
 
-`GameObject.AddComponent<T>()` with one of your own WasmBehaviour types is how you reach `AddWasmBehaviour`. The GameObject must belong to your own content. (world script)
+You reach `AddWasmBehaviour` by calling `GameObject.AddComponent<T>()` with one of your own WasmBehaviour types. The GameObject has to belong to your own content. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -79,7 +89,7 @@ Combine with [`GameObject.AddComponent`](/wasm/api/types/unityengine/gameobject#
 
 ### CrashVM
 
-`CVRUtils.CrashVM()` marks the script's VM as crashed and stops it. It exists only in the WASM module, not in the editor stubs, so guard it with `CVR_SCRIPTING_ENVIRONMENT`. Use it as a last resort when state is beyond repair. (world script)
+`CVRUtils.CrashVM()` marks the script's VM as crashed and stops it. It only exists in the WASM module and is missing from the editor stubs, so guard it with `CVR_SCRIPTING_ENVIRONMENT`. Save it for when the state is past repair. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -109,7 +119,7 @@ Combine with [`WasmUtils.GetOwnerContext`](/wasm/api/types/cvr/wasmutils#getowne
 
 ### GetOwnerContext
 
-`WasmUtils.GetOwnerContext()` returns `Self` on the prop spawner's machine and `Other` everywhere else. World scripts get `Any`, and avatar scripts get `None` in the current game build. Here only the spawner drives the rotation and broadcasts it. (prop script)
+On the machine of the player who spawned the prop this returns `Self`, and everywhere else `Other`. World scripts get `Any`, and avatar scripts get `None` in the current game build. Only the spawner drives the rotation here and broadcasts it to the rest. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -137,7 +147,7 @@ Combine with [`Networking.SendMessage`](/wasm/api/types/cvr/networking#sendmessa
 
 ### GetScopeContext
 
-`WasmUtils.GetScopeContext(Object)` says whether an object belongs to this script's own content (`Self`) or to something else. Check it before calling setters that only work on your own objects. (prop script)
+`WasmUtils.GetScopeContext(Object)` tells you whether an object is part of this script's own content (`Self`) or belongs to something else. Check it before calling setters that only work on your own objects. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -164,7 +174,7 @@ Combine with [`WasmUtils.GetOwnerContext`](/wasm/api/types/cvr/wasmutils#getowne
 
 ### IsDestroyed
 
-`ProxyExtensions.IsDestroyed(handle)`, also callable as an extension method, asks the game whether the object behind a CVR handle still exists. Comparing a handle with `null` runs the same check. (prop script)
+`ProxyExtensions.IsDestroyed(handle)` asks the game whether the object behind a CVR handle still exists, and you can call it as an extension method too. Comparing a handle with `null` does the same check. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -195,8 +205,8 @@ Combine with [`Prop.GetRootTransform`](/wasm/api/types/cvr/prop#getroottransform
 
 ## Combine with
 
-These are often used together with this type: [`Prop.GetSpawner`](/wasm/api/types/cvr/prop#getspawner), [`Networking`](/wasm/api/types/cvr/networking).
+You will often use this type together with [`Prop.GetSpawner`](/wasm/api/types/cvr/prop#getspawner) and [`Networking`](/wasm/api/types/cvr/networking).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

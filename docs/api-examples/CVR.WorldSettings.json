@@ -1,11 +1,11 @@
 {
   "type": "CVR.WorldSettings",
-  "summary": "World only switches for what the local user sees: props and remote players. Both settings are local to each client and reset when the world unloads.",
+  "summary": "World only switches for what the local user sees, covering props and remote players. Both are local to each client and reset when the world unloads.",
   "example": {
     "title": "Focus zone for a game area",
     "target": "world",
     "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class FocusZone : WasmBehaviour\n{\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        WorldSettings.SetPropVisibility(false);\n        WorldSettings.SetPlayerVisibility(false);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        WorldSettings.SetPropVisibility(true);\n        WorldSettings.SetPlayerVisibility(true);\n    }\n}\n",
-    "explanation": "While the local player stands in the trigger, props and other players are hidden for them only. Leaving the trigger restores both."
+    "explanation": "Props and other players disappear for the local player while they stand in the trigger, and nobody else is affected. Stepping out brings both back."
   },
   "combine": [
     "CVR.LocalPlayer.PlayerObject",
@@ -15,7 +15,7 @@
     "SetPropVisibility": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class CinemaMode : WasmBehaviour\n{\n    public GameObject screenLights;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        WorldSettings.SetPropVisibility(false);\n        screenLights.SetActive(false);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        WorldSettings.SetPropVisibility(true);\n        screenLights.SetActive(true);\n    }\n}\n",
-      "explanation": "`SetPropVisibility(false)` hides props for the local user and blocks them from spawning new ones. Inside the cinema seating area props disappear, and they come back on exit.",
+      "explanation": "`SetPropVisibility(false)` hides props for the local user and stops them from spawning new ones. Props vanish in the cinema seating area and come back on the way out.",
       "combine": [
         "CVR.WorldSettings.SetPlayerVisibility"
       ]
@@ -23,7 +23,7 @@
     "SetPlayerVisibility": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class FocusBooth : WasmBehaviour\n{\n    bool hidden;\n\n    [ExternallyVisible]\n    public void ToggleFocus()\n    {\n        hidden = !hidden;\n        WorldSettings.SetPlayerVisibility(!hidden);\n        Debug.Log(hidden ? \"Others hidden and muted for you\" : \"Others visible again\");\n    }\n\n    void OnDisable()\n    {\n        if (hidden) WorldSettings.SetPlayerVisibility(true);\n    }\n}\n",
-      "explanation": "`SetPlayerVisibility(false)` hides remote players and their voices for the local user only; others still see you. There is no getter, so the script tracks the state itself and restores it when disabled.",
+      "explanation": "Passing false hides remote players and their voices, for the local user only; everyone else can still see you. There is no getter, so the script keeps track of the state on its own and restores it when disabled.",
       "combine": [
         "CVR.WorldSettings.SetPropVisibility"
       ]

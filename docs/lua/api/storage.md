@@ -5,13 +5,13 @@ tags: [lua, api, persistence]
 source: "ABI_RC.Scripting.Persistence.PersistenceCollection (Assembly-CSharp.dll)"
 ---
 
-TL;DR: `Storage.Public` and `Storage.Private` are key/value bins saved on the local player's computer for this avatar, prop or world. Only the content's owner can write. There is no `Save()` call: the game writes changes to disk automatically.
+`Storage` lets a script remember things between sessions. `Storage.Public` and `Storage.Private` are key/value bins saved on the local player's computer for this avatar, prop or world, and only the content's owner can write to them. You never call `Save()` (there isn't one), because the game writes changes to disk on its own.
 
 ## How storage works
 
-Each client keeps its own files. A bin belongs to the local user and to one asset ID, so every player has their own copy of your data, and a script on someone else's avatar reads the local player's file for that avatar, not the wearer's.
+Each client keeps its own files. A bin belongs to the local user and to one asset ID, so every player has their own copy of your data. Keep that in mind for avatars, because a script on someone else's avatar reads the local player's file for that avatar, not the wearer's.
 
-Files live under the game's persistent data folder in `Persistence/<your user id>/<Avatars|Props|Worlds>/<asset id>/`. The public bin is `public.json`; the private bin is `private.dat`.
+The files live in the game's persistent data folder under `Persistence/<your user id>/<Avatars|Props|Worlds>/<asset id>/`, with the public bin in `public.json` and the private bin in `private.dat`.
 
 | Content | Size limit per bin |
 | --- | --- |
@@ -19,11 +19,11 @@ Files live under the game's persistent data folder in `Persistence/<your user id
 | Prop | 100 KiB (102400 bytes) |
 | World | 4 MiB (4194304 bytes) |
 
-The limits count your data only, not headers or encryption overhead.
+Only your data counts toward the limit. Headers and encryption overhead don't.
 
 ### Saving
 
-Changes are kept in memory and flushed by the game: it checks for pending writes every 5 seconds and writes a changed bin at most once every 30 seconds. It also saves when the last script using a bin goes away and when the game quits.
+Changes stay in memory until the game flushes them. It checks for pending writes every 5 seconds and writes a changed bin at most once every 30 seconds. It also saves when the last script using a bin goes away and when the game quits.
 
 ### Who can do what
 
@@ -31,7 +31,7 @@ Changes are kept in memory and flushed by the game: it checks for pending writes
 | --- | --- |
 | `Get*`, `HasValue`, `CurrentSize`, `IsEncrypted` | Always. |
 | `Set*`, `Clear()` | The script's owner is local (any world script, your own avatar, your own prop). |
-| `Storage.Private` | Same as writes: reading the private bin from someone else's avatar or prop throws. |
+| `Storage.Private` | Same rule as writes, so reading the private bin from someone else's avatar or prop throws. |
 | `HasData`, `Path`, `SizeAllowed`, `GetPublicStorage` | The storage object belongs to the script's own content. |
 
 ## Storage global
@@ -44,13 +44,13 @@ Changes are kept in memory and flushed by the game: it checks for pending writes
 
 ## Bin members
 
-The public and private bins have the same members.
+Both bins have the same members.
 
 ### Properties
 
 | Name | Type | Description |
 | --- | --- | --- |
-| `HasData` | `bool` | A file was found and loaded. |
+| `HasData` | `bool` | Whether a file was found and loaded. |
 | `SizeAllowed` | `int` | Bytes allowed for this bin (see the table above). |
 | `CurrentSize` | `int` | Bytes currently used. |
 | `Path` | `string` | Full path of the file. |
@@ -72,22 +72,22 @@ The public and private bins have the same members.
 | `Clear() : void` | Removes every key. |
 
 :::caution
-`SetTable` silently strips any value in the table (or nested tables) that is not `nil`, a number, a boolean, a string or a table. Functions, coroutines and userdata are not saved.
+`SetTable` silently strips any value in the table (or in nested tables) that is not `nil`, a number, a boolean, a string or a table. Functions, coroutines and userdata are not saved.
 :::
 
 ## Public bin
 
-`Storage.Public` is stored as clear-text JSON. Use it for settings the user may want to edit by hand, and for data you want other content to read.
+`Storage.Public` is stored as clear-text JSON. It is the right place for settings the user may want to edit by hand and for data you want other content to read.
 
 ## Private bin
 
-`Storage.Private` is encrypted binary. Use it for state you don't want the user to edit casually, such as scores or progress. It is still on the user's computer, so don't treat it as tamper-proof (see [Security](../security#persistence)).
+`Storage.Private` is encrypted binary, meant for state you don't want the user to edit casually, such as scores or progress. It still sits on the user's computer, so don't treat it as tamper-proof (see [Security](../security#persistence)).
 
 ## Read-only public bin
 
-`Storage.GetPublicStorage(contentType, assetGuid)` opens another asset's public bin for reading. It only has `HasData`, `HasValue` and the `Get*` methods. If the file does not exist, `HasData` is `false`. An invalid GUID string raises an error.
+`Storage.GetPublicStorage(contentType, assetGuid)` opens another asset's public bin for reading. The bin it returns only has `HasData`, `HasValue` and the `Get*` methods. If the file does not exist, `HasData` is `false`, while an invalid GUID string raises an error.
 
-`contentType` is a `CVR.CVRContentType` value, so load the `CVR` module first:
+Since `contentType` is a `CVR.CVRContentType` value, load the `CVR` module first:
 
 ```lua
 CVR = require("CVR")
@@ -100,4 +100,4 @@ end
 
 The values are `CVR.CVRContentType.Avatar`, `CVR.CVRContentType.Spawnable` and `CVR.CVRContentType.World`.
 
-See the [Persistence example](../examples/persistence) for a complete script.
+For a complete script, see the [Persistence example](../examples/persistence).

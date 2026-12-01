@@ -4,15 +4,17 @@ description: "UnityEngine.UI.SpriteState for ChilloutVR WASM scripts: 5 bound me
 tags: [wasm, api, "UnityEngine.UI"]
 ---
 
-TL;DR: The sprites a Selectable swaps to when highlighted, pressed, selected or disabled, used when its transition is Sprite Swap. It has 5 bound members and works in worlds and props. In avatars, 5 members throw in the current game build and none run.
+The sprites a Selectable swaps to when highlighted, pressed, selected or disabled. It applies when the transition is Sprite Swap. Scripts in worlds and props can use 5 bound members. Avatar scripts are a different story in the current game build: 5 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.UI.SpriteState](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.SpriteState.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.SpriteState.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Swap toggle sprites for a theme** (world script). The toggle switches to sprite swap transitions and gets the themed sprites. Like ColorBlock, the struct must be assigned back.
+### Swap toggle sprites for a theme
+
+The toggle switches to sprite swap transitions and takes the themed sprites. As with ColorBlock, you have to assign the struct back. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -40,7 +42,15 @@ public partial class ToggleSkin : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -54,7 +64,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### disabledSprite
 
-disabledSprite shows while the toggle is not interactable, here a padlock. (world script)
+Shown while the toggle is not interactable, here a padlock. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
 
@@ -82,7 +92,7 @@ Combine with [`Selectable.interactable`](/wasm/api/types/unityengine-ui/selectab
 
 ### Equals
 
-Equals compares two SpriteStates sprite by sprite. The toggle only copies a reference skin when it differs. (world script)
+Compares two SpriteStates sprite by sprite. The toggle copies a reference skin only when they differ. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -110,7 +120,7 @@ Combine with [`SpriteState.highlightedSprite`](/wasm/api/types/unityengine-ui/sp
 
 ### highlightedSprite
 
-highlightedSprite shows while a pointer hovers over the toggle. (world script)
+Shown while a pointer hovers over the toggle. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
 
@@ -138,7 +148,7 @@ Combine with [`SpriteState.pressedSprite`](/wasm/api/types/unityengine-ui/sprite
 
 ### pressedSprite
 
-pressedSprite shows while the toggle is held down. (world script)
+Shown while the toggle is held down. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
 
@@ -166,7 +176,7 @@ Combine with [`SpriteState.highlightedSprite`](/wasm/api/types/unityengine-ui/sp
 
 ### selectedSprite
 
-selectedSprite shows while the toggle is the selected UI element. (world script)
+Shown while the toggle is the selected UI element. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
 
@@ -194,8 +204,8 @@ Combine with [`SpriteState.highlightedSprite`](/wasm/api/types/unityengine-ui/sp
 
 ## Combine with
 
-These are often used together with this type: [`ColorBlock`](/wasm/api/types/unityengine-ui/colorblock), [`Selectable.spriteState`](/wasm/api/types/unityengine-ui/selectable#spritestate), [`Toggle`](/wasm/api/types/unityengine-ui/toggle).
+You will often use this type together with [`ColorBlock`](/wasm/api/types/unityengine-ui/colorblock), [`Selectable.spriteState`](/wasm/api/types/unityengine-ui/selectable#spritestate) and [`Toggle`](/wasm/api/types/unityengine-ui/toggle).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

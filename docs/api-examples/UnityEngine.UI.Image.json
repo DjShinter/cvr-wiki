@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.UI.Image",
-  "summary": "The uGUI component that draws a sprite on a canvas. Scripts swap its `sprite`, tint it and use Filled mode with `fillAmount` for progress bars, cooldowns and gauges.",
+  "summary": "The uGUI component that draws a sprite on a canvas. Scripts swap its `sprite`, tint it, and use Filled mode with `fillAmount` for progress bars, cooldowns and gauges.",
   "example": {
     "title": "Radial cooldown icon",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\n\npublic partial class CooldownIcon : WasmBehaviour\n{\n    public Image icon;\n    public AudioSource sound;\n    public float cooldown = 3f;\n\n    private float readyAt;\n\n    void Start()\n    {\n        icon.type = Image.Type.Filled;\n        icon.fillMethod = Image.FillMethod.Radial360;\n        icon.fillAmount = 1f;\n    }\n\n    void Update()\n    {\n        float left = Mathf.Clamp01((readyAt - Time.time) / cooldown);\n        icon.fillAmount = 1f - left;\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        if (Time.time < readyAt) return;\n        readyAt = Time.time + cooldown;\n        sound.Play();\n    }\n}\n",
-    "explanation": "A radial cooldown on a prop button. The Image is set to Filled with a 360 degree radial fill, and `Update` refills it while the cooldown runs. Wire the Button's On Click event to `OnPressed`, which must be public and carry `[ExternallyVisible]`."
+    "explanation": "A radial cooldown on a prop button: the Image is set to Filled with a 360 degree radial fill, and `Update` refills it while the cooldown runs. Wire the Button's On Click event to `OnPressed`, which must be public and carry `[ExternallyVisible]`."
   },
   "combine": [
     "UnityEngine.UI.Slider",
@@ -17,7 +17,7 @@
     "fillAmount": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\n\npublic partial class HoldToConfirm : WasmBehaviour\n{\n    public Image icon;\n    public AudioSource sound;\n    public float cooldown = 3f;\n\n    private bool holding;\n\n    void Start()\n    {\n        icon.fillAmount = 0f;\n    }\n\n    void Update()\n    {\n        icon.fillAmount = Mathf.MoveTowards(icon.fillAmount, holding ? 1f : 0f, Time.deltaTime / cooldown);\n        if (holding && icon.fillAmount >= 1f) { sound.Play(); holding = false; }\n    }\n\n    // Wire an interactable's grab and drop actions here with a bool argument.\n    [ExternallyVisible]\n    public void SetHeld(bool down)\n    {\n        holding = down;\n    }\n}\n",
-      "explanation": "`fillAmount` goes from 0 to 1. Here it fills while a CVR interactable is held and fires a sound once it is full, a common hold to confirm control for reset buttons.",
+      "explanation": "`fillAmount` runs from 0 to 1. It fills here while a CVR interactable is held and plays a sound once full, the usual hold to confirm control for reset buttons.",
       "combine": [
         "UnityEngine.UI.Image.fillMethod",
         "UnityEngine.UI.Image.type"
@@ -26,7 +26,7 @@
     "fillMethod": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\n\npublic partial class FuelGauge : WasmBehaviour\n{\n    public Image icon;\n    public AudioSource sound;\n    public float cooldown = 3f;\n\n    void Start()\n    {\n        icon.type = Image.Type.Filled;\n        icon.fillMethod = Image.FillMethod.Radial180;\n        icon.fillAmount = 1f;\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        icon.fillAmount = Mathf.Max(0f, icon.fillAmount - 0.1f);\n        if (icon.fillAmount <= 0f) sound.Play();\n    }\n}\n",
-      "explanation": "`fillMethod` picks the fill shape: `Horizontal`, `Vertical`, `Radial90`, `Radial180` or `Radial360`. A half circle suits a gauge that drains a little on each press.",
+      "explanation": "The fill shape comes from `fillMethod`: `Horizontal`, `Vertical`, `Radial90`, `Radial180` or `Radial360`. A half circle suits a gauge that drains a little on each press.",
       "combine": [
         "UnityEngine.UI.Image.fillOrigin",
         "UnityEngine.UI.Image.fillAmount"
@@ -35,7 +35,7 @@
     "fillOrigin": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\n\npublic partial class DrainFromTop : WasmBehaviour\n{\n    public Image icon;\n    public AudioSource sound;\n    public float cooldown = 3f;\n\n    void Start()\n    {\n        icon.type = Image.Type.Filled;\n        icon.fillMethod = Image.FillMethod.Vertical;\n        // For Vertical fills, 0 is bottom and 1 is top.\n        icon.fillOrigin = 1;\n    }\n\n    void Update()\n    {\n        icon.fillAmount = Mathf.Max(0f, icon.fillAmount - Time.deltaTime / 30f);\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        icon.fillAmount = 1f;\n        sound.Play();\n    }\n}\n",
-      "explanation": "`fillOrigin` is an int whose meaning depends on the fill method; for a vertical fill 0 starts at the bottom and 1 at the top. Here a tank drains downward from the top and a button refills it.",
+      "explanation": "`fillOrigin` is an int whose meaning depends on the fill method. For a vertical fill, 0 starts at the bottom and 1 at the top; the tank here drains downward from the top until a button refills it.",
       "combine": [
         "UnityEngine.UI.Image.fillMethod",
         "UnityEngine.UI.Image.fillClockwise"
@@ -44,7 +44,7 @@
     "fillClockwise": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\n\npublic partial class ClockDial : WasmBehaviour\n{\n    public Image icon;\n    public AudioSource sound;\n    public float cooldown = 3f;\n\n    void Start()\n    {\n        icon.type = Image.Type.Filled;\n        icon.fillMethod = Image.FillMethod.Radial360;\n        icon.fillClockwise = true;\n    }\n\n    void Update()\n    {\n        icon.fillAmount = (Time.time % 60f) / 60f;\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        icon.fillClockwise = !icon.fillClockwise;\n        sound.Play();\n    }\n}\n",
-      "explanation": "`fillClockwise` sets the direction of radial fills. This dial counts seconds and a button reverses the direction.",
+      "explanation": "Radial fills run in the direction set by `fillClockwise`. The dial counts seconds, and a button reverses it.",
       "combine": [
         "UnityEngine.UI.Image.fillMethod",
         "UnityEngine.UI.Image.fillAmount"
@@ -53,7 +53,7 @@
     "fillCenter": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\n\npublic partial class FrameOnly : WasmBehaviour\n{\n    public Image icon;\n    public AudioSource sound;\n    public float cooldown = 3f;\n\n    void Start()\n    {\n        icon.type = Image.Type.Sliced;\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        icon.fillCenter = !icon.fillCenter;\n        sound.Play();\n    }\n}\n",
-      "explanation": "`fillCenter` only applies to Sliced and Tiled images. Turning it off leaves just the nine slice border, which makes a selection frame you can toggle around a slot.",
+      "explanation": "Only Sliced and Tiled images use `fillCenter`. With it off, just the nine slice border is left, giving a selection frame you can toggle around a slot.",
       "combine": [
         "UnityEngine.UI.Image.type",
         "UnityEngine.UI.Image.hasBorder"
@@ -62,7 +62,7 @@
     "type": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\n\npublic partial class SwitchToFilled : WasmBehaviour\n{\n    public Image icon;\n    public AudioSource sound;\n    public float cooldown = 3f;\n\n    void Start()\n    {\n        icon.type = Image.Type.Filled;\n        icon.fillMethod = Image.FillMethod.Horizontal;\n        icon.fillAmount = 0f;\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        icon.fillAmount = Mathf.Min(1f, icon.fillAmount + 0.25f);\n        if (icon.fillAmount >= 1f) sound.Play();\n    }\n}\n",
-      "explanation": "`type` chooses `Simple`, `Sliced`, `Tiled` or `Filled`. Setting it to `Filled` from code turns any sprite into a progress bar; each press here adds a quarter.",
+      "explanation": "`type` chooses `Simple`, `Sliced`, `Tiled` or `Filled`. Set it to `Filled` from code and any sprite becomes a progress bar; each press here adds a quarter.",
       "combine": [
         "UnityEngine.UI.Image.fillAmount",
         "UnityEngine.UI.Image.fillMethod"
@@ -71,7 +71,7 @@
     "sprite": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\n\npublic partial class MuteIcon : WasmBehaviour\n{\n    public Image icon;\n    public AudioSource sound;\n    public float cooldown = 3f;\n\n    public Sprite speakerSprite;\n    public Sprite mutedSprite;\n\n    void Start()\n    {\n        icon.sprite = sound.mute ? mutedSprite : speakerSprite;\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        sound.mute = !sound.mute;\n        icon.sprite = sound.mute ? mutedSprite : speakerSprite;\n    }\n}\n",
-      "explanation": "Assigning `sprite` swaps the picture. This mute button shows a speaker or a crossed out speaker to match the AudioSource.",
+      "explanation": "Assign `sprite` to swap the picture. The mute button shows a speaker or a crossed out speaker to match the AudioSource.",
       "combine": [
         "UnityEngine.UI.Image.overrideSprite",
         "UnityEngine.AudioSource.mute"
@@ -80,7 +80,7 @@
     "overrideSprite": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\n\npublic partial class FlashSprite : WasmBehaviour\n{\n    public Image icon;\n    public AudioSource sound;\n    public float cooldown = 3f;\n\n    public Sprite pressedSprite;\n    private float flashUntil;\n\n    void Start()\n    {\n        icon.overrideSprite = null;\n    }\n\n    void Update()\n    {\n        if (icon.overrideSprite != null && Time.time > flashUntil) icon.overrideSprite = null;\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        icon.overrideSprite = pressedSprite;\n        flashUntil = Time.time + 0.2f;\n        sound.Play();\n    }\n}\n",
-      "explanation": "`overrideSprite` shows a different sprite without losing `sprite`; set it back to null to return to the original. Good for a short flash on press.",
+      "explanation": "To show a different sprite without losing `sprite`, set `overrideSprite`, and set it back to null to return to the original. Good for a short flash on press.",
       "combine": [
         "UnityEngine.UI.Image.sprite"
       ]
@@ -88,7 +88,7 @@
     "preserveAspect": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\n\npublic partial class PhotoFrame : WasmBehaviour\n{\n    public Image icon;\n    public AudioSource sound;\n    public float cooldown = 3f;\n\n    public Sprite[] photos;\n    private int index;\n\n    void Start()\n    {\n        icon.preserveAspect = true;\n        icon.sprite = photos[0];\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        index = (index + 1) % photos.Length;\n        icon.sprite = photos[index];\n        sound.Play();\n    }\n}\n",
-      "explanation": "With `preserveAspect` on, sprites of different shapes fit inside the rect without being stretched, which is what a prop photo frame cycling through pictures needs.",
+      "explanation": "A prop photo frame cycling through pictures needs `preserveAspect` on, so sprites of different shapes fit inside the rect without stretching.",
       "combine": [
         "UnityEngine.UI.Image.sprite",
         "UnityEngine.UI.Image.SetNativeSize"
@@ -97,7 +97,7 @@
     "SetNativeSize": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\n\npublic partial class NativeSizeSticker : WasmBehaviour\n{\n    public Image icon;\n    public AudioSource sound;\n    public float cooldown = 3f;\n\n    public Sprite[] stickers;\n    private int index;\n\n    void Start()\n    {\n        icon.sprite = stickers[0];\n        icon.SetNativeSize();\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        index = (index + 1) % stickers.Length;\n        icon.sprite = stickers[index];\n        icon.SetNativeSize();\n    }\n}\n",
-      "explanation": "`SetNativeSize` resizes the RectTransform to the sprite's pixel size divided by pixels per unit, so stickers of different sizes keep their authored proportions.",
+      "explanation": "`SetNativeSize` resizes the RectTransform to the sprite's pixel size divided by pixels per unit. Stickers of different sizes keep their authored proportions.",
       "combine": [
         "UnityEngine.UI.Image.sprite",
         "UnityEngine.UI.Image.pixelsPerUnit"
@@ -106,7 +106,7 @@
     "pixelsPerUnit": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\n\npublic partial class PixelSizeReadout : WasmBehaviour\n{\n    public Image icon;\n    public AudioSource sound;\n    public float cooldown = 3f;\n\n    void Start()\n    {\n        Debug.Log(\"Pixels per unit: \" + icon.pixelsPerUnit);\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        var rt = icon.rectTransform;\n        rt.sizeDelta = new Vector2(icon.sprite.rect.width, icon.sprite.rect.height) / icon.pixelsPerUnit;\n    }\n}\n",
-      "explanation": "`pixelsPerUnit` is read only and combines the sprite's setting with the canvas reference value. Dividing the sprite's pixel rect by it gives the native size by hand.",
+      "explanation": "Read only, `pixelsPerUnit` combines the sprite's setting with the canvas reference value. Divide the sprite's pixel rect by it to get the native size by hand.",
       "combine": [
         "UnityEngine.UI.Image.SetNativeSize",
         "UnityEngine.UI.Image.pixelsPerUnitMultiplier"
@@ -115,7 +115,7 @@
     "pixelsPerUnitMultiplier": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\n\npublic partial class ThinBorder : WasmBehaviour\n{\n    public Image icon;\n    public AudioSource sound;\n    public float cooldown = 3f;\n\n    void Start()\n    {\n        icon.type = Image.Type.Sliced;\n        icon.pixelsPerUnitMultiplier = 2f;\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        icon.pixelsPerUnitMultiplier = icon.pixelsPerUnitMultiplier > 1f ? 1f : 4f;\n        sound.Play();\n    }\n}\n",
-      "explanation": "`pixelsPerUnitMultiplier` scales how thick the border of a sliced sprite looks without changing the rect. Higher values make the frame thinner.",
+      "explanation": "`pixelsPerUnitMultiplier` changes how thick the border of a sliced sprite looks without touching the rect. Higher values make the frame thinner.",
       "combine": [
         "UnityEngine.UI.Image.type",
         "UnityEngine.UI.Image.hasBorder"
@@ -124,7 +124,7 @@
     "hasBorder": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\n\npublic partial class SliceIfBordered : WasmBehaviour\n{\n    public Image icon;\n    public AudioSource sound;\n    public float cooldown = 3f;\n\n    public Sprite next;\n\n    void Start()\n    {\n        icon.type = icon.hasBorder ? Image.Type.Sliced : Image.Type.Simple;\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        icon.sprite = next;\n        icon.type = icon.hasBorder ? Image.Type.Sliced : Image.Type.Simple;\n    }\n}\n",
-      "explanation": "`hasBorder` is true when the sprite has nine slice borders set in the Sprite Editor. Check it before switching to Sliced so borderless sprites are not distorted.",
+      "explanation": "Sprites with nine slice borders set in the Sprite Editor report true for `hasBorder`. Check it before switching to Sliced, or borderless sprites get distorted.",
       "combine": [
         "UnityEngine.UI.Image.type",
         "UnityEngine.UI.Image.fillCenter"
@@ -133,7 +133,7 @@
     "useSpriteMesh": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\n\npublic partial class TightMesh : WasmBehaviour\n{\n    public Image icon;\n    public AudioSource sound;\n    public float cooldown = 3f;\n\n    void Start()\n    {\n        icon.type = Image.Type.Simple;\n        icon.useSpriteMesh = true;\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        icon.useSpriteMesh = !icon.useSpriteMesh;\n    }\n}\n",
-      "explanation": "`useSpriteMesh` makes a Simple image use the sprite's tight mesh instead of a quad, which cuts overdraw for big transparent shapes on world space canvases.",
+      "explanation": "A Simple image normally draws a quad; `useSpriteMesh` makes it use the sprite's tight mesh instead, cutting overdraw for big transparent shapes on world space canvases.",
       "combine": [
         "UnityEngine.UI.Image.type",
         "UnityEngine.UI.Image.alphaHitTestMinimumThreshold"
@@ -142,7 +142,7 @@
     "alphaHitTestMinimumThreshold": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\n\npublic partial class ShapedButton : WasmBehaviour\n{\n    public Image icon;\n    public AudioSource sound;\n    public float cooldown = 3f;\n\n    void Start()\n    {\n        // Clicks on pixels with alpha below 0.5 pass through.\n        icon.alphaHitTestMinimumThreshold = 0.5f;\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        sound.Play();\n    }\n}\n",
-      "explanation": "`alphaHitTestMinimumThreshold` makes transparent parts of a sprite ignore clicks, so a round or star shaped button only reacts on its visible pixels. The sprite texture must have Read/Write enabled.",
+      "explanation": "`alphaHitTestMinimumThreshold` makes the transparent parts of a sprite ignore clicks, and a round or star shaped button then reacts only on its visible pixels. The sprite texture must have Read/Write enabled.",
       "combine": [
         "UnityEngine.UI.Image.IsRaycastLocationValid",
         "UnityEngine.UI.Selectable"
@@ -151,7 +151,7 @@
     "IsRaycastLocationValid": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\n\npublic partial class HitCheck : WasmBehaviour\n{\n    public Image icon;\n    public AudioSource sound;\n    public float cooldown = 3f;\n\n    public Camera eventCamera;\n\n    void Start()\n    {\n        icon.alphaHitTestMinimumThreshold = 0.5f;\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        Vector2 screen = eventCamera.WorldToScreenPoint(icon.transform.position);\n        bool hit = icon.IsRaycastLocationValid(screen, eventCamera);\n        if (hit) sound.Play();\n    }\n}\n",
-      "explanation": "`IsRaycastLocationValid` tells you whether a screen point would hit the visible part of the image under the current alpha threshold. You rarely call it yourself; this example tests the image center.",
+      "explanation": "`IsRaycastLocationValid` tells you whether a screen point would hit the visible part of the image under the current alpha threshold. You rarely call it yourself; here it tests the image center.",
       "combine": [
         "UnityEngine.UI.Image.alphaHitTestMinimumThreshold",
         "UnityEngine.Camera.WorldToScreenPoint"
@@ -160,7 +160,7 @@
     "mainTexture": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\n\npublic partial class TextureInfo : WasmBehaviour\n{\n    public Image icon;\n    public AudioSource sound;\n    public float cooldown = 3f;\n\n    void Start()\n    {\n        Texture tex = icon.mainTexture;\n        Debug.Log(\"Atlas size: \" + tex.width + \"x\" + tex.height);\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        sound.Play();\n    }\n}\n",
-      "explanation": "`mainTexture` returns the texture the image draws, which for an atlased sprite is the whole atlas. Use it for debugging or to feed the same texture to another material.",
+      "explanation": "For an atlased sprite, `mainTexture` returns the whole atlas, since it is the texture the image draws. Use it for debugging or to feed the same texture to another material.",
       "combine": [
         "UnityEngine.UI.Image.sprite",
         "UnityEngine.Texture"
@@ -169,7 +169,7 @@
     "material": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\n\npublic partial class GlowMaterial : WasmBehaviour\n{\n    public Image icon;\n    public AudioSource sound;\n    public float cooldown = 3f;\n\n    public Material glow;\n    private Material normal;\n\n    void Start()\n    {\n        normal = icon.material;\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        icon.material = icon.material == glow ? normal : glow;\n        sound.Play();\n    }\n}\n",
-      "explanation": "`material` swaps the material the image renders with, for example a glow shader while something is selected. Both getter and setter only work on images in the script's own content.",
+      "explanation": "Swap `material` to render the image with something else, for example a glow shader while it is selected. Both getter and setter only work on images in the script's own content.",
       "combine": [
         "UnityEngine.Material",
         "UnityEngine.UI.Image.mainTexture"
@@ -178,7 +178,7 @@
     "DisableSpriteOptimizations": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\n\npublic partial class AnimatedSprite : WasmBehaviour\n{\n    public Image icon;\n    public AudioSource sound;\n    public float cooldown = 3f;\n\n    public Sprite[] frames;\n    private bool playing = true;\n\n    void Start()\n    {\n        // Stop the image from caching sprite geometry, since we swap every frame.\n        icon.DisableSpriteOptimizations();\n    }\n\n    void Update()\n    {\n        if (playing) icon.sprite = frames[(int)(Time.time * 12f) % frames.Length];\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        playing = !playing;\n    }\n}\n",
-      "explanation": "`DisableSpriteOptimizations` turns off a mesh caching shortcut. Call it once when a script swaps sprites very often, like this flipbook that cycles frames.",
+      "explanation": "`DisableSpriteOptimizations` turns off a mesh caching shortcut. Call it once when a script swaps sprites very often, as this flipbook does while cycling frames.",
       "combine": [
         "UnityEngine.UI.Image.sprite"
       ]
@@ -186,7 +186,7 @@
     "preferredWidth": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\n\npublic partial class FitWidth : WasmBehaviour\n{\n    public Image icon;\n    public AudioSource sound;\n    public float cooldown = 3f;\n\n    void Start()\n    {\n        Debug.Log(\"preferredWidth: \" + icon.preferredWidth);\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        icon.rectTransform.sizeDelta = new Vector2(icon.preferredWidth, icon.preferredHeight);\n    }\n}\n",
-      "explanation": "`preferredWidth` is the width a layout group would give the image, which for a Simple sprite is its native width. Here a button snaps the rect to it.",
+      "explanation": "`preferredWidth` is the width a layout group would give the image; for a Simple sprite that is its native width. A button here snaps the rect to it.",
       "combine": [
         "UnityEngine.UI.Image.preferredHeight",
         "UnityEngine.UI.Image.SetNativeSize"
@@ -195,7 +195,7 @@
     "preferredHeight": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\n\npublic partial class FitHeight : WasmBehaviour\n{\n    public Image icon;\n    public AudioSource sound;\n    public float cooldown = 3f;\n\n    void Start()\n    {\n        Debug.Log(\"preferredHeight: \" + icon.preferredHeight);\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        float scale = 100f / icon.preferredHeight;\n        icon.rectTransform.sizeDelta = new Vector2(icon.preferredWidth * scale, 100f);\n    }\n}\n",
-      "explanation": "`preferredHeight` is the native height layout groups use. Scaling both preferred values gives a fixed height icon with the right aspect ratio.",
+      "explanation": "Layout groups use `preferredHeight` as the native height. Scale both preferred values and you get a fixed height icon with the right aspect ratio.",
       "combine": [
         "UnityEngine.UI.Image.preferredWidth",
         "UnityEngine.UI.Image.preserveAspect"
@@ -204,7 +204,7 @@
     "minWidth": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\n\npublic partial class MinWidthCheck : WasmBehaviour\n{\n    public Image icon;\n    public AudioSource sound;\n    public float cooldown = 3f;\n\n    void Start()\n    {\n        Debug.Log(\"minWidth: \" + icon.minWidth);\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        if (icon.rectTransform.rect.width < icon.minWidth) sound.Play();\n    }\n}\n",
-      "explanation": "`minWidth` is part of Unity's layout interface and is 0 for an Image. It mostly matters to layout groups; log it if a layout behaves oddly.",
+      "explanation": "Part of Unity's layout interface, `minWidth` is 0 for an Image. It mostly matters to layout groups, so log it if a layout behaves oddly.",
       "combine": [
         "UnityEngine.UI.Image.preferredWidth"
       ]
@@ -220,7 +220,7 @@
     "flexibleWidth": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\n\npublic partial class FlexWidthLog : WasmBehaviour\n{\n    public Image icon;\n    public AudioSource sound;\n    public float cooldown = 3f;\n\n    void Start()\n    {\n        Debug.Log(\"flexibleWidth: \" + icon.flexibleWidth);\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        sound.Play();\n    }\n}\n",
-      "explanation": "`flexibleWidth` reports how much spare width the image asks a layout group for; Image returns -1, meaning it does not ask. Use a LayoutElement if you need it to stretch.",
+      "explanation": "`flexibleWidth` reports how much spare width the image asks a layout group for. Image returns -1, meaning it does not ask; use a LayoutElement if you need it to stretch.",
       "combine": [
         "UnityEngine.UI.Image.preferredWidth",
         "UnityEngine.UI.LayoutElement"
@@ -229,7 +229,7 @@
     "flexibleHeight": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\n\npublic partial class FlexHeightLog : WasmBehaviour\n{\n    public Image icon;\n    public AudioSource sound;\n    public float cooldown = 3f;\n\n    void Start()\n    {\n        Debug.Log(\"flexibleHeight: \" + icon.flexibleHeight);\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        sound.Play();\n    }\n}\n",
-      "explanation": "`flexibleHeight` is -1 for an Image, so layout groups never stretch it on their own. Add a LayoutElement to override that.",
+      "explanation": "Layout groups never stretch an Image on their own, because `flexibleHeight` is -1. Add a LayoutElement to override that.",
       "combine": [
         "UnityEngine.UI.Image.preferredHeight",
         "UnityEngine.UI.LayoutElement"
@@ -238,7 +238,7 @@
     "layoutPriority": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\n\npublic partial class LayoutPriorityLog : WasmBehaviour\n{\n    public Image icon;\n    public AudioSource sound;\n    public float cooldown = 3f;\n\n    void Start()\n    {\n        Debug.Log(\"layoutPriority: \" + icon.layoutPriority);\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        sound.Play();\n    }\n}\n",
-      "explanation": "`layoutPriority` decides which layout source wins when several components on one object report sizes. Image reports 0, so a LayoutElement with a higher priority overrides it.",
+      "explanation": "When several components on one object report sizes, `layoutPriority` decides which one wins. Image reports 0, and a LayoutElement with a higher priority overrides it.",
       "combine": [
         "UnityEngine.UI.LayoutElement",
         "UnityEngine.UI.Image.preferredWidth"

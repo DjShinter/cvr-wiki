@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.ParticleSystem.CollisionModule",
-  "summary": "Makes particles collide with the world or with planes. Get it from `particleSystem.collision` and set its fields; the module writes straight to the system.",
+  "summary": "Lets particles collide with the world or with planes. Get it from `particleSystem.collision` and set its fields; changes go straight to the system.",
   "example": {
     "title": "Make sparks bounce off the floor",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BouncySparks : WasmBehaviour\n{\n    public ParticleSystem sparks;\n    public Transform floorPlane;\n\n    void Start()\n    {\n        ParticleSystem.CollisionModule collision = sparks.collision;\n        collision.enabled = true;\n        collision.type = ParticleSystemCollisionType.Planes;\n        collision.AddPlane(floorPlane);\n        collision.bounce = new ParticleSystem.MinMaxCurve(0.6f);\n        collision.lifetimeLoss = new ParticleSystem.MinMaxCurve(0.2f);\n        Debug.Log($\"Colliding with {collision.planeCount} plane(s)\");\n    }\n}\n",
-    "explanation": "Plane collision is cheap and fits props: the sparks bounce off one transform used as a plane, keep 60 percent of their speed and lose a fifth of their life on each hit."
+    "explanation": "Plane collision is cheap and a good fit for props. The sparks bounce off a single transform used as a plane, keep 60 percent of their speed, and lose a fifth of their life on every hit."
   },
   "combine": [
     "UnityEngine.ParticleSystem.MinMaxCurve",
@@ -16,7 +16,7 @@
     "AddPlane": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FloorBounce : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public Transform floor;\n\n    void Start()\n    {\n        ParticleSystem.CollisionModule m = ps.collision;\n        m.enabled = true;\n        m.type = ParticleSystemCollisionType.Planes;\n        m.AddPlane(floor);\n    }\n}\n",
-      "explanation": "Adds a transform as an infinite collision plane (its up axis is the normal). Plane collision is far cheaper than world collision for a flat floor under a fountain.",
+      "explanation": "Adds a transform as an infinite collision plane, with its up axis as the normal. For a flat floor under a fountain, plane collision costs far less than world collision.",
       "combine": [
         "UnityEngine.ParticleSystem.CollisionModule.type",
         "UnityEngine.ParticleSystem.CollisionModule.planeCount"
@@ -25,7 +25,7 @@
     "GetPlane": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PlaneReport : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.CollisionModule m = ps.collision;\n        for (int i = 0; i < m.planeCount; i++)\n        {\n            Transform plane = m.GetPlane(i);\n            Debug.Log($\"Plane {i}: {plane.name} at height {plane.position.y}\");\n        }\n    }\n}\n",
-      "explanation": "Returns the transform used for the plane at an index, here logging every plane the system collides with.",
+      "explanation": "The transform used for the plane at an index. The script logs every plane the system collides with.",
       "combine": [
         "UnityEngine.ParticleSystem.CollisionModule.planeCount",
         "UnityEngine.ParticleSystem.CollisionModule.SetPlane"
@@ -34,7 +34,7 @@
     "RemovePlane": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ToggleFloor : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public Transform floor;\n\n    [ExternallyVisible]\n    public void Toggle()\n    {\n        ParticleSystem.CollisionModule m = ps.collision;\n        if (m.planeCount > 0) m.RemovePlane(floor);\n        else m.AddPlane(floor);\n    }\n}\n",
-      "explanation": "Removes a plane by index or by transform. This button lets the sparks fall through the floor plane and adds it back on the next press.",
+      "explanation": "Takes a plane out, by index or by transform. One press lets the sparks fall through the floor plane and the next press adds it back.",
       "combine": [
         "UnityEngine.ParticleSystem.CollisionModule.AddPlane",
         "UnityEngine.ParticleSystem.CollisionModule.planeCount"
@@ -43,7 +43,7 @@
     "SetPlane": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SwapPlane : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public Transform lowFloor;\n    public Transform highFloor;\n    public bool raised;\n\n    void Start()\n    {\n        ParticleSystem.CollisionModule m = ps.collision;\n        m.type = ParticleSystemCollisionType.Planes;\n        if (m.planeCount == 0) m.AddPlane(lowFloor);\n        m.SetPlane(0, raised ? highFloor : lowFloor);\n    }\n}\n",
-      "explanation": "Replaces the plane at an index with another transform, useful when a platform the particles land on moves between two heights.",
+      "explanation": "Swaps the plane at an index for another transform. Good for a platform the particles land on that moves between two heights.",
       "combine": [
         "UnityEngine.ParticleSystem.CollisionModule.AddPlane",
         "UnityEngine.ParticleSystem.CollisionModule.GetPlane"
@@ -52,7 +52,7 @@
     "bounce": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RubberBalls : WasmBehaviour\n{\n    public ParticleSystem ps;\n    [Range(0f, 1f)] public float minBounce = 0.4f;\n    [Range(0f, 1f)] public float maxBounce = 0.9f;\n\n    void Start()\n    {\n        ParticleSystem.CollisionModule m = ps.collision;\n        m.enabled = true;\n        m.bounce = new ParticleSystem.MinMaxCurve(minBounce, maxBounce);\n    }\n}\n",
-      "explanation": "Sets how much velocity a particle keeps along the normal after hitting something. A random range between two constants makes bouncing balls look less uniform.",
+      "explanation": "How much velocity a particle keeps along the normal after a hit. A random range between two constants makes bouncing balls look less uniform.",
       "combine": [
         "UnityEngine.ParticleSystem.CollisionModule.bounceMultiplier",
         "UnityEngine.ParticleSystem.CollisionModule.dampen"
@@ -61,7 +61,7 @@
     "bounceMultiplier": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class BounceSlider : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public Slider slider;\n\n    void Update()\n    {\n        ParticleSystem.CollisionModule m = ps.collision;\n        m.bounceMultiplier = slider.value;\n    }\n}\n",
-      "explanation": "Scales the bounce curve without rebuilding it, which suits a UI slider that makes a ball pit more or less bouncy.",
+      "explanation": "Scales the bounce curve without rebuilding it. Hook it to a UI slider and the ball pit gets more or less bouncy.",
       "combine": [
         "UnityEngine.ParticleSystem.CollisionModule.bounce",
         "UnityEngine.UI.Slider.value"
@@ -70,7 +70,7 @@
     "colliderForce": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LeafBlower : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public float push = 5f;\n\n    void Start()\n    {\n        ParticleSystem.CollisionModule m = ps.collision;\n        m.enabled = true;\n        m.type = ParticleSystemCollisionType.World;\n        m.colliderForce = push;\n    }\n}\n",
-      "explanation": "Applies a force to Rigidbodies the particles hit, so a stream of particles can push balls around. It only affects world collision with dynamic bodies.",
+      "explanation": "Force applied to Rigidbodies the particles hit, letting a stream of particles push balls around. It only affects world collision with dynamic bodies.",
       "combine": [
         "UnityEngine.ParticleSystem.CollisionModule.multiplyColliderForceByParticleSpeed",
         "UnityEngine.Rigidbody"
@@ -79,7 +79,7 @@
     "collidesWith": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class IgnorePlayers : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public LayerMask hitLayers;\n\n    void Start()\n    {\n        ParticleSystem.CollisionModule m = ps.collision;\n        m.enabled = true;\n        m.type = ParticleSystemCollisionType.World;\n        m.collidesWith = hitLayers;\n        Debug.Log($\"Colliding with mask {m.collidesWith.value}\");\n    }\n}\n",
-      "explanation": "Limits world collision to the layers in a mask, for example only the environment layers so particles pass through players and pickups.",
+      "explanation": "A layer mask for world collision. Restrict it to the environment layers and particles pass straight through players and pickups.",
       "combine": [
         "UnityEngine.LayerMask",
         "UnityEngine.ParticleSystem.CollisionModule.type"
@@ -88,7 +88,7 @@
     "dampen": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MudSplash : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.CollisionModule m = ps.collision;\n        m.enabled = true;\n        m.dampen = new ParticleSystem.MinMaxCurve(0.8f);\n        m.bounce = new ParticleSystem.MinMaxCurve(0.1f);\n    }\n}\n",
-      "explanation": "Sets how much speed a particle loses on impact. A high dampen with low bounce makes droplets stick to the ground like mud.",
+      "explanation": "How much speed a particle loses on impact. High dampen with low bounce makes droplets stick to the ground like mud.",
       "combine": [
         "UnityEngine.ParticleSystem.CollisionModule.bounce",
         "UnityEngine.ParticleSystem.CollisionModule.dampenMultiplier"
@@ -97,7 +97,7 @@
     "dampenMultiplier": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WetGround : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public bool wet;\n\n    void Start()\n    {\n        ParticleSystem.CollisionModule m = ps.collision;\n        m.dampenMultiplier = wet ? 1f : 0.2f;\n    }\n}\n",
-      "explanation": "Scales the dampen curve, so one script can switch between dry and wet ground without touching the curve itself.",
+      "explanation": "Scales the dampen curve, letting one script switch between dry and wet ground without touching the curve.",
       "combine": [
         "UnityEngine.ParticleSystem.CollisionModule.dampen"
       ]
@@ -105,7 +105,7 @@
     "enabled": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ToggleCollision : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    [ExternallyVisible]\n    public void Toggle()\n    {\n        ParticleSystem.CollisionModule m = ps.collision;\n        m.enabled = !m.enabled;\n        Debug.Log($\"Particle collision {(m.enabled ? \"on\" : \"off\")}\");\n    }\n}\n",
-      "explanation": "Switches the whole collision module on or off. This button lets players toggle whether confetti piles up on surfaces.",
+      "explanation": "Turns the whole collision module on or off. A button lets players decide whether confetti piles up on surfaces.",
       "combine": [
         "UnityEngine.ParticleSystem.CollisionModule.type",
         "UnityEngine.ParticleSystem.CollisionModule.mode"
@@ -114,7 +114,7 @@
     "enableDynamicColliders": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StaticOnly : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.CollisionModule m = ps.collision;\n        m.enabled = true;\n        m.type = ParticleSystemCollisionType.World;\n        m.enableDynamicColliders = false;\n    }\n}\n",
-      "explanation": "When off, world collision only considers static colliders, which is cheaper and stops snow from piling on moving props.",
+      "explanation": "Turn it off and world collision considers only static colliders. That is cheaper and keeps snow from piling up on moving props.",
       "combine": [
         "UnityEngine.ParticleSystem.CollisionModule.type",
         "UnityEngine.ParticleSystem.CollisionModule.quality"
@@ -123,7 +123,7 @@
     "lifetimeLoss": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FadingSparks : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.CollisionModule m = ps.collision;\n        m.enabled = true;\n        m.lifetimeLoss = new ParticleSystem.MinMaxCurve(0.34f);\n    }\n}\n",
-      "explanation": "Removes a fraction of the particle's start lifetime on every collision. At 0.34 a spark dies after its third bounce.",
+      "explanation": "A fraction of the particle's start lifetime removed on every collision. At 0.34 a spark dies on its third bounce.",
       "combine": [
         "UnityEngine.ParticleSystem.CollisionModule.lifetimeLossMultiplier",
         "UnityEngine.ParticleSystem.CollisionModule.bounce"
@@ -132,7 +132,7 @@
     "lifetimeLossMultiplier": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HardSurface : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public float loss = 1f;\n\n    void Start()\n    {\n        ParticleSystem.CollisionModule m = ps.collision;\n        m.lifetimeLossMultiplier = loss;\n    }\n}\n",
-      "explanation": "Scales the lifetime loss curve. Setting it to 1 with a lifetime loss of 1 kills particles on their first hit, which works for rain splashing on a roof.",
+      "explanation": "Scales the lifetime loss curve. Set it to 1 with a lifetime loss of 1 and particles die on their first hit, right for rain splashing on a roof.",
       "combine": [
         "UnityEngine.ParticleSystem.CollisionModule.lifetimeLoss"
       ]
@@ -140,7 +140,7 @@
     "maxCollisionShapes": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CheapCollision : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.CollisionModule m = ps.collision;\n        m.enabled = true;\n        m.type = ParticleSystemCollisionType.World;\n        m.maxCollisionShapes = 64;\n    }\n}\n",
-      "explanation": "Caps how many colliders the system checks against per frame. Lowering it keeps a big rain system cheap in a detailed world, at the cost of missing some surfaces.",
+      "explanation": "Caps how many colliders the system checks per frame. Lower it to keep a big rain system cheap in a detailed world, accepting that some surfaces get missed.",
       "combine": [
         "UnityEngine.ParticleSystem.CollisionModule.quality",
         "UnityEngine.ParticleSystem.CollisionModule.voxelSize"
@@ -149,7 +149,7 @@
     "maxKillSpeed": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class NoFastSparks : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.CollisionModule m = ps.collision;\n        m.enabled = true;\n        m.maxKillSpeed = 20f;\n    }\n}\n",
-      "explanation": "Kills particles that are still faster than this speed after a collision, which removes sparks that would otherwise ricochet away.",
+      "explanation": "Particles still faster than this after a collision are killed, getting rid of sparks that would otherwise ricochet away.",
       "combine": [
         "UnityEngine.ParticleSystem.CollisionModule.minKillSpeed"
       ]
@@ -157,7 +157,7 @@
     "minKillSpeed": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SettleDust : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.CollisionModule m = ps.collision;\n        m.enabled = true;\n        m.minKillSpeed = 0.2f;\n    }\n}\n",
-      "explanation": "Kills particles that are slower than this speed after a collision, so dust that has come to rest disappears instead of sliding forever.",
+      "explanation": "Particles slower than this after a collision are killed. Dust that has come to rest disappears instead of sliding forever.",
       "combine": [
         "UnityEngine.ParticleSystem.CollisionModule.maxKillSpeed",
         "UnityEngine.ParticleSystem.CollisionModule.dampen"
@@ -166,7 +166,7 @@
     "mode": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FlatDecals : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.CollisionModule m = ps.collision;\n        m.enabled = true;\n        m.mode = ParticleSystemCollisionMode.Collision2D;\n        Debug.Log($\"Collision mode is {m.mode}\");\n    }\n}\n",
-      "explanation": "Chooses 3D or 2D collision for world mode. 2D mode collides with 2D colliders, which only matters for worlds built with 2D physics.",
+      "explanation": "3D or 2D collision for world mode. In 2D mode particles collide with 2D colliders, and that only matters for worlds built with 2D physics.",
       "combine": [
         "UnityEngine.ParticleSystem.CollisionModule.type"
       ]
@@ -174,7 +174,7 @@
     "multiplyColliderForceByCollisionAngle": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GlancingHits : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.CollisionModule m = ps.collision;\n        m.colliderForce = 4f;\n        m.multiplyColliderForceByCollisionAngle = true;\n    }\n}\n",
-      "explanation": "When on, glancing hits push Rigidbodies less than head on hits, which makes a particle hose feel more physical.",
+      "explanation": "With this on, glancing hits push Rigidbodies less than head on hits, and a particle hose feels more physical.",
       "combine": [
         "UnityEngine.ParticleSystem.CollisionModule.colliderForce"
       ]
@@ -182,7 +182,7 @@
     "multiplyColliderForceByParticleSize": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BigDropsPush : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.CollisionModule m = ps.collision;\n        m.colliderForce = 4f;\n        m.multiplyColliderForceByParticleSize = true;\n    }\n}\n",
-      "explanation": "Scales the force applied to Rigidbodies by particle size, so large droplets push harder than mist.",
+      "explanation": "Scales the force on Rigidbodies by particle size. Large droplets push harder than mist.",
       "combine": [
         "UnityEngine.ParticleSystem.CollisionModule.colliderForce"
       ]
@@ -190,7 +190,7 @@
     "multiplyColliderForceByParticleSpeed": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FastPush : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.CollisionModule m = ps.collision;\n        m.colliderForce = 2f;\n        m.multiplyColliderForceByParticleSpeed = true;\n    }\n}\n",
-      "explanation": "Scales the applied force by the particle's speed, so turning up the emitter speed also turns up the push.",
+      "explanation": "Scales the applied force by the particle's speed. Turn up the emitter speed and the push goes up with it.",
       "combine": [
         "UnityEngine.ParticleSystem.CollisionModule.colliderForce",
         "UnityEngine.ParticleSystem.MainModule.startSpeed"
@@ -199,7 +199,7 @@
     "planeCount": {
       "target": "prop",
       "code": "using UnityEngine;\nusing TMPro;\nusing WasmScripting;\n\npublic partial class PlaneCount : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public TMP_Text label;\n\n    void Start()\n    {\n        ParticleSystem.CollisionModule m = ps.collision;\n        label.text = $\"{m.planeCount} collision planes\";\n    }\n}\n",
-      "explanation": "Reports how many planes are assigned. Use it to loop with `GetPlane` or to check before adding one.",
+      "explanation": "How many planes are assigned. Loop over it with `GetPlane`, or check it before adding one.",
       "combine": [
         "UnityEngine.ParticleSystem.CollisionModule.GetPlane",
         "UnityEngine.ParticleSystem.CollisionModule.AddPlane"
@@ -208,7 +208,7 @@
     "quality": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class QualityByCount : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Update()\n    {\n        ParticleSystem.CollisionModule m = ps.collision;\n        m.type = ParticleSystemCollisionType.World;\n        m.quality = ps.particleCount > 500 ? ParticleSystemCollisionQuality.Low : ParticleSystemCollisionQuality.High;\n    }\n}\n",
-      "explanation": "Picks the world collision quality. Low and Medium use a voxel cache that is cheaper but less accurate, a good trade for dense effects.",
+      "explanation": "World collision quality. Low and Medium use a voxel cache that is cheaper and less accurate, a fair trade for dense effects.",
       "combine": [
         "UnityEngine.ParticleSystem.CollisionModule.voxelSize",
         "UnityEngine.ParticleSystem.CollisionModule.maxCollisionShapes"
@@ -217,7 +217,7 @@
     "radiusScale": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TightContacts : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.CollisionModule m = ps.collision;\n        m.enabled = true;\n        m.radiusScale = 0.5f;\n    }\n}\n",
-      "explanation": "Scales the collision radius relative to the particle's visual size, so large soft looking particles can sink a little into surfaces.",
+      "explanation": "Collision radius relative to the particle's visual size. Large, soft looking particles can sink a little into surfaces.",
       "combine": [
         "UnityEngine.ParticleSystem.CollisionModule.bounce"
       ]
@@ -225,7 +225,7 @@
     "sendCollisionMessages": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SplashSound : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public AudioSource splash;\n\n    void Start()\n    {\n        ParticleSystem.CollisionModule m = ps.collision;\n        m.enabled = true;\n        m.type = ParticleSystemCollisionType.World;\n        m.sendCollisionMessages = true;\n    }\n\n    void OnParticleCollision(GameObject other)\n    {\n        if (!splash.isPlaying) splash.Play();\n    }\n}\n",
-      "explanation": "Makes the system call `OnParticleCollision` on scripts attached to it and to the colliders it hits, here playing a splash sound.",
+      "explanation": "Has the system call `OnParticleCollision` on scripts attached to it and to the colliders it hits. Here that plays a splash sound.",
       "combine": [
         "UnityEngine.ParticlePhysicsExtensions",
         "UnityEngine.AudioSource.PlayOneShot"
@@ -234,7 +234,7 @@
     "type": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PlanesOrWorld : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public Transform floor;\n    public bool cheap = true;\n\n    void Start()\n    {\n        ParticleSystem.CollisionModule m = ps.collision;\n        m.enabled = true;\n        m.type = cheap ? ParticleSystemCollisionType.Planes : ParticleSystemCollisionType.World;\n        if (cheap) m.AddPlane(floor);\n    }\n}\n",
-      "explanation": "Chooses between plane collision and world collision. Planes cost almost nothing, while world collision tests real colliders.",
+      "explanation": "Plane collision or world collision. Planes cost almost nothing; world collision tests real colliders.",
       "combine": [
         "UnityEngine.ParticleSystem.CollisionModule.AddPlane",
         "UnityEngine.ParticleSystem.CollisionModule.quality"
@@ -243,7 +243,7 @@
     "voxelSize": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CoarseVoxels : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.CollisionModule m = ps.collision;\n        m.type = ParticleSystemCollisionType.World;\n        m.quality = ParticleSystemCollisionQuality.Medium;\n        m.voxelSize = 1f;\n    }\n}\n",
-      "explanation": "Sets the size of the voxel cache used by Low and Medium quality. Larger voxels are cheaper but surfaces become blocky.",
+      "explanation": "Voxel size for the cache behind Low and Medium quality. Bigger voxels are cheaper, but surfaces turn blocky.",
       "combine": [
         "UnityEngine.ParticleSystem.CollisionModule.quality"
       ]

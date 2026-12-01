@@ -4,13 +4,15 @@ description: "CVR.WorldPermissions for ChilloutVR WASM scripts: 1 bound member, 
 tags: [wasm, api, "CVR"]
 ---
 
-TL;DR: The capabilities a world asks the user for: real user IDs, file storage and its quota, raw file reads and HTTPS domains. World scripts only; the granted set is in `WorldPermissions.CurrentPermissions`. It has 1 bound member and works in worlds only.
+What a world can ask the user for: real user IDs, file storage and its quota, raw file reads and HTTPS domains. Only world scripts use it, and what has been granted is in `WorldPermissions.CurrentPermissions`. Scripts in worlds only can use 1 bound member.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" />
 
 ## Example
 
-**Ask for storage and wait for the answer** (world script). Hides the save button until the user grants file storage, requesting it once on start.
+### Ask for storage and wait for the answer
+
+The save button stays hidden until the user grants file storage. The request goes out once, on start. This one is a world script.
 
 ```csharp
 using CVR;
@@ -37,7 +39,15 @@ public partial class SaveGate : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -47,7 +57,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### Request
 
-`WorldPermissions.Request` asks the user for extra capabilities; the prompt opens at most once per world load. Read the result in `OnWorldPermissionsChanged`, which also fires at load with the saved decision. (world script)
+Asks the user for extra capabilities. The prompt opens at most once per world load, and the answer arrives in `OnWorldPermissionsChanged`, which also fires at load with the decision the user saved earlier. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -84,8 +94,8 @@ Combine with [`FileStorage.WriteFile`](/wasm/api/types/cvr/filestorage#writefile
 
 ## Combine with
 
-These are often used together with this type: [`FileStorage`](/wasm/api/types/cvr/filestorage), [`Player.GetUserId`](/wasm/api/types/cvr/player#getuserid).
+You will often use this type together with [`FileStorage`](/wasm/api/types/cvr/filestorage) and [`Player.GetUserId`](/wasm/api/types/cvr/player#getuserid).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

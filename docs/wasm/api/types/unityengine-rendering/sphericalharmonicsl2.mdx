@@ -4,15 +4,17 @@ description: "UnityEngine.Rendering.SphericalHarmonicsL2 for ChilloutVR WASM scr
 tags: [wasm, api, "UnityEngine.Rendering"]
 ---
 
-TL;DR: Low frequency lighting stored as spherical harmonics, the format of light probes and the ambient probe. Read `RenderSettings.ambientProbe`, edit it and assign it back in a world. It has 7 bound members and works in worlds and props. In avatars, 7 members throw in the current game build and none run.
+Low frequency lighting stored as spherical harmonics, the format light probes and the ambient probe use. In a world you read `RenderSettings.ambientProbe`, edit it and assign it back. Scripts in worlds and props can use 7 bound members. Avatar scripts are a different story in the current game build: 7 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.Rendering.SphericalHarmonicsL2](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/sphericalharmonicsl2) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/sphericalharmonicsl2); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Tint ambient lighting from a script** (world script). A world lighting preset builds ambient light from a flat sky color plus a soft contribution from the sun direction and assigns it as the ambient probe.
+### Tint ambient lighting from a script
+
+A world lighting preset starts from a flat sky color, adds a soft contribution from the sun direction, and assigns the result as the ambient probe. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -40,7 +42,15 @@ public partial class AmbientMood : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -56,7 +66,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### AddAmbientLight
 
-`AddAmbientLight` adds the same light from every direction. On its own it gives flat ambient lighting, applied through the world's ambient probe. (world script)
+`AddAmbientLight` adds the same light from every direction. Used alone and applied through the world's ambient probe, it gives flat ambient lighting. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -85,7 +95,7 @@ Combine with [`RenderSettings.ambientProbe`](/wasm/api/types/unityengine/renders
 
 ### AddDirectionalLight
 
-`AddDirectionalLight` adds light from one direction. Following the sun keeps ambient light warm on the sunny side as the day cycle turns. (world script)
+Light added with `AddDirectionalLight` comes from one direction. If that direction follows the sun, the sunny side keeps a warm ambient tint as the day cycle turns. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -113,7 +123,7 @@ Combine with [`SphericalHarmonicsL2.AddAmbientLight`](/wasm/api/types/unityengin
 
 ### Clear
 
-`Clear` sets every coefficient to zero, which means no ambient light at all. A power cut event uses it to make the world go dark apart from real lights. (world script)
+After `Clear` every coefficient is zero, meaning no ambient light at all. A power cut event calls it to leave the world dark apart from real lights. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -139,7 +149,7 @@ Combine with [`RenderSettings.ambientProbe`](/wasm/api/types/unityengine/renders
 
 ### Equals
 
-`Equals` compares all 27 coefficients, so it notices when another script changes the ambient probe. (world script)
+`Equals` compares all 27 coefficients. Comparing against a saved copy tells you when another script has changed the ambient probe. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -170,7 +180,7 @@ Combine with [`RenderSettings.ambientProbe`](/wasm/api/types/unityengine/renders
 
 ### Evaluate
 
-`Evaluate` returns the ambient color seen in each direction. The ground color is used to tint a bounce light under a stage. (world script)
+`Evaluate` returns the ambient color seen in a given direction. Here the ground color tints a bounce light under a stage. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -198,7 +208,7 @@ Combine with [`RenderSettings.ambientProbe`](/wasm/api/types/unityengine/renders
 
 ### GetHashCode
 
-`GetHashCode` gives a quick fingerprint of the ambient lighting, handy for logging which lighting preset is active. (world script)
+For logging which lighting preset is active, `GetHashCode` gives a quick fingerprint of the ambient lighting. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -221,7 +231,7 @@ Combine with [`SphericalHarmonicsL2.Equals`](/wasm/api/types/unityengine-renderi
 
 ### Item
 
-The indexer `sh[rgb, coefficient]` reads and writes single coefficients; channel 0 is red. Scaling the red channel tints all ambient light red for an alarm. (world script)
+Single coefficients are read and written through the indexer `sh[rgb, coefficient]`, where channel 0 is red. Scaling the red channel tints all ambient light red for an alarm. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -250,8 +260,8 @@ Combine with [`RenderSettings.ambientProbe`](/wasm/api/types/unityengine/renders
 
 ## Combine with
 
-These are often used together with this type: [`RenderSettings.ambientProbe`](/wasm/api/types/unityengine/rendersettings#ambientprobe).
+You will often use this type together with [`RenderSettings.ambientProbe`](/wasm/api/types/unityengine/rendersettings#ambientprobe).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

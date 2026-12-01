@@ -4,15 +4,17 @@ description: "UnityEngine.WheelFrictionCurve for ChilloutVR WASM scripts: 5 boun
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: The tire friction curve of a WheelCollider, for forward and sideways grip. Copy it, change it and assign it back. It has 5 bound members and works in worlds and props. In avatars, 5 members throw in the current game build and none run.
+The tire friction curve of a WheelCollider, for forward and sideways grip. Copy it, change it and assign it back. Scripts in worlds and props can use 5 bound members. Avatar scripts are a different story in the current game build: 5 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.WheelFrictionCurve](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelfrictioncurve) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelfrictioncurve); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Drift mode with less sideways grip** (world script). Drift mode halves the sideways grip of the rear wheels so the kart slides through corners. The curve is a struct, so it is assigned back to each wheel.
+### Drift mode with less sideways grip
+
+Drift mode halves the sideways grip of the rear wheels and the kart slides through corners. The curve is a struct and has to be assigned back to each wheel. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -38,7 +40,15 @@ public partial class DriftMode : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -52,7 +62,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### asymptoteSlip
 
-`asymptoteSlip` is where the curve flattens out after the peak. A larger value makes the tyre lose grip more gradually in a slide. (world script)
+Past the peak, the curve flattens out at `asymptoteSlip`. A larger value makes the tyre lose grip more gradually in a slide. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -82,7 +92,7 @@ Combine with [`WheelFrictionCurve.asymptoteValue`](/wasm/api/types/unityengine/w
 
 ### asymptoteValue
 
-`asymptoteValue` is the grip left once the tyre is fully sliding. Lowering it makes a drift harder to catch. (world script)
+Grip left once the tyre is fully sliding. Lower `asymptoteValue` and a drift gets harder to catch. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -112,7 +122,7 @@ Combine with [`WheelFrictionCurve.asymptoteSlip`](/wasm/api/types/unityengine/wh
 
 ### extremumSlip
 
-`extremumSlip` is the slip at which the tyre has its peak grip. A higher value lets wheels spin more before they bite on launch. (world script)
+The slip at which the tyre has its peak grip. With a higher `extremumSlip`, wheels spin more on launch before they bite. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -142,7 +152,7 @@ Combine with [`WheelFrictionCurve.extremumValue`](/wasm/api/types/unityengine/wh
 
 ### extremumValue
 
-`extremumValue` is the peak grip. Raising it gives more acceleration and braking before wheel spin. (world script)
+`extremumValue` is the peak grip. Raise it for more acceleration and braking before wheel spin. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -172,7 +182,7 @@ Combine with [`WheelFrictionCurve.extremumSlip`](/wasm/api/types/unityengine/whe
 
 ### stiffness
 
-`stiffness` multiplies the whole curve, the easy way to model wet or icy roads. Set `value` below 1 in the inspector for rain. (world script)
+`stiffness` multiplies the whole curve, the easy way to model wet or icy roads. For rain, set `value` below 1 in the inspector. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -202,8 +212,8 @@ Combine with [`WheelFrictionCurve.extremumValue`](/wasm/api/types/unityengine/wh
 
 ## Combine with
 
-These are often used together with this type: [`WheelCollider`](/wasm/api/types/unityengine/wheelcollider), [`WheelHit`](/wasm/api/types/unityengine/wheelhit).
+You will often use this type together with [`WheelCollider`](/wasm/api/types/unityengine/wheelcollider) and [`WheelHit`](/wasm/api/types/unityengine/wheelhit).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

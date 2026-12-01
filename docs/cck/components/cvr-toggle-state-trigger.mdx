@@ -1,10 +1,10 @@
 ---
 title: "CVR Toggle State Trigger"
-description: "Trigger volume meant to switch your avatar's toggle state when a CVR Pointer enters."
+description: "Trigger volume meant to switch your avatar's toggle state when a CVR Pointer enters it."
 source: "ABI.CCK.Components.CVRToggleStateTrigger (Assembly-CSharp.dll)"
 ---
 
-TL;DR: A box volume on your avatar with a toggle state id. The CCK describes it as setting your avatar's toggle state when a [CVR Pointer](cvr-pointer) enters, but the current game has no logic attached to it.
+A Toggle State Trigger is a box volume on your avatar with a toggle state id attached. The CCK describes it as setting your avatar's toggle state when a [CVR Pointer](cvr-pointer) enters, but in the current game nothing acts on it.
 
 <Badge text="Whitelisted: Local avatar" variant="success" />
 
@@ -16,11 +16,11 @@ TL;DR: A box volume on your avatar with a toggle state id. The CCK describes it 
 | `areaOffset`    | `Vector3` | `(0, 0, 0)`          | Offset of the box from the GameObject. |
 | `toggleStateID` | `int`     | `0`                  | Toggle state to activate. `0` is the default state, `1` the first toggle state, and so on. |
 
-The editor draws the box as a solid green cube.
+In the editor the box is drawn as a solid green cube.
 
 ## Status
 
-The component is still in the Add Component menu and isn't flagged `Deprecated`, and the game keeps it on your own avatar. However, the game-side class only holds the three fields: no game code reads them apart from the Lua bindings, which expose `toggleStateID`. For avatar interactions that work today, use a [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
+You can still add it from the Add Component menu, it isn't flagged `Deprecated`, and the game keeps it on your own avatar. The game-side class only holds the three fields, though, and no game code reads them apart from the Lua bindings, which expose `toggleStateID`. For avatar interactions that actually work today, use a [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
 
 ## Related
 

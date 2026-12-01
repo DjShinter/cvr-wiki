@@ -1,10 +1,10 @@
 ---
 title: "CVR Animator Driver"
-description: "Writes up to 16 animator parameters from animated float slots, driving one or more target animators from the main animator."
+description: "Writes up to 16 animator parameters from animated float slots, so your main animator can drive one or more other animators."
 source: "ABI.CCK.Components.CVRAnimatorDriver (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Animate the 16 float slots on this component and it writes their values into parameters on other [Animators](https://docs.unity3d.com/ScriptReference/Animator.html). Use it to drive sub-animators from your main animator.
+The Animator Driver copies values from 16 float slots into parameters on other [Animators](https://docs.unity3d.com/ScriptReference/Animator.html). You animate the slots from your main animator, and the component passes the values on, which is the usual way to drive sub-animators.
 
 <Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
 
@@ -19,9 +19,9 @@ TL;DR: Animate the 16 float slots on this component and it writes their values i
 
 ## Behaviour
 
-The game checks every slot in `Update` and in `OnDidApplyAnimationProperties`. It writes a value only when it differs from the last value applied to that slot. A slot is skipped when its animator is missing or disabled, has no controller, or the parameter name is empty or `-none-`.
+The game checks every slot in both `Update` and `OnDidApplyAnimationProperties`, and only writes a value when it differs from the last one applied to that slot. A slot is skipped if its animator is missing, disabled or has no controller, or if the parameter name is empty or `-none-`.
 
-When the target is the local player's avatar animator, the value goes through `PlayerSetup.Instance.AnimatorManager.SetParameter`, so it joins normal avatar parameter handling. Other animators are written directly with `SetFloat`, `SetInteger`, `SetBool` or `SetTrigger`. On other animators, Float and Int writes are skipped when an animation curve controls the parameter (`IsParameterControlledByCurve`).
+If the target is the local player's avatar animator, the value goes through `PlayerSetup.Instance.AnimatorManager.SetParameter` and is handled like any other avatar parameter. Any other animator is written directly with `SetFloat`, `SetInteger`, `SetBool` or `SetTrigger`. On those other animators, Float and Int writes are skipped when an animation curve controls the parameter (`IsParameterControlledByCurve`).
 
 ## Related
 
@@ -29,4 +29,4 @@ See [CVR Parameter Stream](cvr-parameter-stream) and [CVR Texture Property Parse
 
 ## Source
 
-The component is `ABI.CCK.Components.CVRAnimatorDriver` in `Assembly-CSharp.dll`.
+`ABI.CCK.Components.CVRAnimatorDriver` in `Assembly-CSharp.dll`.

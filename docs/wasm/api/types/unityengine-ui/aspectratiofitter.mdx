@@ -4,17 +4,19 @@ description: "UnityEngine.UI.AspectRatioFitter for ChilloutVR WASM scripts: 4 bo
 tags: [wasm, api, "UnityEngine.UI"]
 ---
 
-TL;DR: Resizes a RectTransform to keep a given aspect ratio. Useful for screens that show camera feeds or videos of different shapes. It has 4 bound members and works in worlds and props. In avatars, 4 members throw in the current game build and none run.
+Resizes a RectTransform to hold a given aspect ratio. Screens that show camera feeds or videos of different shapes are the typical use. Scripts in worlds and props can use 4 bound members. Avatar scripts are a different story in the current game build: 4 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on worlds; on other content it is stripped when the content loads.
+The game keeps this component on worlds and strips it from other content when it loads.
 
-Unity reference: [UnityEngine.UI.AspectRatioFitter](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.AspectRatioFitter.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.AspectRatioFitter.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Match a video screen to its texture** (world script). After a new texture is shown on the RawImage, the fitter takes its aspect ratio and fits the screen inside its parent without stretching.
+### Match a video screen to its texture
+
+Whenever a new texture goes onto the RawImage, the fitter takes its aspect ratio and fits the screen inside its parent without stretching. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -40,7 +42,15 @@ public partial class ScreenAspect : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -53,7 +63,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### aspectMode
 
-FitInParent letterboxes the image inside its parent, EnvelopeParent fills it and crops the overflow. A button switches a screen between the two. (world script)
+FitInParent letterboxes the image inside its parent, while EnvelopeParent fills the parent and crops the overflow. A button switches a screen between the two. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -80,7 +90,7 @@ Combine with [`AspectRatioFitter.aspectRatio`](/wasm/api/types/unityengine-ui/as
 
 ### aspectRatio
 
-`aspectRatio` is width divided by height. Setting it from the texture keeps a photo frame from stretching portrait or wide images. (world script)
+Width divided by height. Set `aspectRatio` from the texture and a photo frame stops stretching portrait or wide images. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -107,7 +117,7 @@ Combine with [`AspectRatioFitter.aspectMode`](/wasm/api/types/unityengine-ui/asp
 
 ### IsAspectModeValid
 
-`IsAspectModeValid` returns false when the chosen mode cannot work, for example a fit in parent mode on an object without a parent rect. (world script)
+`IsAspectModeValid` returns false when the chosen mode cannot work, for example a fit in parent mode on an object that has no parent rect. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -132,7 +142,7 @@ Combine with [`AspectRatioFitter.aspectMode`](/wasm/api/types/unityengine-ui/asp
 
 ### IsComponentValidOnObject
 
-`IsComponentValidOnObject` is false when the fitter sits on a root canvas, where the canvas controls its own size. The script disables it there. (world script)
+On a root canvas the canvas controls its own size, and `IsComponentValidOnObject` returns false. The script disables the fitter in that case. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -160,8 +170,8 @@ Combine with [`AspectRatioFitter.IsAspectModeValid`](/wasm/api/types/unityengine
 
 ## Combine with
 
-These are often used together with this type: [`RawImage`](/wasm/api/types/unityengine-ui/rawimage), [`ContentSizeFitter`](/wasm/api/types/unityengine-ui/contentsizefitter).
+You will often use this type together with [`RawImage`](/wasm/api/types/unityengine-ui/rawimage) and [`ContentSizeFitter`](/wasm/api/types/unityengine-ui/contentsizefitter).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

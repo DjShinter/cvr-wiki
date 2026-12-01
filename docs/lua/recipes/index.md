@@ -4,6 +4,6 @@ description: "Short Lua snippets for common ChilloutVR scripting tasks."
 tags: [lua, recipes]
 ---
 
-TL;DR: Small, copyable snippets. For complete scripts see [Examples](/lua/examples/).
+Recipes are small snippets you can copy into your own scripts. If you want a complete script instead, look at the [Examples](/lua/examples/).
 
-The recipes are [Getting Users in an Instance](/lua/recipes/getting-users/), [Listening to Game Events](/lua/recipes/listen-game-events/), [Getting Components](/lua/recipes/getting-components/) and [Outputting Text](/lua/recipes/outputting-text/).
+The current recipes cover [getting users in an instance](/lua/recipes/getting-users/), [listening to game events](/lua/recipes/listen-game-events/), [getting components](/lua/recipes/getting-components/) and [outputting text](/lua/recipes/outputting-text/).

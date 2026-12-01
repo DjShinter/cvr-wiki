@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.Pose",
-  "summary": "A position and rotation pair. `GetTransformedBy` converts a pose from local to world space with a transform, which is handy for attachment points.",
+  "summary": "A position paired with a rotation. `GetTransformedBy` converts a pose from local to world space through a transform, which makes it a natural fit for attachment points.",
   "example": {
     "title": "Place an object at a local attach pose",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AttachPoint : WasmBehaviour\n{\n    public Transform holder;\n    public Transform item;\n    public Vector3 localOffset = new Vector3(0f, 0.1f, 0.2f);\n\n    void LateUpdate()\n    {\n        Pose local = new Pose(localOffset, Quaternion.Euler(0f, 90f, 0f));\n        Pose world = local.GetTransformedBy(holder);\n        item.SetPositionAndRotation(world.position, world.rotation);\n        Debug.DrawRay(world.position, world.forward * 0.2f, Color.blue);\n    }\n}\n",
-    "explanation": "A local pose relative to the holder is turned into a world pose every frame and applied to the item, so it rides along at the attach point."
+    "explanation": "Every frame, a pose defined locally relative to the holder becomes a world pose and is applied to the item. The item rides along at the attach point."
   },
   "combine": [
     "UnityEngine.Transform.SetPositionAndRotation",
@@ -15,7 +15,7 @@
     "Equals": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SnapDetector : WasmBehaviour\n{\n    public Transform item;\n    private Pose last;\n\n    void Update()\n    {\n        Pose now = new Pose(item.position, item.rotation);\n        if (!now.Equals(last)) { last = now; Debug.Log(\"Item moved\"); }\n    }\n}\n",
-      "explanation": "`Equals` compares position and rotation exactly. Here it detects any movement of an item between frames.",
+      "explanation": "Compares position and rotation exactly. Any movement of an item between frames shows up as a mismatch.",
       "combine": [
         "UnityEngine.Pose.GetHashCode",
         "UnityEngine.Transform.position"
@@ -24,7 +24,7 @@
     "GetHashCode": {
       "target": "prop",
       "code": "using System.Collections.Generic;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PoseSet : WasmBehaviour\n{\n    public Transform[] spots;\n\n    void Start()\n    {\n        HashSet<int> seen = new HashSet<int>();\n        foreach (Transform s in spots)\n        {\n            Pose pose = new Pose(s.position, s.rotation);\n            if (!seen.Add(pose.GetHashCode())) Debug.Log(s.name + \" duplicates another spot\");\n        }\n    }\n}\n",
-      "explanation": "`GetHashCode` gives a hash of the pose so poses can be used in sets. Two spawn points at the same pose are reported.",
+      "explanation": "A hash of the pose, which lets poses go into sets. The script reports two spawn points that share the same pose.",
       "combine": [
         "UnityEngine.Pose.Equals",
         "UnityEngine.Transform"
@@ -33,7 +33,7 @@
     "GetTransformedBy": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HolsterPose : WasmBehaviour\n{\n    public Transform hip;\n    public Transform tool;\n\n    void LateUpdate()\n    {\n        Pose local = new Pose(new Vector3(0.15f, -0.1f, 0f), Quaternion.Euler(0f, 0f, 90f));\n        Pose world = local.GetTransformedBy(hip);\n        tool.SetPositionAndRotation(world.position, world.rotation);\n    }\n}\n",
-      "explanation": "`GetTransformedBy` converts a pose from a parent's local space to world space, from a Transform or another Pose. A tool rides in a holster on the hip.",
+      "explanation": "Converts a pose from a parent's local space into world space, using a Transform or another Pose. A tool rides in a holster on the hip.",
       "combine": [
         "UnityEngine.Transform.SetPositionAndRotation",
         "UnityEngine.Pose.forward"
@@ -42,7 +42,7 @@
     "ToString": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PoseLogger : WasmBehaviour\n{\n    public Transform target;\n    public TMP_Text label;\n\n    [ExternallyVisible]\n    public void Log()\n    {\n        Pose pose = new Pose(target.position, target.rotation);\n        label.text = pose.ToString(\"F2\");\n    }\n}\n",
-      "explanation": "`ToString` formats the position and rotation, optionally with a number format. The pose is shown on a debug label.",
+      "explanation": "Formats the position and rotation, with an optional number format. Here the pose goes onto a debug label.",
       "combine": [
         "TMPro.TMP_Text.text",
         "UnityEngine.Pose.Equals"
@@ -51,7 +51,7 @@
     "forward": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PoseRay : WasmBehaviour\n{\n    public Transform muzzle;\n    public Transform dot;\n\n    void Update()\n    {\n        Pose pose = new Pose(muzzle.position, muzzle.rotation);\n        if (Physics.Raycast(pose.position, pose.forward, out RaycastHit hit, 20f))\n            dot.position = hit.point;\n    }\n}\n",
-      "explanation": "`forward` is the pose's rotation applied to the forward axis. A laser pointer casts a ray along it and moves a dot to the hit point.",
+      "explanation": "The pose's rotation applied to the forward axis. A laser pointer casts a ray along it and moves a dot to the hit point.",
       "combine": [
         "UnityEngine.Pose.up",
         "UnityEngine.Physics.Raycast"
@@ -60,7 +60,7 @@
     "identity": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ResetPose : WasmBehaviour\n{\n    public Transform item;\n\n    [ExternallyVisible]\n    public void ResetItem()\n    {\n        Pose pose = Pose.identity;\n        item.SetLocalPositionAndRotation(pose.position, pose.rotation);\n    }\n}\n",
-      "explanation": "`identity` is the pose at the origin with no rotation. Applying it locally snaps an item back to its parent.",
+      "explanation": "The pose at the origin with no rotation. Apply it locally and an item snaps back to its parent.",
       "combine": [
         "UnityEngine.Pose.GetTransformedBy",
         "UnityEngine.Transform.SetLocalPositionAndRotation"
@@ -69,7 +69,7 @@
     "right": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SideStep : WasmBehaviour\n{\n    public Transform platform;\n\n    [ExternallyVisible]\n    public void StepRight()\n    {\n        Pose pose = new Pose(platform.position, platform.rotation);\n        platform.position = pose.position + pose.right * 0.5f;\n    }\n}\n",
-      "explanation": "`right` is the pose's right axis in world space. The platform steps half a metre to its own right.",
+      "explanation": "The pose's right axis in world space. The platform steps half a metre to its own right.",
       "combine": [
         "UnityEngine.Pose.forward",
         "UnityEngine.Pose.up"
@@ -78,7 +78,7 @@
     "up": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TiltAlarm : WasmBehaviour\n{\n    public Transform cup;\n    public GameObject spilling;\n\n    void Update()\n    {\n        Pose pose = new Pose(cup.position, cup.rotation);\n        spilling.SetActive(Vector3.Dot(pose.up, Vector3.up) < 0.5f);\n    }\n}\n",
-      "explanation": "`up` is the pose's up axis. When a cup tilts more than 60 degrees, the spill effect turns on.",
+      "explanation": "The pose's up axis. Once a cup tilts past 60 degrees, the spill effect turns on.",
       "combine": [
         "UnityEngine.Pose.forward",
         "UnityEngine.Vector3.Dot"

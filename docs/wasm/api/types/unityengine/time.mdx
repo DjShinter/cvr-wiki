@@ -4,15 +4,17 @@ description: "UnityEngine.Time for ChilloutVR WASM scripts: 25 bound members, us
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Static clock values for the current frame: how long the last frame took, how long the game has run and how many frames have passed. Every prop and world script uses Time.deltaTime for frame rate independent motion and Time.time for cooldowns and timers. It has 25 bound members and works in worlds and props. In avatars, 24 members throw in the current game build and none run.
+Static clock values for the current frame: how long the last frame took, how long the game has been running and how many frames have passed. Every prop and world script uses Time.deltaTime for frame rate independent motion and Time.time for cooldowns and timers. Scripts in worlds and props can use 25 bound members. Avatar scripts are a different story in the current game build: 24 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="limited" avatar="limited" />
 
-Unity reference: [UnityEngine.Time](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/time) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/time); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Hover and spin a pickup with a cooldown** (prop script). Time.deltaTime scales the spin so it turns at the same speed on a 72 Hz headset and a 144 Hz monitor, Time.time drives the bobbing and the cooldown, and Time.frameCount tags the log line. Wire Use to a CVR Interactable on the prop.
+### Hover and spin a pickup with a cooldown
+
+Time.deltaTime scales the spin to the same speed on a 72 Hz headset and a 144 Hz monitor, Time.time drives the bobbing and the cooldown, and Time.frameCount tags the log line. Wire Use to a CVR Interactable on the prop. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -51,7 +53,15 @@ public partial class HoverPickup : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -85,7 +95,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### captureDeltaTime
 
-Time.captureDeltaTime is read only for scripts and is 0 unless a fixed capture step is active. Checking it is a defensive way to keep an animation steady if the game ever runs at a locked recording rate. (prop script)
+Read only for scripts, and 0 unless a fixed capture step is active. Checking Time.captureDeltaTime is a defensive way to keep an animation steady should the game ever run at a locked recording rate. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -110,7 +120,7 @@ Combine with [`Time.captureFramerate`](/wasm/api/types/unityengine/time#capturef
 
 ### captureFramerate
 
-Time.captureFramerate is the locked frame rate used for offline capture, 0 in normal play. Scripts can only read it, so it is mainly useful for logging. (prop script)
+The locked frame rate for offline capture, 0 in normal play. Scripts can only read Time.captureFramerate, so in practice it is for logging. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -134,7 +144,7 @@ Combine with [`Time.captureDeltaTime`](/wasm/api/types/unityengine/time#captured
 
 ### deltaTime
 
-Time.deltaTime is the duration of the last frame in seconds, scaled by timeScale. Multiplying speeds by it keeps motion the same for players at very different frame rates, which matters a lot in VR. (prop script)
+Time.deltaTime is how long the last frame took in seconds, scaled by timeScale. Multiply speeds by it and motion stays the same for players at very different frame rates, which matters a lot in VR. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -163,7 +173,7 @@ Combine with [`Transform.localPosition`](/wasm/api/types/unityengine/transform#l
 
 ### fixedDeltaTime
 
-Time.fixedDeltaTime is the length of one physics step. ChilloutVR ties the physics rate to the display refresh rate, so never assume 0.02; scale per step forces by this value instead. (prop script)
+The length of one physics step. ChilloutVR ties the physics rate to the display refresh rate, so never assume 0.02; scale per step forces by Time.fixedDeltaTime instead. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -189,7 +199,7 @@ Combine with [`Rigidbody.AddForce`](/wasm/api/types/unityengine/rigidbody#addfor
 
 ### fixedTime
 
-Time.fixedTime is the time at the start of the current physics step. Using it inside FixedUpdate keeps a kinematic bumper in step with the physics simulation instead of the render frame. (prop script)
+Time.fixedTime is the time at the start of the current physics step. Read inside FixedUpdate, it keeps a kinematic bumper in step with the physics simulation rather than the render frame. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -218,7 +228,7 @@ Combine with [`Rigidbody.MovePosition`](/wasm/api/types/unityengine/rigidbody#mo
 
 ### fixedTimeAsDouble
 
-Time.fixedTimeAsDouble is fixedTime with double precision, which avoids rounding drift in long running world instances. This world script reports how many physics steps ran every ten seconds. (world script)
+fixedTime with double precision, which avoids rounding drift in long running world instances. The world script uses Time.fixedTimeAsDouble to report how many physics steps ran every ten seconds. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -249,7 +259,7 @@ Combine with [`Time.fixedTime`](/wasm/api/types/unityengine/time#fixedtime), [`T
 
 ### fixedUnscaledDeltaTime
 
-Time.fixedUnscaledDeltaTime is the physics step length without timeScale applied. Use it when something on your prop should keep its pace even if the world slows time. (prop script)
+Physics step length without timeScale applied. When something on your prop should keep its pace even if the world slows time, use Time.fixedUnscaledDeltaTime. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -275,7 +285,7 @@ Combine with [`Rigidbody.MoveRotation`](/wasm/api/types/unityengine/rigidbody#mo
 
 ### fixedUnscaledTime
 
-Time.fixedUnscaledTime is the physics step time ignoring timeScale. The launcher fires every five real seconds even inside a world that uses slow motion. (prop script)
+Time.fixedUnscaledTime is the physics step time, ignoring timeScale. With it the launcher fires every five real seconds, even in a world that uses slow motion. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -302,7 +312,7 @@ Combine with [`Time.fixedUnscaledDeltaTime`](/wasm/api/types/unityengine/time#fi
 
 ### fixedUnscaledTimeAsDouble
 
-Time.fixedUnscaledTimeAsDouble is the double precision version of fixedUnscaledTime. Doubles stay exact over sessions that run for many hours, which floats do not. (prop script)
+The double precision version of fixedUnscaledTime. Over sessions that run for many hours, doubles like Time.fixedUnscaledTimeAsDouble stay exact where floats do not. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -332,7 +342,7 @@ Combine with [`Time.fixedUnscaledTime`](/wasm/api/types/unityengine/time#fixedun
 
 ### frameCount
 
-Time.frameCount counts frames since the game started. Taking it modulo a number is a cheap way to run heavy checks only every few frames, which keeps WASM call overhead down. (prop script)
+Frames counted since the game started. Take Time.frameCount modulo a number to run heavy checks only every few frames and keep WASM call overhead down. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -359,7 +369,7 @@ Combine with [`Time.renderedFrameCount`](/wasm/api/types/unityengine/time#render
 
 ### inFixedTimeStep
 
-Time.inFixedTimeStep is true while code runs inside FixedUpdate. A helper shared between both loops can use it to choose the matching delta or skip work in one of them. (prop script)
+True while code runs inside FixedUpdate. A helper shared between both loops can check Time.inFixedTimeStep to pick the matching delta or skip work in one of them. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -390,7 +400,7 @@ Combine with [`Time.fixedDeltaTime`](/wasm/api/types/unityengine/time#fixeddelta
 
 ### maximumDeltaTime
 
-Time.maximumDeltaTime is the cap Unity applies to deltaTime after a long frame, read only for scripts. Comparing the real frame time against it shows when a loading hitch made your motion jump less than real time passed. (prop script)
+The cap Unity applies to deltaTime after a long frame, read only for scripts. Compare the real frame time against Time.maximumDeltaTime to see when a loading hitch made your motion jump less than the real time that passed. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -414,7 +424,7 @@ Combine with [`Time.unscaledDeltaTime`](/wasm/api/types/unityengine/time#unscale
 
 ### maximumParticleDeltaTime
 
-Time.maximumParticleDeltaTime is the largest step particle systems take in one update; longer frames are split. It is read only and helps explain particle behavior after a frame hitch. (prop script)
+Time.maximumParticleDeltaTime is the largest step particle systems take in one update, and longer frames get split. It is read only and helps explain how particles behave after a frame hitch. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -438,7 +448,7 @@ Combine with [`ParticleSystem`](/wasm/api/types/unityengine/particlesystem), [`T
 
 ### realtimeSinceStartup
 
-Time.realtimeSinceStartup is wall clock time since the game started and ignores timeScale and pauses. It suits measuring real durations, like a reaction game on a prop. (prop script)
+Wall clock time since the game started, ignoring timeScale and pauses. Time.realtimeSinceStartup is the one to use for real durations, like a reaction game on a prop. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -471,7 +481,7 @@ Combine with [`Time.realtimeSinceStartupAsDouble`](/wasm/api/types/unityengine/t
 
 ### realtimeSinceStartupAsDouble
 
-Time.realtimeSinceStartupAsDouble is real time in double precision, precise enough to time short blocks of code. This shows how much reading many transforms from WASM costs. (prop script)
+Real time in double precision, precise enough to time short blocks of code. Here Time.realtimeSinceStartupAsDouble measures what reading many transforms from WASM costs. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -499,7 +509,7 @@ Combine with [`Time.realtimeSinceStartup`](/wasm/api/types/unityengine/time#real
 
 ### renderedFrameCount
 
-Time.renderedFrameCount counts frames that were actually rendered. Dividing the change by elapsed unscaled time gives a frame rate readout for a debug prop. (prop script)
+Time.renderedFrameCount counts only frames that were actually rendered. Divide its change by the elapsed unscaled time and you have a frame rate readout for a debug prop. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -528,7 +538,7 @@ Combine with [`Time.frameCount`](/wasm/api/types/unityengine/time#framecount), [
 
 ### smoothDeltaTime
 
-Time.smoothDeltaTime is a smoothed average of recent frame times. It keeps an easing follower, like a floating name tag on a prop, from twitching when one frame takes longer. (prop script)
+A smoothed average of recent frame times. An easing follower, like a floating name tag on a prop, uses Time.smoothDeltaTime to avoid twitching when one frame runs long. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -554,7 +564,7 @@ Combine with [`Time.deltaTime`](/wasm/api/types/unityengine/time#deltatime). [Un
 
 ### time
 
-Time.time is scaled seconds since the game started. Taking it modulo a cycle length gives a simple repeating pattern such as a blinking beacon on a prop. Each player's clock differs, so sync with networking if everyone must see the same phase. (prop script)
+Time.time is scaled seconds since the game started. Modulo a cycle length it gives a simple repeating pattern, such as a blinking beacon on a prop. Each player's clock is different, so sync with networking if everyone must see the same phase. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -580,7 +590,7 @@ Combine with [`Light`](/wasm/api/types/unityengine/light), [`Behaviour.enabled`]
 
 ### timeAsDouble
 
-Time.timeAsDouble is Time.time in double precision. Use it for anything that keeps counting for hours, where float time loses precision and animation starts to stutter. (prop script)
+Time.time in double precision. For anything that keeps counting for hours, use Time.timeAsDouble; float time loses precision and animation starts to stutter. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -605,7 +615,7 @@ Combine with [`Time.time`](/wasm/api/types/unityengine/time#time), [`Transform.l
 
 ### timeScale
 
-Time.timeScale scales deltaTime and time; reading works everywhere but setting it is world only. This world trigger slows time for the local player only while they stand inside it, since each client changes its own time scale. (world script)
+Scales deltaTime and time. Anyone can read Time.timeScale, but only worlds can set it. Each client changes its own time scale, so this world trigger slows time for the local player only while they stand inside it. Written as a world script.
 
 <ApiAvailability world="works" prop="limited" avatar="limited" access="any target" />
 
@@ -636,7 +646,7 @@ Combine with [`LocalPlayer.PlayerObject`](/wasm/api/types/cvr/localplayer#player
 
 ### timeSinceLevelLoad
 
-Time.timeSinceLevelLoad is scaled time since the last scene load, which for a world is roughly how long the local player has been in it. The label refreshes every 30 frames to keep text updates cheap. (world script)
+Scaled time since the last scene load; for a world, roughly how long the local player has been in it. The label reads Time.timeSinceLevelLoad every 30 frames to keep text updates cheap. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -662,7 +672,7 @@ Combine with [`Time.timeSinceLevelLoadAsDouble`](/wasm/api/types/unityengine/tim
 
 ### timeSinceLevelLoadAsDouble
 
-Time.timeSinceLevelLoadAsDouble is the double precision time since the world loaded. It drives a slow day night rotation that stays smooth however long the player stays. (world script)
+Double precision time since the world loaded. Driving a slow day night rotation from Time.timeSinceLevelLoadAsDouble keeps it smooth however long the player stays. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -687,7 +697,7 @@ Combine with [`Time.timeSinceLevelLoad`](/wasm/api/types/unityengine/time#timesi
 
 ### unscaledDeltaTime
 
-Time.unscaledDeltaTime is the last frame's real duration, ignoring timeScale. Menu animations on a prop should use it so they do not freeze in a world that pauses or slows time. (prop script)
+The last frame's real duration, ignoring timeScale. Menu animations on a prop should use Time.unscaledDeltaTime, or they freeze in a world that pauses or slows time. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -715,7 +725,7 @@ Combine with [`CanvasGroup.alpha`](/wasm/api/types/unityengine/canvasgroup#alpha
 
 ### unscaledTime
 
-Time.unscaledTime is real seconds since startup at the start of the frame. Input timing like a double tap window should use it so slow motion does not stretch the window. (prop script)
+Time.unscaledTime is real seconds since startup, taken at the start of the frame. Base input timing such as a double tap window on it, and slow motion will not stretch the window. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -743,7 +753,7 @@ Combine with [`Time.unscaledDeltaTime`](/wasm/api/types/unityengine/time#unscale
 
 ### unscaledTimeAsDouble
 
-Time.unscaledTimeAsDouble is unscaled time in double precision. A stopwatch prop uses it so long laps stay accurate and time scale changes in the world do not affect the result. (prop script)
+Unscaled time in double precision. A stopwatch prop reads Time.unscaledTimeAsDouble to keep long laps accurate and unaffected by time scale changes in the world. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -774,8 +784,8 @@ Combine with [`Time.unscaledTime`](/wasm/api/types/unityengine/time#unscaledtime
 
 ## Combine with
 
-These are often used together with this type: [`Transform`](/wasm/api/types/unityengine/transform), [`Networking`](/wasm/api/types/cvr/networking).
+You will often use this type together with [`Transform`](/wasm/api/types/unityengine/transform) and [`Networking`](/wasm/api/types/cvr/networking).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

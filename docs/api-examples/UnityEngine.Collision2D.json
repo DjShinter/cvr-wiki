@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.Collision2D",
-  "summary": "Details of a 2D physics contact passed to `OnCollisionEnter2D` and its siblings: both colliders and bodies, relative velocity and contact points. Only reachable on world content, where 2D physics is kept.",
+  "summary": "The details of a 2D physics contact passed to `OnCollisionEnter2D` and its siblings: both colliders and bodies, relative velocity and contact points. You can only get one on world content, where 2D physics is kept.",
   "example": {
     "title": "Brick that cracks then breaks",
     "target": "world",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Brick2D : WasmBehaviour\n{\n    public int hitsToBreak = 2;\n    public SpriteRenderer sprite;\n    public Sprite crackedSprite;\n\n    void OnCollisionEnter2D(Collision2D collision)\n    {\n        if (collision.rigidbody == null) return;\n        if (collision.relativeVelocity.magnitude < 1f) return;\n\n        hitsToBreak--;\n        if (hitsToBreak <= 0)\n        {\n            gameObject.SetActive(false);\n            return;\n        }\n        sprite.sprite = crackedSprite;\n        Debug.Log(collision.contactCount + \" contacts from \" + collision.gameObject.name);\n    }\n}\n",
-    "explanation": "A breakout brick that ignores slow touches, shows a cracked sprite on the first real hit from a moving body and disappears on the second."
+    "explanation": "A breakout brick ignores slow touches. The first real hit from a moving body shows a cracked sprite, and the second makes it disappear."
   },
   "combine": [
     "UnityEngine.ContactPoint2D",
@@ -16,7 +16,7 @@
     "GetContact": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SparkOnHit2D : WasmBehaviour\n{\n    public ParticleSystem sparks;\n\n    void OnCollisionEnter2D(Collision2D collision)\n    {\n        if (collision.contactCount == 0) return;\n        ContactPoint2D contact = collision.GetContact(0);\n        sparks.transform.position = contact.point;\n        sparks.Emit(10);\n    }\n}\n",
-      "explanation": "`GetContact` returns one contact point by index without allocating an array. The first contact's point places a spark burst where the ball hit.",
+      "explanation": "`GetContact` returns one contact point by index without allocating an array. A spark burst goes wherever the first contact's point says the ball hit.",
       "combine": [
         "UnityEngine.ContactPoint2D",
         "UnityEngine.Collision2D.contactCount"
@@ -25,7 +25,7 @@
     "GetContacts": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ImpactStrength2D : WasmBehaviour\n{\n    public AudioSource thud;\n    private ContactPoint2D[] contacts = new ContactPoint2D[8];\n\n    void OnCollisionEnter2D(Collision2D collision)\n    {\n        int count = collision.GetContacts(contacts);\n        float impulse = 0f;\n        for (int i = 0; i < count; i++) impulse += contacts[i].normalImpulse;\n        thud.volume = Mathf.Clamp01(impulse / 5f);\n        thud.Play();\n    }\n}\n",
-      "explanation": "`GetContacts` fills a reusable array with every contact point. Summing their normal impulses gives an impact strength that drives the thud volume.",
+      "explanation": "`GetContacts` fills a reusable array with every contact point. Add up their normal impulses for an impact strength, which here drives the thud volume.",
       "combine": [
         "UnityEngine.Collision2D.GetContact",
         "UnityEngine.AudioSource.volume"
@@ -34,7 +34,7 @@
     "collider": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WhichCollider2D : WasmBehaviour\n{\n    void OnCollisionEnter2D(Collision2D collision)\n    {\n        Debug.Log($\"{collision.otherCollider.name} was hit by {collision.collider.name}\");\n    }\n}\n",
-      "explanation": "`collider` is the incoming collider, the other object's collider. `otherCollider` is the one on this object.",
+      "explanation": "`collider` is the incoming collider, the one on the other object. The one on this object is `otherCollider`.",
       "combine": [
         "UnityEngine.Collision2D.otherCollider",
         "UnityEngine.Collider2D"
@@ -43,7 +43,7 @@
     "contactCount": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ContactCounter2D : WasmBehaviour\n{\n    public TMPro.TMP_Text label;\n\n    void OnCollisionEnter2D(Collision2D collision)\n    {\n        label.text = collision.contactCount + \" contact points\";\n    }\n}\n",
-      "explanation": "`contactCount` is the number of contact points in this collision. Use it to size loops over `GetContact` without allocating.",
+      "explanation": "`contactCount` is the number of contact points in this collision. Loop up to it with `GetContact` to avoid allocating.",
       "combine": [
         "UnityEngine.Collision2D.GetContact",
         "UnityEngine.Collision2D.GetContacts"
@@ -52,7 +52,7 @@
     "contacts": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AllContacts2D : WasmBehaviour\n{\n    void OnCollisionEnter2D(Collision2D collision)\n    {\n        foreach (ContactPoint2D c in collision.contacts)\n            Debug.Log($\"Contact at {c.point}, normal {c.normal}\");\n    }\n}\n",
-      "explanation": "`contacts` returns a new array with every contact point. It allocates each call, so prefer `GetContacts` with a reused array in hot code.",
+      "explanation": "`contacts` returns a new array with every contact point. Because it allocates on each call, hot code should use `GetContacts` with a reused array.",
       "combine": [
         "UnityEngine.Collision2D.GetContacts",
         "UnityEngine.ContactPoint2D"
@@ -70,7 +70,7 @@
     "gameObject": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ScoreOnHit2D : WasmBehaviour\n{\n    private int score;\n\n    void OnCollisionEnter2D(Collision2D collision)\n    {\n        GameObject other = collision.gameObject;\n        if (other.name.StartsWith(\"Coin\"))\n        {\n            score++;\n            other.SetActive(false);\n        }\n    }\n}\n",
-      "explanation": "`gameObject` is the other object involved in the collision. Coins touched by the player are collected and hidden.",
+      "explanation": "`gameObject` is the other object in the collision. Coins the player touches are collected and hidden.",
       "combine": [
         "UnityEngine.Collision2D.transform",
         "UnityEngine.GameObject.SetActive"
@@ -79,7 +79,7 @@
     "otherCollider": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HitboxCheck2D : WasmBehaviour\n{\n    public Collider2D headHitbox;\n\n    void OnCollisionEnter2D(Collision2D collision)\n    {\n        if (collision.otherCollider == headHitbox)\n            Debug.Log(\"Headshot from \" + collision.gameObject.name);\n    }\n}\n",
-      "explanation": "`otherCollider` is the collider on this object that took part. With several hitboxes on one body it tells you which one was struck.",
+      "explanation": "`otherCollider` is the collider on this object that took part. If one body has several hitboxes, it tells you which one was struck.",
       "combine": [
         "UnityEngine.Collision2D.collider",
         "UnityEngine.Collider2D"
@@ -97,7 +97,7 @@
     "relativeVelocity": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BreakOnImpact2D : WasmBehaviour\n{\n    public float breakSpeed = 4f;\n    public AudioSource shatter;\n\n    void OnCollisionEnter2D(Collision2D collision)\n    {\n        if (collision.relativeVelocity.magnitude < breakSpeed) return;\n        shatter.Play();\n        gameObject.SetActive(false);\n    }\n}\n",
-      "explanation": "`relativeVelocity` is the speed of the two bodies relative to each other. A vase only shatters when the impact is fast enough.",
+      "explanation": "`relativeVelocity` is the speed of the two bodies relative to each other. The vase only shatters when the impact is fast enough.",
       "combine": [
         "UnityEngine.Collision2D.GetContact",
         "UnityEngine.AudioSource.Play"
@@ -106,7 +106,7 @@
     "rigidbody": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BounceBack2D : WasmBehaviour\n{\n    public float push = 3f;\n\n    void OnCollisionEnter2D(Collision2D collision)\n    {\n        Rigidbody2D other = collision.rigidbody;\n        if (other == null) return;\n        other.AddForce(-collision.GetContact(0).normal * push, ForceMode2D.Impulse);\n    }\n}\n",
-      "explanation": "`rigidbody` is the incoming Rigidbody2D, null for static colliders. A bumper pushes any body away along the contact normal.",
+      "explanation": "`rigidbody` is the incoming Rigidbody2D, or null for static colliders. The bumper pushes any body away along the contact normal.",
       "combine": [
         "UnityEngine.Rigidbody2D.AddForce",
         "UnityEngine.Collision2D.otherRigidbody"
@@ -115,7 +115,7 @@
     "transform": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StickyPlatform2D : WasmBehaviour\n{\n    void OnCollisionEnter2D(Collision2D collision)\n    {\n        if (collision.transform.name == \"Player\")\n            collision.transform.SetParent(transform, true);\n    }\n}\n",
-      "explanation": "`transform` is the Transform of the other object. Parenting the player to a moving platform on contact makes them ride along.",
+      "explanation": "`transform` is the Transform of the other object. Parent the player to a moving platform on contact and they ride along.",
       "combine": [
         "UnityEngine.Collision2D.gameObject",
         "UnityEngine.Transform.SetParent"

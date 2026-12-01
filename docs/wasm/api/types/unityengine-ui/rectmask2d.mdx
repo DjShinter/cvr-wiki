@@ -4,17 +4,19 @@ description: "UnityEngine.UI.RectMask2D for ChilloutVR WASM scripts: 7 bound mem
 tags: [wasm, api, "UnityEngine.UI"]
 ---
 
-TL;DR: Clips child UI to a rectangle without the stencil buffer, with padding and soft edges. Cheaper than Mask for scroll views. It has 7 bound members and works in worlds and props. In avatars, 7 members throw in the current game build and none run.
+Clips child UI to a rectangle without using the stencil buffer, with padding and soft edges. For scroll views it is cheaper than Mask. Scripts in worlds and props can use 7 bound members. Avatar scripts are a different story in the current game build: 7 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on props and worlds and strips it from other content when it loads.
 
-Unity reference: [UnityEngine.UI.RectMask2D](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.RectMask2D.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.RectMask2D.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Soft edged scroll view** (world script). Items fade out over 24 pixels at the top and bottom of the scroll view instead of being cut hard.
+### Soft edged scroll view
+
+Instead of a hard cut, items fade out over 24 pixels at the top and bottom of the scroll view. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -38,7 +40,15 @@ public partial class SoftScrollEdges : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -54,7 +64,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### canvasRect
 
-The mask's rectangle in canvas space. (prop script)
+The mask's rectangle in canvas space. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -79,7 +89,7 @@ Combine with [`RectMask2D.rectTransform`](/wasm/api/types/unityengine-ui/rectmas
 
 ### IsRaycastLocationValid
 
-Checks whether a screen point is inside the mask's visible area, the same test UI raycasts use to ignore clicks on clipped items. (prop script)
+Checks whether a screen point falls inside the mask's visible area. UI raycasts use the same test to ignore clicks on clipped items. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -106,7 +116,7 @@ Combine with [`RectMask2D.canvasRect`](/wasm/api/types/unityengine-ui/rectmask2d
 
 ### padding
 
-Shrinks the clip area from the left, bottom, right and top edges, so content is cut off before it reaches the frame. (prop script)
+Shrinks the clip area from the left, bottom, right and top edges, and content gets cut off before it reaches the frame. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -131,7 +141,7 @@ Combine with [`RectMask2D.softness`](/wasm/api/types/unityengine-ui/rectmask2d#s
 
 ### PerformClipping
 
-Applies clipping to children immediately instead of waiting for the canvas update, useful right after moving content by script. (prop script)
+Clips the children immediately rather than waiting for the canvas update. Call it right after moving content from a script. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -158,7 +168,7 @@ Combine with [`RectMask2D.UpdateClipSoftness`](/wasm/api/types/unityengine-ui/re
 
 ### rectTransform
 
-The RectTransform of the mask object. (prop script)
+The RectTransform of the mask object. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -182,7 +192,7 @@ Combine with [`RectMask2D.canvasRect`](/wasm/api/types/unityengine-ui/rectmask2d
 
 ### softness
 
-Fades content out over this many pixels at the edges instead of a hard cut, which looks good on scrolling lists. (prop script)
+Number of pixels over which content fades out at the edges. A soft edge looks good on scrolling lists. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -207,7 +217,7 @@ Combine with [`RectMask2D.UpdateClipSoftness`](/wasm/api/types/unityengine-ui/re
 
 ### UpdateClipSoftness
 
-Pushes a changed softness to the clipped children right away. (prop script)
+Pushes a changed softness to the clipped children right away. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -232,8 +242,8 @@ Combine with [`RectMask2D.softness`](/wasm/api/types/unityengine-ui/rectmask2d#s
 
 ## Combine with
 
-These are often used together with this type: [`Mask`](/wasm/api/types/unityengine-ui/mask), [`ScrollRect`](/wasm/api/types/unityengine-ui/scrollrect).
+You will often use this type together with [`Mask`](/wasm/api/types/unityengine-ui/mask) and [`ScrollRect`](/wasm/api/types/unityengine-ui/scrollrect).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

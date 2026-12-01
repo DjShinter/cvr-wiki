@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.JointDrive",
-  "summary": "The spring, damper and max force of one drive on a `ConfigurableJoint` (or the drives of an articulation). It is a struct: copy it, change it and assign it back.",
+  "summary": "The spring, damper and max force of one drive on a `ConfigurableJoint` (or of an articulation's drives). It is a struct, so copy it, change it and assign it back.",
   "example": {
     "title": "Springy grab handle that stiffens on demand",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StiffnessSwitch : WasmBehaviour\n{\n    public ConfigurableJoint handle;\n    public float softSpring = 200f;\n    public float hardSpring = 5000f;\n\n    [ExternallyVisible]\n    public void SetStiff(bool stiff)\n    {\n        JointDrive drive = handle.slerpDrive;\n        drive.positionSpring = stiff ? hardSpring : softSpring;\n        drive.positionDamper = drive.positionSpring * 0.05f;\n        drive.maximumForce = Mathf.Infinity;\n        drive.useAcceleration = false;\n\n        handle.rotationDriveMode = RotationDriveMode.Slerp;\n        handle.slerpDrive = drive;\n        handle.xDrive = drive;\n        handle.yDrive = drive;\n        handle.zDrive = drive;\n    }\n}\n",
-    "explanation": "Switches a configurable joint's position and rotation drives between a soft and a hard spring, so a lever prop feels loose or firm. Damping is kept proportional to the spring to avoid wobble."
+    "explanation": "Switches a configurable joint's position and rotation drives between a soft and a hard spring, and the lever prop feels loose or firm to match. Damping stays proportional to the spring to avoid wobble."
   },
   "combine": [
     "UnityEngine.ConfigurableJoint",
@@ -16,7 +16,7 @@
     "maximumForce": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LimitedStrength : WasmBehaviour\n{\n    public ConfigurableJoint handle;\n\n    [ExternallyVisible]\n    public void Apply(float force)\n    {\n        JointDrive drive = handle.slerpDrive;\n        drive.maximumForce = Mathf.Max(0f, force);\n        handle.rotationDriveMode = RotationDriveMode.Slerp;\n        handle.slerpDrive = drive;\n    }\n}\n",
-      "explanation": "maximumForce caps how hard the drive can push. A low cap lets players overpower a self righting lever.",
+      "explanation": "maximumForce caps how hard the drive can push. With a low cap, players can overpower a self righting lever.",
       "combine": [
         "UnityEngine.JointDrive.positionSpring",
         "UnityEngine.ConfigurableJoint.slerpDrive"
@@ -25,7 +25,7 @@
     "positionDamper": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CalmReturn : WasmBehaviour\n{\n    public ConfigurableJoint handle;\n\n    [ExternallyVisible]\n    public void Apply(float damper)\n    {\n        JointDrive drive = handle.slerpDrive;\n        drive.positionDamper = Mathf.Max(0f, damper);\n        handle.rotationDriveMode = RotationDriveMode.Slerp;\n        handle.slerpDrive = drive;\n    }\n}\n",
-      "explanation": "positionDamper resists motion of the drive, so a returning lever settles instead of oscillating.",
+      "explanation": "positionDamper resists the drive's motion. A returning lever settles in place instead of oscillating.",
       "combine": [
         "UnityEngine.JointDrive.positionSpring"
       ]
@@ -33,7 +33,7 @@
     "positionSpring": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpringBack : WasmBehaviour\n{\n    public ConfigurableJoint handle;\n\n    [ExternallyVisible]\n    public void Apply(float spring)\n    {\n        JointDrive drive = handle.slerpDrive;\n        drive.positionSpring = Mathf.Max(0f, spring);\n        handle.rotationDriveMode = RotationDriveMode.Slerp;\n        handle.slerpDrive = drive;\n    }\n}\n",
-      "explanation": "positionSpring is the strength that pulls the joint back to its target rotation. Zero turns the drive off.",
+      "explanation": "The strength that pulls the joint back to its target rotation. Set it to zero to turn the drive off.",
       "combine": [
         "UnityEngine.JointDrive.positionDamper",
         "UnityEngine.JointDrive.maximumForce"
@@ -42,7 +42,7 @@
     "useAcceleration": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MassIndependentDrive : WasmBehaviour\n{\n    public ConfigurableJoint handle;\n\n    [ExternallyVisible]\n    public void Apply(bool ignoreMass)\n    {\n        JointDrive drive = handle.slerpDrive;\n        drive.useAcceleration = ignoreMass;\n        handle.rotationDriveMode = RotationDriveMode.Slerp;\n        handle.slerpDrive = drive;\n    }\n}\n",
-      "explanation": "useAcceleration makes the drive ignore the bodies' masses, so a heavy and a light handle respond the same to the same spring values.",
+      "explanation": "With useAcceleration the drive ignores the bodies' masses, and a heavy handle responds to the same spring values the way a light one does.",
       "combine": [
         "UnityEngine.JointDrive.positionSpring"
       ]

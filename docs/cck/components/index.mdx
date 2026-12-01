@@ -4,13 +4,13 @@ description: "Every CVR component in CCK 4.0.2, grouped by purpose, with where t
 tags: [cck, components, reference]
 ---
 
-TL;DR: Every component in the Content Creation Kit (CCK 4.0.2), grouped by what it does. The Allowed in column is the game's content filter: a component that isn't allowed for a content type is removed when that content loads.
+These tables list every component in the Content Creation Kit (CCK 4.0.2), grouped by what it does, with a link to its full page. The Allowed in column comes from the game's content filter, and it matters more than it looks: a component that isn't allowed for a content type is removed when that content loads, so it can work in the editor and do nothing in game.
 
 <Aside type="tip" title="Not sure where to start?">
-If you are setting up an avatar, world, or prop for the first time, begin with one of the core components (`CVRAvatar`, `CVRWorld`, or `CVRSpawnable`). They are required and pull in everything else you need.
+If you are setting up an avatar, world or prop for the first time, start with its core component: `CVRAvatar`, `CVRWorld` or `CVRSpawnable`. Each one is required and pulls in everything else you need.
 </Aside>
 
-Allowed in uses: Avatars, Local avatar (only on your own avatar), Props, Worlds. "Not allowed" means the game strips the component on load; "Editor only" means the CCK removes it during the build.
+The Allowed in values are Avatars, Local avatar (only on the avatar you are wearing), Props and Worlds. "Not allowed" means the game strips the component on load, and "Editor only" means the CCK removes it during the build.
 
 ## Core
 
@@ -153,4 +153,4 @@ Allowed in uses: Avatars, Local avatar (only on your own avatar), Props, Worlds.
 
 ## Source
 
-The allow list comes from `ABI_RC.Core.Util.ContentFiltering.ContentProfiles` in `Assembly-CSharp.dll`. Deprecation status comes from the `CVRComponent` attribute in `ABI.CCK.Components.CVRComponentAttribute` in `Assembly-CSharp.dll`.
+The allow list is taken from `ABI_RC.Core.Util.ContentFiltering.ContentProfiles` in `Assembly-CSharp.dll`. Deprecation status comes from the `CVRComponent` attribute in `ABI.CCK.Components.CVRComponentAttribute` in `Assembly-CSharp.dll`.

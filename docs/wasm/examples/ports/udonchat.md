@@ -1,11 +1,11 @@
 ---
 title: UdonChat port
-description: Porting UdonChat's core controller / event handler to CVR WASM, replacing the string-dispatch EventReceiver with direct method calls over the explicit networking API.
+description: A port of UdonChat's core controller and event handler to CVR WASM, with direct method calls and explicit networking in place of the string-dispatch EventReceiver.
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/UdonChat/ChatController.cs
 ---
 
-TL;DR: UdonChat's core mechanic (read an `InputField`, broadcast a chat message, render into a log) translates directly. The package's UdonStringEvent bus (`EventReceiver.SendEvent(name, payload)`) goes away: WASM lets scripts call each other's methods directly, so we replace the bus with a reference + method call. The in-world keyboard subsystem is not ported: CVR has native text input and porting 13 key-tracking scripts adds no value.
+UdonChat's core mechanic, reading an `InputField`, broadcasting a chat message and rendering it into a log, translates directly to CVR WASM. The package's UdonStringEvent bus (`EventReceiver.SendEvent(name, payload)`) goes away, because WASM scripts can call each other's methods directly, so the port replaces the bus with a reference and a method call. The in-world keyboard subsystem is not ported: CVR has native text input, and porting 13 key-tracking scripts would add nothing.
 
 ## What ports and what doesn't
 
@@ -22,7 +22,7 @@ TL;DR: UdonChat's core mechanic (read an `InputField`, broadcast a chat message,
 
 ### From EventReceiver string-dispatch to direct calls
 
-UdonSharp has no generic function-pointer / delegate surface for cross-behaviour calls, so UdonChat dispatches on string names:
+UdonSharp has no generic function-pointer or delegate surface for cross-behaviour calls, so UdonChat dispatches on string names.
 
 ```csharp
 // Udon original — broadcast
@@ -35,7 +35,7 @@ switch (e[0])
 }
 ```
 
-In WASM you just hold a reference and call the method:
+In WASM you hold a reference and call the method.
 
 ```csharp
 // WASM port — broadcast over the network + deliver to the local handler
@@ -46,19 +46,19 @@ receiver.Handle(sender.GetUsername(), text);
 
 ### Networking
 
-Broadcast is an explicit `Networking.SendMessage` with `loopback: true` so the sender also receives its own message and renders it in the log. The message carries `[byte tag, string text]`; `BufferWriter.Write(string)` adds the null flag and length prefix and `BufferReader.Read(out string)` reads them back. The author name comes from the `sender` argument of the receive callback, not from the payload, so nobody can post under someone else's name. Receivers also cut the text to `maxMessageLength`.
+The broadcast is an explicit `Networking.SendMessage` with `loopback: true`, so the sender also receives its own message and renders it in the log. The message carries `[byte tag, string text]`: `BufferWriter.Write(string)` adds the null flag and length prefix, and `BufferReader.Read(out string)` reads them back. The author name comes from the `sender` argument of the receive callback rather than from the payload, so nobody can post under someone else's name. Receivers also cut the text to `maxMessageLength`.
 
 ### Bad-word filter
 
-Kept. Normalizes common leet substitutions (`1→i`, `3→e`, etc.), lowercases, and checks each blocked word with `IndexOf(..., OrdinalIgnoreCase)`. Runs locally on the sender before broadcast.
+The filter is kept. It normalizes common leet substitutions (`1→i`, `3→e`, etc.), lowercases the text and checks each blocked word with `IndexOf(..., OrdinalIgnoreCase)`, all locally on the sender before the broadcast.
 
 ## Wiring
 
-1. Canvas with a world-space `InputField` for typing, a `Text` for the log, and a send `Button`.
-2. Add `ChatController` next to the `InputField`. Wire `input` to the `InputField`, `receiver` to the `ChatEventHandler` (see below), and `badWords` to an inspector array.
-3. Send button's OnClick → `ChatController.OnSendClicked`.
-4. `ChatEventHandler` on a sibling GameObject, wire its `logger` field to a `UdonChatLog`.
-5. `UdonChatLog` wires its `output` to the log `Text`.
+1. Make a Canvas with a world-space `InputField` for typing, a `Text` for the log and a send `Button`.
+2. Add `ChatController` next to the `InputField`. Wire `input` to the `InputField`, `receiver` to the `ChatEventHandler` (see below) and `badWords` to an inspector array.
+3. Point the send button's OnClick at `ChatController.OnSendClicked`.
+4. Put `ChatEventHandler` on a sibling GameObject and wire its `logger` field to a `UdonChatLog`.
+5. Wire the `UdonChatLog`'s `output` to the log `Text`.
 
 ## Source
 

@@ -5,7 +5,7 @@
     "title": "Readable text on a bright background",
     "target": "world",
     "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ShadowStrength : WasmBehaviour\n{\n    public Shadow shadow;\n\n    [ExternallyVisible]\n    public void SetBrightBackground(bool bright)\n    {\n        shadow.effectColor = bright ? new Color(0f, 0f, 0f, 0.8f) : new Color(0f, 0f, 0f, 0.3f);\n        shadow.effectDistance = bright ? new Vector2(2f, -2f) : new Vector2(1f, -1f);\n        shadow.useGraphicAlpha = true;\n    }\n}\n",
-    "explanation": "When the background behind a label gets bright, the shadow becomes darker and offset further so the text stays readable."
+    "explanation": "When the background behind a label gets bright, the shadow turns darker and moves further out to keep the text readable."
   },
   "combine": [
     "UnityEngine.UI.BaseMeshEffect",
@@ -15,7 +15,7 @@
     "effectColor": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class GlowText : WasmBehaviour\n{\n    public Shadow shadow;\n    public Color glow = new Color(0f, 1f, 1f, 0.6f);\n\n    [ExternallyVisible]\n    public void SetGlow(bool on)\n    {\n        shadow.effectColor = on ? glow : new Color(0f, 0f, 0f, 0.5f);\n    }\n}\n",
-      "explanation": "`effectColor` is the shadow's color and alpha. A cyan shadow turns a label's drop shadow into a glow.",
+      "explanation": "`effectColor` is the shadow's color and alpha. Make it cyan and a label's drop shadow becomes a glow.",
       "combine": [
         "UnityEngine.UI.Shadow.effectDistance",
         "UnityEngine.UI.Graphic.color"
@@ -24,7 +24,7 @@
     "effectDistance": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class LiftedButton : WasmBehaviour\n{\n    public Shadow shadow;\n\n    [ExternallyVisible]\n    public void SetPressed(bool pressed)\n    {\n        shadow.effectDistance = pressed ? new Vector2(1f, -1f) : new Vector2(4f, -4f);\n    }\n}\n",
-      "explanation": "`effectDistance` is the shadow offset in canvas units. Shrinking it while pressed makes the button look pushed in.",
+      "explanation": "Shadow offset in canvas units. Shrink `effectDistance` while the button is pressed and it looks pushed in.",
       "combine": [
         "UnityEngine.UI.Shadow.effectColor",
         "UnityEngine.UI.Button"
@@ -33,7 +33,7 @@
     "useGraphicAlpha": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class FadeWithText : WasmBehaviour\n{\n    public Shadow shadow;\n    public Graphic text;\n\n    [ExternallyVisible]\n    public void FadeOut()\n    {\n        shadow.useGraphicAlpha = true;\n        text.CrossFadeAlpha(0f, 1f, true);\n    }\n}\n",
-      "explanation": "With `useGraphicAlpha` on, the shadow's alpha is multiplied by the graphic's alpha, so the shadow fades out together with the text.",
+      "explanation": "With `useGraphicAlpha` on, the shadow's alpha is multiplied by the graphic's alpha. The shadow then fades out together with the text.",
       "combine": [
         "UnityEngine.UI.Graphic.CrossFadeAlpha",
         "UnityEngine.UI.Shadow.effectColor"

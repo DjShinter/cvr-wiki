@@ -5,11 +5,11 @@ tags: [cck, components, locomotion, physics]
 source: "ABI.CCK.Components.CVRMovementDriver (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Moves a Rigidbody from accelerate, strafe and steering inputs, ramping speed with PID controllers, and lets a set of [CVR Legs](cvr-leg) hold the body up. A seat with locked controls under it can drive it from the player's input.
+The Movement Driver moves a Rigidbody from accelerate, strafe and steering inputs, ramping its speed with PID controllers, while a set of [CVR Legs](cvr-leg) hold the body up. If a seat with locked controls sits under it, the seated player can drive it with their own input.
 
 <Badge text="Whitelisted: Props" variant="success" />
 
-A [Rigidbody](https://docs.unity3d.com/ScriptReference/Rigidbody.html) is required on the same GameObject (`[RequireComponent(typeof(Rigidbody))]`). The component has no **Add Component** menu entry; add it by name.
+It requires a [Rigidbody](https://docs.unity3d.com/ScriptReference/Rigidbody.html) on the same GameObject (`[RequireComponent(typeof(Rigidbody))]`). There is no **Add Component** menu entry for it, so add it by name.
 
 ## Fields
 
@@ -39,11 +39,11 @@ A [Rigidbody](https://docs.unity3d.com/ScriptReference/Rigidbody.html) is requir
 | `inputStrafe`           | `float` | `0`     | `-1` to `1`. Sideways movement. |
 | `useDefaultCarControls` | `bool`  | `false` | Read the inputs from the seated local player (see below). |
 
-You can set the inputs from an animation, a [CVR Interactable](cvr-interactable), or a script.
+The inputs can be set from an animation, a [CVR Interactable](cvr-interactable) or a script.
 
 ## Seat control
 
-A seat with **lock controls** enabled that sits on this GameObject or one of its children registers itself as the driver's control seat (the first one wins). With `useDefaultCarControls` on, while the local player sits in that seat, every frame:
+A seat with lock controls enabled, placed on this GameObject or one of its children, registers itself as the driver's control seat; if there are several, the first one wins. With `useDefaultCarControls` on, the inputs are filled every frame while the local player sits in that seat:
 
 | Input | Set from |
 |-------|----------|
@@ -53,13 +53,13 @@ A seat with **lock controls** enabled that sits on this GameObject or one of its
 
 ## Behaviour
 
-Each `FixedUpdate`:
+Each `FixedUpdate` runs these steps:
 
-1. The Rigidbody's velocity is converted to local space.
-2. Every leg in `Legs` gets `ApplyForce` called with this Rigidbody.
-3. For forward and strafe separately, a target speed moves toward `input * max speed` over `timeToTopSpeed`, or back toward zero over `timeToZeroSpeed` when that input is `0`.
-4. A PID controller (one for accelerating, one for braking, per axis, output clamped to `-10..10`) turns the gap between target and current speed into a force, multiplied by the Rigidbody's mass.
-5. The force is applied in world space, plus a torque of `inputSteering * steerForce` around `transform.up`.
+1. Convert the Rigidbody's velocity to local space.
+2. Call `ApplyForce` with this Rigidbody on every leg in `Legs`.
+3. For forward and strafe separately, move a target speed toward `input * max speed` over `timeToTopSpeed`, or back toward zero over `timeToZeroSpeed` when that input is `0`.
+4. Turn the gap between target and current speed into a force with a PID controller (one for accelerating and one for braking on each axis, output clamped to `-10..10`), multiplied by the Rigidbody's mass.
+5. Apply that force in world space, plus a torque of `inputSteering * steerForce` around `transform.up`.
 
 ## Related
 

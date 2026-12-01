@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.UI.GraphicRaycaster",
-  "summary": "Finds which UI elements of a canvas a pointer hits. Scripts can make it ignore reversed graphics or block on 3D objects.",
+  "summary": "Works out which UI elements of a canvas a pointer hits. Scripts can make it ignore reversed graphics or let 3D objects block it.",
   "example": {
     "title": "Let 3D objects block a world canvas",
     "target": "world",
     "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class BlockingCanvas : WasmBehaviour\n{\n    public GraphicRaycaster raycaster;\n    public LayerMask blockers;\n\n    void Start()\n    {\n        raycaster.blockingObjects = GraphicRaycaster.BlockingObjects.ThreeD;\n        raycaster.blockingMask = blockers;\n        raycaster.ignoreReversedGraphics = true;\n    }\n\n    [ExternallyVisible]\n    public void SetInteractive(bool on)\n    {\n        raycaster.enabled = on;\n    }\n}\n",
-    "explanation": "With 3D blocking, a wall in front of the world canvas stops the laser from clicking through it. Disabling the raycaster makes the whole canvas non interactive."
+    "explanation": "With 3D blocking on, a wall in front of the world canvas stops the laser from clicking through. Disable the raycaster and the whole canvas stops being interactive."
   },
   "combine": [
     "UnityEngine.Canvas",
@@ -15,7 +15,7 @@
     "blockingMask": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class WallBlocksClicks : WasmBehaviour\n{\n    public GraphicRaycaster raycaster;\n    public LayerMask walls;\n\n    void Start()\n    {\n        raycaster.blockingObjects = GraphicRaycaster.BlockingObjects.ThreeD;\n        raycaster.blockingMask = walls;\n    }\n}\n",
-      "explanation": "The layers whose objects block UI raycasts, used together with `blockingObjects`. Players then can't click a menu through a wall.",
+      "explanation": "Layers whose objects block UI raycasts, used together with `blockingObjects`. With it set, players can't click a menu through a wall.",
       "combine": [
         "UnityEngine.UI.GraphicRaycaster.blockingObjects",
         "UnityEngine.LayerMask"
@@ -24,7 +24,7 @@
     "blockingObjects": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class BlockBy3D : WasmBehaviour\n{\n    public GraphicRaycaster raycaster;\n\n    void Start()\n    {\n        raycaster.blockingObjects = GraphicRaycaster.BlockingObjects.All;\n        Debug.Log($\"Blocking with {raycaster.blockingObjects}\");\n    }\n}\n",
-      "explanation": "Which kinds of objects (none, 2D, 3D or all) in front of the canvas block clicks.",
+      "explanation": "Which kinds of objects in front of the canvas block clicks: none, 2D, 3D or all.",
       "combine": [
         "UnityEngine.UI.GraphicRaycaster.blockingMask"
       ]
@@ -32,7 +32,7 @@
     "ignoreReversedGraphics": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class BackfaceClicks : WasmBehaviour\n{\n    public GraphicRaycaster raycaster;\n\n    void Start()\n    {\n        raycaster.ignoreReversedGraphics = true;\n    }\n}\n",
-      "explanation": "Ignores UI elements seen from behind, so players behind a world space panel can't press its buttons through the back.",
+      "explanation": "Skips UI elements seen from behind. Players standing behind a world space panel then can't press its buttons through the back.",
       "combine": [
         "UnityEngine.UI.GraphicRaycaster.blockingObjects"
       ]

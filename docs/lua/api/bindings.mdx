@@ -5,13 +5,13 @@ tags: [lua, api, bindings, reference]
 source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Lua can only reach .NET types that have a generated wrapper and are registered by a module. `_CVRSpecial` is registered for every script; `System`, `UnityEngine`, `UnityEngine.AI`, `UnityEngine.UI`, `CVR`, `CVR.CCK`, `TextMeshPro` and `RCC` are registered when you `require()` them. A type that is not listed in a module cannot be used from Lua.
+Lua can only reach a .NET type if it has a generated wrapper and a module registers it. `_CVRSpecial` is registered for every script, while `System`, `UnityEngine`, `UnityEngine.AI`, `UnityEngine.UI`, `CVR`, `CVR.CCK`, `TextMeshPro` and `RCC` are registered when you `require()` them. If a type is not listed in any module, Lua cannot use it.
 
-The modules are split across three pages. This page covers how wrappers work, `_CVRSpecial`, `System`, `CVR`, `TextMeshPro`, the component helpers, and the removed `CVR.Network` module. [UnityEngine Bindings](./bindings-unityengine) covers `UnityEngine`, `UnityEngine.AI` and `UnityEngine.UI`, and [CCK and RCC Bindings](./bindings-cck) covers `CVR.CCK` and `RCC`.
+The module lists are split across three pages. On this one you will find how wrappers work, `_CVRSpecial`, `System`, `CVR`, `TextMeshPro`, the component helpers and the removed `CVR.Network` module. `UnityEngine`, `UnityEngine.AI` and `UnityEngine.UI` are on [UnityEngine Bindings](./bindings-unityengine), and `CVR.CCK` and `RCC` are on [CCK and RCC Bindings](./bindings-cck).
 
 ## How wrappers work
 
-Every module class (for example `ABI.Scripting.CVRSTL.Common.Modules.UnityEngineLuaModule` in `Assembly-CSharp.dll`) has a `RegisteredTypes` set. Each registered type has up to three wrapper classes:
+Every module class (for example `ABI.Scripting.CVRSTL.Common.Modules.UnityEngineLuaModule` in `Assembly-CSharp.dll`) has a `RegisteredTypes` set, and each registered type has up to three wrapper classes.
 
 | Wrapper | Purpose |
 | --- | --- |
@@ -19,13 +19,13 @@ Every module class (for example `ABI.Scripting.CVRSTL.Common.Modules.UnityEngine
 | `_LUASTATIC_Scripted<Name>` | The static side, reached as `Module.Name.StaticMember` after `require`. |
 | `_LUASTRUCT_Scripted<Name>` | Value-type wrappers for Unity structs such as `Vector3` or `Bounds`. They are passed by value. |
 
-Every property get and set and every method call on a wrapper runs `CheckIfCanAccessProperty` or `CheckIfCanAccessMethod` first. See [Context & Permissions](./context-and-permissions) for how those checks narrow access. The wrapper class is the authoritative answer to "can Lua call X on Y?": if a member is not on the wrapper, Lua cannot reach it, even if Unity has it.
+Every property get, property set and method call on a wrapper runs `CheckIfCanAccessProperty` or `CheckIfCanAccessMethod` first, and [Context & Permissions](./context-and-permissions) explains how those checks narrow access. When you want to know whether Lua can call X on Y, the wrapper class is the authoritative answer. If a member is not on the wrapper, Lua cannot reach it, even if Unity has it.
 
-The member lists on these pages are summaries. They name the members most scripts need, not every overload.
+The member lists on these pages are summaries that name the members most scripts need, not every overload.
 
 ## `_CVRSpecial` (always loaded)
 
-`LuaScriptFactory.ForLuaBehaviour` registers this module for every script and exposes the API objects as globals (see [Globals](./globals)), so you never `require` it.
+`LuaScriptFactory.ForLuaBehaviour` registers this module for every script and exposes the API objects as [globals](./globals), so you never `require` it.
 
 | Wrapped type | Purpose | Page |
 | --- | --- | --- |
@@ -55,7 +55,7 @@ System = require("System")
 
 | Wrapped type | Summary |
 | --- | --- |
-| `System.ValueType` | Base of .NET value types. Registered so Unity structs round-trip through Lua; it has no members of its own. |
+| `System.ValueType` | Base of .NET value types. Registered so Unity structs round-trip through Lua. It has no members of its own. |
 
 ## `CVR`
 
@@ -68,7 +68,7 @@ CVR = require("CVR")
 | `ABI_RC.Core.InteractionSystem.ControllerRay` | A controller or desktop interaction ray: its transform, direction, the other hand's ray and the usual component members. |
 | `ABI_RC.Core.CVRLayers` | Static layer indices used by CVR, for example `CVR.CVRLayers.PlayerNetwork`, `PlayerLocal`, `MirrorReflection`, `UI` and the `CVRContent1` to `CVRContent16` layers. Combine them with `bit32.lshift` into layer masks. |
 
-Two enums are exposed directly:
+The module also exposes two enums directly.
 
 | Enum | Values |
 | --- | --- |
@@ -87,7 +87,7 @@ TMP = require("TextMeshPro")
 | `TMPro.TextMeshPro` | World-space text component. Inherits everything above. |
 | `TextMeshProUGUI` | uGUI text component. Inherits everything above. |
 
-`SetText(string)` no longer takes the `syncTextInputBox` flag; the other overloads format up to eight numbers into the text, or take a `StringBuilder` or character array.
+`SetText(string)` no longer takes the `syncTextInputBox` flag. The other overloads either format up to eight numbers into the text or take a `StringBuilder` or character array.
 
 ## Component helpers
 
@@ -103,11 +103,11 @@ Every wrapper for a `Component` or `GameObject` gets string-based component look
 | `GetComponentsInParent(typeName, includeInactive)` | An array of matches on the object and its parents. |
 | `TryGetComponent(typeName)` | `true` and the component, or `false` and `nil`. |
 
-`includeInactive` is optional and defaults to `false`. If the type name does not resolve, the helper logs a warning to the script log and returns `nil` or an empty array. See [Getting Components](../recipes/getting-components) for examples.
+`includeInactive` is optional and defaults to `false`. If the type name does not resolve, the helper logs a warning to the script log and returns `nil` or an empty array. The [Getting Components](../recipes/getting-components) recipe has examples.
 
 ## `CVR.Network` (removed)
 
-Earlier game builds had a `CVR.Network` module with `IncomingScriptNetworkMessage`, `OutgoingScriptNetworkMessage` and `SubscribeToScriptMessages`. In the current game build the module registers no types and `require("CVR.Network")` returns `nil`. There is no Lua networking API.
+Earlier game builds had a `CVR.Network` module with `IncomingScriptNetworkMessage`, `OutgoingScriptNetworkMessage` and `SubscribeToScriptMessages`. In the current game build the module registers no types and `require("CVR.Network")` returns `nil`, so Lua has no networking API at all.
 
 ## Related
 

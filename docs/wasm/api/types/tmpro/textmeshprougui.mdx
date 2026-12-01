@@ -4,17 +4,19 @@ description: "TMPro.TextMeshProUGUI for ChilloutVR WASM scripts: 17 bound member
 tags: [wasm, api, "TMPro"]
 ---
 
-TL;DR: The TextMeshPro text component for uGUI canvases. Set its `text` from a script for scoreboards, labels and menus on world space canvases in props and worlds. It has 17 bound members and works in worlds and props. In avatars, 17 members throw in the current game build and none run.
+TextMeshPro's text component for uGUI canvases. Set its `text` from a script to drive scoreboards, labels and menus on world space canvases in props and worlds. Scripts in worlds and props can use 17 bound members. Avatar scripts are a different story in the current game build: 17 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on props and worlds and strips it from other content when it loads.
 
-Unity reference: [TMPro.TextMeshProUGUI](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshProUGUI.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshProUGUI.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Score counter on a prop canvas** (prop script). A TextMeshProUGUI label on a world space canvas inside a prop, updated each time a player presses a button. Wire the Button's On Click event to `AddPoint`, which must be public and carry `[ExternallyVisible]`.
+### Score counter on a prop canvas
+
+A TextMeshProUGUI label on a world space canvas inside a prop, updated every time a player presses a button. Wire the Button's On Click event to `AddPoint`; it has to be public and carry `[ExternallyVisible]`. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -45,7 +47,15 @@ public partial class ScoreCounter : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -71,7 +81,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### autoSizeTextContainer
 
-With `autoSizeTextContainer` on, the label's RectTransform resizes to fit the text, so a growing score never wraps. (prop script)
+When on, the label's RectTransform resizes to fit the text, so a growing score never wraps. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -106,7 +116,7 @@ Combine with [`TMP_Text.preferredWidth`](/wasm/api/types/tmpro/tmp-text#preferre
 
 ### canvasRenderer
 
-`canvasRenderer` is the CanvasRenderer that draws the label. Setting its alpha fades the text without touching `color`; `Update` fades it out after each point. (prop script)
+The CanvasRenderer drawing the label. Setting its alpha fades the text while `color` stays untouched, and `Update` fades it out after each point. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -147,7 +157,7 @@ Combine with [`CanvasRenderer`](/wasm/api/types/unityengine/canvasrenderer), [`T
 
 ### ClearMesh
 
-`ClearMesh` empties the rendered geometry without changing `text`, so the label vanishes until the next rebuild. Combined with `SetVerticesDirty` it makes a quick blink on each point. (prop script)
+`ClearMesh` empties the rendered geometry without changing `text`, and the label vanishes until the next rebuild. Paired with `SetVerticesDirty`, that gives a quick blink on each point. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -190,7 +200,7 @@ Combine with [`TextMeshProUGUI.SetVerticesDirty`](/wasm/api/types/tmpro/textmesh
 
 ### ForceMeshUpdate
 
-`ForceMeshUpdate` rebuilds the text mesh immediately instead of at the end of the frame. Call it after changing `text` when you need the new size right away, here to fit a background panel. (prop script)
+Rebuilds the text mesh immediately rather than at the end of the frame. If you need the new size right after changing `text`, for example to fit a background panel, call this first. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -230,7 +240,7 @@ Combine with [`TMP_Text.GetRenderedValues`](/wasm/api/types/tmpro/tmp-text#getre
 
 ### GetTextInfo
 
-`GetTextInfo` lays out a string with the label's settings and returns the result, including character, word and line counts, without you reading `textInfo` by hand. (prop script)
+Lays out a string with the label's settings and returns the result, character, word and line counts included, so you do not have to read `textInfo` by hand. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -266,7 +276,7 @@ Combine with [`TMP_TextInfo`](/wasm/api/types/tmpro/tmp-textinfo), [`TextMeshPro
 
 ### maskOffset
 
-`maskOffset` shrinks (positive) or grows (negative) the clipping rect a parent mask applies to this label, as left, bottom, right and top. A button resets it. (prop script)
+`maskOffset` shrinks (positive) or grows (negative) the clipping rect that a parent mask applies to this label, given as left, bottom, right and top. A button resets it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -301,7 +311,7 @@ Combine with [`TextMeshProUGUI.RecalculateClipping`](/wasm/api/types/tmpro/textm
 
 ### materialForRendering
 
-`materialForRendering` is the material actually used to draw, after masking has swapped in a stencil variant. Read it for debugging when a masked label looks wrong. (prop script)
+The material actually used for drawing, after masking has swapped in a stencil variant. Check it when a masked label looks wrong. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -335,7 +345,7 @@ Combine with [`TMP_Text.fontSharedMaterial`](/wasm/api/types/tmpro/tmp-text#font
 
 ### mesh
 
-`mesh` is the generated text mesh. After `ForceMeshUpdate` its bounds reflect the current text, which helps when lining up effects around it. (prop script)
+`mesh` is the generated text mesh. After `ForceMeshUpdate` its bounds match the current text, which helps when lining up effects around it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -371,7 +381,7 @@ Combine with [`TextMeshProUGUI.ForceMeshUpdate`](/wasm/api/types/tmpro/textmeshp
 
 ### RecalculateClipping
 
-`RecalculateClipping` re-evaluates which RectMask2D clips the label. Call it after moving the label inside a masked area by hand. (prop script)
+Re-evaluates which RectMask2D clips the label. Call it after moving the label inside a masked area by hand. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -406,7 +416,7 @@ Combine with [`RectMask2D`](/wasm/api/types/unityengine-ui/rectmask2d), [`TextMe
 
 ### SetAllDirty
 
-`SetAllDirty` marks layout, vertices and material for a rebuild at once. Use it after a bigger change such as swapping the font asset. (prop script)
+Marks layout, vertices and material for a rebuild in one go. Use it after a bigger change, like swapping the font asset. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -444,7 +454,7 @@ Combine with [`TMP_Text.font`](/wasm/api/types/tmpro/tmp-text#font), [`TextMeshP
 
 ### SetLayoutDirty
 
-`SetLayoutDirty` tells a parent layout group or ContentSizeFitter that the label's preferred size changed, so a row of stars resizes its container as it grows. (prop script)
+Tells a parent layout group or ContentSizeFitter that the label's preferred size has changed. As the row of stars grows, its container resizes to match. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -480,7 +490,7 @@ Combine with [`TMP_Text.preferredWidth`](/wasm/api/types/tmpro/tmp-text#preferre
 
 ### SetMaterialDirty
 
-`SetMaterialDirty` makes the label pick up changed material properties. After setting a glow value on the label's own material instance, this forces it to render the change. (prop script)
+Makes the label pick up changed material properties. After a glow value is set on the label's own material instance, this forces the change to render. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -516,7 +526,7 @@ Combine with [`TMP_Text.fontMaterial`](/wasm/api/types/tmpro/tmp-text#fontmateri
 
 ### SetVerticesDirty
 
-`SetVerticesDirty` asks the label to regenerate its vertices at the end of the frame. Call it after editing colors or positions yourself; here it runs while the label gently pulses in size. (prop script)
+Asks the label to regenerate its vertices at the end of the frame. Call it after editing colors or positions yourself. Here it runs while the label gently pulses in size. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -557,7 +567,7 @@ Combine with [`TextMeshProUGUI.SetAllDirty`](/wasm/api/types/tmpro/textmeshproug
 
 ### UpdateFontAsset
 
-`UpdateFontAsset` reloads the font asset and its material after you assign a new `font`. This button cycles through several fonts. (prop script)
+`UpdateFontAsset` reloads the font asset and its material once you assign a new `font`. The button cycles through several fonts. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -596,7 +606,7 @@ Combine with [`TMP_Text.font`](/wasm/api/types/tmpro/tmp-text#font), [`TextMeshP
 
 ### UpdateGeometry
 
-`UpdateGeometry` uploads a mesh to the label's renderer for one material index. You only need it when you edit the mesh yourself; most scripts use `UpdateVertexData` instead. (prop script)
+Uploads a mesh to the label's renderer for one material index. Only needed when you edit the mesh yourself; most scripts use `UpdateVertexData`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -633,7 +643,7 @@ Combine with [`TextMeshProUGUI.mesh`](/wasm/api/types/tmpro/textmeshprougui#mesh
 
 ### UpdateMeshPadding
 
-`UpdateMeshPadding` recalculates the extra padding around each glyph that outlines and glow need. Call it after changing `outlineWidth` at runtime so the outline is not clipped. (prop script)
+Recalculates the extra padding around each glyph that outlines and glow need. After changing `outlineWidth` at runtime, call it or the outline gets clipped. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -668,7 +678,7 @@ Combine with [`TMP_Text.outlineWidth`](/wasm/api/types/tmpro/tmp-text#outlinewid
 
 ### UpdateVertexData
 
-`UpdateVertexData` uploads vertex data you changed in `textInfo` to the mesh. Here each visible character gets its own color, then the update pushes it to the canvas. (prop script)
+Uploads vertex data you changed in `textInfo` to the mesh. Each visible character is given its own color first, and the update pushes it to the canvas. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -713,8 +723,8 @@ Combine with [`TMP_Text.textInfo`](/wasm/api/types/tmpro/tmp-text#textinfo), [`T
 
 ## Combine with
 
-These are often used together with this type: [`TMP_Text`](/wasm/api/types/tmpro/tmp-text), [`Image`](/wasm/api/types/unityengine-ui/image), [`AudioSource`](/wasm/api/types/unityengine/audiosource), [`TextMeshPro`](/wasm/api/types/tmpro/textmeshpro).
+You will often use this type together with [`TMP_Text`](/wasm/api/types/tmpro/tmp-text), [`Image`](/wasm/api/types/unityengine-ui/image), [`AudioSource`](/wasm/api/types/unityengine/audiosource) and [`TextMeshPro`](/wasm/api/types/tmpro/textmeshpro).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

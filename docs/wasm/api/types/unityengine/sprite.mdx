@@ -4,15 +4,17 @@ description: "UnityEngine.Sprite for ChilloutVR WASM scripts: 21 bound members, 
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A 2D image region of a texture with pivot and pixels per unit. Scripts read sprite data and worlds can create sprites with `Sprite.Create`. It has 21 bound members and works in worlds and props. Of these, 3 members are world-only, so props and avatars get a stub that does nothing. In avatars, 18 members throw in the current game build and none run.
+A region of a texture used as a 2D image, with a pivot and a pixels per unit value. Scripts read sprite data, and worlds can create sprites with `Sprite.Create`. Scripts in worlds and props can use 21 bound members, although 3 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 18 of the members throw there and none of them run.
 
 <ApiAvailability world="limited" prop="limited" avatar="limited" />
 
-Unity reference: [UnityEngine.Sprite](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/sprite) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/sprite); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Make a sprite from a drawn texture** (world script). A picture frame in a world turns a texture into a centred sprite at 256 pixels per unit. `Sprite.Create` is world only; props can still read sprite data.
+### Make a sprite from a drawn texture
+
+A picture frame in a world turns a texture into a centred sprite at 256 pixels per unit. `Sprite.Create` is world only; props can still read sprite data. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -35,7 +37,15 @@ public partial class PhotoSprite : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -65,7 +75,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### associatedAlphaSplitTexture
 
-`associatedAlphaSplitTexture` is the separate alpha texture used when a sprite atlas splits alpha for compression. It is usually null on PC builds. (prop script)
+When a sprite atlas splits alpha for compression, `associatedAlphaSplitTexture` is the separate alpha texture. On PC builds it is usually null. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -89,7 +99,7 @@ Combine with [`Sprite.texture`](/wasm/api/types/unityengine/sprite#texture), [`S
 
 ### border
 
-`border` is the nine slice border in pixels (left, bottom, right, top). The script only uses a sliced image when the sprite actually has borders. (prop script)
+`border` is the nine slice border in pixels (left, bottom, right, top). The script only uses a sliced image when the sprite actually has borders. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -116,7 +126,7 @@ Combine with [`Image.type`](/wasm/api/types/unityengine-ui/image#type), [`Sprite
 
 ### bounds
 
-`bounds` is the sprite's size in world units at its pixels per unit. Read `size` into a Vector3 and scale a backing board to match. (prop script)
+The sprite's size in world units at its pixels per unit. Read `size` from `bounds` into a Vector3 and scale a backing board to match. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -142,7 +152,7 @@ Combine with [`Sprite.pixelsPerUnit`](/wasm/api/types/unityengine/sprite#pixelsp
 
 ### Create
 
-`Create` cuts a sprite out of a texture at runtime. Here one cell of a sprite sheet is shown on a UI image when a button picks an index. It only works in worlds. (world script)
+`Create` cuts a sprite out of a texture at runtime, and only works in worlds. Here a button picks an index and one cell of a sprite sheet appears on a UI image. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
 
@@ -171,7 +181,7 @@ Combine with [`Sprite.rect`](/wasm/api/types/unityengine/sprite#rect), [`Image.s
 
 ### GetPhysicsShapeCount
 
-`GetPhysicsShapeCount` is not bound in the current game build, so the call does nothing and returns a default value. Add a PolygonCollider2D to the sprite in the editor, which copies the sprite's physics outlines into its paths, and read `pathCount` and `GetPath` from the collider instead. (prop script)
+The current game build does not bind `GetPhysicsShapeCount`, so calling it does nothing and returns a default value. Add a PolygonCollider2D to the sprite in the editor instead; it copies the sprite's physics outlines into its paths, and you can read `pathCount` and `GetPath` from the collider. Written as a prop script.
 
 <ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
 
@@ -196,7 +206,7 @@ Combine with [`PolygonCollider2D.pathCount`](/wasm/api/types/unityengine/polygon
 
 ### GetPhysicsShapePointCount
 
-`GetPhysicsShapePointCount` is not bound in the current game build, so the call does nothing and returns a default value. Give each icon a PolygonCollider2D in the editor, which takes its paths from the sprite's physics outline, and count the points on the collider with `GetTotalPointCount`. The script warns about icons whose outlines are expensive for colliders. (prop script)
+`GetPhysicsShapePointCount` is not bound in the current game build. The call does nothing and returns a default value. Give each icon a PolygonCollider2D in the editor (it takes its paths from the sprite's physics outline) and count the points on the collider with `GetTotalPointCount`. The script warns about icons whose outlines are expensive for colliders. Written as a prop script.
 
 <ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
 
@@ -223,7 +233,7 @@ Combine with [`PolygonCollider2D.GetTotalPointCount`](/wasm/api/types/unityengin
 
 ### GetSecondaryTextureCount
 
-`GetSecondaryTextureCount` reports how many secondary textures (such as a normal map for 2D lighting) are attached to the sprite in its import settings. (prop script)
+`GetSecondaryTextureCount` reports how many secondary textures (such as a normal map for 2D lighting) are attached to the sprite in its import settings. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -247,7 +257,7 @@ Combine with [`Sprite.texture`](/wasm/api/types/unityengine/sprite#texture), [`S
 
 ### OverrideGeometry
 
-`OverrideGeometry` replaces the sprite mesh with your own vertices in pixel space and triangle indices. This crops a photo to a diamond. Vertices must lie inside the sprite rect. (world script)
+Replaces the sprite mesh with your own vertices in pixel space and triangle indices; here `OverrideGeometry` crops a photo to a diamond. Vertices must lie inside the sprite rect. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -277,7 +287,7 @@ Combine with [`Sprite.vertices`](/wasm/api/types/unityengine/sprite#vertices), [
 
 ### packed
 
-`packed` is true when the sprite lives in a sprite atlas. Atlased sprites share one texture, which keeps draw calls down on a menu. (prop script)
+`packed` is true when the sprite lives in a sprite atlas. Atlased sprites share one texture, keeping draw calls down on a menu. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -302,7 +312,7 @@ Combine with [`Sprite.packingMode`](/wasm/api/types/unityengine/sprite#packingmo
 
 ### packingMode
 
-`packingMode` tells whether an atlased sprite was packed as a rectangle or tightly around its outline. With tight packing `textureRect` is not valid, so UV based effects need rectangle packing. (prop script)
+For an atlased sprite, `packingMode` tells whether it was packed as a rectangle or tightly around its outline. With tight packing `textureRect` is not valid, and UV based effects need rectangle packing. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -326,7 +336,7 @@ Combine with [`Sprite.packed`](/wasm/api/types/unityengine/sprite#packed), [`Spr
 
 ### packingRotation
 
-`packingRotation` says whether the packer rotated or flipped the sprite inside its atlas, which matters if you sample the atlas texture yourself. (prop script)
+Whether the packer rotated or flipped the sprite inside its atlas. `packingRotation` matters if you sample the atlas texture yourself. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -350,7 +360,7 @@ Combine with [`Sprite.packed`](/wasm/api/types/unityengine/sprite#packed), [`Spr
 
 ### pivot
 
-`pivot` is the sprite's pivot in pixels from the bottom left of its rect. Dividing by pixels per unit gives the pivot in local units, here used to place a marker. (prop script)
+`pivot` is measured in pixels from the bottom left of the sprite's rect. Divide by pixels per unit to get the pivot in local units, as the script does to place a marker. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -376,7 +386,7 @@ Combine with [`Sprite.pixelsPerUnit`](/wasm/api/types/unityengine/sprite#pixelsp
 
 ### pixelsPerUnit
 
-`pixelsPerUnit` is how many sprite pixels make one world unit. A label on an art gallery prop shows it so artists can match the scale of their sprites. (prop script)
+How many sprite pixels make one world unit. A label on an art gallery prop shows `pixelsPerUnit` to help artists match the scale of their sprites. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -400,7 +410,7 @@ Combine with [`Sprite.bounds`](/wasm/api/types/unityengine/sprite#bounds), [`Spr
 
 ### rect
 
-`rect` is the sprite's area in its source texture in pixels. The holder is resized so the icon shows at native pixel size. (prop script)
+`rect` is the sprite's area in its source texture, in pixels. The holder is resized to show the icon at native pixel size. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -425,7 +435,7 @@ Combine with [`Sprite.textureRect`](/wasm/api/types/unityengine/sprite#texturere
 
 ### spriteAtlasTextureScale
 
-`spriteAtlasTextureScale` reports the scale the atlas applied to the sprite, which is below one when the atlas was downscaled to fit. (prop script)
+The scale the atlas applied to the sprite. `spriteAtlasTextureScale` drops below one when the atlas was downscaled to fit. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -449,7 +459,7 @@ Combine with [`Sprite.packed`](/wasm/api/types/unityengine/sprite#packed), [`Spr
 
 ### texture
 
-`texture` is the texture the sprite was cut from (the whole atlas if packed). Here a poster sprite's texture is shown on a mesh screen. (prop script)
+`texture` is the texture the sprite was cut from, or the whole atlas if it is packed. Here a poster sprite's texture is shown on a mesh screen. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -474,7 +484,7 @@ Combine with [`Sprite.textureRect`](/wasm/api/types/unityengine/sprite#texturere
 
 ### textureRect
 
-`textureRect` is where the sprite sits in its actual texture, which differs from `rect` when it is packed. Scaling and offsetting a material's UVs with it shows just that icon on a quad. (prop script)
+Where the sprite sits in its actual texture. For a packed sprite `textureRect` differs from `rect`. Scale and offset a material's UVs with it to show just that icon on a quad. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -503,7 +513,7 @@ Combine with [`Sprite.texture`](/wasm/api/types/unityengine/sprite#texture), [`S
 
 ### textureRectOffset
 
-`textureRectOffset` is how far the packed texture rect is shifted from the original sprite rect after transparent edges were trimmed. (prop script)
+After transparent edges were trimmed, `textureRectOffset` is how far the packed texture rect is shifted from the original sprite rect. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -527,7 +537,7 @@ Combine with [`Sprite.textureRect`](/wasm/api/types/unityengine/sprite#texturere
 
 ### triangles
 
-`triangles` holds index triplets into `vertices` for the sprite mesh. Fewer triangles mean less overdraw for tight meshes. (prop script)
+`triangles` holds index triplets into `vertices` for the sprite mesh. Tight meshes with fewer triangles mean less overdraw. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -551,7 +561,7 @@ Combine with [`Sprite.vertices`](/wasm/api/types/unityengine/sprite#vertices), [
 
 ### uv
 
-`uv` gives the texture coordinate of each sprite mesh vertex. The range shows where in the atlas the sprite is. (prop script)
+`uv` gives the texture coordinate of each sprite mesh vertex. Their range shows where in the atlas the sprite is. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -577,7 +587,7 @@ Combine with [`Sprite.vertices`](/wasm/api/types/unityengine/sprite#vertices), [
 
 ### vertices
 
-`vertices` are the sprite mesh points in local units around the pivot. Drawing lines between them visualises the mesh while testing. (prop script)
+The sprite mesh points, in local units around the pivot. Draw lines between the `vertices` to see the mesh while testing. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -603,8 +613,8 @@ Combine with [`Sprite.triangles`](/wasm/api/types/unityengine/sprite#triangles),
 
 ## Combine with
 
-These are often used together with this type: [`SpriteRenderer`](/wasm/api/types/unityengine/spriterenderer), [`Texture2D`](/wasm/api/types/unityengine/texture2d).
+You will often use this type together with [`SpriteRenderer`](/wasm/api/types/unityengine/spriterenderer) and [`Texture2D`](/wasm/api/types/unityengine/texture2d).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

@@ -1,11 +1,11 @@
 {
   "type": "CVR.Avatar",
-  "summary": "A handle to a loaded avatar: its wearer, name, content ID, root object and collision exclude layers. Always write it as `CVR.Avatar` because `UnityEngine.Avatar` shares the short name.",
+  "summary": "A loaded avatar: who wears it, its name and content ID, its root object and its collision exclude layers. Write it as `CVR.Avatar` every time, because `UnityEngine.Avatar` has the same short name.",
   "example": {
     "title": "Greet players by their avatar",
     "target": "prop",
     "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class AvatarGreeter : WasmBehaviour\n{\n    public TMP_Text sign;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        CVR.Avatar avatar = player.GetWornAvatar();\n        if (avatar == null) return;\n        Player wearer = avatar.GetWearer();\n        sign.text = \"Hi \" + wearer.GetUsername() + \", nice \" + avatar.GetName();\n    }\n}\n",
-    "explanation": "Put this on a prop with a trigger collider and a TextMeshPro sign. When a player walks in, the sign names them and the avatar they wear."
+    "explanation": "Put this on a prop with a trigger collider and a TextMeshPro sign. Anyone who walks into the trigger gets greeted by name, along with the name of the avatar they are wearing."
   },
   "combine": [
     "CVR.Player.GetWornAvatar",
@@ -16,7 +16,7 @@
     "GetAllAvatars": {
       "target": "world",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class AvatarCensus : WasmBehaviour\n{\n    public TMP_Text label;\n\n    [ExternallyVisible]\n    public void Count()\n    {\n        CVR.Avatar[] avatars = CVR.Avatar.GetAllAvatars();\n        int tall = 0;\n        foreach (CVR.Avatar a in avatars)\n            if (a.GetWearer().GetCurrentHeight() > 2f) tall++;\n        label.text = avatars.Length + \" avatars loaded, \" + tall + \" taller than 2 m\";\n    }\n}\n",
-      "explanation": "`Avatar.GetAllAvatars()` returns every loaded avatar in the instance. Write `CVR.Avatar` in full so it does not clash with `UnityEngine.Avatar`.",
+      "explanation": "Returns every avatar loaded in the instance. Spell out `CVR.Avatar` when you declare the array, otherwise it clashes with `UnityEngine.Avatar`.",
       "combine": [
         "CVR.Avatar.GetWearer",
         "CVR.Player.GetWornAvatar"
@@ -25,7 +25,7 @@
     "GetCurrentAvatar": {
       "target": "avatar",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class AvatarSelfInfo : WasmBehaviour\n{\n    void Start()\n    {\n        CVR.Avatar me = CVR.Avatar.GetCurrentAvatar();\n        if (me == null) return;\n        Debug.Log(\"Running on \" + me.GetName() + \" worn by \" + me.GetWearer().GetNetworkId());\n    }\n}\n",
-      "explanation": "`Avatar.GetCurrentAvatar()` returns the avatar this script runs on, and null in worlds and props. It needs no access check, so it works in avatar scripts.",
+      "explanation": "Gives an avatar script a handle to the avatar it is running on. In worlds and props it returns null. There is no access check on it, so it is safe to call from avatar scripts.",
       "combine": [
         "CVR.Avatar.GetWearer",
         "CVR.Avatar.GetRootTransform"
@@ -34,7 +34,7 @@
     "GetWearer": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class Tagger : WasmBehaviour\n{\n    void OnTriggerEnter(Collider other)\n    {\n        foreach (CVR.Avatar avatar in CVR.Avatar.GetAllAvatars())\n        {\n            if (!other.transform.IsChildOf(avatar.GetRootTransform())) continue;\n            Player wearer = avatar.GetWearer();\n            Debug.Log(wearer.GetUsername() + \" touched the tag ball\");\n            return;\n        }\n    }\n}\n",
-      "explanation": "`GetWearer()` returns the `Player` wearing the avatar. The ball finds which avatar a collider belongs to and reports its wearer.",
+      "explanation": "`GetWearer()` hands back the `Player` wearing the avatar. In the tag ball, a collider is matched to the avatar it belongs to and the wearer gets reported.",
       "combine": [
         "CVR.Avatar.GetRootTransform",
         "CVR.Player.GetUsername"
@@ -43,7 +43,7 @@
     "GetName": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class AvatarNameplate : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        CVR.Avatar avatar = player.GetWornAvatar();\n        label.text = avatar != null ? avatar.GetName() : \"Loading...\";\n    }\n}\n",
-      "explanation": "`GetName()` returns the avatar's published name. A dressing room sign shows the name of the avatar a player is wearing when they step in.",
+      "explanation": "The avatar's published name. A dressing room sign reads it when a player steps in and shows what they are wearing.",
       "combine": [
         "CVR.Player.GetWornAvatar",
         "CVR.Avatar.GetContentId"
@@ -52,7 +52,7 @@
     "GetContentId": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class AvatarContest : WasmBehaviour\n{\n    public string featuredAvatarId;\n    public GameObject prize;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        CVR.Avatar avatar = player.GetWornAvatar();\n        bool match = avatar != null && avatar.GetContentId() == featuredAvatarId;\n        prize.SetActive(match);\n    }\n}\n",
-      "explanation": "`GetContentId()` returns the avatar's content ID, which stays the same across uploads. A world unlocks a prize for players wearing the featured avatar.",
+      "explanation": "Unlike the name, the content ID stays the same across uploads, which makes it the thing to compare against. Here a world unlocks a prize for anyone wearing the featured avatar.",
       "combine": [
         "CVR.Avatar.GetName",
         "CVR.Player.GetWornAvatar"
@@ -61,7 +61,7 @@
     "GetRootObject": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class HatAttacher : WasmBehaviour\n{\n    [ExternallyVisible]\n    public void AttachToOwner()\n    {\n        CVR.Avatar avatar = Prop.GetCurrentProp().GetSpawner().GetWornAvatar();\n        if (avatar == null) return;\n        GameObject root = avatar.GetRootObject();\n        Animator anim = root.GetComponent<Animator>();\n        if (anim == null) return;\n        Transform head = anim.GetBoneTransform(HumanBodyBones.Head);\n        transform.position = head.position + head.up * 0.15f;\n    }\n}\n",
-      "explanation": "`GetRootObject()` returns the avatar's root GameObject. From there you can read its `Animator` and bones, here to place a hat over the spawner's head.",
+      "explanation": "`GetRootObject()` returns the avatar's root GameObject, and from there you can reach its `Animator` and bones. The script uses that to put a hat over the spawner's head.",
       "combine": [
         "CVR.Avatar.GetRootTransform",
         "UnityEngine.Animator.GetBoneTransform"
@@ -70,7 +70,7 @@
     "GetRootTransform": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class AvatarDistance : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Update()\n    {\n        CVR.Avatar avatar = LocalPlayer.PlayerObject.GetWornAvatar();\n        if (avatar == null) return;\n        Transform root = avatar.GetRootTransform();\n        float d = Vector3.Distance(root.position, transform.position);\n        label.text = d.ToString(\"0.0\") + \" m away\";\n    }\n}\n",
-      "explanation": "`GetRootTransform()` returns the avatar root's `Transform`. The prop shows how far away the local player's avatar is.",
+      "explanation": "Returns the `Transform` at the avatar root. The prop uses it to display how far away the local player's avatar is.",
       "combine": [
         "CVR.Avatar.GetRootObject",
         "CVR.Player.GetWornAvatar"
@@ -79,7 +79,7 @@
     "SetCollisionExcludeLayers": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class GhostMode : WasmBehaviour\n{\n    public int ghostWallLayer = 30;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        CVR.Avatar avatar = player.GetWornAvatar();\n        if (avatar == null) return;\n        LayerMask mask = avatar.GetCollisionExcludeLayers();\n        mask |= 1 << ghostWallLayer;\n        avatar.SetCollisionExcludeLayers(mask);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        CVR.Avatar avatar = player.GetWornAvatar();\n        if (avatar != null) avatar.ResetCollisionExcludeLayers();\n    }\n}\n",
-      "explanation": "`SetCollisionExcludeLayers(LayerMask)` makes every collider on an avatar ignore the given layers. Inside a ghost zone, avatar colliders pass through walls on one layer, and the exit restores them.",
+      "explanation": "Every collider on the avatar starts ignoring the layers in the `LayerMask` you pass. In the ghost zone, avatars pass through walls on one layer, and leaving the zone puts things back.",
       "combine": [
         "CVR.Avatar.GetCollisionExcludeLayers",
         "CVR.Avatar.ResetCollisionExcludeLayers"
@@ -88,7 +88,7 @@
     "GetCollisionExcludeLayers": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class ExcludeLayerDebug : WasmBehaviour\n{\n    [ExternallyVisible]\n    public void Print()\n    {\n        foreach (CVR.Avatar avatar in CVR.Avatar.GetAllAvatars())\n        {\n            LayerMask mask = avatar.GetCollisionExcludeLayers();\n            if (mask.value == 0) continue;\n            Debug.Log(avatar.GetName() + \" excludes layers mask \" + mask.value);\n        }\n    }\n}\n",
-      "explanation": "`GetCollisionExcludeLayers()` returns the last mask applied with `SetCollisionExcludeLayers`. This debug button lists avatars that currently ignore some layers.",
+      "explanation": "Reads back the last mask applied with `SetCollisionExcludeLayers`. The debug button uses it to list avatars that are currently ignoring some layers.",
       "combine": [
         "CVR.Avatar.SetCollisionExcludeLayers"
       ]
@@ -96,7 +96,7 @@
     "ResetCollisionExcludeLayers": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class RoundCleanup : WasmBehaviour\n{\n    [ExternallyVisible]\n    public void EndRound()\n    {\n        foreach (CVR.Avatar avatar in CVR.Avatar.GetAllAvatars())\n            avatar.ResetCollisionExcludeLayers();\n        foreach (Prop prop in Prop.GetAllProps())\n            prop.ResetCollisionExcludeLayers();\n    }\n}\n",
-      "explanation": "`ResetCollisionExcludeLayers()` clears the exclude mask on every collider of the avatar. A world calls it on all avatars and props when a round that changed collisions ends.",
+      "explanation": "Clears the exclude mask on all of the avatar's colliders. When a round that changed collisions ends, the world calls it on every avatar and prop.",
       "combine": [
         "CVR.Avatar.SetCollisionExcludeLayers",
         "CVR.Prop.ResetCollisionExcludeLayers"

@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.Rendering.SortingGroup",
-  "summary": "Sorts a group of sprite and particle renderers as one unit. Scripts change its sorting layer and order to bring a whole group to the front.",
+  "summary": "Sorts a group of sprite and particle renderers as one unit. Change its sorting layer and order from a script to bring a whole group to the front.",
   "example": {
     "title": "Bring a card stack to the front",
     "target": "world",
     "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class CardStack : WasmBehaviour\n{\n    public SortingGroup group;\n    private static int topOrder = 10;\n\n    [ExternallyVisible]\n    public void BringToFront()\n    {\n        topOrder++;\n        group.sortingOrder = topOrder;\n        group.sortingLayerName = \"Cards\";\n        Debug.Log($\"Stack on layer {group.sortingLayerID} order {group.sortingOrder}\");\n    }\n}\n",
-    "explanation": "A card game in a world raises the sorting order of the clicked stack so all its sprites draw above the other stacks."
+    "explanation": "In a world card game, clicking a stack raises its sorting order, and all its sprites draw above the other stacks."
   },
   "combine": [
     "UnityEngine.SortingLayer",
@@ -15,7 +15,7 @@
     "sortAtRoot": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class RootSort : WasmBehaviour\n{\n    public SortingGroup popup;\n\n    void Start()\n    {\n        popup.sortAtRoot = true;\n        popup.sortingOrder = 100;\n    }\n}\n",
-      "explanation": "`sortAtRoot` makes the group ignore any parent sorting group and sort with the root ones, so a popup can draw above its container.",
+      "explanation": "With `sortAtRoot` on, the group ignores any parent sorting group and sorts with the root ones. A popup can then draw above its container.",
       "combine": [
         "UnityEngine.Rendering.SortingGroup.sortingOrder",
         "UnityEngine.Rendering.SortingGroup.sortingLayerName"
@@ -24,7 +24,7 @@
     "sortingLayerID": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class LayerById : WasmBehaviour\n{\n    public SortingGroup group;\n\n    void Start()\n    {\n        group.sortingLayerID = SortingLayer.NameToID(\"Foreground\");\n        Debug.Log(\"Group layer \" + SortingLayer.IDToName(group.sortingLayerID));\n    }\n}\n",
-      "explanation": "`sortingLayerID` sets the group's layer by id, which you get from `SortingLayer.NameToID`.",
+      "explanation": "Sets the group's layer by id through `sortingLayerID`. Get the id from `SortingLayer.NameToID`.",
       "combine": [
         "UnityEngine.SortingLayer.NameToID",
         "UnityEngine.Rendering.SortingGroup.sortingLayerName"
@@ -33,7 +33,7 @@
     "sortingLayerName": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class LayerByName : WasmBehaviour\n{\n    public SortingGroup character;\n\n    [ExternallyVisible]\n    public void SetBehind(bool behind)\n    {\n        character.sortingLayerName = behind ? \"Background\" : \"Default\";\n    }\n}\n",
-      "explanation": "`sortingLayerName` sets the group's layer by name, moving a whole multi sprite character behind the scenery.",
+      "explanation": "Here a whole multi sprite character moves behind the scenery by setting `sortingLayerName`, the group's layer by name.",
       "combine": [
         "UnityEngine.Rendering.SortingGroup.sortingLayerID",
         "UnityEngine.Rendering.SortingGroup.sortingOrder"
@@ -42,7 +42,7 @@
     "sortingOrder": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class YSort : WasmBehaviour\n{\n    public SortingGroup unit;\n\n    void LateUpdate()\n    {\n        unit.sortingOrder = -(int)(unit.transform.position.y * 100f);\n    }\n}\n",
-      "explanation": "`sortingOrder` orders groups within a layer. Deriving it from Y position gives classic top down depth sorting.",
+      "explanation": "Orders groups within a layer. Derive `sortingOrder` from Y position for classic top down depth sorting.",
       "combine": [
         "UnityEngine.Rendering.SortingGroup.sortingLayerName",
         "UnityEngine.Renderer.sortingOrder"

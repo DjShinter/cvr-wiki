@@ -5,7 +5,7 @@
     "title": "Water ripples on demand",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RipplePond : WasmBehaviour\n{\n    public CustomRenderTexture ripples;\n    public Material rippleMaterial;\n    public float stepsPerSecond = 30f;\n    private float accumulator;\n\n    void Start()\n    {\n        ripples.material = rippleMaterial;\n        ripples.doubleBuffered = true;\n        ripples.updateMode = CustomRenderTextureUpdateMode.OnDemand;\n        ripples.initializationColor = Color.black;\n        ripples.Initialize();\n    }\n\n    void Update()\n    {\n        accumulator += Time.deltaTime * stepsPerSecond;\n        int steps = Mathf.Min(4, (int)accumulator);\n        if (steps == 0) return;\n        accumulator -= steps;\n        ripples.Update(steps);\n    }\n\n    [ExternallyVisible]\n    public void Clear() { ripples.Initialize(); }\n}\n",
-    "explanation": "Runs the ripple shader at a fixed 30 steps per second regardless of frame rate, capped at four steps per frame, and clears the pond back to the initialization color on request."
+    "explanation": "Runs the ripple shader at a fixed 30 steps per second whatever the frame rate, at most four steps per frame, and clears the pond back to the initialization color on request."
   },
   "combine": [
     "UnityEngine.RenderTexture",
@@ -16,7 +16,7 @@
     "ClearUpdateZones": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FullUpdate : WasmBehaviour\n{\n    public CustomRenderTexture crt;\n\n    [ExternallyVisible]\n    public void StopBrush()\n    {\n        crt.ClearUpdateZones();\n        crt.Update();\n    }\n}\n",
-      "explanation": "`ClearUpdateZones` removes any zones set with `SetUpdateZones`, so the next update covers the whole texture again.",
+      "explanation": "Removes any zones set with `SetUpdateZones`. After `ClearUpdateZones` the next update covers the whole texture again.",
       "combine": [
         "UnityEngine.CustomRenderTexture.SetUpdateZones",
         "UnityEngine.CustomRenderTexture.Update"
@@ -25,7 +25,7 @@
     "EnsureDoubleBufferConsistency": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SafeDoubleBuffer : WasmBehaviour\n{\n    public CustomRenderTexture sim;\n\n    void Start()\n    {\n        sim.doubleBuffered = true;\n        sim.EnsureDoubleBufferConsistency();\n        sim.Initialize();\n    }\n}\n",
-      "explanation": "After switching `doubleBuffered` on at runtime, `EnsureDoubleBufferConsistency` creates the second buffer so the first update reads valid data.",
+      "explanation": "If you switch `doubleBuffered` on at runtime, call `EnsureDoubleBufferConsistency` to create the second buffer; otherwise the first update can read invalid data.",
       "combine": [
         "UnityEngine.CustomRenderTexture.doubleBuffered",
         "UnityEngine.CustomRenderTexture.GetDoubleBufferRenderTexture"
@@ -34,7 +34,7 @@
     "GetDoubleBufferRenderTexture": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PreviousFrameView : WasmBehaviour\n{\n    public CustomRenderTexture sim;\n    public Renderer debugQuad;\n\n    void Update()\n    {\n        RenderTexture previous = sim.GetDoubleBufferRenderTexture();\n        if (previous != null) debugQuad.material.mainTexture = previous;\n    }\n}\n",
-      "explanation": "`GetDoubleBufferRenderTexture` returns the other buffer of a double buffered texture, the previous step of the simulation. A debug quad shows it beside the live one.",
+      "explanation": "Returns the other buffer of a double buffered texture, which holds the previous step of the simulation. In the example a debug quad shows what `GetDoubleBufferRenderTexture` returns next to the live one.",
       "combine": [
         "UnityEngine.CustomRenderTexture.doubleBuffered"
       ]
@@ -42,7 +42,7 @@
     "Initialize": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ResetPaint : WasmBehaviour\n{\n    public CustomRenderTexture canvas;\n\n    [ExternallyVisible]\n    public void Wipe()\n    {\n        canvas.initializationColor = Color.white;\n        canvas.Initialize();\n    }\n}\n",
-      "explanation": "`Initialize` fills the texture from its initialization color, texture or material. A wipe button resets a paint wall to white.",
+      "explanation": "Fills the texture from its initialization color, texture or material. A wipe button calls `Initialize` to reset a paint wall to white.",
       "combine": [
         "UnityEngine.CustomRenderTexture.initializationColor",
         "UnityEngine.CustomRenderTexture.initializationSource"
@@ -51,7 +51,7 @@
     "SetUpdateZones": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BrushZone : WasmBehaviour\n{\n    public CustomRenderTexture canvas;\n    public Vector2 brushUv = new Vector2(0.5f, 0.5f);\n    public float brushSize = 0.05f;\n\n    [ExternallyVisible]\n    public void Stamp()\n    {\n        CustomRenderTextureUpdateZone zone = new CustomRenderTextureUpdateZone();\n        zone.updateZoneCenter = new Vector3(brushUv.x, brushUv.y, 0f);\n        zone.updateZoneSize = new Vector3(brushSize, brushSize, 1f);\n        canvas.updateZoneSpace = CustomRenderTextureUpdateZoneSpace.Normalized;\n        canvas.SetUpdateZones(new[] { zone });\n        canvas.Update();\n    }\n}\n",
-      "explanation": "`SetUpdateZones` limits the next update to small rectangles, so the brush shader only runs where the brush touched instead of on the whole canvas.",
+      "explanation": "Limits the next update to small rectangles. With `SetUpdateZones` the brush shader only runs where the brush touched instead of over the whole canvas.",
       "combine": [
         "UnityEngine.CustomRenderTexture.ClearUpdateZones",
         "UnityEngine.CustomRenderTexture.updateZoneSpace"
@@ -60,7 +60,7 @@
     "Update": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TickSimulation : WasmBehaviour\n{\n    public CustomRenderTexture sim;\n    public int stepsPerFrame = 2;\n\n    void Start()\n    {\n        sim.updateMode = CustomRenderTextureUpdateMode.OnDemand;\n    }\n\n    void Update()\n    {\n        sim.Update(stepsPerFrame);\n    }\n}\n",
-      "explanation": "In OnDemand mode the texture only updates when `Update` is called. The count overload runs several simulation steps in one frame.",
+      "explanation": "In OnDemand mode the texture only updates when `Update` is called. The overload that takes a count runs several simulation steps in one frame.",
       "combine": [
         "UnityEngine.CustomRenderTexture.updateMode",
         "UnityEngine.CustomRenderTexture.doubleBuffered"
@@ -69,7 +69,7 @@
     "cubemapFaceMask": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TopFaceOnly : WasmBehaviour\n{\n    public CustomRenderTexture skyCrt;\n\n    void Start()\n    {\n        skyCrt.cubemapFaceMask = 1u << (int)CubemapFace.PositiveY;\n        skyCrt.Update();\n    }\n}\n",
-      "explanation": "For a cube custom texture, `cubemapFaceMask` picks which faces update. Updating only the top face animates clouds without redrawing the sides.",
+      "explanation": "On a cube custom texture, `cubemapFaceMask` picks which faces update. Update only the top face and the clouds animate without redrawing the sides.",
       "combine": [
         "UnityEngine.Cubemap.GetPixels",
         "UnityEngine.CustomRenderTexture.Update"
@@ -78,7 +78,7 @@
     "doubleBuffered": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WaveSim : WasmBehaviour\n{\n    public CustomRenderTexture waves;\n\n    void Start()\n    {\n        waves.doubleBuffered = true;\n        waves.EnsureDoubleBufferConsistency();\n        waves.Initialize();\n    }\n}\n",
-      "explanation": "A double buffered texture lets its shader read the previous step while writing the next, which wave and life simulations need.",
+      "explanation": "With double buffering the shader can read the previous step while writing the next. Wave and life simulations need `doubleBuffered` on.",
       "combine": [
         "UnityEngine.CustomRenderTexture.EnsureDoubleBufferConsistency",
         "UnityEngine.CustomRenderTexture.GetDoubleBufferRenderTexture"
@@ -87,7 +87,7 @@
     "initializationColor": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TeamColorCanvas : WasmBehaviour\n{\n    public CustomRenderTexture canvas;\n    public Color[] teamColors = { Color.red, Color.blue };\n\n    [ExternallyVisible]\n    public void ResetTo(int team)\n    {\n        canvas.initializationSource = CustomRenderTextureInitializationSource.TextureAndColor;\n        canvas.initializationColor = teamColors[team];\n        canvas.Initialize();\n    }\n}\n",
-      "explanation": "`initializationColor` is what `Initialize` fills the texture with when the source is TextureAndColor. A capture zone floor resets to the winning team's color.",
+      "explanation": "What `Initialize` fills the texture with when the source is TextureAndColor. A capture zone floor resets to the winning team's `initializationColor`.",
       "combine": [
         "UnityEngine.CustomRenderTexture.Initialize",
         "UnityEngine.CustomRenderTexture.initializationSource"
@@ -105,7 +105,7 @@
     "initializationMode": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AutoInit : WasmBehaviour\n{\n    public CustomRenderTexture crt;\n\n    void Start()\n    {\n        crt.initializationMode = CustomRenderTextureUpdateMode.OnLoad;\n        Debug.Log($\"{crt.name} initializes {crt.initializationMode}\");\n    }\n}\n",
-      "explanation": "`initializationMode` decides when initialization runs: once on load, every frame (Realtime) or only when `Initialize` is called (OnDemand).",
+      "explanation": "Decides when initialization runs: once on load, every frame (Realtime) or only when `Initialize` is called (OnDemand). Set it through `initializationMode`.",
       "combine": [
         "UnityEngine.CustomRenderTexture.Initialize",
         "UnityEngine.CustomRenderTexture.updateMode"
@@ -114,7 +114,7 @@
     "initializationSource": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ImageStart : WasmBehaviour\n{\n    public CustomRenderTexture canvas;\n    public Texture startImage;\n\n    [ExternallyVisible]\n    public void LoadTemplate()\n    {\n        canvas.initializationSource = CustomRenderTextureInitializationSource.TextureAndColor;\n        canvas.initializationTexture = startImage;\n        canvas.initializationColor = Color.white;\n        canvas.Initialize();\n    }\n}\n",
-      "explanation": "`initializationSource` chooses between a texture tinted by a color and a material. Here a coloring book page is loaded as the starting image.",
+      "explanation": "Chooses between a texture tinted by a color and a material. The example sets `initializationSource` to load a coloring book page as the starting image.",
       "combine": [
         "UnityEngine.CustomRenderTexture.initializationTexture",
         "UnityEngine.CustomRenderTexture.initializationMaterial"
@@ -123,7 +123,7 @@
     "initializationTexture": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TemplateSwap : WasmBehaviour\n{\n    public CustomRenderTexture canvas;\n    public Texture[] pages;\n    private int page;\n\n    [ExternallyVisible]\n    public void NextPage()\n    {\n        page = (page + 1) % pages.Length;\n        canvas.initializationTexture = pages[page];\n        canvas.Initialize();\n    }\n}\n",
-      "explanation": "`initializationTexture` is copied in by `Initialize` (tinted by the initialization color). Cycling it flips through drawing templates.",
+      "explanation": "The texture `Initialize` copies in, tinted by the initialization color. Cycling `initializationTexture` flips through drawing templates.",
       "combine": [
         "UnityEngine.CustomRenderTexture.initializationSource",
         "UnityEngine.CustomRenderTexture.Initialize"
@@ -132,7 +132,7 @@
     "material": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SwapEffect : WasmBehaviour\n{\n    public CustomRenderTexture crt;\n    public Material blur;\n    public Material sharpen;\n\n    [ExternallyVisible]\n    public void Toggle()\n    {\n        crt.material = crt.material == blur ? sharpen : blur;\n    }\n}\n",
-      "explanation": "`material` is the shader that runs on each update. Swapping it changes what the texture does from the next update on.",
+      "explanation": "The shader that runs on each update. Swap `material` and the texture does something else from the next update on.",
       "combine": [
         "UnityEngine.CustomRenderTexture.shaderPass",
         "UnityEngine.Material"
@@ -141,7 +141,7 @@
     "shaderPass": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PassSelect : WasmBehaviour\n{\n    public CustomRenderTexture crt;\n\n    [ExternallyVisible]\n    public void UsePass(int pass)\n    {\n        crt.shaderPass = pass;\n        crt.Update();\n    }\n}\n",
-      "explanation": "`shaderPass` selects which pass of the update material runs, so one shader can hold several modes such as draw and erase.",
+      "explanation": "Selects which pass of the update material runs. Through `shaderPass` one shader can hold several modes, such as draw and erase.",
       "combine": [
         "UnityEngine.CustomRenderTexture.material"
       ]
@@ -149,7 +149,7 @@
     "updateMode": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PauseSimulation : WasmBehaviour\n{\n    public CustomRenderTexture sim;\n\n    [ExternallyVisible]\n    public void SetPaused(bool paused)\n    {\n        sim.updateMode = paused ? CustomRenderTextureUpdateMode.OnDemand : CustomRenderTextureUpdateMode.Realtime;\n    }\n}\n",
-      "explanation": "Realtime updates the texture on its own; OnDemand only updates when `Update` is called. A pause button switches between them.",
+      "explanation": "Realtime updates the texture on its own, while OnDemand waits for `Update`. A pause button switches `updateMode` between the two.",
       "combine": [
         "UnityEngine.CustomRenderTexture.updatePeriod",
         "UnityEngine.CustomRenderTexture.Update"
@@ -158,7 +158,7 @@
     "updatePeriod": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SlowTick : WasmBehaviour\n{\n    public CustomRenderTexture sim;\n    public float stepsPerSecond = 10f;\n\n    void Start()\n    {\n        sim.updateMode = CustomRenderTextureUpdateMode.Realtime;\n        sim.updatePeriod = 1f / stepsPerSecond;\n    }\n}\n",
-      "explanation": "`updatePeriod` is the time between realtime updates in seconds. Ten steps per second keeps a cellular automaton readable and cheap.",
+      "explanation": "The time between realtime updates, in seconds. Setting `updatePeriod` for ten steps per second keeps a cellular automaton readable and cheap.",
       "combine": [
         "UnityEngine.CustomRenderTexture.updateMode"
       ]
@@ -174,7 +174,7 @@
     "wrapUpdateZones": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WrappingBrush : WasmBehaviour\n{\n    public CustomRenderTexture tile;\n\n    void Start()\n    {\n        tile.wrapUpdateZones = true;\n    }\n}\n",
-      "explanation": "With `wrapUpdateZones` on, a zone that crosses an edge continues on the opposite side, which keeps paint on a tiling texture seamless.",
+      "explanation": "With `wrapUpdateZones` on, a zone that crosses an edge continues on the opposite side. Paint on a tiling texture stays seamless.",
       "combine": [
         "UnityEngine.CustomRenderTexture.SetUpdateZones"
       ]

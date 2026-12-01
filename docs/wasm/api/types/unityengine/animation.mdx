@@ -4,17 +4,19 @@ description: "UnityEngine.Animation for ChilloutVR WASM scripts: 22 bound member
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: The legacy animation component that plays `AnimationClip`s by name without an Animator controller. It is not on the game's content allow list, so in the current game build it is stripped from worlds, props and avatars and a script never finds one; play the same clips through an `Animator` instead. It has 22 bound members and works in worlds and props. In avatars, 22 members throw in the current game build and none run.
+The legacy animation component, which plays `AnimationClip`s by name without an Animator controller. It is not on the game's content allow list, so in the current game build it is stripped from worlds, props and avatars and a script never finds one. Play the same clips through an `Animator` instead. Scripts in worlds and props can use 22 bound members. Avatar scripts are a different story in the current game build: 22 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-**Stripped from all content.** This component is not on the game's content allow list, so the game removes it from every avatar, prop and world when the content loads. Scripts can still reference the type, but there is no instance to find.
+This component is not on the game's content allow list, so the game strips it from every avatar, prop and world when the content loads. Scripts can still name the type, but there will never be an instance to find.
 
-Unity reference: [UnityEngine.Animation](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animation) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animation); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Replace a legacy Animation with an Animator** (prop script). Shows what to do instead of `Animation.Play` and `PlayQueued`: put the clips in an Animator controller with Idle, Shake and DropCan states chained by exit time, start the chain with a trigger and ignore presses until it is back in Idle.
+### Replace a legacy Animation with an Animator
+
+What to do instead of `Animation.Play` and `PlayQueued`: put the clips in an Animator controller with Idle, Shake and DropCan states chained by exit time, start the chain with a trigger, and ignore presses until it is back in Idle. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -41,7 +43,15 @@ public partial class VendingMachine : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -72,7 +82,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### AddClip
 
-`AddClip` registers a clip under a name at runtime. With an Animator, swap a clip into a placeholder state through an AnimatorOverrideController instead. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job. (prop script)
+`AddClip` registers a clip under a name at runtime. With an Animator, you swap a clip into a placeholder state through an AnimatorOverrideController. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and any script referencing it fails validation; the code shows the Animator call that does the same job. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -100,7 +110,7 @@ Combine with [`Animation.RemoveClip`](/wasm/api/types/unityengine/animation#remo
 
 ### animatePhysics
 
-`animatePhysics` runs clips in the physics loop so platforms carry rigidbodies. The Animator setting is `updateMode` set to AnimatePhysics. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job. (prop script)
+Runs clips in the physics loop, so animated platforms carry rigidbodies. On an Animator the setting is `updateMode` set to AnimatePhysics. Since the legacy Animation component is not on the game's content allow list, it is stripped from loaded content and scripts that reference it fail validation, which is why the code uses the Animator. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -125,7 +135,7 @@ Combine with [`Animation.cullingType`](/wasm/api/types/unityengine/animation#cul
 
 ### Blend
 
-`Blend` moves one named clip's weight toward a target without stopping the others. The Animator equivalent is a blend tree driven by a float parameter, damped over 0.3 seconds. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job. (prop script)
+Moves one named clip's weight toward a target while the others keep playing. On an Animator that becomes a blend tree driven by a float parameter, damped over 0.3 seconds. Since the legacy component is not on the content allow list, it gets stripped from loaded content and scripts that reference it fail validation, which is why the code uses the Animator version. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -151,7 +161,7 @@ Combine with [`Animation.CrossFade`](/wasm/api/types/unityengine/animation#cross
 
 ### clip
 
-`clip` is the default clip. For an Animator, the default state in the controller plays first, and `GetCurrentAnimatorClipInfo` tells you which clip that is. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job. (prop script)
+The default clip. On an Animator, the controller's default state plays first, and `GetCurrentAnimatorClipInfo` tells you which clip that is. The legacy component is stripped from loaded content because it is not on the content allow list, and referencing it makes a script fail validation; the code shows the Animator call instead. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -177,7 +187,7 @@ Combine with [`Animation.Play`](/wasm/api/types/unityengine/animation#play), [`A
 
 ### CrossFade
 
-`CrossFade` fades into a named clip and out of the others over the given time. `Animator.CrossFade` does the same with a state name, a normalized duration and a layer. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job. (prop script)
+Fades into a named clip and out of the others over the given time. `Animator.CrossFade` does the same with a state name, a normalized duration and a layer. The example sticks to the Animator because the legacy component is not on the game's content allow list: it is stripped from loaded content, and a script that references it fails validation. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -203,7 +213,7 @@ Combine with [`Animation.Play`](/wasm/api/types/unityengine/animation#play), [`A
 
 ### CrossFadeQueued
 
-`CrossFadeQueued` waits for the current clip to end and then fades into the next. With an Animator, remember the request and cross fade once the current state is nearly finished. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job. (prop script)
+Waits for the current clip to finish, then fades into the next one. With an Animator, remember the request and cross fade once the current state is nearly done. The legacy Animation component is stripped from loaded content because it is not on the content allow list, and scripts that reference it fail validation, so the code shows the Animator call that does the job. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -238,7 +248,7 @@ Combine with [`Animation.PlayQueued`](/wasm/api/types/unityengine/animation#play
 
 ### cullingType
 
-`cullingType` stops animating when nothing is visible. The Animator setting is `cullingMode`, where CullCompletely saves the most work for decorations. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job. (prop script)
+`cullingType` stops animating when nothing is visible. The Animator setting is `cullingMode`, where CullCompletely saves the most work on decorations. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and any script referencing it fails validation; the code shows the Animator call that does the same job. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -263,7 +273,7 @@ Combine with [`Animation.localBounds`](/wasm/api/types/unityengine/animation#loc
 
 ### GetClip
 
-`GetClip` finds a registered clip by name. The controller's `animationClips` array gives the same lookup for an Animator. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job. (prop script)
+`GetClip` finds a registered clip by name. For an Animator, the controller's `animationClips` array gives you the same lookup. Not being on the game's content allow list, the legacy component is stripped from loaded content and fails validation if a script references it; the code uses the Animator route. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -289,7 +299,7 @@ Combine with [`Animation.GetClipCount`](/wasm/api/types/unityengine/animation#ge
 
 ### GetClipCount
 
-`GetClipCount` returns how many clips the component holds. For an Animator, count the controller's `animationClips`. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job. (prop script)
+How many clips the component holds. For an Animator, count the controller's `animationClips`. The legacy component is not on the content allow list, so it is stripped from loaded content and a script that references it fails validation, hence the Animator call in the code. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -314,7 +324,7 @@ Combine with [`Animation.GetClip`](/wasm/api/types/unityengine/animation#getclip
 
 ### IsPlaying
 
-`IsPlaying` reports whether a named clip runs. `AnimatorStateInfo.IsName` answers the same for the current state, so the bell ignores presses while it swings. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job. (prop script)
+Reports whether a named clip is running. `AnimatorStateInfo.IsName` answers the same question for the current state, and the bell uses it to ignore presses while it swings. The code shows that Animator call, because the legacy Animation component is not on the game's content allow list: it is stripped from loaded content and any script referencing it fails validation. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -343,7 +353,7 @@ Combine with [`Animation.isPlaying`](/wasm/api/types/unityengine/animation#ispla
 
 ### isPlaying
 
-`isPlaying` is true while any clip runs. With an Animator, treat anything other than the idle state, or a running transition, as busy. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job. (prop script)
+True while any clip is running. With an Animator, treat anything other than the idle state, or a transition in progress, as busy. The code shows that Animator check because the legacy component is not on the content allow list: it is stripped from loaded content, and scripts that reference it fail validation. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -369,7 +379,7 @@ Combine with [`Animation.IsPlaying`](/wasm/api/types/unityengine/animation#ispla
 
 ### Item
 
-`Item` is the indexer `anim["name"]` that returns a clip's `AnimationState`. Animator states have no per state object at runtime, so drive a speed multiplier parameter instead. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job. (prop script)
+The indexer `anim["name"]`, which returns a clip's `AnimationState`. Animator states have no per state object at runtime, so drive a speed multiplier parameter instead. The legacy component is not on the content allow list: it is stripped from loaded content and scripts that reference it fail validation, so the code shows the Animator call that does the same job. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -394,7 +404,7 @@ Combine with [`AnimationState`](/wasm/api/types/unityengine/animationstate), [`A
 
 ### localBounds
 
-`localBounds` sets the culling box for the legacy component. Animator culling follows the renderers instead, so enlarge the skinned mesh's `localBounds`. Set `size` with a new Vector3, as Bounds hold float3 values. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job. (prop script)
+The culling box for the legacy component. Animator culling follows the renderers instead, so enlarge the skinned mesh's `localBounds`. Set `size` with a new Vector3, because Bounds hold float3 values. As the legacy Animation component is not on the game's content allow list, it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -423,7 +433,7 @@ Combine with [`Animation.cullingType`](/wasm/api/types/unityengine/animation#cul
 
 ### Play
 
-`Play` starts a clip right away. `Animator.Play` jumps to a state by name on a layer, here from its start. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job. (prop script)
+Starts a clip immediately. `Animator.Play` jumps to a state by name on a layer, here from the start of the state. The legacy component is not on the content allow list, so it is stripped from loaded content and scripts that reference it fail validation; the code shows the Animator call that does the same job. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -451,7 +461,7 @@ Combine with [`Animation.CrossFade`](/wasm/api/types/unityengine/animation#cross
 
 ### playAutomatically
 
-`playAutomatically` decides whether the default clip starts on enable. With an Animator, keep it disabled until the script turns it on. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job. (prop script)
+Whether the default clip starts on enable. With an Animator, keep the Animator disabled until the script turns it on. The legacy component is not on the content allow list, so it is stripped from loaded content and scripts referencing it fail validation, hence the Animator version in the code. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -482,7 +492,7 @@ Combine with [`Animation.clip`](/wasm/api/types/unityengine/animation#clip), [`B
 
 ### PlayQueued
 
-`PlayQueued` plays clips one after another. In an Animator, chain Unfold, Spin and Fold states with exit time transitions and start the chain with a trigger. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job. (prop script)
+`PlayQueued` plays clips one after another. In an Animator, chain Unfold, Spin and Fold states with exit time transitions and start the chain with a trigger. That is the approach in the code, since the legacy Animation component is not on the game's content allow list, is stripped from loaded content, and makes any script referencing it fail validation. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -508,7 +518,7 @@ Combine with [`Animation.CrossFadeQueued`](/wasm/api/types/unityengine/animation
 
 ### RemoveClip
 
-`RemoveClip` takes a clip off the component. Animator controllers are fixed at runtime, so route around the state with a bool condition instead. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job. (prop script)
+Takes a clip off the component. Animator controllers are fixed at runtime, so route around the state with a bool condition instead. The legacy component is stripped from loaded content (it is not on the content allow list) and a script that references it fails validation, so the code shows the Animator call that does the same job. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -534,7 +544,7 @@ Combine with [`Animation.AddClip`](/wasm/api/types/unityengine/animation#addclip
 
 ### Rewind
 
-`Rewind` returns clips to their first frame. `Animator.Rebind` resets the Animator to its default state, and `Update(0)` applies that pose at once. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job. (prop script)
+Sends clips back to their first frame. `Animator.Rebind` resets the Animator to its default state, and `Update(0)` applies that pose right away. Because the legacy Animation component is not on the game's content allow list, it is stripped from loaded content and scripts referencing it fail validation; the code uses the Animator equivalent. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -561,7 +571,7 @@ Combine with [`Animation.Sample`](/wasm/api/types/unityengine/animation#sample),
 
 ### Sample
 
-`Sample` evaluates the clips once and applies the pose immediately. `Animator.Update(0)` after `Play` with a normalized time does the same. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job. (prop script)
+Evaluates the clips once and applies the pose immediately. Calling `Animator.Update(0)` after `Play` with a normalized time does the same. The legacy component is not on the content allow list: it is stripped from loaded content and any script that references it fails validation, so the Animator call is what the code shows. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -588,7 +598,7 @@ Combine with [`Animation.Rewind`](/wasm/api/types/unityengine/animation#rewind),
 
 ### Stop
 
-`Stop` halts clips and rewinds them. With an Animator, jump back to an idle state, or set `speed` to zero to freeze in place. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job. (prop script)
+`Stop` halts clips and rewinds them. With an Animator, jump back to an idle state, or set `speed` to zero to freeze where it is. The code takes the Animator route because the legacy Animation component is not on the game's content allow list, gets stripped from loaded content, and fails validation in any script that references it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -614,7 +624,7 @@ Combine with [`Animation.Play`](/wasm/api/types/unityengine/animation#play), [`A
 
 ### SyncLayer
 
-`SyncLayer` keeps clips on one layer at the same normalized time. In an Animator, use a synced layer in the controller, or pass the phase to a parameter as shown. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job. (prop script)
+Keeps the clips on one layer at the same normalized time. In an Animator, use a synced layer in the controller or pass the phase to a parameter, as shown. The legacy component is not on the content allow list, so it is stripped from loaded content and a script referencing it fails validation; the code shows the Animator call that does the same job. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -640,7 +650,7 @@ Combine with [`Animation.Blend`](/wasm/api/types/unityengine/animation#blend), [
 
 ### wrapMode
 
-`wrapMode` sets how clips end. For an Animator, looping is a clip import setting (Loop Time); reading `AnimationClip.wrapMode` shows what each clip uses. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job. (prop script)
+`wrapMode` sets how clips end. For an Animator, looping is a clip import setting (Loop Time), and reading `AnimationClip.wrapMode` shows what each clip uses. Not being on the game's content allow list, the legacy Animation component is stripped from loaded content and any script that references it fails validation; the code shows the Animator call that does the same job. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -666,8 +676,8 @@ Combine with [`Animation.Play`](/wasm/api/types/unityengine/animation#play), [`A
 
 ## Combine with
 
-These are often used together with this type: [`Animator`](/wasm/api/types/unityengine/animator), [`AnimatorStateInfo`](/wasm/api/types/unityengine/animatorstateinfo), [`AnimationClip`](/wasm/api/types/unityengine/animationclip).
+You will often use this type together with [`Animator`](/wasm/api/types/unityengine/animator), [`AnimatorStateInfo`](/wasm/api/types/unityengine/animatorstateinfo) and [`AnimationClip`](/wasm/api/types/unityengine/animationclip).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

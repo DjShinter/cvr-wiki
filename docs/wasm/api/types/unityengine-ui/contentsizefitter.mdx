@@ -4,17 +4,19 @@ description: "UnityEngine.UI.ContentSizeFitter for ChilloutVR WASM scripts: 2 bo
 tags: [wasm, api, "UnityEngine.UI"]
 ---
 
-TL;DR: Resizes a RectTransform to the preferred size of its content, so panels grow with their text or children. It has 2 bound members and works in worlds and props. In avatars, 2 members throw in the current game build and none run.
+Resizes a RectTransform to the preferred size of its content, letting panels grow with their text or children. Scripts in worlds and props can use 2 bound members. Avatar scripts are a different story in the current game build: 2 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on props and worlds and strips it from other content when it loads.
 
-Unity reference: [UnityEngine.UI.ContentSizeFitter](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.ContentSizeFitter.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.ContentSizeFitter.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**A tooltip that grows with its text** (world script). The tooltip panel fits its text in both directions. Forcing a rebuild makes the new size apply in the same frame instead of the next one.
+### A tooltip that grows with its text
+
+The tooltip panel fits its text in both directions. A forced rebuild applies the new size in the same frame instead of the next one. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -39,7 +41,15 @@ public partial class GrowingTooltip : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -50,7 +60,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### horizontalFit
 
-`horizontalFit` set to `PreferredSize` makes the width follow the content, so a name tag grows with the name. (world script)
+With `horizontalFit` set to `PreferredSize`, the width follows the content and a name tag grows with the name. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -77,7 +87,7 @@ Combine with [`ContentSizeFitter.verticalFit`](/wasm/api/types/unityengine-ui/co
 
 ### verticalFit
 
-`verticalFit` controls the height. A fixed width chat bubble grows downward as the message wraps onto more lines. (world script)
+`verticalFit` controls the height. A fixed width chat bubble grows downward as the message wraps onto more lines. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -105,8 +115,8 @@ Combine with [`ContentSizeFitter.horizontalFit`](/wasm/api/types/unityengine-ui/
 
 ## Combine with
 
-These are often used together with this type: [`LayoutRebuilder`](/wasm/api/types/unityengine-ui/layoutrebuilder), [`LayoutElement`](/wasm/api/types/unityengine-ui/layoutelement), [`Text`](/wasm/api/types/unityengine-ui/text).
+You will often use this type together with [`LayoutRebuilder`](/wasm/api/types/unityengine-ui/layoutrebuilder), [`LayoutElement`](/wasm/api/types/unityengine-ui/layoutelement) and [`Text`](/wasm/api/types/unityengine-ui/text).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

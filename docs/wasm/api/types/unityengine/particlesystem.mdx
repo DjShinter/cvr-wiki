@@ -4,17 +4,19 @@ description: "UnityEngine.ParticleSystem for ChilloutVR WASM scripts: 52 bound m
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Controls a Shuriken particle effect from a script: play and stop it, emit bursts on demand, read and rewrite live particles, and tune any module such as emission, shape or color. Props and worlds can drive their own particle systems. It has 52 bound members and works in worlds and props. Of these, 2 members are world-only, so props and avatars get a stub that does nothing. In avatars, 50 members throw in the current game build and none run.
+Lets a script control a Shuriken particle effect: play and stop it, emit bursts on demand, read and rewrite live particles, and tune modules like emission, shape or color. Props and worlds can both drive their own particle systems. Scripts in worlds and props can use 52 bound members, although 2 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 50 of the members throw there and none of them run.
 
 <ApiAvailability world="limited" prop="limited" avatar="limited" />
 
-The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on avatars, props and worlds.
 
-Unity reference: [UnityEngine.ParticleSystem](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Networked confetti cannon** (prop script). Fire sends a reliable message with loopback on, so every client, including the one who pressed it, emits the same burst of confetti. Wire Fire to a CVR Interactable on the prop and drag the confetti particle system into the inspector.
+### Networked confetti cannon
+
+Fire sends a reliable message with loopback on, and every client, the one who pressed it included, emits the same confetti burst. Wire Fire to a CVR Interactable on the prop and drag the confetti particle system into the inspector. This one is a prop script.
 
 ```csharp
 using CVR;
@@ -50,7 +52,15 @@ public partial class ConfettiCannon : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -111,7 +121,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### AllocateAxisOfRotationAttribute
 
-Particles only store a custom axis of rotation after AllocateAxisOfRotationAttribute has reserved space for it. The script then gives each new debris chunk a random tumble axis. Use it with 3D start rotation and a mesh render mode. (prop script)
+Until AllocateAxisOfRotationAttribute reserves space for it, particles do not store a custom axis of rotation. Once it has, the script gives each new debris chunk a random tumble axis. Pair it with 3D start rotation and a mesh render mode. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -147,7 +157,7 @@ Combine with [`ParticleSystem.Particle.axisOfRotation`](/wasm/api/types/unityeng
 
 ### AllocateCustomDataAttribute
 
-AllocateCustomDataAttribute reserves the Custom1 or Custom2 stream so SetCustomParticleData has somewhere to write. The script stores each particle's age in Custom1, which a shader can read when the renderer's custom vertex streams include Custom1. (prop script)
+Reserves the Custom1 or Custom2 stream, giving SetCustomParticleData somewhere to write. Each particle's age goes into Custom1, and a shader can read it as long as the renderer's custom vertex streams include Custom1. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -185,7 +195,7 @@ Combine with [`ParticleSystem.SetCustomParticleData`](/wasm/api/types/unityengin
 
 ### AllocateMeshIndexAttribute
 
-With several meshes on a mesh mode renderer, AllocateMeshIndexAttribute lets each particle remember which mesh it uses. Shuffle reassigns a random mesh to every live rock. (prop script)
+When a mesh mode renderer has several meshes, this lets each particle remember which one it uses. Shuffle hands every live rock a new random mesh. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -220,7 +230,7 @@ Combine with [`ParticleSystem.Particle.SetMeshIndex`](/wasm/api/types/unityengin
 
 ### Clear
 
-Clear removes every live particle at once without stopping emission. Pass true to also clear child systems such as sub emitters. Here a reset button wipes the show and leaving the area clears it locally. (prop script)
+Removes every live particle at once and leaves emission running. Pass true to clear child systems such as sub emitters as well. A reset button wipes the show here, and leaving the area clears it locally. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -251,7 +261,7 @@ Combine with [`ParticleSystem.Stop`](/wasm/api/types/unityengine/particlesystem#
 
 ### collision
 
-The collision module makes particles bounce off world colliders. Turning on sendCollisionMessages also calls OnParticleCollision on scripts attached to the particle system object. (prop script)
+Makes particles bounce off world colliders. Turn on sendCollisionMessages and OnParticleCollision is also called on scripts attached to the particle system object. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -286,7 +296,7 @@ Combine with [`ParticleSystem.CollisionModule`](/wasm/api/types/unityengine/part
 
 ### colorBySpeed
 
-colorBySpeed tints each particle by how fast it moves, mapped across range. Fast sparks glow yellow and slow ones cool to red. (prop script)
+Tints each particle by how fast it is moving, mapped across range. Fast sparks glow yellow and slow ones cool to red. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -317,7 +327,7 @@ Combine with [`ParticleSystem.MinMaxGradient`](/wasm/api/types/unityengine/parti
 
 ### colorOverLifetime
 
-colorOverLifetime fades particle color across each particle's life. This smoke grenade starts in the team color and fades to transparent gray. Bind SetTeam with a static int argument. (prop script)
+Fades particle color across each particle's life. The smoke grenade starts out in the team color and fades to a transparent gray. Bind SetTeam with a static int argument. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -350,7 +360,7 @@ Combine with [`ParticleSystem.MinMaxGradient`](/wasm/api/types/unityengine/parti
 
 ### customData
 
-The custom data module gives every particle extra values a shader can read. Here each orb gets a random pulse speed between 0.5 and 3 in Custom1.x. Add Custom1 to the renderer's custom vertex streams. (prop script)
+Gives every particle extra values that a shader can read. Each orb gets a random pulse speed between 0.5 and 3 in Custom1.x. Remember to add Custom1 to the renderer's custom vertex streams. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -377,7 +387,7 @@ Combine with [`ParticleSystem.CustomDataModule`](/wasm/api/types/unityengine/par
 
 ### emission
 
-The emission module sets how many particles spawn per second and holds bursts. The campfire slowly burns down, and each log added from an interactable raises both the flame rate and the light. (prop script)
+How many particles spawn per second, plus any bursts. The campfire slowly burns down, and each log added from an interactable raises both the flame rate and the light. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -412,7 +422,7 @@ Combine with [`ParticleSystem.EmissionModule`](/wasm/api/types/unityengine/parti
 
 ### Emit
 
-Emit(count) spawns particles right away using the system's settings, and the EmitParams overload overrides chosen values such as position or color for those particles. The prop puffs dust at the contact point, scaled by impact speed. Set the dust system to World simulation space. (prop script)
+Emit(count) spawns particles immediately with the system's own settings, while the EmitParams overload overrides chosen values like position or color for just those particles. The prop puffs dust at the contact point, scaled by impact speed. Put the dust system in World simulation space. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -442,7 +452,7 @@ Combine with [`ParticleSystem.EmitParams`](/wasm/api/types/unityengine/particles
 
 ### externalForces
 
-externalForces controls which force fields and wind zones push the particles. The button adds or removes a Particle System Force Field from the leaves' influence list. Set influenceFilter to List in the inspector for the list to apply. (prop script)
+Controls which force fields and wind zones push the particles. The button adds a Particle System Force Field to the leaves' influence list or removes it. For the list to apply, set influenceFilter to List in the inspector. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -470,7 +480,7 @@ Combine with [`ParticleSystem.ExternalForcesModule`](/wasm/api/types/unityengine
 
 ### forceOverLifetime
 
-forceOverLifetime pushes every particle with a constant or curved force. The embers rise faster while a player stands in the trigger, as if the fire blazes up. (prop script)
+Pushes every particle with a constant or curved force. While a player stands in the trigger the embers rise faster, as if the fire blazes up. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -507,7 +517,7 @@ Combine with [`ParticleSystem.ForceOverLifetimeModule`](/wasm/api/types/unityeng
 
 ### GetParticles
 
-GetParticles copies the live particles into your array and returns how many it filled. Size the array from maxParticles once and reuse it. The script steers every orb toward a target and writes them back with SetParticles. (prop script)
+Copies the live particles into your array and returns how many it filled. Size the array from maxParticles once and keep reusing it. Every orb gets steered toward a target and written back with SetParticles. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -546,7 +556,7 @@ Combine with [`ParticleSystem.SetParticles`](/wasm/api/types/unityengine/particl
 
 ### GetTrails
 
-GetTrails returns a snapshot of the ribbon data for all particle trails, and its capacity tells you how many trail points are stored. The snapshot can only be inspected, because `SetTrails` is not bound in the current game build. (prop script)
+A snapshot of the ribbon data for all particle trails; its capacity tells you how many trail points are stored. You can only inspect it, since `SetTrails` is not bound in the current game build. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -576,7 +586,7 @@ Combine with [`ParticleSystem.trails`](/wasm/api/types/unityengine/particlesyste
 
 ### has3DParticleRotations
 
-has3DParticleRotations reports whether any rotation setting uses separate X, Y and Z axes. The script switches mesh debris to random 3D start rotations when it is still using a single angle. (prop script)
+True if any rotation setting uses separate X, Y and Z axes. When mesh debris is still on a single angle, the script switches it to random 3D start rotations. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -606,7 +616,7 @@ Combine with [`ParticleSystem.MainModule.startRotation3D`](/wasm/api/types/unity
 
 ### hasNonUniformParticleSizes
 
-hasNonUniformParticleSizes is true when any size setting is split into separate axes. Check it before writing a single size multiplier, which only matters for uniform sizes. (prop script)
+True when any size setting is split into separate axes. Check it before writing a single size multiplier, since that only matters for uniform sizes. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -637,7 +647,7 @@ Combine with [`ParticleSystem.has3DParticleRotations`](/wasm/api/types/unityengi
 
 ### inheritVelocity
 
-inheritVelocity lets particles keep part of the emitter's speed, which makes a thrown prop's trail stream behind it. It only works in World simulation space. (prop script)
+Particles keep part of the emitter's speed, and a thrown prop's trail streams out behind it. Only works in World simulation space. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -666,7 +676,7 @@ Combine with [`ParticleSystem.InheritVelocityModule`](/wasm/api/types/unityengin
 
 ### IsAlive
 
-IsAlive returns false once the system has stopped emitting and every particle has died. Passing true includes children. The script hides the explosion object only after the last spark is gone. (prop script)
+Goes false once the system has stopped emitting and every particle is dead, children included when you pass true. The explosion object is hidden only after the last spark is gone. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -704,7 +714,7 @@ Combine with [`ParticleSystem.Play`](/wasm/api/types/unityengine/particlesystem#
 
 ### isEmitting
 
-isEmitting is true while the system is still spawning new particles. It turns false after Stop even though old particles may still be alive, which particleCount shows. (prop script)
+True while the system is still spawning new particles. After Stop it turns false even though older particles may still be alive, as particleCount will show. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -731,7 +741,7 @@ Combine with [`ParticleSystem.isPlaying`](/wasm/api/types/unityengine/particlesy
 
 ### isPaused
 
-isPaused tells you whether Pause froze the system. The button reads it to choose between pausing and resuming and to update its label. (prop script)
+Tells you whether Pause froze the system. The button reads it to decide between pausing and resuming, and to update its label. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -759,7 +769,7 @@ Combine with [`ParticleSystem.Pause`](/wasm/api/types/unityengine/particlesystem
 
 ### isPlaying
 
-isPlaying is true from Play until the system has stopped and all particles are gone. The script keeps floating music notes running only while the speaker plays. (prop script)
+True from Play until the system has stopped and every particle is gone. The floating music notes keep running only while the speaker plays. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -784,7 +794,7 @@ Combine with [`ParticleSystem.Play`](/wasm/api/types/unityengine/particlesystem#
 
 ### isStopped
 
-isStopped becomes true once a non looping system has finished and all particles are gone. The steam trap only rearms its trigger after the last puff has vanished. Turn Looping off on the steam system. (prop script)
+Turns true once a non looping system has finished and all its particles are gone. The steam trap waits for the last puff to vanish before rearming its trigger. Turn Looping off on the steam system. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -816,7 +826,7 @@ Combine with [`ParticleSystem.IsAlive`](/wasm/api/types/unityengine/particlesyst
 
 ### lifetimeByEmitterSpeed
 
-lifetimeByEmitterSpeed shortens or lengthens particle life based on how fast the emitter moves. A kart's exhaust leaves long puffs when idle and short ones at full speed. (prop script)
+Shortens or lengthens particle life according to how fast the emitter moves. A kart's exhaust leaves long puffs while idle and short ones at full speed. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -845,7 +855,7 @@ Combine with [`ParticleSystem.LifetimeByEmitterSpeedModule`](/wasm/api/types/uni
 
 ### lights
 
-The lights module attaches copies of a Light to a share of the particles. Keep ratio and maxLights low, since every real time light costs performance for everyone. This is a toggle for a quality setting. (prop script)
+Attaches copies of a Light to a share of the particles. Every real time light costs performance for everyone, so keep ratio and maxLights low. Here it is a toggle for a quality setting. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -875,7 +885,7 @@ Combine with [`ParticleSystem.LightsModule`](/wasm/api/types/unityengine/particl
 
 ### limitVelocityOverLifetime
 
-limitVelocityOverLifetime caps or slows particle speed. Feathers from a pillow fight burst out fast and then drift down slowly. (prop script)
+Caps or slows particle speed. Feathers from a pillow fight burst out fast, then drift slowly down. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -902,7 +912,7 @@ Combine with [`ParticleSystem.LimitVelocityOverLifetimeModule`](/wasm/api/types/
 
 ### main
 
-main holds the core settings: duration, looping, start color, speed, size, lifetime and the particle limit. Copy it into a local variable and set properties on that copy, which still writes to the system. Each press picks the next confetti color. (prop script)
+The core settings: duration, looping, start color, speed, size, lifetime and the particle limit. Copy it into a local variable and set properties on that copy; the writes still reach the system. Each press picks the next confetti color. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -933,7 +943,7 @@ Combine with [`ParticleSystem.MainModule`](/wasm/api/types/unityengine/particles
 
 ### noise
 
-The noise module adds turbulent motion. Wisps in a haunted corner start swirling wildly while someone stands near them and calm down when they leave. (prop script)
+Adds turbulent motion. In the haunted corner, wisps swirl wildly while someone stands near them and calm down after they leave. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -967,7 +977,7 @@ Combine with [`ParticleSystem.NoiseModule`](/wasm/api/types/unityengine/particle
 
 ### particleCount
 
-particleCount is how many particles are alive right now. The script sums several effects and pauses emission on all of them when the prop goes over its budget. (prop script)
+How many particles are alive right now. The script adds up several effects and pauses emission on all of them once the prop goes over its budget. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -998,7 +1008,7 @@ Combine with [`ParticleSystem.emission`](/wasm/api/types/unityengine/particlesys
 
 ### Pause
 
-Pause freezes the particles where they are, unlike Stop which lets them finish. Play resumes from the same point. This freeze button stops the snow and the prop's animation together. (prop script)
+Freezes particles where they are, where Stop would let them finish. Play resumes from the same point. The freeze button stops the snow and the prop's animation together. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1028,7 +1038,7 @@ Combine with [`ParticleSystem.isPaused`](/wasm/api/types/unityengine/particlesys
 
 ### Play
 
-Play starts emission, or resumes a paused system, and with true also starts child systems. The campfire turns on its flames and light from one interactable and puts them out from another. (prop script)
+Starts emission or resumes a paused system, and with true starts child systems too. One interactable lights the campfire's flames and light, and another puts them out. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1062,7 +1072,7 @@ Combine with [`ParticleSystem.Stop`](/wasm/api/types/unityengine/particlesystem#
 
 ### proceduralSimulationSupported
 
-proceduralSimulationSupported tells you whether Unity can cheaply predict this system without simulating it every frame, which helps it skip offscreen work. Modules such as collision, noise and external forces turn it off. It is mainly a diagnostic. (prop script)
+Whether Unity can cheaply predict this system without simulating it every frame, which lets it skip offscreen work. Collision, noise, external forces and similar modules turn it off. Treat it mainly as a diagnostic. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1086,7 +1096,7 @@ Combine with [`ParticleSystem.main`](/wasm/api/types/unityengine/particlesystem#
 
 ### randomSeed
 
-Setting randomSeed with useAutoRandomSeed off makes the system produce the same pattern every time. The script shares one seed over the network, so every player sees an identical sparkle. The seed can only change while the system is stopped. (prop script)
+With useAutoRandomSeed off, a fixed randomSeed makes the system produce the same pattern every time. Sharing one seed over the network gives every player an identical sparkle. The seed can only change while the system is stopped. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1132,7 +1142,7 @@ Combine with [`ParticleSystem.useAutoRandomSeed`](/wasm/api/types/unityengine/pa
 
 ### rotationBySpeed
 
-rotationBySpeed spins particles faster the faster they move, using range to map speed to the curve. Leaves caught in a gust twirl, and still ones stop turning. Values are in radians per second. (prop script)
+Spins particles faster the faster they move, with range mapping speed onto the curve. Leaves caught in a gust twirl and still ones stop turning. Values are in radians per second. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1158,7 +1168,7 @@ Combine with [`ParticleSystem.RotationBySpeedModule`](/wasm/api/types/unityengin
 
 ### rotationOverLifetime
 
-rotationOverLifetime makes particles spin over their life. Here a slider or lever sets how fast the star particles twirl. Bind OnSpinSpeed to a dynamic float, and note the curve is in radians per second. (prop script)
+Spins particles over their life. A slider or lever sets how fast the star particles twirl. Bind OnSpinSpeed to a dynamic float, and keep in mind the curve is in radians per second. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1184,7 +1194,7 @@ Combine with [`ParticleSystem.RotationOverLifetimeModule`](/wasm/api/types/unity
 
 ### SetCustomParticleData
 
-SetCustomParticleData writes one Vector4 per live particle into a custom data stream. Fill the list in the same order GetParticles returns them. A bubble shader can tint by the height stored in Custom2. (prop script)
+Writes one Vector4 per live particle into a custom data stream, in the same order GetParticles returns them. A bubble shader can then tint by the height stored in Custom2. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1221,7 +1231,7 @@ Combine with [`ParticleSystem.customData`](/wasm/api/types/unityengine/particles
 
 ### SetMaximumPreMappedBufferCounts
 
-SetMaximumPreMappedBufferCounts is a global rendering setting for how many GPU buffers particle systems keep mapped. It is world only, and only worth changing when a world runs many large particle systems at once. (world script)
+A global rendering setting for how many GPU buffers particle systems keep mapped. It is world only, and only worth touching when a world runs many large particle systems at the same time. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -1246,7 +1256,7 @@ Combine with [`ParticleSystem.Play`](/wasm/api/types/unityengine/particlesystem#
 
 ### SetParticles
 
-SetParticles replaces the live particles with your array, using the first size entries. The freeze button stops every grain of sand in midair, extends its life and turns off gravity. (prop script)
+Replaces the live particles with the first size entries of your array. The freeze button holds every grain of sand in midair, extends its life and switches off gravity. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1280,7 +1290,7 @@ Combine with [`ParticleSystem.GetParticles`](/wasm/api/types/unityengine/particl
 
 ### SetTrails
 
-`SetTrails` is not bound in the current game build, so the call does nothing and returns a default value. Pausing the system with `Pause` already keeps its particles and trail ribbons where they are, so this button freezes the sparks and `Play` resumes them from the same shape without saving any trail data. (prop script)
+`SetTrails` is not bound in the current game build: the call does nothing and returns a default value. You do not need it to freeze trails, because pausing with `Pause` already keeps particles and trail ribbons in place. This button freezes the sparks, and `Play` resumes them from the same shape without any trail data being saved. Written as a prop script.
 
 <ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
 
@@ -1307,7 +1317,7 @@ Combine with [`ParticleSystem.Pause`](/wasm/api/types/unityengine/particlesystem
 
 ### shape
 
-The shape module defines where particles spawn and in which direction they leave. A hose prop's nozzle slider widens the cone from a jet to a mist. (prop script)
+Where particles spawn and which direction they leave in. On the hose prop, a nozzle slider widens the cone from a jet into a mist. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1337,7 +1347,7 @@ Combine with [`ParticleSystem.ShapeModule`](/wasm/api/types/unityengine/particle
 
 ### Simulate
 
-Simulate fast forwards the system by a time in seconds and leaves it paused. With restart true it begins from zero first, so you can scrub to any moment. Bind OnScrub to a Slider's dynamic float value. (prop script)
+Fast forwards the system by a number of seconds and leaves it paused. With restart set to true it starts from zero first, which lets you scrub to any moment. Bind OnScrub to a Slider's dynamic float value. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1369,7 +1379,7 @@ Combine with [`ParticleSystem.time`](/wasm/api/types/unityengine/particlesystem#
 
 ### sizeBySpeed
 
-sizeBySpeed scales particles based on their current speed. Slow bubbles shrink a little and fast ones swell, which reads well for bubbles blown out of a wand. (prop script)
+Scales particles by their current speed. Slow bubbles shrink a little and fast ones swell, which looks right for bubbles blown out of a wand. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1395,7 +1405,7 @@ Combine with [`ParticleSystem.SizeBySpeedModule`](/wasm/api/types/unityengine/pa
 
 ### sizeOverLifetime
 
-sizeOverLifetime scales each particle across its life with a curve. The smoke pops in small, billows out and settles. The first constructor argument multiplies the whole curve. (prop script)
+Scales each particle across its life with a curve. The smoke pops in small, billows out and then settles. The first constructor argument multiplies the whole curve. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1426,7 +1436,7 @@ Combine with [`ParticleSystem.SizeOverLifetimeModule`](/wasm/api/types/unityengi
 
 ### Stop
 
-Stop ends emission. StopEmitting lets the water already in the air fall naturally, and StopEmittingAndClear removes it immediately. Both buttons also stop the fountain sound. (prop script)
+Ends emission. StopEmitting lets the water already in the air fall naturally, and StopEmittingAndClear removes it on the spot. Both buttons stop the fountain sound as well. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1459,7 +1469,7 @@ Combine with [`ParticleSystem.Play`](/wasm/api/types/unityengine/particlesystem#
 
 ### subEmitters
 
-subEmitters spawns other particle systems when particles are born, collide or die. A firework launcher cycles which explosion plays when each rocket dies. The burst systems must be children of the rocket system. (prop script)
+Spawns other particle systems when particles are born, collide or die. A firework launcher cycles which explosion plays when each rocket dies. The burst systems have to be children of the rocket system. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1492,7 +1502,7 @@ Combine with [`ParticleSystem.SubEmittersModule`](/wasm/api/types/unityengine/pa
 
 ### textureSheetAnimation
 
-textureSheetAnimation picks or animates frames from a grid texture. Each reaction button selects one tile from a 4 by 4 sheet of icons and emits a few of them. startFrame is a fraction of the total frame count. (prop script)
+Picks or animates frames from a grid texture. Every reaction button selects one tile from a 4 by 4 sheet of icons and emits a few of them. Note that startFrame is a fraction of the total frame count. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1522,7 +1532,7 @@ Combine with [`ParticleSystem.TextureSheetAnimationModule`](/wasm/api/types/unit
 
 ### time
 
-time is the playback position within the current loop, in seconds, and you can set it to jump. Seeding it from the network clock starts a looping aurora at roughly the same point for everyone who joins. (prop script)
+Playback position in the current loop, in seconds, and you can set it to jump around. Seeding it from the network clock starts a looping aurora at roughly the same point for everyone who joins. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1555,7 +1565,7 @@ Combine with [`ParticleSystem.totalTime`](/wasm/api/types/unityengine/particlesy
 
 ### totalTime
 
-totalTime counts seconds since the system started playing, across every loop, unlike time which resets each loop. It drives a running clock for a light show. (prop script)
+Seconds since the system started playing, counted across every loop, while time resets each loop. A light show uses it as a running clock. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1582,7 +1592,7 @@ Combine with [`ParticleSystem.time`](/wasm/api/types/unityengine/particlesystem#
 
 ### trails
 
-The trails module draws a line behind each particle, or ribbons that connect them. The wand toggles between sparkle streaks and one connected ribbon. The renderer needs a Trail Material. (prop script)
+Draws a line behind each particle, or ribbons connecting them. The wand toggles between sparkle streaks and one connected ribbon. The renderer needs a Trail Material. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1611,7 +1621,7 @@ Combine with [`ParticleSystem.TrailModule`](/wasm/api/types/unityengine/particle
 
 ### trigger
 
-The trigger module reacts when particles enter or exit collider volumes you list. Bubbles that float into the pop zone are removed at once. Use Callback instead of Kill to get OnParticleTrigger. (prop script)
+Reacts when particles enter or leave the collider volumes you list. Bubbles floating into the pop zone are removed at once. To get OnParticleTrigger, use Callback instead of Kill. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1639,7 +1649,7 @@ Combine with [`ParticleSystem.TriggerModule`](/wasm/api/types/unityengine/partic
 
 ### TriggerSubEmitter
 
-TriggerSubEmitter fires a sub emitter set to Manual in the Sub Emitters module. The ref Particle overload spawns it at that particle. Each shell bursts at the top of its arc and is then removed. (prop script)
+Fires a sub emitter that is set to Manual in the Sub Emitters module; the ref Particle overload spawns it at that particle. Each shell bursts at the top of its arc and is then removed. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1673,7 +1683,7 @@ Combine with [`ParticleSystem.subEmitters`](/wasm/api/types/unityengine/particle
 
 ### useAutoRandomSeed
 
-With useAutoRandomSeed on, every Play picks a fresh seed. Turn it off and set randomSeed to make an effect look the same each time and on every client. Change it only while the system is stopped. (prop script)
+While it is on, every Play picks a fresh seed. Turn it off and set randomSeed if an effect should look the same each time and on every client. Only change it while the system is stopped. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1700,7 +1710,7 @@ Combine with [`ParticleSystem.randomSeed`](/wasm/api/types/unityengine/particles
 
 ### velocityOverLifetime
 
-velocityOverLifetime adds linear, orbital and radial motion over each particle's life. A charging portal swirls faster and pulls particles inward as amount rises. Bind Charge to a dynamic float. (prop script)
+Adds linear, orbital and radial motion over each particle's life. As amount rises, the charging portal swirls faster and pulls particles inward. Bind Charge to a dynamic float. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1729,8 +1739,8 @@ Combine with [`ParticleSystem.VelocityOverLifetimeModule`](/wasm/api/types/unity
 
 ## Combine with
 
-These are often used together with this type: [`ParticleSystem.MainModule`](/wasm/api/types/unityengine/particlesystem-mainmodule), [`ParticleSystem.EmissionModule`](/wasm/api/types/unityengine/particlesystem-emissionmodule), [`ParticleSystem.EmitParams`](/wasm/api/types/unityengine/particlesystem-emitparams), [`Networking`](/wasm/api/types/cvr/networking).
+You will often use this type together with [`ParticleSystem.MainModule`](/wasm/api/types/unityengine/particlesystem-mainmodule), [`ParticleSystem.EmissionModule`](/wasm/api/types/unityengine/particlesystem-emissionmodule), [`ParticleSystem.EmitParams`](/wasm/api/types/unityengine/particlesystem-emitparams) and [`Networking`](/wasm/api/types/cvr/networking).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

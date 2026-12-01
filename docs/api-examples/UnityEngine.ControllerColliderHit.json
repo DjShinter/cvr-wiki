@@ -5,7 +5,7 @@
     "title": "NPC that pushes crates it walks into",
     "target": "world",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CratePusher : WasmBehaviour\n{\n    public CharacterController controller;\n    public float pushPower = 2f;\n    public float speed = 1.5f;\n\n    void Update()\n    {\n        controller.SimpleMove(transform.forward * speed);\n    }\n\n    void OnControllerColliderHit(ControllerColliderHit hit)\n    {\n        Rigidbody body = hit.rigidbody;\n        if (body == null || body.isKinematic) return;\n        if (hit.moveDirection.y < -0.3f) return;\n\n        Vector3 push = new Vector3(hit.moveDirection.x, 0f, hit.moveDirection.z);\n        Vector3 current = body.GetPointVelocity(body.worldCenterOfMass);\n        body.AddForce(push * pushPower - current, ForceMode.VelocityChange);\n    }\n}\n",
-    "explanation": "A walking NPC uses a `CharacterController`; when it runs into a non kinematic crate (and is not just standing on it), the crate is pushed in the direction the NPC was moving. Because `Rigidbody.velocity` is not bound in the current game build, the push sets the crate's speed with `AddForce` in `ForceMode.VelocityChange` against its current speed from `GetPointVelocity`."
+    "explanation": "A walking NPC uses a `CharacterController`, and when it runs into a non kinematic crate (other than one it is standing on), the crate is pushed in the direction the NPC was moving. `Rigidbody.velocity` is not bound in the current game build, so the push sets the crate's speed with `AddForce` in `ForceMode.VelocityChange` against its current speed from `GetPointVelocity`."
   },
   "combine": [
     "UnityEngine.CharacterController",
@@ -16,7 +16,7 @@
     "collider": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DoorBumper : WasmBehaviour\n{\n    public CharacterController controller;\n    public float speed = 2f;\n    public Collider doorCollider;\n    public Animator door;\n    void Update()\n    {\n        controller.SimpleMove(transform.forward * speed);\n    }\n\n    void OnControllerColliderHit(ControllerColliderHit hit)\n    {\n        if (hit.collider == doorCollider) door.SetTrigger(\"Open\");\n    }\n}\n",
-      "explanation": "`collider` is what the controller touched. An NPC walking into a door collider makes it open.",
+      "explanation": "What the controller touched. When an NPC walks into a door's `collider`, the door opens.",
       "combine": [
         "UnityEngine.ControllerColliderHit.gameObject",
         "UnityEngine.Animator.SetTrigger"
@@ -34,7 +34,7 @@
     "gameObject": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CoinPickup : WasmBehaviour\n{\n    public CharacterController controller;\n    public float speed = 2f;\n    public string coinName = \"Coin\";\n    void Update()\n    {\n        controller.SimpleMove(transform.forward * speed);\n    }\n\n    void OnControllerColliderHit(ControllerColliderHit hit)\n    {\n        if (hit.gameObject.name.StartsWith(coinName)) hit.gameObject.SetActive(false);\n    }\n}\n",
-      "explanation": "`gameObject` is the object of the collider that was hit. The NPC collects coins it walks through by hiding them.",
+      "explanation": "The object of the collider that was hit. The NPC collects coins it walks through by hiding their `gameObject`.",
       "combine": [
         "UnityEngine.ControllerColliderHit.collider"
       ]
@@ -42,7 +42,7 @@
     "moveDirection": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PushOnlySideways : WasmBehaviour\n{\n    public CharacterController controller;\n    public float speed = 2f;\n    public float push = 1.5f;\n    void Update()\n    {\n        controller.SimpleMove(transform.forward * speed);\n    }\n\n    void OnControllerColliderHit(ControllerColliderHit hit)\n    {\n        if (hit.rigidbody == null || hit.moveDirection.y < -0.3f) return;\n        Rigidbody body = hit.rigidbody;\n        Vector3 target = new Vector3(hit.moveDirection.x, 0f, hit.moveDirection.z) * push;\n        body.AddForce(target - body.GetPointVelocity(body.worldCenterOfMass), ForceMode.VelocityChange);\n    }\n}\n",
-      "explanation": "`moveDirection` is the direction the controller was moving. Ignoring mostly downward hits stops the NPC from pushing the crate it stands on. The crate's speed is set with `AddForce` in `ForceMode.VelocityChange`, because `Rigidbody.velocity` is not bound in the current game build.",
+      "explanation": "`moveDirection` is the direction the controller was moving. Ignore mostly downward hits and the NPC stops pushing the crate it stands on. The crate's speed is set with `AddForce` in `ForceMode.VelocityChange`, because `Rigidbody.velocity` is not bound in the current game build.",
       "combine": [
         "UnityEngine.ControllerColliderHit.rigidbody",
         "UnityEngine.ControllerColliderHit.moveLength"
@@ -51,7 +51,7 @@
     "moveLength": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HardImpact : WasmBehaviour\n{\n    public CharacterController controller;\n    public float speed = 2f;\n    public ParticleSystem dust;\n    void Update()\n    {\n        controller.SimpleMove(transform.forward * speed);\n    }\n\n    void OnControllerColliderHit(ControllerColliderHit hit)\n    {\n        if (hit.moveLength > 0.05f) dust.Emit(5);\n    }\n}\n",
-      "explanation": "`moveLength` is how far the controller travelled in the move that hit. Only fast moves throw up dust.",
+      "explanation": "`moveLength` is how far the controller travelled in the move that caused the hit. Only fast moves throw up dust.",
       "combine": [
         "UnityEngine.ControllerColliderHit.moveDirection",
         "UnityEngine.ParticleSystem.Emit"
@@ -60,7 +60,7 @@
     "normal": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TurnAtWalls : WasmBehaviour\n{\n    public CharacterController controller;\n    public float speed = 2f;\n\n    void Update()\n    {\n        controller.SimpleMove(transform.forward * speed);\n    }\n\n    void OnControllerColliderHit(ControllerColliderHit hit)\n    {\n        if (Mathf.Abs(hit.normal.y) < 0.3f)\n            transform.forward = Vector3.Reflect(transform.forward, hit.normal);\n    }\n}\n",
-      "explanation": "`normal` is the surface normal at the contact. A near horizontal normal means a wall, so the NPC bounces off it like a billiard ball.",
+      "explanation": "The surface normal at the contact. A near horizontal `normal` means a wall, and the NPC bounces off it like a billiard ball.",
       "combine": [
         "UnityEngine.ControllerColliderHit.point"
       ]
@@ -77,7 +77,7 @@
     "rigidbody": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class KickBall : WasmBehaviour\n{\n    public CharacterController controller;\n    public float speed = 2f;\n    public float kick = 4f;\n    void Update()\n    {\n        controller.SimpleMove(transform.forward * speed);\n    }\n\n    void OnControllerColliderHit(ControllerColliderHit hit)\n    {\n        Rigidbody body = hit.rigidbody;\n        if (body == null || body.isKinematic) return;\n        body.AddForce(hit.moveDirection * kick, ForceMode.Impulse);\n    }\n}\n",
-      "explanation": "`rigidbody` is the attached Rigidbody of what was hit, or null. Controllers do not push rigidbodies on their own, so the NPC kicks the ball with an impulse.",
+      "explanation": "`rigidbody` is the attached Rigidbody of whatever was hit, or null. Controllers do not push rigidbodies on their own, so the NPC kicks the ball with an impulse.",
       "combine": [
         "UnityEngine.Rigidbody.AddForce",
         "UnityEngine.ControllerColliderHit.moveDirection"
@@ -86,7 +86,7 @@
     "transform": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StandOnPlatform : WasmBehaviour\n{\n    public CharacterController controller;\n    public float speed = 2f;\n    private Transform ground;\n    void Update()\n    {\n        controller.SimpleMove(transform.forward * speed);\n    }\n\n    void OnControllerColliderHit(ControllerColliderHit hit)\n    {\n        if (hit.normal.y > 0.7f && hit.transform != ground)\n        {\n            ground = hit.transform;\n            Debug.Log(\"Now standing on \" + ground.name);\n        }\n    }\n}\n",
-      "explanation": "`transform` is the transform of the hit collider. Tracking what is under the NPC lets it ride moving platforms or react to the floor type.",
+      "explanation": "`transform` is the hit collider's Transform. Keep track of what is under the NPC and it can ride moving platforms or react to the floor type.",
       "combine": [
         "UnityEngine.ControllerColliderHit.normal",
         "UnityEngine.ControllerColliderHit.gameObject"

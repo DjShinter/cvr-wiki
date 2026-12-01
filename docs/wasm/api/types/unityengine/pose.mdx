@@ -4,15 +4,17 @@ description: "UnityEngine.Pose for ChilloutVR WASM scripts: 9 bound members, usa
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A position and rotation pair. `GetTransformedBy` converts a pose from local to world space with a transform, which is handy for attachment points. It has 9 bound members and works in worlds and props. In avatars, 9 members throw in the current game build and none run.
+A position paired with a rotation. `GetTransformedBy` converts a pose from local to world space through a transform, which makes it a natural fit for attachment points. Scripts in worlds and props can use 9 bound members. Avatar scripts are a different story in the current game build: 9 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.Pose](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/pose) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/pose); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Place an object at a local attach pose** (prop script). A local pose relative to the holder is turned into a world pose every frame and applied to the item, so it rides along at the attach point.
+### Place an object at a local attach pose
+
+Every frame, a pose defined locally relative to the holder becomes a world pose and is applied to the item. The item rides along at the attach point. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -36,7 +38,15 @@ public partial class AttachPoint : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -54,7 +64,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### Equals
 
-`Equals` compares position and rotation exactly. Here it detects any movement of an item between frames. (prop script)
+Compares position and rotation exactly. Any movement of an item between frames shows up as a mismatch. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -79,7 +89,7 @@ Combine with [`Pose.GetHashCode`](/wasm/api/types/unityengine/pose#gethashcode),
 
 ### forward
 
-`forward` is the pose's rotation applied to the forward axis. A laser pointer casts a ray along it and moves a dot to the hit point. (prop script)
+The pose's rotation applied to the forward axis. A laser pointer casts a ray along it and moves a dot to the hit point. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -105,7 +115,7 @@ Combine with [`Pose.up`](/wasm/api/types/unityengine/pose#up), [`Physics.Raycast
 
 ### GetHashCode
 
-`GetHashCode` gives a hash of the pose so poses can be used in sets. Two spawn points at the same pose are reported. (prop script)
+A hash of the pose, which lets poses go into sets. The script reports two spawn points that share the same pose. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -134,7 +144,7 @@ Combine with [`Pose.Equals`](/wasm/api/types/unityengine/pose#equals), [`Transfo
 
 ### GetTransformedBy
 
-`GetTransformedBy` converts a pose from a parent's local space to world space, from a Transform or another Pose. A tool rides in a holster on the hip. (prop script)
+Converts a pose from a parent's local space into world space, using a Transform or another Pose. A tool rides in a holster on the hip. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target and own or other content" />
 
@@ -160,7 +170,7 @@ Combine with [`Transform.SetPositionAndRotation`](/wasm/api/types/unityengine/tr
 
 ### identity
 
-`identity` is the pose at the origin with no rotation. Applying it locally snaps an item back to its parent. (prop script)
+The pose at the origin with no rotation. Apply it locally and an item snaps back to its parent. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -185,7 +195,7 @@ Combine with [`Pose.GetTransformedBy`](/wasm/api/types/unityengine/pose#gettrans
 
 ### right
 
-`right` is the pose's right axis in world space. The platform steps half a metre to its own right. (prop script)
+The pose's right axis in world space. The platform steps half a metre to its own right. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -210,7 +220,7 @@ Combine with [`Pose.forward`](/wasm/api/types/unityengine/pose#forward), [`Pose.
 
 ### ToString
 
-`ToString` formats the position and rotation, optionally with a number format. The pose is shown on a debug label. (prop script)
+Formats the position and rotation, with an optional number format. Here the pose goes onto a debug label. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -237,7 +247,7 @@ Combine with [`TMP_Text.text`](/wasm/api/types/tmpro/tmp-text#text), [`Pose.Equa
 
 ### up
 
-`up` is the pose's up axis. When a cup tilts more than 60 degrees, the spill effect turns on. (prop script)
+The pose's up axis. Once a cup tilts past 60 degrees, the spill effect turns on. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -262,8 +272,8 @@ Combine with [`Pose.forward`](/wasm/api/types/unityengine/pose#forward). [Unity 
 
 ## Combine with
 
-These are often used together with this type: [`Transform.SetPositionAndRotation`](/wasm/api/types/unityengine/transform#setpositionandrotation).
+You will often use this type together with [`Transform.SetPositionAndRotation`](/wasm/api/types/unityengine/transform#setpositionandrotation).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

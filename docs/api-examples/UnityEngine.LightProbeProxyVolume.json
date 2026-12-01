@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.LightProbeProxyVolume",
-  "summary": "Samples a 3D grid of light probes across a large object so it is lit per region instead of from a single probe. Scripts can change its resolution or refresh it after moving the object.",
+  "summary": "Samples a 3D grid of light probes across a large object, so each region is lit separately instead of everything coming from a single probe. Scripts can change its resolution or refresh it after moving the object.",
   "example": {
     "title": "Refresh probe lighting on a moving platform",
     "target": "world",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ProbeVolumeRefresher : WasmBehaviour\n{\n    public LightProbeProxyVolume volume;\n    public Transform platform;\n    private Vector3 lastPosition;\n\n    void Start()\n    {\n        volume.refreshMode = LightProbeProxyVolume.RefreshMode.ViaScripting;\n        volume.probeDensity = 1f;\n        lastPosition = platform.position;\n        volume.Update();\n    }\n\n    void LateUpdate()\n    {\n        if ((platform.position - lastPosition).sqrMagnitude < 0.25f) return;\n        lastPosition = platform.position;\n        volume.Update();\n        Debug.Log($\"Probe grid {volume.gridResolutionX}x{volume.gridResolutionY}x{volume.gridResolutionZ} refreshed\");\n    }\n}\n",
-    "explanation": "With `refreshMode` set to `ViaScripting`, the volume only resamples when the script calls `Update`, here once the platform has moved half a metre. That saves work compared to refreshing every frame."
+    "explanation": "With `refreshMode` set to `ViaScripting`, the volume only resamples when the script calls `Update`, in this case once the platform has moved half a metre. That is less work than refreshing every frame."
   },
   "combine": [
     "UnityEngine.Renderer",
@@ -16,7 +16,7 @@
     "Update": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ManualProbeRefresh : WasmBehaviour\n{\n    public LightProbeProxyVolume volume;\n\n    void Start()\n    {\n        volume.refreshMode = LightProbeProxyVolume.RefreshMode.ViaScripting;\n    }\n\n    [ExternallyVisible]\n    public void Refresh()\n    {\n        volume.Update();\n    }\n}\n",
-      "explanation": "`Update` resamples the probes into the volume when `refreshMode` is ViaScripting. Call it after the prop is placed instead of every frame.",
+      "explanation": "`Update` resamples the probes into the volume when `refreshMode` is ViaScripting. Call it once the prop is placed, not every frame.",
       "combine": [
         "UnityEngine.LightProbeProxyVolume.refreshMode",
         "UnityEngine.Renderer"
@@ -34,7 +34,7 @@
     "boundsGlobal": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ProbeBoundsLog : WasmBehaviour\n{\n    public LightProbeProxyVolume volume;\n\n    void Start()\n    {\n        Bounds b = volume.boundsGlobal;\n        Vector3 size = b.size;\n        Debug.Log(\"Probe volume covers \" + size.x + \" by \" + size.y + \" by \" + size.z + \" m\");\n    }\n}\n",
-      "explanation": "`boundsGlobal` is the world space box the volume covers. Read `size` into a Vector3 before using it.",
+      "explanation": "`boundsGlobal` is the world space box the volume covers. Read its `size` into a Vector3 before you use it.",
       "combine": [
         "UnityEngine.LightProbeProxyVolume.boundingBoxMode",
         "UnityEngine.Bounds"
@@ -52,7 +52,7 @@
     "gridResolutionX": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GridResolutionX : WasmBehaviour\n{\n    public LightProbeProxyVolume volume;\n\n    void Start()\n    {\n        volume.resolutionMode = LightProbeProxyVolume.ResolutionMode.Custom;\n        volume.gridResolutionX = 8;\n        volume.Update();\n    }\n}\n",
-      "explanation": "`gridResolutionX` is the number of probe samples along X when `resolutionMode` is Custom. More samples give smoother lighting across a long object at more cost.",
+      "explanation": "`gridResolutionX` sets the number of probe samples along X when `resolutionMode` is Custom. More samples give smoother lighting across a long object but cost more.",
       "combine": [
         "UnityEngine.LightProbeProxyVolume.resolutionMode",
         "UnityEngine.LightProbeProxyVolume.probeDensity"
@@ -61,7 +61,7 @@
     "gridResolutionY": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GridResolutionY : WasmBehaviour\n{\n    public LightProbeProxyVolume volume;\n\n    void Start()\n    {\n        volume.resolutionMode = LightProbeProxyVolume.ResolutionMode.Custom;\n        volume.gridResolutionY = 8;\n        volume.Update();\n    }\n}\n",
-      "explanation": "`gridResolutionY` is the number of probe samples along Y when `resolutionMode` is Custom. More samples give smoother lighting across a long object at more cost.",
+      "explanation": "`gridResolutionY` sets the number of probe samples along Y when `resolutionMode` is Custom. More samples give smoother lighting across a long object but cost more.",
       "combine": [
         "UnityEngine.LightProbeProxyVolume.resolutionMode",
         "UnityEngine.LightProbeProxyVolume.probeDensity"
@@ -70,7 +70,7 @@
     "gridResolutionZ": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GridResolutionZ : WasmBehaviour\n{\n    public LightProbeProxyVolume volume;\n\n    void Start()\n    {\n        volume.resolutionMode = LightProbeProxyVolume.ResolutionMode.Custom;\n        volume.gridResolutionZ = 8;\n        volume.Update();\n    }\n}\n",
-      "explanation": "`gridResolutionZ` is the number of probe samples along Z when `resolutionMode` is Custom. More samples give smoother lighting across a long object at more cost.",
+      "explanation": "`gridResolutionZ` sets the number of probe samples along Z when `resolutionMode` is Custom. More samples give smoother lighting across a long object but cost more.",
       "combine": [
         "UnityEngine.LightProbeProxyVolume.resolutionMode",
         "UnityEngine.LightProbeProxyVolume.probeDensity"
@@ -79,7 +79,7 @@
     "originCustom": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class OffsetVolume : WasmBehaviour\n{\n    public LightProbeProxyVolume volume;\n\n    void Start()\n    {\n        volume.boundingBoxMode = LightProbeProxyVolume.BoundingBoxMode.Custom;\n        volume.originCustom = new Vector3(0f, 1f, 0f);\n    }\n}\n",
-      "explanation": "`originCustom` is the local center of a custom bounding box, here raised a metre to cover a tall lamp.",
+      "explanation": "`originCustom` is the local center of a custom bounding box. The example raises it a metre to cover a tall lamp.",
       "combine": [
         "UnityEngine.LightProbeProxyVolume.sizeCustom",
         "UnityEngine.LightProbeProxyVolume.boundingBoxMode"
@@ -88,7 +88,7 @@
     "probeDensity": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DensitySlider : WasmBehaviour\n{\n    public LightProbeProxyVolume volume;\n\n    [ExternallyVisible]\n    public void SetDensity(float d)\n    {\n        volume.resolutionMode = LightProbeProxyVolume.ResolutionMode.Automatic;\n        volume.probeDensity = Mathf.Lerp(0.5f, 4f, d);\n        volume.Update();\n    }\n}\n",
-      "explanation": "`probeDensity` is probes per unit in Automatic resolution mode. A higher density catches finer light changes along the object.",
+      "explanation": "Probes per unit in Automatic resolution mode. A higher `probeDensity` catches finer light changes along the object.",
       "combine": [
         "UnityEngine.LightProbeProxyVolume.resolutionMode",
         "UnityEngine.LightProbeProxyVolume.gridResolutionX"
@@ -106,7 +106,7 @@
     "qualityMode": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LowQualityProbes : WasmBehaviour\n{\n    public LightProbeProxyVolume volume;\n\n    void Start()\n    {\n        volume.qualityMode = LightProbeProxyVolume.QualityMode.Low;\n    }\n}\n",
-      "explanation": "`qualityMode` Low uses fewer spherical harmonics bands, which is cheaper and usually enough for diffuse lighting.",
+      "explanation": "With `qualityMode` set to Low, fewer spherical harmonics bands are used. That is cheaper and usually enough for diffuse lighting.",
       "combine": [
         "UnityEngine.LightProbeProxyVolume.dataFormat",
         "UnityEngine.LightProbeProxyVolume.refreshMode"
@@ -115,7 +115,7 @@
     "refreshMode": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RefreshWhileHeld : WasmBehaviour\n{\n    public LightProbeProxyVolume volume;\n\n    [ExternallyVisible]\n    public void SetHeld(bool held)\n    {\n        volume.refreshMode = held ? LightProbeProxyVolume.RefreshMode.EveryFrame : LightProbeProxyVolume.RefreshMode.ViaScripting;\n        if (!held) volume.Update();\n    }\n}\n",
-      "explanation": "`refreshMode` decides when the volume resamples: automatically, every frame, or only when scripted. The prop refreshes every frame while carried and once when dropped.",
+      "explanation": "`refreshMode` decides when the volume resamples: automatically, every frame, or only from a script. The prop refreshes every frame while carried and once when dropped.",
       "combine": [
         "UnityEngine.LightProbeProxyVolume.Update",
         "CVR.Prop"
@@ -124,7 +124,7 @@
     "resolutionMode": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FixedGrid : WasmBehaviour\n{\n    public LightProbeProxyVolume volume;\n\n    void Start()\n    {\n        volume.resolutionMode = LightProbeProxyVolume.ResolutionMode.Custom;\n        volume.gridResolutionX = 4;\n        volume.gridResolutionY = 16;\n        volume.gridResolutionZ = 4;\n    }\n}\n",
-      "explanation": "`resolutionMode` chooses between density based (Automatic) and explicit grid sizes (Custom). A tall pillar gets most samples vertically.",
+      "explanation": "`resolutionMode` chooses between density based (Automatic) and explicit grid sizes (Custom). A tall pillar gets most of its samples vertically.",
       "combine": [
         "UnityEngine.LightProbeProxyVolume.gridResolutionY",
         "UnityEngine.LightProbeProxyVolume.probeDensity"
@@ -133,7 +133,7 @@
     "sizeCustom": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ScaledVolume : WasmBehaviour\n{\n    public LightProbeProxyVolume volume;\n\n    void Start()\n    {\n        volume.boundingBoxMode = LightProbeProxyVolume.BoundingBoxMode.Custom;\n        volume.sizeCustom = transform.localScale * 2f;\n    }\n}\n",
-      "explanation": "`sizeCustom` is the size of a custom bounding box in local units, here twice the prop's scale.",
+      "explanation": "`sizeCustom` is the size of a custom bounding box in local units. The example sets it to twice the prop's scale.",
       "combine": [
         "UnityEngine.LightProbeProxyVolume.originCustom",
         "UnityEngine.LightProbeProxyVolume.boundingBoxMode"

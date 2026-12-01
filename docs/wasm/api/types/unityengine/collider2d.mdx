@@ -4,15 +4,17 @@ description: "UnityEngine.Collider2D for ChilloutVR WASM scripts: 30 bound membe
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: The base class of every 2D collider, with the shared settings (trigger, offset, friction, layers) and queries such as `OverlapPoint`, `IsTouching`, `Distance` and `Cast`. 2D physics components are only kept on world content. It has 30 bound members and works in worlds and props. Of these, 2 members are world-only, so props and avatars get a stub that does nothing. In avatars, 28 members throw in the current game build and none run.
+The base class of every 2D collider. It holds the shared settings (trigger, offset, friction, layers) and queries such as `OverlapPoint`, `IsTouching`, `Distance` and `Cast`. 2D physics components are only kept on world content. Scripts in worlds and props can use 30 bound members, although 2 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 28 of the members throw there and none of them run.
 
 <ApiAvailability world="limited" prop="limited" avatar="limited" />
 
-Unity reference: [UnityEngine.Collider2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collider2d) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collider2d); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Click targets in a 2D arcade cabinet** (world script). On each trigger pull, checks every target's collider with `OverlapPoint` at the crosshair position and turns off the ones that were hit. The colliders can be any mix of 2D shapes.
+### Click targets in a 2D arcade cabinet
+
+Every trigger pull checks each target's collider with `OverlapPoint` at the crosshair position and turns off the ones that were hit. Any mix of 2D collider shapes works. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -44,7 +46,15 @@ public partial class ArcadeTargets : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -83,7 +93,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### attachedRigidbody
 
-`attachedRigidbody` returns the Rigidbody2D the collider belongs to, even when the collider sits on a child object. The trigger launches anything with a body upward. (world script)
+`attachedRigidbody` returns the Rigidbody2D the collider belongs to, even when the collider sits on a child object. The trigger launches anything that has a body upward. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -108,7 +118,7 @@ Combine with [`Rigidbody2D.AddForce`](/wasm/api/types/unityengine/rigidbody2d#ad
 
 ### bounciness
 
-`bounciness` reads the effective bounce of the collider, which comes from its PhysicsMaterial2D. Materials cannot be created from a script, so the button assigns one from the inspector and shows the resulting value on a label. (world script)
+`bounciness` reads the collider's effective bounce, which comes from its PhysicsMaterial2D. Scripts cannot create materials, so the button assigns one from the inspector and a label shows the resulting value. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -135,7 +145,7 @@ Combine with [`Collider2D.sharedMaterial`](/wasm/api/types/unityengine/collider2
 
 ### bounds
 
-`bounds` is the world space box around the collider. The label reports the size of a 2D play area once at start. (world script)
+`bounds` is the world space box around the collider. At start the label reports how big the 2D play area is. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -160,7 +170,7 @@ Combine with [`TMP_Text.text`](/wasm/api/types/tmpro/tmp-text#text). [Unity refe
 
 ### callbackLayers
 
-`callbackLayers` limits which layers produce collision and trigger callbacks for this collider, so the sensor's `OnTriggerEnter2D` only fires for balls and not for walls it also overlaps. (world script)
+`callbackLayers` limits which layers produce collision and trigger callbacks for this collider. The sensor's `OnTriggerEnter2D` fires for balls but not for the walls it also overlaps. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -189,7 +199,7 @@ Combine with [`Collider2D.contactCaptureLayers`](/wasm/api/types/unityengine/col
 
 ### Cast
 
-`Cast` sweeps the collider's own shape along a direction and fills a reusable `RaycastHit2D` array, which predicts where an air hockey puck is about to bounce a few physics steps ahead. The puck's speed is read with `GetPointVelocity` at its `worldCenterOfMass`, because `Rigidbody2D.velocity` is not bound in the current game build. (world script)
+`Cast` sweeps the collider's own shape along a direction and fills a reusable `RaycastHit2D` array. An air hockey table uses it to predict where the puck will bounce a few physics steps ahead. The puck's speed comes from `GetPointVelocity` at its `worldCenterOfMass`, because `Rigidbody2D.velocity` is not bound in the current game build. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -217,7 +227,7 @@ Combine with [`RaycastHit2D`](/wasm/api/types/unityengine/raycasthit2d), [`Rigid
 
 ### ClosestPoint
 
-`ClosestPoint` returns the point on the collider nearest to a position. A glow marker follows the spot on the pinball bumper closest to the ball and only shows when the ball is near. (world script)
+`ClosestPoint` returns the point on the collider nearest to a position. A glow marker sits on the spot of the pinball bumper closest to the ball, and only shows when the ball is near. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -244,7 +254,7 @@ Combine with [`Collider2D.Distance`](/wasm/api/types/unityengine/collider2d#dist
 
 ### composite
 
-`composite` returns the CompositeCollider2D this collider is merged into, or null. Use it to find the merged shape from any tile. (world script)
+`composite` returns the CompositeCollider2D this collider is merged into, or null. From any tile you can get to the merged shape. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -271,7 +281,7 @@ Combine with [`CompositeCollider2D.GenerateGeometry`](/wasm/api/types/unityengin
 
 ### contactCaptureLayers
 
-`contactCaptureLayers` decides which layers' contacts are stored for queries such as `GetContacts`. Restricting it to players keeps props from filling the contact list. (world script)
+`contactCaptureLayers` decides which layers' contacts are stored for queries such as `GetContacts`. Limit it to players and props no longer fill the contact list. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -299,7 +309,7 @@ Combine with [`Collider2D.GetContacts`](/wasm/api/types/unityengine/collider2d#g
 
 ### CreateMesh
 
-`CreateMesh` builds a Mesh from the collider's current shape, which lets a world show players exactly where a 2D hitbox is. It is world only. (world script)
+`CreateMesh` builds a Mesh from the collider's current shape, so a world can show players exactly where a 2D hitbox is. It is world only. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
 
@@ -327,7 +337,7 @@ Combine with [`MeshFilter.sharedMesh`](/wasm/api/types/unityengine/meshfilter#sh
 
 ### density
 
-`density` only affects mass while the Rigidbody2D uses auto mass; then the mass follows the collider's area times density, so a bigger crate is heavier. (world script)
+`density` only affects mass while the Rigidbody2D uses auto mass. In that case mass follows the collider's area times density, and a bigger crate is heavier. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -354,7 +364,7 @@ Combine with [`Rigidbody2D.useAutoMass`](/wasm/api/types/unityengine/rigidbody2d
 
 ### Distance
 
-`Distance` returns a `ColliderDistance2D` with the gap between two colliders (negative when they overlap). The cabinet beeps when the ball comes within 20 centimetres of the paddle. (world script)
+`Distance` returns a `ColliderDistance2D` holding the gap between two colliders, negative when they overlap. The cabinet beeps once the ball is within 20 centimetres of the paddle. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -381,7 +391,7 @@ Combine with [`ColliderDistance2D`](/wasm/api/types/unityengine/colliderdistance
 
 ### errorState
 
-`errorState` reports whether Unity could build the collider's shape, for example `NoShapes` for a degenerate polygon. Checking it at start catches level pieces that will never collide. (world script)
+`errorState` reports whether Unity could build the collider's shape, for example `NoShapes` for a degenerate polygon. Check it at start to catch level pieces that will never collide. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -406,7 +416,7 @@ Combine with [`Collider2D.shapeCount`](/wasm/api/types/unityengine/collider2d#sh
 
 ### excludeLayers
 
-`excludeLayers` removes layers from this collider's contacts without touching the global collision matrix. A ghost power up lets the 2D player pass through walls. (world script)
+`excludeLayers` removes layers from this collider's contacts without touching the global collision matrix. With the ghost power up, the 2D player passes through walls. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -431,7 +441,7 @@ Combine with [`Collider2D.includeLayers`](/wasm/api/types/unityengine/collider2d
 
 ### forceReceiveLayers
 
-`forceReceiveLayers` filters which layers can push this collider. Clearing it means other bodies still collide with the block but cannot move it. (world script)
+`forceReceiveLayers` filters which layers can push this collider. Clear it and other bodies still collide with the block but cannot move it. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -455,7 +465,7 @@ Combine with [`Collider2D.forceSendLayers`](/wasm/api/types/unityengine/collider
 
 ### forceSendLayers
 
-`forceSendLayers` filters which layers this collider can push. The bumper still blocks everything but only shoves objects on the pushable layers. (world script)
+`forceSendLayers` filters which layers this collider can push. The bumper still blocks everything, but it only shoves objects on the pushable layers. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -479,7 +489,7 @@ Combine with [`Collider2D.forceReceiveLayers`](/wasm/api/types/unityengine/colli
 
 ### friction
 
-`friction` reads the effective friction that the collider's material provides. Swapping in a slippery inspector material freezes the floor, and the log confirms the new value. (world script)
+`friction` reads the effective friction from the collider's material. Swap in a slippery material from the inspector and the floor turns to ice; the log confirms the new value. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -506,7 +516,7 @@ Combine with [`Collider2D.sharedMaterial`](/wasm/api/types/unityengine/collider2
 
 ### GetContacts
 
-`GetContacts` copies the current contact points into a reusable array and returns how many there are. Summing their impulses turns a 2D collider into a pressure plate that lights up under enough weight. (world script)
+`GetContacts` copies the current contact points into a reusable array and returns how many there are. Add up their impulses and a 2D collider becomes a pressure plate that lights up under enough weight. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -534,7 +544,7 @@ Combine with [`ContactPoint2D`](/wasm/api/types/unityengine/contactpoint2d), [`C
 
 ### GetShapeHash
 
-`GetShapeHash` returns a value that changes whenever the collider's geometry changes, a cheap way to rebuild a preview or outline only when the shape was really edited. (world script)
+`GetShapeHash` returns a value that changes whenever the collider's geometry changes. Compare it to rebuild a preview or outline only when the shape was really edited. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -561,7 +571,7 @@ Combine with [`Collider2D.CreateMesh`](/wasm/api/types/unityengine/collider2d#cr
 
 ### includeLayers
 
-`includeLayers` adds layers this collider collides with on top of the physics matrix, so a net can stop balls even if the matrix ignores them. (world script)
+`includeLayers` adds layers this collider collides with on top of the physics matrix. A net can stop balls this way even if the matrix ignores them. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -585,7 +595,7 @@ Combine with [`Collider2D.excludeLayers`](/wasm/api/types/unityengine/collider2d
 
 ### IsTouching
 
-`IsTouching` reports whether two colliders are in contact right now. The horn plays once each time the ball enters the goal collider. (world script)
+`IsTouching` reports whether two colliders are in contact right now. The horn plays once each time the ball enters the goal collider. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -613,7 +623,7 @@ Combine with [`Collider2D.IsTouchingLayers`](/wasm/api/types/unityengine/collide
 
 ### IsTouchingLayers
 
-`IsTouchingLayers` checks contact against any collider on the given layers. The arcade character only jumps while its feet touch the ground layer. (world script)
+`IsTouchingLayers` checks for contact with any collider on the given layers. The arcade character can only jump while its feet touch the ground layer. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -640,7 +650,7 @@ Combine with [`Rigidbody2D.AddForce`](/wasm/api/types/unityengine/rigidbody2d#ad
 
 ### isTrigger
 
-`isTrigger` turns solid collision off so objects pass through and only trigger callbacks fire. The platform fades when it becomes passable. (world script)
+`isTrigger` turns solid collision off: objects pass through and only trigger callbacks fire. The platform fades while it is passable. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -666,7 +676,7 @@ Combine with [`SpriteRenderer.color`](/wasm/api/types/unityengine/spriterenderer
 
 ### layerOverridePriority
 
-When two colliders disagree through their include and exclude layers, the one with the higher `layerOverridePriority` wins. The door excludes players with a high priority so it always lets them pass. (world script)
+If two colliders disagree through their include and exclude layers, the one with the higher `layerOverridePriority` wins. The door excludes players with a high priority and always lets them through. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -691,7 +701,7 @@ Combine with [`Collider2D.excludeLayers`](/wasm/api/types/unityengine/collider2d
 
 ### offset
 
-`offset` moves the collider shape relative to its transform. When the sprite flips, the hitbox offset is mirrored so it still covers the character's front. (world script)
+`offset` moves the collider shape relative to its transform. When the sprite flips, the hitbox offset is mirrored to keep it over the character's front. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -718,7 +728,7 @@ Combine with [`SpriteRenderer.flipX`](/wasm/api/types/unityengine/spriterenderer
 
 ### OverlapPoint
 
-`OverlapPoint` tests whether a world position lies inside the collider. A 2D card table uses it to find which card is under a fingertip transform. (world script)
+`OverlapPoint` tests whether a world position lies inside the collider. On a 2D card table it finds the card under a fingertip transform. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -746,7 +756,7 @@ Combine with [`PhysicsScene2D.OverlapPoint`](/wasm/api/types/unityengine/physics
 
 ### Raycast
 
-`Raycast` on a collider casts from its position and ignores the collider itself, so a turret's laser never hits its own body. The LineRenderer ends at the first hit. (world script)
+Called on a collider, `Raycast` casts from the collider's position and ignores the collider itself, so a turret's laser never hits its own body. The LineRenderer stops at the first hit. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -775,7 +785,7 @@ Combine with [`RaycastHit2D`](/wasm/api/types/unityengine/raycasthit2d), [`LineR
 
 ### shapeCount
 
-`shapeCount` is the number of primitive physics shapes the collider generates. A complex polygon can produce many, which is a quick hint for heavy level geometry. (world script)
+`shapeCount` is the number of primitive physics shapes the collider generates. A complex polygon can produce a lot of them, and a high count is a quick hint that level geometry is heavy. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -800,7 +810,7 @@ Combine with [`Collider2D.GetShapeHash`](/wasm/api/types/unityengine/collider2d#
 
 ### sharedMaterial
 
-`sharedMaterial` assigns the PhysicsMaterial2D that sets friction and bounce. Swapping between two inspector materials turns a floor from rubber into metal. (world script)
+`sharedMaterial` assigns the PhysicsMaterial2D that sets friction and bounce. Swapping between two materials from the inspector turns a floor from rubber into metal. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -827,7 +837,7 @@ Combine with [`PhysicsMaterial2D`](/wasm/api/types/unityengine/physicsmaterial2d
 
 ### usedByComposite
 
-`usedByComposite` is not bound in the current game build, so the call does nothing and returns a default value. Set each tile collider to merge into the composite in the inspector instead, then switch tiles on from the script and call `CompositeCollider2D.GenerateGeometry` so the merged outline stays smooth and balls stop catching on tile seams. (world script)
+`usedByComposite` is not bound in the current game build, so the call does nothing and returns a default value. Set each tile collider to merge into the composite in the inspector instead. The script then switches tiles on and calls `CompositeCollider2D.GenerateGeometry`, which keeps the merged outline smooth and stops balls catching on tile seams. Written as a world script.
 
 <ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
 
@@ -855,7 +865,7 @@ Combine with [`Collider2D.composite`](/wasm/api/types/unityengine/collider2d#com
 
 ### usedByEffector
 
-An effector only acts through colliders with `usedByEffector` on. Toggling it switches the wind zone on and off without disabling the collider. (world script)
+Effectors only act through colliders that have `usedByEffector` on. Toggle it to switch the wind zone on and off without disabling the collider. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -882,8 +892,8 @@ Combine with [`AreaEffector2D`](/wasm/api/types/unityengine/areaeffector2d), [`C
 
 ## Combine with
 
-These are often used together with this type: [`BoxCollider2D`](/wasm/api/types/unityengine/boxcollider2d), [`CircleCollider2D`](/wasm/api/types/unityengine/circlecollider2d), [`ContactFilter2D`](/wasm/api/types/unityengine/contactfilter2d).
+You will often use this type together with [`BoxCollider2D`](/wasm/api/types/unityengine/boxcollider2d), [`CircleCollider2D`](/wasm/api/types/unityengine/circlecollider2d) and [`ContactFilter2D`](/wasm/api/types/unityengine/contactfilter2d).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

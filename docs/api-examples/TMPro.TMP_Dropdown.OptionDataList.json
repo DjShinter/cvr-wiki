@@ -1,11 +1,11 @@
 {
   "type": "TMPro.TMP_Dropdown.OptionDataList",
-  "summary": "A small container class that holds a list of `TMP_Dropdown.OptionData`. The dropdown itself exposes a plain list, so you only create this when you want to prepare a set of options as one object.",
+  "summary": "A small container class holding a list of `TMP_Dropdown.OptionData`. The dropdown itself just exposes a plain list, so you only need this when you want to prepare a set of options as one object.",
   "example": {
     "title": "Prepare a weather option set",
     "target": "world",
     "code": "using System.Collections.Generic;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class WeatherMenu : WasmBehaviour\n{\n    public TMP_Dropdown dropdown;\n    public string[] presets = { \"Clear\", \"Rain\", \"Fog\", \"Night\" };\n\n    void Start()\n    {\n        TMP_Dropdown.OptionDataList set = new TMP_Dropdown.OptionDataList();\n        List<TMP_Dropdown.OptionData> list = set.options;\n        foreach (string name in presets)\n            list.Add(new TMP_Dropdown.OptionData(name));\n        set.options = list;\n\n        dropdown.ClearOptions();\n        dropdown.AddOptions(set.options);\n        dropdown.SetValueWithoutNotify(0);\n    }\n}\n",
-    "explanation": "Builds an `OptionDataList`, fills its `options` and writes the list back (the list you get is a copy, so assign it after editing), then hands it to the dropdown. Put the script next to a `TMP_Dropdown` in your world and fill `presets` in the inspector."
+    "explanation": "Builds an `OptionDataList`, fills its `options` and hands it to the dropdown. The list you get back is a copy, so assign it back after editing. Put the script next to a `TMP_Dropdown` in your world and fill in `presets` in the inspector."
   },
   "combine": [
     "TMPro.TMP_Dropdown.OptionData",
@@ -16,7 +16,7 @@
     "options": {
       "target": "world",
       "code": "using System.Collections.Generic;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class LanguagePicker : WasmBehaviour\n{\n    public TMP_Dropdown dropdown;\n    public string[] languages = { \"English\", \"Deutsch\", \"Japanese\" };\n\n    void Start()\n    {\n        TMP_Dropdown.OptionDataList set = new TMP_Dropdown.OptionDataList();\n        List<TMP_Dropdown.OptionData> list = set.options;\n        foreach (string lang in languages) list.Add(new TMP_Dropdown.OptionData(lang));\n        set.options = list;\n        dropdown.ClearOptions();\n        dropdown.AddOptions(set.options);\n    }\n}\n",
-      "explanation": "The list of options held by the container. Fill it, assign it back and hand it to `AddOptions` to populate a dropdown in one go.",
+      "explanation": "The options the container holds. Fill the list, assign it back, then pass it to `AddOptions` to populate a dropdown in one step.",
       "combine": [
         "TMPro.TMP_Dropdown.AddOptions",
         "TMPro.TMP_Dropdown.OptionData"

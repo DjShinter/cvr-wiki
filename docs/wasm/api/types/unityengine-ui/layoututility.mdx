@@ -4,15 +4,17 @@ description: "UnityEngine.UI.LayoutUtility for ChilloutVR WASM scripts: 9 bound 
 tags: [wasm, api, "UnityEngine.UI"]
 ---
 
-TL;DR: Static helpers that report the min, preferred and flexible size a layout would give a RectTransform. It has 9 bound members and works in worlds and props. In avatars, 9 members throw in the current game build and none run.
+Static helpers that report the min, preferred and flexible size a layout would give a RectTransform. Scripts in worlds and props can use 9 bound members. Avatar scripts are a different story in the current game build: 9 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.UI.LayoutUtility](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.LayoutUtility.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.LayoutUtility.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Size a bubble to its text** (world script). The speech bubble reads the preferred size of its text, caps the width and adds 10 pixels of padding on each side.
+### Size a bubble to its text
+
+The speech bubble reads the preferred size of its text, caps the width and adds 10 pixels of padding on each side. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -38,7 +40,15 @@ public partial class SpeechBubble : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -56,7 +66,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### GetFlexibleHeight
 
-GetFlexibleHeight returns how much extra vertical space the element wants to take, from its layout components. Zero means it does not stretch. (world script)
+How much extra vertical space the element wants to take, according to its layout components. Zero means it does not stretch. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -83,7 +93,7 @@ Combine with [`LayoutUtility.GetFlexibleWidth`](/wasm/api/types/unityengine-ui/l
 
 ### GetFlexibleSize
 
-GetFlexibleSize is the axis based form: 0 for horizontal and 1 for vertical. (world script)
+The axis based form of the flexible size: 0 for horizontal, 1 for vertical. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -110,7 +120,7 @@ Combine with [`LayoutUtility.GetFlexibleWidth`](/wasm/api/types/unityengine-ui/l
 
 ### GetFlexibleWidth
 
-GetFlexibleWidth tells whether the element wants extra horizontal space. If not, the panel is set to the content's preferred width. (world script)
+Tells whether the element wants extra horizontal space. If it does not, the panel is set to the content's preferred width. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -136,7 +146,7 @@ Combine with [`LayoutUtility.GetPreferredWidth`](/wasm/api/types/unityengine-ui/
 
 ### GetMinHeight
 
-GetMinHeight is the smallest height the element can have. The panel never shrinks below it or below 40 units. (world script)
+The smallest height the element can have. The panel never shrinks below it or below 40 units. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -163,7 +173,7 @@ Combine with [`LayoutUtility.GetPreferredHeight`](/wasm/api/types/unityengine-ui
 
 ### GetMinSize
 
-GetMinSize returns the minimum size along an axis (0 horizontal, 1 vertical). The panel shrinks to the smallest size its content allows. (world script)
+Minimum size along an axis (0 horizontal, 1 vertical). Here the panel shrinks to the smallest size its content allows. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -190,7 +200,7 @@ Combine with [`LayoutUtility.GetMinWidth`](/wasm/api/types/unityengine-ui/layout
 
 ### GetMinWidth
 
-GetMinWidth is the smallest width the element can have. A button gets that width plus padding. (world script)
+The smallest width the element can have. A button gets that width plus padding. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -216,7 +226,7 @@ Combine with [`LayoutUtility.GetMinHeight`](/wasm/api/types/unityengine-ui/layou
 
 ### GetPreferredHeight
 
-GetPreferredHeight is the height the element would like, such as the height a text block needs for all its lines. The panel grows to fit the text. (world script)
+The height the element would like, such as what a text block needs for all its lines. The panel grows to fit the text. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -242,7 +252,7 @@ Combine with [`LayoutUtility.GetPreferredWidth`](/wasm/api/types/unityengine-ui/
 
 ### GetPreferredSize
 
-GetPreferredSize is the axis based form of the preferred width and height. (world script)
+The axis based form of the preferred width and height. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -270,7 +280,7 @@ Combine with [`LayoutUtility.GetPreferredWidth`](/wasm/api/types/unityengine-ui/
 
 ### GetPreferredWidth
 
-GetPreferredWidth is the width the content would like. A tooltip grows with its text up to 300 units. (world script)
+The width the content would like. A tooltip grows with its text up to 300 units. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -297,8 +307,8 @@ Combine with [`LayoutUtility.GetPreferredHeight`](/wasm/api/types/unityengine-ui
 
 ## Combine with
 
-These are often used together with this type: [`LayoutRebuilder`](/wasm/api/types/unityengine-ui/layoutrebuilder), [`LayoutElement`](/wasm/api/types/unityengine-ui/layoutelement), [`RectTransform`](/wasm/api/types/unityengine/recttransform).
+You will often use this type together with [`LayoutRebuilder`](/wasm/api/types/unityengine-ui/layoutrebuilder), [`LayoutElement`](/wasm/api/types/unityengine-ui/layoutelement) and [`RectTransform`](/wasm/api/types/unityengine/recttransform).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

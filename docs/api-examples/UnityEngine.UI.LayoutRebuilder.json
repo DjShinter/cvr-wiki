@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.UI.LayoutRebuilder",
-  "summary": "Static helpers that rebuild UI layout now (`ForceRebuildLayoutImmediate`) or at the end of the frame (`MarkLayoutForRebuild`).",
+  "summary": "Static helpers to rebuild UI layout now (`ForceRebuildLayoutImmediate`) or at the end of the frame (`MarkLayoutForRebuild`).",
   "example": {
     "title": "Resize a panel right after adding text",
     "target": "world",
     "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class LogPanel : WasmBehaviour\n{\n    public Text log;\n    public RectTransform panel;\n\n    [ExternallyVisible]\n    public void AddLine(string line)\n    {\n        log.text += line + \"\\n\";\n        LayoutRebuilder.ForceRebuildLayoutImmediate(panel);\n        Debug.Log($\"Panel is now {panel.rect.height:F0} high\");\n    }\n\n    [ExternallyVisible]\n    public void Clear()\n    {\n        log.text = \"\";\n        LayoutRebuilder.MarkLayoutForRebuild(panel);\n    }\n}\n",
-    "explanation": "After adding a line the panel is rebuilt immediately so its new height can be read in the same call. Clearing only marks it, which is cheaper."
+    "explanation": "Adding a line rebuilds the panel immediately, and its new height can be read in the same call. Clearing only marks it for rebuild, which costs less."
   },
   "combine": [
     "UnityEngine.UI.ContentSizeFitter",
@@ -15,7 +15,7 @@
     "ForceRebuildLayoutImmediate": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ScoreRow : WasmBehaviour\n{\n    public RectTransform list;\n    public Text entry;\n    public RectTransform background;\n\n\n    [ExternallyVisible]\n    public void AddScore(string line)\n    {\n        entry.text += line + \"\\n\";\n        LayoutRebuilder.ForceRebuildLayoutImmediate(list);\n        background.sizeDelta = new Vector2(background.sizeDelta.x, list.rect.height + 20f);\n    }\n}\n",
-      "explanation": "ForceRebuildLayoutImmediate runs layout right away instead of at the end of the frame, so the list's new height can be read on the same line.",
+      "explanation": "Runs layout right away instead of at the end of the frame. The list's new height is then readable on the very next line.",
       "combine": [
         "UnityEngine.UI.LayoutRebuilder.MarkLayoutForRebuild"
       ]
@@ -23,7 +23,7 @@
     "MarkLayoutForRebuild": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class LazyRelayout : WasmBehaviour\n{\n    public RectTransform panel;\n    public GameObject extraRow;\n\n\n    [ExternallyVisible]\n    public void ToggleRow()\n    {\n        extraRow.SetActive(!extraRow.activeSelf);\n        LayoutRebuilder.MarkLayoutForRebuild(panel);\n    }\n}\n",
-      "explanation": "MarkLayoutForRebuild queues the layout to rebuild at the end of the frame, cheaper than forcing it when you do not need the size immediately.",
+      "explanation": "Queues the layout to rebuild at the end of the frame. If you don't need the size immediately, this is cheaper than forcing a rebuild.",
       "combine": [
         "UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate"
       ]

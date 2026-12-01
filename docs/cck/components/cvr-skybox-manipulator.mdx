@@ -4,11 +4,9 @@ description: "Customizes the skybox material, mesh, origin, and local transform 
 source: "ABI.CCK.Components.CVRSkyboxManipulator (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Redraws the skybox for one camera through a command buffer, with an optional custom material or mesh, a parallax origin, and a local position, rotation and scale. It works in edit mode, so you can preview it in the editor.
+CVR Skybox Manipulator redraws the skybox for one camera through a command buffer. You can give it its own material or mesh, a parallax origin, and a local position, rotation and scale. It's useful for camera-stacking setups where the skybox has to redraw without clearing depth, and since it runs in edit mode you can preview the result in the editor.
 
 <Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
-
-It's useful for camera-stacking setups where the skybox should redraw without clearing depth.
 
 :::note
 This component doesn't affect scene lighting or GI. For a plain skybox material swap, use Unity's [Skybox](https://docs.unity3d.com/ScriptReference/Skybox.html) component instead.
@@ -32,7 +30,7 @@ This component doesn't affect scene lighting or GI. For a plain skybox material 
 
 ## Render modes
 
-The mesh and draw mode are chosen from the fields:
+Which mesh is drawn, and how, follows from the fields:
 
 | Mode | When | Drawing |
 |---|---|---|
@@ -43,18 +41,14 @@ The mesh and draw mode are chosen from the fields:
 
 ## Behaviour
 
-If `targetCamera` is the [CVR World](cvr-world) reference camera, the game swaps it for the player's active camera when the component is enabled.
+If `targetCamera` is the [CVR World](cvr-world) reference camera, the game swaps in the player's active camera when the component is enabled.
 
-The skybox is drawn in a command buffer at `CameraEvent.BeforeForwardOpaque`. While the component is enabled, the target camera's `clearFlags` are set to `Nothing`; the original value is restored on disable. In VR with single-pass instanced rendering, the skybox is drawn once per eye with that eye's offset so it still looks infinitely far away.
+The skybox is drawn in a command buffer at `CameraEvent.BeforeForwardOpaque`. While the component is enabled it sets the target camera's `clearFlags` to `Nothing`, and it puts the original value back when disabled. In VR with single-pass instanced rendering the skybox is drawn once per eye with that eye's offset, so it still looks infinitely far away.
 
 ## Scripting properties
 
-`SkyboxMaterial`, `UseCustomSkyboxMaterial`, `SkyboxMesh`, `UseCustomSkyboxMesh`, `CenterOnEye` (clamped `0` to `1`), `OriginTransform`, `AlignToWorldSpace`, `LocalPosition`, `LocalRotation` and `LocalScale` wrap the fields above. Setting any of them marks the command buffer for a rebuild; the material and mesh setters also clear their cached value. `ForceUpdate()` clears both caches and rebuilds on the next render.
+The properties `SkyboxMaterial`, `UseCustomSkyboxMaterial`, `SkyboxMesh`, `UseCustomSkyboxMesh`, `CenterOnEye` (clamped `0` to `1`), `OriginTransform`, `AlignToWorldSpace`, `LocalPosition`, `LocalRotation` and `LocalScale` wrap the fields above. Setting any of them marks the command buffer for a rebuild, and the material and mesh setters also clear their cached value. If you need a rebuild without changing anything, `ForceUpdate()` clears both caches and rebuilds on the next render.
 
 ## Related
 
-See [CVR Mirror](cvr-mirror), [CVR Camera Helper](cvr-camera-helper) and [CVR World](cvr-world).
-
-## Source
-
-The component is `ABI.CCK.Components.CVRSkyboxManipulator` in `Assembly-CSharp.dll`.
+The component is `ABI.CCK.Components.CVRSkyboxManipulator` in `Assembly-CSharp.dll`. See also [CVR Mirror](cvr-mirror), [CVR Camera Helper](cvr-camera-helper) and [CVR World](cvr-world).

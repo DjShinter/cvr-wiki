@@ -4,15 +4,17 @@ description: "TMPro.TMP_TextElement for ChilloutVR WASM scripts: 5 bound members
 tags: [wasm, api, "TMPro"]
 ---
 
-TL;DR: The glyph or sprite entry a laid out character came from, with its unicode value, glyph index and element type. Read it from `TMP_CharacterInfo.textElement`. It has 5 bound members and works in worlds and props. In avatars, 5 members throw in the current game build and none run.
+The glyph or sprite entry that a laid out character came from, with its unicode value, glyph index and element type. You read it from `TMP_CharacterInfo.textElement`. Scripts in worlds and props can use 5 bound members. Avatar scripts are a different story in the current game build: 5 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [TMPro.TMP_TextElement](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextElement.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextElement.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Count icons and letters in a label** (prop script). Walks the laid out characters and checks each one's `TMP_TextElement` to tell inline sprites from real letters, skipping spaces by unicode value.
+### Count icons and letters in a label
+
+Goes through the laid out characters and checks each one's `TMP_TextElement` to separate inline sprites from real letters. Spaces are skipped by their unicode value. This one is a prop script.
 
 ```csharp
 using TMPro;
@@ -45,7 +47,15 @@ public partial class ElementCounter : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -59,7 +69,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### elementType
 
-`elementType` is Character for glyphs and Sprite for inline sprite tags. (prop script)
+Character for glyphs, Sprite for inline sprite tags. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -89,7 +99,7 @@ Combine with [`TMP_TextElement.unicode`](/wasm/api/types/tmpro/tmp-textelement#u
 
 ### glyphIndex
 
-`glyphIndex` is the glyph's index in its font or sprite asset, useful when matching characters to custom atlases. (prop script)
+Index of the glyph in its font or sprite asset. You need it when matching characters to custom atlases. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -119,7 +129,7 @@ Combine with [`TMP_TextElement.textAsset`](/wasm/api/types/tmpro/tmp-textelement
 
 ### scale
 
-`scale` is the element's own scale factor from its asset, which sprites often use to fit the line. (prop script)
+The element's own scale factor from its asset. Sprites often use it to fit the line. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -149,7 +159,7 @@ Combine with [`TMP_TextElement.elementType`](/wasm/api/types/tmpro/tmp-texteleme
 
 ### textAsset
 
-`textAsset` is the font or sprite asset the element belongs to, which shows whether a fallback font was used. (prop script)
+`textAsset` is the font or sprite asset the element belongs to, and it shows you whether a fallback font was used. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -180,7 +190,7 @@ Combine with [`TMP_TextElement.glyphIndex`](/wasm/api/types/tmpro/tmp-textelemen
 
 ### unicode
 
-`unicode` is the code point of the character. Printing it in hex helps find which symbol a font is missing. (prop script)
+The character's code point. Print it in hex to work out which symbol a font is missing. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -210,8 +220,8 @@ Combine with [`TMP_TextElement.elementType`](/wasm/api/types/tmpro/tmp-texteleme
 
 ## Combine with
 
-These are often used together with this type: [`TMP_CharacterInfo.textElement`](/wasm/api/types/tmpro/tmp-characterinfo#textelement), [`TMP_TextInfo`](/wasm/api/types/tmpro/tmp-textinfo), [`TMP_SpriteAsset`](/wasm/api/types/tmpro/tmp-spriteasset).
+You will often use this type together with [`TMP_CharacterInfo.textElement`](/wasm/api/types/tmpro/tmp-characterinfo#textelement), [`TMP_TextInfo`](/wasm/api/types/tmpro/tmp-textinfo) and [`TMP_SpriteAsset`](/wasm/api/types/tmpro/tmp-spriteasset).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

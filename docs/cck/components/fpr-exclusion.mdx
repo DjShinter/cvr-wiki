@@ -5,11 +5,11 @@ tags: [cck, components, avatar]
 source: "ABI.CCK.Components.FPRExclusion (Assembly-CSharp.dll)"
 ---
 
-TL;DR: ChilloutVR hides your avatar's head in first person. Add an FPR Exclusion to show or hide any bone chain in first person yourself, for example to keep a helmet or hair visible or to hide extra parts.
+ChilloutVR hides your avatar's head in first person. An FPR Exclusion lets you decide that yourself for any bone chain, for example to keep a helmet or hair visible, or to hide extra parts.
 
 <Badge text="Whitelisted: Local avatar" variant="success" />
 
-The component only applies to the avatar you are wearing. Other players always see your full avatar.
+It only affects the avatar you are wearing, and only your own view of it. Other players always see your full avatar.
 
 ## Fields
 
@@ -17,32 +17,28 @@ The component only applies to the avatar you are wearing. Other players always s
 |----------------|-------------|---------|-----------------------------------------------------------------------------|
 | `isShown`      | `bool`      | `true`  | Show (`true`) or hide (`false`) the chain in first person. Animatable.      |
 | `target`       | `Transform` | none    | Root of the bone chain. Includes every child down to the next FPR Exclusion. |
-| `shrinkToZero` | `bool`      | `true`  | Hide mode. The inspector shows it as **Shrink** (`true`, scales the transforms to zero) or **Cut** (`false`, hides the mesh vertices). |
+| `shrinkToZero` | `bool`      | `true`  | Hide mode. The inspector shows it as Shrink (`true`, scales the transforms to zero) or Cut (`false`, hides the mesh vertices). |
 
-Only one FPR Exclusion is allowed per GameObject (`DisallowMultipleComponent`). In the editor, the inspector lists the transforms the component influences and draws gizmos for them.
+You can have one FPR Exclusion per GameObject (`DisallowMultipleComponent`). The inspector lists the transforms it influences and draws gizmos for them.
 
 ## Automatic head hiding
 
-On a valid Humanoid avatar, if the head bone has no FPR Exclusion, the game adds one at load with `target` set to the head and `isShown = false`. Add your own to the head bone to change that default.
+The default head hiding is itself an FPR Exclusion. On a valid Humanoid avatar whose head bone has none, the game adds one at load with `target` set to the head and `isShown = false`. To change that default, add your own to the head bone.
 
 ## Behaviour
 
 At load the game attaches an exclusion behaviour that does the actual shrinking or cutting. The initial state is applied once, and only if `isShown` is `false`.
 
-When an animation changes `isShown`, the game picks it up through `OnDidApplyAnimationProperties` and updates the exclusion, so you can toggle visibility from your animator without code. `UpdateExclusions()` reapplies the current state.
+You can toggle visibility from your animator without any code. When an animation changes `isShown`, the game picks it up through `OnDidApplyAnimationProperties` and updates the exclusion. `UpdateExclusions()` reapplies the current state.
 
 ## Legacy `[FPR]` name tag
 
-A Renderer on a GameObject whose name contains `[FPR]` is skipped entirely by the first-person renderer collection, so head hiding never touches it.
+The older way still works: a Renderer on a GameObject whose name contains `[FPR]` is skipped entirely when the first-person renderers are collected, so head hiding never touches it.
 
 ## Debugging in game
 
-The Portable Camera settings have a **First Person Render Debug** section with a **Display FPR Exclusions** toggle. Point the camera at yourself with it on to see your avatar as the first-person view renders it.
+The Portable Camera settings have a First Person Render Debug section with a Display FPR Exclusions toggle. Turn it on and point the camera at yourself to see your avatar the way the first-person view renders it.
 
 ## Related
 
-See [CVR Avatar](cvr-avatar).
-
-## Source
-
-The code behind this page is `ABI.CCK.Components.FPRExclusion`, `ABI.CCK.Components.IExclusionBehaviour` and `ABI_RC.Core.Player.AvatarClone` in `Assembly-CSharp.dll`.
+FPR Exclusion goes on bones under a [CVR Avatar](cvr-avatar). The code is `ABI.CCK.Components.FPRExclusion`, `ABI.CCK.Components.IExclusionBehaviour` and `ABI_RC.Core.Player.AvatarClone` in `Assembly-CSharp.dll`.

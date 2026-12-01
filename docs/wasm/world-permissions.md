@@ -1,15 +1,15 @@
 ---
 title: World Permissions
-description: Per-world capabilities that need user approval, such as user identity, file storage, storage quota and HTTP domains.
+description: The extra capabilities a CVR world script can ask the user for, such as user identity, file storage, a storage quota and HTTP domains.
 tags: [wasm, permissions, world]
 source: "WasmScripting.WorldPermissionsManager (Assembly-CSharp.dll)"
 ---
 
-TL;DR: A world script can ask for extra capabilities with `WorldPermissions.Request(...)`: the real user ID, file storage and its quota, raw file reads, and an HTTPS domain list. The user reviews the request on a permissions page. Decisions are saved per world in `ChilloutVR/WorldData/{worldId}/WasmPermissions.json` under the local application data folder. The API exists only in the world linker.
+Some things a world script can only do once the user agrees. The script asks with `WorldPermissions.Request(...)` for the real user ID, file storage and its quota, raw file reads, or a list of HTTPS domains, and the user reviews the request on a permissions page. Decisions are saved per world in `ChilloutVR/WorldData/{worldId}/WasmPermissions.json` under the local application data folder. The API exists only in the world linker, so props and avatars cannot use it.
 
 ## The permission set
 
-Guest side: `WasmScripting.WorldPermissions` (`WasmScripting.WorldPermissions`). Host side: `WasmWorldPermissions`.
+On the guest side the set is `WasmScripting.WorldPermissions` (`WasmScripting.WorldPermissions`), and on the host side `WasmWorldPermissions`.
 
 | Field | Guest default | Effect |
 | --- | --- | --- |
@@ -20,16 +20,16 @@ Guest side: `WasmScripting.WorldPermissions` (`WasmScripting.WorldPermissions`).
 | `HttpApiAllowed` | `false` | Stored and broadcast. No HTTP host binding exists in this build. |
 | `HttpAllowedDomains` | none | Each entry must start with `https://`, otherwise the request throws "only https protocol is allowed in http api". |
 
-The host's own default for a world with no saved file is a fresh `WasmWorldPermissions`, which has every flag off and a storage limit of 0 until the user applies a request.
+The guest defaults above are not what the host starts with. For a world with no saved file the host uses a fresh `WasmWorldPermissions`, which has every flag off and a storage limit of 0 until the user applies a request.
 
 ## Request flow
 
-1. **World load.** On `CVRGameEventSystem.World.OnWorldLoad` for a user-generated world, `WorldPermissionsManager` loads `WasmPermissions.json` (or the empty default), raises `OnPermissionsChanged`, and resets its once-per-session flag. World VMs that define `OnWorldPermissionsChanged` receive the current state.
-2. **Request.** The script calls `WorldPermissions.Request(permissions)`. That is the host function `WorldPermissions_fn_Request_1(structPtr)` in module `CVR`, bound only in the world linker. It reads a `WorldPermissionsMarshalStruct` from guest memory and converts it.
-3. **Compare.** `RequestNewPermissions` opens the page only if nothing was prompted yet this session and the request differs from the current set (`IsContentsSame`). So one prompt per world load is the most a world can cause.
-4. **Review.** `WasmPermissionsPage` shows a toggle per flag, a storage slider, the requested domains as read-only text, a button to open the storage folder, and Apply.
-5. **Save.** On Apply, `AcceptPermissions` writes `WasmPermissions.json`. If the saved world is the current world, it raises `OnPermissionsChanged` and replaces `CurrentPermissions`.
-6. **Broadcast.** The VM calls the guest export `CVR_WorldPermissions_OnWorldPermissionsChanged(structPtr)`, and the guest dispatches it to every behaviour that defines `OnWorldPermissionsChanged`. Only world VMs subscribe.
+1. World load: on `CVRGameEventSystem.World.OnWorldLoad` for a user-generated world, `WorldPermissionsManager` loads `WasmPermissions.json` (or the empty default), raises `OnPermissionsChanged` and resets its once-per-session flag. World VMs that define `OnWorldPermissionsChanged` receive the current state.
+2. Request: the script calls `WorldPermissions.Request(permissions)`, which is the host function `WorldPermissions_fn_Request_1(structPtr)` in module `CVR`, bound only in the world linker. It reads a `WorldPermissionsMarshalStruct` from guest memory and converts it.
+3. Compare: `RequestNewPermissions` opens the page only if nothing has been prompted yet this session and the request differs from the current set (`IsContentsSame`). A world can therefore cause at most one prompt per world load.
+4. Review: `WasmPermissionsPage` shows a toggle for each flag, a storage slider, the requested domains as read-only text, a button that opens the storage folder, and Apply.
+5. Save: on Apply, `AcceptPermissions` writes `WasmPermissions.json`. If the saved world is the current world, it raises `OnPermissionsChanged` and replaces `CurrentPermissions`.
+6. Broadcast: the VM calls the guest export `CVR_WorldPermissions_OnWorldPermissionsChanged(structPtr)`, and the guest dispatches it to every behaviour that defines `OnWorldPermissionsChanged`. Only world VMs subscribe.
 
 ## Storage slider
 
@@ -43,15 +43,15 @@ The slider in `WasmPermissionsPage` snaps to a 46-step palette from 1 KB to 16 G
   LocalStorage/             FileStorage data (*.wasmdata) and raw user files
 ```
 
-`{worldId}` is the published world ID. See [File Storage](file-storage.md) for the storage layout.
+`{worldId}` is the published world ID. The storage layout is described on [File Storage](file-storage.md).
 
 ## Relation to access checks
 
-World permissions sit on top of the linker split and the owner and scope checks on [Permissions](permissions.md). They cannot give a prop or avatar file storage, because the prop linker has no `FileStorage` functions at all.
+World permissions sit on top of the linker split and the owner and scope checks described on [Permissions](permissions.md). They cannot give a prop or avatar file storage, because the prop linker has no `FileStorage` functions at all.
 
 ## Reading the current state
 
-The guest API exposes the current set as `WorldPermissions.CurrentPermissions`. Request once, then react in `OnWorldPermissionsChanged`, which also fires once at load with the saved state:
+The guest API exposes the current set as `WorldPermissions.CurrentPermissions`. The usual pattern is to request once and react in `OnWorldPermissionsChanged`, which also fires once at load with the saved state:
 
 ```csharp
 using WasmScripting;
@@ -88,4 +88,4 @@ public partial class SaveSystem : WasmBehaviour
 
 ## Related
 
-[Permissions](permissions.md) covers the always-on checks and [File Storage](file-storage.md) covers the API this unlocks. In-instance [Networking](networking.md) needs no world permission.
+[Permissions](permissions.md) covers the checks that always apply, and [File Storage](file-storage.md) the API these permissions unlock. In-instance [Networking](networking.md) needs no world permission.

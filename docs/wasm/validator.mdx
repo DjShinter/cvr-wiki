@@ -5,15 +5,15 @@ tags: [wasm, tool, validator]
 full: true
 ---
 
-TL;DR: Paste or load a C# script. The validator finds every bound API the script uses and tells you, for worlds, props and avatars, whether each use works, does nothing, fails or hits a stripped component. It also compiles the script with the CCK's own WASM build module, so you see the same C# compiler errors Unity would show. AI clients can call the same checks through an API or the MCP server.
+Paste or load a C# script here to check it before you build. The validator finds every bound API the script uses and tells you, separately for worlds, props and avatars, whether each use works, does nothing, fails or hits a stripped component. It also compiles the script with the CCK's own WASM build module, so you see the same C# compiler errors Unity would show. AI clients can run the same checks through an API or the MCP server.
 
-The API data covers the bound surface of the current game build (Unity 6000.3.26f1) and the CCK 4.0.2 Preview.3-Wasm.44 stubs (WASM module 0.0.86), checked against game build public-scripting 2026-11-28 (build 27001621). You build with Unity 2021.3.19f1 to 2022.3.61f1, the range the CCK supports. The game itself runs 6000.3.26f1, so API availability and the documentation links follow that version.
+The API data covers the bound surface of the current game build (Unity 6000.3.26f1) and the CCK 4.0.2 Preview.3-Wasm.44 stubs (WASM module 0.0.86), checked against game build public-scripting 2026-11-28 (build 27001621). You build with Unity 2021.3.19f1 to 2022.3.61f1, the range the CCK supports, but the game itself runs 6000.3.26f1, so API availability and the documentation links follow that version.
 
 <ScriptValidator />
 
 ## Reading the result
 
-The three cards at the top answer "does this script work in a world, a prop, an avatar". Each card lists the reasons, and clicking a reason moves the cursor to that line. The mode switch picks what counts as a problem. Auto reports all three content types and keeps errors for things that stop the script from building or loading. Choosing World, Prop or Avatar turns every problem for that content type into an error, which is what you want once you know where the script goes.
+The three cards at the top tell you whether the script works in a world, a prop and an avatar. Each card lists its reasons, and clicking a reason moves the cursor to that line. The mode switch decides what counts as a problem. Auto reports all three content types and keeps errors for things that stop the script from building or loading, while World, Prop or Avatar turns every problem for that content type into an error, which is what you want once you know where the script goes.
 
 | Status | Meaning |
 | --- | --- |
@@ -27,7 +27,7 @@ Hover an API in the editor to see its kind, the three availability badges, the a
 
 ## What it checks
 
-Every diagnostic has a stable id. The same ids are used by any other tool that runs these checks.
+Every diagnostic has a stable id, and any other tool that runs these checks uses the same ids.
 
 | Id | Severity | Check |
 | --- | --- | --- |
@@ -51,7 +51,7 @@ Every diagnostic has a stable id. The same ids are used by any other tool that r
 | `CVR0102` | Warning or Error | A component that is stripped from a content type. |
 | `CVR0103` | Info or Error | An API that fails in a content type. |
 | `CVR0104` | Warning | A component kept only on your own avatar. |
-| `CVR0105` | Info or Warning | A member of which only some overloads are bound for props and avatars, such as `new Texture2D(...)` or `Graphics.DrawMeshInstanced`. |
+| `CVR0105` | Info or Warning | A member of which only some overloads are bound for props and avatars. No member has such a split in the current game build. |
 
 [Compiler Errors and Debugging](errors-and-debugging.md) explains every id with its fix, the C# compiler errors creators hit most, and how to debug a script that compiles but fails in the game.
 
@@ -63,7 +63,7 @@ The C# compiler errors (ids starting with `CS`, plus `WASM` ids from the CCK's s
 
 Unity value types such as `Vector3`, `Quaternion` and `Color` are copied through linear memory and implemented on the guest side, so they are not listed and not checked. Enums cross the boundary as integers and are not checked either.
 
-Constructors are not in the data. `new GameObject()`, `new Material()` and similar constructors are world-only in the current game build, but the validator does not flag them.
+Constructors are checked like any other member, so `new Material(...)` or `new GameObject()` in a prop script shows up as doing nothing there. A parameterless `new` on a value type such as `Vector3` calls nothing in the game, so it is never flagged.
 
 ## Sharing a script
 
@@ -73,11 +73,11 @@ To open an example directly, use `?example=<key>`. The keys are `hello`, `counte
 
 ## Your scripts are not stored
 
-Every script you check here is sent to the cvr.wiki server to be compiled. It is compiled in memory and discarded with the response; scripts and results are never stored or logged.
+Every script you check here is sent to the cvr.wiki server to be compiled. It is compiled in memory and discarded along with the response, and neither scripts nor results are ever stored or logged.
 
 ## API for AI clients
 
-AI assistants and coding agents can run the same checks when they can reach cvr.wiki. Many AI sandboxes only allow a fixed list of sites; in that case the assistant should hand you the script and ask you to paste it into the validator above, or you can allow `cvr.wiki` in the assistant's settings or add the MCP server as a connector.
+AI assistants and coding agents can run the same checks when they can reach cvr.wiki. Many AI sandboxes only allow a fixed list of sites. In that case the assistant should hand you the script and ask you to paste it into the validator above, or you can allow `cvr.wiki` in the assistant's settings or add the MCP server as a connector.
 
 The MCP server at `https://cvr.wiki/api/mcp` has a `validate_script` tool next to the documentation tools. Add it to your client as a streamable HTTP MCP server.
 
@@ -91,7 +91,7 @@ The HTTP endpoint is `POST https://cvr.wiki/api/validate` with a JSON body. `GET
 
 The response has `success`, a `summary` for World, Prop and Avatar, and `diagnostics`. Each diagnostic has `id`, `source` (`roslyn` for the C# compiler, `cvr` for the ChilloutVR checks), `severity`, `message`, `file`, `line`, `column`, `endLine` and `endColumn`.
 
-The API is for AI clients, not for general scripts: requests must name an AI client in their `User-Agent` (for example Claude, ChatGPT, Gemini or Copilot), or come through the MCP server. Each caller can run 60 checks a minute and 2,000 a day, and a single request takes at most 20 files and 200,000 characters.
+The API is meant for AI clients rather than general scripts, so requests must either name an AI client in their `User-Agent` (for example Claude, ChatGPT, Gemini or Copilot) or come through the MCP server. Each caller can run 60 checks a minute and 2,000 a day, and a single request takes at most 20 files and 200,000 characters.
 
 ```bash title="Example request"
 curl -s https://cvr.wiki/api/validate \
@@ -102,4 +102,4 @@ curl -s https://cvr.wiki/api/validate \
 
 ## Related
 
-The [Bindings Surface](api/bindings-surface.mdx) explorer lists every bound type and member with the same badges. See [Compiler Errors and Debugging](errors-and-debugging.md), [Not Exposed](api/not-exposed.md), [Events](events.md), [Permissions](permissions.md), [Troubleshooting](troubleshooting.md) and [API Conventions](api-conventions.md).
+The [Bindings Surface](api/bindings-surface.mdx) explorer lists every bound type and member with the same badges. [Compiler Errors and Debugging](errors-and-debugging.md) and [Troubleshooting](troubleshooting.md) pick up where the validator stops, and [Not Exposed](api/not-exposed.md), [Events](events.md), [Permissions](permissions.md) and [API Conventions](api-conventions.md) are the reference pages behind its checks.

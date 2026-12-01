@@ -1,18 +1,14 @@
 ---
 title: "Listening to Events"
-description: "This script will log some of the game events."
+description: "A script that logs instance, player and avatar game events, with a guard for avatar and prop copies."
 tags: [lua, recipes]
 ---
 
-TL;DR: Define global functions named after the game events. The `if` guard at the top of each one limits avatar and prop copies of the script to the wearer or spawner.
+To listen for a game event, define a global function named after it. This script logs the instance, player and avatar events, and the full list of events is on the [Events](../api/events) page.
 
-This script will log some of the game events. You can check all available events at [Events](../api/events)
+You can put the script on a world, a prop or an avatar. Avatar and prop scripts run on every client that loads them, so each function starts with an `if` guard that returns early unless you are the avatar's wearer or the prop's spawner.
 
-This script can be placed on `Worlds`, `Props`, and `Avatars`. But for `Props`, and `Avatars` it will only run for the
-avatar wearer, and the prop spawned because of the `if` placed on each function.
-
-The `--#region` and `--#endregion` are not needed, but some code editors might recognize them as blocks that you can
-collapse and expand for better organization.
+The `--#region` and `--#endregion` comments are optional. Some code editors recognize them as blocks you can collapse and expand.
 
 ```lua
 

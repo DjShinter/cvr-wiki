@@ -1,12 +1,14 @@
 ---
 title: UdonSharp ↔ CVR WASM Mapping
-description: "Mapping between VRChat's UdonSharp and CVR's WASM scripting: base classes, events, networking, ownership, input, and porting patterns."
+description: "Porting reference for VRChat creators: how UdonSharp base classes, events, networking, ownership and input map onto CVR WASM scripting."
 tags: [wasm, udonsharp, porting, mapping]
 ---
 
-TL;DR: **UdonSharp** compiles a restricted C# subset to VRChat's Udon bytecode. **CVR WASM scripting** compiles a broader C# surface to WebAssembly via NativeAOT and runs it through Wasmtime. Both subclass a base behaviour; both expose a `Player`-like API, player/prop/world events, and networked messaging. They diverge sharply on **state synchronization** (Udon auto-syncs fields; WASM requires explicit messages) and **supported language features** (WASM handles generics, LINQ, inheritance, try/catch, and binary serialization; Udon does not). This page is a porting reference for creators coming from VRChat.
+If you are coming from VRChat, most of what you know about UdonSharp carries over. UdonSharp compiles a restricted C# subset to VRChat's Udon bytecode, while CVR WASM scripting compiles a broader C# surface to WebAssembly through NativeAOT and runs it in Wasmtime. Both have you subclass a base behaviour, and both give you a `Player`-like API, player, prop and world events, and networked messaging.
 
-The reference sources are UdonSharp (https://github.com/vrchat-community/UdonSharp) and the CVR CCK stubs: the `CVR` and `WasmScripting` stub classes (`Assembly-CSharp.dll`), which ship with the CCK Wasm package and are the source of truth for the CVR side.
+The two differ sharply in two places. Udon syncs fields for you, while WASM needs explicit messages for any shared state. And WASM handles generics, LINQ, inheritance, try/catch and binary serialization, none of which Udon does. The tables below map one onto the other so you can port scripts piece by piece.
+
+The comparison is based on UdonSharp (https://github.com/vrchat-community/UdonSharp) and, for the CVR side, the `CVR` and `WasmScripting` stub classes (`Assembly-CSharp.dll`) that ship with the CCK Wasm package.
 
 ## High-level architecture
 
@@ -16,11 +18,11 @@ The reference sources are UdonSharp (https://github.com/vrchat-community/UdonSha
 | Runtime | Udon VM (custom, stack-based) | Wasmtime 34 with epoch preemption |
 | Language subset | C# subset; no generics, no delegates (mostly), no LINQ, no try/catch | Full C# via NativeAOT (generics, LINQ, try/catch, async on single thread) |
 | Compile output | Udon bytecode assembly (`.uasset`) | `Assets/WasmModule.wasm` |
-| Per-object script count | One `UdonSharpBehaviour` per component | One VM per **content root** (avatar/prop/world), many behaviours share it |
+| Per-object script count | One `UdonSharpBehaviour` per component | One VM per content root (avatar/prop/world), shared by many behaviours |
 | Reflection | Emulated via compiler-generated stubs | Disabled by default (`<IlcDisableReflection>true</IlcDisableReflection>`); opt-in per project |
 | Threading | Single-thread | Single-thread (WASM threads disabled) |
 
-Related on the CVR side: [Architecture](architecture.md) · [Runtime Lifecycle](runtime-lifecycle.md) · [Authoring](authoring.md).
+On the CVR side, [Architecture](architecture.md), [Runtime Lifecycle](runtime-lifecycle.md) and [Authoring](authoring.md) go into each of these in more depth.
 
 ## Base class mapping
 
@@ -50,7 +52,7 @@ public partial class Foo : WasmBehaviour
 }
 ```
 
-Key difference: the `partial` keyword is **required** on `WasmBehaviour` subclasses (the source generator emits a companion partial for serialization plumbing). See [Authoring](authoring.md#create-a-behaviour).
+The one thing people forget is `partial`. It is required on `WasmBehaviour` subclasses because the source generator emits a companion partial for the serialization plumbing (see [Authoring](authoring.md#create-a-behaviour)).
 
 ## Concepts
 
@@ -66,18 +68,18 @@ Key difference: the `partial` keyword is **required** on `WasmBehaviour` subclas
 | Transfer ownership | `Networking.SetOwner(player, gameObject)` | No first-class equivalent. Design around instance-owner authority + `OnInstanceOwnerChange`. |
 | Log | `Debug.Log(...)` | `Debug.Log(...)` (bound manually by `WasmScripting.Bindings.Manual.DebugLinks`) |
 
-Related: [CVR Host Functions → Player](api/cvr-bindings.md#player) · [Permissions](permissions.md).
+The full player API is under [Player in CVR Host Functions](api/cvr-bindings.md#player), and the ownership and scope rules are on [Permissions](permissions.md).
 
 ## Event callbacks
 
 | UdonSharp event | CVR WASM equivalent | Notes |
 | --- | --- | --- |
-| `Start`, `Update`, `LateUpdate`, `FixedUpdate` | Same names | WASM also exposes `PostUpdate`, `PostLateUpdate`, `PostFixedUpdate` for ordering after Unity + CVR systems (see [Events → Execution order](events.md#execution-order)) |
+| `Start`, `Update`, `LateUpdate`, `FixedUpdate` | Same names | WASM also exposes `PostUpdate`, `PostLateUpdate`, `PostFixedUpdate` for running after Unity and CVR systems (see [Execution order](events.md#execution-order)) |
 | `OnEnable`, `OnDisable`, `OnDestroy` | Same names | |
 | `OnPlayerJoined(VRCPlayerApi)` | `OnPlayerJoined(CVR.Player)` | Parameter type differs |
 | `OnPlayerLeft(VRCPlayerApi)` | `OnPlayerLeft(CVR.Player)` | |
 | `OnPlayerRespawn(VRCPlayerApi)` | `OnPlayerRespawned(CVR.Player)` | Note the `-ed` suffix |
-| `OnPlayerTriggerEnter(VRCPlayerApi)` | `OnPlayerTriggerEnter(CVR.Player)` | Single-arg in CVR; does **not** tell you which trigger; use Unity's `OnTriggerEnter(Collider)` for per-trigger dispatch. See [Events → Player events](events.md#player-events). |
+| `OnPlayerTriggerEnter(VRCPlayerApi)` | `OnPlayerTriggerEnter(CVR.Player)` | Single argument in CVR, so it does not tell you which trigger. Use Unity's `OnTriggerEnter(Collider)` for per-trigger dispatch (see [Player events](events.md#player-events)). |
 | `OnTriggerEnter(Collider)` | Same | Unity physics event, identical semantics |
 | `OnCollisionEnter(Collision)` | Same | |
 | `OnPickup`, `OnDrop` (VRCPickup) | No direct equivalent | CVR interaction is wired via `CVRPointer` / `CVRInteractable` + persistent UnityEvents |
@@ -86,13 +88,13 @@ Related: [CVR Host Functions → Player](api/cvr-bindings.md#player) · [Permiss
 | `OnInputJump(bool, UdonInputEventArgs)` | `CVRInput`: read `CVRInput.GetButtonDown(CVRButton.Jump)` in `Update`, or subscribe to `OnInputReady` |
 | `OnAvatarEyeHeightChanged` | No direct equivalent | Read `LocalPlayer.PlayerObject.GetCurrentHeight()` and diff it yourself |
 | `OnStationEntered(VRCPlayerApi)` | No direct equivalent | CVR uses chair / seat components, not a built-in station API |
-| `VRCPlayerApi.IsUserInVR()` | No direct binding; use `LocalPlayer.GetPlaySpaceOffset()` as a heuristic: it's `Vector3.zero` unconditionally in desktop and a non-zero offset once a VR user moves in their playspace. Source: `PlayerSetup.GetPlayerPlaySpaceOffset` returns `Vector3.zero` when `isUsingVr == false`. Edge case: a stationary VR user at their exact tracking centre also reads zero. |
+| `VRCPlayerApi.IsUserInVR()` | No direct binding. `LocalPlayer.GetPlaySpaceOffset()` works as a heuristic, because `PlayerSetup.GetPlayerPlaySpaceOffset` returns `Vector3.zero` when `isUsingVr == false`, so it is always zero on desktop and non-zero once a VR user moves in their playspace. A stationary VR user at the exact tracking centre also reads zero. |
 
-Full CVR event catalog: [Events](events.md).
+The full CVR event catalog is on [Events](events.md).
 
 ## Networking
 
-This is the biggest divergence.
+Networking is where the two differ most.
 
 ### Networked state: Udon's approach
 
@@ -119,7 +121,7 @@ public class Counter : UdonSharpBehaviour
 }
 ```
 
-Udon handles the wire format, serialization schedule, and late-joiner sync for you.
+Udon handles the wire format, the serialization schedule and late-joiner sync for you. In CVR you write that part yourself.
 
 ### Networked state: CVR's approach
 
@@ -166,7 +168,7 @@ public partial class Counter : WasmBehaviour
 }
 ```
 
-You design the protocol, you choose the SendType, you verify sender authority. The CVR team considers this a feature (predictable bandwidth, no surprise churn), but it's more boilerplate. See [Networked Counter example](examples/06-networked-counter.md), [BufferReader and BufferWriter](api/buffer-reader-writer.md), [Networking](networking.md).
+You design the protocol, pick the SendType and check that the sender has authority. The CVR team considers this a feature, since bandwidth is predictable and nothing churns behind your back, but it is more boilerplate. The [Networked Counter example](examples/06-networked-counter.md) is a complete version, [BufferReader and BufferWriter](api/buffer-reader-writer.md) covers packing, and [Networking](networking.md) has the budgets and drop rules.
 
 ### Ownership model
 
@@ -178,7 +180,7 @@ You design the protocol, you choose the SendType, you verify sender authority. T
 | Query | `Networking.GetOwner(gameObject)` / `IsOwner(gameObject)` | `Networking.GetInstanceOwner()` |
 | Handoff event | `OnOwnershipTransferred(VRCPlayerApi newOwner)` | `OnInstanceOwnerChange(Player newOwner)` |
 
-For props, the question "is this my prop?" maps to `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` (you spawned it). Avatar scripts resolve to owner context `None` in the current client. See [Permissions](permissions.md).
+For props, "is this my prop?" becomes `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`, meaning you spawned it. Avatar scripts resolve to owner context `None` in the current client (see [Permissions](permissions.md)).
 
 ### Custom events across clients
 
@@ -198,7 +200,7 @@ Networking.SendMessage(w,
     sendType: SendType.Reliable);
 ```
 
-To target only the owner, resolve their `short` network ID and pass `new short[] { owner.GetNetworkId() }` as `playerIds`.
+To send only to the owner, resolve their `short` network ID and pass `new short[] { owner.GetNetworkId() }` as `playerIds`.
 
 ## Input
 
@@ -208,7 +210,7 @@ To target only the owner, resolve their `short` network ID and pass `new short[]
 | VRC input events (`OnInputJump`, `OnInputMoveHorizontal`, ...) | Read `CVRInput.Movement`, `CVRInput.Look`, `CVRInput.InteractRight`, etc. from `Update` |
 | Input set via `UdonInputEventArgs.floatValue` | Write with `CVRInput.SetMovement(...)`; only takes effect from world scripts |
 
-See [CVR Input](api/cvr-input.md) for the double-buffered memory model and the write-gating rules.
+[CVR Input](api/cvr-input.md) explains the double-buffered memory model and which scripts may write.
 
 ## Storage
 
@@ -218,7 +220,7 @@ See [CVR Input](api/cvr-input.md) for the double-buffered memory model and the w
 | Per-player persistence | None built-in | Same as above; partition by `Player.GetUserId()` inside your save file |
 | In-session state | `[UdonSynced]` fields | `[WasmSerialized]` on private fields + `Networking.SendMessage` for cross-client sync |
 
-CVR's storage is a real advantage for single-world persistence. See [File Storage](file-storage.md) and the [Idle](examples/world/idle.md) / [RPG](examples/world/rpg.md) examples.
+For persistence inside a single world, CVR's storage is a real advantage. See [File Storage](file-storage.md) and the [Idle](examples/world/idle.md) and [RPG](examples/world/rpg.md) examples.
 
 ## HTTP / external I/O
 
@@ -245,19 +247,19 @@ CVR's storage is a real advantage for single-world persistence. See [File Storag
 | Reflection | Emulated for `GetProgramVariable` / `SendCustomEvent` only | Disabled by default (`IlcDisableReflection=true`); opt-in per project |
 | `Span<T>` / `ReadOnlySpan<T>` | Not supported | Fully supported; used throughout the sandbox |
 
-Practical rule: **if you hit a limitation in UdonSharp, chances are the direct C# version works in WASM**. The opposite is rarer.
+As a rule of thumb, if you hit a limitation in UdonSharp, the plain C# version probably works in WASM. The opposite is rarer.
 
 ## Attributes
 
 | UdonSharp attribute | CVR WASM equivalent |
 | --- | --- |
-| `[UdonSynced]` / `[UdonSynced(UdonSyncMode.Linear)]` / `[UdonSynced(UdonSyncMode.Smooth)]` | **No equivalent**: explicit networking |
+| `[UdonSynced]` / `[UdonSynced(UdonSyncMode.Linear)]` / `[UdonSynced(UdonSyncMode.Smooth)]` | No equivalent. Use explicit networking |
 | `[UdonBehaviourSyncMode(BehaviourSyncMode.Manual)]` | N/A |
-| `[FieldChangeCallback("PropertyName")]` | Implement yourself: wrap the field in a property with setter side-effects |
-| `[RecursiveMethod]` | Not needed: WASM supports ordinary recursion |
-| `[SerializeField]` | Same: works as in Unity |
-| `[HideInInspector]`, `[Header]`, `[Tooltip]`, `[Range]`, `[Space]` | Supported but **stripped from the WASM module** unless `UNITY_EDITOR_ATTRIBUTES` is added to project defines. See [Available Attributes](api/available-attributes.md). |
-| `[ExternallyVisible]` | **Required** on any method the host calls by name: UnityEvent persistent listeners (Button.onClick etc.), `CVRInteractable`, animation events. Omitting it silently no-ops the call. Lifecycle events (`Start`, `Update`, ...) and game events (`OnPlayerJoined`, `OnInstanceOwnerChange`, ...) are picked up by enum-name scans and don't need it. See [Unity Events Rewiring](unity-events-rewiring.md#externallyvisible-is-required). |
+| `[FieldChangeCallback("PropertyName")]` | Write it yourself by wrapping the field in a property whose setter has the side effects |
+| `[RecursiveMethod]` | Not needed, WASM supports ordinary recursion |
+| `[SerializeField]` | Works the same as in Unity |
+| `[HideInInspector]`, `[Header]`, `[Tooltip]`, `[Range]`, `[Space]` | Supported, but stripped from the WASM module unless `UNITY_EDITOR_ATTRIBUTES` is added to the project defines. See [Available Attributes](api/available-attributes.md). |
+| `[ExternallyVisible]` | Required on any method the host calls by name: UnityEvent persistent listeners (Button.onClick etc.), `CVRInteractable`, animation events. Leave it off and the call silently does nothing. Lifecycle events (`Start`, `Update`, ...) and game events (`OnPlayerJoined`, `OnInstanceOwnerChange`, ...) are found by enum-name scans and do not need it. See [Unity Events Rewiring](unity-events-rewiring.md#externallyvisible-is-required). |
 
 ## Common porting patterns
 
@@ -307,7 +309,7 @@ public partial class Counter : WasmBehaviour
 }
 ```
 
-Compare side-by-side: [Networked Counter example](examples/06-networked-counter.md).
+The [Networked Counter example](examples/06-networked-counter.md) has the full CVR version to compare side by side.
 
 ### Player-list scoreboard
 
@@ -328,20 +330,20 @@ if (players != null)
         Debug.Log(players[i].GetUsername());
 ```
 
-`Player.GetAllPlayers()` works in worlds, props and avatars. For long-lived lists, prefer the `OnPlayerJoined` / `OnPlayerLeft` game events over polling.
+`Player.GetAllPlayers()` works in worlds, props and avatars. For a list you keep around, update it from the `OnPlayerJoined` / `OnPlayerLeft` game events rather than polling.
 
 ### Station / chair
 
-Udon has built-in stations (`VRCStation`). CVR does not. You use CVR's native chair/seat components (CCK `CVRSeat`) wired to `WasmBehaviour` via UnityEvents. No code inside your WASM script manages the sit itself; you just listen for the UnityEvent.
+Udon has built-in stations (`VRCStation`) and CVR does not. Instead you use CVR's own chair and seat components (CCK `CVRSeat`), wired to a `WasmBehaviour` through UnityEvents. Your WASM script does not manage the sitting itself; it only listens for the UnityEvent.
 
 ## Things that don't port cleanly
 
 | Udon feature | CVR situation |
 | --- | --- |
-| Udon's sync smoothing | `[UdonSynced(UdonSyncMode.Linear)]` and `Smooth` interpolate synced floats. No CVR equivalent; interpolate yourself using local timing + received state. |
+| Udon's sync smoothing | `[UdonSynced(UdonSyncMode.Linear)]` and `Smooth` interpolate synced floats. CVR has no equivalent, so interpolate yourself from local timing and the received state. |
 | VRChat's interactable layer (`OnInteract`, `OnPickup`, `OnPickupUseDown`) | CVR uses `CVRPointer` / `CVRInteractable` CCK components wired through persistent UnityEvents. |
 | Stations | No CVR built-in. Use CCK seat components. |
-| VRChat's quest-compat concept | WASM scripts ship identically across platforms; no per-platform variants. |
+| VRChat's quest-compat concept | WASM scripts ship identically on every platform, with no per-platform variants. |
 | URL loading | CVR has no HTTP binding yet, only the world permission flags for it. Rewrite downloads as bundled content for now. |
 | `OnPlayerHeldItemPickupDrop` | No equivalent. |
 
@@ -350,8 +352,8 @@ Udon has built-in stations (`VRCStation`). CVR does not. You use CVR's native ch
 | Feature | What it gives you |
 | --- | --- |
 | `FileStorage` | Per-world persistent save data. |
-| Broad C# language surface | Generics, LINQ, async, full try/catch. |
-| Fine-grained events | `PostUpdate` / `PostLateUpdate` / `PostFixedUpdate`, which run after all Unity + CVR systems. |
+| Broad C# language surface | Generics, LINQ, async and full try/catch. |
+| Fine-grained events | `PostUpdate` / `PostLateUpdate` / `PostFixedUpdate`, which run after all Unity and CVR systems. |
 | `BufferWriter` / `BufferReader` | Compact binary packing for network messages. |
 | `WorldPermissions` API | User-approved capability tier (identity / HTTP / storage quota). |
 | `CVRInput` with write access (world scripts only) | Drive the local player's input programmatically. |
@@ -360,11 +362,9 @@ Udon has built-in stations (`VRCStation`). CVR does not. You use CVR's native ch
 
 ## Is a "translation layer" feasible?
 
-A literal UdonSharp → WASM code translator is not practical. The runtimes differ in fundamental ways.
+A literal code translator from UdonSharp to WASM is not practical, because the runtimes differ in fundamental ways. Udon's per-GameObject ownership has no clean WASM equivalent, and the right replacement depends on whether you want instance-owner authority, spawner authority or distributed peer-to-peer. Each `[UdonSynced]` field needs design choices (broadcast cadence, delta or snapshot, late-joiner handling) that a translator cannot guess. And since Udon disables generics, LINQ and try/catch, Udon code never exercises them; going the other direction risks breakage.
 
-Udon's per-GameObject ownership has no clean WASM equivalent; the "right" answer depends on whether you want instance-owner authority, spawner authority, or distributed peer-to-peer. `[UdonSynced]` needs a design choice for each field (broadcast cadence, delta vs. snapshot, late-joiner handling) that the translator can't guess. Udon's disabled features (generics, LINQ, try/catch) mean Udon code doesn't exercise them; going the other direction risks breakage.
-
-What *is* practical is this mapping page as a porting guide, plus side-by-side examples: the [examples](/wasm/examples/) demonstrate patterns you'd recognize from Udon (click counter, turn-based, networked state, file storage). The [script validator](validator.mdx) also flags the most common UdonSharp-to-WASM drift: property access (`player.displayName` vs `player.GetUsername()`), ownership calls, unbound types.
+What is practical is porting by hand, with this page as the guide and the examples alongside. The [examples](/wasm/examples/) show patterns you will recognise from Udon (click counter, turn-based, networked state, file storage), and the [script validator](validator.mdx) flags the most common slips when porting from UdonSharp: property access (`player.displayName` instead of `player.GetUsername()`), ownership calls and unbound types.
 
 ## Related
 

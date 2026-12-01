@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.Renderer",
-  "summary": "Base class of every renderer. In a ChilloutVR script you use it to show or hide meshes, swap materials, set per object overrides with property blocks, and read bounds and visibility.",
+  "summary": "Base class of every renderer. ChilloutVR scripts use it to show or hide meshes, swap materials, set per object overrides with property blocks, and read bounds and visibility.",
   "example": {
     "title": "Switch a lamp prop on and off",
     "target": "prop",
     "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class LampSwitch : WasmBehaviour\n{\n    public Renderer bulb;\n    public Material onMaterial;\n    public Material offMaterial;\n\n    [WasmSerialized] private bool isOn;\n\n    void Start()\n    {\n        Apply();\n    }\n\n    [ExternallyVisible]\n    public void Toggle()\n    {\n        isOn = !isOn;\n        Apply();\n    }\n\n    private void Apply()\n    {\n        bulb.sharedMaterial = isOn ? onMaterial : offMaterial;\n        bulb.shadowCastingMode = isOn ? ShadowCastingMode.Off : ShadowCastingMode.On;\n    }\n}\n",
-    "explanation": "A lamp prop with an interactable that calls `Toggle`. The script swaps the bulb renderer between two materials you assign in the inspector and turns its shadow off while it glows. Every renderer setter needs the renderer to belong to the prop itself."
+    "explanation": "A lamp prop has an interactable that calls `Toggle`. The script swaps the bulb renderer between two materials you assign in the inspector and turns its shadow off while it glows. Every renderer setter needs the renderer to belong to the prop itself."
   },
   "combine": [
     "UnityEngine.MeshRenderer",
@@ -17,7 +17,7 @@
     "GetPropertyBlock": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TintKeeper : WasmBehaviour\n{\n    public Renderer target;\n    public Color tint = Color.cyan;\n\n    private MaterialPropertyBlock block;\n    private static readonly int ColorId = Shader.PropertyToID(\"_Color\");\n\n    void Start()\n    {\n        block = new MaterialPropertyBlock();\n    }\n\n    [ExternallyVisible]\n    public void ApplyTint()\n    {\n        // Read what is already on the renderer so other overrides survive.\n        target.GetPropertyBlock(block);\n        block.SetColor(ColorId, tint);\n        target.SetPropertyBlock(block);\n    }\n\n    [ExternallyVisible]\n    public void TintSecondSlot()\n    {\n        target.GetPropertyBlock(block, 1);\n        block.SetColor(ColorId, tint);\n        target.SetPropertyBlock(block, 1);\n    }\n}\n",
-      "explanation": "`GetPropertyBlock` copies the renderer's current overrides into your block, so you can change one value without wiping values another script set. The second overload reads the block of a single material slot.",
+      "explanation": "`GetPropertyBlock` copies the renderer's current overrides into your block. Change one value on that copy and you keep whatever another script set. The second overload reads the block of a single material slot.",
       "combine": [
         "UnityEngine.Renderer.SetPropertyBlock",
         "UnityEngine.MaterialPropertyBlock.SetColor"
@@ -26,7 +26,7 @@
     "HasPropertyBlock": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ResetOverrides : WasmBehaviour\n{\n    public Renderer[] targets;\n\n    private MaterialPropertyBlock empty;\n\n    void Start()\n    {\n        empty = new MaterialPropertyBlock();\n    }\n\n    [ExternallyVisible]\n    public void ResetAll()\n    {\n        int cleared = 0;\n        foreach (Renderer r in targets)\n        {\n            if (!r.HasPropertyBlock()) continue;\n            r.SetPropertyBlock(empty);\n            cleared++;\n        }\n        Debug.Log($\"Cleared overrides on {cleared} renderers\");\n    }\n}\n",
-      "explanation": "`HasPropertyBlock` tells you whether a renderer carries any property block overrides. The reset button only touches renderers that have one and applies an empty block to return them to their material values.",
+      "explanation": "`HasPropertyBlock` tells you whether a renderer carries any property block overrides. The reset button only touches renderers that have one, applying an empty block to return them to their material values.",
       "combine": [
         "UnityEngine.MaterialPropertyBlock.isEmpty",
         "UnityEngine.Renderer.SetPropertyBlock"
@@ -35,7 +35,7 @@
     "ResetBounds": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WavingFlag : WasmBehaviour\n{\n    public Renderer flag;\n    public float extraHeight = 2f;\n\n    void OnEnable()\n    {\n        // The vertex shader moves the cloth, so grow the culling box.\n        Bounds b = flag.bounds;\n        b.Expand(new Vector3(0f, extraHeight, extraHeight));\n        flag.bounds = b;\n    }\n\n    void OnDisable()\n    {\n        // Go back to the bounds Unity computes from the mesh.\n        flag.ResetBounds();\n    }\n}\n",
-      "explanation": "Shader driven animation can push vertices outside the mesh bounds and make the renderer cull too early. The script widens the world bounds while active and calls `ResetBounds` to hand control back to Unity when it is disabled.",
+      "explanation": "Shader driven animation can push vertices outside the mesh bounds and make the renderer cull too early. While active, the script widens the world bounds; when it is disabled, `ResetBounds` hands control back to Unity.",
       "combine": [
         "UnityEngine.Renderer.bounds",
         "UnityEngine.Renderer.ResetLocalBounds"
@@ -44,7 +44,7 @@
     "ResetLocalBounds": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BouncingJelly : WasmBehaviour\n{\n    public Renderer jelly;\n    public float wobble = 0.3f;\n\n    [ExternallyVisible]\n    public void StartWobble()\n    {\n        Bounds local = jelly.localBounds;\n        local.Expand(wobble * 2f);\n        jelly.localBounds = local;\n    }\n\n    [ExternallyVisible]\n    public void StopWobble()\n    {\n        jelly.ResetLocalBounds();\n    }\n}\n",
-      "explanation": "`localBounds` is the culling box in the renderer's own space, so it follows the prop as it moves. `ResetLocalBounds` drops the override once the wobble shader is idle again.",
+      "explanation": "`localBounds` is the culling box in the renderer's own space and follows the prop as it moves. Once the wobble shader is idle again, `ResetLocalBounds` drops the override.",
       "combine": [
         "UnityEngine.Renderer.localBounds",
         "UnityEngine.Renderer.ResetBounds"
@@ -62,7 +62,7 @@
     "SetPropertyBlock": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RainbowRow : WasmBehaviour\n{\n    public Renderer[] tiles;\n\n    private static readonly int ColorId = Shader.PropertyToID(\"_Color\");\n\n    void Start()\n    {\n        var block = new MaterialPropertyBlock();\n        for (int i = 0; i < tiles.Length; i++)\n        {\n            float hue = (float)i / tiles.Length;\n            block.SetColor(ColorId, Color.HSVToRGB(hue, 0.8f, 1f));\n            tiles[i].SetPropertyBlock(block);\n        }\n    }\n}\n",
-      "explanation": "One shared material can show a different color on every tile because each renderer gets its own property block. This keeps batching friendly materials and avoids creating material instances.",
+      "explanation": "Give each renderer its own property block and one shared material can show a different color on every tile. Materials stay batching friendly and no material instances get created.",
       "combine": [
         "UnityEngine.MaterialPropertyBlock",
         "UnityEngine.Renderer.GetPropertyBlock",
@@ -72,7 +72,7 @@
     "SetSharedMaterials": {
       "target": "world",
       "code": "using System.Collections.Generic;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class ThemeSwitcher : WasmBehaviour\n{\n    public Renderer[] walls;\n    public Material[] dayTheme;\n    public Material[] nightTheme;\n\n    private readonly List<Material> buffer = new List<Material>();\n\n    [ExternallyVisible]\n    public void Day() => ApplyTheme(dayTheme);\n\n    [ExternallyVisible]\n    public void Night() => ApplyTheme(nightTheme);\n\n    private void ApplyTheme(Material[] theme)\n    {\n        buffer.Clear();\n        buffer.AddRange(theme);\n        foreach (Renderer wall in walls)\n            wall.SetSharedMaterials(buffer);\n    }\n}\n",
-      "explanation": "`SetSharedMaterials` assigns the material assets themselves to every slot, so all walls keep sharing the same materials and no instances are created. A world button switches the whole room between two themes.",
+      "explanation": "`SetSharedMaterials` assigns the material assets themselves to every slot. All walls keep sharing the same materials with no instances created, and a world button switches the whole room between two themes.",
       "combine": [
         "UnityEngine.Renderer.sharedMaterials",
         "UnityEngine.Renderer.SetMaterials"
@@ -81,7 +81,7 @@
     "allowOcclusionWhenDynamic": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StageScreenSetup : WasmBehaviour\n{\n    public Renderer[] movingScreens;\n\n    void Start()\n    {\n        // These screens slide in front of occluders and popped in and out.\n        foreach (Renderer r in movingScreens)\n        {\n            if (r.allowOcclusionWhenDynamic)\n                r.allowOcclusionWhenDynamic = false;\n        }\n    }\n}\n",
-      "explanation": "Dynamic renderers take part in baked occlusion culling by default. Turning `allowOcclusionWhenDynamic` off keeps large moving objects from flickering when they move through areas the occlusion data was baked without them.",
+      "explanation": "Dynamic renderers take part in baked occlusion culling by default. Large moving objects can flicker in areas the occlusion data was baked without them; turning `allowOcclusionWhenDynamic` off prevents that.",
       "combine": [
         "UnityEngine.Renderer.isVisible",
         "UnityEngine.Renderer.forceRenderingOff"
@@ -90,7 +90,7 @@
     "bounds": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FloatingLabel : WasmBehaviour\n{\n    public Renderer model;\n    public Transform label;\n    public float gap = 0.1f;\n\n    void LateUpdate()\n    {\n        Bounds b = model.bounds;\n        Vector3 top = b.max;\n        Vector3 center = b.center;\n        label.position = new Vector3(center.x, top.y + gap, center.z);\n    }\n}\n",
-      "explanation": "`bounds` is the world space box around the renderer. The script keeps a name tag floating just above the top of the model no matter how the prop is scaled or rotated.",
+      "explanation": "`bounds` is the world space box around the renderer. A name tag floats just above the top of the model here, whatever the prop's scale or rotation.",
       "combine": [
         "UnityEngine.Bounds",
         "UnityEngine.Renderer.localBounds"
@@ -99,7 +99,7 @@
     "enabled": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class VisibilityToggle : WasmBehaviour\n{\n    public Renderer[] parts;\n\n    [WasmSerialized] private bool hidden;\n\n    [ExternallyVisible]\n    public void Toggle()\n    {\n        hidden = !hidden;\n        foreach (Renderer r in parts)\n            r.enabled = !hidden;\n    }\n\n    void Start()\n    {\n        foreach (Renderer r in parts)\n            r.enabled = !hidden;\n    }\n}\n",
-      "explanation": "Setting `enabled` on a renderer hides the mesh while the GameObject, its colliders and its scripts keep running. That makes it the usual choice for a hide button on a prop.",
+      "explanation": "A renderer with `enabled` off hides the mesh while the GameObject, its colliders and its scripts keep running. It is the usual choice for a hide button on a prop.",
       "combine": [
         "UnityEngine.GameObject.SetActive",
         "UnityEngine.Renderer.forceRenderingOff"
@@ -108,7 +108,7 @@
     "forceRenderingOff": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PeekabooBox : WasmBehaviour\n{\n    public Renderer lid;\n    public float hideSeconds = 3f;\n\n    private float showAt;\n\n    [ExternallyVisible]\n    public void HideLid()\n    {\n        lid.forceRenderingOff = true;\n        showAt = Time.time + hideSeconds;\n    }\n\n    void Update()\n    {\n        if (lid.forceRenderingOff && Time.time >= showAt)\n            lid.forceRenderingOff = false;\n    }\n}\n",
-      "explanation": "`forceRenderingOff` stops drawing the renderer while leaving `enabled` untouched, so other scripts that toggle `enabled` do not fight with this one. The lid vanishes for a few seconds and then returns.",
+      "explanation": "`forceRenderingOff` stops drawing the renderer and leaves `enabled` alone, avoiding a fight with other scripts that toggle `enabled`. The lid vanishes for a few seconds and then returns.",
       "combine": [
         "UnityEngine.Renderer.enabled",
         "UnityEngine.Time.time"
@@ -117,7 +117,7 @@
     "isPartOfStaticBatch": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StaticBatchAudit : WasmBehaviour\n{\n    public Renderer[] movables;\n\n    void Start()\n    {\n        foreach (Renderer r in movables)\n        {\n            if (r.isPartOfStaticBatch)\n                Debug.LogWarning($\"{r.gameObject.name} is static batched and will not move\");\n        }\n    }\n}\n",
-      "explanation": "A renderer combined into a static batch no longer follows its Transform. The world script warns at load time when something you plan to animate was accidentally marked static.",
+      "explanation": "Once combined into a static batch, a renderer no longer follows its Transform. At load time the world script warns when something you plan to animate was accidentally marked static.",
       "combine": [
         "UnityEngine.Renderer.isVisible",
         "UnityEngine.Debug.LogWarning"
@@ -126,7 +126,7 @@
     "isVisible": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpinWhenSeen : WasmBehaviour\n{\n    public Renderer body;\n    public Transform spinner;\n    public float degreesPerSecond = 90f;\n\n    void Update()\n    {\n        // Skip the work while no camera renders the prop.\n        if (!body.isVisible) return;\n        spinner.Rotate(0f, degreesPerSecond * Time.deltaTime, 0f);\n    }\n}\n",
-      "explanation": "`isVisible` is true while any camera, including shadow and mirror cameras, renders the renderer. Skipping cosmetic work while it is false saves compute budget, which matters on props.",
+      "explanation": "`isVisible` is true while any camera, including shadow and mirror cameras, renders the renderer. On props, skipping cosmetic work while it is false saves compute budget.",
       "combine": [
         "UnityEngine.Renderer.bounds",
         "UnityEngine.Transform.Rotate"
@@ -135,7 +135,7 @@
     "lightmapIndex": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LightmapSwap : WasmBehaviour\n{\n    public Renderer baked;\n    public Renderer replacement;\n\n    [ExternallyVisible]\n    public void Swap()\n    {\n        // Give the replacement the same baked lighting as the original.\n        replacement.lightmapIndex = baked.lightmapIndex;\n        replacement.lightmapScaleOffset = baked.lightmapScaleOffset;\n        baked.enabled = false;\n        replacement.enabled = true;\n    }\n}\n",
-      "explanation": "`lightmapIndex` selects which baked lightmap the renderer samples. Copying it together with `lightmapScaleOffset` lets a broken or alternate version of a mesh keep the lighting baked for the original.",
+      "explanation": "`lightmapIndex` selects which baked lightmap the renderer samples. Copy it together with `lightmapScaleOffset` and a broken or alternate version of a mesh keeps the lighting baked for the original.",
       "combine": [
         "UnityEngine.Renderer.lightmapScaleOffset",
         "UnityEngine.Renderer.enabled"
@@ -144,7 +144,7 @@
     "lightmapScaleOffset": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LightmapInfo : WasmBehaviour\n{\n    public Renderer[] checkList;\n\n    void Start()\n    {\n        foreach (Renderer r in checkList)\n        {\n            if (r.lightmapIndex < 0) continue;\n            Vector4 so = r.lightmapScaleOffset;\n            Debug.Log($\"{r.gameObject.name}: lightmap {r.lightmapIndex}, scale {so.x}x{so.y}, offset {so.z},{so.w}\");\n        }\n    }\n}\n",
-      "explanation": "`lightmapScaleOffset` is the region of the lightmap atlas the renderer uses, packed as scale in x and y and offset in z and w. Logging it helps when a duplicated object shows the wrong baked shadows.",
+      "explanation": "The region of the lightmap atlas the renderer uses, packed as scale in x and y and offset in z and w. When a duplicated object shows the wrong baked shadows, log `lightmapScaleOffset`.",
       "combine": [
         "UnityEngine.Renderer.lightmapIndex",
         "UnityEngine.Renderer.realtimeLightmapScaleOffset"
@@ -153,7 +153,7 @@
     "lightProbeProxyVolumeOverride": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class SharedProbeVolume : WasmBehaviour\n{\n    public Renderer[] pieces;\n    public GameObject proxyVolume;\n\n    void Start()\n    {\n        // All pieces of the big statue sample one Light Probe Proxy Volume.\n        foreach (Renderer r in pieces)\n        {\n            r.lightProbeUsage = LightProbeUsage.UseProxyVolume;\n            r.lightProbeProxyVolumeOverride = proxyVolume;\n        }\n    }\n}\n",
-      "explanation": "`lightProbeProxyVolumeOverride` points renderers at a GameObject that has a `LightProbeProxyVolume`, so several pieces share one volume instead of each needing their own. It only takes effect with `LightProbeUsage.UseProxyVolume`.",
+      "explanation": "Several pieces can share one volume instead of each needing their own: `lightProbeProxyVolumeOverride` points renderers at a GameObject that has a `LightProbeProxyVolume`. It only takes effect with `LightProbeUsage.UseProxyVolume`.",
       "combine": [
         "UnityEngine.LightProbeProxyVolume",
         "UnityEngine.Renderer.lightProbeUsage"
@@ -162,7 +162,7 @@
     "lightProbeUsage": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class GlowStickSetup : WasmBehaviour\n{\n    public Renderer stick;\n\n    [ExternallyVisible]\n    public void Crack()\n    {\n        // A glowing stick should not be darkened by the room's probes.\n        stick.lightProbeUsage = LightProbeUsage.Off;\n        stick.reflectionProbeUsage = ReflectionProbeUsage.Off;\n    }\n}\n",
-      "explanation": "`lightProbeUsage` controls whether a dynamic renderer is lit by baked light probes. Turning probes off for an emissive object keeps it looking bright inside a dark world.",
+      "explanation": "`lightProbeUsage` controls whether baked light probes light a dynamic renderer. Turn probes off for an emissive object and it stays bright inside a dark world.",
       "combine": [
         "UnityEngine.Renderer.reflectionProbeUsage",
         "UnityEngine.Renderer.probeAnchor"
@@ -171,7 +171,7 @@
     "localBounds": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LocalPointCheck : WasmBehaviour\n{\n    public Renderer zone;\n    public Transform probe;\n    public Renderer indicator;\n\n    void Update()\n    {\n        Vector3 p = zone.worldToLocalMatrix.MultiplyPoint3x4(probe.position);\n        Bounds b = zone.localBounds;\n        Vector3 min = b.min;\n        Vector3 max = b.max;\n        indicator.enabled = p.x >= min.x && p.x <= max.x\n            && p.y >= min.y && p.y <= max.y\n            && p.z >= min.z && p.z <= max.z;\n    }\n}\n",
-      "explanation": "`localBounds` is the renderer's culling box in its own space, so a rotated box still tests correctly once you move the point into that space. The indicator lights up while the probe sits inside the box.",
+      "explanation": "`localBounds` is the renderer's culling box in its own space. Move the point into that space first and a rotated box still tests correctly; the indicator lights up while the probe sits inside the box.",
       "combine": [
         "UnityEngine.Renderer.worldToLocalMatrix",
         "UnityEngine.Bounds"
@@ -180,7 +180,7 @@
     "localToWorldMatrix": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CornerMarker : WasmBehaviour\n{\n    public Renderer box;\n    public Transform marker;\n\n    void LateUpdate()\n    {\n        Vector3 corner = box.localBounds.max;\n        marker.position = box.localToWorldMatrix.MultiplyPoint3x4(corner);\n    }\n}\n",
-      "explanation": "`localToWorldMatrix` turns a point in the renderer's local space into world space. The script pins a marker to the top corner of the box as the prop moves.",
+      "explanation": "`localToWorldMatrix` turns a point in the renderer's local space into world space. The script uses it to pin a marker to the top corner of the box as the prop moves.",
       "combine": [
         "UnityEngine.Renderer.worldToLocalMatrix",
         "UnityEngine.Matrix4x4.MultiplyPoint3x4"
@@ -189,7 +189,7 @@
     "material": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HitFlash : WasmBehaviour\n{\n    public Renderer body;\n    public Color hitColor = Color.red;\n\n    private Material mat;\n    private Color baseColor;\n\n    void Start()\n    {\n        // First access creates an instance used only by this renderer.\n        mat = body.material;\n        baseColor = mat.color;\n    }\n\n    void OnCollisionEnter(Collision c)\n    {\n        mat.color = hitColor;\n    }\n\n    void Update()\n    {\n        mat.color = Color.Lerp(mat.color, baseColor, Time.deltaTime * 4f);\n    }\n}\n",
-      "explanation": "Reading `material` gives this renderer its own copy of the material, so changing it does not affect other objects using the same asset. Cache the instance once in `Start` rather than reading the property every frame.",
+      "explanation": "Reading `material` gives this renderer its own copy of the material, and changes to it leave other objects using the same asset alone. Cache the instance once in `Start` rather than reading the property every frame.",
       "combine": [
         "UnityEngine.Material.color",
         "UnityEngine.Renderer.sharedMaterial"
@@ -198,7 +198,7 @@
     "materials": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DissolveAll : WasmBehaviour\n{\n    public Renderer body;\n    public float speed = 0.5f;\n\n    private Material[] mats;\n    private float amount;\n    private static readonly int DissolveId = Shader.PropertyToID(\"_Dissolve\");\n\n    void Start()\n    {\n        mats = body.materials;\n    }\n\n    void Update()\n    {\n        amount = Mathf.PingPong(Time.time * speed, 1f);\n        foreach (Material mat in mats)\n            if (mat.HasFloat(DissolveId)) mat.SetFloat(DissolveId, amount);\n    }\n}\n",
-      "explanation": "`materials` returns instanced copies of every slot, so a multi material mesh can be animated as a whole. Read it once and keep the array, because each read returns a new array.",
+      "explanation": "`materials` returns instanced copies of every slot, letting you animate a multi material mesh as a whole. Each read returns a new array, so read it once and keep it.",
       "combine": [
         "UnityEngine.Material.SetFloat",
         "UnityEngine.Renderer.SetMaterials"
@@ -207,7 +207,7 @@
     "motionVectorGenerationMode": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TeleportingCube : WasmBehaviour\n{\n    public Renderer body;\n    public Transform[] spots;\n\n    private int next;\n\n    void Start()\n    {\n        // Jumping objects smear with motion blur; do not write motion vectors.\n        body.motionVectorGenerationMode = MotionVectorGenerationMode.ForceNoMotion;\n    }\n\n    [ExternallyVisible]\n    public void Jump()\n    {\n        next = (next + 1) % spots.Length;\n        body.transform.position = spots[next].position;\n    }\n}\n",
-      "explanation": "`motionVectorGenerationMode` decides whether the renderer writes motion vectors for effects like motion blur and temporal anti aliasing. `ForceNoMotion` avoids a streak when an object teleports.",
+      "explanation": "`motionVectorGenerationMode` decides whether the renderer writes motion vectors for effects like motion blur and temporal anti aliasing. When an object teleports, `ForceNoMotion` avoids a streak.",
       "combine": [
         "UnityEngine.SkinnedMeshRenderer.skinnedMotionVectors",
         "UnityEngine.Transform.position"
@@ -216,7 +216,7 @@
     "probeAnchor": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LongTableLighting : WasmBehaviour\n{\n    public Renderer table;\n    public Transform lightingCenter;\n\n    void Start()\n    {\n        // Sample probes from the middle of the table, not its pivot at one end.\n        table.probeAnchor = lightingCenter;\n    }\n}\n",
-      "explanation": "`probeAnchor` sets the point used to pick light and reflection probes. For a long object whose pivot sits at one end, anchoring to its middle gives more even lighting.",
+      "explanation": "`probeAnchor` sets the point used to pick light and reflection probes. A long object with its pivot at one end gets more even lighting when anchored to its middle.",
       "combine": [
         "UnityEngine.Renderer.lightProbeUsage",
         "UnityEngine.Renderer.reflectionProbeUsage"
@@ -225,7 +225,7 @@
     "realtimeLightmapIndex": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RealtimeGiReport : WasmBehaviour\n{\n    public Renderer[] surfaces;\n\n    void Start()\n    {\n        foreach (Renderer r in surfaces)\n        {\n            if (r.realtimeLightmapIndex < 0)\n                Debug.Log($\"{r.gameObject.name} has no realtime GI lightmap\");\n            else\n                Debug.Log($\"{r.gameObject.name} uses realtime lightmap {r.realtimeLightmapIndex}\");\n        }\n    }\n}\n",
-      "explanation": "`realtimeLightmapIndex` is the Enlighten realtime lightmap the renderer uses, or a negative value when it has none. Most ChilloutVR worlds bake their lighting, so this is mainly useful for diagnostics.",
+      "explanation": "The Enlighten realtime lightmap the renderer uses, or a negative value when it has none. Most ChilloutVR worlds bake their lighting, and `realtimeLightmapIndex` matters mainly for diagnostics.",
       "combine": [
         "UnityEngine.Renderer.realtimeLightmapScaleOffset",
         "UnityEngine.Renderer.lightmapIndex"
@@ -234,7 +234,7 @@
     "realtimeLightmapScaleOffset": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RealtimeGiCopy : WasmBehaviour\n{\n    public Renderer source;\n    public Renderer copy;\n\n    void Start()\n    {\n        copy.realtimeLightmapIndex = source.realtimeLightmapIndex;\n        copy.realtimeLightmapScaleOffset = source.realtimeLightmapScaleOffset;\n    }\n}\n",
-      "explanation": "`realtimeLightmapScaleOffset` is the area of the realtime lightmap atlas the renderer samples. Copying it along with the index lets a stand in mesh use the realtime GI computed for the original.",
+      "explanation": "`realtimeLightmapScaleOffset` is the area of the realtime lightmap atlas the renderer samples. Copy it along with the index and a stand in mesh can use the realtime GI computed for the original.",
       "combine": [
         "UnityEngine.Renderer.realtimeLightmapIndex",
         "UnityEngine.Renderer.lightmapScaleOffset"
@@ -243,7 +243,7 @@
     "receiveShadows": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class HologramMode : WasmBehaviour\n{\n    public Renderer display;\n\n    [WasmSerialized] private bool hologram;\n\n    [ExternallyVisible]\n    public void ToggleHologram()\n    {\n        hologram = !hologram;\n        // A hologram should not show shadows cast onto it.\n        display.receiveShadows = !hologram;\n        display.shadowCastingMode = hologram ? ShadowCastingMode.Off : ShadowCastingMode.On;\n    }\n}\n",
-      "explanation": "`receiveShadows` turns shadows cast onto the renderer on or off. Combined with `shadowCastingMode`, a display prop can switch between a solid screen and a floating hologram.",
+      "explanation": "`receiveShadows` turns shadows cast onto the renderer on or off. Together with `shadowCastingMode`, a display prop can switch between a solid screen and a floating hologram.",
       "combine": [
         "UnityEngine.Renderer.shadowCastingMode"
       ]
@@ -251,7 +251,7 @@
     "reflectionProbeUsage": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class MirrorBallSetup : WasmBehaviour\n{\n    public Renderer mirrorBall;\n    public Renderer[] floorTiles;\n\n    void Start()\n    {\n        // Blend between room probes on the ball, keep the floor on the nearest one.\n        mirrorBall.reflectionProbeUsage = ReflectionProbeUsage.BlendProbesAndSkybox;\n        foreach (Renderer tile in floorTiles)\n            tile.reflectionProbeUsage = ReflectionProbeUsage.Simple;\n    }\n}\n",
-      "explanation": "`reflectionProbeUsage` picks how reflection probes are applied: off, the nearest probe only, or blended. Blending looks smoother on shiny moving objects but costs more.",
+      "explanation": "Reflection probes can be off, limited to the nearest probe, or blended, as set by `reflectionProbeUsage`. Blending looks smoother on shiny moving objects but costs more.",
       "combine": [
         "UnityEngine.ReflectionProbe",
         "UnityEngine.Renderer.probeAnchor"
@@ -260,7 +260,7 @@
     "rendererPriority": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ScreenOnTop : WasmBehaviour\n{\n    public Renderer screen;\n    public Renderer glassCase;\n\n    void Start()\n    {\n        // Draw the screen after the glass so the transparent case does not hide it.\n        glassCase.rendererPriority = 0;\n        screen.rendererPriority = 10;\n    }\n}\n",
-      "explanation": "`rendererPriority` sorts renderers within the same render queue; higher values draw later. It fixes transparent objects drawing in the wrong order without editing materials.",
+      "explanation": "`rendererPriority` sorts renderers within the same render queue, with higher values drawing later. Transparent objects drawing in the wrong order can be fixed this way without editing materials.",
       "combine": [
         "UnityEngine.Material.renderQueue",
         "UnityEngine.Renderer.sortingOrder"
@@ -269,7 +269,7 @@
     "renderingLayerMask": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LightLayerAssign : WasmBehaviour\n{\n    public Renderer[] stageProps;\n    public int stageLayerBit = 1;\n\n    void Start()\n    {\n        foreach (Renderer r in stageProps)\n        {\n            // Keep the default layer and add the stage layer.\n            r.renderingLayerMask = r.renderingLayerMask | (1u << stageLayerBit);\n        }\n    }\n}\n",
-      "explanation": "`renderingLayerMask` is a bit mask separate from GameObject layers that render pipelines use for light layers and similar filtering. The script adds one bit to a set of stage objects.",
+      "explanation": "Separate from GameObject layers, `renderingLayerMask` is a bit mask render pipelines use for light layers and similar filtering. The script adds one bit to a set of stage objects.",
       "combine": [
         "UnityEngine.Light",
         "UnityEngine.Renderer.shadowCastingMode"
@@ -278,7 +278,7 @@
     "shadowCastingMode": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class InvisibleShadowCaster : WasmBehaviour\n{\n    public Renderer figure;\n\n    [WasmSerialized] private bool ghost;\n\n    [ExternallyVisible]\n    public void ToggleGhost()\n    {\n        ghost = !ghost;\n        // Ghost mode: the figure disappears but its shadow stays.\n        figure.shadowCastingMode = ghost ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On;\n    }\n}\n",
-      "explanation": "`shadowCastingMode` controls whether the renderer casts shadows and whether it is drawn at all. `ShadowsOnly` hides the mesh while its shadow keeps falling on the ground, a common trick for spooky props.",
+      "explanation": "`shadowCastingMode` controls whether the renderer casts shadows and whether it is drawn at all. With `ShadowsOnly` the mesh disappears but its shadow keeps falling on the ground, a common trick for spooky props.",
       "combine": [
         "UnityEngine.Renderer.receiveShadows",
         "UnityEngine.Renderer.enabled"
@@ -287,7 +287,7 @@
     "sharedMaterial": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ColorCycler : WasmBehaviour\n{\n    public Renderer target;\n    public Material[] palette;\n\n    [WasmSerialized] private int index;\n\n    [ExternallyVisible]\n    public void Next()\n    {\n        index = (index + 1) % palette.Length;\n        target.sharedMaterial = palette[index];\n    }\n\n    void Start()\n    {\n        if (palette.Length > 0) target.sharedMaterial = palette[index];\n    }\n}\n",
-      "explanation": "Assigning `sharedMaterial` swaps the asset without creating an instance, which is cheaper than changing `material`. Each press cycles the prop through prepared materials.",
+      "explanation": "Assigning `sharedMaterial` swaps the asset without creating an instance and costs less than changing `material`. Each press cycles the prop through prepared materials.",
       "combine": [
         "UnityEngine.Renderer.material",
         "UnityEngine.Renderer.sharedMaterials"
@@ -296,7 +296,7 @@
     "sharedMaterials": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ScreenSlotSwap : WasmBehaviour\n{\n    public Renderer tv;\n    public int screenSlot = 1;\n    public Material offScreen;\n    public Material onScreen;\n\n    [ExternallyVisible]\n    public void PowerOn() => SetScreen(onScreen);\n\n    [ExternallyVisible]\n    public void PowerOff() => SetScreen(offScreen);\n\n    private void SetScreen(Material mat)\n    {\n        // Changing an element of the returned array does nothing; assign it back.\n        Material[] mats = tv.sharedMaterials;\n        mats[screenSlot] = mat;\n        tv.sharedMaterials = mats;\n    }\n}\n",
-      "explanation": "`sharedMaterials` returns a copy of the slot array. To change one slot, edit the copy and assign the whole array back, as this TV does for its screen slot.",
+      "explanation": "`sharedMaterials` returns a copy of the slot array. To change one slot, edit the copy and assign the whole array back, as the TV does for its screen slot.",
       "combine": [
         "UnityEngine.Renderer.SetSharedMaterials",
         "UnityEngine.Renderer.sharedMaterial"
@@ -305,7 +305,7 @@
     "sortingLayerID": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MatchSorting : WasmBehaviour\n{\n    public Renderer reference;\n    public Renderer[] followers;\n\n    void Start()\n    {\n        foreach (Renderer r in followers)\n        {\n            r.sortingLayerID = reference.sortingLayerID;\n            r.sortingOrder = reference.sortingOrder + 1;\n        }\n    }\n}\n",
-      "explanation": "`sortingLayerID` is the numeric id of the renderer's sorting layer, mostly used for sprites and particles. The script puts a set of renderers on the same layer as a reference and one step in front of it.",
+      "explanation": "Mostly used for sprites and particles, `sortingLayerID` is the numeric id of the renderer's sorting layer. The script puts a set of renderers on the same layer as a reference and one step in front of it.",
       "combine": [
         "UnityEngine.Renderer.sortingOrder",
         "UnityEngine.Renderer.sortingLayerName"
@@ -323,7 +323,7 @@
     "sortingOrder": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BringToFront : WasmBehaviour\n{\n    public Renderer[] cards;\n\n    private int top;\n\n    [ExternallyVisible]\n    public void Raise(int index)\n    {\n        if (index < 0 || index >= cards.Length) return;\n        top++;\n        cards[index].sortingOrder = top;\n    }\n}\n",
-      "explanation": "`sortingOrder` orders renderers within one sorting layer; higher values draw on top. A card table prop raises whichever card was picked last above the rest.",
+      "explanation": "Within one sorting layer, renderers with a higher `sortingOrder` draw on top. A card table prop raises whichever card was picked last above the rest.",
       "combine": [
         "UnityEngine.Renderer.sortingLayerID",
         "UnityEngine.Renderer.rendererPriority"
@@ -332,7 +332,7 @@
     "staticShadowCaster": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StaticShadowSetup : WasmBehaviour\n{\n    public Renderer[] buildings;\n\n    void Start()\n    {\n        // These never move, so they can be cached in static shadow maps.\n        foreach (Renderer r in buildings)\n            r.staticShadowCaster = true;\n    }\n}\n",
-      "explanation": "`staticShadowCaster` marks a renderer as a caster that does not move, which lets render pipelines that cache shadows reuse it. Only set it on objects that stay still.",
+      "explanation": "`staticShadowCaster` marks a renderer as a caster that does not move, letting render pipelines that cache shadows reuse it. Set it only on objects that stay still.",
       "combine": [
         "UnityEngine.Renderer.shadowCastingMode",
         "UnityEngine.Renderer.isPartOfStaticBatch"
@@ -341,7 +341,7 @@
     "worldToLocalMatrix": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PaintCanvasUv : WasmBehaviour\n{\n    public Renderer canvas;\n    public Transform brushTip;\n\n    void Update()\n    {\n        Vector3 local = canvas.worldToLocalMatrix.MultiplyPoint3x4(brushTip.position);\n        Bounds b = canvas.localBounds;\n        float u = Mathf.InverseLerp(b.min.x, b.max.x, local.x);\n        float v = Mathf.InverseLerp(b.min.y, b.max.y, local.y);\n        Debug.Log($\"Brush at canvas UV {u:F2}, {v:F2}\");\n    }\n}\n",
-      "explanation": "`worldToLocalMatrix` moves a world position into the renderer's own space. Combined with `localBounds` it gives a 0 to 1 position across a flat canvas, the first step of a paint prop.",
+      "explanation": "`worldToLocalMatrix` moves a world position into the renderer's own space. With `localBounds` it gives a 0 to 1 position across a flat canvas, the first step of a paint prop.",
       "combine": [
         "UnityEngine.Renderer.localToWorldMatrix",
         "UnityEngine.Renderer.localBounds",

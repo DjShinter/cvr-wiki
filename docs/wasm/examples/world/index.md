@@ -1,48 +1,42 @@
 ---
 title: World Context Examples
-description: "Scripting patterns that run in worlds: capabilities, limits, dos and don'ts. Includes the full set of game examples."
+description: "What a WASM script in a world can do beyond a prop, what it still can't, and the full set of game examples."
 tags: [wasm, examples, world]
 ---
 
-TL;DR: World scripts get the full binding set: everything props have, plus `FileStorage` (with permission), `WorldPermissions`, `WorldSettings`, `World` and the world-only Unity types. Writes to scene objects pass the scope check as long as the target is part of the loaded world scene. Most games belong here because they need persistent storage and authoritative shared state.
+World scripts get the full binding set: everything props have, plus `FileStorage` (with permission), `WorldPermissions`, `WorldSettings`, `World` and the world-only Unity types. Writes to scene objects pass the scope check as long as the target is part of the loaded world scene. Most games belong in a world, because they need persistent storage and authoritative shared state.
 
 ## What world scripts can do
 
-A world script can do everything a prop script can do. It can also move and tune the local player through `LocalPlayer.CharacterController`: `TeleportTo`, `SetPosition`, `SetVelocity`, `AddForce`, `LaunchCharacter`, `SetImmobilized`, `SetJumpImpulse`, `SetMaxWalkSpeed`, `SetOverrideGravity`, `IgnoreCollision` and more. `LocalPlayer.Respawn()` respawns the player.
+A world script can do everything a prop script can, and it can also move and tune the local player through `LocalPlayer.CharacterController`, with `TeleportTo`, `SetPosition`, `SetVelocity`, `AddForce`, `LaunchCharacter`, `SetImmobilized`, `SetJumpImpulse`, `SetMaxWalkSpeed`, `SetOverrideGravity`, `IgnoreCollision` and more. `LocalPlayer.Respawn()` respawns the player.
 
-It can use `FileStorage` for per-world save data (needs `FileStorageApiAllowed`) and `WorldPermissions.Request(...)` to ask the user for identity, HTTP or storage access. It can use `WorldSettings.SetPropVisibility` and `WorldSettings.SetPlayerVisibility`. The other `WorldSettings` methods in the CCK stubs (`SetPropUsability`, `SetPenVisibility`, `SetPenUsability`) have no host binding yet and do nothing. It can read `World.GetCurrentWorld().Name` and `ContentId`.
+For per-world save data there is `FileStorage` (it needs `FileStorageApiAllowed`), and `WorldPermissions.Request(...)` asks the user for identity, HTTP or storage access. `WorldSettings.SetPropVisibility` and `WorldSettings.SetPlayerVisibility` work. The other `WorldSettings` methods in the CCK stubs (`SetPropUsability`, `SetPenVisibility`, `SetPenUsability`) have no host binding yet and do nothing. A world script can also read `World.GetCurrentWorld().Name` and `ContentId`.
 
-It can read and write transforms in the world scene (scope `Self`) and move portals with `Portal.SetPosition` / `SetRotation`. It can use `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader` and `RenderParams`.
+It can read and write transforms in the world scene (scope `Self`), move portals with `Portal.SetPosition` / `SetRotation`, and use `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader` and `RenderParams`.
 
-It can write input with `CVRInput.Set*` inside an `OnInputReady()` method. World VMs copy the values back to the game right after that event; without the method, nothing is copied.
+Writing input with `CVRInput.Set*` works inside an `OnInputReady()` method. World VMs copy the values back to the game right after that event, and without the method nothing is copied.
 
 ## What world scripts still cannot do
 
-A world script cannot mutate a remote avatar's hierarchy (the scope check fails; avatars are external content). It cannot move another player. Each client can only move its own local player; send a message and let that player's client move itself.
+A world script cannot change a remote avatar's hierarchy, because avatars are external content and the scope check fails. It cannot move another player either: each client can only move its own local player, so send a message and let that player's client move itself.
 
-It cannot create portals or spawn props, and it cannot access the raw filesystem or network outside `FileStorage`, `Networking` and the HTTP permission. It also cannot change when your scripts run relative to Unity or CVR systems. `[DefaultExecutionOrder]` only orders behaviours within one VM.
+It cannot create portals or spawn props, and it cannot reach the raw filesystem or network outside `FileStorage`, `Networking` and the HTTP permission. It also cannot change when your scripts run relative to Unity or CVR systems, since `[DefaultExecutionOrder]` only orders behaviours within one VM.
 
-## Dos
+## Patterns that work
 
-Request permissions in `Start`, once, and re-check in `OnWorldPermissionsChanged`.
+Request permissions once in `Start` and re-check them in `OnWorldPermissionsChanged`.
 
-Make the instance owner authoritative for shared state (score, turn, game phase). Compare `Networking.GetInstanceOwner()` with `LocalPlayer.PlayerObject`. Pack network messages with `BufferWriter` and read them with `BufferReader`. A 1-byte tag plus a few primitives beats JSON for size and determinism.
+For shared state such as score, turn or game phase, make the instance owner authoritative by comparing `Networking.GetInstanceOwner()` with `LocalPlayer.PlayerObject`, and check on every incoming message that the sender is the authority you expect (the instance owner or a specific player). Pack messages with `BufferWriter` and read them with `BufferReader`. A 1-byte tag plus a few primitives beats JSON for size and determinism.
 
-Save on meaningful events, not every frame. `FileStorage.WriteFile` rewrites the whole file. Throttle HUD updates: write TMP text on state change, not every frame.
+`FileStorage.WriteFile` rewrites the whole file, so save on meaningful events or on a debounced timer, never every frame. The same goes for the HUD: write TMP text when the state changes, not every frame. When your gameplay ends, reset what you changed on the player with `LocalPlayer.CharacterController.Reset()` or `ResetOverrideGravity()`.
 
-Reset what you change on the player. Call `LocalPlayer.CharacterController.Reset()` or `ResetOverrideGravity()` when your gameplay ends.
+## Common mistakes
 
-## Don'ts
+Avoid unbounded per-frame work such as searching player lists or creating temporary objects. Each host-to-guest call has an epoch budget (50 ms for world VMs in the current game build), and the VM traps when it runs out. [Performance](/wasm/performance/) covers how to stay inside it.
 
-Don't write to `FileStorage` every frame. Save on discrete events or on a debounced timer.
+`OnApplicationQuit` and the other disallowed events are never dispatched, and Unity's `[RuntimeInitializeOnLoadMethod]` won't run your code either. Use `Start`, or the CCK's `[WasmRuntimeInitializeOnLoadMethod]`.
 
-Don't accept network messages blindly. Check that the sender is the expected authority (instance owner, a specific player).
-
-Don't build unbounded per-frame work such as searching player lists or creating temporary objects. Each host-to-guest call has an epoch budget (50 ms for world VMs in the current game build) and the VM traps when it runs out.
-
-Don't use `OnApplicationQuit` or the other disallowed events. They are not dispatched. Don't rely on Unity's `[RuntimeInitializeOnLoadMethod]`; use `Start`, or the CCK's `[WasmRuntimeInitializeOnLoadMethod]`.
-
-Don't use `Time.time` for wall-clock time. It resets with the scene. Use `DateTimeOffset.UtcNow` for timing across sessions.
+`Time.time` resets with the scene, so it is no good for wall-clock time. Use `DateTimeOffset.UtcNow` for timing across sessions.
 
 ## Included in this book
 
@@ -57,4 +51,4 @@ Don't use `Time.time` for wall-clock time. It resets with the scene. Use `DateTi
 
 ## Related
 
-See [Permissions](/wasm/permissions/) for the access model, [World Permissions](/wasm/world-permissions/) for user-approved capabilities, [File Storage](/wasm/file-storage/) for the save data API, [Networking](/wasm/networking/) for cross-client messaging, and [Performance](/wasm/performance/) for staying inside the epoch budget.
+[Permissions](/wasm/permissions/) covers the access model and [World Permissions](/wasm/world-permissions/) the capabilities the user approves. For save data see [File Storage](/wasm/file-storage/), and for cross-client messaging see [Networking](/wasm/networking/).

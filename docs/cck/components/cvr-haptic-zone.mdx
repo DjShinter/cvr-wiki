@@ -1,11 +1,11 @@
 ---
 title: "CVR Haptic Zone"
-description: "Trigger volume with on-enter, on-stay, and on-exit events that drive a CVR Haptic Area Chest."
+description: "Trigger volume with on-enter, on-stay and on-exit events that drive a CVR Haptic Area Chest."
 tags: [cck, components, haptics, worlds]
 source: "ABI.CCK.Components.CVRHapticZone (Assembly-CSharp.dll)"
 ---
 
-TL;DR: A box or sphere trigger in your world that makes a player's [CVR Haptic Area Chest](cvr-haptic-area-chest) vibrate when they enter, stay in, or leave it.
+A Haptic Zone is a box or sphere trigger in your world. When a player's [CVR Haptic Area Chest](cvr-haptic-area-chest) enters it, stays inside or leaves, the zone makes the vest vibrate.
 
 <Badge text="Whitelisted: Worlds" variant="success" />
 
@@ -40,13 +40,13 @@ TL;DR: A box or sphere trigger in your world that makes a player's [CVR Haptic A
 | `continuous` | Applies the stay intensity every physics tick while inside. |
 | `random`     | Applies it on a tick only when a random roll is below `onStayChance`. |
 
-Physics runs at 50 ticks per second by default. Point values decay by `0.05` per tick on the chest, so continuous zones hold a steady vibration and one-shot events fade out.
+By default physics runs at 50 ticks per second, and the chest decays each point by `0.05` per tick. A continuous zone therefore holds a steady vibration, while one-shot events fade out.
 
 ## Behaviour
 
-On `Start` the game adds a trigger `BoxCollider` or `SphereCollider` from `center` and `bounds` and stores it in the runtime-only `collider` field. This only happens when the GameObject has no collider yet. The chest's on-stay check uses that stored collider, so let the zone create its own instead of adding one yourself.
+On `Start`, if the GameObject has no collider yet, the game adds a trigger `BoxCollider` or `SphereCollider` built from `center` and `bounds` and stores it in the runtime-only `collider` field. The chest's on-stay check uses that stored collider, so let the zone create its own collider rather than adding one yourself.
 
-The zone draws a yellow wire box or sphere gizmo in the editor.
+In the editor the zone draws a yellow wire box or sphere gizmo.
 
 ## Related
 
@@ -54,4 +54,4 @@ See [CVR Haptic Area Chest](cvr-haptic-area-chest) and [CVR Pointer](cvr-pointer
 
 ## Source
 
-The component is `ABI.CCK.Components.CVRHapticZone` in `Assembly-CSharp.dll`.
+`ABI.CCK.Components.CVRHapticZone` in `Assembly-CSharp.dll`.

@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.AI.NavMeshDataInstance",
-  "summary": "The handle `NavMesh.AddNavMeshData` returns for NavMesh data you added to the live NavMesh. Keep it and call `Remove` to take that data out again. Adding and removing data are world only.",
+  "summary": "The handle `NavMesh.AddNavMeshData` returns for data you added to the live NavMesh. Hold on to it and call `Remove` to take that data out again. Adding and removing data are world only.",
   "example": {
     "title": "Open the upper floor for NPCs",
     "target": "world",
     "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class UpperFloorNav : WasmBehaviour\n{\n    public NavMeshSurface upperFloor;\n    public Transform floorRoot;\n    private NavMeshDataInstance instance;\n\n    [ExternallyVisible]\n    public void OpenUpperFloor()\n    {\n        if (instance.valid) return;\n        instance = NavMesh.AddNavMeshData(upperFloor.navMeshData, floorRoot.position, floorRoot.rotation);\n        Debug.Log(\"Upper floor added, owner \" + instance.owner);\n    }\n\n    [ExternallyVisible]\n    public void CloseUpperFloor()\n    {\n        if (!instance.valid) return;\n        instance.Remove();\n    }\n}\n",
-    "explanation": "Adds a separately baked floor to the NavMesh when the stairs gate opens and removes it with the stored `NavMeshDataInstance` when it closes. Disable the surface component on that floor so it does not add its data on its own."
+    "explanation": "When the stairs gate opens, a separately baked floor is added to the NavMesh, and when it closes the stored `NavMeshDataInstance` removes it. Disable the surface component on that floor so it does not add its data by itself."
   },
   "combine": [
     "UnityEngine.AI.NavMesh.AddNavMeshData",
@@ -16,7 +16,7 @@
     "Remove": {
       "target": "world",
       "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class TemporaryFloor : WasmBehaviour\n{\n    public NavMeshSurface bridge;\n    private NavMeshDataInstance instance;\n\n    [ExternallyVisible]\n    public void Raise()\n    {\n        if (!instance.valid) instance = NavMesh.AddNavMeshData(bridge.navMeshData);\n    }\n\n    [ExternallyVisible]\n    public void Lower()\n    {\n        if (instance.valid) instance.Remove();\n    }\n}\n",
-      "explanation": "Removes the navmesh data that `NavMesh.AddNavMeshData` added. Check `valid` first so a second press does nothing.",
+      "explanation": "Takes out the navmesh data that `NavMesh.AddNavMeshData` added. Check `valid` first so pressing the button a second time does nothing.",
       "combine": [
         "UnityEngine.AI.NavMeshDataInstance.valid",
         "UnityEngine.AI.NavMesh.AddNavMeshData"
@@ -25,7 +25,7 @@
     "owner": {
       "target": "world",
       "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class OwnedData : WasmBehaviour\n{\n    public NavMeshSurface room;\n    private NavMeshDataInstance instance;\n\n    void Start()\n    {\n        instance = NavMesh.AddNavMeshData(room.navMeshData);\n        instance.owner = this;\n        Debug.Log($\"Navmesh owned by {instance.owner}\");\n    }\n\n    void OnDestroy()\n    {\n        if (instance.valid) instance.Remove();\n    }\n}\n",
-      "explanation": "An object recorded as the owner of the data, which shows up as `navMeshOwner` on agents standing on it. Setting it to the script makes it clear which component manages the data.",
+      "explanation": "An object recorded as the data's owner, which agents standing on it report as `navMeshOwner`. Setting it to the script makes it obvious which component manages the data.",
       "combine": [
         "UnityEngine.AI.NavMeshAgent.navMeshOwner",
         "UnityEngine.AI.NavMeshDataInstance.Remove"
@@ -34,7 +34,7 @@
     "valid": {
       "target": "world",
       "code": "using TMPro;\nusing Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class DataStatus : WasmBehaviour\n{\n    public NavMeshSurface area;\n    public TMP_Text label;\n    private NavMeshDataInstance instance;\n\n    [ExternallyVisible]\n    public void Toggle()\n    {\n        if (instance.valid) instance.Remove();\n        else instance = NavMesh.AddNavMeshData(area.navMeshData);\n        label.text = instance.valid ? \"Area open\" : \"Area closed\";\n    }\n}\n",
-      "explanation": "True while the data is loaded in the navmesh. A default instance or one that was removed reports false.",
+      "explanation": "True while the data is loaded in the navmesh. A default instance reports false, and so does one that has been removed.",
       "combine": [
         "UnityEngine.AI.NavMeshDataInstance.Remove"
       ]

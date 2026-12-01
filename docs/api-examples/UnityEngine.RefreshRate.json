@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.RefreshRate",
-  "summary": "A display refresh rate as a fraction, with `value` in Hz. Unity returns it from screen resolution APIs that are not bound in the current game build, so scripts cannot obtain a real one yet.",
+  "summary": "A display refresh rate stored as a fraction, with `value` in Hz. Unity hands it out from screen resolution APIs that are not bound in the current game build, so scripts cannot get a real one yet.",
   "example": {
     "title": "Format a refresh rate",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RefreshRateLabel : WasmBehaviour\n{\n    private string Describe(RefreshRate rate, RefreshRate other)\n    {\n        int order = rate.CompareTo(other);\n        string speed = order > 0 ? \"faster than\" : order < 0 ? \"slower than\" : \"same as\";\n        return $\"{rate.value:F1} Hz, {speed} {other}\";\n    }\n\n    void Start()\n    {\n        Debug.Log($\"Frame time this frame: {Time.unscaledDeltaTime * 1000f:F1} ms\");\n    }\n}\n",
-    "explanation": "The helper shows how `value` and `CompareTo` describe a rate. Since no bound call returns one, estimate the frame rate from `Time.unscaledDeltaTime` instead."
+    "explanation": "The helper shows how `value` and `CompareTo` describe a rate. No bound call returns one, so estimate the frame rate from `Time.unscaledDeltaTime` instead."
   },
   "combine": [
     "UnityEngine.Time",
@@ -15,7 +15,7 @@
     "CompareTo": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FrameRateCompare : WasmBehaviour\n{\n    public TMPro.TMP_Text label;\n\n    void Start()\n    {\n        RefreshRate target = new RefreshRate { numerator = 90, denominator = 1 };\n        RefreshRate measured = new RefreshRate { numerator = (uint)Mathf.RoundToInt(1f / Mathf.Max(Time.unscaledDeltaTime, 0.001f)), denominator = 1 };\n        int order = measured.CompareTo(target);\n        label.text = order >= 0 ? \"At or above 90 Hz\" : \"Below 90 Hz\";\n    }\n}\n",
-      "explanation": "CompareTo orders two refresh rates by value. No bound API returns a RefreshRate in the current game build, so the script builds them itself from numerator and denominator.",
+      "explanation": "Orders two refresh rates by value. In the current game build no bound API returns a RefreshRate, and the script builds both from a numerator and denominator itself.",
       "combine": [
         "UnityEngine.RefreshRate.value",
         "UnityEngine.RefreshRate.Equals"
@@ -24,7 +24,7 @@
     "Equals": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TargetRateMatch : WasmBehaviour\n{\n    public TMPro.TMP_Text label;\n\n    void Start()\n    {\n        RefreshRate target = new RefreshRate { numerator = 90, denominator = 1 };\n        RefreshRate measured = new RefreshRate { numerator = (uint)Mathf.RoundToInt(1f / Mathf.Max(Time.unscaledDeltaTime, 0.001f)), denominator = 1 };\n        label.text = measured.Equals(target) ? \"Running at target\" : \"Off target\";\n    }\n}\n",
-      "explanation": "Equals compares two refresh rates exactly. Since nothing in the game hands a script a RefreshRate, both values here are built in the script.",
+      "explanation": "Compares two refresh rates exactly. Nothing in the game hands a script a RefreshRate, so both values here are built in the script.",
       "combine": [
         "UnityEngine.RefreshRate.CompareTo"
       ]
@@ -32,7 +32,7 @@
     "ToString": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RateLabel : WasmBehaviour\n{\n    public TMPro.TMP_Text label;\n\n    void Start()\n    {\n        RefreshRate target = new RefreshRate { numerator = 90, denominator = 1 };\n        RefreshRate measured = new RefreshRate { numerator = (uint)Mathf.RoundToInt(1f / Mathf.Max(Time.unscaledDeltaTime, 0.001f)), denominator = 1 };\n        label.text = \"Target \" + target.ToString();\n    }\n}\n",
-      "explanation": "ToString formats the rate as text. The value is built in the script because no bound API returns one.",
+      "explanation": "Formats the rate as text. The value is built in the script, because no bound API returns one.",
       "combine": [
         "UnityEngine.RefreshRate.value"
       ]
@@ -40,7 +40,7 @@
     "value": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RateHz : WasmBehaviour\n{\n    public TMPro.TMP_Text label;\n\n    void Start()\n    {\n        RefreshRate target = new RefreshRate { numerator = 90, denominator = 1 };\n        RefreshRate measured = new RefreshRate { numerator = (uint)Mathf.RoundToInt(1f / Mathf.Max(Time.unscaledDeltaTime, 0.001f)), denominator = 1 };\n        label.text = $\"{measured.value:F0} Hz measured, target {target.value:F0} Hz\";\n    }\n}\n",
-      "explanation": "value is the rate in hertz as a double, numerator divided by denominator.",
+      "explanation": "The rate in hertz as a double: numerator divided by denominator.",
       "combine": [
         "UnityEngine.RefreshRate.ToString",
         "UnityEngine.Time.unscaledDeltaTime"

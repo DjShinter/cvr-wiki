@@ -1,16 +1,12 @@
 ---
 title: "Viewpoint Raycaster"
-description: "This shows how to perform a Raycast."
+description: "An avatar script that raycasts from the wearer's viewpoint against the water and remote player layers."
 tags: [lua, example]
 ---
 
-TL;DR: An avatar script for the wearer that raycasts from the viewpoint against the water and remote-player layers while `Toggle` is `1`.
+This avatar script casts a ray from the wearer's viewpoint and prints what it hits. It only runs on an avatar and only for the wearer, and it destroys itself anywhere else.
 
-This script is meant to be run on an Avatar and only for the Wearer, it will self-destruct otherwise.
-
-We're setting the Raycast to only hit the Remote Player colliders, and the Water Layer.
-
-The Raycast is only active if you set your Toggle to `1`, you can do this on the Big Menu.
+The ray only hits remote player colliders and the water layer, and it only fires while your `Toggle` core parameter is `1`, which you can set in the Big Menu.
 
 ```lua
 

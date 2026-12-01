@@ -5,11 +5,11 @@ tags: [lua, api, globals]
 source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
 ---
 
-TL;DR: `LuaScriptFactory.ForLuaBehaviour` sets up every script with the same read-only globals: `require`, `cast`, `typeof`, `IsValid`, the `Running*` context flags, `IsWornByMe` / `IsSpawnedByMe`, the script's own `gameObject` / `transform` / `BoundObjects` / `Script`, `Storage`, and six API objects. Everything else comes from `require(...)`.
+Every script starts with the same set of read-only globals, set up by `LuaScriptFactory.ForLuaBehaviour`. You get `require`, `cast`, `typeof` and `IsValid`, the `Running*` context flags, `IsWornByMe` / `IsSpawnedByMe`, the script's own `gameObject` / `transform` / `BoundObjects` / `Script`, `Storage`, and six API objects. Anything beyond that comes from `require(...)`.
 
 ## Modules
 
-`require(moduleName)` returns a module object and registers its wrapped types with the interpreter. Calling it again returns the same object.
+`require(moduleName)` returns a module object and registers its wrapped types with the interpreter. Calling it a second time returns the same object.
 
 | Module name | Contents | Reference |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ TL;DR: `LuaScriptFactory.ForLuaBehaviour` sets up every script with the same rea
 | `TextMeshPro` | `TMP_Text`, `TextMeshPro`, `TextMeshProUGUI` | [Bindings Catalog](./bindings#textmeshpro) |
 | `RCC` | Realistic Car Controller | [CCK and RCC Bindings](./bindings-cck#rcc-realistic-car-controller) |
 
-Any other name, including `CVR.Network`, returns `nil`. When a `BoundObjects` entry needs a module (for example a bound `AudioSource`), the game loads that module for you, but you still need `require` to reach the module's static members and constructors.
+Any other name returns `nil`, and that includes `CVR.Network`. When a `BoundObjects` entry needs a module (a bound `AudioSource`, for example), the game loads that module for you, but you still need `require` to reach the module's static members and constructors.
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -66,9 +66,7 @@ local coolVector = UnityEngine.NewVector3(1, 2, 3)
 
 ### Bound Objects
 
-Each entry can be a GameObject, a component or another Unity object (for example a material or texture). Entries with empty names are skipped with a warning. An entry is `nil` when the reference is empty, when it points outside the script's own content (for example something outside your avatar or prop), when it is a prefab and the script is not in a world (only world scripts can bind prefabs), or when there are no Lua bindings for its type.
-
-The script log explains which case applied.
+An entry can be a GameObject, a component or another Unity object such as a material or texture. Entries with empty names are skipped with a warning. An entry comes through as `nil` in four cases: the reference is empty, it points outside the script's own content (for example something outside your avatar or prop), it is a prefab and the script is not in a world (only world scripts can bind prefabs), or there are no Lua bindings for its type. When that happens, the script log tells you which case applied.
 
 ## Game APIs
 
@@ -83,4 +81,4 @@ The script log explains which case applied.
 
 ## Standard library
 
-Scripts get these MoonSharp core modules: basic functions, global constants, table iterators, metatables, `string`, `table`, `math`, `coroutine`, `bit32` and the `os` time functions. The load functions (`load`, `loadstring`, `dofile`), the error-handling functions (`pcall`, `xpcall`, `error`), `io`, the rest of `os`, `debug` and `json` are not loaded. `require` is replaced by the CVR module loader above.
+Scripts get these MoonSharp core modules: basic functions, global constants, table iterators, metatables, `string`, `table`, `math`, `coroutine`, `bit32` and the `os` time functions. The load functions (`load`, `loadstring`, `dofile`), the error-handling functions (`pcall`, `xpcall`, `error`), `io`, the rest of `os`, `debug` and `json` are not loaded. In place of the standard `require` you get the CVR module loader described above.

@@ -4,15 +4,17 @@ description: "UnityEngine.ParticleSystem.TrailModule for ChilloutVR WASM scripts
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Draws trails behind particles or ribbons between them. Get it from `particleSystem.trails`; the renderer needs a trail material. It has 22 bound members and works in worlds and props. In avatars, 22 members throw in the current game build and none run.
+Draws trails behind particles, or ribbons between them. You get it from `particleSystem.trails`, and the renderer needs a trail material. Scripts in worlds and props can use 22 bound members. Avatar scripts are a different story in the current game build: 22 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.ParticleSystem.TrailModule](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Light painting with particle trails** (prop script). A light painting pen leaves trails that taper to nothing. `lifetime` is a fraction of the particle lifetime, so longer trails also need longer lived particles.
+### Light painting with particle trails
+
+A light painting pen leaves trails that taper off to nothing. Since `lifetime` is a fraction of the particle lifetime, longer trails also need particles that live longer. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -38,7 +40,15 @@ public partial class LightPainter : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -69,7 +79,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### attachRibbonsToTransform
 
-attachRibbonsToTransform starts every ribbon at the particle system's own transform, so the ribbon from a wand tip stays connected to the wand as it moves. (prop script)
+Starts every ribbon at the particle system's own transform. The ribbon from a wand tip stays connected to the wand while it moves. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -96,7 +106,7 @@ Combine with [`ParticleSystem.TrailModule.mode`](/wasm/api/types/unityengine/par
 
 ### colorOverLifetime
 
-colorOverLifetime tints the whole trail by the particle's age. Using two colors picks a random tint between them for each trail; the module struct writes straight through to the particle system. (prop script)
+Tints the whole trail by the particle's age. With two colors, each trail gets a random tint between them. Writes to the module struct go straight through to the particle system. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -123,7 +133,7 @@ Combine with [`ParticleSystem.TrailModule.colorOverTrail`](/wasm/api/types/unity
 
 ### colorOverTrail
 
-colorOverTrail colors the trail along its length, from the particle (time 0) to the tail (time 1). The gradient is built in code because Gradient fields on a WasmBehaviour are not serialized. (prop script)
+Colors the trail along its length, from the particle (time 0) to the tail (time 1). Gradient fields on a WasmBehaviour are not serialized, so the gradient is built in code. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -153,7 +163,7 @@ Combine with [`ParticleSystem.TrailModule.colorOverLifetime`](/wasm/api/types/un
 
 ### dieWithParticles
 
-dieWithParticles decides whether a trail vanishes the moment its particle dies. Turning it off lets smoke trails linger and fade out after the sparks are gone. (prop script)
+Decides whether a trail vanishes the moment its particle dies. Turn it off and smoke trails linger, fading out after the sparks are gone. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -180,7 +190,7 @@ Combine with [`ParticleSystem.TrailModule.lifetime`](/wasm/api/types/unityengine
 
 ### enabled
 
-enabled switches the trail module on or off. A toggle on the prop turns the comet trails on and off at runtime; the particle system also needs a trail material on its renderer. (prop script)
+Switches the trail module on or off; a toggle on the prop turns the comet trails on and off at runtime. The particle system also needs a trail material on its renderer. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -206,7 +216,7 @@ Combine with [`ParticleSystem.TrailModule.mode`](/wasm/api/types/unityengine/par
 
 ### generateLightingData
 
-generateLightingData builds normals and tangents for the trail mesh so lit materials shade it correctly. Leave it off for unlit trails to save work. (prop script)
+Builds normals and tangents for the trail mesh, and lit materials then shade it correctly. Unlit trails do not need it, so leave it off there to save work. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -232,7 +242,7 @@ Combine with [`ParticleSystem.TrailModule.shadowBias`](/wasm/api/types/unityengi
 
 ### inheritParticleColor
 
-inheritParticleColor multiplies the trail color by the particle color, so trails behind rainbow particles match each one. (prop script)
+Multiplies the trail color by the particle color. Behind rainbow particles, each trail matches its particle. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -258,7 +268,7 @@ Combine with [`ParticleSystem.TrailModule.colorOverTrail`](/wasm/api/types/unity
 
 ### lifetime
 
-lifetime is how long each trail point lives, which sets the length of the trail. A slider value from 0 to 1 maps to between a tenth of a second and two seconds. (prop script)
+How long each trail point lives, and therefore how long the trail is. A slider value from 0 to 1 maps to anything between a tenth of a second and two seconds. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -284,7 +294,7 @@ Combine with [`ParticleSystem.TrailModule.lifetimeMultiplier`](/wasm/api/types/u
 
 ### lifetimeMultiplier
 
-lifetimeMultiplier scales the lifetime curve without replacing it. A boost button makes the engine trails three times longer. (prop script)
+Scales the lifetime curve without replacing it. A boost button makes the engine trails three times longer. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -310,7 +320,7 @@ Combine with [`ParticleSystem.TrailModule.lifetime`](/wasm/api/types/unityengine
 
 ### minVertexDistance
 
-minVertexDistance is how far a particle must move before a new trail point is added. Smaller values give smoother curves at the cost of more vertices. (prop script)
+How far a particle has to move before a new trail point is added. Smaller values give smoother curves and cost more vertices. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -336,7 +346,7 @@ Combine with [`ParticleSystem.TrailModule.lifetime`](/wasm/api/types/unityengine
 
 ### mode
 
-mode chooses between one trail per particle and ribbons that connect particles in order of age. The toggle switches a sparkler between the two looks. (prop script)
+One trail per particle, or ribbons that connect particles in order of age. The toggle switches a sparkler between the two looks. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -362,7 +372,7 @@ Combine with [`ParticleSystem.TrailModule.ribbonCount`](/wasm/api/types/unityeng
 
 ### ratio
 
-ratio is the share of particles that get a trail, from 0 to 1. Giving only a quarter of the sparks a trail keeps a busy effect readable. (prop script)
+The share of particles that get a trail, from 0 to 1. A busy effect stays readable when only a quarter of the sparks have one. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -389,7 +399,7 @@ Combine with [`ParticleSystem.TrailModule.mode`](/wasm/api/types/unityengine/par
 
 ### ribbonCount
 
-ribbonCount splits the particles into several ribbons in ribbon mode. More ribbons turn one streamer into a braid. (prop script)
+In ribbon mode, splits the particles across several ribbons. More ribbons turn one streamer into a braid. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -416,7 +426,7 @@ Combine with [`ParticleSystem.TrailModule.mode`](/wasm/api/types/unityengine/par
 
 ### shadowBias
 
-shadowBias pushes the trail's shadow away from the trail itself to avoid self shadowing artifacts on thin ribbons that cast shadows. (prop script)
+Pushes the trail's shadow away from the trail. Thin ribbons that cast shadows otherwise get self shadowing artifacts. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -443,7 +453,7 @@ Combine with [`ParticleSystem.TrailModule.generateLightingData`](/wasm/api/types
 
 ### sizeAffectsLifetime
 
-sizeAffectsLifetime makes bigger particles leave longer trails, which suits a meteor shower where the large rocks should stand out. (prop script)
+Bigger particles leave longer trails. In a meteor shower that lets the large rocks stand out. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -470,7 +480,7 @@ Combine with [`ParticleSystem.TrailModule.sizeAffectsWidth`](/wasm/api/types/uni
 
 ### sizeAffectsWidth
 
-sizeAffectsWidth multiplies the trail width by the particle size. Turning it off gives every trail the same width no matter how large its particle is. (prop script)
+Multiplies trail width by particle size. With it off, every trail is the same width no matter how large its particle is. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -496,7 +506,7 @@ Combine with [`ParticleSystem.TrailModule.widthOverTrail`](/wasm/api/types/unity
 
 ### splitSubEmitterRibbons
 
-splitSubEmitterRibbons, on a sub emitter's trails, gives each parent particle's children their own ribbon instead of joining all of them, so every firework burst gets separate streamers. (prop script)
+Set on a sub emitter's trails, it gives the children of each parent particle their own ribbon instead of joining them all. Every firework burst gets separate streamers. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -523,7 +533,7 @@ Combine with [`ParticleSystem.TrailModule.ribbonCount`](/wasm/api/types/unityeng
 
 ### textureMode
 
-textureMode decides whether the trail texture is stretched over the whole trail or tiled along it. Tiling a dash texture makes a dotted line that does not smear as the trail grows. (prop script)
+Stretches the trail texture over the whole trail or tiles it along the length. Tile a dash texture and you get a dotted line that does not smear as the trail grows. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -549,7 +559,7 @@ Combine with [`ParticleSystem.TrailModule.textureScale`](/wasm/api/types/unityen
 
 ### textureScale
 
-textureScale scales the texture coordinates of the trail, which with Tile mode sets how often the texture repeats along it. (prop script)
+Scales the trail's texture coordinates. In Tile mode that sets how often the texture repeats along it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -576,7 +586,7 @@ Combine with [`ParticleSystem.TrailModule.textureMode`](/wasm/api/types/unityeng
 
 ### widthOverTrail
 
-widthOverTrail is the width along the trail from head to tail. A linear curve from 1 to 0 times 0.2 tapers the trail to a point; the curve is built in code because curve fields are not serialized. (prop script)
+Width along the trail from head to tail. A linear curve from 1 to 0, times 0.2, tapers the trail to a point. Curve fields are not serialized, so the curve is built in code. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -602,7 +612,7 @@ Combine with [`ParticleSystem.TrailModule.widthOverTrailMultiplier`](/wasm/api/t
 
 ### widthOverTrailMultiplier
 
-widthOverTrailMultiplier scales the width curve as a single number, which is easy to drive from a slider. (prop script)
+Scales the width curve as one number, easy to drive from a slider. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -628,7 +638,7 @@ Combine with [`ParticleSystem.TrailModule.widthOverTrail`](/wasm/api/types/unity
 
 ### worldSpace
 
-worldSpace keeps trail points where they were emitted in the world even when the system uses local simulation. With it on, a spinning prop leaves trails in the air instead of dragging them along. (prop script)
+Keeps trail points where they were emitted in the world, even when the system simulates in local space. A spinning prop then leaves trails hanging in the air instead of dragging them along. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -654,8 +664,8 @@ Combine with [`ParticleSystem.TrailModule.attachRibbonsToTransform`](/wasm/api/t
 
 ## Combine with
 
-These are often used together with this type: [`ParticleSystemRenderer.trailMaterial`](/wasm/api/types/unityengine/particlesystemrenderer#trailmaterial), [`ParticleSystem.MainModule`](/wasm/api/types/unityengine/particlesystem-mainmodule).
+You will often use this type together with [`ParticleSystemRenderer.trailMaterial`](/wasm/api/types/unityengine/particlesystemrenderer#trailmaterial) and [`ParticleSystem.MainModule`](/wasm/api/types/unityengine/particlesystem-mainmodule).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

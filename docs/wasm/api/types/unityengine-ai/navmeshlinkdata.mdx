@@ -4,15 +4,17 @@ description: "UnityEngine.AI.NavMeshLinkData for ChilloutVR WASM scripts: 7 boun
 tags: [wasm, api, "UnityEngine.AI"]
 ---
 
-TL;DR: A plain description of an off mesh link: start and end positions, width, cost, area and agent type. Pass it to `NavMesh.AddLink`, which is world only, to create a link without a component. It has 7 bound members and works in worlds and props. In avatars, 7 members throw in the current game build and none run.
+A plain description of an off mesh link: start and end positions, width, cost, area and agent type. Hand it to `NavMesh.AddLink` (world only) to create a link without a component. Scripts in worlds and props can use 7 bound members. Avatar scripts are a different story in the current game build: 7 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.AI.NavMeshLinkData](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshlinkdata) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshlinkdata); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Jump pad link between two platforms** (world script). Fills a `NavMeshLinkData` with world positions of a jump pad and its landing spot, registers it with `NavMesh.AddLink` so NPCs can use the pad one way, and removes it with `NavMesh.RemoveLink` when the script goes away. The returned handle is kept inside a small remove action, because `NavMeshLinkInstance.valid` and `NavMeshLinkInstance.Remove` are not bound in the current game build.
+### Jump pad link between two platforms
+
+Fills a `NavMeshLinkData` with the world positions of a jump pad and its landing spot and registers it with `NavMesh.AddLink`, so NPCs can use the pad in one direction. When the script goes away, `NavMesh.RemoveLink` removes it. The returned handle lives inside a small remove action, because `NavMeshLinkInstance.valid` and `NavMeshLinkInstance.Remove` are not bound in the current game build. This one is a world script.
 
 ```csharp
 using System;
@@ -48,7 +50,15 @@ public partial class JumpPadLink : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -64,7 +74,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### agentTypeID
 
-Which agent type may use the runtime link. Copy it from the agent that should cross, here a large creature. (world script)
+The agent type allowed to use the runtime link. Copy it from the agent that should cross, a large creature in this case. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -102,7 +112,7 @@ Combine with [`NavMeshAgent.agentTypeID`](/wasm/api/types/unityengine-ai/navmesh
 
 ### area
 
-The navmesh area of the link, which decides its cost and whether an agent's area mask allows it. (world script)
+The link's navmesh area. It decides the cost and whether an agent's area mask lets it through. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -140,7 +150,7 @@ Combine with [`NavMesh.GetAreaFromName`](/wasm/api/types/unityengine-ai/navmesh#
 
 ### bidirectional
 
-Whether the link can be crossed both ways. A slide only goes down, so the link is one way from start to end. (world script)
+Whether the link works in both directions. A slide only goes down, so this link is one way from start to end. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -178,7 +188,7 @@ Combine with [`NavMeshLinkData.startPosition`](/wasm/api/types/unityengine-ai/na
 
 ### costModifier
 
-Multiplies the area cost for this link. A high value means agents only take a shortcut when the alternative is much longer. (world script)
+`costModifier` multiplies the area cost for this link. Set it high and agents only take the shortcut when the alternative is much longer. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -216,7 +226,7 @@ Combine with [`NavMeshLinkData.area`](/wasm/api/types/unityengine-ai/navmeshlink
 
 ### endPosition
 
-The world position where the link ends, set before passing the data to `NavMesh.AddLink`. (world script)
+World position where the link ends. Set it before passing the data to `NavMesh.AddLink`. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -254,7 +264,7 @@ Combine with [`NavMeshLinkData.startPosition`](/wasm/api/types/unityengine-ai/na
 
 ### startPosition
 
-The world position where the link starts. Both ends should be close to the navmesh or the link won't connect. (world script)
+World position where the link starts. Keep both ends close to the navmesh, otherwise the link won't connect. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -293,7 +303,7 @@ Combine with [`NavMeshLinkData.endPosition`](/wasm/api/types/unityengine-ai/navm
 
 ### width
 
-The width of the link, so agents can cross anywhere along a wide gap instead of one point. (world script)
+How wide the link is, which lets agents cross anywhere along a wide gap rather than at a single point. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -331,8 +341,8 @@ Combine with [`NavMeshLinkData.startPosition`](/wasm/api/types/unityengine-ai/na
 
 ## Combine with
 
-These are often used together with this type: [`NavMesh.AddLink`](/wasm/api/types/unityengine-ai/navmesh#addlink), [`NavMeshLinkInstance`](/wasm/api/types/unityengine-ai/navmeshlinkinstance), [`NavMeshLink`](/wasm/api/types/unity-ai-navigation/navmeshlink).
+You will often use this type together with [`NavMesh.AddLink`](/wasm/api/types/unityengine-ai/navmesh#addlink), [`NavMeshLinkInstance`](/wasm/api/types/unityengine-ai/navmeshlinkinstance) and [`NavMeshLink`](/wasm/api/types/unity-ai-navigation/navmeshlink).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

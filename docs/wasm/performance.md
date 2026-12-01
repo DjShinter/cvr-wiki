@@ -1,14 +1,14 @@
 ---
 title: Performance
-description: "Interop overhead, caching and batching: how to keep WASM scripts fast by minimizing calls across the VM boundary."
+description: "Keep CVR WASM scripts fast by making fewer calls across the VM boundary, caching what you read and avoiding per-frame allocations."
 tags: [wasm, performance]
 ---
 
-TL;DR: Performance inside CVR's WASM scripting is dominated by the cost of crossing the host-guest boundary. Every Unity or CVR call marshals through the binder layer. Cache what you fetched, call batched APIs where available, and avoid per-frame allocations. Guest-side math (`Mathf`, `Vector3`, LINQ over in-guest collections) is cheap; host calls are not.
+Most of what makes a CVR WASM script slow is crossing the boundary between guest and host, because every Unity or CVR call is marshalled through the binder layer. Guest-side math (`Mathf`, `Vector3`, LINQ over in-guest collections) is cheap by comparison. So the advice on this page mostly comes down to three habits: cache what you fetched, use batched APIs where they exist, and keep allocations out of per-frame code.
 
 ## The interop cost model
 
-For every Unity or CVR API your script touches, there are roughly these steps:
+Each Unity or CVR API your script touches goes through roughly these steps:
 
 ```text
 1. Guest C# calls a method on a shimmed type (e.g. Transform.position)
@@ -22,11 +22,11 @@ For every Unity or CVR API your script touches, there are roughly these steps:
    VM -> CVR Links -> Unity -> CVR Links -> VM
 ```
 
-Every round-trip pays this cost, and it all counts against the VM's compute budget: at most 50 ms per call and 50 ms per second for props and avatars, 200 ms per call and 200 ms per second for worlds. A script that spends more than its refill rate drains its bucket and is then limited to the per-call floor (2 ms or 10 ms). See [Limits](limits.md#compute-budget).
+Every round trip pays this cost, and all of it counts against the VM's compute budget, which is at most 50 ms per call and 50 ms per second for props and avatars and 200 ms per call and 200 ms per second for worlds. A script that spends faster than its refill rate drains its bucket and is then held to the per-call floor (2 ms or 10 ms). The details are in [Limits](limits.md#compute-budget).
 
 ## Cache what you fetched
 
-Don't re-read a property from the host every time you use it. Store it once and reuse.
+Reading a property from the host every time you use it pays the round trip every time. Read it once into a local and reuse that.
 
 ### Bad
 
@@ -49,7 +49,7 @@ void Update()
 }
 ```
 
-Cache at the longest reasonable scope.
+Cache at the longest scope that still makes sense:
 
 | Scope | What to cache |
 |-------|---------------|
@@ -59,7 +59,7 @@ Cache at the longest reasonable scope.
 
 ## Use batched APIs
 
-Prefer one call carrying all the data over many scalar calls.
+One call that carries all the data is cheaper than several scalar calls that each cross the boundary.
 
 | Instead of | Use |
 | --- | --- |
@@ -68,13 +68,11 @@ Prefer one call carrying all the data over many scalar calls.
 | per-element reads/writes on a large array | single `ReadBlock` / `WriteBlock` call with a `Span<T>` |
 | `a.position.x`, `a.position.y`, `a.position.z` | read `a.position` once into a local `Vector3` |
 
-Check [API Reference](/wasm/api/) for batched variants before reaching for scalar properties.
+Before reaching for scalar properties, check the [API Reference](/wasm/api/) for a batched variant.
 
 ## Push computation into the guest
 
-Pure C# work (math, string manipulation, LINQ over in-guest collections, sorting, parsing) runs entirely in the WASM module without any host call. It's as fast as AOT-compiled .NET.
-
-Keep that work guest-side:
+Pure C# work such as math, string manipulation, sorting, parsing and LINQ over in-guest collections runs entirely inside the WASM module without a single host call, and it is as fast as AOT-compiled .NET. Read the values you need once, do the work in the guest, and write the result back once:
 
 ```csharp
 // Fast: one host read, one host write per frame.
@@ -86,7 +84,7 @@ Vector3 p2 = new Vector3(                       // guest math, no host call
 transform.localPosition = p2;                    // host write
 ```
 
-vs.
+Compare that with the version that goes back to the host for every component:
 
 ```csharp
 // Slow: three host reads and three host writes via separate property accesses.
@@ -98,7 +96,7 @@ transform.localPosition = new Vector3(
 
 ## Watch per-frame allocations
 
-Every `new T[]`, `string` interpolation, or LINQ `.ToArray()` allocates. WASM's GC runs on the single guest thread; a big collection pass can spike the epoch deadline.
+Every `new T[]`, `string` interpolation or LINQ `.ToArray()` allocates. The garbage collector runs on the single guest thread, and a big collection pass can push a call into the epoch deadline.
 
 ### Allocation offenders to avoid in `Update` / `FixedUpdate`
 
@@ -109,7 +107,7 @@ Every `new T[]`, `string` interpolation, or LINQ `.ToArray()` allocates. WASM's 
 | `new` of a reference type | Allocates. Prefer value-type structs. |
 | Closures over locals (`() => localVar`) | Allocates a closure instance. |
 
-Cache heap-allocated workspaces:
+For scratch space you need every frame, allocate the buffer once and keep it on the behaviour:
 
 ```csharp
 [WasmSerialized] private readonly Vector3[] buffer = new Vector3[128];
@@ -123,9 +121,7 @@ void Update()
 
 ## Don't subscribe what you don't need
 
-The build scanner sets a bitflag for every matching method name. Each enabled bit means the host dispatches the event to your VM. If you define `OnPlayerTriggerEnter(Player)` on a behaviour that has nothing to do with triggers, you still pay the dispatch cost for every player crossing every trigger in your content root.
-
-Remove unused event methods; they're cheap to write but not free at runtime.
+The build scanner sets a bitflag for every event method name it finds, and every enabled bit means the host dispatches that event to your VM. If you define `OnPlayerTriggerEnter(Player)` on a behaviour that has nothing to do with triggers, you still pay the dispatch cost for every player crossing every trigger in your content root. Empty or leftover event methods cost nothing to write but are not free at runtime, so delete the ones you do not use.
 
 ## Sample at the right phase
 
@@ -135,15 +131,15 @@ Remove unused event methods; they're cheap to write but not free at runtime.
 | `FixedUpdate` | Physics-driven work. In CVR, `Time.fixedDeltaTime` scales with display refresh rate (30 Hz to 144 Hz), so don't assume 50 Hz. |
 | `Update` | Visual / input / non-physics reactive work. |
 
-Running 20 simple `Update` behaviours at 60 Hz with two host calls each = 2400 host calls/sec. Easily fine. Running 200 `Update` behaviours with 20 host calls each = 240 000 host calls/sec. Measurable.
+For a sense of scale, 20 simple `Update` behaviours at 60 Hz with two host calls each make 2400 host calls per second, which is easily fine. Two hundred `Update` behaviours with 20 host calls each make 240 000 host calls per second, and that is measurable.
 
 ## Profiling
 
-There is no guest-side profiler yet, so use proxies. Read `Time.realtimeSinceStartup` at both ends of a block to measure a chunk. That is one host call per read, and the read itself is essentially free compared to what it measures. Use `Debug.Log` sparingly, since logging is also a host call. `System.Diagnostics.Stopwatch` inside the guest works for relative timing within one call, since it reads the WASI clock (`clock_time_get`, defined in `WasmStubs`).
+There is no guest-side profiler yet, so you measure with proxies. Reading `Time.realtimeSinceStartup` at both ends of a block costs one host call per read, which is essentially free next to what it measures. `System.Diagnostics.Stopwatch` also works inside the guest for relative timing within one call, because it reads the WASI clock (`clock_time_get`, defined in `WasmStubs`). Go easy on `Debug.Log` while profiling, since logging is a host call too.
 
 ## Worked example: official pattern
 
-From the CVR team's own guidance:
+This one comes from the CVR team's own guidance:
 
 ```csharp
 private void OnWillRenderObject()
@@ -160,8 +156,8 @@ private void OnWillRenderObject()
 }
 ```
 
-Four host calls instead of six-or-more from naive code, and the logic reads more clearly.
+That is four host calls where naive code would make six or more, and the logic is easier to read as well.
 
 ## Related
 
-[Limits](limits.md) covers the compute budget and what trips it, [Runtime Lifecycle](runtime-lifecycle.md) covers where the dispatch happens, and [Events](events.md) covers post-phase events and execution order.
+[Limits](limits.md) has the compute budget and what trips it, [Runtime Lifecycle](runtime-lifecycle.md) shows where dispatch happens, and [Events](events.md) covers post-phase events and execution order.

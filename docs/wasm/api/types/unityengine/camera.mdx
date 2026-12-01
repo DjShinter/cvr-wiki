@@ -4,17 +4,19 @@ description: "UnityEngine.Camera for ChilloutVR WASM scripts: 118 bound members,
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A camera inside your own content, such as a security camera feeding a monitor, a mirror, a minimap or a photo booth. Setters need the camera to belong to your content, and the direct rendering and command buffer calls are world only. It has 118 bound members and works in worlds and props. Of these, 12 members are world-only, so props and avatars get a stub that does nothing. In avatars, 106 members throw in the current game build and none run.
+A camera inside your own content: a security camera feeding a monitor, a mirror, a minimap, a photo booth. Setters only work when the camera belongs to your content, and the direct rendering and command buffer calls are world only. Scripts in worlds and props can use 118 bound members, although 12 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 106 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="limited" avatar="limited" />
 
-The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on avatars, props and worlds.
 
-Unity reference: [UnityEngine.Camera](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/camera) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/camera); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Security camera that pans and feeds a monitor** (prop script). The camera renders into a RenderTexture that a monitor material displays, and sweeps left and right like a real security camera. Drag the Camera and the RenderTexture used by the monitor's material into the inspector.
+### Security camera that pans and feeds a monitor
+
+The camera sweeps left and right like a real security camera and renders into a RenderTexture that the monitor's material displays. Drag in the Camera and the RenderTexture used by the monitor's material. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -46,7 +48,15 @@ public partial class SecurityCamera : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -173,7 +183,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### activeTexture
 
-activeTexture is the texture the camera is drawing into this frame, or null for the screen. It can differ from targetTexture while Unity renders through an intermediate texture. (prop script)
+The texture the camera is drawing into this frame, or null for the screen. While Unity renders through an intermediate texture it can differ from targetTexture. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -199,7 +209,7 @@ Combine with [`Camera.targetTexture`](/wasm/api/types/unityengine/camera#targett
 
 ### actualRenderingPath
 
-actualRenderingPath reports the path the camera really uses, which falls back to forward when deferred is not possible, for example with an orthographic camera or MSAA. (prop script)
+actualRenderingPath reports the path the camera really uses. Deferred falls back to forward when it is not possible, for example on an orthographic camera or with MSAA. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -227,7 +237,7 @@ Combine with [`Camera.renderingPath`](/wasm/api/types/unityengine/camera#renderi
 
 ### AddCommandBuffer
 
-AddCommandBuffer attaches a list of rendering commands that the camera runs at a fixed point in its frame. This world camera blits its own image through a tint material, and removes the buffer again when the script goes away. (world script)
+AddCommandBuffer attaches a list of rendering commands that the camera runs at a fixed point in its frame. In this world the camera blits its own image through a tint material, and the buffer is removed again when the script goes away. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
 
@@ -263,7 +273,7 @@ Combine with [`CommandBuffer`](/wasm/api/types/unityengine-rendering/commandbuff
 
 ### AddCommandBufferAsync
 
-AddCommandBufferAsync schedules the buffer on an asynchronous compute queue instead of the main graphics queue. It only makes sense for buffers that contain compute work, and it is world only like the other command buffer calls. (world script)
+AddCommandBufferAsync schedules the buffer on an asynchronous compute queue rather than the main graphics queue. That only makes sense for buffers that contain compute work, and like the other command buffer calls it is world only. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
 
@@ -297,7 +307,7 @@ Combine with [`Camera.AddCommandBuffer`](/wasm/api/types/unityengine/camera#addc
 
 ### allCameras
 
-allCameras returns every enabled camera in the scene, including ones that do not belong to your content, which you can read but not change. Use it to debug how many cameras a scene renders. (prop script)
+allCameras returns every enabled camera in the scene, including ones outside your content; those you can read but not change. It is mostly a debugging tool for seeing how many cameras a scene renders. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -328,7 +338,7 @@ Combine with [`Camera.allCamerasCount`](/wasm/api/types/unityengine/camera#allca
 
 ### allCamerasCount
 
-allCamerasCount counts enabled cameras without building an array. The prop turns its own mirror camera off while the scene already runs many cameras, to protect frame rate. (prop script)
+Counts enabled cameras without building an array. To protect frame rate, the prop turns its own mirror camera off when the scene is already running many cameras. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -354,7 +364,7 @@ Combine with [`Camera.allCameras`](/wasm/api/types/unityengine/camera#allcameras
 
 ### allowDynamicResolution
 
-allowDynamicResolution lets the camera render at a reduced resolution when the platform scales resolution dynamically. Secondary feeds rarely need full resolution. (prop script)
+allowDynamicResolution lets the camera render at reduced resolution when the platform scales resolution dynamically. Secondary feeds rarely need full resolution anyway. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -378,7 +388,7 @@ Combine with [`Camera.scaledPixelWidth`](/wasm/api/types/unityengine/camera#scal
 
 ### allowHDR
 
-allowHDR renders the camera with high dynamic range. Turning it off on a monitor camera saves memory and bandwidth when the feed does not need bright highlights. (prop script)
+Renders the camera with high dynamic range. If a monitor feed does not need bright highlights, turning it off saves memory and bandwidth. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -406,7 +416,7 @@ Combine with [`Camera.allowMSAA`](/wasm/api/types/unityengine/camera#allowmsaa),
 
 ### allowMSAA
 
-allowMSAA lets the camera use multisample anti aliasing when its target supports it. Keep it on for feeds that show text or thin lines, off for blurry or low resolution views. (prop script)
+allowMSAA lets the camera use multisample anti aliasing when its target supports it. Leave it on for feeds that show text or thin lines, and off for blurry or low resolution views. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -431,7 +441,7 @@ Combine with [`Camera.allowHDR`](/wasm/api/types/unityengine/camera#allowhdr), [
 
 ### anamorphism
 
-anamorphism stretches the bokeh of a physical camera to imitate an anamorphic lens. It only changes the image when a depth of field effect reads the camera's physical settings. (prop script)
+Stretches the bokeh of a physical camera to imitate an anamorphic lens. You only see a difference when a depth of field effect reads the camera's physical settings. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -462,7 +472,7 @@ Combine with [`Camera.usePhysicalProperties`](/wasm/api/types/unityengine/camera
 
 ### aperture
 
-aperture is the f number of a physical camera, between Camera.kMinAperture and Camera.kMaxAperture. A camera prop steps through standard f stops on each press. (prop script)
+The f number of a physical camera, between Camera.kMinAperture and Camera.kMaxAperture. Each press of the camera prop's button steps to the next standard f stop. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -491,7 +501,7 @@ Combine with [`Camera.focusDistance`](/wasm/api/types/unityengine/camera#focusdi
 
 ### areVRStereoViewMatricesWithinSingleCullTolerance
 
-This tells you whether both eyes are close enough that Unity can cull once for the pair. It matters only for stereo cameras and is mostly useful when debugging custom eye matrices. (prop script)
+Tells you whether the two eyes are close enough for Unity to cull once for both. It only matters for stereo cameras, and in practice you would check it while debugging custom eye matrices. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -516,7 +526,7 @@ Combine with [`Camera.SetStereoViewMatrix`](/wasm/api/types/unityengine/camera#s
 
 ### aspect
 
-aspect is width divided by height. Setting it overrides the ratio from the render target until ResetAspect, so the image stretches unless the monitor matches. (prop script)
+aspect is width divided by height. Setting it overrides the ratio from the render target until you call ResetAspect, and the image stretches unless the monitor matches. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -546,7 +556,7 @@ Combine with [`Camera.ResetAspect`](/wasm/api/types/unityengine/camera#resetaspe
 
 ### backgroundColor
 
-backgroundColor fills the empty parts of the image when clearFlags is SolidColor. A booth can switch between green screen and plain backdrops. (prop script)
+Fills the empty parts of the image when clearFlags is SolidColor. A booth can switch between a green screen and plain backdrops this way. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -580,7 +590,7 @@ Combine with [`Camera.clearFlags`](/wasm/api/types/unityengine/camera#clearflags
 
 ### barrelClipping
 
-barrelClipping controls how much the bokeh shape is clipped near the edges of the frame, imitating optical vignetting. It is a physical camera setting read by depth of field effects. (prop script)
+Controls how much the bokeh shape is clipped near the edges of the frame, imitating optical vignetting. Like the other physical camera settings, it is read by depth of field effects. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -605,7 +615,7 @@ Combine with [`Camera.curvature`](/wasm/api/types/unityengine/camera#curvature),
 
 ### bladeCount
 
-bladeCount is the number of aperture blades, which sets the polygon shape of bokeh highlights. Values run from Camera.kMinBladeCount to Camera.kMaxBladeCount. (prop script)
+The number of aperture blades, which sets the polygon shape of bokeh highlights. Values run from Camera.kMinBladeCount to Camera.kMaxBladeCount. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -632,7 +642,7 @@ Combine with [`Camera.aperture`](/wasm/api/types/unityengine/camera#aperture), [
 
 ### CalculateFrustumCorners
 
-CalculateFrustumCorners fills an array with the four corners of the view at a given distance, in camera local space. The prop draws a rectangle with a LineRenderer that shows exactly what a handheld camera will capture. (prop script)
+CalculateFrustumCorners fills an array with the four corners of the view at a given distance, in camera local space. The prop feeds them to a LineRenderer and draws a rectangle showing exactly what a handheld camera will capture. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -665,7 +675,7 @@ Combine with [`LineRenderer.SetPosition`](/wasm/api/types/unityengine/linerender
 
 ### CalculateObliqueMatrix
 
-CalculateObliqueMatrix bends the near clip plane onto an arbitrary plane given in camera space. Reflection and portal cameras use it so nothing below the water or behind the portal leaks into the image. (prop script)
+CalculateObliqueMatrix bends the near clip plane onto any plane you give it in camera space. Reflection and portal cameras rely on this to keep anything below the water or behind the portal out of the image. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -695,7 +705,7 @@ Combine with [`Camera.projectionMatrix`](/wasm/api/types/unityengine/camera#proj
 
 ### CalculateProjectionMatrixFromPhysicalProperties
 
-This static method builds the projection matrix a real lens with the given focal length and sensor would produce. A photography prop can apply it directly instead of switching the camera to physical mode. (prop script)
+A static method that builds the projection matrix a real lens with the given focal length and sensor would produce. A photography prop can apply the result directly instead of switching the camera to physical mode. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -724,7 +734,7 @@ Combine with [`Camera.sensorSize`](/wasm/api/types/unityengine/camera#sensorsize
 
 ### cameraToWorldMatrix
 
-cameraToWorldMatrix converts from camera space to world space. Camera space looks down negative z, which is why the offset uses z of minus 2 to place the pointer 2 metres in front. (prop script)
+cameraToWorldMatrix converts from camera space to world space. Camera space looks down negative z, which is why the offset uses a z of minus 2 to put the pointer 2 metres in front. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -749,7 +759,7 @@ Combine with [`Camera.worldToCameraMatrix`](/wasm/api/types/unityengine/camera#w
 
 ### cameraType
 
-cameraType says what kind of camera this is, such as Game, VR or Reflection. Reading it in a render callback lets you hide an object from reflection probes and water reflections only. (prop script)
+cameraType says what kind of camera this is, such as Game, VR or Reflection. Check it in a render callback to hide an object from reflection probes and water reflections only. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -782,7 +792,7 @@ Combine with [`Camera.onPreCull`](/wasm/api/types/unityengine/camera#onprecull),
 
 ### clearFlags
 
-clearFlags decides what the camera clears before drawing. Depth keeps the previous image and only clears depth, so a second camera can draw a hand held tool or HUD on top of the first. (prop script)
+clearFlags decides what the camera clears before drawing. With Depth the previous image stays and only depth is cleared, which is how a second camera draws a hand held tool or HUD on top of the first. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -809,7 +819,7 @@ Combine with [`Camera.depth`](/wasm/api/types/unityengine/camera#depth), [`Camer
 
 ### clearStencilAfterLightingPass
 
-clearStencilAfterLightingPass clears the stencil buffer after deferred lighting so your stencil shaders start clean. It only matters in deferred rendering. (prop script)
+Clears the stencil buffer after deferred lighting, giving your stencil shaders a clean start. Only deferred rendering is affected. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -835,7 +845,7 @@ Combine with [`Camera.actualRenderingPath`](/wasm/api/types/unityengine/camera#a
 
 ### commandBufferCount
 
-commandBufferCount is the total number of command buffers on the camera across all events. (prop script)
+The total number of command buffers on the camera, across all events. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -861,7 +871,7 @@ Combine with [`Camera.RemoveAllCommandBuffers`](/wasm/api/types/unityengine/came
 
 ### CopyFrom
 
-CopyFrom copies every camera setting and the transform from another camera. CopyFrom overwrites targetTexture too, so set the render target again afterwards. It is world only. (world script)
+CopyFrom copies every camera setting and the transform from another camera. That includes targetTexture, so set the render target again afterwards. It is world only. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own content only and own or other content" />
 
@@ -889,7 +899,7 @@ Combine with [`Camera.targetTexture`](/wasm/api/types/unityengine/camera#targett
 
 ### CopyStereoDeviceProjectionMatrixToNonJittered
 
-This copies the headset's projection matrices into the camera's non jittered matrices, which temporal effects read. It only does anything on a camera that renders to a VR headset, so it is rarely needed in ChilloutVR content. (prop script)
+Copies the headset's projection matrices into the camera's non jittered matrices, the ones temporal effects read. It only does anything on a camera that renders to a VR headset, so ChilloutVR content rarely needs it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -918,7 +928,7 @@ Combine with [`Camera.stereoEnabled`](/wasm/api/types/unityengine/camera#stereoe
 
 ### cullingMask
 
-cullingMask is a bit mask of the layers the camera draws. A minimap camera shows only the map icon layer, so icons stay invisible to players but appear on the map. (prop script)
+A bit mask of the layers the camera draws. The minimap camera shows only the map icon layer, so players never see the icons in the world but they appear on the map. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -948,7 +958,7 @@ Combine with [`Camera.orthographic`](/wasm/api/types/unityengine/camera#orthogra
 
 ### cullingMatrix
 
-cullingMatrix decides what the camera considers visible, independent of what it draws. A portal camera culls with a narrow frustum that just fits the portal frame, saving draw calls. (prop script)
+cullingMatrix decides what the camera treats as visible, independently of what it draws. A portal camera can cull with a narrow frustum that just fits the portal frame and save draw calls. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -976,7 +986,7 @@ Combine with [`Camera.ResetCullingMatrix`](/wasm/api/types/unityengine/camera#re
 
 ### current
 
-Camera.current is the camera rendering right now, which is only meaningful inside render callbacks such as OnWillRenderObject. The sign turns to face each camera that draws it, including mirrors. (prop script)
+Camera.current is the camera rendering right now, and it only means something inside render callbacks such as OnWillRenderObject. The sign uses it to turn toward each camera that draws it, mirrors included. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1003,7 +1013,7 @@ Combine with [`Camera.main`](/wasm/api/types/unityengine/camera#main), [`Transfo
 
 ### curvature
 
-curvature is the aperture range over which the blades are curved, which rounds off bokeh shapes. It is a physical camera setting read by depth of field effects. (prop script)
+The aperture range over which the blades are curved, which rounds off bokeh shapes. It is a physical camera setting read by depth of field effects. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1027,7 +1037,7 @@ Combine with [`Camera.bladeCount`](/wasm/api/types/unityengine/camera#bladecount
 
 ### depth
 
-depth orders cameras that render to the same target: lower values draw first. The foreground camera draws after the background and keeps its image. (prop script)
+depth orders cameras that render to the same target, lower values first. The foreground camera draws after the background one and keeps its image on top. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1053,7 +1063,7 @@ Combine with [`Camera.clearFlags`](/wasm/api/types/unityengine/camera#clearflags
 
 ### depthTextureMode
 
-depthTextureMode asks the camera to generate a depth texture, which soft particles, fog and outline shaders need. Combine flags with a bitwise or, and switch them off when unused since they cost an extra pass. (prop script)
+Asks the camera to generate a depth texture, which soft particles, fog and outline shaders need. Combine flags with a bitwise or, and switch them off when nothing uses them, because each costs an extra pass. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1081,7 +1091,7 @@ Combine with [`Camera.renderingPath`](/wasm/api/types/unityengine/camera#renderi
 
 ### eventMask
 
-eventMask chooses which layers can receive mouse events such as OnMouseDown through this camera. Setting it to 0 on a feed camera stops it from catching clicks. (prop script)
+eventMask chooses which layers can receive mouse events such as OnMouseDown through this camera. Set it to 0 on a feed camera and it stops catching clicks. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1104,7 +1114,7 @@ Combine with [`Camera.cullingMask`](/wasm/api/types/unityengine/camera#cullingma
 
 ### farClipPlane
 
-farClipPlane is the distance beyond which nothing is drawn. Cutting it down on an indoor security camera avoids rendering the whole world behind the walls. (prop script)
+Nothing beyond this distance is drawn. On an indoor security camera, cutting it down avoids rendering the whole world behind the walls. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1130,7 +1140,7 @@ Combine with [`Camera.nearClipPlane`](/wasm/api/types/unityengine/camera#nearcli
 
 ### fieldOfView
 
-fieldOfView is the vertical view angle in degrees. A narrower angle zooms in, which is how scopes and binoculars work. (prop script)
+The vertical view angle in degrees. Scopes and binoculars zoom by narrowing it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1166,7 +1176,7 @@ Combine with [`Camera.focalLength`](/wasm/api/types/unityengine/camera#focalleng
 
 ### FieldOfViewToFocalLength
 
-FieldOfViewToFocalLength converts a vertical field of view into the matching focal length for a sensor height. A camera prop uses it to show a familiar millimetre value while you zoom. (prop script)
+FieldOfViewToFocalLength converts a vertical field of view into the matching focal length for a given sensor height. A camera prop can show a familiar millimetre value while you zoom. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1198,7 +1208,7 @@ Combine with [`Camera.FocalLengthToFieldOfView`](/wasm/api/types/unityengine/cam
 
 ### focalLength
 
-focalLength sets zoom in millimetres for a physical camera. It changes fieldOfView to match the sensor size. (prop script)
+Sets zoom in millimetres for a physical camera, and changes fieldOfView to match the sensor size. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1231,7 +1241,7 @@ Combine with [`Camera.sensorSize`](/wasm/api/types/unityengine/camera#sensorsize
 
 ### FocalLengthToFieldOfView
 
-FocalLengthToFieldOfView turns a lens size in millimetres into a vertical field of view. The prop steps through classic prime lenses each time its button is pressed. (prop script)
+FocalLengthToFieldOfView turns a lens size in millimetres into a vertical field of view. Each press of the prop's button steps to the next classic prime lens. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1259,7 +1269,7 @@ Combine with [`Camera.FieldOfViewToFocalLength`](/wasm/api/types/unityengine/cam
 
 ### focusDistance
 
-focusDistance is where a physical camera is sharp. The script focuses smoothly on whatever is in the centre of the frame; a depth of field effect reads the value. (prop script)
+The distance at which a physical camera is sharp. The script focuses smoothly on whatever is in the centre of the frame, and a depth of field effect reads the value. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1286,7 +1296,7 @@ Combine with [`Camera.aperture`](/wasm/api/types/unityengine/camera#aperture), [
 
 ### forceIntoRenderTexture
 
-forceIntoRenderTexture makes a screen camera render into an intermediate texture first, which some image effects need. It has no effect on a camera that already has a targetTexture. (prop script)
+Makes a screen camera render into an intermediate texture first, which some image effects need. A camera that already has a targetTexture is not affected. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1310,7 +1320,7 @@ Combine with [`Camera.activeTexture`](/wasm/api/types/unityengine/camera#activet
 
 ### gateFit
 
-gateFit chooses how a physical camera fits its sensor to the render target aspect: Vertical, Horizontal, Fill, Overscan or None. (prop script)
+How a physical camera fits its sensor to the render target aspect: Vertical, Horizontal, Fill, Overscan or None. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1338,7 +1348,7 @@ Combine with [`Camera.sensorSize`](/wasm/api/types/unityengine/camera#sensorsize
 
 ### GetCommandBuffers
 
-GetCommandBuffers returns the buffers attached at one camera event. Use it as a debug readout to check that your effects were added once and not stacked up. (world script)
+GetCommandBuffers returns the buffers attached at one camera event. As a debug readout it tells you whether your effects were added once or have stacked up. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
 
@@ -1371,7 +1381,7 @@ Combine with [`Camera.AddCommandBuffer`](/wasm/api/types/unityengine/camera#addc
 
 ### GetGateFittedFieldOfView
 
-GetGateFittedFieldOfView returns the field of view the physical camera ends up with after its gate fit mode reconciles sensor and screen aspect. Use it to show the real angle on a camera prop's display. (prop script)
+Returns the field of view a physical camera actually ends up with once its gate fit mode has reconciled sensor and screen aspect. Show this on a camera prop's display when you want the real angle. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1399,7 +1409,7 @@ Combine with [`Camera.gateFit`](/wasm/api/types/unityengine/camera#gatefit), [`C
 
 ### GetGateFittedLensShift
 
-GetGateFittedLensShift gives the lens shift after gate fitting is applied. Architectural shots shift the lens up to keep vertical lines straight, and this readout shows the value actually used. (prop script)
+GetGateFittedLensShift gives the lens shift after gate fitting. Architectural shots shift the lens up to keep vertical lines straight, and the readout shows the value really in use. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1428,7 +1438,7 @@ Combine with [`Camera.lensShift`](/wasm/api/types/unityengine/camera#lensshift),
 
 ### GetStereoNonJitteredProjectionMatrix
 
-This returns the per eye projection without temporal jitter. The m02 terms differ between eyes because each eye's view is off centre. It only gives useful values for a camera that renders in stereo. (prop script)
+Returns the per eye projection without temporal jitter. Each eye's view is off centre, which is why the m02 terms differ between eyes. You only get meaningful values from a camera that renders in stereo. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1454,7 +1464,7 @@ Combine with [`Camera.GetStereoProjectionMatrix`](/wasm/api/types/unityengine/ca
 
 ### GetStereoProjectionMatrix
 
-GetStereoProjectionMatrix returns the projection used for one eye. The example recovers the vertical field of view from the matrix, which is handy when debugging a stereo camera. (prop script)
+GetStereoProjectionMatrix returns the projection used for one eye. When you are debugging a stereo camera, recovering the vertical field of view from that matrix, as the script does, is a quick sanity check. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1485,7 +1495,7 @@ Combine with [`Camera.GetStereoViewMatrix`](/wasm/api/types/unityengine/camera#g
 
 ### GetStereoViewMatrix
 
-GetStereoViewMatrix returns the world to eye matrix for one eye. Inverting it gives the eye's position, so the script can measure how far apart the two eyes render. (prop script)
+GetStereoViewMatrix returns the world to eye matrix for one eye. Invert it and you have the eye's position, which lets the script measure how far apart the two eyes render. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1513,7 +1523,7 @@ Combine with [`Camera.SetStereoViewMatrix`](/wasm/api/types/unityengine/camera#s
 
 ### HorizontalToVerticalFieldOfView
 
-Unity stores fieldOfView as a vertical angle. HorizontalToVerticalFieldOfView converts a horizontal angle, which is easier to think about for wide security or dash cams. (prop script)
+Unity stores fieldOfView as a vertical angle. For wide security or dash cams a horizontal angle is easier to think in, and HorizontalToVerticalFieldOfView does the conversion. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1544,7 +1554,7 @@ Combine with [`Camera.VerticalToHorizontalFieldOfView`](/wasm/api/types/unityeng
 
 ### iso
 
-iso is the sensor sensitivity of a physical camera. Together with shutterSpeed and aperture it describes exposure for post processing that reads physical settings. (prop script)
+The sensor sensitivity of a physical camera. Along with shutterSpeed and aperture it describes exposure for post processing that reads physical settings. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1574,7 +1584,7 @@ Combine with [`Camera.shutterSpeed`](/wasm/api/types/unityengine/camera#shutters
 
 ### layerCullDistances
 
-layerCullDistances gives each layer its own far distance, and 0 means use farClipPlane. Small clutter on a detail layer stops rendering past 25 metres on this camera. (prop script)
+Gives each layer its own far distance, where 0 means use farClipPlane. On this camera, small clutter on a detail layer stops rendering past 25 metres. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1602,7 +1612,7 @@ Combine with [`Camera.layerCullSpherical`](/wasm/api/types/unityengine/camera#la
 
 ### layerCullSpherical
 
-layerCullSpherical measures per layer cull distances as a sphere around the camera instead of a plane, so objects do not pop in and out when the camera turns. (prop script)
+Measures per layer cull distances as a sphere around the camera instead of a plane, so objects stop popping in and out as the camera turns. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1633,7 +1643,7 @@ Combine with [`Camera.layerCullDistances`](/wasm/api/types/unityengine/camera#la
 
 ### lensShift
 
-lensShift moves the image off centre without rotating the camera, so tall buildings keep vertical walls. It is a fraction of the sensor size. (prop script)
+Moves the image off centre without rotating the camera, which keeps the walls of tall buildings vertical. The value is a fraction of the sensor size. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1664,7 +1674,7 @@ Combine with [`Camera.GetGateFittedLensShift`](/wasm/api/types/unityengine/camer
 
 ### main
 
-Camera.main is the first enabled camera tagged MainCamera, normally the local player's view. You can read it but not change it. The nameplate always turns to face the viewer. (prop script)
+Camera.main is the first enabled camera tagged MainCamera, normally the local player's view. You can read it but not change it. The nameplate uses it to keep facing the viewer. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1690,7 +1700,7 @@ Combine with [`Camera.current`](/wasm/api/types/unityengine/camera#current), [`P
 
 ### nearClipPlane
 
-nearClipPlane is the closest distance the camera draws. A small value lets a handheld camera film objects right next to the lens, but very small values reduce depth precision, so keep the far plane modest. (prop script)
+The closest distance the camera draws. A small value lets a handheld camera film objects right next to the lens, but very small values cost depth precision, so keep the far plane modest. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1714,7 +1724,7 @@ Combine with [`Camera.farClipPlane`](/wasm/api/types/unityengine/camera#farclipp
 
 ### nonJitteredProjectionMatrix
 
-nonJitteredProjectionMatrix is the projection without the sub pixel offset that temporal anti aliasing adds. It equals projectionMatrix when nothing jitters the camera. (prop script)
+The projection without the sub pixel offset that temporal anti aliasing adds. When nothing jitters the camera it equals projectionMatrix. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1742,7 +1752,7 @@ Combine with [`Camera.projectionMatrix`](/wasm/api/types/unityengine/camera#proj
 
 ### onPostRender
 
-onPostRender fires after a camera has finished drawing. The script measures how often the feed camera actually renders and shows it on a status label next to the monitor. (prop script)
+onPostRender fires once a camera has finished drawing. The script uses it to measure how often the feed camera really renders and shows the rate on a status label next to the monitor. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1782,7 +1792,7 @@ Combine with [`Camera.onPreRender`](/wasm/api/types/unityengine/camera#onprerend
 
 ### onPreCull
 
-onPreCull is a static event that fires for every camera just before it culls the scene, so filter on the camera you care about. Always unsubscribe in OnDestroy so the handler does not outlive the prop. (prop script)
+onPreCull is a static event that fires for every camera just before it culls the scene, so check which camera it is before doing anything. Unsubscribe in OnDestroy, otherwise the handler outlives the prop. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1820,7 +1830,7 @@ Combine with [`Camera.onPreRender`](/wasm/api/types/unityengine/camera#onprerend
 
 ### onPreRender
 
-onPreRender runs right before a camera draws. Here a light is switched on only while the scope camera renders, so the zoomed view is brighter without lighting the world for everyone else. (prop script)
+onPreRender runs right before a camera draws. The scope camera switches a light on only while it renders, which brightens the zoomed view without lighting the world for everyone else. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1861,7 +1871,7 @@ Combine with [`Camera.onPostRender`](/wasm/api/types/unityengine/camera#onpostre
 
 ### opaqueSortMode
 
-opaqueSortMode changes how opaque objects are sorted. FrontToBack reduces overdraw, NoDistanceSort saves CPU in scenes where overdraw is cheap. (prop script)
+Changes how opaque objects are sorted. FrontToBack reduces overdraw, while NoDistanceSort saves CPU in scenes where overdraw is cheap. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1885,7 +1895,7 @@ Combine with [`Camera.transparencySortMode`](/wasm/api/types/unityengine/camera#
 
 ### orthographic
 
-orthographic switches the camera to parallel projection with no perspective, ideal for a top down minimap rendered into a RenderTexture. (prop script)
+Switches the camera to parallel projection with no perspective, the usual setup for a top down minimap rendered into a RenderTexture. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1917,7 +1927,7 @@ Combine with [`Camera.orthographicSize`](/wasm/api/types/unityengine/camera#orth
 
 ### orthographicSize
 
-orthographicSize is half the vertical height of an orthographic view in world units. Smaller values zoom a minimap in. (prop script)
+Half the vertical height of an orthographic view in world units. Lower it to zoom a minimap in. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1947,7 +1957,7 @@ Combine with [`Camera.orthographic`](/wasm/api/types/unityengine/camera#orthogra
 
 ### overrideSceneCullingMask
 
-overrideSceneCullingMask controls which editor scenes a camera renders. It is meant for editor tooling and has no practical use in ChilloutVR content. (prop script)
+Controls which editor scenes a camera renders. It exists for editor tooling and has no practical use in ChilloutVR content. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1971,7 +1981,7 @@ Combine with [`Camera.cullingMask`](/wasm/api/types/unityengine/camera#cullingma
 
 ### pixelHeight
 
-pixelHeight is the height of the camera's viewport in pixels on its target, after the rect is applied. (prop script)
+Height of the camera's viewport in pixels on its target, after the rect is applied. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1996,7 +2006,7 @@ Combine with [`Camera.pixelWidth`](/wasm/api/types/unityengine/camera#pixelwidth
 
 ### pixelRect
 
-pixelRect is the camera's viewport on its target in pixels. Shrinking it puts a second camera's view in a corner of the same render texture as a picture in picture. (prop script)
+The camera's viewport on its target, in pixels. Shrink it and a second camera's view sits in a corner of the same render texture as a picture in picture. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2023,7 +2033,7 @@ Combine with [`Camera.rect`](/wasm/api/types/unityengine/camera#rect), [`Camera.
 
 ### pixelWidth
 
-pixelWidth is the width of the camera's viewport in pixels. Halving both dimensions finds the centre of the image for a crosshair. (prop script)
+Width of the camera's viewport in pixels. Halve both dimensions and you have the centre of the image for a crosshair. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -2049,7 +2059,7 @@ Combine with [`Camera.pixelHeight`](/wasm/api/types/unityengine/camera#pixelheig
 
 ### previousViewProjectionMatrix
 
-previousViewProjectionMatrix is last frame's combined view and projection, which motion blur uses. Comparing it to the current one gives a rough measure of how much a handheld camera moved. (prop script)
+Last frame's combined view and projection, the matrix motion blur works from. Comparing it with the current one gives a rough measure of how much a handheld camera moved. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -2078,7 +2088,7 @@ Combine with [`Camera.projectionMatrix`](/wasm/api/types/unityengine/camera#proj
 
 ### projectionMatrix
 
-projectionMatrix is the camera's projection. Assigning it lets you build an off axis frustum, the trick behind window and portal screens that change perspective as you move. ResetProjectionMatrix undoes it. (prop script)
+The camera's projection. Assigning your own lets you build an off axis frustum, the trick behind window and portal screens whose perspective changes as you move. ResetProjectionMatrix undoes it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2108,7 +2118,7 @@ Combine with [`Camera.ResetProjectionMatrix`](/wasm/api/types/unityengine/camera
 
 ### rect
 
-rect is the viewport in normalised 0 to 1 coordinates. Two cameras share one RenderTexture side by side for a split screen monitor. (prop script)
+The viewport in normalised 0 to 1 coordinates. The split screen monitor puts two cameras side by side on one RenderTexture. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2134,7 +2144,7 @@ Combine with [`Camera.pixelRect`](/wasm/api/types/unityengine/camera#pixelrect),
 
 ### RemoveAllCommandBuffers
 
-RemoveAllCommandBuffers strips every command buffer from the camera. Unlike adding buffers it also works in props, so a prop can make sure its own camera is clean when it is disabled. (prop script)
+RemoveAllCommandBuffers strips every command buffer from the camera. Unlike adding buffers, this one also works in props, so a prop can make sure its own camera is clean when it gets disabled. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2166,7 +2176,7 @@ Combine with [`Camera.commandBufferCount`](/wasm/api/types/unityengine/camera#co
 
 ### RemoveCommandBuffer
 
-RemoveCommandBuffer detaches one specific buffer and leaves the others at that event alone. The world button script builds the effect once and switches it on and off on each press. (world script)
+RemoveCommandBuffer detaches one specific buffer and leaves the rest at that event alone. The world button script builds its effect once, then switches it on and off with each press. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
 
@@ -2204,7 +2214,7 @@ Combine with [`Camera.AddCommandBuffer`](/wasm/api/types/unityengine/camera#addc
 
 ### RemoveCommandBuffers
 
-RemoveCommandBuffers removes every buffer attached at one camera event. Wire these to world buttons to reset effect stacks while testing. (world script)
+RemoveCommandBuffers clears every buffer attached at one camera event. Wired to world buttons, it resets effect stacks while you test. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
 
@@ -2236,7 +2246,7 @@ Combine with [`Camera.RemoveAllCommandBuffers`](/wasm/api/types/unityengine/came
 
 ### Render
 
-Render draws one frame from a disabled camera on demand. A world photo booth keeps its camera off and renders a single frame into the photo texture each time the button is pressed, which costs nothing between shots. (world script)
+Render draws one frame from a disabled camera on demand. A world photo booth keeps its camera off and renders a single frame into the photo texture on each button press, so it costs nothing between shots. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
 
@@ -2269,7 +2279,7 @@ Combine with [`Camera.targetTexture`](/wasm/api/types/unityengine/camera#targett
 
 ### RenderDontRestore
 
-RenderDontRestore renders like Render but skips restoring the previous render state afterwards, which saves a little work when you render several times in a row. This world script fills a ring of textures for a photo strip. (world script)
+Works like Render but does not restore the previous render state afterwards, saving a little work when you render several times in a row. The world script uses it to fill a ring of textures for a photo strip. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
 
@@ -2303,7 +2313,7 @@ Combine with [`Camera.Render`](/wasm/api/types/unityengine/camera#render), [`Cam
 
 ### renderingPath
 
-renderingPath picks forward, deferred or the project default. Forward is usually cheaper for a small secondary camera and supports MSAA. (prop script)
+Picks forward, deferred or the project default. For a small secondary camera forward is usually cheaper, and it supports MSAA. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2327,7 +2337,7 @@ Combine with [`Camera.actualRenderingPath`](/wasm/api/types/unityengine/camera#a
 
 ### RenderToCubemap
 
-RenderToCubemap renders the six directions around the camera into a cubemap and returns false if the platform cannot. A world uses it to bake a fresh reflection for a chrome material, for example after the lights change. Overloads take a RenderTexture cube, a face mask and a stereo eye. (world script)
+RenderToCubemap renders the six directions around the camera into a cubemap and returns false if the platform cannot. A world can bake a fresh reflection for a chrome material with it, say after the lights change. Overloads take a RenderTexture cube, a face mask and a stereo eye. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
 
@@ -2362,7 +2372,7 @@ Combine with [`Cubemap`](/wasm/api/types/unityengine/cubemap), [`Material.SetTex
 
 ### RenderWithShader
 
-RenderWithShader renders one frame with every material swapped for a replacement shader, matched by a shader tag. The world thermal camera draws its view in a heat shader every third frame. (world script)
+RenderWithShader renders one frame with every material swapped for a replacement shader, matched by a shader tag. The world thermal camera draws its view in a heat shader every third frame. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
 
@@ -2396,7 +2406,7 @@ Combine with [`Camera.SetReplacementShader`](/wasm/api/types/unityengine/camera#
 
 ### Reset
 
-Reset puts every camera setting back to Unity's defaults, including the target texture, so reapply anything your prop depends on right after. (prop script)
+Reset puts every camera setting back to Unity's defaults, the target texture included. Reapply whatever your prop depends on straight after. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2423,7 +2433,7 @@ Combine with [`Camera.targetTexture`](/wasm/api/types/unityengine/camera#targett
 
 ### ResetAspect
 
-Setting aspect overrides the ratio that normally follows the render target. ResetAspect hands control back so the camera matches its texture again. (prop script)
+Setting aspect overrides the ratio that normally follows the render target. ResetAspect hands control back, and the camera matches its texture again. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2451,7 +2461,7 @@ Combine with [`Camera.aspect`](/wasm/api/types/unityengine/camera#aspect), [`Cam
 
 ### ResetCullingMatrix
 
-A custom cullingMatrix keeps objects outside the view from being culled. ResetCullingMatrix returns to culling with the camera's own projection and view. (prop script)
+A custom cullingMatrix keeps objects outside the view from being culled. ResetCullingMatrix goes back to culling with the camera's own projection and view. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2482,7 +2492,7 @@ Combine with [`Camera.cullingMatrix`](/wasm/api/types/unityengine/camera#culling
 
 ### ResetProjectionMatrix
 
-Once you assign projectionMatrix the camera stops updating it from fieldOfView and clip planes. ResetProjectionMatrix brings back the normal behaviour, here undoing a squash effect on a funhouse camera. (prop script)
+Once you assign projectionMatrix, the camera stops updating it from fieldOfView and the clip planes. ResetProjectionMatrix restores the normal behaviour; the funhouse camera uses it to undo a squash effect. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2516,7 +2526,7 @@ Combine with [`Camera.projectionMatrix`](/wasm/api/types/unityengine/camera#proj
 
 ### ResetReplacementShader
 
-ResetReplacementShader stops the camera from using a replacement shader, so materials render normally again. (prop script)
+Stops the camera from using a replacement shader, and materials render normally again. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2545,7 +2555,7 @@ Combine with [`Camera.SetReplacementShader`](/wasm/api/types/unityengine/camera#
 
 ### ResetStereoProjectionMatrices
 
-If you overrode the per eye projection with SetStereoProjectionMatrix, ResetStereoProjectionMatrices returns both eyes to the device values. The script does it when it is disabled. (prop script)
+If you overrode the per eye projection with SetStereoProjectionMatrix, ResetStereoProjectionMatrices puts both eyes back on the device values. The script calls it when it is disabled. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2571,7 +2581,7 @@ Combine with [`Camera.SetStereoProjectionMatrix`](/wasm/api/types/unityengine/ca
 
 ### ResetStereoViewMatrices
 
-ResetStereoViewMatrices undoes SetStereoViewMatrix and lets the eyes follow the camera transform again. (prop script)
+Undoes SetStereoViewMatrix and lets the eyes follow the camera transform again. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2597,7 +2607,7 @@ Combine with [`Camera.SetStereoViewMatrix`](/wasm/api/types/unityengine/camera#s
 
 ### ResetTransparencySortSettings
 
-ResetTransparencySortSettings returns transparencySortMode and transparencySortAxis to their defaults after you customised them. (prop script)
+After you have customised transparencySortMode and transparencySortAxis, this returns both to their defaults. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2628,7 +2638,7 @@ Combine with [`Camera.transparencySortMode`](/wasm/api/types/unityengine/camera#
 
 ### ResetWorldToCameraMatrix
 
-Assigning worldToCameraMatrix freezes the view matrix so the camera no longer follows its transform. ResetWorldToCameraMatrix makes it follow the transform again, here undoing a mirrored view. (prop script)
+Assigning worldToCameraMatrix freezes the view matrix, and the camera stops following its transform. ResetWorldToCameraMatrix makes it follow again; the example uses it to undo a mirrored view. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2656,7 +2666,7 @@ Combine with [`Camera.worldToCameraMatrix`](/wasm/api/types/unityengine/camera#w
 
 ### scaledPixelHeight
 
-scaledPixelHeight is the viewport height after dynamic resolution scaling. It equals pixelHeight when dynamic resolution is off. (prop script)
+Viewport height after dynamic resolution scaling. With dynamic resolution off it equals pixelHeight. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -2681,7 +2691,7 @@ Combine with [`Camera.scaledPixelWidth`](/wasm/api/types/unityengine/camera#scal
 
 ### scaledPixelWidth
 
-scaledPixelWidth is the viewport width after dynamic resolution scaling. Dividing by pixelWidth gives the current scale factor. (prop script)
+Viewport width after dynamic resolution scaling. Divide it by pixelWidth to get the current scale factor. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -2706,7 +2716,7 @@ Combine with [`Camera.scaledPixelHeight`](/wasm/api/types/unityengine/camera#sca
 
 ### sceneViewFilterMode
 
-sceneViewFilterMode only matters for the Unity editor scene view. In the game it reports the default value, so it is rarely useful in ChilloutVR scripts. (prop script)
+sceneViewFilterMode only matters for the scene view in the Unity editor. In the game it reports the default value, so ChilloutVR scripts have little reason to read it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -2730,7 +2740,7 @@ Combine with [`Camera.cameraType`](/wasm/api/types/unityengine/camera#cameratype
 
 ### ScreenPointToRay
 
-ScreenPointToRay turns a pixel position on the camera's target into a ray in the world. Here it casts through the centre of a security feed and moves a marker to whatever the camera is looking at. (prop script)
+ScreenPointToRay turns a pixel position on the camera's target into a ray in the world. The script casts through the centre of a security feed and moves a marker to whatever the camera is looking at. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -2760,7 +2770,7 @@ Combine with [`Physics.Raycast`](/wasm/api/types/unityengine/physics#raycast), [
 
 ### ScreenToViewportPoint
 
-ScreenToViewportPoint converts pixels into the 0 to 1 viewport range, so code works the same whatever the render texture size. (prop script)
+Converts pixels into the 0 to 1 viewport range, so your code behaves the same whatever size the render texture is. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -2787,7 +2797,7 @@ Combine with [`Camera.ViewportToScreenPoint`](/wasm/api/types/unityengine/camera
 
 ### ScreenToWorldPoint
 
-ScreenToWorldPoint places a pixel position at a chosen depth in front of the camera. The z value is that distance in world units. A recording prop keeps a REC badge in the top right of its own feed. (prop script)
+ScreenToWorldPoint places a pixel position at a chosen depth in front of the camera, with z as that distance in world units. A recording prop uses it to keep a REC badge in the top right of its own feed. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -2814,7 +2824,7 @@ Combine with [`Camera.ViewportToWorldPoint`](/wasm/api/types/unityengine/camera#
 
 ### sensorSize
 
-sensorSize is the sensor in millimetres. With a fixed focalLength, a smaller sensor gives a narrower view, just like real camera formats. (prop script)
+The sensor size in millimetres. Keep focalLength fixed and a smaller sensor gives a narrower view, just as with real camera formats. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2846,7 +2856,7 @@ Combine with [`Camera.focalLength`](/wasm/api/types/unityengine/camera#focalleng
 
 ### SetReplacementShader
 
-SetReplacementShader makes the camera draw every object with another shader until reset. An empty tag replaces all shaders; a tag such as RenderType only swaps materials whose subshader tags match. (prop script)
+SetReplacementShader makes the camera draw every object with another shader until you reset it. With an empty tag all shaders are replaced; with a tag such as RenderType only materials whose subshader tags match are swapped. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2877,7 +2887,7 @@ Combine with [`Camera.ResetReplacementShader`](/wasm/api/types/unityengine/camer
 
 ### SetStereoProjectionMatrix
 
-SetStereoProjectionMatrix overrides the projection of one eye on a stereo camera. Undo it with ResetStereoProjectionMatrices. (prop script)
+Overrides the projection of one eye on a stereo camera. ResetStereoProjectionMatrices undoes it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2905,7 +2915,7 @@ Combine with [`Camera.ResetStereoProjectionMatrices`](/wasm/api/types/unityengin
 
 ### SetStereoViewMatrix
 
-SetStereoViewMatrix replaces the view matrix of one eye, which can exaggerate depth like a miniature effect. ResetStereoViewMatrices restores the normal eyes. (prop script)
+SetStereoViewMatrix replaces the view matrix of one eye. You can use it to exaggerate depth for a miniature effect, then call ResetStereoViewMatrices to get normal eyes back. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2934,7 +2944,7 @@ Combine with [`Camera.ResetStereoViewMatrices`](/wasm/api/types/unityengine/came
 
 ### SetTargetBuffers
 
-SetTargetBuffers renders the camera into a colour buffer and a depth buffer that can come from different render textures. An overload takes an array of colour buffers for multiple render targets. It is world only. (world script)
+SetTargetBuffers renders the camera into a colour buffer and a depth buffer, which can come from different render textures. One overload takes an array of colour buffers for multiple render targets. It is world only. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
 
@@ -2965,7 +2975,7 @@ Combine with [`RenderTexture.colorBuffer`](/wasm/api/types/unityengine/rendertex
 
 ### SetupCurrent
 
-SetupCurrent makes a camera the current one and sets up its matrices, which low level drawing code relies on. It is world only and rarely needed, since rendering a camera with Render already does this. (world script)
+SetupCurrent makes a camera the current one and sets up its matrices for low level drawing code. It is world only and you will rarely need it, because rendering a camera with Render already does the same. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
 
@@ -2990,7 +3000,7 @@ Combine with [`Camera.current`](/wasm/api/types/unityengine/camera#current), [`C
 
 ### shutterSpeed
 
-shutterSpeed is the exposure time in seconds for a physical camera. Post processing that models exposure or motion blur can read it. (prop script)
+Exposure time in seconds for a physical camera. Post processing that models exposure or motion blur can read it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -3019,7 +3029,7 @@ Combine with [`Camera.iso`](/wasm/api/types/unityengine/camera#iso), [`Camera.ap
 
 ### stereoActiveEye
 
-stereoActiveEye tells you which eye a stereo camera is rendering right now, or Mono. Read it inside render callbacks; in single pass rendering both eyes are drawn together. (prop script)
+stereoActiveEye tells you which eye a stereo camera is rendering right now, or Mono. Read it inside render callbacks, and keep in mind that single pass rendering draws both eyes together. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -3054,7 +3064,7 @@ Combine with [`Camera.onPreRender`](/wasm/api/types/unityengine/camera#onprerend
 
 ### stereoConvergence
 
-stereoConvergence is the distance at which the two eyes' views meet. It only affects cameras that render in stereo. (prop script)
+The distance at which the two eyes' views meet. Only cameras that render in stereo are affected. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -3078,7 +3088,7 @@ Combine with [`Camera.stereoSeparation`](/wasm/api/types/unityengine/camera#ster
 
 ### stereoEnabled
 
-stereoEnabled is true when the camera renders for a headset. Reading it on the main camera is a quick way to tell VR and desktop viewers apart. (prop script)
+True when the camera renders for a headset. On the main camera that makes it a quick way to tell VR viewers from desktop ones. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -3104,7 +3114,7 @@ Combine with [`Camera.main`](/wasm/api/types/unityengine/camera#main), [`Camera.
 
 ### stereoSeparation
 
-stereoSeparation is the distance between the eyes of a stereo camera. Raising it makes the world feel small, like a tabletop diorama. (prop script)
+The distance between the eyes of a stereo camera. Raise it and the world starts to feel small, like a tabletop diorama. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -3131,7 +3141,7 @@ Combine with [`Camera.stereoConvergence`](/wasm/api/types/unityengine/camera#ste
 
 ### stereoTargetEye
 
-stereoTargetEye picks which eyes a camera renders for. None keeps a monitor camera rendering a normal flat image even when the viewer is in VR. (prop script)
+Picks which eyes a camera renders for. With None, a monitor camera keeps rendering a normal flat image even when the viewer is in VR. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -3156,7 +3166,7 @@ Combine with [`Camera.targetTexture`](/wasm/api/types/unityengine/camera#targett
 
 ### targetDisplay
 
-targetDisplay chooses which monitor a screen camera draws to. ChilloutVR runs on one display, so 0 is the only practical value; use targetTexture for in world screens. (prop script)
+Chooses which monitor a screen camera draws to. ChilloutVR runs on one display, so 0 is the only practical value; for screens in the world use targetTexture. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -3180,7 +3190,7 @@ Combine with [`Camera.targetTexture`](/wasm/api/types/unityengine/camera#targett
 
 ### targetTexture
 
-targetTexture makes the camera draw into a RenderTexture instead of the screen. The script switches a monitor between several security cameras and disables the others so only one renders. (prop script)
+Makes the camera draw into a RenderTexture instead of the screen. The script switches a monitor between several security cameras and disables the rest so only one renders at a time. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -3222,7 +3232,7 @@ Combine with [`RenderTexture`](/wasm/api/types/unityengine/rendertexture), [`Beh
 
 ### transparencySortAxis
 
-transparencySortAxis is the direction used to sort transparent objects when transparencySortMode is CustomAxis, useful for a top down camera with stacked transparent icons. (prop script)
+The direction transparent objects are sorted along when transparencySortMode is CustomAxis. A top down camera with stacked transparent icons is the typical case. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -3246,7 +3256,7 @@ Combine with [`Camera.transparencySortMode`](/wasm/api/types/unityengine/camera#
 
 ### transparencySortMode
 
-transparencySortMode sets how transparent objects are ordered. Orthographic sorts along the view direction, which suits minimap cameras. (prop script)
+Sets how transparent objects are ordered. Orthographic sorts along the view direction and suits minimap cameras. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -3270,7 +3280,7 @@ Combine with [`Camera.transparencySortAxis`](/wasm/api/types/unityengine/camera#
 
 ### useJitteredProjectionMatrixForTransparentRendering
 
-When temporal anti aliasing jitters the camera, this decides whether transparent objects use the jittered matrix. Turning it off keeps transparent UI on a feed from shimmering. (prop script)
+When temporal anti aliasing jitters the camera, this decides whether transparent objects use the jittered matrix. Turn it off to stop transparent UI on a feed from shimmering. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -3293,7 +3303,7 @@ Combine with [`Camera.nonJitteredProjectionMatrix`](/wasm/api/types/unityengine/
 
 ### useOcclusionCulling
 
-useOcclusionCulling lets the camera skip objects hidden behind others, using the world's baked occlusion data. It does nothing if no occlusion data was baked. (prop script)
+Lets the camera skip objects hidden behind others, using the world's baked occlusion data. Without baked occlusion data it does nothing. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -3322,7 +3332,7 @@ Combine with [`Camera.cullingMask`](/wasm/api/types/unityengine/camera#cullingma
 
 ### usePhysicalProperties
 
-usePhysicalProperties switches the camera to physical mode, where focalLength, sensorSize, lensShift and gateFit define the view. (prop script)
+Switches the camera to physical mode, where focalLength, sensorSize, lensShift and gateFit define the view. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -3351,7 +3361,7 @@ Combine with [`Camera.focalLength`](/wasm/api/types/unityengine/camera#focalleng
 
 ### velocity
 
-velocity is how fast the camera moved during the last frame in world units per second. A moving dolly camera shows its speed on a monitor. (prop script)
+How fast the camera moved during the last frame, in world units per second. The moving dolly camera shows its speed on a monitor. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -3377,7 +3387,7 @@ Combine with [`Camera.previousViewProjectionMatrix`](/wasm/api/types/unityengine
 
 ### VerticalToHorizontalFieldOfView
 
-VerticalToHorizontalFieldOfView works out the horizontal angle from the camera's vertical field of view and aspect. The label shows both on a camera prop's screen. (prop script)
+VerticalToHorizontalFieldOfView works out the horizontal angle from the camera's vertical field of view and aspect. The label on the camera prop's screen shows both. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -3403,7 +3413,7 @@ Combine with [`Camera.HorizontalToVerticalFieldOfView`](/wasm/api/types/unityeng
 
 ### ViewportPointToRay
 
-ViewportPointToRay builds a ray from a 0 to 1 viewport position, so (0.5, 0.5) is always the crosshair. The scope prop shows the distance to whatever sits under it. (prop script)
+ViewportPointToRay builds a ray from a 0 to 1 viewport position, which makes (0.5, 0.5) the crosshair no matter the resolution. The scope prop shows the distance to whatever sits under it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -3436,7 +3446,7 @@ Combine with [`Physics.Raycast`](/wasm/api/types/unityengine/physics#raycast), [
 
 ### ViewportToScreenPoint
 
-ViewportToScreenPoint maps the 0 to 1 viewport range back to pixels of the camera's target. (prop script)
+Maps the 0 to 1 viewport range back to pixels of the camera's target. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -3461,7 +3471,7 @@ Combine with [`Camera.ScreenToViewportPoint`](/wasm/api/types/unityengine/camera
 
 ### ViewportToWorldPoint
 
-ViewportToWorldPoint returns the world position of a viewport point at a given distance. Two markers show the edges of what the camera sees, useful for lining up a photo booth. (prop script)
+ViewportToWorldPoint returns the world position of a viewport point at a given distance. Two markers placed this way show the edges of what the camera sees, a quick aid for lining up a photo booth. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -3488,7 +3498,7 @@ Combine with [`Camera.ScreenToWorldPoint`](/wasm/api/types/unityengine/camera#sc
 
 ### worldToCameraMatrix
 
-worldToCameraMatrix is the view matrix. A mirror camera sets it to the viewer's view multiplied by a reflection across the mirror plane. The mirrored image flips triangle winding, so the mirror shader should cull front faces or none. (prop script)
+The view matrix. A mirror camera sets it to the viewer's view multiplied by a reflection across the mirror plane. Because the mirrored image flips triangle winding, the mirror shader should cull front faces or nothing at all. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -3520,7 +3530,7 @@ Combine with [`Camera.CalculateObliqueMatrix`](/wasm/api/types/unityengine/camer
 
 ### WorldToScreenPoint
 
-WorldToScreenPoint projects a world position onto the camera's target in pixels. A negative z means the point is behind the camera. (prop script)
+WorldToScreenPoint projects a world position onto the camera's target in pixels. If z comes back negative, the point is behind the camera. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -3552,7 +3562,7 @@ Combine with [`Camera.WorldToViewportPoint`](/wasm/api/types/unityengine/camera#
 
 ### WorldToViewportPoint
 
-WorldToViewportPoint gives a position in the 0 to 1 viewport range plus depth in z. The camera prop lights up green while its subject is inside the frame. (prop script)
+WorldToViewportPoint gives a position in the 0 to 1 viewport range, with depth in z. The camera prop lights up green while its subject is inside the frame. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -3579,8 +3589,8 @@ Combine with [`Camera.WorldToScreenPoint`](/wasm/api/types/unityengine/camera#wo
 
 ## Combine with
 
-These are often used together with this type: [`RenderTexture`](/wasm/api/types/unityengine/rendertexture), [`Transform`](/wasm/api/types/unityengine/transform), [`LocalPlayer`](/wasm/api/types/cvr/localplayer), [`Material`](/wasm/api/types/unityengine/material).
+You will often use this type together with [`RenderTexture`](/wasm/api/types/unityengine/rendertexture), [`Transform`](/wasm/api/types/unityengine/transform), [`LocalPlayer`](/wasm/api/types/cvr/localplayer) and [`Material`](/wasm/api/types/unityengine/material).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

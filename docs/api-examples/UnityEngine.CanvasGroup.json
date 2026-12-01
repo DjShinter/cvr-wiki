@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.CanvasGroup",
-  "summary": "Controls alpha, interactivity and raycast blocking for a whole UI subtree at once. The usual way to fade menus in and out and disable them while hidden.",
+  "summary": "Controls alpha, interactivity and raycast blocking for a whole UI subtree at once. It is the usual way to fade menus in and out and switch them off while hidden.",
   "example": {
     "title": "Fading settings menu",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FadingMenu : WasmBehaviour\n{\n    public CanvasGroup menu;\n    public float fadeSpeed = 4f;\n    private bool shown;\n\n    void Start()\n    {\n        menu.alpha = 0f;\n        menu.interactable = false;\n        menu.blocksRaycasts = false;\n    }\n\n    [ExternallyVisible]\n    public void Toggle()\n    {\n        shown = !shown;\n        menu.interactable = shown;\n        menu.blocksRaycasts = shown;\n    }\n\n    void Update()\n    {\n        menu.alpha = Mathf.MoveTowards(menu.alpha, shown ? 1f : 0f, fadeSpeed * Time.deltaTime);\n    }\n}\n",
-    "explanation": "Fades the whole menu panel with one alpha value and turns off `interactable` and `blocksRaycasts` while it is hidden, so invisible buttons cannot be pressed."
+    "explanation": "One alpha value fades the whole menu panel. While it is hidden, `interactable` and `blocksRaycasts` are turned off so nobody can press buttons they cannot see."
   },
   "combine": [
     "UnityEngine.Canvas",
@@ -16,7 +16,7 @@
     "IsRaycastLocationValid": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GroupHitTest : WasmBehaviour\n{\n    public CanvasGroup group;\n    public Camera eventCamera;\n\n    [ExternallyVisible]\n    public void Test(Vector2 screenPoint)\n    {\n        Debug.Log(\"Group accepts clicks there: \" + group.IsRaycastLocationValid(screenPoint, eventCamera));\n    }\n}\n",
-      "explanation": "IsRaycastLocationValid returns blocksRaycasts for the group, the check the UI raycaster uses. It does not test a shape, only whether the group blocks raycasts at all.",
+      "explanation": "Returns blocksRaycasts for the group, the check the UI raycaster uses. It does not test any shape, only whether the group blocks raycasts at all.",
       "combine": [
         "UnityEngine.CanvasGroup.blocksRaycasts"
       ]
@@ -24,7 +24,7 @@
     "alpha": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PulseHint : WasmBehaviour\n{\n    public CanvasGroup hint;\n\n    void Update()\n    {\n        hint.alpha = 0.4f + Mathf.PingPong(Time.time, 0.6f);\n    }\n}\n",
-      "explanation": "alpha fades the whole UI subtree at once. A hint panel gently pulses to draw attention.",
+      "explanation": "Fades the whole UI subtree at once. The hint panel pulses gently to draw attention.",
       "combine": [
         "UnityEngine.CanvasGroup.interactable"
       ]
@@ -32,7 +32,7 @@
     "blocksRaycasts": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ClickThroughOverlay : WasmBehaviour\n{\n    public CanvasGroup overlay;\n\n    [ExternallyVisible]\n    public void SetClickThrough(bool through)\n    {\n        overlay.blocksRaycasts = !through;\n    }\n}\n",
-      "explanation": "blocksRaycasts decides whether the group's elements catch pointer rays. Turning it off lets players click buttons behind a decorative overlay.",
+      "explanation": "Decides whether the group's elements catch pointer rays. Turn it off on a decorative overlay and players can click the buttons behind it.",
       "combine": [
         "UnityEngine.CanvasGroup.interactable"
       ]
@@ -40,7 +40,7 @@
     "ignoreParentGroups": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AlwaysVisibleClose : WasmBehaviour\n{\n    public CanvasGroup closeButton;\n\n    void Start()\n    {\n        closeButton.ignoreParentGroups = true;\n        closeButton.alpha = 1f;\n        closeButton.interactable = true;\n    }\n}\n",
-      "explanation": "ignoreParentGroups makes this group ignore the settings of CanvasGroups above it, so a close button stays usable while the rest of a menu is faded and disabled.",
+      "explanation": "Makes this group ignore the settings of CanvasGroups above it. A close button can stay usable while the rest of the menu is faded and disabled.",
       "combine": [
         "UnityEngine.CanvasGroup.alpha",
         "UnityEngine.CanvasGroup.interactable"
@@ -49,7 +49,7 @@
     "interactable": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LockedMenu : WasmBehaviour\n{\n    public CanvasGroup settings;\n    public TMPro.TMP_Text status;\n\n    [ExternallyVisible]\n    public void SetLocked(bool locked)\n    {\n        settings.interactable = !locked;\n        settings.alpha = locked ? 0.5f : 1f;\n        status.text = locked ? \"Locked\" : \"\";\n    }\n}\n",
-      "explanation": "interactable disables every Selectable in the group at once. A locked settings menu greys out and ignores input.",
+      "explanation": "Disables every Selectable in the group in one go. A locked settings menu greys out and ignores input.",
       "combine": [
         "UnityEngine.CanvasGroup.alpha",
         "UnityEngine.CanvasGroup.blocksRaycasts"

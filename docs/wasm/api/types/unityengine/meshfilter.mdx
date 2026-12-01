@@ -4,17 +4,19 @@ description: "UnityEngine.MeshFilter for ChilloutVR WASM scripts: 2 bound member
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Holds the mesh a MeshRenderer draws. Scripts read it to inspect geometry or swap it to change what an object looks like, for example a prop that cycles through shapes. It has 2 bound members and works in worlds and props. In avatars, 2 members throw in the current game build and none run.
+Holds the mesh a MeshRenderer draws. Read it to inspect geometry, or swap it to change what an object looks like, as in a prop that cycles through shapes. Scripts in worlds and props can use 2 bound members. Avatar scripts are a different story in the current game build: 2 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on avatars, props and worlds.
 
-Unity reference: [UnityEngine.MeshFilter](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/meshfilter) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/meshfilter); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Cycle a prop through several shapes** (prop script). Each call to NextShape puts the next mesh from the list on the filter. Wire NextShape to a CVR Interactable or a UI button, and drag the prop's MeshFilter and the meshes you want into the inspector.
+### Cycle a prop through several shapes
+
+Every call to NextShape puts the next mesh from the list on the filter. Wire NextShape to a CVR Interactable or a UI button, then drag the prop's MeshFilter and the meshes you want into the inspector. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -39,7 +41,15 @@ public partial class ShapeCycler : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -50,7 +60,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### mesh
 
-Reading mesh gives this renderer its own copy of the mesh, so you can edit the vertices without changing other objects that share the asset. The script makes a jelly wobble by offsetting every vertex along its direction from the centre. The mesh asset needs Read/Write enabled in its import settings. (prop script)
+Reading mesh gives this renderer its own copy of the mesh, and you can edit the vertices without touching other objects that share the asset. The jelly wobble comes from offsetting every vertex along its direction from the centre. Read/Write must be enabled in the mesh asset's import settings. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -92,7 +102,7 @@ Combine with [`Mesh.vertices`](/wasm/api/types/unityengine/mesh#vertices), [`Mes
 
 ### sharedMesh
 
-sharedMesh is the mesh asset itself, without making a per object copy, so it is the right choice for reading data or swapping in a different mesh. Writing to a shared mesh changes every object that uses it. This script prints a few stats about the mesh to a label. (prop script)
+The mesh asset itself, with no per object copy made. Use it to read data or swap in a different mesh, and remember that writing to a shared mesh changes every object using it. Here a few stats about the mesh go to a label. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -123,8 +133,8 @@ Combine with [`Mesh.vertexCount`](/wasm/api/types/unityengine/mesh#vertexcount),
 
 ## Combine with
 
-These are often used together with this type: [`Mesh`](/wasm/api/types/unityengine/mesh), [`MeshRenderer`](/wasm/api/types/unityengine/meshrenderer), [`MeshCollider`](/wasm/api/types/unityengine/meshcollider).
+You will often use this type together with [`Mesh`](/wasm/api/types/unityengine/mesh), [`MeshRenderer`](/wasm/api/types/unityengine/meshrenderer) and [`MeshCollider`](/wasm/api/types/unityengine/meshcollider).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

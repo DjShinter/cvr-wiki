@@ -4,17 +4,19 @@ description: "UnityEngine.Animations.ScaleConstraint for ChilloutVR WASM scripts
 tags: [wasm, api, "UnityEngine.Animations"]
 ---
 
-TL;DR: A constraint that drives its object's scale from the weighted scale of its sources, per axis, with an offset multiplier. It has 12 bound members and works in worlds and props. In avatars, 12 members throw in the current game build and none run.
+Drives its object's scale from the weighted scale of its sources, per axis, with an offset multiplier. Scripts in worlds and props can use 12 bound members. Avatar scripts are a different story in the current game build: 12 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on avatars, props and worlds.
 
-Unity reference: [UnityEngine.Animations.ScaleConstraint](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/scaleconstraint) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/scaleconstraint); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Shadow blob that scales with a balloon** (prop script). Makes a flat shadow quad copy the balloon's width on X and Z, and shrinks it through `scaleOffset` as the balloon floats higher.
+### Shadow blob that scales with a balloon
+
+A flat shadow quad copies the balloon's width on X and Z, and `scaleOffset` shrinks it as the balloon floats higher. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -48,7 +50,15 @@ public partial class BalloonShadow : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -69,7 +79,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### AddSource
 
-`AddSource` appends a source and returns its index. The new target takes part in the scale with full weight as soon as the constraint is active. (prop script)
+Appends a source and returns its index. When the constraint is active, the new target counts toward the scale at full weight right away. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -99,7 +109,7 @@ Combine with [`ScaleConstraint.RemoveSource`](/wasm/api/types/unityengine-animat
 
 ### constraintActive
 
-`constraintActive` switches the constraint on and off. While off, the object keeps whatever transform it had, and animations or scripts can move it freely. (prop script)
+`constraintActive` turns the constraint on and off. When off, the object keeps the transform it had, and animations or scripts are free to move it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -124,7 +134,7 @@ Combine with [`ScaleConstraint.weight`](/wasm/api/types/unityengine-animations/s
 
 ### GetSource
 
-`GetSource` returns a copy of one source. Change the copy and pass it to `SetSource` to apply it. (prop script)
+`GetSource` hands back a copy of one source. Edit the copy and pass it to `SetSource` for the change to apply. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -153,7 +163,7 @@ Combine with [`ScaleConstraint.SetSource`](/wasm/api/types/unityengine-animation
 
 ### locked
 
-Activating while unlocked lets Unity compute the offset from the current pose; locking afterwards keeps that offset fixed and stops the at rest values being edited. (prop script)
+If you activate while unlocked, Unity computes the offset from the current pose. Lock afterwards and the offset stays fixed, and the at rest values can no longer be edited. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -180,7 +190,7 @@ Combine with [`ScaleConstraint.constraintActive`](/wasm/api/types/unityengine-an
 
 ### RemoveSource
 
-`RemoveSource` deletes the source at an index. When the last one is gone the constraint is switched off so the object keeps its own transform. (prop script)
+Deletes the source at an index. After the last one goes, the script switches the constraint off so the object keeps its own transform. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -207,7 +217,7 @@ Combine with [`ScaleConstraint.AddSource`](/wasm/api/types/unityengine-animation
 
 ### scaleAtRest
 
-`scaleAtRest` is the scale used while the constraint is inactive. The shadow shrinks to half size when it stops following. (prop script)
+Scale used while the constraint is inactive. When the shadow stops following, it shrinks to half size. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -233,7 +243,7 @@ Combine with [`ScaleConstraint.constraintActive`](/wasm/api/types/unityengine-an
 
 ### scaleOffset
 
-`scaleOffset` multiplies the constrained scale, so a hologram copy of a prop is always one and a half times the size of the original. (prop script)
+Multiplies the constrained scale. A hologram copy of a prop stays one and a half times the size of the original. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -258,7 +268,7 @@ Combine with [`ScaleConstraint.locked`](/wasm/api/types/unityengine-animations/s
 
 ### scalingAxis
 
-`scalingAxis` limits which axes follow the source. Y only lets a level meter grow taller while keeping its width. (prop script)
+`scalingAxis` limits which axes follow the source. With Y only, a level meter grows taller and keeps its width. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -282,7 +292,7 @@ Combine with [`ScaleConstraint.scaleOffset`](/wasm/api/types/unityengine-animati
 
 ### SetSource
 
-Sources are copies, so weights only change after `SetSource` writes them back. Blending the two weights cross fades between two sources. (prop script)
+Because sources are copies, a weight change only lands once `SetSource` writes it back. Blending the two weights cross fades between the two sources. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -313,7 +323,7 @@ Combine with [`ScaleConstraint.GetSource`](/wasm/api/types/unityengine-animation
 
 ### SetSources
 
-`SetSources` replaces every source at once. Equal weights make the result the average of all targets. (prop script)
+Swaps in a whole new set of sources at once. Equal weights give you the average of all targets. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -347,7 +357,7 @@ Combine with [`ScaleConstraint.AddSource`](/wasm/api/types/unityengine-animation
 
 ### sourceCount
 
-`sourceCount` is the number of sources. Loop up to it when reading or changing sources by index. (prop script)
+The number of sources, which is the bound for any loop that reads or changes sources by index. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -372,7 +382,7 @@ Combine with [`ScaleConstraint.GetSource`](/wasm/api/types/unityengine-animation
 
 ### weight
 
-`weight` blends the whole constraint with the object's own transform. Easing it avoids a sudden snap when the constraint turns on. (prop script)
+Blends the whole constraint with the object's own transform. Ease it in so the constraint does not snap when it turns on. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -401,8 +411,8 @@ Combine with [`ScaleConstraint.constraintActive`](/wasm/api/types/unityengine-an
 
 ## Combine with
 
-These are often used together with this type: [`PositionConstraint`](/wasm/api/types/unityengine-animations/positionconstraint), [`ConstraintSource`](/wasm/api/types/unityengine-animations/constraintsource), [`ParentConstraint`](/wasm/api/types/unityengine-animations/parentconstraint).
+You will often use this type together with [`PositionConstraint`](/wasm/api/types/unityengine-animations/positionconstraint), [`ConstraintSource`](/wasm/api/types/unityengine-animations/constraintsource) and [`ParentConstraint`](/wasm/api/types/unityengine-animations/parentconstraint).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

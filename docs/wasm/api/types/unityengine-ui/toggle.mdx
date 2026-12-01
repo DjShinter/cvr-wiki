@@ -4,17 +4,19 @@ description: "UnityEngine.UI.Toggle for ChilloutVR WASM scripts: 5 bound members
 tags: [wasm, api, "UnityEngine.UI"]
 ---
 
-TL;DR: A uGUI checkbox on a canvas. Read or set `isOn` from a script, and wire its On Value Changed UnityEvent to an `[ExternallyVisible]` method to react when a player clicks it. It has 5 bound members and works in worlds and props. In avatars, 5 members throw in the current game build and none run.
+A uGUI checkbox on a canvas. Read or set `isOn` from a script, and wire its On Value Changed UnityEvent to an `[ExternallyVisible]` method to react when a player clicks it. Scripts in worlds and props can use 5 bound members. Avatar scripts are a different story in the current game build: 5 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on props and worlds and strips it from other content when it loads.
 
-Unity reference: [UnityEngine.UI.Toggle](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Toggle.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Toggle.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Switch a prop lamp from a Toggle** (prop script). A prop lamp with a uGUI Toggle on a world space canvas. Wire the Toggle's On Value Changed event to `OnLampToggled` using the dynamic bool option; the method must be public and carry `[ExternallyVisible]` or the call silently does nothing.
+### Switch a prop lamp from a Toggle
+
+A prop lamp with a uGUI Toggle on a world space canvas. Wire the Toggle's On Value Changed event to `OnLampToggled` using the dynamic bool option. The method must be public and carry `[ExternallyVisible]`, otherwise the call silently does nothing. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -48,7 +50,15 @@ public partial class LampSwitch : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -62,7 +72,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### graphic
 
-`graphic` is the checkmark the Toggle fades in and out. This example tints it green or red each time the value changes, so the state stays readable from far away in VR. (prop script)
+The checkmark the Toggle fades in and out. Tinting `graphic` green or red on every change keeps the state readable from far away in VR. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -96,7 +106,7 @@ Combine with [`Toggle.toggleTransition`](/wasm/api/types/unityengine-ui/toggle#t
 
 ### group
 
-Assigning `group` puts several toggles into one ToggleGroup so only one can be on, which makes them behave like radio buttons. `GetFirstActiveToggle` then tells you which one the player chose. (world script)
+Put several toggles into one ToggleGroup by assigning `group`, and only one can be on at a time, like radio buttons. `GetFirstActiveToggle` then tells you which one the player chose. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -132,7 +142,7 @@ Combine with [`ToggleGroup`](/wasm/api/types/unityengine-ui/togglegroup), [`Togg
 
 ### isOn
 
-Reads `isOn` when the local player flips the toggle and sends it to everyone else reliably. Receivers apply it with `SetIsOnWithoutNotify` so the incoming value does not fire `OnToggled` again and echo back. (prop script)
+When the local player flips the toggle, the script reads `isOn` and sends it to everyone else reliably. Receivers apply it with `SetIsOnWithoutNotify`; that way the incoming value does not fire `OnToggled` again and echo back. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -172,7 +182,7 @@ Combine with [`Toggle.SetIsOnWithoutNotify`](/wasm/api/types/unityengine-ui/togg
 
 ### SetIsOnWithoutNotify
 
-Sets each toggle back to its default without invoking its On Value Changed listeners, so a reset button does not trigger every option handler at once. Use the same call when applying a value that arrived over the network. (prop script)
+A reset button sets each toggle back to its default without invoking its On Value Changed listeners, instead of triggering every option handler at once. Use the same call when applying a value that arrived over the network. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -204,7 +214,7 @@ Combine with [`Toggle.isOn`](/wasm/api/types/unityengine-ui/toggle#ison), [`Netw
 
 ### toggleTransition
 
-`toggleTransition` picks whether the checkmark fades (`Fade`) or switches instantly (`None`). The setter only works on toggles inside the script's own content. (prop script)
+`toggleTransition` picks whether the checkmark fades (`Fade`) or switches instantly (`None`). The setter only works on toggles inside the script's own content. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -239,8 +249,8 @@ Combine with [`Toggle.graphic`](/wasm/api/types/unityengine-ui/toggle#graphic), 
 
 ## Combine with
 
-These are often used together with this type: [`ToggleGroup`](/wasm/api/types/unityengine-ui/togglegroup), [`AudioSource`](/wasm/api/types/unityengine/audiosource), [`TextMeshProUGUI`](/wasm/api/types/tmpro/textmeshprougui), [`Networking`](/wasm/api/types/cvr/networking).
+You will often use this type together with [`ToggleGroup`](/wasm/api/types/unityengine-ui/togglegroup), [`AudioSource`](/wasm/api/types/unityengine/audiosource), [`TextMeshProUGUI`](/wasm/api/types/tmpro/textmeshprougui) and [`Networking`](/wasm/api/types/cvr/networking).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

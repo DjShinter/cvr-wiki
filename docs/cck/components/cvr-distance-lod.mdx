@@ -1,11 +1,11 @@
 ---
 title: "CVR Distance LOD"
-description: "Toggles GameObjects on or off based on their distance from the local player."
+description: "Turns GameObjects on or off depending on their distance from the local player."
 tags: [cck, components, rendering, optimization]
 source: "ABI.CCK.Components.CVRDistanceLod (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Turns GameObjects on when the local player is within a distance band and off otherwise. Each group has its own GameObject and min/max distance.
+Distance LOD turns GameObjects on while the local player is inside a distance band and off when they are outside it. You set up one group per GameObject, each with its own minimum and maximum distance.
 
 <Badge text="Whitelisted: Worlds" variant="success" />
 
@@ -24,15 +24,15 @@ TL;DR: Turns GameObjects on when the local player is within a distance band and 
 | `MinDistance` | `float`      | Lower edge of the band. |
 | `MaxDistance` | `float`      | Upper edge of the band. |
 
-A group's GameObject is active when the measured distance is `>= MinDistance` and `<= MaxDistance`, and inactive otherwise. Groups are independent, so bands can overlap or leave gaps.
+A group's GameObject is active when the measured distance is `>= MinDistance` and `<= MaxDistance`, and inactive otherwise. Each group is evaluated on its own, so bands are free to overlap or leave gaps.
 
 ## Update cadence
 
-The distance is checked once on `Start`, then once per second through the game's scheduler while the component is enabled, and again whenever the local player teleports. Expect up to a second of delay when walking across a band edge.
+The distance is checked once on `Start`, then once per second through the game's scheduler while the component is enabled, and again whenever the local player teleports. Walking across a band edge can therefore take up to a second to show.
 
 ## Gizmos
 
-When selected, the component draws one wire sphere per group at `MaxDistance`, coloured green, yellow, red, then white for the fourth group onward. With `distance3D` off the spheres are flattened to circles.
+With the object selected, the component draws a wire sphere at `MaxDistance` for each group, coloured green, yellow and red for the first three groups and white from the fourth onward. When `distance3D` is off the spheres are flattened to circles.
 
 ## Related
 
@@ -40,4 +40,4 @@ See [CVR Distance Constrain](cvr-distance-constrain) and [CVR Movement Parent](c
 
 ## Source
 
-The component is `ABI.CCK.Components.CVRDistanceLod` in `Assembly-CSharp.dll`, and its group type is `ABI.CCK.Components.CVRDistanceLodGroup` in `Assembly-CSharp.dll`.
+`ABI.CCK.Components.CVRDistanceLod` in `Assembly-CSharp.dll`, with its group type `ABI.CCK.Components.CVRDistanceLodGroup` in the same assembly.

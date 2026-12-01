@@ -5,9 +5,9 @@ tags: [lua, api, instances]
 source: "ABI_RC.API.InstancesAPI (Assembly-CSharp.dll)"
 ---
 
-TL;DR: `InstancesAPI` describes the instance you are connected to. Use it with the [Instance Events](./events#instances-events) to react to connection changes.
+`InstancesAPI` tells you about the instance you are connected to: ping, connection state, whether it is your home instance, and its ID, name and privacy. To react when the connection changes, pair it with the [Instance Events](./events#instances-events).
 
-## Static Properties
+## Static properties
 
 | Name | Description |
 | --- | --- |

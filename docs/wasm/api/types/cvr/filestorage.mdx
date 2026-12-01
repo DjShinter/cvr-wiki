@@ -4,13 +4,15 @@ description: "CVR.FileStorage for ChilloutVR WASM scripts: 9 bound members, usab
 tags: [wasm, api, "CVR"]
 ---
 
-TL;DR: Persistent per world file storage for world scripts, addressed by file name. Every call needs the `FileStorageApiAllowed` world permission and writes count against the approved quota. It has 9 bound members and works in worlds only.
+Per world file storage that persists between visits, for world scripts, with files addressed by name. Every call needs the `FileStorageApiAllowed` world permission, and writes count against the quota the user approved. Scripts in worlds only can use 9 bound members.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" />
 
 ## Example
 
-**Save and load a counter** (world script). Requests file storage, loads a saved count once the permission arrives, and writes the new value every time the button calls `Increment`. The count survives rejoining the world on the same machine.
+### Save and load a counter
+
+On start the script asks for file storage. Once the permission arrives it loads the saved count, and each time the button calls `Increment` the new value is written. The count is still there after rejoining the world on the same machine. This one is a world script.
 
 ```csharp
 using CVR;
@@ -46,7 +48,15 @@ public partial class PersistentCounter : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -64,7 +74,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### DeleteFile
 
-`DeleteFile(name)` removes a saved file. A reset button deletes the world's save files and logs what is left. (world script)
+`DeleteFile(name)` removes a saved file. The reset button deletes the world's save files, then logs whatever is left. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -92,7 +102,7 @@ Combine with [`FileStorage.FileExists`](/wasm/api/types/cvr/filestorage#fileexis
 
 ### FileExists
 
-`FileExists(name)` checks for a file without reading it. The world shows its tutorial only on the first visit. (world script)
+Checks whether a file is there without reading it. A tutorial that should only appear on the first visit is the typical case. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -119,7 +129,7 @@ Combine with [`FileStorage.WriteFile`](/wasm/api/types/cvr/filestorage#writefile
 
 ### GetFiles
 
-`GetFiles()` returns the names of every file in the world's storage. A save slot menu lists the files that start with `slot_` and their sizes. (world script)
+Lists the names of every file in the world's storage. The save slot menu picks out the ones starting with `slot_` and shows their sizes. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -149,7 +159,7 @@ Combine with [`FileStorage.GetFileSize`](/wasm/api/types/cvr/filestorage#getfile
 
 ### GetFileSize
 
-`GetFileSize(name)` returns a file's length in bytes. The logger appends at the current end and starts over once the file passes a size cap. (world script)
+`GetFileSize(name)` returns the file's length in bytes. The logger appends at the current end and starts a fresh file once it passes a size cap. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -181,7 +191,7 @@ Combine with [`FileStorage.WriteFile`](/wasm/api/types/cvr/filestorage#writefile
 
 ### GetTotalCapacity
 
-`GetTotalCapacity()` is the quota the user approved for this world. Before a large write the script checks free space and asks for a bigger limit when it would not fit. (world script)
+The quota the user approved for this world. Before a large write the script checks the free space, and if the data would not fit it asks for a bigger limit. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -215,7 +225,7 @@ Combine with [`FileStorage.GetTotalSize`](/wasm/api/types/cvr/filestorage#gettot
 
 ### GetTotalSize
 
-`GetTotalSize()` is the number of bytes this world currently stores. Together with `GetTotalCapacity()` it drives a storage bar in a settings menu. (world script)
+How many bytes this world is storing right now. Paired with `GetTotalCapacity()`, it is all a settings menu needs for a storage bar. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -246,7 +256,7 @@ Combine with [`FileStorage.GetTotalCapacity`](/wasm/api/types/cvr/filestorage#ge
 
 ### ReadFile
 
-`ReadFile(name)` returns the whole file as a `CVRFile`; the `(name, offset, length)` overload reads a range. Read only after `FileStorageApiAllowed` is granted, otherwise the call throws. (world script)
+`ReadFile(name)` gives you the whole file as a `CVRFile`, and the `(name, offset, length)` overload reads just a range. Calling it before `FileStorageApiAllowed` is granted throws. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -277,7 +287,7 @@ Combine with [`FileStorage.WriteFile`](/wasm/api/types/cvr/filestorage#writefile
 
 ### RenameFile
 
-`RenameFile(old, new)` renames a file in the world's storage. Writing to a temporary name and renaming keeps the previous save as a backup if something goes wrong. (world script)
+Renames a file in the world's storage. Write the new save under a temporary name and rename it afterwards, and the previous save stays around as a backup if something goes wrong. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -303,7 +313,7 @@ Combine with [`FileStorage.WriteFile`](/wasm/api/types/cvr/filestorage#writefile
 
 ### WriteFile
 
-`WriteFile(name, bytes)` replaces a file and `WriteFile(name, bytes, offset)` writes at an offset, here appending a timestamp to a history file. Writes count against the approved quota. (world script)
+There are two forms: `WriteFile(name, bytes)` replaces the file, and `WriteFile(name, bytes, offset)` writes at an offset, which the example uses to append a timestamp to a history file. Every write counts against the approved quota. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -333,8 +343,8 @@ Combine with [`FileStorage.ReadFile`](/wasm/api/types/cvr/filestorage#readfile),
 
 ## Combine with
 
-These are often used together with this type: [`WorldPermissions`](/wasm/api/types/cvr/worldpermissions), [`WorldPermissions.Request`](/wasm/api/types/cvr/worldpermissions#request).
+You will often use this type together with [`WorldPermissions`](/wasm/api/types/cvr/worldpermissions) and [`WorldPermissions.Request`](/wasm/api/types/cvr/worldpermissions#request).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

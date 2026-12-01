@@ -4,15 +4,17 @@ description: "UnityEngine.Hash128 for ChilloutVR WASM scripts: 9 bound members, 
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A 128 bit hash value with helpers to compute it from strings and numbers, append more data, and convert to and from a hex string. It has 9 bound members and works in worlds and props. In avatars, 9 members throw in the current game build and none run.
+A 128 bit hash value. It can be computed from strings and numbers, extended with more data, and converted to and from a hex string. Scripts in worlds and props can use 9 bound members. Avatar scripts are a different story in the current game build: 9 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.Hash128](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/hash128) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/hash128); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Short code for a puzzle layout** (prop script). Hashes the grid positions of all puzzle pieces into one `Hash128` and shows the first eight hex digits as a code players can compare. The first layout checked is remembered as the target.
+### Short code for a puzzle layout
+
+Hashes the grid positions of every puzzle piece into one `Hash128` and shows the first eight hex digits as a code players can compare. The first layout checked becomes the target. This one is a prop script.
 
 ```csharp
 using TMPro;
@@ -49,7 +51,15 @@ public partial class LayoutCode : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -67,7 +77,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### Append
 
-`Append` mixes more data into an existing hash; it takes ints, floats and strings. The short code changes whenever any part's visibility or tint changes. (prop script)
+`Append` mixes more data into an existing hash and accepts ints, floats and strings. In the example the short code changes whenever any part's visibility or tint changes. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -99,7 +109,7 @@ Combine with [`Hash128.Compute`](/wasm/api/types/unityengine/hash128#compute), [
 
 ### CompareTo
 
-`CompareTo` gives hashes a stable order, so every player sorts the same set the same way, for example to pick a seat order without networking. (prop script)
+`CompareTo` gives hashes a stable order. Every player sorts the same set the same way, which is enough to pick a seat order without networking. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -126,7 +136,7 @@ Combine with [`Hash128.Compute`](/wasm/api/types/unityengine/hash128#compute), [
 
 ### Compute
 
-`Compute` hashes a string, int or float. Hashing today's UTC date gives every player in the instance the same lucky number without sending anything over the network. (prop script)
+`Compute` hashes a string, int or float. Hash today's UTC date and every player in the instance gets the same lucky number without anything sent over the network. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -152,7 +162,7 @@ Combine with [`Hash128.Append`](/wasm/api/types/unityengine/hash128#append), [`H
 
 ### Equals
 
-`Equals` compares two hashes. Storing only the hash of the answer keeps a puzzle solution out of plain sight in the world file. (prop script)
+`Equals` compares two hashes. If you store only the hash of the answer, the puzzle solution is not sitting in plain sight in the world file. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -181,7 +191,7 @@ Combine with [`Hash128.Parse`](/wasm/api/types/unityengine/hash128#parse), [`Has
 
 ### GetHashCode
 
-`GetHashCode` folds the 128 bit hash into an int, useful for buckets such as a stable team assignment from a name. (prop script)
+`GetHashCode` folds the 128 bit hash into an int. Use it for buckets, such as a stable team assignment from a name. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -210,7 +220,7 @@ Combine with [`Hash128.Compute`](/wasm/api/types/unityengine/hash128#compute). [
 
 ### isValid
 
-`isValid` is false for an all zero hash, the default value, so it tells whether a hash has been set yet. (prop script)
+`isValid` is false for an all zero hash, which is the default value. Check it to see whether a hash has been set yet. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -238,7 +248,7 @@ Combine with [`Hash128.Equals`](/wasm/api/types/unityengine/hash128#equals), [`H
 
 ### Parse
 
-`Parse` turns a 32 character hex string back into a Hash128, for example one written to a sign or loaded from storage. (prop script)
+`Parse` turns a 32 character hex string back into a Hash128, for example one written on a sign or loaded from storage. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -264,7 +274,7 @@ Combine with [`Hash128.ToString`](/wasm/api/types/unityengine/hash128#tostring),
 
 ### ToString
 
-`ToString` gives the 32 character hex form. The first eight characters make a short code players can compare. (prop script)
+`ToString` returns the 32 character hex form. Its first eight characters make a short code players can compare. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -292,8 +302,8 @@ Combine with [`Hash128.Parse`](/wasm/api/types/unityengine/hash128#parse), [`Has
 
 ## Combine with
 
-These are often used together with this type: [`Transform.localPosition`](/wasm/api/types/unityengine/transform#localposition), [`TMP_Text.text`](/wasm/api/types/tmpro/tmp-text#text).
+You will often use this type together with [`Transform.localPosition`](/wasm/api/types/unityengine/transform#localposition) and [`TMP_Text.text`](/wasm/api/types/tmpro/tmp-text#text).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

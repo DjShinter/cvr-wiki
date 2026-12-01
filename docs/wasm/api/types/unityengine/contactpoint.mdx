@@ -4,15 +4,17 @@ description: "UnityEngine.ContactPoint for ChilloutVR WASM scripts: 6 bound memb
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: One contact point of a 3D collision: position, normal, impulse and separation. Get them from `Collision.GetContact` or `GetContacts`. It has 6 bound members and works in worlds and props. In avatars, 6 members throw in the current game build and none run.
+One contact point of a 3D collision: position, normal, impulse and separation. Get them from `Collision.GetContact` or `GetContacts`. Scripts in worlds and props can use 6 bound members. Avatar scripts are a different story in the current game build: 6 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.ContactPoint](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/contactpoint) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/contactpoint); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Spark at every impact point** (prop script). Fills a reused array with the collision's contact points and emits sparks at each one that took a strong enough impulse, facing away from the surface. Put it on a metal sword or hammer prop with a `Rigidbody`.
+### Spark at every impact point
+
+Fills a reused array with the collision's contact points and emits sparks, facing away from the surface, at each one that took a strong enough impulse. Put it on a metal sword or hammer prop with a `Rigidbody`. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -41,7 +43,15 @@ public partial class ImpactSparks : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -56,7 +66,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### impulse
 
-The impulse applied at this contact. Summing or checking it per contact tells you where the hardest part of an impact was. (prop script)
+The impulse applied at this contact. Sum it or check it per contact to find where the hardest part of an impact landed. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -85,7 +95,7 @@ Combine with [`Collision.impulse`](/wasm/api/types/unityengine/collision#impulse
 
 ### normal
 
-The surface normal at the contact, pointing away from the other collider. A mostly horizontal normal means a wall, so the ball is pushed back off it. (prop script)
+The surface normal at the contact, pointing away from the other collider. A mostly horizontal normal means a wall, and the ball gets pushed back off it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -115,7 +125,7 @@ Combine with [`ContactPoint.point`](/wasm/api/types/unityengine/contactpoint#poi
 
 ### otherCollider
 
-The collider on the other object at this contact, which can differ per contact when it has several colliders. (prop script)
+The collider on the other object at this contact. If that object has several colliders, this can differ from one contact to the next. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -145,7 +155,7 @@ Combine with [`ContactPoint.thisCollider`](/wasm/api/types/unityengine/contactpo
 
 ### point
 
-The world position of the contact. Offsetting a little along the normal places a scorch mark decal without z fighting. (prop script)
+The world position of the contact. Offset a little along the normal before placing a scorch mark decal to avoid z fighting. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -175,7 +185,7 @@ Combine with [`ContactPoint.normal`](/wasm/api/types/unityengine/contactpoint#no
 
 ### separation
 
-The distance between the colliders at this contact; negative means they overlap. Large negative values hint at objects that are tunnelling. (prop script)
+The distance between the colliders at this contact, negative when they overlap. Large negative values hint at objects tunnelling through each other. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -203,7 +213,7 @@ Combine with [`ContactPoint.point`](/wasm/api/types/unityengine/contactpoint#poi
 
 ### thisCollider
 
-The collider on this object at the contact. With several colliders on one body it tells you which part was hit, here a weak spot. (prop script)
+The collider on this object at the contact. When one body has several colliders, this tells you which part was hit, in the example a weak spot. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -233,8 +243,8 @@ Combine with [`ContactPoint.otherCollider`](/wasm/api/types/unityengine/contactp
 
 ## Combine with
 
-These are often used together with this type: [`Collision.GetContacts`](/wasm/api/types/unityengine/collision#getcontacts), [`ParticleSystem.Emit`](/wasm/api/types/unityengine/particlesystem#emit), [`Rigidbody`](/wasm/api/types/unityengine/rigidbody).
+You will often use this type together with [`Collision.GetContacts`](/wasm/api/types/unityengine/collision#getcontacts), [`ParticleSystem.Emit`](/wasm/api/types/unityengine/particlesystem#emit) and [`Rigidbody`](/wasm/api/types/unityengine/rigidbody).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

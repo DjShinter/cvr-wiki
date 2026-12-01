@@ -1,11 +1,11 @@
 {
   "type": "TMPro.TMP_CharacterInfo",
-  "summary": "Layout data for one character of a laid out TextMeshPro text: its corners, baseline, line, the character itself and where its vertices sit in the mesh. You get an array of them from `textInfo.characterInfo`.",
+  "summary": "Layout data for one character of laid out TextMeshPro text: its corners, baseline and line, the character itself, and where its vertices are in the mesh. `textInfo.characterInfo` gives you the whole array.",
   "example": {
     "title": "Park a caret after the last letter",
     "target": "prop",
     "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class TypingCaret : WasmBehaviour\n{\n    public TextMeshPro label;\n    public Transform caret;\n\n    [ExternallyVisible]\n    public void AddLetter(string letter)\n    {\n        label.text += letter;\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (info.characterCount == 0) return;\n\n        TMP_CharacterInfo last = info.characterInfo[info.characterCount - 1];\n        Vector3 local = new Vector3(last.topRight.x + 0.01f, last.baseLine, 0f);\n        caret.position = label.transform.TransformPoint(local);\n        Debug.Log(\"Last char '\" + last.character + \"' on line \" + last.lineNumber);\n    }\n}\n",
-    "explanation": "After each key press the script lays the text out again and reads the last `TMP_CharacterInfo` to move a caret object to the right of the final character on its baseline. Wire on screen key buttons to `AddLetter` with the letter as a string argument."
+    "explanation": "Every key press triggers a fresh layout, then the script reads the last `TMP_CharacterInfo` and moves a caret object just right of the final character, on its baseline. Hook the on screen key buttons to `AddLetter` with the letter as a string argument."
   },
   "combine": [
     "TMPro.TMP_TextInfo.characterInfo",
@@ -16,7 +16,7 @@
     "ascender": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class CharHeightMarker : WasmBehaviour\n{\n    public TMP_Text label;\n    public Transform marker;\n\n    [ExternallyVisible]\n    public void Inspect(int index)\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (index < 0 || index >= info.characterCount) return;\n        TMP_CharacterInfo c = info.characterInfo[index];\n        Vector3 top = new Vector3(c.origin, c.ascender, 0f);\n        marker.position = label.transform.TransformPoint(top);\n    }\n}\n",
-      "explanation": "ascender is the local y of the font's ascender line for this character. The script parks a marker at the top of the chosen letter, which is handy for floating hints above words on a sign.",
+      "explanation": "The local y of the font's ascender line for this character. A marker parked at the top of the chosen letter is a good way to float hints above words on a sign.",
       "combine": [
         "TMPro.TMP_TextInfo.characterInfo",
         "TMPro.TMP_Text.ForceMeshUpdate"
@@ -25,7 +25,7 @@
     "aspectRatio": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class GlyphShape : WasmBehaviour\n{\n    public TMP_Text label;\n    public TMP_Text readout;\n\n    [ExternallyVisible]\n    public void Inspect(int index)\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (index < 0 || index >= info.characterCount) return;\n        TMP_CharacterInfo c = info.characterInfo[index];\n        string shape = c.aspectRatio > 1.2f ? \"wide\" : c.aspectRatio < 0.8f ? \"tall\" : \"square\";\n        readout.text = \"'\" + c.character + \"' is \" + shape + \" (\" + c.aspectRatio.ToString(\"F2\") + \")\";\n    }\n}\n",
-      "explanation": "aspectRatio is the glyph's width divided by its height. A word puzzle prop uses it to describe the shape of the letter a player tapped.",
+      "explanation": "Width of the glyph divided by its height. The word puzzle prop uses it to describe the shape of whichever letter a player tapped.",
       "combine": [
         "TMPro.TMP_TextInfo.characterInfo",
         "TMPro.TMP_Text.ForceMeshUpdate"
@@ -34,7 +34,7 @@
     "baseLine": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class UnderlineBar : WasmBehaviour\n{\n    public TMP_Text label;\n    public Transform bar;\n\n    [ExternallyVisible]\n    public void Inspect(int index)\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (index < 0 || index >= info.characterCount) return;\n        TMP_CharacterInfo c = info.characterInfo[index];\n        Vector3 left = new Vector3(c.bottomLeft.x, c.baseLine, 0f);\n        bar.position = label.transform.TransformPoint(left);\n        bar.localScale = new Vector3(c.topRight.x - c.bottomLeft.x, 0.005f, 0.005f);\n    }\n}\n",
-      "explanation": "baseLine is the local y the letter sits on. A thin bar is placed and sized under the selected character to highlight it on a scoreboard.",
+      "explanation": "`baseLine` is the local y the letter sits on. On the scoreboard, a thin bar is placed and sized under the selected character to highlight it.",
       "combine": [
         "TMPro.TMP_TextInfo.characterInfo",
         "TMPro.TMP_Text.ForceMeshUpdate"
@@ -43,7 +43,7 @@
     "bottomLeft": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class CharBox : WasmBehaviour\n{\n    public TMP_Text label;\n    public Transform box;\n\n    [ExternallyVisible]\n    public void Inspect(int index)\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (index < 0 || index >= info.characterCount) return;\n        TMP_CharacterInfo c = info.characterInfo[index];\n        Vector3 centre = (c.bottomLeft + c.topRight) * 0.5f;\n        box.position = label.transform.TransformPoint(centre);\n        box.localScale = c.topRight - c.bottomLeft + new Vector3(0f, 0f, 0.01f);\n    }\n}\n",
-      "explanation": "bottomLeft and topRight are the corners of the character's box in the text's local space. Together they size a selection box around a letter.",
+      "explanation": "With `topRight`, this gives the corners of the character's box in the text's local space, which is all you need to size a selection box around a letter.",
       "combine": [
         "TMPro.TMP_CharacterInfo.topRight",
         "UnityEngine.Transform.TransformPoint"
@@ -52,7 +52,7 @@
     "bottomRight": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class CursorAfter : WasmBehaviour\n{\n    public TMP_Text label;\n    public Transform cursor;\n\n    [ExternallyVisible]\n    public void Inspect(int index)\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (index < 0 || index >= info.characterCount) return;\n        TMP_CharacterInfo c = info.characterInfo[index];\n        cursor.position = label.transform.TransformPoint(c.bottomRight);\n    }\n}\n",
-      "explanation": "bottomRight is the lower right corner of the character quad, so a text cursor placed there sits right after the letter on the baseline.",
+      "explanation": "Lower right corner of the character quad. A text cursor placed here ends up right after the letter, on the baseline.",
       "combine": [
         "TMPro.TMP_TextInfo.characterInfo",
         "TMPro.TMP_Text.ForceMeshUpdate"
@@ -61,7 +61,7 @@
     "character": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class LetterSpeaker : WasmBehaviour\n{\n    public TMP_Text label;\n    public AudioSource voice;\n    public AudioClip vowelClip;\n    public AudioClip consonantClip;\n\n    [ExternallyVisible]\n    public void Inspect(int index)\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (index < 0 || index >= info.characterCount) return;\n        TMP_CharacterInfo c = info.characterInfo[index];\n        bool vowel = \"aeiouAEIOU\".IndexOf(c.character) >= 0;\n        voice.PlayOneShot(vowel ? vowelClip : consonantClip);\n    }\n}\n",
-      "explanation": "character is the char that produced this glyph. A spelling toy plays a different sound for vowels and consonants when a letter is selected.",
+      "explanation": "The char that produced this glyph. When a letter is selected, the spelling toy plays one sound for vowels and another for consonants.",
       "combine": [
         "UnityEngine.AudioSource.PlayOneShot"
       ]
@@ -69,7 +69,7 @@
     "color": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class ColorProbe : WasmBehaviour\n{\n    public TMP_Text label;\n    public Renderer swatch;\n\n    [ExternallyVisible]\n    public void Inspect(int index)\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (index < 0 || index >= info.characterCount) return;\n        TMP_CharacterInfo c = info.characterInfo[index];\n        Color32 col = c.color;\n        swatch.material.color = col;\n    }\n}\n",
-      "explanation": "color is the vertex color TMP assigned to the character, including rich text color tags. The script copies it onto a swatch so a color picker sign shows the tag color.",
+      "explanation": "The vertex color TMP gave the character, rich text color tags included. Copy it onto a swatch and a color picker sign shows the tag's color.",
       "combine": [
         "TMPro.TMP_TextInfo.characterInfo",
         "TMPro.TMP_Text.ForceMeshUpdate"
@@ -78,7 +78,7 @@
     "descender": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class LineGap : WasmBehaviour\n{\n    public TMP_Text label;\n    public TMP_Text readout;\n\n    [ExternallyVisible]\n    public void Inspect(int index)\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (index < 0 || index >= info.characterCount) return;\n        TMP_CharacterInfo c = info.characterInfo[index];\n        float height = c.ascender - c.descender;\n        readout.text = \"Line box for '\" + c.character + \"': \" + height.ToString(\"F3\") + \" units\";\n    }\n}\n",
-      "explanation": "descender is the local y of the font's descender line. Ascender minus descender gives the full line box height for that character's font and size.",
+      "explanation": "Local y of the font's descender line. Subtract it from the ascender and you get the full line box height for that character's font and size.",
       "combine": [
         "TMPro.TMP_TextInfo.characterInfo",
         "TMPro.TMP_Text.ForceMeshUpdate"
@@ -87,7 +87,7 @@
     "elementType": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SpriteOrChar : WasmBehaviour\n{\n    public TMP_Text label;\n    public TMP_Text readout;\n\n    [ExternallyVisible]\n    public void Inspect(int index)\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (index < 0 || index >= info.characterCount) return;\n        TMP_CharacterInfo c = info.characterInfo[index];\n        bool isSprite = c.elementType == TMP_TextElementType.Sprite;\n        readout.text = isSprite ? \"That is an emoji sprite\" : \"That is the letter \" + c.character;\n    }\n}\n",
-      "explanation": "elementType tells a font character apart from an inline sprite inserted with a sprite tag, which matters when you count letters in text that contains emoji.",
+      "explanation": "Tells a font character apart from an inline sprite inserted with a sprite tag. That distinction matters as soon as you count letters in text that contains emoji.",
       "combine": [
         "TMPro.TMP_TextInfo.characterInfo",
         "TMPro.TMP_Text.ForceMeshUpdate"
@@ -96,7 +96,7 @@
     "fontAsset": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class FontReport : WasmBehaviour\n{\n    public TMP_Text label;\n    public TMP_Text readout;\n\n    [ExternallyVisible]\n    public void Inspect(int index)\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (index < 0 || index >= info.characterCount) return;\n        TMP_CharacterInfo c = info.characterInfo[index];\n        readout.text = \"'\" + c.character + \"' uses \" + (c.fontAsset != null ? c.fontAsset.name : \"no font\");\n    }\n}\n",
-      "explanation": "fontAsset is the TMP font that actually rendered the character, which can be a fallback font when the main one lacks a glyph.",
+      "explanation": "The TMP font that actually rendered the character. When the main font lacks a glyph, this can be a fallback font.",
       "combine": [
         "TMPro.TMP_FontAsset"
       ]
@@ -104,7 +104,7 @@
     "highlightColor": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class MarkerCheck : WasmBehaviour\n{\n    public TMP_Text label;\n    public TMP_Text readout;\n\n    [ExternallyVisible]\n    public void Inspect(int index)\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (index < 0 || index >= info.characterCount) return;\n        TMP_CharacterInfo c = info.characterInfo[index];\n        Color32 h = c.highlightColor;\n        readout.text = h.a > 0 ? \"Highlighted in #\" + ColorUtility.ToHtmlStringRGB(h) : \"No highlight\";\n    }\n}\n",
-      "explanation": "highlightColor is the color from a mark tag around the character. A quiz board reports which marker color the selected letter carries.",
+      "explanation": "`highlightColor` is the color from a mark tag around the character. The quiz board reports which marker color the selected letter has.",
       "combine": [
         "UnityEngine.ColorUtility.ToHtmlStringRGB"
       ]
@@ -112,7 +112,7 @@
     "highlightState": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class MarkState : WasmBehaviour\n{\n    public TMP_Text label;\n    public Renderer lamp;\n\n    [ExternallyVisible]\n    public void Inspect(int index)\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (index < 0 || index >= info.characterCount) return;\n        TMP_CharacterInfo c = info.characterInfo[index];\n        HighlightState state = c.highlightState;\n        lamp.material.color = state.color;\n    }\n}\n",
-      "explanation": "highlightState holds the mark color and padding TMP used for this character. The script copies the mark color onto a lamp next to the sign.",
+      "explanation": "The mark color and padding TMP used for this character. Here the mark color is copied onto a lamp next to the sign.",
       "combine": [
         "TMPro.TMP_TextInfo.characterInfo",
         "TMPro.TMP_Text.ForceMeshUpdate"
@@ -121,7 +121,7 @@
     "index": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SourceIndex : WasmBehaviour\n{\n    public TMP_Text label;\n    public TMP_Text readout;\n\n    [ExternallyVisible]\n    public void Inspect(int index)\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (index < 0 || index >= info.characterCount) return;\n        TMP_CharacterInfo c = info.characterInfo[index];\n        string source = label.text;\n        int next = Mathf.Min(source.Length, c.index + c.stringLength);\n        readout.text = \"Source text from here: \" + source.Substring(next);\n    }\n}\n",
-      "explanation": "index is the position of the character in the source string, which differs from the glyph index when rich text tags are present. It lets you map a tapped glyph back to the text you set.",
+      "explanation": "Position of the character in the source string. With rich text tags present this is different from the glyph index, and it is how you map a tapped glyph back to the text you set.",
       "combine": [
         "TMPro.TMP_CharacterInfo.stringLength",
         "TMPro.TMP_Text.text"
@@ -130,7 +130,7 @@
     "isUsingAlternateTypeface": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class TypefaceCheck : WasmBehaviour\n{\n    public TMP_Text label;\n    public TMP_Text readout;\n\n    [ExternallyVisible]\n    public void Inspect(int index)\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (index < 0 || index >= info.characterCount) return;\n        TMP_CharacterInfo c = info.characterInfo[index];\n        readout.text = c.isUsingAlternateTypeface ? \"Bold or italic font asset\" : \"Regular font asset\";\n    }\n}\n",
-      "explanation": "isUsingAlternateTypeface is true when TMP switched to a separate bold or italic font asset instead of faking the style.",
+      "explanation": "True when TMP switched to a separate bold or italic font asset rather than faking the style.",
       "combine": [
         "TMPro.TMP_TextInfo.characterInfo",
         "TMPro.TMP_Text.ForceMeshUpdate"
@@ -139,7 +139,7 @@
     "isVisible": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class VisibleCounter : WasmBehaviour\n{\n    public TMP_Text label;\n    public TMP_Text readout;\n\n    [ExternallyVisible]\n    public void Inspect(int index)\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (index < 0 || index >= info.characterCount) return;\n        TMP_CharacterInfo c = info.characterInfo[index];\n        int visible = 0;\n        for (int i = 0; i <= index; i++)\n            if (info.characterInfo[i].isVisible) visible++;\n        readout.text = \"Visible letter number \" + visible + (c.isVisible ? \"\" : \" (space)\");\n    }\n}\n",
-      "explanation": "isVisible is false for spaces and other characters that produce no geometry. Skipping them is how you count only printed letters.",
+      "explanation": "False for spaces and anything else that produces no geometry. Skip those characters and you count only the printed letters.",
       "combine": [
         "TMPro.TMP_TextInfo.characterInfo",
         "TMPro.TMP_Text.ForceMeshUpdate"
@@ -148,7 +148,7 @@
     "lineNumber": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class LineHighlighter : WasmBehaviour\n{\n    public TMP_Text label;\n    public TMP_Text readout;\n\n    [ExternallyVisible]\n    public void Inspect(int index)\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (index < 0 || index >= info.characterCount) return;\n        TMP_CharacterInfo c = info.characterInfo[index];\n        TMP_LineInfo line = info.lineInfo[c.lineNumber];\n        readout.text = \"Line \" + (c.lineNumber + 1) + \" has \" + line.characterCount + \" characters\";\n    }\n}\n",
-      "explanation": "lineNumber is the zero based line the character ended up on after wrapping. Use it to index lineInfo for the line's metrics.",
+      "explanation": "The zero based line the character landed on after wrapping. Use it as the index into `lineInfo` to get that line's metrics.",
       "combine": [
         "TMPro.TMP_TextInfo.lineInfo"
       ]
@@ -156,7 +156,7 @@
     "material": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class GlyphMaterial : WasmBehaviour\n{\n    public TMP_Text label;\n    public Renderer preview;\n\n    [ExternallyVisible]\n    public void Inspect(int index)\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (index < 0 || index >= info.characterCount) return;\n        TMP_CharacterInfo c = info.characterInfo[index];\n        if (c.material != null) preview.sharedMaterial = c.material;\n    }\n}\n",
-      "explanation": "material is the font material used for the character. A preview quad shows the same material, which helps when several fonts or fallbacks are mixed.",
+      "explanation": "Font material used for the character. Showing the same material on a preview quad helps when several fonts or fallbacks are mixed.",
       "combine": [
         "TMPro.TMP_TextInfo.characterInfo",
         "TMPro.TMP_Text.ForceMeshUpdate"
@@ -165,7 +165,7 @@
     "materialReferenceIndex": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class MeshSlot : WasmBehaviour\n{\n    public TMP_Text label;\n    public TMP_Text readout;\n\n    [ExternallyVisible]\n    public void Inspect(int index)\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (index < 0 || index >= info.characterCount) return;\n        TMP_CharacterInfo c = info.characterInfo[index];\n        TMP_MeshInfo mesh = info.meshInfo[c.materialReferenceIndex];\n        readout.text = \"Letter lives in sub mesh with \" + mesh.vertexCount + \" vertices\";\n    }\n}\n",
-      "explanation": "materialReferenceIndex picks which meshInfo entry holds this character's vertices. You need it before editing vertex colors or positions.",
+      "explanation": "Picks which `meshInfo` entry holds this character's vertices, so you need it before you edit vertex colors or positions.",
       "combine": [
         "TMPro.TMP_TextInfo.meshInfo",
         "TMPro.TMP_CharacterInfo.vertexIndex"
@@ -174,7 +174,7 @@
     "origin": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PenTip : WasmBehaviour\n{\n    public TMP_Text label;\n    public Transform pen;\n\n    [ExternallyVisible]\n    public void Inspect(int index)\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (index < 0 || index >= info.characterCount) return;\n        TMP_CharacterInfo c = info.characterInfo[index];\n        pen.position = label.transform.TransformPoint(new Vector3(c.origin, c.baseLine, 0f));\n    }\n}\n",
-      "explanation": "origin is the local x where the character's pen position starts. With baseLine it gives the exact spot a handwriting pen would start drawing that letter.",
+      "explanation": "`origin` is the local x where the character's pen position starts. Combined with `baseLine`, it gives the exact spot a handwriting pen would start drawing that letter.",
       "combine": [
         "TMPro.TMP_CharacterInfo.xAdvance"
       ]
@@ -182,7 +182,7 @@
     "pageNumber": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PageJump : WasmBehaviour\n{\n    public TMP_Text label;\n\n\n    [ExternallyVisible]\n    public void ShowCharacter(int index)\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (index < 0 || index >= info.characterCount) return;\n        TMP_CharacterInfo c = info.characterInfo[index];\n        label.pageToDisplay = c.pageNumber + 1;\n    }\n}\n",
-      "explanation": "pageNumber is the page that contains the character when overflow is set to pages. The book prop jumps to the page that holds a search result.",
+      "explanation": "The page containing the character when overflow is set to pages. The book prop uses it to jump to the page holding a search result.",
       "combine": [
         "TMPro.TMP_Text.pageToDisplay"
       ]
@@ -190,7 +190,7 @@
     "pointSize": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SizeReadout : WasmBehaviour\n{\n    public TMP_Text label;\n    public TMP_Text readout;\n\n    [ExternallyVisible]\n    public void Inspect(int index)\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (index < 0 || index >= info.characterCount) return;\n        TMP_CharacterInfo c = info.characterInfo[index];\n        readout.text = \"'\" + c.character + \"' is drawn at \" + c.pointSize.ToString(\"F1\") + \" pt\";\n    }\n}\n",
-      "explanation": "pointSize is the font size this character was drawn with, after size tags and auto sizing.",
+      "explanation": "Font size the character was drawn at, after size tags and auto sizing are applied.",
       "combine": [
         "TMPro.TMP_TextInfo.characterInfo",
         "TMPro.TMP_Text.ForceMeshUpdate"
@@ -199,7 +199,7 @@
     "scale": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class ScaleReadout : WasmBehaviour\n{\n    public TMP_Text label;\n    public TMP_Text readout;\n\n    [ExternallyVisible]\n    public void Inspect(int index)\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (index < 0 || index >= info.characterCount) return;\n        TMP_CharacterInfo c = info.characterInfo[index];\n        readout.text = \"Glyph scale \" + c.scale.ToString(\"F3\");\n    }\n}\n",
-      "explanation": "scale is the factor TMP applied to the glyph's font units to reach the final size, which you need when converting font metrics to local units.",
+      "explanation": "The factor TMP applied to the glyph's font units to reach the final size. You need it whenever you convert font metrics to local units.",
       "combine": [
         "TMPro.TMP_TextInfo.characterInfo",
         "TMPro.TMP_Text.ForceMeshUpdate"
@@ -208,7 +208,7 @@
     "spriteAsset": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class EmojiSource : WasmBehaviour\n{\n    public TMP_Text label;\n    public TMP_Text readout;\n\n    [ExternallyVisible]\n    public void Inspect(int index)\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (index < 0 || index >= info.characterCount) return;\n        TMP_CharacterInfo c = info.characterInfo[index];\n        if (c.elementType != TMP_TextElementType.Sprite) return;\n        TMP_TextElement element = c.textElement;\n        readout.text = \"Emoji from \" + element.textAsset.name + \", glyph \" + element.glyphIndex;\n    }\n}\n",
-      "explanation": "`spriteAsset` is not bound in the current game build, so the call does nothing and returns a default value, and so does `spriteIndex`. Read `textElement` instead: its `textAsset` is the sprite asset the inline sprite came from and its `glyphIndex` identifies the sprite. Both are only meaningful when `elementType` is `Sprite`.",
+      "explanation": "Neither `spriteAsset` nor `spriteIndex` is bound in the current game build, so both calls do nothing and return a default value. Read `textElement` instead: its `textAsset` is the sprite asset the inline sprite came from, and its `glyphIndex` identifies the sprite. Both only mean something when `elementType` is `Sprite`.",
       "combine": [
         "TMPro.TMP_CharacterInfo.textElement",
         "TMPro.TMP_CharacterInfo.elementType"
@@ -217,7 +217,7 @@
     "spriteIndex": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class EmojiCounter : WasmBehaviour\n{\n    public TMP_Text label;\n    public TMP_Text readout;\n    private int[] hits = new int[64];\n\n    [ExternallyVisible]\n    public void Inspect(int index)\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (index < 0 || index >= info.characterCount) return;\n        TMP_CharacterInfo c = info.characterInfo[index];\n        if (c.elementType != TMP_TextElementType.Sprite) return;\n        int slot = Mathf.Clamp((int)c.textElement.glyphIndex, 0, hits.Length - 1);\n        hits[slot]++;\n        readout.text = \"Emoji \" + slot + \" tapped \" + hits[slot] + \" times\";\n    }\n}\n",
-      "explanation": "`spriteIndex` is not bound in the current game build, so the call does nothing and returns a default value. Use `textElement.glyphIndex` instead to tell inline sprites apart. The script tallies how often each emoji on a reaction board was tapped.",
+      "explanation": "Not bound in the current game build, so the call does nothing and returns a default value. Tell inline sprites apart with `textElement.glyphIndex` instead, as this reaction board does when it tallies how often each emoji was tapped.",
       "combine": [
         "TMPro.TMP_CharacterInfo.textElement",
         "TMPro.TMP_TextInfo.characterInfo",
@@ -227,7 +227,7 @@
     "strikethroughColor": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class StrikeCheck : WasmBehaviour\n{\n    public TMP_Text label;\n    public TMP_Text readout;\n\n    [ExternallyVisible]\n    public void Inspect(int index)\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (index < 0 || index >= info.characterCount) return;\n        TMP_CharacterInfo c = info.characterInfo[index];\n        bool struck = (c.style & FontStyles.Strikethrough) != 0;\n        readout.text = struck ? \"Struck in #\" + ColorUtility.ToHtmlStringRGB(c.strikethroughColor) : \"Not struck\";\n    }\n}\n",
-      "explanation": "strikethroughColor is the color of the strikethrough line on this character. Checking style first tells you whether a line is drawn at all.",
+      "explanation": "Color of the strikethrough line on this character. Check `style` first to find out whether a line is drawn at all.",
       "combine": [
         "TMPro.TMP_CharacterInfo.style"
       ]
@@ -235,7 +235,7 @@
     "strikethroughVertexIndex": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class StrikeIndex : WasmBehaviour\n{\n    public TMP_Text label;\n\n\n    [ExternallyVisible]\n    public void Inspect(int index)\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (index < 0 || index >= info.characterCount) return;\n        TMP_CharacterInfo c = info.characterInfo[index];\n        Debug.Log(\"Strikethrough geometry starts at vertex \" + c.strikethroughVertexIndex);\n    }\n}\n",
-      "explanation": "strikethroughVertexIndex is where the strikethrough quad for this character starts in the mesh. It is mainly useful when you post process TMP vertices.",
+      "explanation": "Where this character's strikethrough quad starts in the mesh. You will mostly only care when post processing TMP vertices.",
       "combine": [
         "TMPro.TMP_TextInfo.characterInfo",
         "TMPro.TMP_Text.ForceMeshUpdate"
@@ -244,7 +244,7 @@
     "stringLength": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SourceSlice : WasmBehaviour\n{\n    public TMP_Text label;\n    public TMP_Text readout;\n\n    [ExternallyVisible]\n    public void Inspect(int index)\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (index < 0 || index >= info.characterCount) return;\n        TMP_CharacterInfo c = info.characterInfo[index];\n        readout.text = \"Source chars: \" + label.text.Substring(c.index, c.stringLength);\n    }\n}\n",
-      "explanation": "stringLength is how many source characters produced this glyph, usually one, but two for surrogate pairs and more for escape sequences.",
+      "explanation": "How many source characters produced this glyph. Usually that is one, but surrogate pairs give two and escape sequences more.",
       "combine": [
         "TMPro.TMP_CharacterInfo.index"
       ]
@@ -252,7 +252,7 @@
     "style": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class StyleReport : WasmBehaviour\n{\n    public TMP_Text label;\n    public TMP_Text readout;\n\n    [ExternallyVisible]\n    public void Inspect(int index)\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (index < 0 || index >= info.characterCount) return;\n        TMP_CharacterInfo c = info.characterInfo[index];\n        bool bold = (c.style & FontStyles.Bold) != 0;\n        bool italic = (c.style & FontStyles.Italic) != 0;\n        readout.text = (bold ? \"Bold \" : \"\") + (italic ? \"Italic \" : \"\") + \"'\" + c.character + \"'\";\n    }\n}\n",
-      "explanation": "style is the FontStyles flags active on the character, including those set by rich text tags. Test it with a bitwise and.",
+      "explanation": "The `FontStyles` flags active on the character, including any set by rich text tags. Test for a flag with a bitwise and.",
       "combine": [
         "TMPro.TMP_TextInfo.characterInfo",
         "TMPro.TMP_Text.ForceMeshUpdate"
@@ -261,7 +261,7 @@
     "textElement": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class UnicodeReadout : WasmBehaviour\n{\n    public TMP_Text label;\n    public TMP_Text readout;\n\n    [ExternallyVisible]\n    public void Inspect(int index)\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (index < 0 || index >= info.characterCount) return;\n        TMP_CharacterInfo c = info.characterInfo[index];\n        TMP_TextElement element = c.textElement;\n        readout.text = \"U+\" + element.unicode.ToString(\"X4\") + \", glyph \" + element.glyphIndex;\n    }\n}\n",
-      "explanation": "textElement is the font or sprite element behind the character, which exposes the Unicode code point and glyph index.",
+      "explanation": "The font or sprite element behind the character. Through it you get the Unicode code point and the glyph index.",
       "combine": [
         "TMPro.TMP_TextElement"
       ]
@@ -269,7 +269,7 @@
     "topLeft": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class FloatingTag : WasmBehaviour\n{\n    public TMP_Text label;\n    public Transform tag;\n\n    [ExternallyVisible]\n    public void Inspect(int index)\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (index < 0 || index >= info.characterCount) return;\n        TMP_CharacterInfo c = info.characterInfo[index];\n        tag.position = label.transform.TransformPoint(c.topLeft) + label.transform.up * 0.05f;\n    }\n}\n",
-      "explanation": "topLeft is the upper left corner of the character quad in local space. A tag object floats just above the start of the letter.",
+      "explanation": "Upper left corner of the character quad in local space. The tag object floats just above where the letter starts.",
       "combine": [
         "TMPro.TMP_TextInfo.characterInfo",
         "TMPro.TMP_Text.ForceMeshUpdate"
@@ -278,7 +278,7 @@
     "topRight": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class TapTarget : WasmBehaviour\n{\n    public TMP_Text label;\n    public BoxCollider hitBox;\n\n    [ExternallyVisible]\n    public void Inspect(int index)\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (index < 0 || index >= info.characterCount) return;\n        TMP_CharacterInfo c = info.characterInfo[index];\n        Vector3 size = c.topRight - c.bottomLeft;\n        hitBox.center = (c.topRight + c.bottomLeft) * 0.5f;\n        hitBox.size = new Vector3(size.x, size.y, 0.02f);\n    }\n}\n",
-      "explanation": "topRight with bottomLeft spans the character box. The script resizes a box collider on the label so a player can poke that exact letter.",
+      "explanation": "`topRight` and `bottomLeft` span the character box. The script resizes a box collider on the label to that box, so a player can poke that exact letter.",
       "combine": [
         "UnityEngine.BoxCollider.size"
       ]
@@ -286,7 +286,7 @@
     "underlineColor": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class UnderlineCheck : WasmBehaviour\n{\n    public TMP_Text label;\n    public Renderer lamp;\n\n    [ExternallyVisible]\n    public void Inspect(int index)\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (index < 0 || index >= info.characterCount) return;\n        TMP_CharacterInfo c = info.characterInfo[index];\n        bool underlined = (c.style & FontStyles.Underline) != 0;\n        lamp.material.color = underlined ? (Color)c.underlineColor : Color.black;\n    }\n}\n",
-      "explanation": "underlineColor is the underline color for the character. A lamp lights up in that color when the tapped letter is underlined.",
+      "explanation": "The character's underline color. When the tapped letter is underlined, a lamp lights up in that color.",
       "combine": [
         "TMPro.TMP_TextInfo.characterInfo",
         "TMPro.TMP_Text.ForceMeshUpdate"
@@ -295,7 +295,7 @@
     "underlineVertexIndex": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class UnderlineIndex : WasmBehaviour\n{\n    public TMP_Text label;\n\n\n    [ExternallyVisible]\n    public void Inspect(int index)\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (index < 0 || index >= info.characterCount) return;\n        TMP_CharacterInfo c = info.characterInfo[index];\n        Debug.Log(\"Underline geometry starts at vertex \" + c.underlineVertexIndex);\n    }\n}\n",
-      "explanation": "underlineVertexIndex is where this character's underline segment begins in the mesh, which only matters for custom vertex effects.",
+      "explanation": "Where this character's underline segment begins in the mesh. It only matters for custom vertex effects.",
       "combine": [
         "TMPro.TMP_TextInfo.characterInfo",
         "TMPro.TMP_Text.ForceMeshUpdate"
@@ -304,7 +304,7 @@
     "vertex_BL": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class CornerBL : WasmBehaviour\n{\n    public TMP_Text label;\n    public Transform marker;\n\n    [ExternallyVisible]\n    public void Inspect(int index)\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (index < 0 || index >= info.characterCount) return;\n        TMP_CharacterInfo c = info.characterInfo[index];\n        marker.position = label.transform.TransformPoint(c.vertex_BL.position);\n    }\n}\n",
-      "explanation": "vertex_BL is the bottom left vertex of the character quad with its position, UVs and color. Reading it shows exactly where TMP placed that corner.",
+      "explanation": "Bottom left vertex of the character quad, with position, UVs and color. Read it to see exactly where TMP put that corner.",
       "combine": [
         "TMPro.TMP_TextInfo.characterInfo",
         "TMPro.TMP_Text.ForceMeshUpdate"
@@ -313,7 +313,7 @@
     "vertex_BR": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class CornerBR : WasmBehaviour\n{\n    public TMP_Text label;\n    public Transform marker;\n\n    [ExternallyVisible]\n    public void Inspect(int index)\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (index < 0 || index >= info.characterCount) return;\n        TMP_CharacterInfo c = info.characterInfo[index];\n        marker.position = label.transform.TransformPoint(c.vertex_BR.position);\n    }\n}\n",
-      "explanation": "vertex_BR is the bottom right vertex of the character quad with its position, UVs and color. Reading it shows exactly where TMP placed that corner.",
+      "explanation": "The quad's bottom right vertex, carrying position, UVs and color. It shows precisely where TMP placed that corner.",
       "combine": [
         "TMPro.TMP_TextInfo.characterInfo",
         "TMPro.TMP_Text.ForceMeshUpdate"
@@ -322,7 +322,7 @@
     "vertex_TL": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class CornerTL : WasmBehaviour\n{\n    public TMP_Text label;\n    public Renderer swatch;\n\n    [ExternallyVisible]\n    public void Inspect(int index)\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (index < 0 || index >= info.characterCount) return;\n        TMP_CharacterInfo c = info.characterInfo[index];\n        swatch.material.color = c.vertex_TL.color;\n    }\n}\n",
-      "explanation": "vertex_TL is the top left vertex of the character quad. Its color is the gradient color TMP applied there, copied onto a swatch here.",
+      "explanation": "Top left vertex of the character quad. Its color is the gradient color TMP applied at that corner, which the script copies onto a swatch.",
       "combine": [
         "TMPro.TMP_TextInfo.characterInfo",
         "TMPro.TMP_Text.ForceMeshUpdate"
@@ -331,7 +331,7 @@
     "vertex_TR": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class CornerTR : WasmBehaviour\n{\n    public TMP_Text label;\n    public TMP_Text readout;\n\n    [ExternallyVisible]\n    public void Inspect(int index)\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (index < 0 || index >= info.characterCount) return;\n        TMP_CharacterInfo c = info.characterInfo[index];\n        readout.text = \"Top right UV \" + c.vertex_TR.uv;\n    }\n}\n",
-      "explanation": "vertex_TR is the top right vertex of the quad. Its uv shows where on the font atlas the glyph is sampled.",
+      "explanation": "The top right vertex. Its `uv` tells you where on the font atlas the glyph is sampled.",
       "combine": [
         "TMPro.TMP_TextInfo.characterInfo",
         "TMPro.TMP_Text.ForceMeshUpdate"
@@ -340,7 +340,7 @@
     "vertexIndex": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class LetterTint : WasmBehaviour\n{\n    public TMP_Text label;\n    public Color tint = Color.red;\n\n    [ExternallyVisible]\n    public void Inspect(int index)\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (index < 0 || index >= info.characterCount) return;\n        TMP_CharacterInfo c = info.characterInfo[index];\n        if (!c.isVisible) return;\n        Color32[] colors = info.meshInfo[c.materialReferenceIndex].colors32;\n        for (int i = 0; i < 4; i++) colors[c.vertexIndex + i] = tint;\n        info.meshInfo[c.materialReferenceIndex].colors32 = colors;\n        label.UpdateVertexData(TMP_VertexDataUpdateFlags.Colors32);\n    }\n}\n",
-      "explanation": "vertexIndex is the first of the character's four vertices in its sub mesh. The script recolors only the tapped letter and pushes the change with UpdateVertexData.",
+      "explanation": "First of the character's four vertices in its sub mesh. With it, the script recolors only the tapped letter and pushes the change with `UpdateVertexData`.",
       "combine": [
         "TMPro.TMP_MeshInfo.colors32",
         "TMPro.TMP_Text.UpdateVertexData"
@@ -349,7 +349,7 @@
     "xAdvance": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class NextLetterSpot : WasmBehaviour\n{\n    public TMP_Text label;\n    public Transform cursor;\n\n    [ExternallyVisible]\n    public void Inspect(int index)\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (index < 0 || index >= info.characterCount) return;\n        TMP_CharacterInfo c = info.characterInfo[index];\n        cursor.position = label.transform.TransformPoint(new Vector3(c.xAdvance, c.baseLine, 0f));\n    }\n}\n",
-      "explanation": "xAdvance is the local x where the next character starts. A typing cursor placed there sits exactly where the next letter will appear.",
+      "explanation": "The local x where the next character will start. Put a typing cursor there and it sits exactly where the next letter will appear.",
       "combine": [
         "TMPro.TMP_CharacterInfo.origin"
       ]

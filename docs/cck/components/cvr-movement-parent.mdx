@@ -1,14 +1,14 @@
 ---
 title: "CVR Movement Parent"
-description: "Makes the player stick to a moving platform and inherit its velocity and optionally its rotation."
+description: "Makes the player stick to a moving platform and inherit its velocity and, optionally, its rotation."
 source: "ABI.CCK.Components.CVRMovementParent (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Put this on a moving platform's collider so players standing on it move with it, inherit its velocity, and optionally rotate with it.
+Put a Movement Parent on a moving platform's collider so players standing on it travel with it. They inherit its velocity and can also rotate with it.
 
 <Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
 
-On avatars and props, a viewer's content filter can remove this component (it's tagged with the `MovementParent` removable category).
+On avatars and props, a viewer's content filter can remove this component, since it is tagged with the `MovementParent` removable category.
 
 ## Fields
 
@@ -17,7 +17,7 @@ On avatars and props, a viewer's content filter can remove this component (it's 
 | `orientationMode`     | `OrientationMode`         | `RotateWithParent` | Whether the player rotates with the moving platform.         |
 | `velocityInheritance` | `VelocityInheritanceMode` | `Reference`        | How the player inherits velocity from the moving platform.   |
 
-The CCK component only serializes these two fields. The game-side class also has an `applyForcesFromPlayers` bool ("whether players should apply moving into and downwards force to the parent non-kinematic rigidbody"), but it isn't exposed in the CCK, so it keeps its default of `false` on uploaded content.
+Those two fields are all the CCK component serializes. The game-side class also has an `applyForcesFromPlayers` bool ("whether players should apply moving into and downwards force to the parent non-kinematic rigidbody"), but the CCK doesn't expose it, so on uploaded content it stays at its default of `false`.
 
 ## Enums
 
@@ -37,11 +37,11 @@ The CCK component only serializes these two fields. The game-side class also has
 | `RotateWithParent` | `1`   | The player inherits the platform's rotation.        |
 
 :::tip[When to move platforms]
-Move the platform in `FixedUpdate` when scripting, or set the Animator to update with physics. The local player controller simulates in the physics update, so platforms that move outside of it cause visual jitter.
+If you move the platform from a script, do it in `FixedUpdate`, or set the Animator to update with physics. The local player controller simulates in the physics update, and a platform that moves outside it causes visual jitter.
 :::
 
 :::tip[Player-relative sync]
-While a player stands on a platform, remote users see that player anchored relative to the platform, so the player doesn't trail behind a fast-moving platform. You can use this on purpose to desync player positions across clients.
+While a player stands on a platform, remote users see that player anchored relative to the platform, so they don't trail behind a fast-moving one. You can also use this on purpose to desync player positions across clients.
 :::
 
 ## Public properties
@@ -52,13 +52,11 @@ While a player stands on a platform, remote users see that player anchored relat
 
 ## Behaviour
 
-The game-side class derives from `RelativeSyncedBehaviour`, which drives the relative-position sync. On `Start` it sets `ApplyRelativeRotation` from `orientationMode`, so rotation follows only with `RotateWithParent`.
+The game-side class derives from `RelativeSyncedBehaviour`, which handles the relative-position sync. On `Start` it sets `ApplyRelativeRotation` from `orientationMode`, so rotation only follows with `RotateWithParent`. It also sets `OnlyApplyRelativeHeading` to true unless a [Gravity Zone](gravity-zone) is on the same GameObject: without a gravity zone only the heading (yaw) is inherited, and with one the full rotation is.
 
-It also sets `OnlyApplyRelativeHeading` to true unless a [Gravity Zone](gravity-zone) is on the same GameObject. Without a gravity zone only the heading (yaw) is inherited; with one, the full rotation is.
+Last, it destroys itself if it sits under the local `PlayerSetup`, so it never runs on the avatar you are wearing. Copies on remote players still work.
 
-Finally, it destroys itself if it sits under the local `PlayerSetup`, so it never runs on the avatar you are wearing. Remote players' copies still work.
-
-When the platform becomes the player's parent, velocity sampling starts only for `Parent` mode. `Reference` mode is resolved by the player controller at the contact point. In the game's runtime gizmo view the platform's colliders are drawn in green.
+Once the platform becomes the player's parent, velocity sampling only starts in `Parent` mode; `Reference` mode is resolved by the player controller at the contact point. The game's runtime gizmo view draws the platform's colliders in green.
 
 ## Related
 
@@ -66,4 +64,4 @@ See [CVR Movement Driver](cvr-movement-driver), [CVR Object Sync](cvr-object-syn
 
 ## Source
 
-The component is `ABI.CCK.Components.CVRMovementParent` in `Assembly-CSharp.dll`.
+`ABI.CCK.Components.CVRMovementParent` in `Assembly-CSharp.dll`.

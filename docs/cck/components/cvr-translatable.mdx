@@ -1,15 +1,15 @@
 ---
 title: "CVR Translatable"
-description: "Swaps text, TextMeshPro text, audio clips, or GameObjects based on the player's language; not allowed by the current game's content filter."
+description: "Swaps text, TextMeshPro text, audio clips or GameObjects based on the player's language, but the current game's content filter doesn't allow it."
 source: "ABI.CCK.Components.CVRTranslatable (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Holds per-language versions of a text, TextMeshPro text, audio clip or GameObject and picks the one that matches the player's game language. The current game has no content filter rule for it, so it's removed when content loads.
+CVR Translatable holds per-language versions of a text, TextMeshPro text, audio clip or GameObject and picks the one that matches the player's game language. In practice you can't use it right now: the current game has no content filter rule for it, so it's removed when content loads.
 
 <Badge text="Not whitelisted" variant="caution" />
 
 :::caution[Removed on load]
-`CVRTranslatable` isn't listed in the game's content filter rules, and components without a rule are destroyed when avatars, props and worlds load. The component is still in the CCK menu and isn't flagged `Deprecated`, but it has no effect in the current game build.
+`CVRTranslatable` isn't listed in the game's content filter rules, and components without a rule are destroyed when avatars, props and worlds load. It's still in the CCK menu and isn't flagged `Deprecated`, but it has no effect in the current game build.
 :::
 
 ## Fields
@@ -29,7 +29,7 @@ TL;DR: Holds per-language versions of a text, TextMeshPro text, audio clip or Ga
 | `Source`           | `AudioSource`         |         | Audio source target for `AudioClip`. |
 | `FallbackLanguage` | `string`              | `en`    | Language used when no translation matches. |
 
-`TextMeshPro` and the `TmpText` field only exist in the CCK when the `CCK_ADDIN_TRANSLATABLE_TMP` define is set.
+The `TextMeshPro` type and the `TmpText` field only exist in the CCK when the `CCK_ADDIN_TRANSLATABLE_TMP` define is set.
 
 ### Translation_t
 
@@ -42,7 +42,7 @@ TL;DR: Holds per-language versions of a text, TextMeshPro text, audio clip or Ga
 
 ## Game-side behaviour
 
-The game-side class still contains the translation logic, for reference. For each entry it looks up the player's language, falling back to `FallbackLanguage`, then applies it by type:
+The translation logic is still present in the game-side class, so here is what it would do. For each entry it looks up the player's language, falls back to `FallbackLanguage` if there's no match, and applies the result according to the entry's type:
 
 | `Type` | Action |
 |--------|--------|

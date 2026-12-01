@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.JointMotor2D",
-  "summary": "Speed and max torque of a 2D joint motor (hinge or wheel joint). It is a struct: copy `motor`, change it and assign it back. World content only.",
+  "summary": "Speed and max torque of a 2D joint motor (hinge or wheel joint). It is a struct, so copy `motor`, change it and assign it back. World content only.",
   "example": {
     "title": "Drive a 2D buggy",
     "target": "world",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Buggy2D : WasmBehaviour\n{\n    public WheelJoint2D[] wheels;\n    public float topSpeed = 1200f;\n    public float torque = 50f;\n\n    [ExternallyVisible]\n    public void SetThrottle(float throttle)\n    {\n        foreach (WheelJoint2D wheel in wheels)\n        {\n            JointMotor2D motor = wheel.motor;\n            motor.motorSpeed = -throttle * topSpeed;\n            motor.maxMotorTorque = torque;\n            wheel.motor = motor;\n            wheel.useMotor = !Mathf.Approximately(throttle, 0f);\n        }\n    }\n}\n",
-    "explanation": "Sets the same motor on both wheel joints of a 2D buggy from a throttle value between minus one and one, and frees the wheels when the throttle is zero. Negative motor speed drives clockwise, which is forward for a buggy facing right."
+    "explanation": "Sets the same motor on both wheel joints of a 2D buggy from a throttle value between minus one and one, and frees the wheels when the throttle is zero. Negative motor speed turns clockwise, which is forward for a buggy facing right."
   },
   "combine": [
     "UnityEngine.WheelJoint2D",
@@ -16,7 +16,7 @@
     "maxMotorTorque": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StrongWinch : WasmBehaviour\n{\n    public HingeJoint2D winch;\n    public float torque = 2000f;\n\n    void Start()\n    {\n        JointMotor2D m = winch.motor;\n        m.maxMotorTorque = torque;\n        m.motorSpeed = 90f;\n        winch.motor = m;\n        winch.useMotor = true;\n    }\n}\n",
-      "explanation": "`maxMotorTorque` limits how hard the motor may push. A strong winch can lift a heavy crate in a 2D puzzle.",
+      "explanation": "`maxMotorTorque` limits how hard the motor may push. Give a winch a high value and it can lift a heavy crate in a 2D puzzle.",
       "combine": [
         "UnityEngine.JointMotor2D.motorSpeed",
         "UnityEngine.HingeJoint2D.motor"
@@ -25,7 +25,7 @@
     "motorSpeed": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ReverseConveyor : WasmBehaviour\n{\n    public WheelJoint2D roller;\n    public float speed = 300f;\n\n    [ExternallyVisible]\n    public void Reverse()\n    {\n        JointMotor2D m = roller.motor;\n        m.motorSpeed = m.motorSpeed > 0f ? -speed : speed;\n        m.maxMotorTorque = 500f;\n        roller.motor = m;\n        roller.useMotor = true;\n    }\n}\n",
-      "explanation": "`motorSpeed` is the target speed in degrees per second; flipping its sign reverses a conveyor roller.",
+      "explanation": "The target speed in degrees per second. Flip the sign of `motorSpeed` to run a conveyor roller backwards.",
       "combine": [
         "UnityEngine.JointMotor2D.maxMotorTorque",
         "UnityEngine.WheelJoint2D.motor"

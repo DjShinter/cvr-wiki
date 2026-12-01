@@ -5,29 +5,29 @@ tags: [lua, api, events]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Define a global function with an event's name and the game calls it. Game events cover players, avatars, the instance connection, props and VR mode switches; Unity events are forwarded from the `CVRLuaClientBehaviour` component and only fire while it is active and enabled.
+To handle an event, define a global function with the event's name and the game will call it. There are two groups. Game events cover players, avatars, the instance connection, props and VR mode switches. Unity events are forwarded from the `CVRLuaClientBehaviour` component and only fire while that component is active and enabled.
 
-Event functions must be global. They cannot be called from another script through `CallGlobalFunction`.
+Event functions have to be global, and another script cannot call them through `CallGlobalFunction`.
 
 ## Game
 
-### Player Events
+### Player events
 
 | Event                                                                     | Description                                      |
 |---------------------------------------------------------------------------|--------------------------------------------------|
-| `OnPlayerJoined(remotePlayer)` <br>(Args: [Player](player-api#player)) | Called when a remote Player joins the instance.  |
-| `OnPlayerLeft(remotePlayer)`  <br>(Args: [Player](player-api#player))  | Called when a remote Player leaves the instance. |
+| `OnPlayerJoined(remotePlayer)` <br>(Args: [Player](player-api#player)) | Called when a remote player joins the instance.  |
+| `OnPlayerLeft(remotePlayer)`  <br>(Args: [Player](player-api#player))  | Called when a remote player leaves the instance. |
 
-### Avatar Events
+### Avatar events
 
 | Event                                                                                                                         | Description                                  |
 |-------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------|
-| `OnLocalPlayerAvatarLoaded(avatar, localPlayer)` <br>(Args: [Avatar](avatar-api#avatar), [Player](player-api#player))   | Called when a local player's Avatar Loads.   |
-| `OnLocalPlayerAvatarClear(avatar, localPlayer)` <br>(Args: [Avatar](avatar-api#avatar), [Player](player-api#player))    | Called when a local player's Avatar Clears.  |
-| `OnRemotePlayerAvatarLoaded(avatar, remotePlayer)` <br>(Args: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Called when a remote player's Avatar Loads.  |
-| `OnRemotePlayerAvatarClear(avatar, remotePlayer)` <br>(Args: [Avatar](avatar-api#avatar), [Player](player-api#player))  | Called when a remote player's Avatar Clears. |
+| `OnLocalPlayerAvatarLoaded(avatar, localPlayer)` <br>(Args: [Avatar](avatar-api#avatar), [Player](player-api#player))   | Called when the local player's avatar loads.   |
+| `OnLocalPlayerAvatarClear(avatar, localPlayer)` <br>(Args: [Avatar](avatar-api#avatar), [Player](player-api#player))    | Called when the local player's avatar is cleared.  |
+| `OnRemotePlayerAvatarLoaded(avatar, remotePlayer)` <br>(Args: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Called when a remote player's avatar loads.  |
+| `OnRemotePlayerAvatarClear(avatar, remotePlayer)` <br>(Args: [Avatar](avatar-api#avatar), [Player](player-api#player))  | Called when a remote player's avatar is cleared. |
 
-### Instances Events
+### Instances events
 
 | Event                             | Description                                           |
 |-----------------------------------|-------------------------------------------------------|
@@ -36,27 +36,26 @@ Event functions must be global. They cannot be called from another script throug
 | `OnInstanceConnectionLost()`      | Called when you lose connection to an online instance. |
 | `OnInstanceConnectionRecovered()` | Called when the connection to the instance recovers.  |
 
-### Spawnable Events
+### Spawnable events
 
 | Event                                                                                                                          | Description                         |
 |--------------------------------------------------------------------------------------------------------------------------------|-------------------------------------|
 | `OnSpawnableCreated(spawnable, spawner)` <br>(Args: [Spawnable](spawnable-api#spawnable), [Player](player-api#player))   | Called when a spawnable is spawned. |
 | `OnSpawnableDestroyed(spawnable, spawner)` <br>(Args: [Spawnable](spawnable-api#spawnable), [Player](player-api#player)) | Called when a spawnable is deleted. |
 
-### VR Mode Switch Events
+### VR mode switch events
 
 | Event                                       | Description                                                                           |
 |---------------------------------------------|---------------------------------------------------------------------------------------|
 | `OnPreVRModeSwitch(switchingToXR : bool)`   | Called the frame before initializing XR loaders. The switch can still fail.           |
-| `OnPostVRModeSwitch(switchingToXR: bool)`   | Called the frame after initializing XR loaders. This means the switch was successful. |
-| `OnFailedVRModeSwitch(switchingToXR: bool)` | Called the frame after the switch failed. This means the switch has failed.           |
+| `OnPostVRModeSwitch(switchingToXR: bool)`   | Called the frame after initializing XR loaders, which means the switch succeeded. |
+| `OnFailedVRModeSwitch(switchingToXR: bool)` | Called the frame after the switch failed.           |
 
 ## Unity
 
-Most of Unity's MonoBehaviour events are forwarded to your Lua script. You can define these functions in your script to
-handle these events.
+Most of Unity's MonoBehaviour events are forwarded to your Lua script, and you handle them by defining functions with these names.
 
-### General Events
+### General events
 
 | Event           | Description                                                                                         |
 |-----------------|-----------------------------------------------------------------------------------------------------|
@@ -70,18 +69,18 @@ handle these events.
 | `OnDestroy()`   | Called when the script is destroyed.                                                                |
 
 :::note
-ChilloutVR sets `UnityEngine.Time.fixedDeltaTime` from the target refresh rate (the headset refresh rate in OpenXR, otherwise the target frame rate), clamped between 30 Hz and 144 Hz. The physics rate therefore depends on the player's setup.
+ChilloutVR sets `UnityEngine.Time.fixedDeltaTime` from the target refresh rate (the headset refresh rate in OpenXR, otherwise the target frame rate), clamped between 30 Hz and 144 Hz, so the physics rate depends on the player's setup.
 :::
 
-### Special Execution Order Events
+### Special execution order events
 
 | Event                 | Description                                                                                                      |
 |-----------------------|------------------------------------------------------------------------------------------------------------------|
-| `OnPostFixedUpdate()` | Same as *FixedUpdate()*, but runs after all other *FixedUpdate()* Unity Events on the execution order.           |
-| `OnPostUpdate()`      | Same as *Update()*, but runs after all other *Update()* Unity Events on the execution order.                     |
-| `OnPostLateUpdate()`  | Same as *LateUpdate()*, but runs after all other *LateUpdate()* Unity Events on the execution order.             |
+| `OnPostFixedUpdate()` | Same as `FixedUpdate()`, but runs after every other `FixedUpdate()` Unity event in the execution order.           |
+| `OnPostUpdate()`      | Same as `Update()`, but runs after every other `Update()` Unity event in the execution order.                     |
+| `OnPostLateUpdate()`  | Same as `LateUpdate()`, but runs after every other `LateUpdate()` Unity event in the execution order.             |
 
-### Collision Events
+### Collision events
 
 | Event                           | Description                                                                                                |
 |---------------------------------|------------------------------------------------------------------------------------------------------------|
@@ -93,7 +92,7 @@ ChilloutVR sets `UnityEngine.Time.fixedDeltaTime` from the target refresh rate (
 | `OnCollisionExit2D(collision)`  | Called when a collider on another object stops touching this object's collider (2D physics only).          |
 | `OnControllerColliderHit(hit)`  | Called when a `CharacterController` on this object hits a collider while moving.                           |
 
-### Trigger Events
+### Trigger events
 
 | Event                         | Description                                                                                                    |
 |-------------------------------|----------------------------------------------------------------------------------------------------------------|
@@ -104,7 +103,7 @@ ChilloutVR sets `UnityEngine.Time.fixedDeltaTime` from the target refresh rate (
 | `OnTriggerStay2D(collision)`  | Called each frame where another object is within a trigger collider attached to this object (2D physics only). |
 | `OnTriggerExit2D(collision)`  | Called when another object leaves a trigger collider attached to this object (2D physics only).                |
 
-### Mouse Events
+### Mouse events
 
 | Event                 | Description                                                                    |
 |-----------------------|--------------------------------------------------------------------------------|
@@ -116,7 +115,7 @@ ChilloutVR sets `UnityEngine.Time.fixedDeltaTime` from the target refresh rate (
 | `OnMouseUp()`         | Called when the user releases the mouse button.                                |
 | `OnMouseUpAsButton()` | Called when the mouse is released over the same Collider as it was pressed.    |
 
-### Application Events
+### Application events
 
 | Event                       | Description                                                                 |
 |-----------------------------|-----------------------------------------------------------------------------|
@@ -124,7 +123,7 @@ ChilloutVR sets `UnityEngine.Time.fixedDeltaTime` from the target refresh rate (
 | `OnApplicationPause(pause)` | Called when the application pauses or resumes on losing or regaining focus. |
 | `OnApplicationFocus(focus)` | Called when the player gets or loses focus.                                 |
 
-### Animator Events
+### Animator events
 
 | Event                      | Description                                              |
 |----------------------------|----------------------------------------------------------|
@@ -133,9 +132,9 @@ ChilloutVR sets `UnityEngine.Time.fixedDeltaTime` from the target refresh rate (
 | `OnStateMachineEnter(animator, stateInfo, layerIndex)` | Called when an animator state with a CCK `StateMachineCallbackSender` behaviour is entered and the sender points at this script. |
 | `OnStateMachineExit(animator, stateInfo, layerIndex)` | Called when that state is exited. |
 
-`StateMachineCallbackSender` finds the receiving script by a path relative to the animator. On remote avatars and on props spawned by someone else it only forwards the callback when its `localOnly` option is off.
+`StateMachineCallbackSender` finds the receiving script by a path relative to the animator. On remote avatars, and on props someone else spawned, it only forwards the callback when its `localOnly` option is off.
 
-### Particle Events
+### Particle events
 
 | Event                            | Description                                                                               |
 |----------------------------------|-------------------------------------------------------------------------------------------|
@@ -144,7 +143,7 @@ ChilloutVR sets `UnityEngine.Time.fixedDeltaTime` from the target refresh rate (
 | `OnParticleTrigger()`            | Called when any particles in a Particle System meet the conditions in the trigger module. |
 | `OnParticleUpdateJobScheduled()` | Called when a Particle System's built-in update job has been scheduled.                   |
 
-### Transform Events
+### Transform events
 
 | Event                              | Description                                                       |
 |------------------------------------|-------------------------------------------------------------------|
@@ -152,7 +151,7 @@ ChilloutVR sets `UnityEngine.Time.fixedDeltaTime` from the target refresh rate (
 | `OnTransformChildrenChanged()`     | Called when the list of children of the transform changes.        |
 | `OnBeforeTransformParentChanged()` | Called before the transform's parent changes.                     |
 
-### Rendering Events
+### Rendering events
 
 | Event                                | Description                                                                              |
 |--------------------------------------|------------------------------------------------------------------------------------------|
@@ -164,9 +163,9 @@ ChilloutVR sets `UnityEngine.Time.fixedDeltaTime` from the target refresh rate (
 | `OnPreRender()`                      | Called before a camera renders the scene.                                                |
 | `OnPostRender()`                     | Called after a camera has finished rendering the scene.                                  |
 | `OnRenderImage(source, destination)` | Called after a camera has finished rendering, allows modifying the Camera's final image. |
-| `OnDrawRuntimeGizmos()`              | Called when the game draws runtime gizmos. The only place where [DebugAPI](./debug-api) draw calls work. |
+| `OnDrawRuntimeGizmos()`              | Called when the game draws runtime gizmos. [DebugAPI](./debug-api) draw calls only work in here. |
 
-### Canvas Events
+### Canvas events
 
 | Event                               | Description                                             |
 |-------------------------------------|---------------------------------------------------------|
@@ -174,7 +173,7 @@ ChilloutVR sets `UnityEngine.Time.fixedDeltaTime` from the target refresh rate (
 | `OnRectTransformRemoved()`          | Called when the RectTransform is removed.               |
 | `OnRectTransformDimensionsChange()` | Called when the dimensions of the RectTransform change. |
 
-### Joint Events
+### Joint events
 
 | Event                      | Description                                                      |
 |----------------------------|------------------------------------------------------------------|

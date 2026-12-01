@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.ParticleSystem.ColliderData",
-  "summary": "Lists the colliders each particle touched during a trigger event. It is normally returned by `GetTriggerParticles`, which is not bound, so in the current game build a script has no way to obtain one.",
+  "summary": "The colliders each particle touched during a trigger event. Normally `GetTriggerParticles` returns it, but that method is not bound, and in the current game build a script has no way to get one.",
   "example": {
     "title": "Read trigger colliders per particle",
     "target": "world",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TriggerColliderLog : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    private void LogColliders(ParticleSystem.ColliderData data, int particleCount)\n    {\n        for (int i = 0; i < particleCount; i++)\n        {\n            int count = data.GetColliderCount(i);\n            for (int c = 0; c < count; c++)\n            {\n                Component col = data.GetCollider(i, c);\n                Debug.Log($\"Particle {i} touches {col.name}\");\n            }\n        }\n    }\n}\n",
-    "explanation": "The helper shows how `GetColliderCount` and `GetCollider` walk the colliders per particle. Because nothing bound returns a `ColliderData` today, use the trigger module colliders and `OnParticleTrigger` instead."
+    "explanation": "The helper walks the colliders per particle with `GetColliderCount` and `GetCollider`. Nothing bound returns a `ColliderData` today, so in practice rely on the trigger module colliders and `OnParticleTrigger`."
   },
   "combine": [
     "UnityEngine.ParticleSystem.TriggerModule",
@@ -15,7 +15,7 @@
     "GetCollider": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TriggerTargets : WasmBehaviour\n{\n    public ParticleSystem gas;\n\n    void OnParticleTrigger()\n    {\n        Debug.Log(\"Gas entered a trigger\");\n    }\n\n    private void Report(ParticleSystem.ColliderData data, int particle)\n    {\n        for (int c = 0; c < data.GetColliderCount(particle); c++)\n            Debug.Log(\"Particle \" + particle + \" inside \" + data.GetCollider(particle, c).name);\n    }\n}\n",
-      "explanation": "`GetCollider` returns one of the colliders a particle is inside, by particle and collider index. Nothing bound returns a ColliderData in the current game build, so the helper cannot be fed yet; `OnParticleTrigger` still fires for trigger module colliders.",
+      "explanation": "One of the colliders a particle is inside, picked by particle index and collider index. In the current game build nothing bound returns a ColliderData and the helper has nothing to work on yet; `OnParticleTrigger` still fires for trigger module colliders.",
       "combine": [
         "UnityEngine.ParticleSystem.ColliderData.GetColliderCount",
         "UnityEngine.ParticleSystem.TriggerModule"
@@ -24,7 +24,7 @@
     "GetColliderCount": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TriggerOverlapCount : WasmBehaviour\n{\n    public ParticleSystem gas;\n\n    void OnParticleTrigger()\n    {\n        Debug.Log(\"Gas entered a trigger\");\n    }\n\n    private int Overlaps(ParticleSystem.ColliderData data, int particles)\n    {\n        int total = 0;\n        for (int i = 0; i < particles; i++) total += data.GetColliderCount(i);\n        return total;\n    }\n}\n",
-      "explanation": "`GetColliderCount` is how many trigger colliders one particle overlaps. Nothing bound returns a ColliderData in the current game build, so the helper cannot be fed yet; `OnParticleTrigger` still fires for trigger module colliders.",
+      "explanation": "The number of trigger colliders one particle overlaps. Since no bound call returns a ColliderData in the current game build, the helper cannot be fed yet, although `OnParticleTrigger` still fires for trigger module colliders.",
       "combine": [
         "UnityEngine.ParticleSystem.ColliderData.GetCollider",
         "UnityEngine.ParticleSystem.TriggerModule"

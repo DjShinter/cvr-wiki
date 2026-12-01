@@ -4,11 +4,11 @@ description: "Call a global function on another Lua script with CallGlobalFuncti
 tags: [lua, example]
 ---
 
-TL;DR: Bind the other script's `CVRLuaClientBehaviour` in `BoundObjects` and call `CallGlobalFunction("Name", ...)` on it. The receiver only needs a global function with that name.
+One script can call a function on another by binding the other script's `CVRLuaClientBehaviour` in `BoundObjects` and calling `CallGlobalFunction("Name", ...)` on it. The receiving script only needs a global function with that name.
 
 ## Sending script
 
-Bind the receiving behaviour as `OtherScript` in the sender's Bound Objects.
+In the sender's Bound Objects, bind the receiving behaviour as `OtherScript`.
 
 ```lua
 -- Called when the player clicks this object's collider
@@ -30,8 +30,6 @@ end
 
 ## Notes
 
-Only global functions can be called. Make anything you don't want other scripts to call `local`. Event function names such as `Update` or `OnTriggerEnter` cannot be called this way.
+Only global functions can be called this way, so make anything you don't want other scripts to call `local`. Event function names such as `Update` or `OnTriggerEnter` are refused.
 
-Both scripts run on the same client. This does not send anything to other players.
-
-See [Lua Behaviour](../api/lua-behaviour) for the other members you can use on a behaviour reference.
+Both scripts run on the same client, and nothing is sent to other players. The other members you can use on a behaviour reference are listed in [Lua Behaviour](../api/lua-behaviour).

@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.UI.Graphic",
-  "summary": "Base class of UI visuals (Image, RawImage, Text). It holds color, material and raycast target and can cross fade colors.",
+  "summary": "Base class of the UI visuals (Image, RawImage, Text). It holds the color, material and raycast target, and can cross fade colors.",
   "example": {
     "title": "Flash a UI element",
     "target": "prop",
     "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class FlashGraphic : WasmBehaviour\n{\n    public Graphic target;\n    public Color flashColor = Color.yellow;\n\n    [ExternallyVisible]\n    public void Flash()\n    {\n        target.CrossFadeColor(flashColor, 0f, true, true);\n        target.CrossFadeColor(Color.white, 0.5f, true, true);\n    }\n\n    [ExternallyVisible]\n    public void SetClickable(bool clickable)\n    {\n        target.raycastTarget = clickable;\n        target.CrossFadeAlpha(clickable ? 1f : 0.4f, 0.2f, true);\n    }\n}\n",
-    "explanation": "`Flash` snaps the graphic to yellow and fades back to white over half a second. `SetClickable` turns off raycasting and dims the element at the same time."
+    "explanation": "`Flash` snaps the graphic to yellow and fades it back to white over half a second. `SetClickable` turns raycasting off and dims the element in the same step."
   },
   "combine": [
     "UnityEngine.UI.MaskableGraphic",
@@ -16,7 +16,7 @@
     "CrossFadeAlpha": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class FadingHint : WasmBehaviour\n{\n    public Graphic hint;\n\n    void Start() { hint.CrossFadeAlpha(0f, 0f, true); }\n\n    [ExternallyVisible]\n    public void ShowHint()\n    {\n        hint.CrossFadeAlpha(1f, 0.3f, true);\n    }\n\n    [ExternallyVisible]\n    public void HideHint()\n    {\n        hint.CrossFadeAlpha(0f, 1f, true);\n    }\n}\n",
-      "explanation": "`CrossFadeAlpha` tweens the graphic's alpha over a duration without changing `color`. The hint fades in quickly when a player hovers a button and fades out slowly.",
+      "explanation": "Tweens the graphic's alpha over a duration and leaves `color` alone. When a player hovers a button, the hint fades in quickly and later fades out slowly, all through `CrossFadeAlpha`.",
       "combine": [
         "UnityEngine.UI.Graphic.CrossFadeColor",
         "UnityEngine.CanvasRenderer.GetAlpha"
@@ -25,7 +25,7 @@
     "CrossFadeColor": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class DamageFlash : WasmBehaviour\n{\n    public Graphic healthBar;\n    public AudioSource hurt;\n\n    [ExternallyVisible]\n    public void TakeHit()\n    {\n        healthBar.CrossFadeColor(Color.red, 0f, true, false);\n        healthBar.CrossFadeColor(Color.white, 0.4f, true, false);\n        hurt.Play();\n    }\n}\n",
-      "explanation": "`CrossFadeColor` tints the graphic towards a color over time. Snapping to red and fading back to white gives a health bar a damage flash, with a hurt sound on top.",
+      "explanation": "Tints the graphic toward a color over time. A health bar gets a damage flash by snapping to red and letting `CrossFadeColor` fade it back to white, with a hurt sound on top.",
       "combine": [
         "UnityEngine.UI.Graphic.CrossFadeAlpha",
         "UnityEngine.UI.Graphic.color"
@@ -34,7 +34,7 @@
     "GetPixelAdjustedRect": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class PixelRectInfo : WasmBehaviour\n{\n    public Graphic panel;\n    public TMPro.TMP_Text info;\n\n    void Start()\n    {\n        Rect r = panel.GetPixelAdjustedRect();\n        info.text = $\"Panel draws {r.width:F0} by {r.height:F0} units\";\n    }\n}\n",
-      "explanation": "`GetPixelAdjustedRect` returns the rect the graphic actually draws into after pixel snapping, useful to size other elements or labels to match.",
+      "explanation": "`GetPixelAdjustedRect` gives the rect the graphic actually draws into after pixel snapping. Size other elements or labels from it when they need to match.",
       "combine": [
         "UnityEngine.UI.Graphic.rectTransform",
         "UnityEngine.UI.Graphic.PixelAdjustPoint"
@@ -43,7 +43,7 @@
     "PixelAdjustPoint": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class SnapCursor : WasmBehaviour\n{\n    public Graphic cursor;\n\n    void Update()\n    {\n        Vector2 pos = cursor.rectTransform.anchoredPosition;\n        cursor.rectTransform.anchoredPosition = cursor.PixelAdjustPoint(pos);\n    }\n}\n",
-      "explanation": "`PixelAdjustPoint` snaps a point to the canvas pixel grid when the canvas uses pixel perfect mode, keeping a moving cursor crisp.",
+      "explanation": "On a canvas in pixel perfect mode, `PixelAdjustPoint` snaps a point to the pixel grid and keeps a moving cursor crisp.",
       "combine": [
         "UnityEngine.UI.Graphic.GetPixelAdjustedRect",
         "UnityEngine.RectTransform.anchoredPosition"
@@ -52,7 +52,7 @@
     "Raycast": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class HitTester : WasmBehaviour\n{\n    public Graphic button;\n    public Camera eventCamera;\n\n    [ExternallyVisible]\n    public void TestCenter()\n    {\n        Vector2 screen = eventCamera.WorldToScreenPoint(button.transform.position);\n        Debug.Log($\"Center accepts clicks: {button.Raycast(screen, eventCamera)}\");\n    }\n}\n",
-      "explanation": "`Raycast` asks whether the graphic would accept a pointer at a screen position, honouring `raycastTarget` and filters on the object. It is a quick way to debug why a world space button ignores clicks.",
+      "explanation": "Asks whether the graphic would accept a pointer at a screen position, taking `raycastTarget` and the filters on the object into account. When a world space button ignores clicks, `Raycast` is a quick way to find out why.",
       "combine": [
         "UnityEngine.UI.Graphic.raycastTarget",
         "UnityEngine.UI.Graphic.raycastPadding"
@@ -61,7 +61,7 @@
     "SetAllDirty": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class RefreshAll : WasmBehaviour\n{\n    public Graphic[] widgets;\n\n    [ExternallyVisible]\n    public void Refresh()\n    {\n        foreach (Graphic g in widgets) g.SetAllDirty();\n    }\n}\n",
-      "explanation": "`SetAllDirty` marks layout, vertices and material for rebuild in one call, the heavy hammer after changing several things on a widget from script.",
+      "explanation": "Marks layout, vertices and material for rebuild in one call. Reach for `SetAllDirty` after changing several things on a widget from script.",
       "combine": [
         "UnityEngine.UI.Graphic.SetVerticesDirty",
         "UnityEngine.UI.Graphic.SetMaterialDirty",
@@ -71,7 +71,7 @@
     "SetLayoutDirty": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class LayoutNudge : WasmBehaviour\n{\n    public Graphic icon;\n    public float size = 64f;\n\n    [ExternallyVisible]\n    public void Grow()\n    {\n        size += 16f;\n        icon.rectTransform.sizeDelta = new Vector2(size, size);\n        icon.SetLayoutDirty();\n    }\n}\n",
-      "explanation": "`SetLayoutDirty` tells parent layout groups to recalculate on the next layout pass, so siblings move aside after the icon grows.",
+      "explanation": "Parent layout groups recalculate on the next layout pass after `SetLayoutDirty`, and the siblings move aside once the icon has grown.",
       "combine": [
         "UnityEngine.UI.LayoutRebuilder",
         "UnityEngine.UI.Graphic.SetAllDirty"
@@ -80,7 +80,7 @@
     "SetMaterialDirty": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class MaterialSwap : WasmBehaviour\n{\n    public Graphic image;\n    public Material glow;\n\n    [ExternallyVisible]\n    public void SetGlow(bool on)\n    {\n        image.material = on ? glow : null;\n        image.SetMaterialDirty();\n    }\n}\n",
-      "explanation": "`SetMaterialDirty` forces the material to be rebuilt for rendering, for example after swapping the material or changing its properties.",
+      "explanation": "After swapping the material or changing its properties, `SetMaterialDirty` forces the material to be rebuilt for rendering.",
       "combine": [
         "UnityEngine.UI.Graphic.material",
         "UnityEngine.UI.Graphic.materialForRendering"
@@ -89,7 +89,7 @@
     "SetNativeSize": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class NativeSizeIcon : WasmBehaviour\n{\n    public Image icon;\n    public Sprite[] sprites;\n    private int index;\n\n    [ExternallyVisible]\n    public void Next()\n    {\n        index = (index + 1) % sprites.Length;\n        icon.sprite = sprites[index];\n        icon.SetNativeSize();\n    }\n}\n",
-      "explanation": "`SetNativeSize` resizes the graphic to the pixel size of its content, so each sprite cycled into the image keeps its real proportions.",
+      "explanation": "`SetNativeSize` resizes the graphic to the pixel size of its content. Each sprite cycled into the image keeps its real proportions.",
       "combine": [
         "UnityEngine.UI.Image.sprite",
         "UnityEngine.UI.Graphic.rectTransform"
@@ -98,7 +98,7 @@
     "SetRaycastDirty": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class RaycastRefresh : WasmBehaviour\n{\n    public Graphic panel;\n\n    [ExternallyVisible]\n    public void SetBlocking(bool block)\n    {\n        panel.raycastTarget = block;\n        panel.SetRaycastDirty();\n    }\n}\n",
-      "explanation": "`SetRaycastDirty` re-registers the graphic with the canvas raycast list, making sure a changed `raycastTarget` takes effect at once.",
+      "explanation": "Re-registers the graphic in the canvas raycast list. Call `SetRaycastDirty` after changing `raycastTarget` and the change takes effect at once.",
       "combine": [
         "UnityEngine.UI.Graphic.raycastTarget",
         "UnityEngine.UI.Graphic.Raycast"
@@ -107,7 +107,7 @@
     "SetVerticesDirty": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class VertexRefresh : WasmBehaviour\n{\n    public Graphic bar;\n    public Shadow shadow;\n\n    [ExternallyVisible]\n    public void SetThick(bool thick)\n    {\n        shadow.effectDistance = thick ? new Vector2(3f, -3f) : new Vector2(1f, -1f);\n        bar.SetVerticesDirty();\n    }\n}\n",
-      "explanation": "`SetVerticesDirty` rebuilds the graphic's mesh on the next canvas update, which mesh effects need after their settings change. Shadow is world only, so this pattern targets a world.",
+      "explanation": "Mesh effects need the graphic's mesh rebuilt after their settings change, and `SetVerticesDirty` schedules that for the next canvas update. Shadow is world only, and the pattern targets a world for that reason.",
       "combine": [
         "UnityEngine.UI.Shadow",
         "UnityEngine.UI.Graphic.SetAllDirty"
@@ -116,7 +116,7 @@
     "canvas": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class CanvasFinder : WasmBehaviour\n{\n    public Graphic label;\n\n    void Start()\n    {\n        Canvas c = label.canvas;\n        if (c == null) return;\n        Debug.Log($\"{label.name} draws on {c.name}, render mode {c.renderMode}\");\n    }\n}\n",
-      "explanation": "`canvas` returns the Canvas the graphic renders on, handy to check its render mode or sorting before positioning things in world space.",
+      "explanation": "`canvas` is the Canvas the graphic renders on. Check its render mode or sorting before you position things in world space.",
       "combine": [
         "UnityEngine.Canvas",
         "UnityEngine.Canvas.renderMode"
@@ -125,7 +125,7 @@
     "canvasRenderer": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class AlphaReader : WasmBehaviour\n{\n    public Graphic icon;\n    public TMPro.TMP_Text status;\n\n    void Update()\n    {\n        float a = icon.canvasRenderer.GetAlpha();\n        status.text = a < 0.05f ? \"hidden\" : $\"alpha {a:F2}\";\n    }\n}\n",
-      "explanation": "`canvasRenderer` is the CanvasRenderer that draws the graphic. During a `CrossFadeAlpha` the fade lives there, so its `GetAlpha` shows the current visible alpha.",
+      "explanation": "The CanvasRenderer that draws the graphic. A `CrossFadeAlpha` fade lives on `canvasRenderer`, and its `GetAlpha` shows the alpha you currently see.",
       "combine": [
         "UnityEngine.UI.Graphic.CrossFadeAlpha",
         "UnityEngine.CanvasRenderer"
@@ -134,7 +134,7 @@
     "color": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class StatusLight : WasmBehaviour\n{\n    public Graphic light;\n\n    [ExternallyVisible]\n    public void SetOnline(bool online)\n    {\n        light.color = online ? Color.green : new Color(0.4f, 0.4f, 0.4f, 1f);\n    }\n}\n",
-      "explanation": "`color` is the base tint of the graphic. A status dot on a world panel turns green when a service is online.",
+      "explanation": "Base tint of the graphic. On a world panel, a status dot changes `color` to green when a service is online.",
       "combine": [
         "UnityEngine.UI.Graphic.CrossFadeColor",
         "UnityEngine.Color"
@@ -143,7 +143,7 @@
     "defaultMaterial": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ResetMaterial : WasmBehaviour\n{\n    public Graphic image;\n\n    [ExternallyVisible]\n    public void ResetLook()\n    {\n        image.material = image.defaultMaterial;\n        Debug.Log(\"Material reset to \" + image.defaultMaterial.name);\n    }\n}\n",
-      "explanation": "`defaultMaterial` is the UI material Unity uses when none is assigned. Assigning it back undoes a custom effect material.",
+      "explanation": "The UI material Unity uses when none is assigned. Assign `defaultMaterial` back to undo a custom effect material.",
       "combine": [
         "UnityEngine.UI.Graphic.material",
         "UnityEngine.UI.Graphic.SetMaterialDirty"
@@ -152,7 +152,7 @@
     "depth": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class DepthLogger : WasmBehaviour\n{\n    public Graphic[] elements;\n\n    void Start()\n    {\n        foreach (Graphic g in elements)\n            Debug.Log($\"{g.name} depth {g.depth}\");\n    }\n}\n",
-      "explanation": "`depth` is the draw order index the canvas assigned to the graphic, larger values draw on top. It is only valid after the canvas has rendered once.",
+      "explanation": "`depth` is the draw order index the canvas gave the graphic, and larger values draw on top. Read it only after the canvas has rendered once.",
       "combine": [
         "UnityEngine.UI.Graphic.canvas",
         "UnityEngine.Transform.SetAsLastSibling"
@@ -161,7 +161,7 @@
     "mainTexture": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class TextureInfo : WasmBehaviour\n{\n    public Graphic preview;\n    public TMPro.TMP_Text info;\n\n    void Start()\n    {\n        Texture tex = preview.mainTexture;\n        info.text = tex != null ? $\"{tex.name} {tex.width}x{tex.height}\" : \"no texture\";\n    }\n}\n",
-      "explanation": "`mainTexture` is the texture the graphic draws with, for an Image that is its sprite's texture. The label shows its size.",
+      "explanation": "The texture the graphic draws with, for an Image its sprite's texture. The label shows the size of `mainTexture`.",
       "combine": [
         "UnityEngine.Texture",
         "UnityEngine.UI.Image.sprite"
@@ -170,7 +170,7 @@
     "material": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class HoverOutline : WasmBehaviour\n{\n    public Graphic card;\n    public Material outline;\n\n    [ExternallyVisible]\n    public void Hover(bool over)\n    {\n        card.material = over ? outline : null;\n    }\n}\n",
-      "explanation": "`material` is the material the graphic renders with. Setting it to null falls back to the default UI material, so the outline appears only while hovered.",
+      "explanation": "The material the graphic renders with. Setting `material` to null falls back to the default UI material, and the outline shows only while the element is hovered.",
       "combine": [
         "UnityEngine.UI.Graphic.defaultMaterial",
         "UnityEngine.UI.Graphic.materialForRendering"
@@ -179,7 +179,7 @@
     "materialForRendering": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class RenderMaterialInfo : WasmBehaviour\n{\n    public Graphic masked;\n\n    void Start()\n    {\n        Material used = masked.materialForRendering;\n        Debug.Log($\"{masked.name} renders with {used.name} ({used.shader.name})\");\n    }\n}\n",
-      "explanation": "`materialForRendering` is the material after masks and other modifiers were applied, which can differ from `material` inside a Mask.",
+      "explanation": "Inside a Mask, the material actually used can differ from `material`. `materialForRendering` is the one left after masks and other modifiers have been applied.",
       "combine": [
         "UnityEngine.UI.Graphic.material",
         "UnityEngine.UI.MaskableGraphic.GetModifiedMaterial"
@@ -188,7 +188,7 @@
     "raycastPadding": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class BiggerTouchArea : WasmBehaviour\n{\n    public Graphic smallButton;\n    public float extra = 20f;\n\n    void Start()\n    {\n        smallButton.raycastPadding = new Vector4(-extra, -extra, -extra, -extra);\n    }\n}\n",
-      "explanation": "`raycastPadding` grows or shrinks the clickable area (left, bottom, right, top). Negative values make a tiny button easier to hit in VR without changing how it looks.",
+      "explanation": "`raycastPadding` grows or shrinks the clickable area (left, bottom, right, top). Negative values make a tiny button easier to hit in VR while it looks the same.",
       "combine": [
         "UnityEngine.UI.Graphic.raycastTarget",
         "UnityEngine.UI.Graphic.Raycast"
@@ -197,7 +197,7 @@
     "raycastTarget": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ClickThroughOverlay : WasmBehaviour\n{\n    public Graphic overlay;\n\n    [ExternallyVisible]\n    public void SetBlocking(bool block)\n    {\n        overlay.raycastTarget = block;\n        overlay.color = new Color(0f, 0f, 0f, block ? 0.6f : 0f);\n    }\n}\n",
-      "explanation": "`raycastTarget` decides whether the graphic catches pointer clicks. A dim overlay blocks the menu behind it while shown and lets clicks through once hidden.",
+      "explanation": "Whether the graphic catches pointer clicks. While shown, a dim overlay with `raycastTarget` on blocks the menu behind it, and once hidden it lets clicks through.",
       "combine": [
         "UnityEngine.UI.Graphic.raycastPadding",
         "UnityEngine.CanvasGroup.blocksRaycasts"
@@ -206,7 +206,7 @@
     "rectTransform": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ProgressFill : WasmBehaviour\n{\n    public Graphic fill;\n    public float maxWidth = 300f;\n\n    [ExternallyVisible]\n    public void SetProgress(float value)\n    {\n        RectTransform rt = fill.rectTransform;\n        rt.sizeDelta = new Vector2(maxWidth * Mathf.Clamp01(value), rt.sizeDelta.y);\n    }\n}\n",
-      "explanation": "`rectTransform` is a shortcut to the graphic's RectTransform. Changing its width turns a plain image into a progress bar.",
+      "explanation": "Shortcut to the graphic's RectTransform. Change the width through `rectTransform` and a plain image becomes a progress bar.",
       "combine": [
         "UnityEngine.RectTransform.sizeDelta",
         "UnityEngine.UI.Image.fillAmount"

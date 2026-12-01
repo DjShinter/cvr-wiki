@@ -5,7 +5,7 @@
     "title": "Switch a prop lamp from a Toggle",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\nusing TMPro;\n\npublic partial class LampSwitch : WasmBehaviour\n{\n    public Toggle toggle;\n    public Light lamp;\n    public AudioSource clickSound;\n    public TextMeshProUGUI label;\n\n    void Start()\n    {\n        lamp.enabled = toggle.isOn;\n        label.text = toggle.isOn ? \"Lamp: on\" : \"Lamp: off\";\n    }\n\n    // Wire Toggle.onValueChanged (dynamic bool) to this method.\n    [ExternallyVisible]\n    public void OnLampToggled(bool on)\n    {\n        lamp.enabled = on;\n        label.text = on ? \"Lamp: on\" : \"Lamp: off\";\n        clickSound.Play();\n    }\n}\n",
-    "explanation": "A prop lamp with a uGUI Toggle on a world space canvas. Wire the Toggle's On Value Changed event to `OnLampToggled` using the dynamic bool option; the method must be public and carry `[ExternallyVisible]` or the call silently does nothing."
+    "explanation": "A prop lamp with a uGUI Toggle on a world space canvas. Wire the Toggle's On Value Changed event to `OnLampToggled` using the dynamic bool option. The method must be public and carry `[ExternallyVisible]`, otherwise the call silently does nothing."
   },
   "combine": [
     "UnityEngine.UI.ToggleGroup",
@@ -17,7 +17,7 @@
     "isOn": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\nusing TMPro;\nusing CVR;\n\npublic partial class NetworkedToggle : WasmBehaviour\n{\n    public Toggle toggle;\n\n    void Start()\n    {\n        Networking.OnReceiveMessage += (sender, message) =>\n        {\n            var reader = new BufferReader(message);\n            reader.Read(out bool on);\n            toggle.SetIsOnWithoutNotify(on);\n        };\n    }\n\n    // Wire Toggle.onValueChanged (dynamic bool) to this method.\n    [ExternallyVisible]\n    public void OnToggled(bool on)\n    {\n        var writer = new BufferWriter();\n        writer.Write(toggle.isOn);\n        Networking.SendMessage(writer, null, SendType.Reliable);\n    }\n}\n",
-      "explanation": "Reads `isOn` when the local player flips the toggle and sends it to everyone else reliably. Receivers apply it with `SetIsOnWithoutNotify` so the incoming value does not fire `OnToggled` again and echo back.",
+      "explanation": "When the local player flips the toggle, the script reads `isOn` and sends it to everyone else reliably. Receivers apply it with `SetIsOnWithoutNotify`; that way the incoming value does not fire `OnToggled` again and echo back.",
       "combine": [
         "UnityEngine.UI.Toggle.SetIsOnWithoutNotify",
         "CVR.Networking",
@@ -27,7 +27,7 @@
     "SetIsOnWithoutNotify": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\nusing TMPro;\n\npublic partial class ResetOptions : WasmBehaviour\n{\n    public Toggle[] options;\n    public bool[] defaults;\n    public AudioSource resetSound;\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void ResetToDefaults()\n    {\n        // Change every box without firing its onValueChanged listeners.\n        for (int i = 0; i < options.Length; i++)\n            options[i].SetIsOnWithoutNotify(defaults[i]);\n        resetSound.Play();\n    }\n}\n",
-      "explanation": "Sets each toggle back to its default without invoking its On Value Changed listeners, so a reset button does not trigger every option handler at once. Use the same call when applying a value that arrived over the network.",
+      "explanation": "A reset button sets each toggle back to its default without invoking its On Value Changed listeners, instead of triggering every option handler at once. Use the same call when applying a value that arrived over the network.",
       "combine": [
         "UnityEngine.UI.Toggle.isOn",
         "CVR.Networking"
@@ -36,7 +36,7 @@
     "graphic": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\nusing TMPro;\n\npublic partial class ToggleCheckColor : WasmBehaviour\n{\n    public Toggle toggle;\n    public Color onColor = Color.green;\n    public Color offColor = Color.red;\n\n    void Start() => Refresh(toggle.isOn);\n\n    // Wire Toggle.onValueChanged (dynamic bool) to this method.\n    [ExternallyVisible]\n    public void Refresh(bool on)\n    {\n        // graphic is the checkmark Image the Toggle shows or hides.\n        Graphic check = toggle.graphic;\n        if (check == null) return;\n        check.color = on ? onColor : offColor;\n    }\n}\n",
-      "explanation": "`graphic` is the checkmark the Toggle fades in and out. This example tints it green or red each time the value changes, so the state stays readable from far away in VR.",
+      "explanation": "The checkmark the Toggle fades in and out. Tinting `graphic` green or red on every change keeps the state readable from far away in VR.",
       "combine": [
         "UnityEngine.UI.Toggle.toggleTransition",
         "UnityEngine.UI.Graphic"
@@ -54,7 +54,7 @@
     "group": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\nusing TMPro;\n\npublic partial class ModePicker : WasmBehaviour\n{\n    public Toggle[] modeToggles;\n    public ToggleGroup modeGroup;\n    public TextMeshProUGUI modeLabel;\n\n    void Start()\n    {\n        foreach (var t in modeToggles) t.group = modeGroup;\n        modeLabel.text = \"Pick a mode\";\n    }\n\n    // Wire every toggle's onValueChanged (dynamic bool) to this method.\n    [ExternallyVisible]\n    public void OnModeChanged(bool on)\n    {\n        Toggle active = modeGroup.GetFirstActiveToggle();\n        modeLabel.text = active != null ? \"Mode: \" + active.name : \"Pick a mode\";\n    }\n}\n",
-      "explanation": "Assigning `group` puts several toggles into one ToggleGroup so only one can be on, which makes them behave like radio buttons. `GetFirstActiveToggle` then tells you which one the player chose.",
+      "explanation": "Put several toggles into one ToggleGroup by assigning `group`, and only one can be on at a time, like radio buttons. `GetFirstActiveToggle` then tells you which one the player chose.",
       "combine": [
         "UnityEngine.UI.ToggleGroup",
         "UnityEngine.UI.Toggle.isOn"

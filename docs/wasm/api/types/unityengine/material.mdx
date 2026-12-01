@@ -4,15 +4,17 @@ description: "UnityEngine.Material for ChilloutVR WASM scripts: 68 bound members
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A shader plus its property values. Scripts read and set colors, floats, textures and keywords on materials, usually on an instance taken from `Renderer.material` so only one object changes. It has 68 bound members and works in worlds and props. Of these, 1 member is world-only, so props and avatars get a stub that does nothing. In avatars, 67 members throw in the current game build and none run.
+A shader together with its property values. From a script you read and set colors, floats, textures and keywords, usually on an instance taken from `Renderer.material` so that only one object changes. Scripts in worlds and props can use 68 bound members, although 1 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 67 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="limited" avatar="limited" />
 
-Unity reference: [UnityEngine.Material](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Recolor a prop with a button** (prop script). An interactable on the prop calls `NextColor`. The script takes an instance of the renderer's material once, caches the property id and sets the color, checking first that the shader has a `_Color` property.
+### Recolor a prop with a button
+
+Wire an interactable on the prop to `NextColor`. The script grabs an instance of the renderer's material once, caches the property id, and sets the color after checking that the shader actually has a `_Color` property. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -51,7 +53,15 @@ public partial class PaintBucket : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -128,7 +138,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### color
 
-`color` is a shortcut for the shader's main color, `_Color` or the property marked `[MainColor]`. The orb turns from green to red as it takes hits. (prop script)
+A shortcut to the shader's main color, either `_Color` or whichever property is marked `[MainColor]`. As the orb takes hits it goes from green to red. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -164,7 +174,7 @@ Combine with [`Material.SetColor`](/wasm/api/types/unityengine/material#setcolor
 
 ### ComputeCRC
 
-`ComputeCRC` returns a checksum of the material's shader, keywords and property values. Comparing it frame to frame is an easy way to notice that some other script or animation changed the material. (prop script)
+Returns a checksum of the material's shader, keywords and property values. Compare it from one frame to the next and you can tell when some other script or an animation changed the material. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -199,7 +209,7 @@ Combine with [`Material.CopyPropertiesFromMaterial`](/wasm/api/types/unityengine
 
 ### CopyMatchingPropertiesFromMaterial
 
-`CopyMatchingPropertiesFromMaterial` copies only the properties that both materials' shaders have in common, so a style switch keeps the prop's colors and textures. The target is a fresh copy of the toon material, and creating materials is world only. (world script)
+Only properties that exist in both shaders get copied, which is how a style switch can keep the prop's colors and textures. The copy lands on a fresh instance of the toon material. Creating materials is world only. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -228,7 +238,7 @@ Combine with [`Material.CopyPropertiesFromMaterial`](/wasm/api/types/unityengine
 
 ### CopyPropertiesFromMaterial
 
-`CopyPropertiesFromMaterial` copies all properties and keywords from another material of the same shader into this one. A prop with several presets loads one into its own instance without swapping the asset. (prop script)
+Copies every property and keyword from another material using the same shader. A prop with several presets loads one into its own instance this way instead of swapping the asset. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -262,7 +272,7 @@ Combine with [`Material.CopyMatchingPropertiesFromMaterial`](/wasm/api/types/uni
 
 ### DisableKeyword
 
-`DisableKeyword` switches off a shader keyword, which selects a different shader variant. With the Standard shader, `_EMISSION` controls the glow. The variant must have been included in the build. (prop script)
+Turning a shader keyword off selects a different shader variant. On the Standard shader, `_EMISSION` is the keyword behind the glow. Keep in mind the variant has to have been included in the build. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -299,7 +309,7 @@ Combine with [`Material.EnableKeyword`](/wasm/api/types/unityengine/material#ena
 
 ### doubleSidedGI
 
-`doubleSidedGI` makes global illumination treat both faces of the mesh as surfaces. It only affects realtime GI at runtime, because baked lighting was computed in the editor. (world script)
+Makes global illumination treat both faces of the mesh as surfaces. At runtime only realtime GI is affected, since baked lighting was already computed in the editor. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -327,7 +337,7 @@ Combine with [`Material.globalIlluminationFlags`](/wasm/api/types/unityengine/ma
 
 ### enabledKeywords
 
-`enabledKeywords` is the list of local keywords currently on. You can read it to see which variant a material uses, or assign a whole new set. (prop script)
+The local keywords that are currently on. Read it to see which variant the material is using, or assign a whole new set. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -361,7 +371,7 @@ Combine with [`LocalKeyword`](/wasm/api/types/unityengine-rendering/localkeyword
 
 ### enableInstancing
 
-`enableInstancing` lets Unity draw many objects with the same mesh and material in one instanced call. It only helps if the shader supports instancing. (world script)
+Lets Unity draw many objects that share a mesh and material in one instanced call. It only helps when the shader supports instancing. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -392,7 +402,7 @@ Combine with [`MaterialPropertyBlock`](/wasm/api/types/unityengine/materialprope
 
 ### EnableKeyword
 
-`EnableKeyword` has a string overload and a `LocalKeyword` overload. A `LocalKeyword` is resolved once against the shader, which is cheaper when you toggle often. (prop script)
+There are two overloads, one taking a string and one taking a `LocalKeyword`. The `LocalKeyword` is resolved against the shader once, so it is the cheaper choice for anything you toggle often. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -427,7 +437,7 @@ Combine with [`LocalKeyword`](/wasm/api/types/unityengine-rendering/localkeyword
 
 ### FindPass
 
-`FindPass` returns the index of a pass by name, or -1 when the shader has none. Checking it first avoids toggling a pass that does not exist. (prop script)
+Looks up a pass index by name and gives back -1 if the shader has no such pass. Check that first and you never toggle a pass that is not there. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -461,7 +471,7 @@ Combine with [`Material.SetShaderPassEnabled`](/wasm/api/types/unityengine/mater
 
 ### GetBuffer
 
-`GetBuffer` returns the handle of the graphics buffer bound to a material property. Comparing it with `bufferHandle` confirms which buffer the material uses. Graphics buffers can only be created in worlds. (world script)
+Gives you the handle of the graphics buffer bound to a material property. Comparing it against `bufferHandle` confirms the material is using the buffer you expect. Graphics buffers can only be created in worlds. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -496,7 +506,7 @@ Combine with [`Material.SetBuffer`](/wasm/api/types/unityengine/material#setbuff
 
 ### GetColor
 
-`GetColor` reads a color property by id or name. Storing the starting value lets the hover effect put the exact original color back. (prop script)
+Reads a color property by id or by name. The hover effect saves the starting value here so it can restore the exact original color afterwards. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -529,7 +539,7 @@ Combine with [`Material.SetColor`](/wasm/api/types/unityengine/material#setcolor
 
 ### GetColorArray
 
-`GetColorArray` returns a color array property previously set with `SetColorArray`, or `null` if none was set. Array properties cannot be set in the material inspector, only from code. (prop script)
+You get back whatever color array was last set with `SetColorArray`, or `null` if nothing was. The material inspector has no way to set array properties; only code can. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -560,7 +570,7 @@ Combine with [`Material.SetColorArray`](/wasm/api/types/unityengine/material#set
 
 ### GetConstantBuffer
 
-`GetConstantBuffer` returns the handle of the buffer bound to a named constant buffer in the shader. This is advanced shader work and needs world only graphics buffers. (world script)
+For a named constant buffer in the shader, this returns the handle of the buffer bound to it. It is advanced shader territory and relies on graphics buffers, which are world only. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -594,7 +604,7 @@ Combine with [`Material.SetConstantBuffer`](/wasm/api/types/unityengine/material
 
 ### GetFloat
 
-`GetFloat` reads a float or range property. The floor remembers its authored smoothness so it can return to it after a rain effect. (prop script)
+Reads a float or range property. Here the floor remembers its authored smoothness and goes back to it once the rain effect ends. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -629,7 +639,7 @@ Combine with [`Material.SetFloat`](/wasm/api/types/unityengine/material#setfloat
 
 ### GetFloatArray
 
-`GetFloatArray` returns a float array property set from code, or `null` before one has been set. Here it reads back the bands an equalizer script wrote. (prop script)
+Float array properties can only come from code, and until one is set this returns `null`. In the example it reads back the bands an equalizer script wrote. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -657,7 +667,7 @@ Combine with [`Material.SetFloatArray`](/wasm/api/types/unityengine/material#set
 
 ### GetInt
 
-`GetInt` reads a property as an integer. Unity stores it as a float, so for real integer properties declared as `Integer` in the shader prefer `GetInteger`. (prop script)
+Reads a property as an integer, though Unity stores it as a float underneath. For real integer properties declared as `Integer` in the shader, use `GetInteger` instead. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -683,7 +693,7 @@ Combine with [`Material.GetInteger`](/wasm/api/types/unityengine/material#getint
 
 ### GetInteger
 
-`GetInteger` reads a true integer property, declared with the `Integer` type in the shader. The flipbook steps through 16 frames on each press. (prop script)
+Use this for true integer properties, the ones declared with the `Integer` type in the shader. Each press moves the flipbook on through its 16 frames. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -717,7 +727,7 @@ Combine with [`Material.SetInteger`](/wasm/api/types/unityengine/material#setint
 
 ### GetMatrix
 
-`GetMatrix` reads a matrix property, which can only be set from code. Here it reads back the projection a decal script stored earlier. (prop script)
+Matrix properties can only be set from code. Here a decal script stored a projection earlier and this reads it back. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -742,7 +752,7 @@ Combine with [`Material.SetMatrix`](/wasm/api/types/unityengine/material#setmatr
 
 ### GetMatrixArray
 
-`GetMatrixArray` returns a matrix array property or `null` if none has been set. The array length stays fixed at the size it had when first set. (prop script)
+Returns the matrix array property, or `null` if none has been set. Whatever length the array had when it was first set is the length it keeps. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -767,7 +777,7 @@ Combine with [`Material.SetMatrixArray`](/wasm/api/types/unityengine/material#se
 
 ### GetPassName
 
-`GetPassName` returns the name of a pass by index, looping up to `passCount`. It is handy for learning which passes a third party shader has before you toggle one. (prop script)
+Give it an index and it returns that pass's name, so a loop up to `passCount` lists them all. Worth doing on a third party shader before you try to toggle one of its passes. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -795,7 +805,7 @@ Combine with [`Material.passCount`](/wasm/api/types/unityengine/material#passcou
 
 ### GetShaderPassEnabled
 
-`GetShaderPassEnabled` tells you whether a pass with a given `LightMode` tag is drawn. Many toon shaders put their outline in its own pass, so this toggles the outline on the prop. (prop script)
+Tells you whether the pass with a given `LightMode` tag is being drawn. Lots of toon shaders keep their outline in a separate pass, and that is what this prop toggles. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -828,7 +838,7 @@ Combine with [`Material.SetShaderPassEnabled`](/wasm/api/types/unityengine/mater
 
 ### GetTag
 
-`GetTag` reads a SubShader tag such as `RenderType`, optionally searching fallback shaders and returning a default when the tag is missing. (prop script)
+Reads a SubShader tag such as `RenderType`. It can optionally search fallback shaders too, and hands back a default when the tag is missing. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -857,7 +867,7 @@ Combine with [`Material.SetOverrideTag`](/wasm/api/types/unityengine/material#se
 
 ### GetTexture
 
-`GetTexture` reads a texture property by id or name. A preview panel on the prop shows whatever texture the main model currently uses. (prop script)
+Reads a texture property by id or name. The preview panel on this prop shows whatever texture the main model is using right now. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -887,7 +897,7 @@ Combine with [`Material.SetTexture`](/wasm/api/types/unityengine/material#settex
 
 ### GetTextureOffset
 
-`GetTextureOffset` reads the offset half of a texture's tiling and offset. It returns the value a scrolling script last wrote. (prop script)
+The offset half of a texture's tiling and offset. You get the value a scrolling script last wrote. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -912,7 +922,7 @@ Combine with [`Material.SetTextureOffset`](/wasm/api/types/unityengine/material#
 
 ### GetTexturePropertyNameIDs
 
-`GetTexturePropertyNameIDs` returns the ids of every texture property the material has. Combined with `GetTexture` it shows which slots are actually filled. (prop script)
+Lists the ids of every texture property on the material. Feed them to `GetTexture` to find out which slots actually have something in them. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -940,7 +950,7 @@ Combine with [`Material.GetTexture`](/wasm/api/types/unityengine/material#gettex
 
 ### GetTextureScale
 
-`GetTextureScale` reads the tiling of a texture property. The plank stores its authored tiling and multiplies it by its scale so the texture keeps the same density as it grows. (prop script)
+Reads a texture property's tiling. The plank keeps its authored tiling and multiplies it by its own scale, and the texture density stays the same as the plank grows. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -974,7 +984,7 @@ Combine with [`Material.SetTextureScale`](/wasm/api/types/unityengine/material#s
 
 ### GetVector
 
-`GetVector` reads a four component vector property. The grass prop rotates its wind direction slowly while keeping the strength stored in the other components. (prop script)
+Reads a four component vector property. The grass prop slowly turns its wind direction and leaves the strength, stored in the other components, as it was. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1008,7 +1018,7 @@ Combine with [`Material.SetVector`](/wasm/api/types/unityengine/material#setvect
 
 ### GetVectorArray
 
-`GetVectorArray` returns a vector array property or `null` if it was never set. The pond counts ripples whose strength in `w` is still above zero. (prop script)
+Returns the vector array property, or `null` if it was never set. In the pond example it counts the ripples whose `w` strength is still above zero. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1037,7 +1047,7 @@ Combine with [`Material.SetVectorArray`](/wasm/api/types/unityengine/material#se
 
 ### globalIlluminationFlags
 
-`globalIlluminationFlags` decides whether a material's emission contributes to realtime or baked GI. Only realtime GI reacts at runtime. (world script)
+Decides whether the material's emission feeds realtime or baked GI. Only realtime GI responds at runtime. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1065,7 +1075,7 @@ Combine with [`Material.EnableKeyword`](/wasm/api/types/unityengine/material#ena
 
 ### HasBuffer
 
-`HasBuffer` checks whether the shader declares a buffer property before you allocate one. Graphics buffers are world only, and you should release them when the script goes away. (world script)
+Check that the shader declares a buffer property before you allocate a buffer for it. Graphics buffers are world only, and you should release them when the script goes away. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1100,7 +1110,7 @@ Combine with [`Material.SetBuffer`](/wasm/api/types/unityengine/material#setbuff
 
 ### HasColor
 
-`HasColor` checks for a color property, which helps when parts use different shaders that name their main color differently. (prop script)
+Checks for a color property. Parts that use different shaders often name their main color differently, and this lets one script cope with all of them. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1133,7 +1143,7 @@ Combine with [`Material.SetColor`](/wasm/api/types/unityengine/material#setcolor
 
 ### HasConstantBuffer
 
-`HasConstantBuffer` reports whether the shader has a constant buffer with that name. Check it before you bind one with `SetConstantBuffer`. (world script)
+Tells you whether the shader has a constant buffer by that name. Check before binding one with `SetConstantBuffer`. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1158,7 +1168,7 @@ Combine with [`Material.SetConstantBuffer`](/wasm/api/types/unityengine/material
 
 ### HasFloat
 
-`HasFloat` checks that the shader has a float or range property, so the fade only runs on materials that support it. (prop script)
+The fade only runs when this confirms the shader has a float or range property to drive. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1193,7 +1203,7 @@ Combine with [`Material.SetFloat`](/wasm/api/types/unityengine/material#setfloat
 
 ### HasInt
 
-`HasInt` checks for a property stored the legacy way, as a float read through `GetInt`. For properties declared as `Integer` use `HasInteger`. (prop script)
+Looks for a property stored the legacy way, as a float that `GetInt` reads. Properties declared as `Integer` need `HasInteger` instead. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1219,7 +1229,7 @@ Combine with [`Material.HasInteger`](/wasm/api/types/unityengine/material#hasint
 
 ### HasInteger
 
-`HasInteger` checks for a property declared with the `Integer` type in the shader. A screen prop switches its display mode through it. (prop script)
+Checks for a property declared with the `Integer` type in the shader. The screen prop uses one to switch its display mode. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1253,7 +1263,7 @@ Combine with [`Material.SetInteger`](/wasm/api/types/unityengine/material#setint
 
 ### HasMatrix
 
-`HasMatrix` checks whether the material has a matrix property. Matrix properties do not show in the inspector, so a check avoids writing values the shader never reads. (prop script)
+Matrix properties never show up in the inspector, so it is easy to write a value the shader never reads. Checking with `HasMatrix` first avoids that. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1282,7 +1292,7 @@ Combine with [`Material.SetMatrix`](/wasm/api/types/unityengine/material#setmatr
 
 ### HasProperty
 
-`HasProperty` checks for a property of any type by name or id. Running it at start warns you when a part uses a shader that your color scripts will not be able to drive. (prop script)
+Works for a property of any type, by name or id. Run it at start and you get a warning when some part uses a shader your color scripts cannot drive. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1314,7 +1324,7 @@ Combine with [`Material.HasColor`](/wasm/api/types/unityengine/material#hascolor
 
 ### HasTexture
 
-`HasTexture` checks for a texture property before assigning to it. A shirt prop lets players choose a printed decal. (prop script)
+Check for the texture property before assigning to it. In the example a shirt prop lets players pick a printed decal. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1345,7 +1355,7 @@ Combine with [`Material.SetTexture`](/wasm/api/types/unityengine/material#settex
 
 ### HasVector
 
-`HasVector` checks for a vector property. The waterfall only sets a scroll speed when its shader can use one. (prop script)
+The waterfall sets a scroll speed only when its shader has a vector property that can take one. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1371,7 +1381,7 @@ Combine with [`Material.SetVector`](/wasm/api/types/unityengine/material#setvect
 
 ### IsKeywordEnabled
 
-`IsKeywordEnabled` reports whether a keyword is on, by string or by `LocalKeyword`. A single button flips the sign's glow. (prop script)
+Tells you whether a keyword is on, by string or by `LocalKeyword`. One button flips the sign's glow on and off. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1400,7 +1410,7 @@ Combine with [`Material.EnableKeyword`](/wasm/api/types/unityengine/material#ena
 
 ### Lerp
 
-`Lerp` blends colors and floats between two materials of the same shader into this one. Textures switch rather than blend. The painting fades between a day and a night look. (prop script)
+Blends the colors and floats of two materials with the same shader into this one. Textures do not blend; they switch. The painting fades between its day and night looks. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1431,7 +1441,7 @@ Combine with [`Material.CopyPropertiesFromMaterial`](/wasm/api/types/unityengine
 
 ### mainTexture
 
-`mainTexture` is a shortcut for the main texture property, `_MainTex` or the one marked `[MainTexture]`. A picture frame prop cycles through its images. (prop script)
+A shortcut to the main texture property, `_MainTex` or the one marked `[MainTexture]`. The picture frame prop cycles through its images with it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1467,7 +1477,7 @@ Combine with [`Material.SetTexture`](/wasm/api/types/unityengine/material#settex
 
 ### mainTextureOffset
 
-`mainTextureOffset` moves the main texture. Combined with `mainTextureScale` it steps through a sprite sheet to play a small animation on a screen. (prop script)
+Moves the main texture. Together with `mainTextureScale` you can step through a sprite sheet and play a small animation on a screen. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1502,7 +1512,7 @@ Combine with [`Material.mainTextureScale`](/wasm/api/types/unityengine/material#
 
 ### mainTextureScale
 
-`mainTextureScale` is the tiling of the main texture. Values below 1 zoom in; the offset keeps the zoom centered on the picture. (prop script)
+Tiling of the main texture. Going below 1 zooms in, and the offset keeps the zoom centered on the picture. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1534,7 +1544,7 @@ Combine with [`Material.mainTextureOffset`](/wasm/api/types/unityengine/material
 
 ### passCount
 
-`passCount` is the number of passes in the material's active SubShader. Heavy toon shaders with many passes cost more to draw, so a quick check helps with performance. (prop script)
+How many passes the material's active SubShader has. Heavy toon shaders with lots of passes cost more to draw, and a quick look at this number helps when you chase performance. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1563,7 +1573,7 @@ Combine with [`Material.GetPassName`](/wasm/api/types/unityengine/material#getpa
 
 ### renderQueue
 
-`renderQueue` sets the draw order of a material; transparent materials start at 3000. Placing one material just after another fixes sorting problems between two transparent surfaces. (prop script)
+Controls the order materials are drawn in; transparent ones start at 3000. Putting one material just after another fixes sorting problems between two transparent surfaces. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1589,7 +1599,7 @@ Combine with [`Renderer.rendererPriority`](/wasm/api/types/unityengine/renderer#
 
 ### SetBuffer
 
-`SetBuffer` binds a `GraphicsBuffer` or `ComputeBuffer` to a `StructuredBuffer` in the shader. The world fills it with orbiting points each frame. Buffers are world only. (world script)
+Binds a `GraphicsBuffer` or `ComputeBuffer` to a `StructuredBuffer` in the shader, and the world refills it with orbiting points every frame. Buffers are world only. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1630,7 +1640,7 @@ Combine with [`GraphicsBuffer`](/wasm/api/types/unityengine/graphicsbuffer), [`M
 
 ### SetColor
 
-`SetColor` writes a color property by id or name. Cache the id with `Shader.PropertyToID`. The serialized flag keeps the team after the prop's state is restored. (prop script)
+Writes a color property by id or name, with the id cached through `Shader.PropertyToID`. Because the team flag is serialized, the color comes back after the prop's state is restored. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1668,7 +1678,7 @@ Combine with [`Shader.PropertyToID`](/wasm/api/types/unityengine/shader#property
 
 ### SetColorArray
 
-`SetColorArray` fills a color array property from a list or array. The first call sets the array length, so size it for the largest data you plan to send. (prop script)
+Fills a color array property from a list or an array. The first call fixes the array length, so size it for the most data you will ever send. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1698,7 +1708,7 @@ Combine with [`Material.GetColorArray`](/wasm/api/types/unityengine/material#get
 
 ### SetConstantBuffer
 
-`SetConstantBuffer` binds a range of a buffer to a named `cbuffer` in the shader, so many values can be updated with one upload. The offset and size are in bytes. (world script)
+Binds a range of a buffer to a named `cbuffer` in the shader and lets you update many values in one upload. Offset and size are both in bytes. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1732,7 +1742,7 @@ Combine with [`Material.HasConstantBuffer`](/wasm/api/types/unityengine/material
 
 ### SetFloat
 
-`SetFloat` writes a float or range property. A meter fills while something stays inside its trigger, and a button drains it. (prop script)
+Writes a float or range property. The meter fills while something stays inside its trigger, and a button drains it again. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1770,7 +1780,7 @@ Combine with [`Material.GetFloat`](/wasm/api/types/unityengine/material#getfloat
 
 ### SetFloatArray
 
-`SetFloatArray` uploads a float array to the shader. The array keeps the length of the first call, so this prop always sends the same 16 values. (prop script)
+Uploads a float array to the shader. Since the array keeps the length from the first call, this prop always sends the same 16 values. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1804,7 +1814,7 @@ Combine with [`Material.GetFloatArray`](/wasm/api/types/unityengine/material#get
 
 ### SetInt
 
-`SetInt` writes a legacy int property, which Unity stores as a float. It is the common way to change render state properties such as `_Cull` that shaders expose. (prop script)
+Writes a legacy int property, stored as a float by Unity. Most scripts reach for it to change render state properties a shader exposes, such as `_Cull`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1830,7 +1840,7 @@ Combine with [`Material.SetInteger`](/wasm/api/types/unityengine/material#setint
 
 ### SetInteger
 
-`SetInteger` writes a property declared as `Integer` in the shader. The die shader picks which face texture to draw from the value. (prop script)
+For properties declared as `Integer` in the shader. The die shader reads the value to decide which face texture to draw. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1861,7 +1871,7 @@ Combine with [`Material.GetInteger`](/wasm/api/types/unityengine/material#getint
 
 ### SetKeyword
 
-`SetKeyword` turns a `LocalKeyword` on or off from a bool, so you do not need separate enable and disable branches. (prop script)
+Takes a `LocalKeyword` and a bool and turns the keyword on or off accordingly, saving you separate enable and disable branches. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1899,7 +1909,7 @@ Combine with [`LocalKeyword`](/wasm/api/types/unityengine-rendering/localkeyword
 
 ### SetMatrix
 
-`SetMatrix` sends a 4x4 matrix to the shader. Passing a transform's `worldToLocalMatrix` lets the shader project a texture from that object. (prop script)
+Sends a 4x4 matrix to the shader. Pass in a transform's `worldToLocalMatrix` and the shader can project a texture from that object. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1929,7 +1939,7 @@ Combine with [`Material.GetMatrix`](/wasm/api/types/unityengine/material#getmatr
 
 ### SetMatrixArray
 
-`SetMatrixArray` uploads several matrices at once. The floor shader projects a circle from each spotlight transform. (prop script)
+Uploads several matrices in one go. The floor shader uses them to project a circle from each spotlight transform. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1964,7 +1974,7 @@ Combine with [`Material.SetMatrix`](/wasm/api/types/unityengine/material#setmatr
 
 ### SetOverrideTag
 
-`SetOverrideTag` changes a SubShader tag on this material, here `RenderType`, which replacement shaders and depth effects read. It goes together with a matching `renderQueue`. (prop script)
+Changes a SubShader tag on this material only. Here it is `RenderType`, the tag replacement shaders and depth effects look at, and it should be paired with a matching `renderQueue`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1993,7 +2003,7 @@ Combine with [`Material.GetTag`](/wasm/api/types/unityengine/material#gettag), [
 
 ### SetPass
 
-`SetPass` activates a pass for immediate mode drawing and returns false when the pass cannot render on this machine. Immediate drawing is barely reachable from scripts, so its main use is this kind of check. (world script)
+Activates a pass for immediate mode drawing and returns false when the pass cannot render on this machine. Scripts can barely reach immediate drawing, so in practice this check is what it is for. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2021,7 +2031,7 @@ Combine with [`Material.passCount`](/wasm/api/types/unityengine/material#passcou
 
 ### SetShaderPassEnabled
 
-`SetShaderPassEnabled` turns a pass on or off by its `LightMode` tag on this material. It works for passes like outlines or `ShadowCaster`. (prop script)
+Switches a pass on or off for this material by its `LightMode` tag. Outline passes and `ShadowCaster` both work this way. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2049,7 +2059,7 @@ Combine with [`Material.GetShaderPassEnabled`](/wasm/api/types/unityengine/mater
 
 ### SetTexture
 
-`SetTexture` assigns any texture to a property; the `RenderTextureSubElement` overload picks the color, depth or stencil part of a render texture. Creating the render texture is world only. (world script)
+Assigns any texture to a property. With the `RenderTextureSubElement` overload you pick the color, depth or stencil part of a render texture. Creating the render texture is world only. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2087,7 +2097,7 @@ Combine with [`RenderTexture`](/wasm/api/types/unityengine/rendertexture), [`Cam
 
 ### SetTextureOffset
 
-`SetTextureOffset` shifts where a texture starts sampling. Scrolling it every frame makes a belt or a river look like it moves, without touching the mesh. (prop script)
+Shifts where sampling of a texture starts. Scroll it every frame and a belt or a river appears to move without the mesh changing at all. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2117,7 +2127,7 @@ Combine with [`Material.GetTextureOffset`](/wasm/api/types/unityengine/material#
 
 ### SetTextureScale
 
-`SetTextureScale` sets how many times a texture repeats across the mesh. A slider calls `SetTiling` to change the tile size. (prop script)
+Sets how many times the texture repeats across the mesh. A slider calls `SetTiling` to change the tile size. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2146,7 +2156,7 @@ Combine with [`Material.GetTextureScale`](/wasm/api/types/unityengine/material#g
 
 ### SetVector
 
-`SetVector` sends four floats at once. The shield packs the impact point and the impact time so its shader can draw a ripple spreading from the hit. (prop script)
+Sends four floats at once. The shield packs in the impact point and the time of impact, and its shader draws a ripple spreading out from the hit. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2176,7 +2186,7 @@ Combine with [`Material.GetVector`](/wasm/api/types/unityengine/material#getvect
 
 ### SetVectorArray
 
-`SetVectorArray` uploads an array of vectors. The pond keeps a ring of eight ripples and records a new one whenever something enters the water trigger. (prop script)
+Uploads an array of vectors. The pond keeps a ring of eight ripples and records a new one each time something enters the water trigger. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2212,7 +2222,7 @@ Combine with [`Material.GetVectorArray`](/wasm/api/types/unityengine/material#ge
 
 ### shader
 
-`shader` reads or replaces the shader of a material. There is no `Shader.Find` in scripts, so take the shader from a material you assign in the inspector. Properties with matching names keep their values. (prop script)
+Reads or replaces a material's shader. Scripts have no `Shader.Find`, so take the shader from a material you assign in the inspector. Properties whose names match keep their values. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2247,8 +2257,8 @@ Combine with [`Shader`](/wasm/api/types/unityengine/shader), [`Material.CopyMatc
 
 ## Combine with
 
-These are often used together with this type: [`Renderer`](/wasm/api/types/unityengine/renderer), [`Shader`](/wasm/api/types/unityengine/shader), [`MaterialPropertyBlock`](/wasm/api/types/unityengine/materialpropertyblock), [`Texture2D`](/wasm/api/types/unityengine/texture2d).
+You will often use this type together with [`Renderer`](/wasm/api/types/unityengine/renderer), [`Shader`](/wasm/api/types/unityengine/shader), [`MaterialPropertyBlock`](/wasm/api/types/unityengine/materialpropertyblock) and [`Texture2D`](/wasm/api/types/unityengine/texture2d).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

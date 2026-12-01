@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.EdgeCollider2D",
-  "summary": "A 2D collider made of a line of connected segments, not closed. Good for terrain lines and drawn tracks. Only kept on world content.",
+  "summary": "A 2D collider made of a line of connected segments that does not close. Good for terrain lines and drawn tracks. Only kept on world content.",
   "example": {
     "title": "Draw a ramp for a 2D marble",
     "target": "world",
     "code": "using System.Collections.Generic;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class DrawnRamp : WasmBehaviour\n{\n    public EdgeCollider2D ramp;\n    public LineRenderer line;\n    public Transform pen;\n    public float spacing = 0.1f;\n    private List<Vector2> points = new List<Vector2>();\n\n    [ExternallyVisible]\n    public void ClearRamp()\n    {\n        points.Clear();\n        ramp.Reset();\n        line.positionCount = 0;\n    }\n\n    void Update()\n    {\n        Vector2 p = ramp.transform.InverseTransformPoint(pen.position);\n        if (points.Count > 0 && Vector2.Distance(points[points.Count - 1], p) < spacing) return;\n\n        points.Add(p);\n        if (points.Count >= 2) ramp.SetPoints(points);\n        ramp.edgeRadius = 0.02f;\n        line.positionCount = points.Count;\n        line.SetPosition(points.Count - 1, pen.position);\n    }\n}\n",
-    "explanation": "Adds a point every ten centimeters as the player moves a pen across a board, rebuilds the edge collider from the list and mirrors it with a line renderer so marbles roll along what was drawn."
+    "explanation": "As the player moves a pen across a board, the script adds a point every ten centimeters, rebuilds the edge collider from the list and mirrors it with a line renderer, and marbles roll along whatever was drawn."
   },
   "combine": [
     "UnityEngine.Collider2D",
@@ -16,7 +16,7 @@
     "Reset": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ClearTrack : WasmBehaviour\n{\n    public EdgeCollider2D edge;\n\n\n    [ExternallyVisible]\n    public void Clear()\n    {\n        edge.Reset();\n    }\n}\n",
-      "explanation": "Reset puts the collider back to its default two point line. The button wipes a player drawn track.",
+      "explanation": "Puts the collider back to its default two point line. The button calls Reset to wipe a player drawn track.",
       "combine": [
         "UnityEngine.EdgeCollider2D.SetPoints"
       ]
@@ -24,7 +24,7 @@
     "SetPoints": {
       "target": "world",
       "code": "using System.Collections.Generic;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class WaveFloor : WasmBehaviour\n{\n    public EdgeCollider2D edge;\n    public int count = 20;\n\n    void Start()\n    {\n        List<Vector2> pts = new List<Vector2>();\n        for (int i = 0; i < count; i++)\n            pts.Add(new Vector2(i * 0.5f, Mathf.Sin(i * 0.6f) * 0.3f));\n        edge.SetPoints(pts);\n    }\n}\n",
-      "explanation": "SetPoints replaces the points from a list and returns whether it worked. A wavy floor for a 2D marble game is built in code.",
+      "explanation": "Replaces the points from a list and returns whether it worked. The example builds a wavy floor for a 2D marble game in code with SetPoints.",
       "combine": [
         "UnityEngine.EdgeCollider2D.pointCount"
       ]
@@ -32,7 +32,7 @@
     "adjacentEndPoint": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class JoinedEnd : WasmBehaviour\n{\n    public EdgeCollider2D edge;\n    public EdgeCollider2D next;\n\n    void Start()\n    {\n        edge.useAdjacentEndPoint = true;\n        edge.adjacentEndPoint = next.points[1];\n    }\n}\n",
-      "explanation": "adjacentEndPoint is a ghost point after the last one, used so a ball rolls smoothly onto the next edge piece instead of catching on the seam.",
+      "explanation": "A ghost point after the last one. With adjacentEndPoint set, a ball rolls smoothly onto the next edge piece instead of catching on the seam.",
       "combine": [
         "UnityEngine.EdgeCollider2D.useAdjacentEndPoint"
       ]
@@ -40,7 +40,7 @@
     "adjacentStartPoint": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class JoinedStart : WasmBehaviour\n{\n    public EdgeCollider2D edge;\n    public EdgeCollider2D previous;\n\n    void Start()\n    {\n        Vector2[] prev = previous.points;\n        edge.useAdjacentStartPoint = true;\n        edge.adjacentStartPoint = prev[prev.Length - 2];\n    }\n}\n",
-      "explanation": "adjacentStartPoint is a ghost point before the first one, the counterpart of adjacentEndPoint for the start of the edge.",
+      "explanation": "The ghost point before the first one, the counterpart of adjacentEndPoint for the start of the edge.",
       "combine": [
         "UnityEngine.EdgeCollider2D.useAdjacentStartPoint"
       ]
@@ -48,7 +48,7 @@
     "edgeCount": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SegmentReport : WasmBehaviour\n{\n    public EdgeCollider2D edge;\n\n\n    void Start()\n    {\n        Debug.Log(edge.name + \" has \" + edge.edgeCount + \" segments\");\n    }\n}\n",
-      "explanation": "edgeCount is the number of line segments, always one less than pointCount.",
+      "explanation": "The number of line segments, always one less than pointCount.",
       "combine": [
         "UnityEngine.EdgeCollider2D.pointCount"
       ]
@@ -56,7 +56,7 @@
     "edgeRadius": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ThickLine : WasmBehaviour\n{\n    public EdgeCollider2D edge;\n\n\n    [ExternallyVisible]\n    public void SetThickness(float thickness)\n    {\n        edge.edgeRadius = Mathf.Lerp(0f, 0.2f, thickness);\n    }\n}\n",
-      "explanation": "edgeRadius gives the line a rounded thickness, so fast objects tunnel through it less.",
+      "explanation": "Gives the line a rounded thickness. Fast objects tunnel through it less with some edgeRadius.",
       "combine": [
         "UnityEngine.EdgeCollider2D.SetPoints"
       ]
@@ -64,7 +64,7 @@
     "pointCount": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PointLimit : WasmBehaviour\n{\n    public EdgeCollider2D edge;\n    public int maxPoints = 200;\n    public Collider2D pen;\n\n    void Update()\n    {\n        pen.enabled = edge.pointCount < maxPoints;\n    }\n}\n",
-      "explanation": "pointCount is the number of points. A drawing toy stops accepting new points when the limit is reached.",
+      "explanation": "The number of points. A drawing toy checks pointCount and stops accepting new points at its limit.",
       "combine": [
         "UnityEngine.EdgeCollider2D.SetPoints"
       ]
@@ -72,7 +72,7 @@
     "points": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MatchLine : WasmBehaviour\n{\n    public EdgeCollider2D edge;\n    public LineRenderer line;\n\n    void Start()\n    {\n        Vector2[] pts = edge.points;\n        line.positionCount = pts.Length;\n        for (int i = 0; i < pts.Length; i++)\n            line.SetPosition(i, edge.transform.TransformPoint(pts[i]));\n    }\n}\n",
-      "explanation": "points is the array of local space points. The script draws the collider shape with a LineRenderer so players can see the track.",
+      "explanation": "The array of local space points. The script draws the collider shape with a LineRenderer from these points so players can see the track.",
       "combine": [
         "UnityEngine.LineRenderer.SetPosition"
       ]
@@ -80,7 +80,7 @@
     "useAdjacentEndPoint": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class EndSeam : WasmBehaviour\n{\n    public EdgeCollider2D edge;\n\n\n    [ExternallyVisible]\n    public void SetSmooth(bool smooth)\n    {\n        edge.useAdjacentEndPoint = smooth;\n    }\n}\n",
-      "explanation": "useAdjacentEndPoint turns the end ghost point on or off.",
+      "explanation": "Turns the end ghost point on or off.",
       "combine": [
         "UnityEngine.EdgeCollider2D.adjacentEndPoint"
       ]
@@ -88,7 +88,7 @@
     "useAdjacentStartPoint": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StartSeam : WasmBehaviour\n{\n    public EdgeCollider2D edge;\n\n\n    [ExternallyVisible]\n    public void SetSmooth(bool smooth)\n    {\n        edge.useAdjacentStartPoint = smooth;\n    }\n}\n",
-      "explanation": "useAdjacentStartPoint turns the start ghost point on or off.",
+      "explanation": "Turns the start ghost point on or off.",
       "combine": [
         "UnityEngine.EdgeCollider2D.adjacentStartPoint"
       ]

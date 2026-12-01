@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.AnimatorControllerParameter",
-  "summary": "Describes one parameter of an Animator controller: its name, hash, type and default value. Read them from `Animator.parameters` to drive a controller generically.",
+  "summary": "One parameter of an Animator controller: its name, hash, type and default value. Read them from `Animator.parameters` when you want to drive a controller without hardcoding its parameter names.",
   "example": {
     "title": "Reset every animator parameter to its default",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AnimatorReset : WasmBehaviour\n{\n    public Animator target;\n\n    [ExternallyVisible]\n    public void ResetAll()\n    {\n        foreach (AnimatorControllerParameter p in target.parameters)\n        {\n            switch (p.type)\n            {\n                case AnimatorControllerParameterType.Bool:\n                    target.SetBool(p.nameHash, p.defaultBool); break;\n                case AnimatorControllerParameterType.Float:\n                    target.SetFloat(p.nameHash, p.defaultFloat); break;\n                case AnimatorControllerParameterType.Int:\n                    target.SetInteger(p.nameHash, p.defaultInt); break;\n                case AnimatorControllerParameterType.Trigger:\n                    target.ResetTrigger(p.nameHash); break;\n            }\n        }\n    }\n}\n",
-    "explanation": "Walks every parameter on the controller and writes its default back by hash, which resets a toy or machine without listing parameter names in the script. Wire a reset button to `ResetAll`."
+    "explanation": "Walks every parameter on the controller and writes its default back by hash. A toy or machine resets this way without the script listing any parameter names. Wire a reset button to `ResetAll`."
   },
   "combine": [
     "UnityEngine.Animator.parameters",
@@ -16,7 +16,7 @@
     "GetHashCode": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ParameterSet : WasmBehaviour\n{\n    public Animator target;\n    private readonly System.Collections.Generic.HashSet<int> seen = new System.Collections.Generic.HashSet<int>();\n\n    void Start()\n    {\n        foreach (AnimatorControllerParameter p in target.parameters)\n        {\n            if (!seen.Add(p.GetHashCode())) Debug.Log(\"Duplicate entry for \" + p.name);\n        }\n    }\n}\n",
-      "explanation": "GetHashCode returns a hash of the parameter object, so parameters can be kept in a HashSet. To address a parameter on the Animator use nameHash instead.",
+      "explanation": "Returns a hash of the parameter object, which lets you keep parameters in a HashSet. To address a parameter on the Animator, use nameHash instead.",
       "combine": [
         "UnityEngine.AnimatorControllerParameter.nameHash"
       ]
@@ -24,7 +24,7 @@
     "defaultBool": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ResetBools : WasmBehaviour\n{\n    public Animator target;\n\n    void Start()\n    {\n        foreach (AnimatorControllerParameter p in target.parameters)\n        {\n            if (p.type == AnimatorControllerParameterType.Bool) target.SetBool(p.nameHash, p.defaultBool);\n        }\n    }\n}\n",
-      "explanation": "defaultBool is the value the bool parameter starts with in the controller. Writing it back resets every bool, for example when a prop is reset.",
+      "explanation": "The value a bool parameter starts with in the controller. Writing it back resets every bool, for example when a prop is reset.",
       "combine": [
         "UnityEngine.AnimatorControllerParameter.type",
         "UnityEngine.Animator.SetBool"
@@ -33,7 +33,7 @@
     "defaultFloat": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ResetFloats : WasmBehaviour\n{\n    public Animator target;\n\n    void Start()\n    {\n        foreach (AnimatorControllerParameter p in target.parameters)\n        {\n            if (p.type == AnimatorControllerParameterType.Float) target.SetFloat(p.nameHash, p.defaultFloat);\n        }\n    }\n}\n",
-      "explanation": "defaultFloat is the starting value of a float parameter.",
+      "explanation": "The starting value of a float parameter.",
       "combine": [
         "UnityEngine.AnimatorControllerParameter.defaultInt",
         "UnityEngine.Animator.SetFloat"
@@ -42,7 +42,7 @@
     "defaultInt": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ResetInts : WasmBehaviour\n{\n    public Animator target;\n\n    void Start()\n    {\n        foreach (AnimatorControllerParameter p in target.parameters)\n        {\n            if (p.type == AnimatorControllerParameterType.Int) target.SetInteger(p.nameHash, p.defaultInt);\n        }\n    }\n}\n",
-      "explanation": "defaultInt is the starting value of an int parameter.",
+      "explanation": "The starting value of an int parameter.",
       "combine": [
         "UnityEngine.AnimatorControllerParameter.defaultFloat",
         "UnityEngine.Animator.SetInteger"
@@ -51,7 +51,7 @@
     "name": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ParameterLabels : WasmBehaviour\n{\n    public Animator target;\n    public TMPro.TMP_Text label;\n\n    void Start()\n    {\n        foreach (AnimatorControllerParameter p in target.parameters)\n        {\n            label.text += p.name + \" (\" + p.type + \")\\n\";\n        }\n    }\n}\n",
-      "explanation": "name is the parameter's name as written in the controller. A debug board lists every parameter of the animator.",
+      "explanation": "The parameter's name as written in the controller. The debug board lists every parameter of the animator by name.",
       "combine": [
         "UnityEngine.AnimatorControllerParameter.type"
       ]
@@ -59,7 +59,7 @@
     "nameHash": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FastParameterAccess : WasmBehaviour\n{\n    public Animator target;\n    private int speedHash;\n\n    void Start()\n    {\n        foreach (AnimatorControllerParameter p in target.parameters)\n        {\n            if (p.name == \"Speed\") speedHash = p.nameHash;\n        }\n    }\n}\n",
-      "explanation": "nameHash is the hashed name that Animator setters accept, which is faster than passing a string each frame. The script caches the hash for later use.",
+      "explanation": "The hashed name that Animator setters accept. Passing it is faster than passing a string every frame, so the script caches it for later.",
       "combine": [
         "UnityEngine.AnimatorControllerParameter.name",
         "UnityEngine.Animator.StringToHash"
@@ -68,7 +68,7 @@
     "type": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TriggerList : WasmBehaviour\n{\n    public Animator target;\n\n    void Start()\n    {\n        foreach (AnimatorControllerParameter p in target.parameters)\n        {\n            if (p.type == AnimatorControllerParameterType.Trigger) Debug.Log(\"Trigger: \" + p.name);\n        }\n    }\n}\n",
-      "explanation": "type is Float, Int, Bool or Trigger. Checking it tells you which Animator setter to use.",
+      "explanation": "One of Float, Int, Bool or Trigger. Check it to know which Animator setter to call.",
       "combine": [
         "UnityEngine.AnimatorControllerParameter.defaultBool"
       ]

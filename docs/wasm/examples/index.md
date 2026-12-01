@@ -1,10 +1,10 @@
 ---
 title: Examples
-description: Index for six progressive WASM examples (logging, UI, animation, a full racing system, persistent storage, and networked state) plus context packs and UdonSharp ports.
+description: Six WASM examples that build on each other, from logging to networked state, plus context packs for avatars, props and worlds and a set of UdonSharp ports.
 tags: [wasm, examples]
 ---
 
-TL;DR: Six self-contained scripts that show the common shapes of a CVR WASM script, plus context packs (avatar, prop, world) and [UdonSharp ports](/wasm/examples/ports/) for creators coming from VRChat. All examples target CCK 4.0.2 Preview.3-Wasm.44.
+These are six self-contained scripts that cover the common shapes a CVR WASM script takes, from a plain logger up to networked state. Alongside them are context packs for avatars, props and worlds, and [UdonSharp ports](/wasm/examples/ports/) for creators coming from VRChat. Every example targets CCK 4.0.2 Preview.3-Wasm.44.
 
 ## How to use
 
@@ -15,6 +15,8 @@ TL;DR: Six self-contained scripts that show the common shapes of a CVR WASM scri
 5. Build through the CCK. The build compiles every included script into one module for the content and binds it at runtime.
 
 ## The examples
+
+Each one adds a little to the one before it, so if you are new to WASM scripting it is worth going through them in order.
 
 | # | Example | Context | Demonstrates |
 | --- | --- | --- | --- |
@@ -27,20 +29,20 @@ TL;DR: Six self-contained scripts that show the common shapes of a CVR WASM scri
 
 ## Context packs
 
-Small scripts grouped by the content type they target: [Avatar](/wasm/examples/avatar/), [Prop](/wasm/examples/prop/), [World](/wasm/examples/world/).
+The context packs are smaller scripts grouped by the content type they run on: [Avatar](/wasm/examples/avatar/), [Prop](/wasm/examples/prop/) and [World](/wasm/examples/world/).
 
 ## UdonSharp ports
 
-The [ports index](/wasm/examples/ports/) covers five community packages (AAChair, OpenFlight, HnFClimbing, PlayerPicker, UdonChat) and [six VRChat docs snippets](/wasm/examples/ports/snippets/) converted to CVR WASM, with notes on what translates and what doesn't.
+If you are moving a project over from VRChat, the [ports index](/wasm/examples/ports/) walks through five community packages (AAChair, OpenFlight, HnFClimbing, PlayerPicker, UdonChat) and [six VRChat docs snippets](/wasm/examples/ports/snippets/) converted to CVR WASM, with notes on what carries over and what doesn't.
 
 ## Before you build
 
-Make sure the `CVR.CCK.Wasm` package is imported. The first build downloads the build tools and caches them under `%LOCALAPPDATA%/ChilloutVR/CVRBuildTools/`. Later builds are fast.
+Make sure the `CVR.CCK.Wasm` package is imported. The first build downloads the build tools and caches them under `%LOCALAPPDATA%/ChilloutVR/CVRBuildTools/`, so later builds are fast.
 
-Worlds and props get different binding sets. Avatars and props share the prop set; the world set adds `FileStorage`, `WorldPermissions`, `WorldSettings`, `World` and the world-only Unity types (`Graphics`, `ComputeShader`, `Input`, ...). A world-only call in a prop or avatar module is replaced by an empty stub that does nothing and returns a default value. In avatars the current game build also throws on every member that runs an access check, so most Unity calls fail there; see [Avatar Context Examples](/wasm/examples/avatar/).
+Worlds and props get different binding sets. Avatars and props share the prop set, while the world set adds `FileStorage`, `WorldPermissions`, `WorldSettings`, `World` and the world-only Unity types (`Graphics`, `ComputeShader`, `Input`, ...). If a prop or avatar module calls something world-only, the call is replaced by an empty stub that does nothing and returns a default value. Avatars have a further problem: in the current game build every member that runs an access check throws, so most Unity calls fail there. [Avatar Context Examples](/wasm/examples/avatar/) has the details.
 
-All examples follow the [Permissions](/wasm/permissions/) model: writes need the target inside your own content, and some calls need a specific owner context.
+All the examples follow the [Permissions](/wasm/permissions/) model. Writes need the target to be inside your own content, and some calls also need a specific owner context.
 
 ## Related
 
-See [Authoring](/wasm/authoring/) for the underlying workflow, [Events](/wasm/events/) for the method names the build scans for, and [API Overview](/wasm/api/) for where to find the types used by each example.
+[Authoring](/wasm/authoring/) covers the underlying workflow, [Events](/wasm/events/) lists the method names the build scans for, and [API Overview](/wasm/api/) tells you where to find the types each example uses.

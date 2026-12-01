@@ -5,7 +5,7 @@ tags: [cck, components, rendering, deprecated]
 source: "ABI.CCK.Components.PlayerMaterialParser (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Deprecated. The CCK class still holds a target material and property names, but the game's `PlayerMaterialParser` is an empty shell and player positions now arrive through global shader properties.
+Player Material Parser is deprecated and does nothing in game. The CCK class still holds a target material and property names, but the game's `PlayerMaterialParser` is an empty shell, and player positions now reach shaders through global shader properties instead.
 
 <Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
 
@@ -25,11 +25,11 @@ TL;DR: Deprecated. The CCK class still holds a target material and property name
 
 ## Behaviour
 
-The CCK marks the class `[CVRComponent(ComponentStatus.Deprecated)]` and hides it with `[AddComponentMenu("/")]`. The game-side class has no fields or logic, so the component does nothing at runtime. It stays whitelisted so old content still loads.
+The CCK marks the class `[CVRComponent(ComponentStatus.Deprecated)]` and hides it from the menu with `[AddComponentMenu("/")]`. On the game side the class has no fields or logic at all. It stays whitelisted only so that old content still loads.
 
 ## Replacement
 
-The game sets global `Vector4` arrays (255 entries each) that any shader can read:
+Instead of a component, the game now sets global `Vector4` arrays of 255 entries each, and any shader can read them.
 
 ```hlsl
 float4 _CVR_PlayerRootPositions[255];
@@ -42,8 +42,8 @@ float4 _CVR_PlayerLeftFootPositions[255];
 float4 _CVR_PlayerRightFootPositions[255];
 ```
 
-Note the `_CVR_` prefix, which differs from the old default property names.
+If you are porting an old shader, watch the `_CVR_` prefix: the old default property names didn't have it.
 
 ## Source
 
-The code behind this page is `ABI.CCK.Components.PlayerMaterialParser` and `ABI_RC.Systems.PlayerParser.BetterPlayerShaderPositionsProvider` in `Assembly-CSharp.dll`.
+The code is `ABI.CCK.Components.PlayerMaterialParser` and `ABI_RC.Systems.PlayerParser.BetterPlayerShaderPositionsProvider` in `Assembly-CSharp.dll`.

@@ -4,15 +4,17 @@ description: "UnityEngine.Collision for ChilloutVR WASM scripts: 13 bound member
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Details of a 3D physics contact passed to `OnCollisionEnter`, `OnCollisionStay` and `OnCollisionExit`: the other collider and body, relative velocity, impulse and contact points. It has 13 bound members and works in worlds and props. In avatars, 13 members throw in the current game build and none run.
+The details of a 3D physics contact passed to `OnCollisionEnter`, `OnCollisionStay` and `OnCollisionExit`: the other collider and body, relative velocity, impulse and contact points. Scripts in worlds and props can use 13 bound members. Avatar scripts are a different story in the current game build: 13 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.Collision](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collision) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collision); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Breakable vase** (prop script). Breaks the vase when it hits something faster than three meters per second, plays the smash sound at the first contact point and swaps the model for shards. The prop needs a `Rigidbody` and collider on the same object as the script.
+### Breakable vase
+
+If the vase hits something faster than three meters per second it breaks: the smash sound plays at the first contact point and the model is swapped for shards. The prop needs a `Rigidbody` and a collider on the same object as the script. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -43,7 +45,15 @@ public partial class BreakableVase : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -65,7 +75,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### articulationBody
 
-The ArticulationBody of the object hit, or null. Articulation bodies only exist in worlds, so this is a world example. (world script)
+The ArticulationBody of the object that was hit, or null. Articulation bodies only exist in worlds, so the script targets a world. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -86,7 +96,7 @@ Combine with [`Collision.body`](/wasm/api/types/unityengine/collision#body), [`A
 
 ### body
 
-The Rigidbody or ArticulationBody of the other object as a Component, or null for static colliders. Use it when you handle both kinds. (prop script)
+The other object's Rigidbody or ArticulationBody as a Component, or null for static colliders. Reach for it when you handle both kinds. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -108,7 +118,7 @@ Combine with [`Collision.rigidbody`](/wasm/api/types/unityengine/collision#rigid
 
 ### collider
 
-The specific collider that was hit, which can be a child of the object. Its physics material makes a good key for impact sounds. (prop script)
+The specific collider that was hit, possibly on a child of the object. Its physics material works well as a key for picking impact sounds. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -133,7 +143,7 @@ Combine with [`Collider.sharedMaterial`](/wasm/api/types/unityengine/collider#sh
 
 ### contactCount
 
-The number of contacts in this collision. Check it before calling `GetContact`, here to decide whether a ball has landed on a floor. (prop script)
+How many contacts this collision has. Check it before calling `GetContact`; the example uses it to decide whether a ball has landed on a floor. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -156,7 +166,7 @@ Combine with [`Collision.GetContact`](/wasm/api/types/unityengine/collision#getc
 
 ### contacts
 
-Every contact as a new array. It allocates each call, so prefer `GetContacts` in collisions that happen often. (prop script)
+Every contact, as a new array. Since it allocates on each call, prefer `GetContacts` for collisions that happen often. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -178,7 +188,7 @@ Combine with [`Collision.GetContacts`](/wasm/api/types/unityengine/collision#get
 
 ### gameObject
 
-The GameObject that was hit, the usual way to identify what the object touched. (prop script)
+The GameObject that was hit, and the usual way to tell what the object touched. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -207,7 +217,7 @@ Combine with [`Collision.transform`](/wasm/api/types/unityengine/collision#trans
 
 ### GetContact
 
-Returns one contact point without allocating an array. The first contact is enough to place an impact effect facing out of the surface. (prop script)
+Returns one contact point without allocating an array. For placing an impact effect facing out of the surface, the first contact is enough. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -233,7 +243,7 @@ Combine with [`Collision.contactCount`](/wasm/api/types/unityengine/collision#co
 
 ### GetContacts
 
-Fills a reusable array with the contacts and returns how many were written, so collisions don't allocate every frame. Averaging them gives the middle of the contact patch. (prop script)
+Fills a reusable array with the contacts and returns how many were written, so collisions don't allocate every frame. Averaging the points gives you the middle of the contact patch. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -260,7 +270,7 @@ Combine with [`Collision.GetContact`](/wasm/api/types/unityengine/collision#getc
 
 ### impulse
 
-The total impulse applied to resolve the collision. Unlike speed it accounts for mass, so a heavy crate does more damage than a light ball at the same speed. (prop script)
+The total impulse applied to resolve the collision. Unlike speed it takes mass into account, so a heavy crate does more damage than a light ball moving just as fast. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -285,7 +295,7 @@ Combine with [`Collision.relativeVelocity`](/wasm/api/types/unityengine/collisio
 
 ### relativeVelocity
 
-The relative speed of the two objects at impact. Scaling a sound's volume with it makes soft bumps quiet and hard hits loud. (prop script)
+How fast the two objects were moving relative to each other at impact. Scale a sound's volume with it and soft bumps stay quiet while hard hits are loud. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -309,7 +319,7 @@ Combine with [`Collision.impulse`](/wasm/api/types/unityengine/collision#impulse
 
 ### rigidbody
 
-The Rigidbody of the other object, or null if it has none. Here a bumper pushes whatever hits it away from the surface. (prop script)
+The other object's Rigidbody, or null if it has none. The bumper uses it to push whatever hits it away from the surface. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -333,7 +343,7 @@ Combine with [`Rigidbody.AddForce`](/wasm/api/types/unityengine/rigidbody#addfor
 
 ### transform
 
-The transform of the object hit. Parenting to it makes a dart stick to static targets. (prop script)
+The transform of the object that was hit. Parent a dart to it and the dart sticks to static targets. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -354,8 +364,8 @@ Combine with [`Collision.gameObject`](/wasm/api/types/unityengine/collision#game
 
 ## Combine with
 
-These are often used together with this type: [`ContactPoint`](/wasm/api/types/unityengine/contactpoint), [`Rigidbody`](/wasm/api/types/unityengine/rigidbody), [`Collision.relativeVelocity`](/wasm/api/types/unityengine/collision#relativevelocity).
+You will often use this type together with [`ContactPoint`](/wasm/api/types/unityengine/contactpoint), [`Rigidbody`](/wasm/api/types/unityengine/rigidbody) and [`Collision.relativeVelocity`](/wasm/api/types/unityengine/collision#relativevelocity).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

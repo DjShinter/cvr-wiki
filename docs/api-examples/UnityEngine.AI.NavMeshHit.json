@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.AI.NavMeshHit",
-  "summary": "The result of a NavMesh query such as `NavMesh.SamplePosition`, `Raycast` or `FindClosestEdge`: the point found, its normal, distance and area mask.",
+  "summary": "What a NavMesh query like `NavMesh.SamplePosition`, `Raycast` or `FindClosestEdge` found: the point, its normal, the distance and the area mask.",
   "example": {
     "title": "Drop a pet onto the NavMesh",
     "target": "prop",
     "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class PetDropper : WasmBehaviour\n{\n    public NavMeshAgent pet;\n    public float searchRadius = 2f;\n\n    [ExternallyVisible]\n    public void OnDropped()\n    {\n        NavMeshHit hit;\n        if (NavMesh.SamplePosition(pet.transform.position, out hit, searchRadius, NavMesh.AllAreas))\n        {\n            pet.enabled = true;\n            pet.Warp(hit.position);\n            Debug.Log(\"Landed \" + hit.distance.ToString(\"F2\") + \" m from the drop point\");\n        }\n        else\n        {\n            pet.enabled = false;\n        }\n    }\n}\n",
-    "explanation": "When the player lets go of the pet, the script looks for the nearest NavMesh point within two meters and warps the agent there, or keeps the agent off if there is none. Wire the pickup's drop event to `OnDropped`."
+    "explanation": "When the player lets go of the pet, the script looks for the nearest NavMesh point within two meters and warps the agent there. If there is none, the agent stays off. Wire the pickup's drop event to `OnDropped`."
   },
   "combine": [
     "UnityEngine.AI.NavMesh.SamplePosition",
@@ -16,7 +16,7 @@
     "distance": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class EdgeDistance : WasmBehaviour\n{\n    public NavMeshAgent npc;\n    public float wallMargin = 0.5f;\n\n    void Update()\n    {\n        if (npc.FindClosestEdge(out NavMeshHit hit) && hit.distance < wallMargin)\n            npc.speed = 1f;\n        else\n            npc.speed = 3.5f;\n    }\n}\n",
-      "explanation": "From `FindClosestEdge`, `distance` is how far the agent is from the nearest NavMesh edge. The NPC slows down when walking close to walls or ledges.",
+      "explanation": "Coming from `FindClosestEdge`, this is how far the agent is from the nearest NavMesh edge. The NPC slows down when it walks close to walls or ledges.",
       "combine": [
         "UnityEngine.AI.NavMeshAgent.FindClosestEdge",
         "UnityEngine.AI.NavMeshHit.normal"
@@ -25,7 +25,7 @@
     "hit": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class LineOfWalk : WasmBehaviour\n{\n    public NavMeshAgent guard;\n    public Transform intruder;\n\n    void Update()\n    {\n        guard.Raycast(intruder.position, out NavMeshHit result);\n        if (!result.hit) guard.SetDestination(intruder.position);\n    }\n}\n",
-      "explanation": "`hit` is true when the NavMesh raycast was blocked by an edge. When nothing blocks the straight line, the guard walks straight at the intruder.",
+      "explanation": "True when an edge blocked the NavMesh raycast. With nothing in the way, the guard walks straight at the intruder.",
       "combine": [
         "UnityEngine.AI.NavMeshAgent.Raycast",
         "UnityEngine.AI.NavMeshHit.position"
@@ -34,7 +34,7 @@
     "mask": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class AreaUnderFoot : WasmBehaviour\n{\n    public NavMeshAgent pet;\n    public int waterArea = 4;\n\n    void Update()\n    {\n        if (!NavMesh.SamplePosition(pet.transform.position, out NavMeshHit hit, 1f, NavMesh.AllAreas)) return;\n        bool swimming = (hit.mask & (1 << waterArea)) != 0;\n        pet.speed = swimming ? 1.5f : 3f;\n    }\n}\n",
-      "explanation": "`mask` is the area bit mask of the polygon that was hit. Testing the water bit slows the pet down while it swims.",
+      "explanation": "`mask` is the area bit mask of the polygon that was hit. Test the water bit and the pet slows down while it swims.",
       "combine": [
         "UnityEngine.AI.NavMesh.SamplePosition",
         "Unity.AI.Navigation.NavMeshSurface.defaultArea"
@@ -43,7 +43,7 @@
     "normal": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class WallBounce : WasmBehaviour\n{\n    public NavMeshAgent ball;\n\n    void Update()\n    {\n        if (!ball.FindClosestEdge(out NavMeshHit hit) || hit.distance > 0.2f) return;\n        Vector3 away = Vector3.Reflect(ball.velocity, hit.normal);\n        ball.SetDestination(ball.transform.position + away.normalized * 3f);\n    }\n}\n",
-      "explanation": "`normal` points away from the closest edge. Reflecting the velocity over it makes a NavMesh driven ball bounce off walls.",
+      "explanation": "Points away from the closest edge. Reflect the velocity over it and a NavMesh driven ball bounces off walls.",
       "combine": [
         "UnityEngine.AI.NavMeshHit.distance",
         "UnityEngine.AI.NavMeshAgent.FindClosestEdge"
@@ -52,7 +52,7 @@
     "position": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class SnapSpawn : WasmBehaviour\n{\n    public NavMeshAgent npc;\n    public Transform spawn;\n\n    [ExternallyVisible]\n    public void Respawn()\n    {\n        if (NavMesh.SamplePosition(spawn.position, out NavMeshHit hit, 3f, NavMesh.AllAreas))\n            npc.Warp(hit.position);\n    }\n}\n",
-      "explanation": "`position` is the nearest point on the NavMesh. Warping there instead of to the raw spawn point keeps the NPC from spawning off mesh.",
+      "explanation": "The nearest point on the NavMesh. Warping there rather than to the raw spawn point keeps the NPC from spawning off the mesh.",
       "combine": [
         "UnityEngine.AI.NavMesh.SamplePosition",
         "UnityEngine.AI.NavMeshAgent.Warp"

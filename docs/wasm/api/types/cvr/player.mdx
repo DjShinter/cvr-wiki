@@ -4,13 +4,15 @@ description: "CVR.Player for ChilloutVR WASM scripts: 15 bound members, usable i
 tags: [wasm, api, "CVR"]
 ---
 
-TL;DR: A handle to one player in the instance, local or remote. Use it to read names, IDs, heights and avatar points, and to address network messages. It has 15 bound members and works in worlds and props. In avatars, 4 members throw in the current game build and 11 members run.
+One player in the instance, local or remote. Names, IDs, heights and avatar points come from here, and so do the IDs you address network messages to. Scripts in worlds and props can use 15 bound members. Avatar scripts are a different story in the current game build: 4 of the members throw there and only 11 run.
 
 <ApiAvailability world="limited" prop="limited" avatar="limited" />
 
 ## Example
 
-**Show who is in the instance** (prop script). A prop board that lists every player with their current avatar height and marks the local player. Assign a TextMeshPro text in the inspector; the list refreshes when someone joins or leaves.
+### Show who is in the instance
+
+A board on a prop listing every player with their current avatar height, with the local player marked. Assign a TextMeshPro text in the inspector, and the list refreshes whenever someone joins or leaves. This one is a prop script.
 
 ```csharp
 using CVR;
@@ -41,7 +43,15 @@ public partial class PlayerBoard : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -65,7 +75,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### GetAllPlayers
 
-`Player.GetAllPlayers()` returns every player in the instance, the local player included. This counter shows how full a game table is and refreshes on join and leave. (prop script)
+Every player in the instance, including the local one. The counter shows how full a game table is and updates on join and leave. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -96,7 +106,7 @@ Combine with [`Player.GetRemotePlayers`](/wasm/api/types/cvr/player#getremotepla
 
 ### GetCurrentHeight
 
-`GetCurrentHeight()` includes avatar scaling, so it changes when the player resizes. The prop scales itself to stay proportional to its spawner. (prop script)
+Includes avatar scaling, so the value changes when the player resizes. The prop rescales itself to stay in proportion with its spawner. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -124,7 +134,7 @@ Combine with [`Player.GetInitialHeight`](/wasm/api/types/cvr/player#getinitialhe
 
 ### GetGameObject
 
-`GetGameObject()` returns the player's root object, whose transform sits at the player's feet. The prop walks after its spawner and stops a meter away. (prop script)
+The player's root object, with its transform at the player's feet. The prop follows its spawner around and stops a meter short. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -156,7 +166,7 @@ Combine with [`Prop.GetSpawner`](/wasm/api/types/cvr/prop#getspawner), [`Transfo
 
 ### GetGravity
 
-`GetGravity()` returns the gravity vector acting on the player, which differs from `Physics.gravity` inside gravity zones. A plumb bob prop swings to point along it. (prop script)
+The gravity vector acting on the player. Inside gravity zones this is different from `Physics.gravity`. The plumb bob prop swings to line up with it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -183,7 +193,7 @@ Combine with [`CharacterController.GetOverrideGravity`](/wasm/api/types/cvr/char
 
 ### GetInitialHeight
 
-`GetInitialHeight()` is the avatar's base height before any scaling. A ride entrance sends small avatars back to the gate. (world script)
+Base avatar height before any scaling is applied. The ride entrance turns small avatars back at the gate. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -211,7 +221,7 @@ Combine with [`Player.GetCurrentHeight`](/wasm/api/types/cvr/player#getcurrenthe
 
 ### GetNetworkId
 
-`GetNetworkId()` returns the short ID that `Networking.SendMessage` uses to address players. The button sends a message only to one random remote player. (prop script)
+The short ID that `Networking.SendMessage` uses to address players. Here the button sends a message to a single remote player picked at random. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -243,7 +253,7 @@ Combine with [`Networking.SendMessage`](/wasm/api/types/cvr/networking#sendmessa
 
 ### GetRemotePlayers
 
-`Player.GetRemotePlayers()` returns everyone except you, which is what you want for targeting or addressing others. The prop points an arrow at the closest remote player's head. (prop script)
+Everyone except you, which is usually what you want when targeting or messaging other people. The prop points an arrow at the head of the nearest remote player. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -276,7 +286,7 @@ Combine with [`Player.GetViewPoint`](/wasm/api/types/cvr/player#getviewpoint), [
 
 ### GetSpawnedProps
 
-`GetSpawnedProps()` returns the `CVR.Prop` handles a player has out. The world removes the newest prop once someone goes over the limit; only the spawner's client deletes it so the call happens once. (world script)
+The `CVR.Prop` handles for everything a player has spawned. When someone goes over the limit the world removes their newest prop, and only the spawner's client deletes it so the call happens once. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -305,7 +315,7 @@ Combine with [`Prop.Destroy`](/wasm/api/types/cvr/prop#destroy), [`Prop.GetSpawn
 
 ### GetUserId
 
-`GetUserId()` returns the player's user ID string, but only after the world was granted `AccessUserIdentity`; before that it returns an empty GUID. The world asks for the permission and opens a door for listed users once the answer arrives. (world script)
+Returns the player's user ID string, but only once the world has been granted `AccessUserIdentity`. Until then you get an empty GUID. The world requests the permission and, when the answer comes back, opens a door for users on its list. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -337,7 +347,7 @@ Combine with [`WorldPermissions.Request`](/wasm/api/types/cvr/worldpermissions#r
 
 ### GetUsername
 
-`GetUsername()` returns the display name and is not gated by world permissions. The prop labels itself with its spawner's name and keeps the label facing the camera. (prop script)
+The display name. World permissions do not gate it. The prop labels itself with its spawner's name and keeps the label turned toward the camera. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -369,7 +379,7 @@ Combine with [`Prop.GetSpawner`](/wasm/api/types/cvr/prop#getspawner), [`TMP_Tex
 
 ### GetViewPoint
 
-`GetViewPoint()` returns an `AvatarPoint` at the player's eyes. A statue head turns toward the local player's view when they come close. (prop script)
+`GetViewPoint()` gives an `AvatarPoint` at the player's eyes. When the local player comes close, the statue's head turns to look at them. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -398,7 +408,7 @@ Combine with [`AvatarPoint.GetPointPosition`](/wasm/api/types/cvr/avatarpoint#ge
 
 ### GetVoicePoint
 
-`GetVoicePoint()` returns an `AvatarPoint` at the avatar's mouth. A stage microphone lights up red while anyone's mouth is close to it. (prop script)
+An `AvatarPoint` at the avatar's mouth. A microphone on stage glows red while anyone's mouth is near it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -429,7 +439,7 @@ Combine with [`AvatarPoint.GetPointPosition`](/wasm/api/types/cvr/avatarpoint#ge
 
 ### GetWornAvatar
 
-`GetWornAvatar()` returns the `CVR.Avatar` the player currently wears. Write `CVR.Avatar` in full, because `UnityEngine.Avatar` has the same short name. (prop script)
+Returns the `CVR.Avatar` the player has on right now. Write out `CVR.Avatar` in full, since `UnityEngine.Avatar` shares the short name. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -458,7 +468,7 @@ Combine with [`Avatar.GetName`](/wasm/api/types/cvr/avatar#getname), [`Avatar.Ge
 
 ### SetOriginPosition
 
-`SetOriginPosition(Vector3)` is bound but throws `NotImplementedException` in the current game build. Wrap it and fall back to `LocalPlayer.CharacterController.SetPosition`, which does move the player. (world script)
+`SetOriginPosition(Vector3)` is bound, but it throws `NotImplementedException` in the current game build. Wrap the call and fall back to `LocalPlayer.CharacterController.SetPosition`, which does move the player. Written as a world script.
 
 <ApiAvailability world="fails" prop="fails" avatar="fails" access="any target" note="Bound, but the current game build throws NotImplementedException on every call." />
 
@@ -491,7 +501,7 @@ Combine with [`CharacterController.SetPosition`](/wasm/api/types/cvr/characterco
 
 ### SetOriginRotation
 
-`SetOriginRotation(Quaternion)` throws `NotImplementedException` in the current game build. The button turns the player toward the stage and falls back to `CharacterController.SetRotation` when the call fails. (world script)
+Throws `NotImplementedException` in the current game build. The button tries to turn the player toward the stage and uses `CharacterController.SetRotation` when the call fails. Written as a world script.
 
 <ApiAvailability world="fails" prop="fails" avatar="fails" access="any target" note="Bound, but the current game build throws NotImplementedException on every call." />
 
@@ -520,8 +530,8 @@ Combine with [`CharacterController.SetRotation`](/wasm/api/types/cvr/characterco
 
 ## Combine with
 
-These are often used together with this type: [`LocalPlayer`](/wasm/api/types/cvr/localplayer), [`AvatarPoint`](/wasm/api/types/cvr/avatarpoint), [`Networking`](/wasm/api/types/cvr/networking), [`Avatar`](/wasm/api/types/cvr/avatar).
+You will often use this type together with [`LocalPlayer`](/wasm/api/types/cvr/localplayer), [`AvatarPoint`](/wasm/api/types/cvr/avatarpoint), [`Networking`](/wasm/api/types/cvr/networking) and [`Avatar`](/wasm/api/types/cvr/avatar).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

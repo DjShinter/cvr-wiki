@@ -4,17 +4,19 @@ description: "UnityEngine.AudioSource for ChilloutVR WASM scripts: 46 bound memb
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Plays AudioClips in the scene. Scripts start, stop and seek it, change volume and pitch, and shape its 3D falloff; it works the same in world and prop scripts as long as the source belongs to your own content. It has 46 bound members and works in worlds and props. In avatars, 46 members throw in the current game build and none run.
+Plays AudioClips in the scene. Scripts start, stop and seek it, change volume and pitch, and shape its 3D falloff. World and prop scripts use it the same way, as long as the source belongs to your own content. Scripts in worlds and props can use 46 bound members. Avatar scripts are a different story in the current game build: 46 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on avatars, props and worlds.
 
-Unity reference: [UnityEngine.AudioSource](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Prop jukebox with a song list** (prop script). A prop jukebox that plays a list of songs in order and moves on when one ends. Wire a Button's On Click or a CVR Interactable to `NextSong`, which must be public and carry `[ExternallyVisible]`. The label can be a TextMeshProUGUI on a canvas or a 3D TextMeshPro.
+### Prop jukebox with a song list
+
+A prop jukebox plays a list of songs in order and moves on when one ends. Wire a Button's On Click or a CVR Interactable to `NextSong`, which must be public and carry `[ExternallyVisible]`. The label can be a TextMeshProUGUI on a canvas or a 3D TextMeshPro. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -54,7 +56,15 @@ public partial class Jukebox : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -109,7 +119,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### bypassEffects
 
-`bypassEffects` skips audio filter components on the same GameObject, such as a low pass filter used for a muffled radio sound. (prop script)
+`bypassEffects` skips audio filter components on the same GameObject, such as a low pass filter used for a muffled radio sound. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -143,7 +153,7 @@ Combine with [`AudioSource.bypassListenerEffects`](/wasm/api/types/unityengine/a
 
 ### bypassListenerEffects
 
-`bypassListenerEffects` keeps this source out of filters on the AudioListener, for example so UI sounds stay clean while the world is muffled. (prop script)
+`bypassListenerEffects` keeps this source out of filters on the AudioListener, for example to keep UI sounds clean while the world is muffled. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -177,7 +187,7 @@ Combine with [`AudioSource.bypassEffects`](/wasm/api/types/unityengine/audiosour
 
 ### bypassReverbZones
 
-`bypassReverbZones` ignores every reverb zone for this source, a simple switch where `reverbZoneMix` gives a gradual one. (prop script)
+`bypassReverbZones` ignores every reverb zone for this source. It is an on and off switch, where `reverbZoneMix` lets you go gradually. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -211,7 +221,7 @@ Combine with [`AudioSource.reverbZoneMix`](/wasm/api/types/unityengine/audiosour
 
 ### clip
 
-Assigning `clip` picks what `Play` will play. The int argument comes from the UnityEvent, so one method serves a row of song buttons that each pass their own index. (prop script)
+Assign `clip` to choose what `Play` will play. The int argument comes from the UnityEvent, so one method can serve a whole row of song buttons that each pass their own index. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -246,7 +256,7 @@ Combine with [`AudioClip.length`](/wasm/api/types/unityengine/audioclip#length),
 
 ### dopplerLevel
 
-`dopplerLevel` scales the pitch shift on moving sources. Set it to 0 on music props that players carry around, or the song wobbles. (prop script)
+`dopplerLevel` scales the pitch shift on moving sources. On music props that players carry around, set it to 0 or the song wobbles. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -280,7 +290,7 @@ Combine with [`AudioSource.velocityUpdateMode`](/wasm/api/types/unityengine/audi
 
 ### GetAmbisonicDecoderFloat
 
-`GetAmbisonicDecoderFloat` reads a parameter of the ambisonic decoder plugin used for ambisonic clips. Without such a plugin it returns false. (prop script)
+`GetAmbisonicDecoderFloat` reads a parameter of the ambisonic decoder plugin used for ambisonic clips. Without such a plugin it returns false. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -313,7 +323,7 @@ Combine with [`AudioSource.SetAmbisonicDecoderFloat`](/wasm/api/types/unityengin
 
 ### GetCustomCurve
 
-`GetCustomCurve` returns a copy of a distance curve so you can evaluate or edit it, then write it back with `SetCustomCurve`. (prop script)
+`GetCustomCurve` returns a copy of a distance curve. Evaluate or edit it, then write it back with `SetCustomCurve`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -347,7 +357,7 @@ Combine with [`AudioSource.SetCustomCurve`](/wasm/api/types/unityengine/audiosou
 
 ### GetOutputData
 
-`GetOutputData` copies the current waveform samples. Their average absolute value gives a loudness level that pulses a light with the music. (prop script)
+`GetOutputData` copies the current waveform samples. Their average absolute value is a loudness level, and the light pulses with it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -392,7 +402,7 @@ Combine with [`AudioSource.GetSpectrumData`](/wasm/api/types/unityengine/audioso
 
 ### GetSpatializerFloat
 
-`GetSpatializerFloat` reads a numbered parameter of the active spatializer plugin and returns false when there is none. Which index means what depends on the plugin. (prop script)
+`GetSpatializerFloat` reads a numbered parameter of the active spatializer plugin and returns false when there is none. What each index means depends on the plugin. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -428,7 +438,7 @@ Combine with [`AudioSource.SetSpatializerFloat`](/wasm/api/types/unityengine/aud
 
 ### GetSpectrumData
 
-`GetSpectrumData` fills an array (length a power of two) with frequency band levels. Scaling a row of bars from it each frame makes a speaker visualizer. (prop script)
+`GetSpectrumData` fills an array, whose length must be a power of two, with frequency band levels. Scale a row of bars from it each frame and you have a speaker visualizer. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -472,7 +482,7 @@ Combine with [`AudioSource.GetOutputData`](/wasm/api/types/unityengine/audiosour
 
 ### ignoreListenerPause
 
-`ignoreListenerPause` keeps the source playing even when the AudioListener is paused. You rarely need it in ChilloutVR, since the game does not pause the listener for content. (prop script)
+`ignoreListenerPause` keeps the source playing even when the AudioListener is paused. In ChilloutVR you rarely need it, since the game does not pause the listener for content. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -505,7 +515,7 @@ Combine with [`AudioSource.ignoreListenerVolume`](/wasm/api/types/unityengine/au
 
 ### ignoreListenerVolume
 
-`ignoreListenerVolume` makes the source ignore the AudioListener's global volume. Leave it off so players' volume settings still apply. (prop script)
+`ignoreListenerVolume` makes the source ignore the AudioListener's global volume. Leave it off so players' volume settings still apply. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -539,7 +549,7 @@ Combine with [`AudioSource.ignoreListenerPause`](/wasm/api/types/unityengine/aud
 
 ### isPlaying
 
-`isPlaying` is true while the source is playing and not paused. One button reads it to toggle and updates its own caption. (prop script)
+`isPlaying` is true while the source is playing and not paused. A single button reads it to toggle playback and update its own caption. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -573,7 +583,7 @@ Combine with [`AudioSource.Play`](/wasm/api/types/unityengine/audiosource#play),
 
 ### isVirtual
 
-`isVirtual` is true when Unity has culled the playing source because too many voices are active or it is too quiet. Read it when a sound seems to vanish in a busy instance. (prop script)
+`isVirtual` turns true when Unity has culled the playing source because too many voices are active or it is too quiet. Check it when a sound seems to vanish in a busy instance. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -607,7 +617,7 @@ Combine with [`AudioSource.priority`](/wasm/api/types/unityengine/audiosource#pr
 
 ### loop
 
-`loop` makes the clip repeat endlessly. Wire a Toggle's On Value Changed with the dynamic bool option for a repeat switch. (prop script)
+`loop` makes the clip repeat endlessly. For a repeat switch, wire a Toggle's On Value Changed with the dynamic bool option. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -642,7 +652,7 @@ Combine with [`Toggle`](/wasm/api/types/unityengine-ui/toggle), [`AudioSource.cl
 
 ### maxDistance
 
-`maxDistance` is where attenuation stops; with Linear rolloff the sound reaches silence there. A button switches between a small and a large range so the prop does not annoy the whole instance. (prop script)
+`maxDistance` is where attenuation stops; with Linear rolloff the sound is silent there. A button switches between a small and a large range, and the prop no longer annoys the whole instance. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -678,7 +688,7 @@ Combine with [`AudioSource.rolloffMode`](/wasm/api/types/unityengine/audiosource
 
 ### minDistance
 
-`minDistance` is the radius inside which a 3D source plays at full volume. A Slider makes it adjustable for party props. (prop script)
+`minDistance` is the radius inside which a 3D source plays at full volume. Party props can expose it on a Slider. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -714,7 +724,7 @@ Combine with [`AudioSource.maxDistance`](/wasm/api/types/unityengine/audiosource
 
 ### mute
 
-`mute` silences the source but keeps it playing in the background, so unmuting continues in sync instead of restarting. (prop script)
+`mute` silences the source but keeps it playing in the background. Unmuting picks up in sync instead of restarting. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -748,7 +758,7 @@ Combine with [`AudioSource.volume`](/wasm/api/types/unityengine/audiosource#volu
 
 ### outputAudioMixerGroup
 
-`outputAudioMixerGroup` routes the source to a group of an AudioMixer asset in your content, so mixer effects and snapshots apply to it. (prop script)
+`outputAudioMixerGroup` routes the source to a group of an AudioMixer asset in your content, after which mixer effects and snapshots apply to it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -785,7 +795,7 @@ Combine with [`AudioSource.bypassEffects`](/wasm/api/types/unityengine/audiosour
 
 ### panStereo
 
-`panStereo` pans a 2D sound from -1 (left) to 1 (right). It has no effect on fully 3D sources. (prop script)
+`panStereo` pans a 2D sound from -1 (left) to 1 (right). Fully 3D sources ignore it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -819,7 +829,7 @@ Combine with [`AudioSource.spatialBlend`](/wasm/api/types/unityengine/audiosourc
 
 ### Pause
 
-`Pause` holds the playback position so `UnPause` continues from the same spot. One button toggles between the two. (prop script)
+`Pause` holds the playback position, and `UnPause` continues from the same spot. One button toggles between the two. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -854,7 +864,7 @@ Combine with [`AudioSource.UnPause`](/wasm/api/types/unityengine/audiosource#unp
 
 ### pitch
 
-`pitch` changes speed and pitch together; 1 is normal, 2 is double. A Slider from 0 to 1 is mapped onto a half to double range. (prop script)
+`pitch` changes speed and pitch together: 1 is normal, 2 is double. The Slider runs from 0 to 1 and is mapped onto a range from half to double. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -889,7 +899,7 @@ Combine with [`Slider`](/wasm/api/types/unityengine-ui/slider), [`AudioSource.vo
 
 ### Play
 
-`Play` starts the assigned clip from the beginning, restarting it if it is already playing, so this handler checks `isPlaying` first. The `Play(ulong delay)` overload takes a delay in samples; prefer `PlayDelayed` for seconds. (prop script)
+`Play` starts the assigned clip from the beginning and restarts it if it is already playing, so the handler checks `isPlaying` first. The `Play(ulong delay)` overload takes a delay in samples; for seconds, use `PlayDelayed`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -924,7 +934,7 @@ Combine with [`AudioSource.clip`](/wasm/api/types/unityengine/audiosource#clip),
 
 ### PlayClipAtPoint
 
-The static `PlayClipAtPoint` spawns a temporary source at a position and removes it when the clip ends. It is handy for one off sounds where you have no AudioSource; the `speaker` field is unused here. (prop script)
+The static `PlayClipAtPoint` spawns a temporary source at a position and removes it when the clip ends. Reach for it for one off sounds when you have no AudioSource; the `speaker` field is not used in the script. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -957,7 +967,7 @@ Combine with [`AudioSource.PlayOneShot`](/wasm/api/types/unityengine/audiosource
 
 ### PlayDelayed
 
-`PlayDelayed` starts the clip after a delay in seconds, here leaving time for a countdown before the dance track begins. (prop script)
+`PlayDelayed` starts the clip after a delay in seconds. The delay leaves time for a countdown before the dance track begins. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -991,7 +1001,7 @@ Combine with [`AudioSource.PlayScheduled`](/wasm/api/types/unityengine/audiosour
 
 ### playOnAwake
 
-`playOnAwake` only matters when the source is enabled, so set it in the inspector for the first load. Setting it from code affects later enables, for example when the prop's speaker object is toggled on. (prop script)
+`playOnAwake` only matters when the source is enabled, so set it in the inspector for the first load. Setting it from code affects later enables, for example when the prop's speaker object is toggled on. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1025,7 +1035,7 @@ Combine with [`AudioSource.Play`](/wasm/api/types/unityengine/audiosource#play),
 
 ### PlayOneShot
 
-`PlayOneShot` plays a clip on top of whatever the source is already playing, without changing `clip`. Picking a random clip with a volume scale makes button clicks or footsteps sound less repetitive. (prop script)
+`PlayOneShot` plays a clip on top of whatever the source is already playing and leaves `clip` alone. Pick a random clip and a volume scale each time and button clicks or footsteps sound less repetitive. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1058,7 +1068,7 @@ Combine with [`AudioSource.PlayClipAtPoint`](/wasm/api/types/unityengine/audioso
 
 ### PlayScheduled
 
-`PlayScheduled` starts the clip at an exact time on the audio DSP clock. Use `AudioSettings.dspTime` plus a short lead time for sample accurate starts, for example lining up loops. (prop script)
+`PlayScheduled` starts the clip at an exact time on the audio DSP clock. For sample accurate starts, such as lining up loops, pass `AudioSettings.dspTime` plus a short lead time. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1093,7 +1103,7 @@ Combine with [`AudioSettings.dspTime`](/wasm/api/types/unityengine/audiosettings
 
 ### priority
 
-`priority` goes from 0 (most important) to 256. When too many sources play, low priority ones are culled first, so give alarms a low number. (prop script)
+`priority` goes from 0 (most important) to 256. When too many sources play, the low priority ones are culled first, so give alarms a low number. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1127,7 +1137,7 @@ Combine with [`AudioSource.isVirtual`](/wasm/api/types/unityengine/audiosource#i
 
 ### reverbZoneMix
 
-`reverbZoneMix` sets how much of the signal goes into reverb zones. Set it to 0 so a radio stays clear inside a world cave with heavy reverb. (prop script)
+`reverbZoneMix` sets how much of the signal goes into reverb zones. At 0, a radio stays clear even inside a world cave with heavy reverb. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1161,7 +1171,7 @@ Combine with [`AudioSource.bypassReverbZones`](/wasm/api/types/unityengine/audio
 
 ### rolloffMode
 
-`rolloffMode` sets how volume falls with distance: `Logarithmic` (realistic, long tail), `Linear` (silent at max distance) or `Custom` (your own curve). (prop script)
+`rolloffMode` sets how volume falls with distance: `Logarithmic` (realistic, long tail), `Linear` (silent at max distance) or `Custom` (your own curve). Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1196,7 +1206,7 @@ Combine with [`AudioSource.maxDistance`](/wasm/api/types/unityengine/audiosource
 
 ### SetAmbisonicDecoderFloat
 
-`SetAmbisonicDecoderFloat` sets an ambisonic decoder parameter for ambisonic clips. It returns false when no decoder plugin is loaded. (prop script)
+`SetAmbisonicDecoderFloat` sets an ambisonic decoder parameter for ambisonic clips, and returns false when no decoder plugin is loaded. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1230,7 +1240,7 @@ Combine with [`AudioSource.GetAmbisonicDecoderFloat`](/wasm/api/types/unityengin
 
 ### SetCustomCurve
 
-`SetCustomCurve` replaces one of the distance curves; time 0 to 1 maps to 0 to `maxDistance`. This rolloff keeps the music loud near the prop and fades it out at the edge. Rolloff mode must be Custom. (prop script)
+`SetCustomCurve` replaces one of the distance curves, with time 0 to 1 mapping to 0 to `maxDistance`. The rolloff in the script keeps the music loud near the prop and fades it out at the edge. Rolloff mode must be Custom. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1270,7 +1280,7 @@ Combine with [`AnimationCurve`](/wasm/api/types/unityengine/animationcurve), [`A
 
 ### SetScheduledEndTime
 
-`SetScheduledEndTime` stops a scheduled clip at an exact DSP time. Together with `PlayScheduled` it plays a ten second song preview. (prop script)
+`SetScheduledEndTime` stops a scheduled clip at an exact DSP time. Combined with `PlayScheduled`, it plays a ten second song preview. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1306,7 +1316,7 @@ Combine with [`AudioSource.PlayScheduled`](/wasm/api/types/unityengine/audiosour
 
 ### SetScheduledStartTime
 
-`SetScheduledStartTime` moves the start of a clip already queued with `PlayScheduled`. A skip button here pulls a five second wait forward to almost now. (prop script)
+`SetScheduledStartTime` moves the start of a clip already queued with `PlayScheduled`. The skip button pulls a five second wait forward to almost now. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1341,7 +1351,7 @@ Combine with [`AudioSource.PlayScheduled`](/wasm/api/types/unityengine/audiosour
 
 ### SetSpatializerFloat
 
-`SetSpatializerFloat` writes a numbered spatializer plugin parameter and returns whether it worked, so check the result before relying on it. (prop script)
+`SetSpatializerFloat` writes a numbered spatializer plugin parameter and returns whether it worked. Check the result before you rely on it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1375,7 +1385,7 @@ Combine with [`AudioSource.GetSpatializerFloat`](/wasm/api/types/unityengine/aud
 
 ### spatialBlend
 
-`spatialBlend` goes from 0 (2D, same everywhere) to 1 (fully 3D, positioned in the world). The button switches the radio between room speaker and headphone mode. (prop script)
+`spatialBlend` goes from 0 (2D, the same everywhere) to 1 (fully 3D, positioned in the world). The button switches the radio between room speaker and headphone mode. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1409,7 +1419,7 @@ Combine with [`AudioSource.minDistance`](/wasm/api/types/unityengine/audiosource
 
 ### spatialize
 
-`spatialize` routes the source through the spatializer plugin, which gives head related 3D audio when one is active. (prop script)
+`spatialize` routes the source through the spatializer plugin, giving head related 3D audio when one is active. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1443,7 +1453,7 @@ Combine with [`AudioSource.spatializePostEffects`](/wasm/api/types/unityengine/a
 
 ### spatializePostEffects
 
-`spatializePostEffects` applies the spatializer after the filter components instead of before. Only useful together with `spatialize`. (prop script)
+`spatializePostEffects` applies the spatializer after the filter components instead of before. It only matters together with `spatialize`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1477,7 +1487,7 @@ Combine with [`AudioSource.spatialize`](/wasm/api/types/unityengine/audiosource#
 
 ### spread
 
-`spread` is the stereo spread angle of a 3D source in degrees. Wider values make a big speaker stack sound less like a point. (prop script)
+`spread` is the stereo spread angle of a 3D source in degrees. With wider values a big speaker stack sounds less like a single point. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1511,7 +1521,7 @@ Combine with [`AudioSource.spatialBlend`](/wasm/api/types/unityengine/audiosourc
 
 ### Stop
 
-`Stop` ends playback; the next `Play` starts from the beginning. Pair a Stop button with a Play button on the jukebox. (prop script)
+`Stop` ends playback, and the next `Play` starts from the beginning. On the jukebox a Stop button sits next to the Play button. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1546,7 +1556,7 @@ Combine with [`AudioSource.Pause`](/wasm/api/types/unityengine/audiosource#pause
 
 ### time
 
-`time` is the playback position in seconds and can be set to seek. A skip button jumps ten seconds ahead without passing the end. (prop script)
+The playback position in seconds. Set `time` to seek; the skip button jumps ten seconds ahead without going past the end. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1581,7 +1591,7 @@ Combine with [`AudioSource.timeSamples`](/wasm/api/types/unityengine/audiosource
 
 ### timeSamples
 
-`timeSamples` is the playback position in samples, exact where `time` is rounded. The owner sends it so late joiners can line up the music; receivers set it the same way. (prop script)
+`timeSamples` is the playback position in samples, exact where `time` is rounded. The owner sends it so late joiners can line up the music, and receivers set it the same way. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1627,7 +1637,7 @@ Combine with [`AudioSource.time`](/wasm/api/types/unityengine/audiosource#time),
 
 ### UnPause
 
-`UnPause` continues a paused source from where it stopped, unlike `Play` which restarts the clip. (prop script)
+`UnPause` continues a paused source from where it stopped. `Play` would restart the clip instead. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1664,7 +1674,7 @@ Combine with [`AudioSource.Pause`](/wasm/api/types/unityengine/audiosource#pause
 
 ### velocityUpdateMode
 
-`velocityUpdateMode` chooses whether the doppler velocity is updated in the physics step (`Fixed`) or every frame (`Dynamic`). Use Fixed on sources attached to Rigidbodies. (prop script)
+`velocityUpdateMode` chooses whether the doppler velocity updates in the physics step (`Fixed`) or every frame (`Dynamic`). Sources attached to Rigidbodies should use Fixed. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1697,7 +1707,7 @@ Combine with [`AudioSource.dopplerLevel`](/wasm/api/types/unityengine/audiosourc
 
 ### volume
 
-`volume` goes from 0 to 1. A Slider set to that range drives it directly through its float event. (prop script)
+`volume` goes from 0 to 1, so a Slider with that range can drive it directly through its float event. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1731,8 +1741,8 @@ Combine with [`Slider.value`](/wasm/api/types/unityengine-ui/slider#value), [`Au
 
 ## Combine with
 
-These are often used together with this type: [`AudioClip`](/wasm/api/types/unityengine/audioclip), [`Slider`](/wasm/api/types/unityengine-ui/slider), [`TMP_Text`](/wasm/api/types/tmpro/tmp-text), [`Networking`](/wasm/api/types/cvr/networking).
+You will often use this type together with [`AudioClip`](/wasm/api/types/unityengine/audioclip), [`Slider`](/wasm/api/types/unityengine-ui/slider), [`TMP_Text`](/wasm/api/types/tmpro/tmp-text) and [`Networking`](/wasm/api/types/cvr/networking).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

@@ -1,11 +1,11 @@
 ---
 title: OpenFlight port
-description: Porting Mattshark89's OpenFlight (VRChat Udon) to CVR WASM, keeping the flight-mode orchestration and dropping the hand-velocity flap model.
+description: A port of Mattshark89's OpenFlight (VRChat Udon) to CVR WASM that keeps the flight-mode logic and drops the hand-velocity flap model.
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/OpenFlight/OpenFlight.cs
 ---
 
-TL;DR: OpenFlight's actual lift comes from hand position deltas: detect flap, apply upward impulse proportional to hand speed. CVR WASM does not expose hand transforms to scripts, so the flap model cannot be reproduced. The port keeps the **orchestration layer** (`FlightMode` state machine, avatar-whitelist detection, `CanFly` / `CannotFly` hooks) and provides a stand-in `SimpleHoverFlight` driven by `CVRInput` axes.
+In OpenFlight the lift comes from hand position deltas: the script detects a flap and applies an upward impulse proportional to hand speed. CVR WASM does not expose hand transforms to scripts, so that flap model cannot be reproduced. The port keeps the layer that decides who can fly and when (the `FlightMode` state machine, avatar-whitelist detection and the `CanFly` / `CannotFly` hooks) and adds a stand-in `SimpleHoverFlight` driven by `CVRInput` axes.
 
 ## What ports and what doesn't
 
@@ -20,20 +20,16 @@ TL;DR: OpenFlight's actual lift comes from hand position deltas: detect flap, ap
 
 ## Port strategy
 
-The original ships three runtime scripts you need (`OpenFlight.cs`, `AvatarDetection.cs`, `WingFlightPlusGlide.cs`) plus a pile of UI, integration, and logger helpers. The port provides three scripts.
+The original ships three runtime scripts you need (`OpenFlight.cs`, `AvatarDetection.cs`, `WingFlightPlusGlide.cs`) plus a pile of UI, integration and logger helpers. The port also has three scripts. `OpenFlight` is the state machine and wiring, unchanged in shape. `AvatarDetection` keeps the public `ReevaluateFlight()` entry point, with the whitelist as a static `string[]` in the inspector. `SimpleHoverFlight` replaces `WingFlightPlusGlide`: it reads `CVRInput.Movement` and the `Jump` / `Sprint` buttons and writes `LocalPlayer.CharacterController.SetVelocity()`, rotated by `LocalPlayer.CharacterController.GetRotation()`.
 
-`OpenFlight` is the state machine and wiring, unchanged in shape. `AvatarDetection` keeps the `ReevaluateFlight()` public entry point, and its whitelist is a static `string[]` in the inspector.
-
-`SimpleHoverFlight` replaces `WingFlightPlusGlide`. It reads `CVRInput.Movement` and the `Jump` / `Sprint` buttons and writes `LocalPlayer.CharacterController.SetVelocity()`, rotated by `LocalPlayer.CharacterController.GetRotation()`.
-
-Everything else (`PoolController`, `PlayerInfoStore`, the UI stack, `CyanPlayerObjectPool` integration) is skipped. Those scripts are infrastructure for VRChat-specific player pool syncing and have no direct analogue.
+Everything else (`PoolController`, `PlayerInfoStore`, the UI stack, `CyanPlayerObjectPool` integration) is skipped. Those scripts exist to sync VRChat's player pools and have no direct counterpart in CVR.
 
 ## Wiring
 
 1. Put `OpenFlight` on an empty root object (world scale must be 1).
-2. Put `SimpleHoverFlight` on a child GameObject; assign that child to `OpenFlight.wingedFlight`.
-3. Put `AvatarDetection` on another GameObject; wire it back at `OpenFlight.avatarDetection`. Fill `flightWhitelist` with avatar content ids.
-4. When the player swaps avatars, call `avatarDetection.ReevaluateFlight()`. Scripts get no avatar-change event, so call it from a button, a timer, or `OnPlayerRespawned`.
+2. Put `SimpleHoverFlight` on a child GameObject and assign that child to `OpenFlight.wingedFlight`.
+3. Put `AvatarDetection` on another GameObject, wire it to `OpenFlight.avatarDetection` and fill `flightWhitelist` with avatar content ids.
+4. Call `avatarDetection.ReevaluateFlight()` when the player swaps avatars. Scripts get no avatar-change event, so call it from a button, a timer or `OnPlayerRespawned`.
 
 ## Source
 

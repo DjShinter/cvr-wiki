@@ -4,15 +4,17 @@ description: "TMPro.TMP_CharacterInfo for ChilloutVR WASM scripts: 39 bound memb
 tags: [wasm, api, "TMPro"]
 ---
 
-TL;DR: Layout data for one character of a laid out TextMeshPro text: its corners, baseline, line, the character itself and where its vertices sit in the mesh. You get an array of them from `textInfo.characterInfo`. It has 39 bound members and works in worlds and props. Of these, 2 members are world-only, so props and avatars get a stub that does nothing. In avatars, 37 members throw in the current game build and none run.
+Layout data for one character of laid out TextMeshPro text: its corners, baseline and line, the character itself, and where its vertices are in the mesh. `textInfo.characterInfo` gives you the whole array. Scripts in worlds and props can use 39 bound members, although 2 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 37 of the members throw there and none of them run.
 
 <ApiAvailability world="limited" prop="limited" avatar="limited" />
 
-Unity reference: [TMPro.TMP_CharacterInfo](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Park a caret after the last letter** (prop script). After each key press the script lays the text out again and reads the last `TMP_CharacterInfo` to move a caret object to the right of the final character on its baseline. Wire on screen key buttons to `AddLetter` with the letter as a string argument.
+### Park a caret after the last letter
+
+Every key press triggers a fresh layout, then the script reads the last `TMP_CharacterInfo` and moves a caret object just right of the final character, on its baseline. Hook the on screen key buttons to `AddLetter` with the letter as a string argument. This one is a prop script.
 
 ```csharp
 using TMPro;
@@ -42,7 +44,15 @@ public partial class TypingCaret : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -90,7 +100,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### ascender
 
-ascender is the local y of the font's ascender line for this character. The script parks a marker at the top of the chosen letter, which is handy for floating hints above words on a sign. (prop script)
+The local y of the font's ascender line for this character. A marker parked at the top of the chosen letter is a good way to float hints above words on a sign. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -121,7 +131,7 @@ Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#c
 
 ### aspectRatio
 
-aspectRatio is the glyph's width divided by its height. A word puzzle prop uses it to describe the shape of the letter a player tapped. (prop script)
+Width of the glyph divided by its height. The word puzzle prop uses it to describe the shape of whichever letter a player tapped. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -152,7 +162,7 @@ Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#c
 
 ### baseLine
 
-baseLine is the local y the letter sits on. A thin bar is placed and sized under the selected character to highlight it on a scoreboard. (prop script)
+`baseLine` is the local y the letter sits on. On the scoreboard, a thin bar is placed and sized under the selected character to highlight it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -184,7 +194,7 @@ Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#c
 
 ### bottomLeft
 
-bottomLeft and topRight are the corners of the character's box in the text's local space. Together they size a selection box around a letter. (prop script)
+With `topRight`, this gives the corners of the character's box in the text's local space, which is all you need to size a selection box around a letter. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -216,7 +226,7 @@ Combine with [`TMP_CharacterInfo.topRight`](/wasm/api/types/tmpro/tmp-characteri
 
 ### bottomRight
 
-bottomRight is the lower right corner of the character quad, so a text cursor placed there sits right after the letter on the baseline. (prop script)
+Lower right corner of the character quad. A text cursor placed here ends up right after the letter, on the baseline. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -246,7 +256,7 @@ Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#c
 
 ### character
 
-character is the char that produced this glyph. A spelling toy plays a different sound for vowels and consonants when a letter is selected. (prop script)
+The char that produced this glyph. When a letter is selected, the spelling toy plays one sound for vowels and another for consonants. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -279,7 +289,7 @@ Combine with [`AudioSource.PlayOneShot`](/wasm/api/types/unityengine/audiosource
 
 ### color
 
-color is the vertex color TMP assigned to the character, including rich text color tags. The script copies it onto a swatch so a color picker sign shows the tag color. (prop script)
+The vertex color TMP gave the character, rich text color tags included. Copy it onto a swatch and a color picker sign shows the tag's color. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -310,7 +320,7 @@ Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#c
 
 ### descender
 
-descender is the local y of the font's descender line. Ascender minus descender gives the full line box height for that character's font and size. (prop script)
+Local y of the font's descender line. Subtract it from the ascender and you get the full line box height for that character's font and size. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -341,7 +351,7 @@ Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#c
 
 ### elementType
 
-elementType tells a font character apart from an inline sprite inserted with a sprite tag, which matters when you count letters in text that contains emoji. (prop script)
+Tells a font character apart from an inline sprite inserted with a sprite tag. That distinction matters as soon as you count letters in text that contains emoji. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -372,7 +382,7 @@ Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#c
 
 ### fontAsset
 
-fontAsset is the TMP font that actually rendered the character, which can be a fallback font when the main one lacks a glyph. (prop script)
+The TMP font that actually rendered the character. When the main font lacks a glyph, this can be a fallback font. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own or other content" />
 
@@ -402,7 +412,7 @@ Combine with [`TMP_FontAsset`](/wasm/api/types/tmpro/tmp-fontasset). [Unity refe
 
 ### highlightColor
 
-highlightColor is the color from a mark tag around the character. A quiz board reports which marker color the selected letter carries. (prop script)
+`highlightColor` is the color from a mark tag around the character. The quiz board reports which marker color the selected letter has. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -433,7 +443,7 @@ Combine with [`ColorUtility.ToHtmlStringRGB`](/wasm/api/types/unityengine/coloru
 
 ### highlightState
 
-highlightState holds the mark color and padding TMP used for this character. The script copies the mark color onto a lamp next to the sign. (prop script)
+The mark color and padding TMP used for this character. Here the mark color is copied onto a lamp next to the sign. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -464,7 +474,7 @@ Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#c
 
 ### index
 
-index is the position of the character in the source string, which differs from the glyph index when rich text tags are present. It lets you map a tapped glyph back to the text you set. (prop script)
+Position of the character in the source string. With rich text tags present this is different from the glyph index, and it is how you map a tapped glyph back to the text you set. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -496,7 +506,7 @@ Combine with [`TMP_CharacterInfo.stringLength`](/wasm/api/types/tmpro/tmp-charac
 
 ### isUsingAlternateTypeface
 
-isUsingAlternateTypeface is true when TMP switched to a separate bold or italic font asset instead of faking the style. (prop script)
+True when TMP switched to a separate bold or italic font asset rather than faking the style. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -526,7 +536,7 @@ Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#c
 
 ### isVisible
 
-isVisible is false for spaces and other characters that produce no geometry. Skipping them is how you count only printed letters. (prop script)
+False for spaces and anything else that produces no geometry. Skip those characters and you count only the printed letters. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -559,7 +569,7 @@ Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#c
 
 ### lineNumber
 
-lineNumber is the zero based line the character ended up on after wrapping. Use it to index lineInfo for the line's metrics. (prop script)
+The zero based line the character landed on after wrapping. Use it as the index into `lineInfo` to get that line's metrics. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -590,7 +600,7 @@ Combine with [`TMP_TextInfo.lineInfo`](/wasm/api/types/tmpro/tmp-textinfo#linein
 
 ### material
 
-material is the font material used for the character. A preview quad shows the same material, which helps when several fonts or fallbacks are mixed. (prop script)
+Font material used for the character. Showing the same material on a preview quad helps when several fonts or fallbacks are mixed. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own or other content" />
 
@@ -620,7 +630,7 @@ Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#c
 
 ### materialReferenceIndex
 
-materialReferenceIndex picks which meshInfo entry holds this character's vertices. You need it before editing vertex colors or positions. (prop script)
+Picks which `meshInfo` entry holds this character's vertices, so you need it before you edit vertex colors or positions. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -651,7 +661,7 @@ Combine with [`TMP_TextInfo.meshInfo`](/wasm/api/types/tmpro/tmp-textinfo#meshin
 
 ### origin
 
-origin is the local x where the character's pen position starts. With baseLine it gives the exact spot a handwriting pen would start drawing that letter. (prop script)
+`origin` is the local x where the character's pen position starts. Combined with `baseLine`, it gives the exact spot a handwriting pen would start drawing that letter. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -681,7 +691,7 @@ Combine with [`TMP_CharacterInfo.xAdvance`](/wasm/api/types/tmpro/tmp-characteri
 
 ### pageNumber
 
-pageNumber is the page that contains the character when overflow is set to pages. The book prop jumps to the page that holds a search result. (prop script)
+The page containing the character when overflow is set to pages. The book prop uses it to jump to the page holding a search result. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -711,7 +721,7 @@ Combine with [`TMP_Text.pageToDisplay`](/wasm/api/types/tmpro/tmp-text#pagetodis
 
 ### pointSize
 
-pointSize is the font size this character was drawn with, after size tags and auto sizing. (prop script)
+Font size the character was drawn at, after size tags and auto sizing are applied. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -741,7 +751,7 @@ Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#c
 
 ### scale
 
-scale is the factor TMP applied to the glyph's font units to reach the final size, which you need when converting font metrics to local units. (prop script)
+The factor TMP applied to the glyph's font units to reach the final size. You need it whenever you convert font metrics to local units. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -771,7 +781,7 @@ Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#c
 
 ### spriteAsset
 
-`spriteAsset` is not bound in the current game build, so the call does nothing and returns a default value, and so does `spriteIndex`. Read `textElement` instead: its `textAsset` is the sprite asset the inline sprite came from and its `glyphIndex` identifies the sprite. Both are only meaningful when `elementType` is `Sprite`. (prop script)
+Neither `spriteAsset` nor `spriteIndex` is bound in the current game build, so both calls do nothing and return a default value. Read `textElement` instead: its `textAsset` is the sprite asset the inline sprite came from, and its `glyphIndex` identifies the sprite. Both only mean something when `elementType` is `Sprite`. Written as a prop script.
 
 <ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
 
@@ -803,7 +813,7 @@ Combine with [`TMP_CharacterInfo.textElement`](/wasm/api/types/tmpro/tmp-charact
 
 ### spriteIndex
 
-`spriteIndex` is not bound in the current game build, so the call does nothing and returns a default value. Use `textElement.glyphIndex` instead to tell inline sprites apart. The script tallies how often each emoji on a reaction board was tapped. (prop script)
+Not bound in the current game build, so the call does nothing and returns a default value. Tell inline sprites apart with `textElement.glyphIndex` instead, as this reaction board does when it tallies how often each emoji was tapped. Written as a prop script.
 
 <ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
 
@@ -837,7 +847,7 @@ Combine with [`TMP_CharacterInfo.textElement`](/wasm/api/types/tmpro/tmp-charact
 
 ### strikethroughColor
 
-strikethroughColor is the color of the strikethrough line on this character. Checking style first tells you whether a line is drawn at all. (prop script)
+Color of the strikethrough line on this character. Check `style` first to find out whether a line is drawn at all. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -868,7 +878,7 @@ Combine with [`TMP_CharacterInfo.style`](/wasm/api/types/tmpro/tmp-characterinfo
 
 ### strikethroughVertexIndex
 
-strikethroughVertexIndex is where the strikethrough quad for this character starts in the mesh. It is mainly useful when you post process TMP vertices. (prop script)
+Where this character's strikethrough quad starts in the mesh. You will mostly only care when post processing TMP vertices. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -898,7 +908,7 @@ Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#c
 
 ### stringLength
 
-stringLength is how many source characters produced this glyph, usually one, but two for surrogate pairs and more for escape sequences. (prop script)
+How many source characters produced this glyph. Usually that is one, but surrogate pairs give two and escape sequences more. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -928,7 +938,7 @@ Combine with [`TMP_CharacterInfo.index`](/wasm/api/types/tmpro/tmp-characterinfo
 
 ### style
 
-style is the FontStyles flags active on the character, including those set by rich text tags. Test it with a bitwise and. (prop script)
+The `FontStyles` flags active on the character, including any set by rich text tags. Test for a flag with a bitwise and. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -960,7 +970,7 @@ Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#c
 
 ### textElement
 
-textElement is the font or sprite element behind the character, which exposes the Unicode code point and glyph index. (prop script)
+The font or sprite element behind the character. Through it you get the Unicode code point and the glyph index. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own or other content" />
 
@@ -991,7 +1001,7 @@ Combine with [`TMP_TextElement`](/wasm/api/types/tmpro/tmp-textelement). [Unity 
 
 ### topLeft
 
-topLeft is the upper left corner of the character quad in local space. A tag object floats just above the start of the letter. (prop script)
+Upper left corner of the character quad in local space. The tag object floats just above where the letter starts. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1021,7 +1031,7 @@ Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#c
 
 ### topRight
 
-topRight with bottomLeft spans the character box. The script resizes a box collider on the label so a player can poke that exact letter. (prop script)
+`topRight` and `bottomLeft` span the character box. The script resizes a box collider on the label to that box, so a player can poke that exact letter. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1053,7 +1063,7 @@ Combine with [`BoxCollider.size`](/wasm/api/types/unityengine/boxcollider#size).
 
 ### underlineColor
 
-underlineColor is the underline color for the character. A lamp lights up in that color when the tapped letter is underlined. (prop script)
+The character's underline color. When the tapped letter is underlined, a lamp lights up in that color. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1084,7 +1094,7 @@ Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#c
 
 ### underlineVertexIndex
 
-underlineVertexIndex is where this character's underline segment begins in the mesh, which only matters for custom vertex effects. (prop script)
+Where this character's underline segment begins in the mesh. It only matters for custom vertex effects. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1114,7 +1124,7 @@ Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#c
 
 ### vertex_BL
 
-vertex_BL is the bottom left vertex of the character quad with its position, UVs and color. Reading it shows exactly where TMP placed that corner. (prop script)
+Bottom left vertex of the character quad, with position, UVs and color. Read it to see exactly where TMP put that corner. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1144,7 +1154,7 @@ Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#c
 
 ### vertex_BR
 
-vertex_BR is the bottom right vertex of the character quad with its position, UVs and color. Reading it shows exactly where TMP placed that corner. (prop script)
+The quad's bottom right vertex, carrying position, UVs and color. It shows precisely where TMP placed that corner. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1174,7 +1184,7 @@ Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#c
 
 ### vertex_TL
 
-vertex_TL is the top left vertex of the character quad. Its color is the gradient color TMP applied there, copied onto a swatch here. (prop script)
+Top left vertex of the character quad. Its color is the gradient color TMP applied at that corner, which the script copies onto a swatch. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1204,7 +1214,7 @@ Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#c
 
 ### vertex_TR
 
-vertex_TR is the top right vertex of the quad. Its uv shows where on the font atlas the glyph is sampled. (prop script)
+The top right vertex. Its `uv` tells you where on the font atlas the glyph is sampled. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1234,7 +1244,7 @@ Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#c
 
 ### vertexIndex
 
-vertexIndex is the first of the character's four vertices in its sub mesh. The script recolors only the tapped letter and pushes the change with UpdateVertexData. (prop script)
+First of the character's four vertices in its sub mesh. With it, the script recolors only the tapped letter and pushes the change with `UpdateVertexData`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1268,7 +1278,7 @@ Combine with [`TMP_MeshInfo.colors32`](/wasm/api/types/tmpro/tmp-meshinfo#colors
 
 ### xAdvance
 
-xAdvance is the local x where the next character starts. A typing cursor placed there sits exactly where the next letter will appear. (prop script)
+The local x where the next character will start. Put a typing cursor there and it sits exactly where the next letter will appear. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1298,8 +1308,8 @@ Combine with [`TMP_CharacterInfo.origin`](/wasm/api/types/tmpro/tmp-characterinf
 
 ## Combine with
 
-These are often used together with this type: [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#characterinfo), [`TMP_Text.ForceMeshUpdate`](/wasm/api/types/tmpro/tmp-text#forcemeshupdate), [`Transform.TransformPoint`](/wasm/api/types/unityengine/transform#transformpoint).
+You will often use this type together with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#characterinfo), [`TMP_Text.ForceMeshUpdate`](/wasm/api/types/tmpro/tmp-text#forcemeshupdate) and [`Transform.TransformPoint`](/wasm/api/types/unityengine/transform#transformpoint).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

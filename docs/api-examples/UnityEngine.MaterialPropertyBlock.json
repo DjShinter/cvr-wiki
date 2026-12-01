@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.MaterialPropertyBlock",
-  "summary": "A set of per renderer shader values applied on top of the material with `Renderer.SetPropertyBlock`. It changes one object's look without creating a material instance.",
+  "summary": "Per renderer shader values that sit on top of the material once you apply them with `Renderer.SetPropertyBlock`. You change how one object looks without creating a material instance.",
   "example": {
     "title": "Light up a row of score lamps",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ScoreboardLights : WasmBehaviour\n{\n    public Renderer[] lights;\n    public Color on = Color.green;\n    public Color off = new Color(0.1f, 0.1f, 0.1f);\n\n    [WasmSerialized] private int score;\n\n    private MaterialPropertyBlock block;\n    private static readonly int ColorId = Shader.PropertyToID(\"_Color\");\n\n    void Start()\n    {\n        block = new MaterialPropertyBlock();\n        Refresh();\n    }\n\n    [ExternallyVisible]\n    public void AddPoint()\n    {\n        score = Mathf.Min(score + 1, lights.Length);\n        Refresh();\n    }\n\n    private void Refresh()\n    {\n        for (int i = 0; i < lights.Length; i++)\n        {\n            block.SetColor(ColorId, i < score ? on : off);\n            lights[i].SetPropertyBlock(block);\n        }\n    }\n}\n",
-    "explanation": "Every light shares one material, and one reused property block gives each its own color. No material instances are created, so the lights can still batch."
+    "explanation": "All the lights share one material, and a single reused property block gives each its own color. Since no material instances get created, the lights can still batch."
   },
   "combine": [
     "UnityEngine.Renderer",
@@ -16,7 +16,7 @@
     "Clear": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SelectionHighlight : WasmBehaviour\n{\n    public Renderer[] pieces;\n    public Color selected = Color.yellow;\n\n    private MaterialPropertyBlock block;\n    private static readonly int ColorId = Shader.PropertyToID(\"_Color\");\n\n    void Start() => block = new MaterialPropertyBlock();\n\n    [ExternallyVisible]\n    public void Select(int index)\n    {\n        for (int i = 0; i < pieces.Length; i++)\n        {\n            // Start from an empty block so old overrides do not carry over.\n            block.Clear();\n            if (i == index) block.SetColor(ColorId, selected);\n            pieces[i].SetPropertyBlock(block);\n        }\n    }\n}\n",
-      "explanation": "`Clear` removes every value from the block so you can reuse it. Applying a cleared block puts the renderer back on its material's own values.",
+      "explanation": "Empties the block so you can reuse it. Apply a cleared block and the renderer goes back to its material's own values.",
       "combine": [
         "UnityEngine.MaterialPropertyBlock.isEmpty",
         "UnityEngine.Renderer.SetPropertyBlock"
@@ -25,7 +25,7 @@
     "CopyProbeOcclusionArrayFrom": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ManualProbeOcclusion : WasmBehaviour\n{\n    public Renderer[] pieces;\n    [Range(0f, 1f)] public float occlusion = 0.5f;\n\n    private MaterialPropertyBlock block;\n\n    void Start()\n    {\n        block = new MaterialPropertyBlock();\n        var values = new Vector4[pieces.Length];\n        for (int i = 0; i < values.Length; i++)\n            values[i] = new Vector4(occlusion, occlusion, occlusion, occlusion);\n        block.CopyProbeOcclusionArrayFrom(values);\n        foreach (Renderer r in pieces)\n            r.SetPropertyBlock(block);\n    }\n}\n",
-      "explanation": "`CopyProbeOcclusionArrayFrom` supplies baked shadowmask occlusion values for renderers that use custom provided probe data. It is meant for instanced drawing and is rarely needed on normal renderers.",
+      "explanation": "Supplies baked shadowmask occlusion values for renderers that use custom provided probe data. It exists for instanced drawing, and normal renderers rarely need it.",
       "combine": [
         "UnityEngine.MaterialPropertyBlock.CopySHCoefficientArraysFrom",
         "UnityEngine.Renderer.lightProbeUsage"
@@ -34,7 +34,7 @@
     "CopySHCoefficientArraysFrom": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class CustomAmbientLight : WasmBehaviour\n{\n    public Renderer statue;\n    public Color ambient = new Color(0.3f, 0.35f, 0.5f);\n    public Color keyLight = new Color(1f, 0.9f, 0.7f);\n\n    void Start()\n    {\n        var sh = new SphericalHarmonicsL2();\n        sh.AddAmbientLight(ambient);\n        sh.AddDirectionalLight(new Vector3(0.3f, -1f, 0.2f).normalized, keyLight, 1f);\n\n        var block = new MaterialPropertyBlock();\n        block.CopySHCoefficientArraysFrom(new[] { sh });\n        statue.lightProbeUsage = LightProbeUsage.CustomProvided;\n        statue.SetPropertyBlock(block);\n    }\n}\n",
-      "explanation": "`CopySHCoefficientArraysFrom` gives a renderer your own spherical harmonics probe lighting instead of the scene's probes. It only takes effect with `LightProbeUsage.CustomProvided`.",
+      "explanation": "Gives a renderer your own spherical harmonics probe lighting in place of the scene's probes. Nothing happens unless the renderer uses `LightProbeUsage.CustomProvided`.",
       "combine": [
         "UnityEngine.Rendering.SphericalHarmonicsL2",
         "UnityEngine.Renderer.lightProbeUsage"
@@ -43,7 +43,7 @@
     "GetColor": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ColorFadeBack : WasmBehaviour\n{\n    public Renderer lamp;\n    public Color resting = Color.white;\n\n    private MaterialPropertyBlock block;\n    private static readonly int ColorId = Shader.PropertyToID(\"_Color\");\n\n    void Start() => block = new MaterialPropertyBlock();\n\n    [ExternallyVisible]\n    public void Flash()\n    {\n        lamp.GetPropertyBlock(block);\n        block.SetColor(ColorId, Color.red);\n        lamp.SetPropertyBlock(block);\n    }\n\n    void Update()\n    {\n        lamp.GetPropertyBlock(block);\n        Color c = block.GetColor(ColorId);\n        block.SetColor(ColorId, Color.Lerp(c, resting, Time.deltaTime * 3f));\n        lamp.SetPropertyBlock(block);\n    }\n}\n",
-      "explanation": "`GetColor` reads a color stored in the block. After copying the renderer's block with `GetPropertyBlock`, the lamp eases its flash color back to rest.",
+      "explanation": "Reads a color stored in the block. The lamp copies the renderer's block with `GetPropertyBlock` first, then eases its flash color back to rest.",
       "combine": [
         "UnityEngine.Renderer.GetPropertyBlock",
         "UnityEngine.MaterialPropertyBlock.SetColor"
@@ -52,7 +52,7 @@
     "GetFloat": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DimmerKnob : WasmBehaviour\n{\n    public Renderer bulb;\n    public float step = 0.1f;\n\n    private MaterialPropertyBlock block;\n    private static readonly int BrightnessId = Shader.PropertyToID(\"_Brightness\");\n\n    void Start() => block = new MaterialPropertyBlock();\n\n    [ExternallyVisible]\n    public void Brighter() => Change(step);\n\n    [ExternallyVisible]\n    public void Dimmer() => Change(-step);\n\n    private void Change(float delta)\n    {\n        bulb.GetPropertyBlock(block);\n        float current = block.HasFloat(BrightnessId) ? block.GetFloat(BrightnessId) : 1f;\n        block.SetFloat(BrightnessId, Mathf.Clamp01(current + delta));\n        bulb.SetPropertyBlock(block);\n    }\n}\n",
-      "explanation": "`GetFloat` reads a float from the block. When the block does not hold the value yet, the knob starts from full brightness.",
+      "explanation": "Reads a float from the block. If the block does not hold the value yet, the knob starts at full brightness.",
       "combine": [
         "UnityEngine.MaterialPropertyBlock.SetFloat",
         "UnityEngine.MaterialPropertyBlock.HasFloat"
@@ -61,7 +61,7 @@
     "GetFloatArray": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BandSnapshot : WasmBehaviour\n{\n    public Renderer bars;\n\n    private MaterialPropertyBlock block;\n\n    void Start() => block = new MaterialPropertyBlock();\n\n    [ExternallyVisible]\n    public void LogBands()\n    {\n        bars.GetPropertyBlock(block);\n        float[] bands = block.GetFloatArray(\"_Bands\");\n        Debug.Log(bands == null ? \"No bands yet\" : $\"{bands.Length} bands, first {bands[0]:F2}\");\n    }\n}\n",
-      "explanation": "`GetFloatArray` returns a float array stored in the block, or `null` when none is set.",
+      "explanation": "Returns the float array stored in the block, or `null` when there is none.",
       "combine": [
         "UnityEngine.MaterialPropertyBlock.SetFloatArray"
       ]
@@ -69,7 +69,7 @@
     "GetInt": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LegacyIndexReader : WasmBehaviour\n{\n    public Renderer tile;\n\n    private MaterialPropertyBlock block;\n\n    void Start() => block = new MaterialPropertyBlock();\n\n    [ExternallyVisible]\n    public void LogIndex()\n    {\n        tile.GetPropertyBlock(block);\n        if (block.HasInt(\"_TileIndex\"))\n            Debug.Log($\"Tile index {block.GetInt(\"_TileIndex\")}\");\n    }\n}\n",
-      "explanation": "`GetInt` reads a legacy int value, which Unity stores as a float. Prefer `GetInteger` for properties declared as `Integer` in the shader.",
+      "explanation": "A legacy int read; Unity stores the value as a float. For properties declared as `Integer` in the shader, `GetInteger` is the better choice.",
       "combine": [
         "UnityEngine.MaterialPropertyBlock.GetInteger",
         "UnityEngine.MaterialPropertyBlock.SetInt"
@@ -78,7 +78,7 @@
     "GetInteger": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AtlasTileStep : WasmBehaviour\n{\n    public Renderer[] tiles;\n    public int tileCount = 16;\n\n    private MaterialPropertyBlock block;\n    private static readonly int TileId = Shader.PropertyToID(\"_Tile\");\n\n    void Start() => block = new MaterialPropertyBlock();\n\n    [ExternallyVisible]\n    public void StepAll()\n    {\n        foreach (Renderer r in tiles)\n        {\n            r.GetPropertyBlock(block);\n            int tile = block.HasInteger(TileId) ? block.GetInteger(TileId) : 0;\n            block.SetInteger(TileId, (tile + 1) % tileCount);\n            r.SetPropertyBlock(block);\n        }\n    }\n}\n",
-      "explanation": "`GetInteger` reads an integer stored in the block. Each tile shows a different cell of a texture atlas and steps to the next one on a button press.",
+      "explanation": "Reads an integer stored in the block. Every tile shows its own cell of a texture atlas and moves to the next cell when a button is pressed.",
       "combine": [
         "UnityEngine.MaterialPropertyBlock.SetInteger",
         "UnityEngine.MaterialPropertyBlock.HasInteger"
@@ -87,7 +87,7 @@
     "GetMatrix": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BlockMatrixReader : WasmBehaviour\n{\n    public Renderer decal;\n\n    private MaterialPropertyBlock block;\n\n    void Start() => block = new MaterialPropertyBlock();\n\n    [ExternallyVisible]\n    public void LogProjector()\n    {\n        decal.GetPropertyBlock(block);\n        if (!block.HasMatrix(\"_Projector\")) return;\n        Matrix4x4 m = block.GetMatrix(\"_Projector\");\n        Debug.Log($\"Projector origin {m.MultiplyPoint(Vector3.zero)}\");\n    }\n}\n",
-      "explanation": "`GetMatrix` reads a matrix stored in the block, here a projector matrix a different script wrote.",
+      "explanation": "Reads a matrix from the block. In this case it is a projector matrix that a different script wrote.",
       "combine": [
         "UnityEngine.MaterialPropertyBlock.SetMatrix"
       ]
@@ -95,7 +95,7 @@
     "GetMatrixArray": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BlockMatrixCount : WasmBehaviour\n{\n    public Renderer crowd;\n\n    private MaterialPropertyBlock block;\n\n    void Start() => block = new MaterialPropertyBlock();\n\n    [ExternallyVisible]\n    public void LogCount()\n    {\n        crowd.GetPropertyBlock(block);\n        Matrix4x4[] all = block.GetMatrixArray(\"_Bones\");\n        Debug.Log($\"{(all == null ? 0 : all.Length)} matrices in the block\");\n    }\n}\n",
-      "explanation": "`GetMatrixArray` returns a matrix array stored in the block or `null` if none was set.",
+      "explanation": "Returns the block's matrix array, or `null` if none was set.",
       "combine": [
         "UnityEngine.MaterialPropertyBlock.SetMatrixArray"
       ]
@@ -103,7 +103,7 @@
     "GetTexture": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PerScreenTexture : WasmBehaviour\n{\n    public Renderer[] screens;\n    public Texture fallback;\n\n    private MaterialPropertyBlock block;\n\n    void Start()\n    {\n        block = new MaterialPropertyBlock();\n        foreach (Renderer r in screens)\n        {\n            r.GetPropertyBlock(block);\n            if (block.GetTexture(\"_MainTex\") != null) continue;\n            block.SetTexture(\"_MainTex\", fallback);\n            r.SetPropertyBlock(block);\n        }\n    }\n}\n",
-      "explanation": "`GetTexture` reads a texture override from the block. Screens that do not have one yet get a fallback image.",
+      "explanation": "Reads a texture override from the block. Any screen that does not have one yet gets a fallback image.",
       "combine": [
         "UnityEngine.MaterialPropertyBlock.SetTexture",
         "UnityEngine.MaterialPropertyBlock.HasTexture"
@@ -112,7 +112,7 @@
     "GetVector": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class UvScrollPerRenderer : WasmBehaviour\n{\n    public Renderer[] signs;\n    public float speed = 0.2f;\n\n    private MaterialPropertyBlock block;\n    private static readonly int StId = Shader.PropertyToID(\"_MainTex_ST\");\n\n    void Start() => block = new MaterialPropertyBlock();\n\n    void Update()\n    {\n        foreach (Renderer r in signs)\n        {\n            r.GetPropertyBlock(block);\n            Vector4 st = block.HasVector(StId) ? block.GetVector(StId) : new Vector4(1f, 1f, 0f, 0f);\n            st.z = (st.z + speed * Time.deltaTime) % 1f;\n            block.SetVector(StId, st);\n            r.SetPropertyBlock(block);\n        }\n    }\n}\n",
-      "explanation": "`GetVector` reads a vector from the block. Each sign scrolls its texture through the `_MainTex_ST` tiling and offset vector without a material instance.",
+      "explanation": "Reads a vector from the block. Each sign scrolls its texture through the `_MainTex_ST` tiling and offset vector, with no material instance involved.",
       "combine": [
         "UnityEngine.MaterialPropertyBlock.SetVector",
         "UnityEngine.MaterialPropertyBlock.HasVector"
@@ -121,7 +121,7 @@
     "GetVectorArray": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BlockRippleCount : WasmBehaviour\n{\n    public Renderer pond;\n\n    private MaterialPropertyBlock block;\n\n    void Start() => block = new MaterialPropertyBlock();\n\n    [ExternallyVisible]\n    public void LogRipples()\n    {\n        pond.GetPropertyBlock(block);\n        Vector4[] ripples = block.GetVectorArray(\"_Ripples\");\n        Debug.Log(ripples == null ? \"No ripples\" : $\"{ripples.Length} ripple slots\");\n    }\n}\n",
-      "explanation": "`GetVectorArray` returns a vector array stored in the block, or `null` before one has been set.",
+      "explanation": "Until a vector array has been set in the block, this returns `null`.",
       "combine": [
         "UnityEngine.MaterialPropertyBlock.SetVectorArray"
       ]
@@ -129,7 +129,7 @@
     "HasBuffer": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BlockBufferCheck : WasmBehaviour\n{\n    public Renderer cloud;\n\n    private GraphicsBuffer points;\n    private MaterialPropertyBlock block;\n\n    void Start()\n    {\n        block = new MaterialPropertyBlock();\n        cloud.GetPropertyBlock(block);\n        if (block.HasBuffer(\"_Points\")) return;\n        points = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 64, 12);\n        block.SetBuffer(\"_Points\", points);\n        cloud.SetPropertyBlock(block);\n    }\n\n    void OnDestroy() => points?.Release();\n}\n",
-      "explanation": "`HasBuffer` tells you whether the block already has a buffer bound, so the world only allocates one when needed. Graphics buffers are world only.",
+      "explanation": "Tells you whether a buffer is already bound in the block, and the world allocates one only when it is missing. Graphics buffers are world only.",
       "combine": [
         "UnityEngine.MaterialPropertyBlock.SetBuffer",
         "UnityEngine.GraphicsBuffer"
@@ -138,7 +138,7 @@
     "HasColor": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ColorOverrideReport : WasmBehaviour\n{\n    public Renderer[] tiles;\n\n    private static readonly int ColorId = Shader.PropertyToID(\"_Color\");\n\n    void Start()\n    {\n        var block = new MaterialPropertyBlock();\n        int overridden = 0;\n        foreach (Renderer r in tiles)\n        {\n            r.GetPropertyBlock(block);\n            if (block.HasColor(ColorId)) overridden++;\n        }\n        Debug.Log($\"{overridden} of {tiles.Length} tiles override _Color\");\n    }\n}\n",
-      "explanation": "`HasColor` checks whether the block holds a color for a property. Counting overrides is useful to debug which renderers another script has touched.",
+      "explanation": "Checks whether the block holds a color for a property. Counting these overrides helps when you are debugging which renderers another script has touched.",
       "combine": [
         "UnityEngine.MaterialPropertyBlock.SetColor",
         "UnityEngine.Renderer.GetPropertyBlock"
@@ -147,7 +147,7 @@
     "HasConstantBuffer": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BlockCbufferCheck : WasmBehaviour\n{\n    public Renderer target;\n\n    void Start()\n    {\n        var block = new MaterialPropertyBlock();\n        target.GetPropertyBlock(block);\n        Debug.Log(block.HasConstantBuffer(\"WorldSettings\")\n            ? \"Block binds WorldSettings\"\n            : \"Block does not bind WorldSettings\");\n    }\n}\n",
-      "explanation": "`HasConstantBuffer` reports whether the block binds a named constant buffer. It pairs with `SetConstantBuffer` in world scripts that drive custom shaders.",
+      "explanation": "Reports whether the block binds a named constant buffer. You will mostly see it next to `SetConstantBuffer` in world scripts that drive custom shaders.",
       "combine": [
         "UnityEngine.MaterialPropertyBlock.SetConstantBuffer"
       ]
@@ -155,7 +155,7 @@
     "HasFloat": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ResetFade : WasmBehaviour\n{\n    public Renderer[] ghosts;\n\n    private static readonly int AlphaId = Shader.PropertyToID(\"_Alpha\");\n\n    [ExternallyVisible]\n    public void ShowAll()\n    {\n        var block = new MaterialPropertyBlock();\n        foreach (Renderer r in ghosts)\n        {\n            r.GetPropertyBlock(block);\n            if (!block.HasFloat(AlphaId)) continue;\n            block.SetFloat(AlphaId, 1f);\n            r.SetPropertyBlock(block);\n        }\n    }\n}\n",
-      "explanation": "`HasFloat` checks whether the block holds a float value. Only ghosts that were faded are reset to full opacity.",
+      "explanation": "Checks the block for a float value. Only the ghosts that were actually faded get reset to full opacity.",
       "combine": [
         "UnityEngine.MaterialPropertyBlock.SetFloat",
         "UnityEngine.MaterialPropertyBlock.GetFloat"
@@ -164,7 +164,7 @@
     "HasInt": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LegacyIntPresence : WasmBehaviour\n{\n    public Renderer tile;\n\n    void Start()\n    {\n        var block = new MaterialPropertyBlock();\n        tile.GetPropertyBlock(block);\n        Debug.Log($\"Has legacy _TileIndex: {block.HasInt(\"_TileIndex\")}\");\n    }\n}\n",
-      "explanation": "`HasInt` checks for a value set with the legacy `SetInt`, which is stored as a float.",
+      "explanation": "Looks for a value set with the legacy `SetInt`, stored as a float.",
       "combine": [
         "UnityEngine.MaterialPropertyBlock.SetInt",
         "UnityEngine.MaterialPropertyBlock.HasInteger"
@@ -173,7 +173,7 @@
     "HasInteger": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DefaultFrame : WasmBehaviour\n{\n    public Renderer[] flipbooks;\n\n    private static readonly int FrameId = Shader.PropertyToID(\"_Frame\");\n\n    void Start()\n    {\n        var block = new MaterialPropertyBlock();\n        for (int i = 0; i < flipbooks.Length; i++)\n        {\n            flipbooks[i].GetPropertyBlock(block);\n            if (block.HasInteger(FrameId)) continue;\n            block.SetInteger(FrameId, i % 8);\n            flipbooks[i].SetPropertyBlock(block);\n        }\n    }\n}\n",
-      "explanation": "`HasInteger` checks for a true integer value in the block. Flipbooks without a frame get a staggered start frame so they do not animate in sync.",
+      "explanation": "Checks the block for a true integer value. Flipbooks that have no frame yet get a staggered start frame and stop animating in sync.",
       "combine": [
         "UnityEngine.MaterialPropertyBlock.SetInteger"
       ]
@@ -181,7 +181,7 @@
     "HasMatrix": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ProjectorUpdate : WasmBehaviour\n{\n    public Renderer decal;\n    public Transform projector;\n\n    private MaterialPropertyBlock block;\n\n    void Start() => block = new MaterialPropertyBlock();\n\n    void LateUpdate()\n    {\n        decal.GetPropertyBlock(block);\n        if (!block.HasMatrix(\"_Projector\") && !decal.sharedMaterial.HasMatrix(\"_Projector\")) return;\n        block.SetMatrix(\"_Projector\", projector.worldToLocalMatrix);\n        decal.SetPropertyBlock(block);\n    }\n}\n",
-      "explanation": "`HasMatrix` checks whether the block already holds a matrix. Together with the material check, the projector only writes when the shader uses the value.",
+      "explanation": "Checks whether the block already holds a matrix. Combined with the material check, the projector writes only when the shader actually uses the value.",
       "combine": [
         "UnityEngine.MaterialPropertyBlock.SetMatrix",
         "UnityEngine.Material.HasMatrix"
@@ -190,7 +190,7 @@
     "HasProperty": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AnyOverride : WasmBehaviour\n{\n    public Renderer target;\n    public string[] watched = { \"_Color\", \"_MainTex\", \"_Glow\" };\n\n    [ExternallyVisible]\n    public void Report()\n    {\n        var block = new MaterialPropertyBlock();\n        target.GetPropertyBlock(block);\n        foreach (string name in watched)\n            Debug.Log($\"{name}: {(block.HasProperty(name) ? \"overridden\" : \"from material\")}\");\n    }\n}\n",
-      "explanation": "`HasProperty` checks whether the block holds a value of any type for a name or id.",
+      "explanation": "True when the block holds a value of any type for the given name or id.",
       "combine": [
         "UnityEngine.MaterialPropertyBlock.isEmpty",
         "UnityEngine.Material.HasProperty"
@@ -199,7 +199,7 @@
     "HasTexture": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ClearTextureOverride : WasmBehaviour\n{\n    public Renderer poster;\n\n    private static readonly int MainTexId = Shader.PropertyToID(\"_MainTex\");\n\n    [ExternallyVisible]\n    public void UseMaterialTexture()\n    {\n        var block = new MaterialPropertyBlock();\n        poster.GetPropertyBlock(block);\n        if (!block.HasTexture(MainTexId)) return;\n        // Blocks cannot remove one value, so rebuild without the texture.\n        block.Clear();\n        poster.SetPropertyBlock(block);\n    }\n}\n",
-      "explanation": "`HasTexture` checks for a texture override in the block. Since a block has no way to remove a single value, the poster clears it to fall back to the material's texture.",
+      "explanation": "Checks the block for a texture override. A block cannot remove a single value; the poster clears the whole block to fall back to the material's texture.",
       "combine": [
         "UnityEngine.MaterialPropertyBlock.SetTexture",
         "UnityEngine.MaterialPropertyBlock.Clear"
@@ -208,7 +208,7 @@
     "HasVector": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class VectorOverrideCheck : WasmBehaviour\n{\n    public Renderer flag;\n\n    void Start()\n    {\n        var block = new MaterialPropertyBlock();\n        flag.GetPropertyBlock(block);\n        if (!block.HasVector(\"_Wind\"))\n        {\n            block.SetVector(\"_Wind\", new Vector4(1f, 0f, 0.3f, 0.5f));\n            flag.SetPropertyBlock(block);\n        }\n    }\n}\n",
-      "explanation": "`HasVector` checks for a vector value in the block, so a default wind is only applied when nothing else has set one.",
+      "explanation": "Checks the block for a vector value. The default wind goes in only when nothing else has set one.",
       "combine": [
         "UnityEngine.MaterialPropertyBlock.SetVector",
         "UnityEngine.MaterialPropertyBlock.GetVector"
@@ -217,7 +217,7 @@
     "SetBuffer": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PerRendererBuffers : WasmBehaviour\n{\n    public Renderer[] graphs;\n    public int samples = 64;\n\n    private GraphicsBuffer[] buffers;\n\n    void Start()\n    {\n        buffers = new GraphicsBuffer[graphs.Length];\n        var block = new MaterialPropertyBlock();\n        var values = new float[samples];\n        for (int g = 0; g < graphs.Length; g++)\n        {\n            for (int i = 0; i < samples; i++) values[i] = Mathf.Sin(i * 0.2f + g);\n            buffers[g] = new GraphicsBuffer(GraphicsBuffer.Target.Structured, samples, sizeof(float));\n            buffers[g].SetData(values);\n            block.SetBuffer(\"_Samples\", buffers[g]);\n            graphs[g].SetPropertyBlock(block);\n        }\n    }\n\n    void OnDestroy()\n    {\n        foreach (GraphicsBuffer b in buffers) b?.Release();\n    }\n}\n",
-      "explanation": "`SetBuffer` in a block lets renderers that share one material read different structured buffers. Each graph gets its own data. Buffers are world only.",
+      "explanation": "With a buffer in the block, renderers sharing one material can each read a different structured buffer, and every graph gets its own data. Buffers are world only.",
       "combine": [
         "UnityEngine.GraphicsBuffer.SetData",
         "UnityEngine.Material.SetBuffer"
@@ -226,7 +226,7 @@
     "SetColor": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PlayerColorBadges : WasmBehaviour\n{\n    public Renderer[] badges;\n\n    private static readonly int ColorId = Shader.PropertyToID(\"_Color\");\n\n    void Start()\n    {\n        var block = new MaterialPropertyBlock();\n        Player[] players = Player.GetAllPlayers();\n        for (int i = 0; i < badges.Length; i++)\n        {\n            bool used = i < players.Length;\n            float hue = used ? (players[i].GetNetworkId() * 0.137f) % 1f : 0f;\n            block.SetColor(ColorId, used ? Color.HSVToRGB(hue, 0.7f, 1f) : Color.gray);\n            badges[i].SetPropertyBlock(block);\n        }\n    }\n}\n",
-      "explanation": "`SetColor` stores a color in the block. Each badge gets a stable color derived from a player's network id, and unused badges turn gray.",
+      "explanation": "Stores a color in the block. Every badge gets a stable color derived from a player's network id, and badges nobody uses turn gray.",
       "combine": [
         "CVR.Player.GetAllPlayers",
         "UnityEngine.Renderer.SetPropertyBlock"
@@ -235,7 +235,7 @@
     "SetConstantBuffer": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BlockCbufferBind : WasmBehaviour\n{\n    public Renderer[] zones;\n\n    private GraphicsBuffer zoneData;\n\n    void Start()\n    {\n        zoneData = new GraphicsBuffer(GraphicsBuffer.Target.Constant, zones.Length, 16);\n        var values = new Vector4[zones.Length];\n        for (int i = 0; i < values.Length; i++) values[i] = new Vector4(i, 1f, 0f, 0f);\n        zoneData.SetData(values);\n\n        var block = new MaterialPropertyBlock();\n        for (int i = 0; i < zones.Length; i++)\n        {\n            // Each renderer sees its own 16 byte slice.\n            block.SetConstantBuffer(\"ZoneData\", zoneData, i * 16, 16);\n            zones[i].SetPropertyBlock(block);\n        }\n    }\n\n    void OnDestroy() => zoneData?.Release();\n}\n",
-      "explanation": "`SetConstantBuffer` binds a byte range of a buffer to a `cbuffer` for one renderer. Each zone reads its own slice of one shared buffer.",
+      "explanation": "Binds a byte range of a buffer to a `cbuffer` for one renderer. Here each zone reads its own slice of one shared buffer.",
       "combine": [
         "UnityEngine.MaterialPropertyBlock.HasConstantBuffer",
         "UnityEngine.GraphicsBuffer"
@@ -244,7 +244,7 @@
     "SetFloat": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ProximityGlow : WasmBehaviour\n{\n    public Renderer[] runes;\n    public Transform hand;\n    public float range = 1.5f;\n\n    private MaterialPropertyBlock block;\n    private static readonly int GlowId = Shader.PropertyToID(\"_Glow\");\n\n    void Start() => block = new MaterialPropertyBlock();\n\n    void Update()\n    {\n        foreach (Renderer r in runes)\n        {\n            float d = Vector3.Distance(hand.position, r.transform.position);\n            block.SetFloat(GlowId, Mathf.Clamp01(1f - d / range));\n            r.SetPropertyBlock(block);\n        }\n    }\n}\n",
-      "explanation": "`SetFloat` stores a float in the block. Runes glow brighter as a hand transform comes close, each with its own value on one shared material.",
+      "explanation": "Stores a float in the block. Runes glow brighter as a hand transform gets close, each with its own value while they all share one material.",
       "combine": [
         "UnityEngine.MaterialPropertyBlock.GetFloat",
         "UnityEngine.Renderer.SetPropertyBlock"
@@ -253,7 +253,7 @@
     "SetFloatArray": {
       "target": "prop",
       "code": "using System.Collections.Generic;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PerBarLevels : WasmBehaviour\n{\n    public Renderer[] meters;\n\n    private MaterialPropertyBlock block;\n    private readonly List<float> levels = new List<float>();\n\n    void Start()\n    {\n        block = new MaterialPropertyBlock();\n        for (int i = 0; i < 8; i++) levels.Add(0f);\n    }\n\n    void Update()\n    {\n        for (int m = 0; m < meters.Length; m++)\n        {\n            for (int i = 0; i < levels.Count; i++)\n                levels[i] = Mathf.PerlinNoise(Time.time + m, i * 0.5f);\n            block.SetFloatArray(\"_Levels\", levels);\n            meters[m].SetPropertyBlock(block);\n        }\n    }\n}\n",
-      "explanation": "`SetFloatArray` stores a float array in the block from a list or array. Each meter renders its own eight levels from one material.",
+      "explanation": "Stores a float array from a list or array. One material, and each meter still renders its own eight levels.",
       "combine": [
         "UnityEngine.MaterialPropertyBlock.GetFloatArray"
       ]
@@ -261,7 +261,7 @@
     "SetInt": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LegacyIndexSetter : WasmBehaviour\n{\n    public Renderer[] tiles;\n\n    void Start()\n    {\n        var block = new MaterialPropertyBlock();\n        for (int i = 0; i < tiles.Length; i++)\n        {\n            block.SetInt(\"_TileIndex\", i);\n            tiles[i].SetPropertyBlock(block);\n        }\n    }\n}\n",
-      "explanation": "`SetInt` stores a legacy int value, which is a float internally. Shaders that read an `Int` property expect this; for `Integer` properties use `SetInteger`.",
+      "explanation": "Stores a legacy int value, kept as a float internally. Shaders reading an `Int` property expect this one; `Integer` properties want `SetInteger`.",
       "combine": [
         "UnityEngine.MaterialPropertyBlock.SetInteger",
         "UnityEngine.MaterialPropertyBlock.GetInt"
@@ -270,7 +270,7 @@
     "SetInteger": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ChessPieceType : WasmBehaviour\n{\n    public Renderer[] pieces;\n    public int[] pieceTypes;\n\n    private static readonly int TypeId = Shader.PropertyToID(\"_PieceType\");\n\n    void Start()\n    {\n        var block = new MaterialPropertyBlock();\n        for (int i = 0; i < pieces.Length && i < pieceTypes.Length; i++)\n        {\n            block.SetInteger(TypeId, pieceTypes[i]);\n            pieces[i].SetPropertyBlock(block);\n        }\n    }\n}\n",
-      "explanation": "`SetInteger` stores a true integer in the block. The shader picks an atlas cell for each chess piece from it.",
+      "explanation": "Stores a true integer in the block, and the shader uses it to pick an atlas cell for each chess piece.",
       "combine": [
         "UnityEngine.MaterialPropertyBlock.GetInteger",
         "UnityEngine.MaterialPropertyBlock.HasInteger"
@@ -279,7 +279,7 @@
     "SetMatrix": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LocalProjector : WasmBehaviour\n{\n    public Renderer[] floorTiles;\n    public Transform projector;\n\n    private MaterialPropertyBlock block;\n    private static readonly int ProjectorId = Shader.PropertyToID(\"_Projector\");\n\n    void Start() => block = new MaterialPropertyBlock();\n\n    void LateUpdate()\n    {\n        block.SetMatrix(ProjectorId, projector.worldToLocalMatrix);\n        foreach (Renderer r in floorTiles)\n            r.SetPropertyBlock(block);\n    }\n}\n",
-      "explanation": "`SetMatrix` stores a matrix in the block. All tiles receive the projector's matrix without creating material instances.",
+      "explanation": "Stores a matrix in the block. Every tile receives the projector's matrix and no material instances are created.",
       "combine": [
         "UnityEngine.MaterialPropertyBlock.GetMatrix",
         "UnityEngine.Transform.worldToLocalMatrix"
@@ -288,7 +288,7 @@
     "SetMatrixArray": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpotlightMatrices : WasmBehaviour\n{\n    public Renderer stage;\n    public Transform[] spots;\n\n    private MaterialPropertyBlock block;\n    private Matrix4x4[] matrices;\n\n    void Start()\n    {\n        block = new MaterialPropertyBlock();\n        matrices = new Matrix4x4[spots.Length];\n    }\n\n    void LateUpdate()\n    {\n        for (int i = 0; i < spots.Length; i++)\n            matrices[i] = spots[i].worldToLocalMatrix;\n        block.SetMatrixArray(\"_Spots\", matrices);\n        stage.SetPropertyBlock(block);\n    }\n}\n",
-      "explanation": "`SetMatrixArray` stores an array of matrices. The stage shader projects light from every spotlight transform.",
+      "explanation": "Stores an array of matrices. The stage shader projects light from each spotlight transform in it.",
       "combine": [
         "UnityEngine.MaterialPropertyBlock.GetMatrixArray",
         "UnityEngine.Material.SetMatrixArray"
@@ -297,7 +297,7 @@
     "SetTexture": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PlayerCards : WasmBehaviour\n{\n    public Renderer[] cards;\n    public Texture[] portraits;\n\n    void Start()\n    {\n        var block = new MaterialPropertyBlock();\n        for (int i = 0; i < cards.Length; i++)\n        {\n            block.SetTexture(\"_MainTex\", portraits[i % portraits.Length]);\n            cards[i].SetPropertyBlock(block);\n        }\n    }\n}\n",
-      "explanation": "`SetTexture` stores a texture in the block, so cards that share one material can each show a different portrait. There is also an overload that picks a sub element of a render texture.",
+      "explanation": "Cards that share one material can each show a different portrait by storing a texture in their block. Another overload picks a sub element of a render texture.",
       "combine": [
         "UnityEngine.MaterialPropertyBlock.GetTexture",
         "UnityEngine.Texture2D"
@@ -306,7 +306,7 @@
     "SetVector": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AtlasOffsets : WasmBehaviour\n{\n    public Renderer[] stickers;\n    public int columns = 4;\n\n    private static readonly int StId = Shader.PropertyToID(\"_MainTex_ST\");\n\n    void Start()\n    {\n        var block = new MaterialPropertyBlock();\n        float size = 1f / columns;\n        for (int i = 0; i < stickers.Length; i++)\n        {\n            int x = i % columns;\n            int y = i / columns;\n            block.SetVector(StId, new Vector4(size, size, x * size, y * size));\n            stickers[i].SetPropertyBlock(block);\n        }\n    }\n}\n",
-      "explanation": "`SetVector` stores a vector in the block. Writing `_MainTex_ST` sets tiling and offset per renderer, so stickers show different cells of one atlas.",
+      "explanation": "Stores a vector in the block. Writing `_MainTex_ST` sets tiling and offset per renderer, and the stickers each show a different cell of one atlas.",
       "combine": [
         "UnityEngine.MaterialPropertyBlock.GetVector",
         "UnityEngine.Material.SetTextureOffset"
@@ -315,7 +315,7 @@
     "SetVectorArray": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FootprintTrail : WasmBehaviour\n{\n    public Renderer snow;\n    public Transform foot;\n\n    private readonly Vector4[] prints = new Vector4[16];\n    private MaterialPropertyBlock block;\n    private int next;\n    private float lastStep;\n\n    void Start() => block = new MaterialPropertyBlock();\n\n    void Update()\n    {\n        if (Time.time - lastStep < 0.4f) return;\n        lastStep = Time.time;\n        Vector3 p = foot.position;\n        prints[next] = new Vector4(p.x, p.z, Time.time, 1f);\n        next = (next + 1) % prints.Length;\n        block.SetVectorArray(\"_Prints\", prints);\n        snow.SetPropertyBlock(block);\n    }\n}\n",
-      "explanation": "`SetVectorArray` stores an array of vectors. The snow keeps a ring buffer of the last 16 footprints for its shader to draw.",
+      "explanation": "Stores an array of vectors. The snow keeps a ring buffer of the last 16 footprints for its shader to draw.",
       "combine": [
         "UnityEngine.MaterialPropertyBlock.GetVectorArray",
         "UnityEngine.Material.SetVectorArray"
@@ -324,7 +324,7 @@
     "isEmpty": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class OverrideCleanup : WasmBehaviour\n{\n    public Renderer[] targets;\n\n    [ExternallyVisible]\n    public void CountOverrides()\n    {\n        var block = new MaterialPropertyBlock();\n        int withValues = 0;\n        foreach (Renderer r in targets)\n        {\n            r.GetPropertyBlock(block);\n            if (!block.isEmpty) withValues++;\n        }\n        Debug.Log($\"{withValues} renderers carry property block values\");\n    }\n}\n",
-      "explanation": "`isEmpty` is true when the block holds no values. After `GetPropertyBlock` it tells you whether a renderer has any overrides at all.",
+      "explanation": "True when the block holds no values at all. Right after `GetPropertyBlock` it tells you whether a renderer has any overrides.",
       "combine": [
         "UnityEngine.MaterialPropertyBlock.Clear",
         "UnityEngine.Renderer.HasPropertyBlock"

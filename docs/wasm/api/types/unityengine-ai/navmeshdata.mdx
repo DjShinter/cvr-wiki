@@ -4,15 +4,17 @@ description: "UnityEngine.AI.NavMeshData for ChilloutVR WASM scripts: 3 bound me
 tags: [wasm, api, "UnityEngine.AI"]
 ---
 
-TL;DR: A baked NavMesh asset with its own position, rotation and source bounds. A `NavMeshSurface` keeps its bake in `navMeshData`; worlds can also add one to the live NavMesh with `NavMesh.AddNavMeshData`. It has 3 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and none run.
+A baked NavMesh asset with its own position, rotation and source bounds. A `NavMeshSurface` keeps its bake in `navMeshData`, and worlds can also add one to the live NavMesh with `NavMesh.AddNavMeshData`. Scripts in worlds and props can use 3 bound members. Avatar scripts are a different story in the current game build: 3 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.AI.NavMeshData](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshdata) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshdata); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Keep NPCs inside the baked area** (world script). Converts the NPC's position into the data's space using its `position` and `rotation` and sends it home when it leaves the `sourceBounds` of the bake.
+### Keep NPCs inside the baked area
+
+Uses the data's `position` and `rotation` to convert the NPC's position into the data's space, and sends the NPC home once it leaves the bake's `sourceBounds`. This one is a world script.
 
 ```csharp
 using Unity.AI.Navigation;
@@ -44,7 +46,15 @@ public partial class StayInBakedArea : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -56,7 +66,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### position
 
-position is where the NavMesh data sits in the world. A marker shows the origin of a surface's baked NavMesh; setting position moves the NavMesh with it. (world script)
+Where the NavMesh data sits in the world. A marker shows the origin of a surface's baked NavMesh, and setting `position` moves the NavMesh along with it. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -83,7 +93,7 @@ Combine with [`NavMeshData.rotation`](/wasm/api/types/unityengine-ai/navmeshdata
 
 ### rotation
 
-rotation is the orientation of the NavMesh data in the world, useful for NavMeshes baked on tilted or moving platforms. (world script)
+The NavMesh data's orientation in the world. It comes into play for NavMeshes baked on tilted or moving platforms. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -109,7 +119,7 @@ Combine with [`NavMeshData.position`](/wasm/api/types/unityengine-ai/navmeshdata
 
 ### sourceBounds
 
-sourceBounds is the box of geometry the NavMesh was built from, in the data's local space. (world script)
+`sourceBounds` is the box of geometry the NavMesh was built from, in the data's local space. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -138,8 +148,8 @@ Combine with [`NavMeshData.position`](/wasm/api/types/unityengine-ai/navmeshdata
 
 ## Combine with
 
-These are often used together with this type: [`NavMeshSurface.navMeshData`](/wasm/api/types/unity-ai-navigation/navmeshsurface#navmeshdata), [`NavMeshDataInstance`](/wasm/api/types/unityengine-ai/navmeshdatainstance), [`NavMeshAgent.SetDestination`](/wasm/api/types/unityengine-ai/navmeshagent#setdestination).
+You will often use this type together with [`NavMeshSurface.navMeshData`](/wasm/api/types/unity-ai-navigation/navmeshsurface#navmeshdata), [`NavMeshDataInstance`](/wasm/api/types/unityengine-ai/navmeshdatainstance) and [`NavMeshAgent.SetDestination`](/wasm/api/types/unityengine-ai/navmeshagent#setdestination).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

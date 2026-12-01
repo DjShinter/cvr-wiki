@@ -4,15 +4,17 @@ description: "UnityEngine.Random for ChilloutVR WASM scripts: 9 bound members, u
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Unity's random number generator for scripts: numbers in a range, random points, directions, rotations and colors. Each player's copy of a script rolls its own values, so share results over the network when everyone must see the same outcome. It has 9 bound members and works in worlds and props. Of these, 1 member is world-only, so props and avatars get a stub that does nothing. In avatars, 8 members throw in the current game build and none run.
+Unity's random number generator: numbers in a range, random points, directions, rotations and colors. Every player's copy of a script rolls its own values, so when everyone has to see the same outcome, share the result over the network. Scripts in worlds and props can use 9 bound members, although 1 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 8 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="limited" avatar="limited" />
 
-Unity reference: [UnityEngine.Random](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/random) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/random); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Roll a die prop** (prop script). Random.Range with ints excludes the upper bound, so 1 to 7 gives one to six. The die gets a random orientation and a slightly random toss. The alias line avoids a clash with System.Random, which is also in scope in scripts.
+### Roll a die prop
+
+With ints, Random.Range leaves out the upper bound, so 1 to 7 gives one to six. The die gets a random orientation and a slightly random toss. The alias line is there because System.Random is also in scope in scripts and the names would clash. This one is a prop script.
 
 ```csharp
 using TMPro;
@@ -38,7 +40,15 @@ public partial class DieRoller : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -56,7 +66,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### ColorHSV
 
-ColorHSV picks a random hue, saturation and value inside the ranges you give, which avoids the muddy colors that random RGB values produce. These party lights stay bright and saturated while the hue changes every half second. (prop script)
+Picks a random hue, saturation and value inside the ranges you give, avoiding the muddy colors random RGB values tend to produce. The party lights stay bright and saturated while their hue changes every half second. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -91,7 +101,7 @@ Combine with [`Light.color`](/wasm/api/types/unityengine/light#color), [`Materia
 
 ### InitState
 
-InitState seeds the generator so the same sequence of numbers follows. With a fixed seed every player gets the same crate layout without any networking. It is world only; a different seed per round can be sent by the instance owner. (world script)
+Seeds the generator, and the same sequence of numbers follows every time. A fixed seed gives every player the same crate layout without any networking. World only; the instance owner can send a different seed for each round. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -123,7 +133,7 @@ Combine with [`Random.Range`](/wasm/api/types/unityengine/random#range), [`Netwo
 
 ### insideUnitCircle
 
-insideUnitCircle returns a random point inside a circle of radius one, so scaling it gives an even spread on a flat area. The flowers of this planter prop are rearranged around its center each time Scatter is called. (prop script)
+A random point inside a circle of radius one. Scale it up for an even spread over a flat area. Each call to Scatter rearranges the planter prop's flowers around its center. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -154,7 +164,7 @@ Combine with [`Transform.localPosition`](/wasm/api/types/unityengine/transform#l
 
 ### insideUnitSphere
 
-insideUnitSphere is a random point inside a sphere of radius one. The drone prop keeps drifting toward new random points close to its rest position, which gives a small hovering wobble. (prop script)
+A random point inside a sphere of radius one. The drone prop keeps drifting toward new random points near its rest position, a small hovering wobble. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -189,7 +199,7 @@ Combine with [`Random.onUnitSphere`](/wasm/api/types/unityengine/random#onunitsp
 
 ### onUnitSphere
 
-onUnitSphere returns a random direction of length one. Flipping the downward ones up makes the confetti pieces of this prop fly out in a dome when Burst is called. (prop script)
+A random direction with length one. Flip the downward ones up and the confetti pieces fly out in a dome when Burst is called. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -220,7 +230,7 @@ Combine with [`Rigidbody.AddForce`](/wasm/api/types/unityengine/rigidbody#addfor
 
 ### Range
 
-Range has two overloads: with ints the maximum is excluded, which suits array indexes, and with floats both ends are included. The fortune ball prop picks an answer and wobbles by a random angle. (prop script)
+Two overloads behave differently. With ints the maximum is excluded, which suits array indexes; with floats both ends are included. The fortune ball prop picks an answer and wobbles by a random angle. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -251,7 +261,7 @@ Combine with [`Random.value`](/wasm/api/types/unityengine/random#value), [`TMP_T
 
 ### rotation
 
-Random.rotation gives a random orientation, which makes copies of one rock mesh look different from each other. The pile is randomized again every time the prop spawns. (prop script)
+A random orientation. Copies of the same rock mesh stop looking alike, and the pile gets randomized again each time the prop spawns. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -280,7 +290,7 @@ Combine with [`Random.rotationUniform`](/wasm/api/types/unityengine/random#rotat
 
 ### rotationUniform
 
-rotationUniform is like rotation but evenly distributed over all orientations, which matters when you sample many rotations and do not want a bias. The asteroid keeps turning toward a new uniformly picked orientation. (prop script)
+Like rotation, but spread evenly over all orientations. That matters once you sample many rotations and want no bias. The asteroid keeps turning toward a new, uniformly picked orientation. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -313,7 +323,7 @@ Combine with [`Random.rotation`](/wasm/api/types/unityengine/random#rotation). [
 
 ### value
 
-Random.value is a float from zero to one, so comparing it with a probability is the simplest chance roll. One in ten openings of this chest shows the rare item. Each player rolls separately unless you send the result. (prop script)
+A float from zero to one; compare it with a probability for the simplest possible chance roll. One chest opening in ten shows the rare item. Each player rolls separately unless you send the result. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -343,8 +353,8 @@ Combine with [`Random.Range`](/wasm/api/types/unityengine/random#range), [`Netwo
 
 ## Combine with
 
-These are often used together with this type: [`Networking`](/wasm/api/types/cvr/networking).
+You will often use this type together with [`Networking`](/wasm/api/types/cvr/networking).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.SkeletonBone",
-  "summary": "A bone of an avatar rig as stored in the HumanDescription: its name and rest pose. Reach it through `animator.avatar.humanDescription.skeleton`.",
+  "summary": "One bone of an avatar rig as stored in the HumanDescription, with its name and rest pose. You get to it through `animator.avatar.humanDescription.skeleton`.",
   "example": {
     "title": "Log the rest pose of a rig",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RestPoseLogger : WasmBehaviour\n{\n    public Animator animator;\n\n    void Start()\n    {\n        UnityEngine.Avatar rig = animator.avatar;\n        SkeletonBone[] bones = rig.humanDescription.skeleton;\n        Debug.Log($\"{rig.name} has {bones.Length} skeleton bones\");\n        foreach (SkeletonBone bone in bones)\n        {\n            if (bone.name.Contains(\"Hips\"))\n                Debug.Log($\"{bone.name} rest at {bone.position}, rotation {bone.rotation.eulerAngles}, scale {bone.scale}\");\n        }\n    }\n}\n",
-    "explanation": "The rig is written as `UnityEngine.Avatar` to avoid confusion with the CVR avatar type. The script finds the hips in the rest pose, for example to place a seat or prop relative to it."
+    "explanation": "Note that the rig type is written out as `UnityEngine.Avatar` to keep it apart from the CVR avatar type. The script finds the hips in the rest pose, for example to place a seat or prop relative to them."
   },
   "combine": [
     "UnityEngine.HumanDescription",
@@ -16,7 +16,7 @@
     "name": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FindHeadBone : WasmBehaviour\n{\n    public Animator animator;\n\n    void Start()\n    {\n        UnityEngine.Avatar rig = animator.avatar;\n        if (rig == null) return;\n        SkeletonBone[] bones = rig.humanDescription.skeleton;\n        foreach (SkeletonBone b in bones)\n            if (b.name.ToLower().Contains(\"head\")) Debug.Log(\"Head bone: \" + b.name);\n    }\n}\n",
-      "explanation": "`name` is the transform name of the bone in the model. Matching by name finds bones in rigs with unusual naming.",
+      "explanation": "The bone's transform name in the model. Matching on `name` finds bones even in rigs with unusual naming.",
       "combine": [
         "UnityEngine.SkeletonBone.position",
         "UnityEngine.HumanBone.boneName"
@@ -25,7 +25,7 @@
     "position": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RestHeight : WasmBehaviour\n{\n    public Animator animator;\n\n    void Start()\n    {\n        UnityEngine.Avatar rig = animator.avatar;\n        if (rig == null) return;\n        SkeletonBone[] bones = rig.humanDescription.skeleton;\n        float top = 0f;\n        foreach (SkeletonBone b in bones) top = Mathf.Max(top, b.position.y);\n        Debug.Log(\"Highest local bone offset \" + top);\n    }\n}\n",
-      "explanation": "`position` is the bone's local position in the rest pose, relative to its parent.",
+      "explanation": "In the rest pose, `position` is the bone's local position relative to its parent.",
       "combine": [
         "UnityEngine.SkeletonBone.rotation",
         "UnityEngine.SkeletonBone.scale"
@@ -34,7 +34,7 @@
     "rotation": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RestRotation : WasmBehaviour\n{\n    public Animator animator;\n\n    void Start()\n    {\n        UnityEngine.Avatar rig = animator.avatar;\n        if (rig == null) return;\n        SkeletonBone[] bones = rig.humanDescription.skeleton;\n        foreach (SkeletonBone b in bones)\n            if (Quaternion.Angle(b.rotation, Quaternion.identity) > 90f) Debug.Log(b.name + \" is strongly rotated at rest\");\n    }\n}\n",
-      "explanation": "`rotation` is the bone's local rest rotation. Strongly rotated bones often explain odd poses on imported models.",
+      "explanation": "The bone's local rest rotation. When an imported model poses oddly, a strongly rotated bone in `rotation` is often the reason.",
       "combine": [
         "UnityEngine.SkeletonBone.position",
         "UnityEngine.Quaternion.Angle"
@@ -43,7 +43,7 @@
     "scale": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ScaledBones : WasmBehaviour\n{\n    public Animator animator;\n\n    void Start()\n    {\n        UnityEngine.Avatar rig = animator.avatar;\n        if (rig == null) return;\n        SkeletonBone[] bones = rig.humanDescription.skeleton;\n        foreach (SkeletonBone b in bones)\n            if (b.scale != Vector3.one) Debug.Log(b.name + \" has rest scale \" + b.scale);\n    }\n}\n",
-      "explanation": "`scale` is the bone's local rest scale. Non unit scales in a rig can distort props attached to it.",
+      "explanation": "Local rest scale of the bone. A rig with non unit values in `scale` can distort props you attach to it.",
       "combine": [
         "UnityEngine.SkeletonBone.position",
         "UnityEngine.Transform.localScale"

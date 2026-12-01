@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.ParticleSystem.Particle",
-  "summary": "One live particle with its position, velocity, color, size and remaining lifetime. Read them with `GetParticles`, change them and write them back with `SetParticles`.",
+  "summary": "A single live particle: position, velocity, color, size and remaining lifetime. Read them with `GetParticles`, change what you need and write them back with `SetParticles`.",
   "example": {
     "title": "Pull particles toward a hand",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ParticleMagnet : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public Transform magnet;\n    public float pull = 3f;\n    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[256];\n\n    void LateUpdate()\n    {\n        int count = ps.GetParticles(buffer);\n        for (int i = 0; i < count; i++)\n        {\n            Vector3 toMagnet = magnet.position - buffer[i].position;\n            buffer[i].velocity += toMagnet.normalized * pull * Time.deltaTime;\n            if (toMagnet.sqrMagnitude < 0.01f) buffer[i].remainingLifetime = 0f;\n        }\n        ps.SetParticles(buffer, count);\n    }\n}\n",
-    "explanation": "Particles accelerate toward the magnet transform and vanish when they reach it. The script uses world positions, so set the system simulation space to World, and size the buffer to the max particle count."
+    "explanation": "Particles accelerate toward the magnet transform and disappear once they reach it. Because the script works in world positions, set the system's simulation space to World, and size the buffer to the max particle count."
   },
   "combine": [
     "UnityEngine.ParticleSystem.GetParticles",
@@ -16,7 +16,7 @@
     "GetCurrentColor": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BrightestSpark : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public Light glow;\n    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[512];\n\n    void LateUpdate()\n    {\n        Color32 brightest = new Color32(0, 0, 0, 0);\n        int count = ps.GetParticles(buffer);\n        for (int i = 0; i < count; i++)\n        {\n            Color32 c = buffer[i].GetCurrentColor(ps);\n            if (c.a > 200) brightest = c;\n        }\n        glow.color = brightest;\n    }\n}\n",
-      "explanation": "Returns the color the particle is drawn with right now, after the color over lifetime and color by speed modules. Here a light takes the color of a visible spark.",
+      "explanation": "The color the particle is being drawn with right now, after the color over lifetime and color by speed modules have had their say. A light here picks up the color of a visible spark.",
       "combine": [
         "UnityEngine.ParticleSystem.Particle.startColor",
         "UnityEngine.Light.color"
@@ -25,7 +25,7 @@
     "GetCurrentSize": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ShrinkWarning : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public float minVisible = 0.02f;\n    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[512];\n\n    void LateUpdate()\n    {\n        int count = ps.GetParticles(buffer);\n        for (int i = 0; i < count; i++)\n        {\n            if (buffer[i].GetCurrentSize(ps) < minVisible) buffer[i].remainingLifetime = 0f;\n        }\n        ps.SetParticles(buffer, count);\n    }\n}\n",
-      "explanation": "Returns the size the particle is drawn at now, including size over lifetime. Here particles that have shrunk below a visible size are removed early to save fill rate.",
+      "explanation": "The size the particle is drawn at at this moment, size over lifetime included. Particles that have shrunk below a visible size get removed early to save fill rate.",
       "combine": [
         "UnityEngine.ParticleSystem.Particle.startSize",
         "UnityEngine.ParticleSystem.Particle.remainingLifetime"
@@ -34,7 +34,7 @@
     "GetCurrentSize3D": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TallestFlake : WasmBehaviour\n{\n    public ParticleSystem ps;\n    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[512];\n\n    void LateUpdate()\n    {\n        float tallest = 0f;\n        int count = ps.GetParticles(buffer);\n        for (int i = 0; i < count; i++)\n        {\n            Vector3 s = buffer[i].GetCurrentSize3D(ps);\n            if (s.y > tallest) tallest = s.y;\n        }\n        Debug.Log($\"Tallest particle {tallest:F2}\");\n    }\n}\n",
-      "explanation": "The per axis version of `GetCurrentSize` for systems using 3D start size. Here it finds the tallest particle this frame.",
+      "explanation": "Per axis version of `GetCurrentSize`, for systems that use 3D start size. The example finds the tallest particle this frame.",
       "combine": [
         "UnityEngine.ParticleSystem.Particle.startSize3D"
       ]
@@ -42,7 +42,7 @@
     "GetMeshIndex": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CountShapes : WasmBehaviour\n{\n    public ParticleSystem ps;\n    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[512];\n\n    void LateUpdate()\n    {\n        int cubes = 0;\n        int count = ps.GetParticles(buffer);\n        for (int i = 0; i < count; i++)\n        {\n            if (buffer[i].GetMeshIndex(ps) == 0) cubes++;\n        }\n        Debug.Log($\"{cubes} of {count} are cubes\");\n    }\n}\n",
-      "explanation": "Returns which mesh of the renderer's mesh list the particle uses, here counting how many particles are cubes.",
+      "explanation": "Tells you which entry in the renderer's mesh list the particle uses. The script counts how many particles are cubes.",
       "combine": [
         "UnityEngine.ParticleSystem.Particle.SetMeshIndex",
         "UnityEngine.ParticleSystemRenderer"
@@ -51,7 +51,7 @@
     "SetMeshIndex": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GoldenNugget : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public float goldChance = 0.05f;\n    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[512];\n\n    void LateUpdate()\n    {\n        int count = ps.GetParticles(buffer);\n        for (int i = 0; i < count; i++)\n        {\n            if (buffer[i].remainingLifetime > buffer[i].startLifetime - Time.deltaTime && UnityEngine.Random.value < goldChance)\n                buffer[i].SetMeshIndex(1);\n        }\n        ps.SetParticles(buffer, count);\n    }\n}\n",
-      "explanation": "Picks which renderer mesh a particle uses. Newly born particles get a small chance to become the second mesh, like a rare gold nugget among rocks. The renderer must have several meshes assigned.",
+      "explanation": "Chooses which renderer mesh a particle uses. New particles get a small chance of becoming the second mesh, like a rare gold nugget among rocks. The renderer needs several meshes assigned for this to work.",
       "combine": [
         "UnityEngine.ParticleSystem.Particle.GetMeshIndex",
         "UnityEngine.ParticleSystem.Particle.startLifetime"
@@ -60,7 +60,7 @@
     "angularVelocity": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SlowSpin : WasmBehaviour\n{\n    public ParticleSystem ps;\n    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[512];\n\n    void LateUpdate()\n    {\n        int count = ps.GetParticles(buffer);\n        for (int i = 0; i < count; i++)\n        {\n            buffer[i].angularVelocity *= 0.98f;\n        }\n        ps.SetParticles(buffer, count);\n    }\n}\n",
-      "explanation": "The spin speed in degrees per second for 2D rotation. Damping it each frame makes leaves slow their spin as they fall.",
+      "explanation": "Spin speed for 2D rotation, in degrees per second. Damp it every frame and leaves slow their spin as they fall.",
       "combine": [
         "UnityEngine.ParticleSystem.Particle.rotation",
         "UnityEngine.ParticleSystem.Particle.angularVelocity3D"
@@ -69,7 +69,7 @@
     "angularVelocity3D": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RandomTumble : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public float tumble = 90f;\n    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[512];\n\n    void LateUpdate()\n    {\n        int count = ps.GetParticles(buffer);\n        for (int i = 0; i < count; i++)\n        {\n            if (buffer[i].angularVelocity3D == Vector3.zero)\n                buffer[i].angularVelocity3D = UnityEngine.Random.insideUnitSphere * tumble;\n        }\n        ps.SetParticles(buffer, count);\n    }\n}\n",
-      "explanation": "Per axis spin speed for mesh particles using 3D rotation. Particles without spin get a random tumble.",
+      "explanation": "Per axis spin speed for mesh particles using 3D rotation. Any particle that has no spin gets a random tumble.",
       "combine": [
         "UnityEngine.ParticleSystem.Particle.rotation3D",
         "UnityEngine.ParticleSystem.Particle.angularVelocity"
@@ -78,7 +78,7 @@
     "animatedVelocity": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DriftReadout : WasmBehaviour\n{\n    public ParticleSystem ps;\n    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[512];\n\n    void LateUpdate()\n    {\n        Vector3 avg = Vector3.zero;\n        int count = ps.GetParticles(buffer);\n        for (int i = 0; i < count; i++)\n        {\n            avg += buffer[i].animatedVelocity;\n        }\n        if (count > 0) Debug.Log($\"Module drift {avg / count}\");\n    }\n}\n",
-      "explanation": "The part of the velocity that comes from modules such as velocity over lifetime and noise, separate from the particle's own `velocity`. It is read only.",
+      "explanation": "The share of velocity that comes from modules like velocity over lifetime and noise, kept apart from the particle's own `velocity`. You can only read it.",
       "combine": [
         "UnityEngine.ParticleSystem.Particle.totalVelocity",
         "UnityEngine.ParticleSystem.Particle.velocity"
@@ -87,7 +87,7 @@
     "axisOfRotation": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WheelAxis : WasmBehaviour\n{\n    public ParticleSystem ps;\n    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[512];\n\n    void LateUpdate()\n    {\n        int count = ps.GetParticles(buffer);\n        for (int i = 0; i < count; i++)\n        {\n            buffer[i].axisOfRotation = Vector3.right;\n        }\n        ps.SetParticles(buffer, count);\n    }\n}\n",
-      "explanation": "The axis a particle spins around when it uses 2D rotation with a custom axis, here making all particles roll like wheels around X.",
+      "explanation": "When a particle uses 2D rotation with a custom axis, this is the axis it spins around. Every particle here rolls around X like a wheel.",
       "combine": [
         "UnityEngine.ParticleSystem.Particle.rotation"
       ]
@@ -95,7 +95,7 @@
     "position": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ParticleVortex : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public Transform center;\n    public float swirl = 1f;\n    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[512];\n\n    void LateUpdate()\n    {\n        int count = ps.GetParticles(buffer);\n        for (int i = 0; i < count; i++)\n        {\n            Vector3 offset = buffer[i].position - center.position;\n            buffer[i].position = center.position + Quaternion.Euler(0f, swirl * 60f * Time.deltaTime, 0f) * offset;\n        }\n        ps.SetParticles(buffer, count);\n    }\n}\n",
-      "explanation": "The particle's position, in world or local space depending on the system's simulation space. Rotating it around a center each frame turns any system into a vortex.",
+      "explanation": "Where the particle is, in world or local space depending on the system's simulation space. Rotate it around a center each frame and any system becomes a vortex.",
       "combine": [
         "UnityEngine.ParticleSystem.MainModule.simulationSpace",
         "UnityEngine.ParticleSystem.Particle.velocity"
@@ -104,7 +104,7 @@
     "randomSeed": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FlickerBySeed : WasmBehaviour\n{\n    public ParticleSystem ps;\n    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[512];\n\n    void LateUpdate()\n    {\n        int count = ps.GetParticles(buffer);\n        for (int i = 0; i < count; i++)\n        {\n            float phase = (buffer[i].randomSeed % 100) / 100f;\n            float a = 0.5f + 0.5f * Mathf.Sin((Time.time + phase) * 10f);\n            Color32 c = buffer[i].startColor;\n            c.a = (byte)(a * 255f);\n            buffer[i].startColor = c;\n        }\n        ps.SetParticles(buffer, count);\n    }\n}\n",
-      "explanation": "A per particle random number that stays fixed for its life. Using it as a phase makes fireflies flicker out of sync.",
+      "explanation": "A random number per particle that stays the same for its whole life. Used as a phase, it makes fireflies flicker out of sync.",
       "combine": [
         "UnityEngine.ParticleSystem.Particle.startColor"
       ]
@@ -112,7 +112,7 @@
     "remainingLifetime": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CatchToKill : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public Transform hand;\n    public float radius = 0.1f;\n    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[512];\n\n    void LateUpdate()\n    {\n        int count = ps.GetParticles(buffer);\n        for (int i = 0; i < count; i++)\n        {\n            if (Vector3.Distance(buffer[i].position, hand.position) < radius) buffer[i].remainingLifetime = 0f;\n        }\n        ps.SetParticles(buffer, count);\n    }\n}\n",
-      "explanation": "Seconds left before the particle dies. Setting it to 0 removes the particle on the next update, here when a player's hand catches a bubble.",
+      "explanation": "Seconds left until the particle dies. Set it to 0 and the particle is removed on the next update; here that happens when a player's hand catches a bubble.",
       "combine": [
         "UnityEngine.ParticleSystem.Particle.startLifetime",
         "UnityEngine.ParticleSystem.Particle.position"
@@ -121,7 +121,7 @@
     "rotation": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FaceVelocity : WasmBehaviour\n{\n    public ParticleSystem ps;\n    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[512];\n\n    void LateUpdate()\n    {\n        int count = ps.GetParticles(buffer);\n        for (int i = 0; i < count; i++)\n        {\n            Vector3 v = buffer[i].velocity;\n            buffer[i].rotation = Mathf.Atan2(v.x, v.y) * Mathf.Rad2Deg;\n        }\n        ps.SetParticles(buffer, count);\n    }\n}\n",
-      "explanation": "The 2D rotation in degrees. Pointing it along the velocity makes streaks or arrows line up with their movement.",
+      "explanation": "2D rotation in degrees. Point it along the velocity and streaks or arrows line up with the way they move.",
       "combine": [
         "UnityEngine.ParticleSystem.Particle.angularVelocity",
         "UnityEngine.ParticleSystem.Particle.rotation3D"
@@ -130,7 +130,7 @@
     "rotation3D": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AlignToNormal : WasmBehaviour\n{\n    public ParticleSystem ps;\n    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[512];\n\n    void LateUpdate()\n    {\n        int count = ps.GetParticles(buffer);\n        for (int i = 0; i < count; i++)\n        {\n            buffer[i].rotation3D = new Vector3(90f, buffer[i].rotation3D.y, 0f);\n        }\n        ps.SetParticles(buffer, count);\n    }\n}\n",
-      "explanation": "Per axis rotation in degrees for mesh particles, here laying all petals flat while keeping their yaw.",
+      "explanation": "Per axis rotation in degrees for mesh particles. All petals are laid flat here while keeping their yaw.",
       "combine": [
         "UnityEngine.ParticleSystem.Particle.angularVelocity3D",
         "UnityEngine.ParticleSystem.Particle.rotation"
@@ -139,7 +139,7 @@
     "startColor": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HeatColor : WasmBehaviour\n{\n    public ParticleSystem ps;\n    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[512];\n\n    void LateUpdate()\n    {\n        int count = ps.GetParticles(buffer);\n        for (int i = 0; i < count; i++)\n        {\n            float t = 1f - buffer[i].remainingLifetime / buffer[i].startLifetime;\n            buffer[i].startColor = Color.Lerp(Color.yellow, Color.red, t);\n        }\n        ps.SetParticles(buffer, count);\n    }\n}\n",
-      "explanation": "The base color of the particle before color modules are applied. Lerping it by age gives embers that cool from yellow to red.",
+      "explanation": "Base color of the particle before any color module applies. Lerp it by age and embers cool from yellow to red.",
       "combine": [
         "UnityEngine.ParticleSystem.Particle.GetCurrentColor",
         "UnityEngine.ParticleSystem.Particle.remainingLifetime"
@@ -148,7 +148,7 @@
     "startLifetime": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AgeLabel : WasmBehaviour\n{\n    public ParticleSystem ps;\n    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[512];\n\n    void LateUpdate()\n    {\n        float oldest = 0f;\n        int count = ps.GetParticles(buffer);\n        for (int i = 0; i < count; i++)\n        {\n            float age = buffer[i].startLifetime - buffer[i].remainingLifetime;\n            if (age > oldest) oldest = age;\n        }\n        Debug.Log($\"Oldest particle is {oldest:F1}s old\");\n    }\n}\n",
-      "explanation": "The lifetime the particle was born with. Subtracting `remainingLifetime` gives its age.",
+      "explanation": "The lifetime the particle was born with. Subtract `remainingLifetime` from it to get the particle's age.",
       "combine": [
         "UnityEngine.ParticleSystem.Particle.remainingLifetime"
       ]
@@ -156,7 +156,7 @@
     "startSize": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GrowNearPlayer : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public Transform player;\n    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[512];\n\n    void LateUpdate()\n    {\n        int count = ps.GetParticles(buffer);\n        for (int i = 0; i < count; i++)\n        {\n            float d = Vector3.Distance(buffer[i].position, player.position);\n            buffer[i].startSize = Mathf.Lerp(0.3f, 0.05f, d / 5f);\n        }\n        ps.SetParticles(buffer, count);\n    }\n}\n",
-      "explanation": "The base size before size modules are applied. Here motes get bigger as the referenced transform approaches.",
+      "explanation": "Base size before size modules apply. Motes grow as the referenced transform gets closer.",
       "combine": [
         "UnityEngine.ParticleSystem.Particle.GetCurrentSize",
         "UnityEngine.ParticleSystem.Particle.startSize3D"
@@ -165,7 +165,7 @@
     "startSize3D": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StretchStreaks : WasmBehaviour\n{\n    public ParticleSystem ps;\n    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[512];\n\n    void LateUpdate()\n    {\n        int count = ps.GetParticles(buffer);\n        for (int i = 0; i < count; i++)\n        {\n            float speed = buffer[i].velocity.magnitude;\n            buffer[i].startSize3D = new Vector3(0.05f, 0.05f + speed * 0.05f, 0.05f);\n        }\n        ps.SetParticles(buffer, count);\n    }\n}\n",
-      "explanation": "The per axis base size, which needs 3D start size enabled in the main module. Stretching Y with speed makes fast particles look like streaks.",
+      "explanation": "Per axis base size, which needs 3D start size turned on in the main module. Stretch Y with speed and fast particles look like streaks.",
       "combine": [
         "UnityEngine.ParticleSystem.MainModule.startSize3D",
         "UnityEngine.ParticleSystem.Particle.startSize"
@@ -174,7 +174,7 @@
     "totalVelocity": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpeedLimit : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public float maxSpeed = 8f;\n    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[512];\n\n    void LateUpdate()\n    {\n        int count = ps.GetParticles(buffer);\n        for (int i = 0; i < count; i++)\n        {\n            if (buffer[i].totalVelocity.magnitude > maxSpeed) buffer[i].velocity *= 0.9f;\n        }\n        ps.SetParticles(buffer, count);\n    }\n}\n",
-      "explanation": "The velocity the particle actually moves with, its own velocity plus animated velocity. It is read only, so the script slows the own velocity when the total gets too high.",
+      "explanation": "The velocity the particle actually moves with: its own velocity plus the animated velocity. It is read only, and that is why the script slows the particle's own velocity when the total gets too high.",
       "combine": [
         "UnityEngine.ParticleSystem.Particle.velocity",
         "UnityEngine.ParticleSystem.Particle.animatedVelocity"
@@ -183,7 +183,7 @@
     "velocity": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Updraft : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public float lift = 2f;\n    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[512];\n\n    void LateUpdate()\n    {\n        int count = ps.GetParticles(buffer);\n        for (int i = 0; i < count; i++)\n        {\n            buffer[i].velocity += Vector3.up * lift * Time.deltaTime;\n        }\n        ps.SetParticles(buffer, count);\n    }\n}\n",
-      "explanation": "The particle's own velocity. Adding to it each frame gives smoke a steady updraft without the force module.",
+      "explanation": "The particle's own velocity. Add a little to it every frame and smoke gets a steady updraft without the force module.",
       "combine": [
         "UnityEngine.ParticleSystem.Particle.totalVelocity",
         "UnityEngine.ParticleSystem.Particle.position"

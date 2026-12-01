@@ -1,11 +1,11 @@
 ---
 title: "CVR Material Driver"
-description: "Sets specific material property values on one or more Renderers from animatable slots, up to sixteen materials per component."
+description: "Sets material property values on one or more Renderers from animatable slots, up to sixteen materials per component."
 tags: [cck, components, rendering, materials, animation]
 source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Gives you 16 animatable slots of four floats each. Each slot is bound to one material property on one material of a Renderer, so an animation can drive a single material on a mesh even when several materials share a shader.
+The Material Driver gives you 16 animatable slots of four floats each. You bind each slot to one property on one material of a Renderer, which lets an animation drive a single material on a mesh even when several of its materials share a shader.
 
 <Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
 
@@ -37,11 +37,11 @@ TL;DR: Gives you 16 animatable slots of four floats each. Each slot is bound to 
 
 ## Behaviour
 
-On `Start` the game resolves each task's material once, using the renderer's shared material at `Index`. Tasks without a renderer are removed by swapping the last task into their place, which shifts later tasks to different slots. Keep every task's renderer assigned so slot numbers stay where you set them.
+On `Start` the game resolves each task's material once, using the renderer's shared material at `Index`. A task with no renderer is removed by swapping the last task into its place, and that moves later tasks onto different slots. Keep every task's renderer assigned if you want the slot numbers to stay where you put them.
 
-Every `Update` each remaining task gets the values of its slot. A write only happens when a value changed (for `Float`, only a change in X counts).
+Every `Update` each remaining task receives the values of its slot, and a write only happens when a value changed. For `Float` only a change in X counts.
 
-The game writes to the renderer's shared material rather than calling `Renderer.materials`, so it doesn't create a separate copy for each driven renderer. Other renderers in the same content that use that material also see the change.
+Because the game writes to the renderer's shared material instead of calling `Renderer.materials`, it doesn't create a separate copy for each driven renderer. The flip side is that other renderers in the same content using that material see the change too.
 
 ## Related
 
@@ -49,4 +49,4 @@ See [CVR Material Updater](cvr-material-updater), [CVR Global Material Property 
 
 ## Source
 
-The code behind this page is `ABI.CCK.Components.CVRMaterialDriver` and `ABI.CCK.Components.CVRMaterialDriverTask` in `Assembly-CSharp.dll`.
+`ABI.CCK.Components.CVRMaterialDriver` and `ABI.CCK.Components.CVRMaterialDriverTask` in `Assembly-CSharp.dll`.

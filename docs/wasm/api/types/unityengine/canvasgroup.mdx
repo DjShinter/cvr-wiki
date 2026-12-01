@@ -4,17 +4,19 @@ description: "UnityEngine.CanvasGroup for ChilloutVR WASM scripts: 5 bound membe
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Controls alpha, interactivity and raycast blocking for a whole UI subtree at once. The usual way to fade menus in and out and disable them while hidden. It has 5 bound members and works in worlds and props. In avatars, 5 members throw in the current game build and none run.
+Controls alpha, interactivity and raycast blocking for a whole UI subtree at once. It is the usual way to fade menus in and out and switch them off while hidden. Scripts in worlds and props can use 5 bound members. Avatar scripts are a different story in the current game build: 5 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on props and worlds and strips it from other content when it loads.
 
-Unity reference: [UnityEngine.CanvasGroup](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvasgroup) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvasgroup); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Fading settings menu** (prop script). Fades the whole menu panel with one alpha value and turns off `interactable` and `blocksRaycasts` while it is hidden, so invisible buttons cannot be pressed.
+### Fading settings menu
+
+One alpha value fades the whole menu panel. While it is hidden, `interactable` and `blocksRaycasts` are turned off so nobody can press buttons they cannot see. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -50,7 +52,15 @@ public partial class FadingMenu : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -64,7 +74,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### alpha
 
-alpha fades the whole UI subtree at once. A hint panel gently pulses to draw attention. (prop script)
+Fades the whole UI subtree at once. The hint panel pulses gently to draw attention. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -87,7 +97,7 @@ Combine with [`CanvasGroup.interactable`](/wasm/api/types/unityengine/canvasgrou
 
 ### blocksRaycasts
 
-blocksRaycasts decides whether the group's elements catch pointer rays. Turning it off lets players click buttons behind a decorative overlay. (prop script)
+Decides whether the group's elements catch pointer rays. Turn it off on a decorative overlay and players can click the buttons behind it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -111,7 +121,7 @@ Combine with [`CanvasGroup.interactable`](/wasm/api/types/unityengine/canvasgrou
 
 ### ignoreParentGroups
 
-ignoreParentGroups makes this group ignore the settings of CanvasGroups above it, so a close button stays usable while the rest of a menu is faded and disabled. (prop script)
+Makes this group ignore the settings of CanvasGroups above it. A close button can stay usable while the rest of the menu is faded and disabled. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -136,7 +146,7 @@ Combine with [`CanvasGroup.alpha`](/wasm/api/types/unityengine/canvasgroup#alpha
 
 ### interactable
 
-interactable disables every Selectable in the group at once. A locked settings menu greys out and ignores input. (prop script)
+Disables every Selectable in the group in one go. A locked settings menu greys out and ignores input. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -163,7 +173,7 @@ Combine with [`CanvasGroup.alpha`](/wasm/api/types/unityengine/canvasgroup#alpha
 
 ### IsRaycastLocationValid
 
-IsRaycastLocationValid returns blocksRaycasts for the group, the check the UI raycaster uses. It does not test a shape, only whether the group blocks raycasts at all. (prop script)
+Returns blocksRaycasts for the group, the check the UI raycaster uses. It does not test any shape, only whether the group blocks raycasts at all. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -188,8 +198,8 @@ Combine with [`CanvasGroup.blocksRaycasts`](/wasm/api/types/unityengine/canvasgr
 
 ## Combine with
 
-These are often used together with this type: [`Canvas`](/wasm/api/types/unityengine/canvas), [`Graphic`](/wasm/api/types/unityengine-ui/graphic), [`CanvasRenderer`](/wasm/api/types/unityengine/canvasrenderer).
+You will often use this type together with [`Canvas`](/wasm/api/types/unityengine/canvas), [`Graphic`](/wasm/api/types/unityengine-ui/graphic) and [`CanvasRenderer`](/wasm/api/types/unityengine/canvasrenderer).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

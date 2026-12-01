@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.UI.AspectRatioFitter",
-  "summary": "Resizes a RectTransform to keep a given aspect ratio. Useful for screens that show camera feeds or videos of different shapes.",
+  "summary": "Resizes a RectTransform to hold a given aspect ratio. Screens that show camera feeds or videos of different shapes are the typical use.",
   "example": {
     "title": "Match a video screen to its texture",
     "target": "world",
     "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ScreenAspect : WasmBehaviour\n{\n    public AspectRatioFitter fitter;\n    public RawImage screen;\n\n    [ExternallyVisible]\n    public void Refit()\n    {\n        Texture tex = screen.texture;\n        if (tex == null || tex.height == 0) return;\n        fitter.aspectMode = AspectRatioFitter.AspectMode.FitInParent;\n        fitter.aspectRatio = (float)tex.width / tex.height;\n        Debug.Log($\"Aspect {fitter.aspectRatio:F2}, valid {fitter.IsAspectModeValid()}\");\n    }\n}\n",
-    "explanation": "After a new texture is shown on the RawImage, the fitter takes its aspect ratio and fits the screen inside its parent without stretching."
+    "explanation": "Whenever a new texture goes onto the RawImage, the fitter takes its aspect ratio and fits the screen inside its parent without stretching."
   },
   "combine": [
     "UnityEngine.UI.RawImage",
@@ -15,7 +15,7 @@
     "IsAspectModeValid": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class FitterCheck : WasmBehaviour\n{\n    public AspectRatioFitter fitter;\n\n    void Start()\n    {\n        if (!fitter.IsAspectModeValid())\n            Debug.LogWarning($\"{fitter.name}: the aspect mode needs a parent RectTransform\");\n    }\n}\n",
-      "explanation": "`IsAspectModeValid` returns false when the chosen mode cannot work, for example a fit in parent mode on an object without a parent rect.",
+      "explanation": "`IsAspectModeValid` returns false when the chosen mode cannot work, for example a fit in parent mode on an object that has no parent rect.",
       "combine": [
         "UnityEngine.UI.AspectRatioFitter.aspectMode",
         "UnityEngine.UI.AspectRatioFitter.IsComponentValidOnObject"
@@ -24,7 +24,7 @@
     "IsComponentValidOnObject": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class FitterSanity : WasmBehaviour\n{\n    public AspectRatioFitter fitter;\n\n    void Start()\n    {\n        if (!fitter.IsComponentValidOnObject())\n        {\n            Debug.LogWarning($\"{fitter.name} is on a Canvas root and will be ignored\");\n            fitter.enabled = false;\n        }\n    }\n}\n",
-      "explanation": "`IsComponentValidOnObject` is false when the fitter sits on a root canvas, where the canvas controls its own size. The script disables it there.",
+      "explanation": "On a root canvas the canvas controls its own size, and `IsComponentValidOnObject` returns false. The script disables the fitter in that case.",
       "combine": [
         "UnityEngine.UI.AspectRatioFitter.IsAspectModeValid"
       ]
@@ -32,7 +32,7 @@
     "aspectMode": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class VideoFit : WasmBehaviour\n{\n    public AspectRatioFitter fitter;\n\n    [ExternallyVisible]\n    public void ToggleFill()\n    {\n        fitter.aspectMode = fitter.aspectMode == AspectRatioFitter.AspectMode.FitInParent\n            ? AspectRatioFitter.AspectMode.EnvelopeParent\n            : AspectRatioFitter.AspectMode.FitInParent;\n    }\n}\n",
-      "explanation": "FitInParent letterboxes the image inside its parent, EnvelopeParent fills it and crops the overflow. A button switches a screen between the two.",
+      "explanation": "FitInParent letterboxes the image inside its parent, while EnvelopeParent fills the parent and crops the overflow. A button switches a screen between the two.",
       "combine": [
         "UnityEngine.UI.AspectRatioFitter.aspectRatio",
         "UnityEngine.UI.RawImage"
@@ -41,7 +41,7 @@
     "aspectRatio": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class MatchTexture : WasmBehaviour\n{\n    public AspectRatioFitter fitter;\n    public RawImage screen;\n\n    [ExternallyVisible]\n    public void ShowTexture(Texture tex)\n    {\n        screen.texture = tex;\n        fitter.aspectRatio = tex.width / (float)tex.height;\n    }\n}\n",
-      "explanation": "`aspectRatio` is width divided by height. Setting it from the texture keeps a photo frame from stretching portrait or wide images.",
+      "explanation": "Width divided by height. Set `aspectRatio` from the texture and a photo frame stops stretching portrait or wide images.",
       "combine": [
         "UnityEngine.UI.AspectRatioFitter.aspectMode",
         "UnityEngine.UI.RawImage"

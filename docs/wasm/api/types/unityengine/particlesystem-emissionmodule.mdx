@@ -4,15 +4,17 @@ description: "UnityEngine.ParticleSystem.EmissionModule for ChilloutVR WASM scri
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Controls how many particles a system spawns: a rate over time, a rate over distance, and bursts. Get it from `particleSystem.emission`. It has 9 bound members and works in worlds and props. In avatars, 9 members throw in the current game build and none run.
+Controls how many particles a system spawns, through a rate over time, a rate over distance and bursts. Get it from `particleSystem.emission`. Scripts in worlds and props can use 9 bound members. Avatar scripts are a different story in the current game build: 9 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.ParticleSystem.EmissionModule](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Fountain that follows a slider** (prop script). Wire a UI slider onValueChanged to `SetFlow`. The slider value scales `rateOverTime`, and emission switches off completely near zero.
+### Fountain that follows a slider
+
+Wire a UI slider's onValueChanged to `SetFlow`. The slider value scales `rateOverTime`, and near zero emission switches off entirely. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -37,7 +39,15 @@ public partial class FountainFlow : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -55,7 +65,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### burstCount
 
-`burstCount` reads and sets the number of bursts. Setting it to zero removes every burst, leaving only the continuous rate. (prop script)
+Reads or sets the number of bursts. Set it to zero to remove them all and keep only the continuous rate. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -81,7 +91,7 @@ Combine with [`ParticleSystem.EmissionModule.GetBurst`](/wasm/api/types/unityeng
 
 ### enabled
 
-`enabled` stops new particles without killing the ones alive, so smoke fades naturally when the machine turns off. (prop script)
+Stops new particles without killing the ones already alive. When the machine turns off, its smoke fades naturally. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -108,7 +118,7 @@ Combine with [`ParticleSystem.EmissionModule.rateOverTime`](/wasm/api/types/unit
 
 ### GetBurst
 
-`GetBurst` returns one configured burst by index. Looping up to `burstCount` lists when each firework burst fires and how big it is. (prop script)
+Returns one configured burst by index. Loop up to `burstCount` to list when each firework burst fires and how big it is. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -137,7 +147,7 @@ Combine with [`ParticleSystem.EmissionModule.burstCount`](/wasm/api/types/unitye
 
 ### rateOverDistance
 
-`rateOverDistance` emits per metre the emitter travels, so dust only trails the car while it moves. The world space simulation keeps the trail behind. (prop script)
+Particles emitted per metre the emitter travels. Dust trails the car only while it moves, and world space simulation keeps the trail behind it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -163,7 +173,7 @@ Combine with [`ParticleSystem.EmissionModule.rateOverDistanceMultiplier`](/wasm/
 
 ### rateOverDistanceMultiplier
 
-`rateOverDistanceMultiplier` scales the distance rate curve, so a slider can make a sparkle trail on a wand thicker or thinner. (prop script)
+Scales the distance rate curve. A slider makes the sparkle trail on a wand thicker or thinner. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -188,7 +198,7 @@ Combine with [`ParticleSystem.EmissionModule.rateOverDistance`](/wasm/api/types/
 
 ### rateOverTime
 
-`rateOverTime` is the continuous rate in particles per second. A weather button switches between drizzle and a downpour. (prop script)
+The continuous rate in particles per second. A weather button switches it between drizzle and a downpour. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -213,7 +223,7 @@ Combine with [`ParticleSystem.EmissionModule.rateOverTimeMultiplier`](/wasm/api/
 
 ### rateOverTimeMultiplier
 
-`rateOverTimeMultiplier` scales the time rate curve; driving it from a slider gives a jet engine flame that follows the throttle. (prop script)
+Scales the time rate curve. Drive it from a slider and a jet engine flame follows the throttle. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -238,7 +248,7 @@ Combine with [`ParticleSystem.EmissionModule.rateOverTime`](/wasm/api/types/unit
 
 ### SetBurst
 
-`SetBurst` writes one burst back by index. The finale burst is read, made bigger and stored again. (prop script)
+Writes a single burst back by index. The finale burst is read, made bigger and stored again. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -269,7 +279,7 @@ Combine with [`ParticleSystem.EmissionModule.GetBurst`](/wasm/api/types/unityeng
 
 ### SetBursts
 
-`SetBursts` replaces all bursts at once. The pattern fires 30, then 60, then three repeats of 10 to 20 particles. (prop script)
+Replaces every burst at once. This pattern fires 30, then 60, then three repeats of 10 to 20 particles. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -301,8 +311,8 @@ Combine with [`ParticleSystem.EmissionModule.SetBurst`](/wasm/api/types/unityeng
 
 ## Combine with
 
-These are often used together with this type: [`ParticleSystem.Burst`](/wasm/api/types/unityengine/particlesystem-burst), [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve), [`Slider`](/wasm/api/types/unityengine-ui/slider).
+You will often use this type together with [`ParticleSystem.Burst`](/wasm/api/types/unityengine/particlesystem-burst), [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve) and [`Slider`](/wasm/api/types/unityengine-ui/slider).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

@@ -4,15 +4,17 @@ description: "UnityEngine.ParticleSystem.ShapeModule for ChilloutVR WASM scripts
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Defines where particles are born: a cone, sphere, box, edge, mesh and more, with position, rotation and scale. Get it from `particleSystem.shape`. It has 45 bound members and works in worlds and props. In avatars, 45 members throw in the current game build and none run.
+Where particles are born: a cone, sphere, box, edge, mesh and more, with its own position, rotation and scale. You get it from `particleSystem.shape`. Scripts in worlds and props can use 45 bound members. Avatar scripts are a different story in the current game build: 45 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.ParticleSystem.ShapeModule](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Widen a spray nozzle** (prop script). A slider on the prop drives `SetSpread`, which turns a tight jet into a wide mist by opening the cone `angle` and `radius` together.
+### Widen a spray nozzle
+
+A slider on the prop drives `SetSpread`. Opening the cone `angle` and `radius` together turns a tight jet into a wide mist. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -37,7 +39,15 @@ public partial class SprayNozzle : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -91,7 +101,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### alignToDirection
 
-`alignToDirection` rotates each particle to face the direction it was emitted in, so petals or shards from a hemisphere point outward instead of all facing the same way. (prop script)
+Rotates each particle to face the direction it was emitted in. Petals or shards from a hemisphere point outward instead of all facing one way. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -118,7 +128,7 @@ Combine with [`ParticleSystem.ShapeModule.shapeType`](/wasm/api/types/unityengin
 
 ### angle
 
-`angle` is the opening angle of a cone shape in degrees. A slider narrows the flame from a wide puff to a tight jet and raises the hiss pitch to match. (prop script)
+Opening angle of a cone shape, in degrees. A slider narrows the flame from a wide puff down to a tight jet, and the hiss pitch rises to match. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -147,7 +157,7 @@ Combine with [`ParticleSystem.ShapeModule.radius`](/wasm/api/types/unityengine/p
 
 ### arc
 
-`arc` limits a circle, cone or donut to a slice of its full turn in degrees. Here a quarter circle sweeps like a radar beam because the arc mode loops. (prop script)
+Limits a circle, cone or donut to a slice of its full turn, in degrees. Because the arc mode loops, the quarter circle here sweeps like a radar beam. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -175,7 +185,7 @@ Combine with [`ParticleSystem.ShapeModule.arcMode`](/wasm/api/types/unityengine/
 
 ### arcMode
 
-`arcMode` decides where along the arc each particle is born: randomly, sweeping back and forth (PingPong), looping, or spread evenly across a burst. A dropdown on a garden sprinkler prop switches between them. (prop script)
+Where along the arc each particle is born: at random, sweeping back and forth (PingPong), looping, or spread evenly across a burst. A dropdown on the garden sprinkler prop switches between them. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -205,7 +215,7 @@ Combine with [`ParticleSystem.ShapeModule.arc`](/wasm/api/types/unityengine/part
 
 ### arcSpeed
 
-`arcSpeed` is how fast the emission point travels around the arc in Loop or PingPong mode. It is a MinMaxCurve, so assign a new curve; a constant makes the beam turn at a steady rate. (prop script)
+How fast the emission point travels around the arc in Loop or PingPong mode. It is a MinMaxCurve, so you assign a new curve; with a constant, the beam turns at a steady rate. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -233,7 +243,7 @@ Combine with [`ParticleSystem.ShapeModule.arcSpeedMultiplier`](/wasm/api/types/u
 
 ### arcSpeedMultiplier
 
-`arcSpeedMultiplier` scales the arc speed curve without rebuilding it. Each press of the pump speeds up a looping fountain, which then slowly winds down. (prop script)
+Scales the arc speed curve without rebuilding it. Every press of the pump speeds up a looping fountain, which then slowly winds down again. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -266,7 +276,7 @@ Combine with [`ParticleSystem.ShapeModule.arcSpeed`](/wasm/api/types/unityengine
 
 ### arcSpread
 
-`arcSpread` snaps emission to discrete steps around the arc, as a fraction of it. One twelfth makes sparks appear only at the twelve hour marks of a clock face prop. (prop script)
+Snaps emission to discrete steps around the arc, given as a fraction of it. At one twelfth, sparks only appear at the twelve hour marks of a clock face prop. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -293,7 +303,7 @@ Combine with [`ParticleSystem.ShapeModule.arc`](/wasm/api/types/unityengine/part
 
 ### boxThickness
 
-`boxThickness` sets, per axis from 0 to 1, how deep into the box particles spawn. Small values keep them near the walls of a display case; one fills the whole volume. (prop script)
+Per axis, from 0 to 1, how deep into the box particles can spawn. Small values keep them close to the walls of a display case, and one fills the whole volume. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -322,7 +332,7 @@ Combine with [`ParticleSystem.ShapeModule.scale`](/wasm/api/types/unityengine/pa
 
 ### donutRadius
 
-`donutRadius` is the thickness of the ring tube, while `radius` is the size of the ring itself. Both grow as a portal prop opens. (prop script)
+The thickness of the ring's tube; `radius` is the size of the ring itself. As the portal prop opens, both grow. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -352,7 +362,7 @@ Combine with [`ParticleSystem.ShapeModule.radius`](/wasm/api/types/unityengine/p
 
 ### enabled
 
-With the shape module disabled, every particle starts at the system's origin and flies along its forward axis. A switch lets a vent puff from a single point or from its configured shape. (prop script)
+Disable the shape module and every particle starts at the system's origin, flying along its forward axis. A switch lets a vent puff either from a single point or from its configured shape. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -379,7 +389,7 @@ Combine with [`ParticleSystem.ShapeModule.shapeType`](/wasm/api/types/unityengin
 
 ### length
 
-`length` is how far a ConeVolume shape extends, so particles spawn anywhere along it. Here a narrow cone the height of the drop fills a waterfall from top to bottom at once. (prop script)
+How far a ConeVolume shape reaches, with particles spawning anywhere along it. A narrow cone as tall as the drop fills the waterfall from top to bottom all at once. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -407,7 +417,7 @@ Combine with [`ParticleSystem.ShapeModule.angle`](/wasm/api/types/unityengine/pa
 
 ### mesh
 
-`mesh` sets the mesh particles emit from when the shape type is Mesh. Assign a readable mesh asset, such as a logo, and sparkles trace its surface. (prop script)
+The mesh particles emit from when the shape type is Mesh. Give it a readable mesh asset, a logo for instance, and sparkles trace its surface. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
 
@@ -435,7 +445,7 @@ Combine with [`ParticleSystem.ShapeModule.meshShapeType`](/wasm/api/types/unitye
 
 ### meshMaterialIndex
 
-`meshMaterialIndex` picks which submesh (material slot) to emit from when `useMeshMaterialIndex` is on. Only the chrome trim of a car prop glows, not the whole body. (prop script)
+With `useMeshMaterialIndex` on, picks which submesh (material slot) emits. Only the chrome trim of the car prop glows, not the whole body. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -465,7 +475,7 @@ Combine with [`ParticleSystem.ShapeModule.useMeshMaterialIndex`](/wasm/api/types
 
 ### meshRenderer
 
-`meshRenderer` emits from a scene renderer and follows it as it moves. A crate prop catches fire across its whole surface when ignited. (prop script)
+Emits from a renderer in the scene and follows it as it moves. When ignited, the crate prop catches fire across its whole surface. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
 
@@ -493,7 +503,7 @@ Combine with [`ParticleSystem.ShapeModule.shapeType`](/wasm/api/types/unityengin
 
 ### meshShapeType
 
-`meshShapeType` chooses whether a mesh shape emits from vertices, along edges or across triangle faces. Edge mode gives a wireframe look on a hologram prop. (prop script)
+Chooses whether a mesh shape emits from vertices, along edges or across triangle faces. On the hologram prop, edge mode gives a wireframe look. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -522,7 +532,7 @@ Combine with [`ParticleSystem.ShapeModule.mesh`](/wasm/api/types/unityengine/par
 
 ### meshSpawnMode
 
-`meshSpawnMode` steps through the mesh's vertices, edges or triangles in order instead of picking them at random. With Loop and a spawn speed, a light runs along a sign's outline. (prop script)
+Steps through the mesh's vertices, edges or triangles in order rather than picking them at random. Set to Loop with a spawn speed, it sends a light running along a sign's outline. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -549,7 +559,7 @@ Combine with [`ParticleSystem.ShapeModule.meshSpawnSpeed`](/wasm/api/types/unity
 
 ### meshSpawnSpeed
 
-`meshSpawnSpeed` is how fast the spawn point moves through the mesh in Loop or PingPong mode. A slider changes how quickly the tracer runs back and forth along a neon tube. (prop script)
+How fast the spawn point moves through the mesh in Loop or PingPong mode. A slider changes how quickly the tracer runs back and forth along a neon tube. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -578,7 +588,7 @@ Combine with [`ParticleSystem.ShapeModule.meshSpawnSpeedMultiplier`](/wasm/api/t
 
 ### meshSpawnSpeedMultiplier
 
-`meshSpawnSpeedMultiplier` scales the spawn speed curve, which is cheap to update each frame. Louder music makes the tracer race around the speaker mesh faster. (prop script)
+Scales the spawn speed curve and is cheap to update every frame. The louder the music, the faster the tracer races around the speaker mesh. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -608,7 +618,7 @@ Combine with [`ParticleSystem.ShapeModule.meshSpawnSpeed`](/wasm/api/types/unity
 
 ### meshSpawnSpread
 
-`meshSpawnSpread` snaps mesh emission to evenly spaced steps, as a fraction of the mesh. Twenty steps give a dotted outline instead of a continuous line. (prop script)
+Snaps mesh emission to evenly spaced steps, as a fraction of the mesh. Twenty steps draw a dotted outline rather than a continuous line. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -635,7 +645,7 @@ Combine with [`ParticleSystem.ShapeModule.meshSpawnMode`](/wasm/api/types/unitye
 
 ### normalOffset
 
-`normalOffset` pushes the spawn point out along the surface normal of a mesh shape, so the aura floats a little above the model instead of sitting on it. Powering up widens and thickens it. (prop script)
+Pushes the spawn point out along the surface normal of a mesh shape. The aura floats a little above the model instead of sitting on it, and powering up makes it wider and thicker. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -664,7 +674,7 @@ Combine with [`ParticleSystem.ShapeModule.meshRenderer`](/wasm/api/types/unityen
 
 ### position
 
-`position` offsets the emitter shape from the particle system's transform, in its local space. A toy gun puffs smoke from the barrel tip without moving the system object. (prop script)
+Offsets the emitter shape from the particle system's transform, in local space. The toy gun puffs smoke from the tip of its barrel while the system object stays where it is. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -691,7 +701,7 @@ Combine with [`ParticleSystem.ShapeModule.rotation`](/wasm/api/types/unityengine
 
 ### radius
 
-`radius` sizes circle, sphere, cone and edge shapes. Every log added widens the base of the fire and the reach of its light. (prop script)
+Sets the size of circle, sphere, cone and edge shapes. Each log you add widens the base of the fire and how far its light reaches. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -718,7 +728,7 @@ Combine with [`ParticleSystem.ShapeModule.radiusThickness`](/wasm/api/types/unit
 
 ### radiusMode
 
-`radiusMode` controls where along the radius (or the length of an edge shape) particles spawn. PingPong sweeps the spawn point back and forth like a printer head. (prop script)
+Controls where particles spawn along the radius, or along the length of an edge shape. PingPong sweeps the spawn point back and forth like a printer head. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -746,7 +756,7 @@ Combine with [`ParticleSystem.ShapeModule.radiusSpeed`](/wasm/api/types/unityeng
 
 ### radiusSpeed
 
-`radiusSpeed` sets how fast the spawn point moves along the radius in Loop or PingPong mode. A scanner bar sweeps across a door at half a pass per second. (prop script)
+How fast the spawn point moves along the radius in Loop or PingPong mode. A scanner bar sweeps across a door at half a pass per second. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -774,7 +784,7 @@ Combine with [`ParticleSystem.ShapeModule.radiusSpeedMultiplier`](/wasm/api/type
 
 ### radiusSpeedMultiplier
 
-`radiusSpeedMultiplier` scales the radius speed curve. Triggering the alarm makes the scanner sweep four times faster and turn red. (prop script)
+Scales the radius speed curve. When the alarm triggers, the scanner sweeps four times faster and turns red. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -804,7 +814,7 @@ Combine with [`ParticleSystem.ShapeModule.radiusSpeed`](/wasm/api/types/unityeng
 
 ### radiusSpread
 
-`radiusSpread` snaps spawn positions to even steps along the radius or edge. Water drips only from eight points along a gutter instead of anywhere on it. (prop script)
+Snaps spawn positions to even steps along the radius or edge. Water drips from just eight points along the gutter instead of from anywhere on it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -832,7 +842,7 @@ Combine with [`ParticleSystem.ShapeModule.radiusMode`](/wasm/api/types/unityengi
 
 ### radiusThickness
 
-`radiusThickness` is 0 to emit only from the surface and 1 to fill the whole volume. A shield bubble normally glitters on its shell and bursts from inside when hit. (prop script)
+At 0 particles come only from the surface, and at 1 they fill the whole volume. A shield bubble normally glitters on its shell and bursts from the inside when it is hit. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -860,7 +870,7 @@ Combine with [`ParticleSystem.ShapeModule.radius`](/wasm/api/types/unityengine/p
 
 ### randomDirectionAmount
 
-`randomDirectionAmount` blends each particle's start direction toward a fully random one. A slider decides how neatly the confetti cannon shoots. (prop script)
+Blends each particle's start direction toward a completely random one. A slider decides how neatly the confetti cannon shoots. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -886,7 +896,7 @@ Combine with [`ParticleSystem.ShapeModule.sphericalDirectionAmount`](/wasm/api/t
 
 ### randomPositionAmount
 
-`randomPositionAmount` moves each spawn point a random distance up to this value, which breaks up regular patterns from mesh or edge shapes. (prop script)
+Nudges each spawn point by a random distance up to this value, breaking up the regular patterns that mesh or edge shapes produce. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -913,7 +923,7 @@ Combine with [`ParticleSystem.ShapeModule.randomDirectionAmount`](/wasm/api/type
 
 ### rotation
 
-`rotation` tilts the emitter shape in degrees relative to the system's transform. A slider aims a garden hose's spray without rotating the hose model. (prop script)
+Tilts the emitter shape, in degrees, relative to the system's transform. A slider aims the garden hose's spray while the hose model stays put. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -940,7 +950,7 @@ Combine with [`ParticleSystem.ShapeModule.position`](/wasm/api/types/unityengine
 
 ### scale
 
-`scale` stretches the emitter shape per axis. The box of low fog matches the room's size, set once from a reference transform. (prop script)
+Stretches the emitter shape per axis. The low fog box is sized to the room once, from a reference transform. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -966,7 +976,7 @@ Combine with [`ParticleSystem.ShapeModule.boxThickness`](/wasm/api/types/unityen
 
 ### shapeType
 
-`shapeType` swaps between the emitter shapes (cone, sphere, box, edge, mesh and more). Each press toggles a wand between a beam and a burst and restarts the effect. (prop script)
+Switches between the emitter shapes (cone, sphere, box, edge, mesh and more). Each press flips a wand between a beam and a burst and restarts the effect. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -996,7 +1006,7 @@ Combine with [`ParticleSystem.ShapeModule.angle`](/wasm/api/types/unityengine/pa
 
 ### skinnedMeshRenderer
 
-`skinnedMeshRenderer` emits from an animated, skinned mesh so the wisps follow the pose of a moving character model in the prop. (prop script)
+Emits from an animated, skinned mesh. The wisps follow the pose of a moving character model inside the prop. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
 
@@ -1023,7 +1033,7 @@ Combine with [`ParticleSystem.ShapeModule.meshShapeType`](/wasm/api/types/unitye
 
 ### sphericalDirectionAmount
 
-`sphericalDirectionAmount` blends the start direction toward pointing away from the shape's center. Popcorn from a box spawner flies outward in every direction instead of straight up. (prop script)
+Blends the start direction toward pointing away from the shape's center. Popcorn from a box spawner flies outward in every direction rather than straight up. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1050,7 +1060,7 @@ Combine with [`ParticleSystem.ShapeModule.randomDirectionAmount`](/wasm/api/type
 
 ### sprite
 
-`sprite` sets the sprite to emit from when the shape type is Sprite, using the sprite's mesh outline. Sparkles fill the shape of a star. (prop script)
+When the shape type is Sprite, this is the sprite to emit from, using its mesh outline. Sparkles fill the shape of a star. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
 
@@ -1078,7 +1088,7 @@ Combine with [`ParticleSystem.ShapeModule.spriteRenderer`](/wasm/api/types/unity
 
 ### spriteRenderer
 
-`spriteRenderer` emits from a scene SpriteRenderer and follows it as it moves. Sprite renderers are only kept in worlds, so this example targets a world sign. (world script)
+Emits from a SpriteRenderer in the scene and follows it around. Sprite renderers are only kept in worlds, which is why this example targets a world sign. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
 
@@ -1106,7 +1116,7 @@ Combine with [`ParticleSystem.ShapeModule.sprite`](/wasm/api/types/unityengine/p
 
 ### texture
 
-`texture` samples a texture across the emitter shape to tint particles and fade them by alpha. The texture must have Read/Write enabled. (prop script)
+Samples a texture across the emitter shape to tint particles and fade them by alpha. Read/Write has to be enabled on the texture. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
 
@@ -1134,7 +1144,7 @@ Combine with [`ParticleSystem.ShapeModule.textureClipChannel`](/wasm/api/types/u
 
 ### textureAlphaAffectsParticles
 
-`textureAlphaAffectsParticles` multiplies particle alpha by the texture alpha at the spawn point. Turning it off makes the spray solid even where the stencil is transparent. (prop script)
+Multiplies particle alpha by the texture's alpha at the spawn point. Turn it off and the spray is solid even where the stencil is transparent. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1162,7 +1172,7 @@ Combine with [`ParticleSystem.ShapeModule.texture`](/wasm/api/types/unityengine/
 
 ### textureBilinearFiltering
 
-With `textureBilinearFiltering` off, each particle takes the exact color of the nearest texel, which keeps a pixel art emitter's colors crisp instead of blended. (prop script)
+When this is off, each particle takes the exact color of the nearest texel. A pixel art emitter keeps crisp colors instead of blended ones. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1190,7 +1200,7 @@ Combine with [`ParticleSystem.ShapeModule.texture`](/wasm/api/types/unityengine/
 
 ### textureClipChannel
 
-`textureClipChannel` picks which channel of the shape texture decides whether a particle may spawn. Here only red areas of a mask emit. (prop script)
+The channel of the shape texture that decides whether a particle may spawn. Only the red areas of the mask emit here. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1218,7 +1228,7 @@ Combine with [`ParticleSystem.ShapeModule.textureClipThreshold`](/wasm/api/types
 
 ### textureClipThreshold
 
-`textureClipThreshold` drops spawn points whose channel value is below it. Lowering it over five seconds lets embers spread across a burning letter following a gradient mask. (prop script)
+Spawn points whose channel value falls below this are dropped. Lower it over five seconds and embers spread across a burning letter, following a gradient mask. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1247,7 +1257,7 @@ Combine with [`ParticleSystem.ShapeModule.textureClipChannel`](/wasm/api/types/u
 
 ### textureColorAffectsParticles
 
-`textureColorAffectsParticles` multiplies the particle start color by the texture color under the spawn point, so dust rising from a rug takes on its pattern. A button toggles it. (prop script)
+Multiplies the particle start color by the texture color under the spawn point. Dust rising from a rug picks up its pattern, and a button toggles the effect. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1275,7 +1285,7 @@ Combine with [`ParticleSystem.ShapeModule.texture`](/wasm/api/types/unityengine/
 
 ### textureUVChannel
 
-`textureUVChannel` chooses which mesh UV set (0 to 3) is used to sample the shape texture. A grime map laid out in the second UV channel spawns dust only on dirty parts. (prop script)
+Which mesh UV set (0 to 3) to sample the shape texture with. A grime map laid out in the second UV channel spawns dust only on the dirty parts. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1303,7 +1313,7 @@ Combine with [`ParticleSystem.ShapeModule.texture`](/wasm/api/types/unityengine/
 
 ### useMeshColors
 
-`useMeshColors` tints particles with the mesh's vertex colors at the spawn point, so sparks match a vertex painted statue. (prop script)
+Tints particles with the mesh's vertex colors at the spawn point. Sparks from a vertex painted statue match its colors. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1331,7 +1341,7 @@ Combine with [`ParticleSystem.ShapeModule.meshRenderer`](/wasm/api/types/unityen
 
 ### useMeshMaterialIndex
 
-With `useMeshMaterialIndex` on, only the submesh at `meshMaterialIndex` emits; off, the whole mesh does. A switch limits fireflies to a house's windows. (prop script)
+When on, only the submesh at `meshMaterialIndex` emits; when off, the whole mesh does. A switch limits fireflies to the windows of a house. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1361,8 +1371,8 @@ Combine with [`ParticleSystem.ShapeModule.meshMaterialIndex`](/wasm/api/types/un
 
 ## Combine with
 
-These are often used together with this type: [`ParticleSystem.EmissionModule`](/wasm/api/types/unityengine/particlesystem-emissionmodule).
+You will often use this type together with [`ParticleSystem.EmissionModule`](/wasm/api/types/unityengine/particlesystem-emissionmodule).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

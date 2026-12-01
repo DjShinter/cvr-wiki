@@ -4,15 +4,17 @@ description: "UnityEngine.Collider for ChilloutVR WASM scripts: 16 bound members
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: The base class of every 3D collider. Use it to switch triggers and collision on and off, read bounds, find the nearest surface point and tune per collider layer overrides on your prop or world. It has 16 bound members and works in worlds and props. In avatars, 16 members throw in the current game build and none run.
+The base class of every 3D collider. On a prop or in a world you use it to switch triggers and collision on and off, read bounds, find the nearest surface point, and tune per collider layer overrides. Scripts in worlds and props can use 16 bound members. Avatar scripts are a different story in the current game build: 16 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.Collider](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collider) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collider); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Toggle a sliding door's blocker with a button** (prop script). A button on the prop calls Toggle, which turns the blocking collider into a trigger so players and objects can pass while the door mesh is hidden. Drag the door collider and its renderer object into the inspector fields.
+### Toggle a sliding door's blocker with a button
+
+A button on the prop calls Toggle, which hides the door mesh and turns the blocking collider into a trigger so players and objects can pass. Drag the door collider and its renderer object into the inspector fields. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -38,7 +40,15 @@ public partial class DoorBlocker : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -63,7 +73,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### attachedArticulationBody
 
-attachedArticulationBody returns the ArticulationBody the collider belongs to, or null. This world machine uses it to wake the whole robot arm when something touches one of its segments. (world script)
+Returns the ArticulationBody the collider belongs to, or null. When something touches one of its segments, the world machine wakes the whole robot arm. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -99,7 +109,7 @@ Combine with [`ArticulationBody`](/wasm/api/types/unityengine/articulationbody),
 
 ### attachedRigidbody
 
-attachedRigidbody returns the Rigidbody a collider is part of, which is how a trigger finds the body to push. This prop fan blows every non kinematic body that enters its trigger. (prop script)
+Returns the Rigidbody a collider is part of, which is how a trigger finds the body to push. The prop fan blows every non kinematic body that enters its trigger. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -124,7 +134,7 @@ Combine with [`Rigidbody.AddForce`](/wasm/api/types/unityengine/rigidbody#addfor
 
 ### bounds
 
-bounds is the collider's world space axis aligned box. A storage crate prop compares each ball's position with the min and max corners of the crate's bounds to count it as stored. (prop script)
+The collider's axis aligned box in world space. A storage crate prop counts a ball as stored when its position falls between the min and max corners of the crate's bounds. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -157,7 +167,7 @@ public partial class CrateCounter : WasmBehaviour
 
 ### ClosestPoint
 
-ClosestPoint returns the point on the collider surface nearest to a world position, which gives an exact distance to irregular shapes. This prop measures how close the local player is to a hazard and raises a warning light inside one meter. (prop script)
+ClosestPoint returns the point on the collider surface nearest to a world position, giving you an exact distance even to irregular shapes. The prop measures how close the local player is to a hazard and turns on a warning light inside one meter. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -188,7 +198,7 @@ Combine with [`Collider.ClosestPointOnBounds`](/wasm/api/types/unityengine/colli
 
 ### ClosestPointOnBounds
 
-ClosestPointOnBounds clamps a position to the collider's axis aligned box, which is cheaper than ClosestPoint and good enough for fading ambience. This world fades a waterfall sound by how far the local player is from the waterfall's bounding box. (world script)
+ClosestPointOnBounds clamps a position to the collider's axis aligned box. It is cheaper than ClosestPoint and good enough for fading ambience, as in this world, where a waterfall sound fades with the local player's distance from the waterfall's bounding box. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -218,7 +228,7 @@ Combine with [`Collider.ClosestPoint`](/wasm/api/types/unityengine/collider#clos
 
 ### contactOffset
 
-contactOffset is the distance at which the solver starts generating contacts. Thin, fast pieces such as cards or coins jitter less with a smaller value, so this prop shrinks it on all of its piece colliders. (prop script)
+The distance at which the solver starts generating contacts. Thin, fast pieces such as cards or coins jitter less with a smaller value, and the prop shrinks it on all its piece colliders. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -247,7 +257,7 @@ Combine with [`Physics.defaultContactOffset`](/wasm/api/types/unityengine/physic
 
 ### enabled
 
-Setting enabled to false removes the collider from physics without hiding the object. This world opens a gate for everyone: the instance owner flips the collider and broadcasts the state so all clients match. (world script)
+Set enabled to false and the collider leaves physics while the object stays visible. The world opens a gate for everyone this way: the instance owner flips the collider and broadcasts the state so all clients match. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -288,7 +298,7 @@ Combine with [`Collider.isTrigger`](/wasm/api/types/unityengine/collider#istrigg
 
 ### excludeLayers
 
-excludeLayers lists layers this collider ignores on top of the project collision matrix. A ghost mode button makes a prop block pass through players by excluding the player layers while the prop still rests on the floor. (prop script)
+excludeLayers lists layers this collider ignores, on top of the project collision matrix. A ghost mode button lets a prop block pass through players by excluding the player layers, while the prop still rests on the floor. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -316,7 +326,7 @@ Combine with [`Collider.includeLayers`](/wasm/api/types/unityengine/collider#inc
 
 ### hasModifiableContacts
 
-hasModifiableContacts flags a collider for Unity's contact modification callbacks. Those callbacks are not part of the bound scripting surface, so in a ChilloutVR script the flag is only worth reading back or turning off to skip the extra cost. (world script)
+Flags a collider for Unity's contact modification callbacks. Those callbacks are not part of the bound scripting surface, so in a ChilloutVR script the flag is only worth reading back, or turning off to skip the extra cost. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -346,7 +356,7 @@ Combine with [`Collider.providesContacts`](/wasm/api/types/unityengine/collider#
 
 ### includeLayers
 
-includeLayers forces collisions with layers that the collision matrix would otherwise skip. This prop shield also collides with the PassPlayer layer, so it can stop objects that normally go through barriers. (prop script)
+includeLayers forces collisions with layers the collision matrix would otherwise skip. The prop shield also collides with the PassPlayer layer and can stop objects that normally go through barriers. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -374,7 +384,7 @@ Combine with [`Collider.excludeLayers`](/wasm/api/types/unityengine/collider#exc
 
 ### isTrigger
 
-isTrigger turns a solid collider into a volume that reports players instead of blocking them. This finish line prop makes its collider a trigger at start and logs who crosses it. (prop script)
+isTrigger turns a solid collider into a volume that reports players instead of blocking them. The finish line prop makes its collider a trigger at start and logs who crosses it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -403,7 +413,7 @@ Combine with [`Collider.enabled`](/wasm/api/types/unityengine/collider#enabled),
 
 ### layerOverridePriority
 
-When two colliders disagree about including or excluding each other, the one with the higher layerOverridePriority wins. This prop sets a high priority on its bumper so its exclude list always applies. (prop script)
+When two colliders disagree about including or excluding each other, the one with the higher layerOverridePriority wins. Giving its bumper a high priority makes sure the prop's exclude list always applies. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -432,7 +442,7 @@ Combine with [`Collider.includeLayers`](/wasm/api/types/unityengine/collider#inc
 
 ### material
 
-`material` sets the physic material of this collider alone. The friction values on a physic material are not bound in the current game build, so make a low friction ice material in the editor, put it on a disabled template collider and copy it over when a player steps on the world's puddle. (world script)
+`material` sets the physic material of this collider alone. The friction values on a physic material are not bound in the current game build, so build a low friction ice material in the editor, put it on a disabled template collider, and copy it over when a player steps on the world's puddle. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -464,7 +474,7 @@ Combine with [`Collider.sharedMaterial`](/wasm/api/types/unityengine/collider#sh
 
 ### providesContacts
 
-providesContacts makes Unity report contact pairs for the collider even when no collision callback needs them. Normal OnCollisionEnter already gets contacts, so this script reads the flag and switches it off on decoration colliders to save work. (world script)
+Makes Unity report contact pairs for the collider even when no collision callback needs them. OnCollisionEnter already gets contacts without it, so the script reads the flag and switches it off on decoration colliders to save work. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -494,7 +504,7 @@ Combine with [`Collider.hasModifiableContacts`](/wasm/api/types/unityengine/coll
 
 ### Raycast
 
-Collider.Raycast tests a ray against this one collider only and ignores everything else in the scene. A laser pointer prop uses it to find where it hits its own target board and moves a marker there. (prop script)
+Collider.Raycast tests a ray against this one collider and ignores everything else in the scene. A laser pointer prop finds where it hits its own target board and moves a marker there. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -529,7 +539,7 @@ Combine with [`RaycastHit.point`](/wasm/api/types/unityengine/raycasthit#point),
 
 ### sharedMaterial
 
-sharedMaterial swaps the physic material asset without making a copy. Physic material fields and the physic material type itself cannot be used from scripts in the current game build, so the bouncy and dead materials sit on two disabled template colliders assigned in the inspector, and the ball prop copies one of them from a button. (prop script)
+sharedMaterial swaps the physic material asset without making a copy. In the current game build scripts cannot use physic material fields or the physic material type itself, so the bouncy and dead materials sit on two disabled template colliders assigned in the inspector, and a button on the ball prop copies one of them over. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -558,8 +568,8 @@ Combine with [`Collider.material`](/wasm/api/types/unityengine/collider#material
 
 ## Combine with
 
-These are often used together with this type: [`BoxCollider`](/wasm/api/types/unityengine/boxcollider), [`Rigidbody`](/wasm/api/types/unityengine/rigidbody), [`Physics`](/wasm/api/types/unityengine/physics), [`Player`](/wasm/api/types/cvr/player).
+You will often use this type together with [`BoxCollider`](/wasm/api/types/unityengine/boxcollider), [`Rigidbody`](/wasm/api/types/unityengine/rigidbody), [`Physics`](/wasm/api/types/unityengine/physics) and [`Player`](/wasm/api/types/cvr/player).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

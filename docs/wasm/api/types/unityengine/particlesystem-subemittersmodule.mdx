@@ -4,15 +4,17 @@ description: "UnityEngine.ParticleSystem.SubEmittersModule for ChilloutVR WASM s
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Spawns other particle systems when particles are born, collide or die, as with fireworks. Get it from `particleSystem.subEmitters`. It has 12 bound members and works in worlds and props. In avatars, 12 members throw in the current game build and none run.
+Spawns other particle systems when particles are born, collide or die, the way fireworks work. You get it from `particleSystem.subEmitters`. Scripts in worlds and props can use 12 bound members. Avatar scripts are a different story in the current game build: 12 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.ParticleSystem.SubEmittersModule](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Add a death burst to rockets** (prop script). Each rocket particle triggers the explosion system when it dies, with a 90 percent chance, and the explosion inherits the rocket color. The explosion system should be a child of the rockets.
+### Add a death burst to rockets
+
+When a rocket particle dies it has a 90 percent chance of triggering the explosion system, and the explosion inherits the rocket's color. Make the explosion system a child of the rockets. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -39,7 +41,15 @@ public partial class FireworkSetup : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -60,7 +70,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### AddSubEmitter
 
-AddSubEmitter adds a child particle system that fires on birth, collision, death, trigger or manually. Here each raindrop spawns a splash when it collides; the overload with a probability fires only some of the time. The child must be a child of the parent system in the hierarchy. (prop script)
+Adds a child particle system that fires on birth, collision, death, trigger or manually. Each raindrop here spawns a splash when it collides, and the overload with a probability fires only some of the time. The child has to sit under the parent system in the hierarchy. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -87,7 +97,7 @@ Combine with [`ParticleSystem.SubEmittersModule.RemoveSubEmitter`](/wasm/api/typ
 
 ### enabled
 
-enabled turns all sub emitters of the system on or off at once without removing them. (prop script)
+Turns every sub emitter of the system on or off at once, without removing any of them. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -112,7 +122,7 @@ Combine with [`ParticleSystem.SubEmittersModule.subEmittersCount`](/wasm/api/typ
 
 ### GetSubEmitterEmitProbability
 
-GetSubEmitterEmitProbability returns the chance, from 0 to 1, that the sub emitter at an index fires. (prop script)
+The chance, from 0 to 1, that the sub emitter at a given index fires. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -138,7 +148,7 @@ Combine with [`ParticleSystem.SubEmittersModule.SetSubEmitterEmitProbability`](/
 
 ### GetSubEmitterProperties
 
-GetSubEmitterProperties returns the flags that say what the child inherits from the parent particle, such as color, size or rotation. (prop script)
+Returns the flags for what the child inherits from the parent particle: color, size, rotation and so on. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -165,7 +175,7 @@ Combine with [`ParticleSystem.SubEmittersModule.SetSubEmitterProperties`](/wasm/
 
 ### GetSubEmitterSystem
 
-GetSubEmitterSystem returns the child particle system at an index. The cleanup button clears every child so leftover sparks vanish. (prop script)
+Gives you the child particle system at an index. The cleanup button clears every child and leftover sparks disappear. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -194,7 +204,7 @@ Combine with [`ParticleSystem.SubEmittersModule.SetSubEmitterSystem`](/wasm/api/
 
 ### GetSubEmitterType
 
-GetSubEmitterType returns when the sub emitter fires: Birth, Collision, Death, Trigger or Manual. (prop script)
+When the sub emitter fires: Birth, Collision, Death, Trigger or Manual. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -220,7 +230,7 @@ Combine with [`ParticleSystem.SubEmittersModule.SetSubEmitterType`](/wasm/api/ty
 
 ### RemoveSubEmitter
 
-RemoveSubEmitter removes a sub emitter by its particle system or by index. Disarming the fireworks removes the explosion so rockets just fizzle out. (prop script)
+Takes a sub emitter out, by its particle system or by index. Disarm the fireworks and the explosion is gone, leaving rockets that just fizzle out. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target and own content only" />
 
@@ -246,7 +256,7 @@ Combine with [`ParticleSystem.SubEmittersModule.AddSubEmitter`](/wasm/api/types/
 
 ### SetSubEmitterEmitProbability
 
-SetSubEmitterEmitProbability sets the chance that each sub emitter fires. A slider controls how often rockets burst into a second stage. (prop script)
+Sets the chance that each sub emitter fires. A slider controls how often rockets burst into a second stage. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -272,7 +282,7 @@ Combine with [`ParticleSystem.SubEmittersModule.GetSubEmitterEmitProbability`](/
 
 ### SetSubEmitterProperties
 
-SetSubEmitterProperties changes what the child takes over from the parent particle. Inheriting everything makes the burst match the rocket's color, size, rotation and lifetime. (prop script)
+Changes what the child takes over from the parent particle. Inherit everything and the burst matches the rocket's color, size, rotation and lifetime. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -297,7 +307,7 @@ Combine with [`ParticleSystem.SubEmittersModule.GetSubEmitterProperties`](/wasm/
 
 ### SetSubEmitterSystem
 
-SetSubEmitterSystem replaces the particle system in an existing slot. A selector swaps between several prepared burst styles for the same rocket. (prop script)
+Puts a different particle system into an existing slot. A selector swaps between several prepared burst styles for the same rocket. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -324,7 +334,7 @@ Combine with [`ParticleSystem.SubEmittersModule.GetSubEmitterSystem`](/wasm/api/
 
 ### SetSubEmitterType
 
-SetSubEmitterType changes when a sub emitter fires. Switching between Birth and Death moves the sparkle from launch to the end of the flight. (prop script)
+Changes when a sub emitter fires. Switching from Birth to Death moves the sparkle from the launch to the end of the flight. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -349,7 +359,7 @@ Combine with [`ParticleSystem.SubEmittersModule.GetSubEmitterType`](/wasm/api/ty
 
 ### subEmittersCount
 
-subEmittersCount is the number of sub emitter slots, the upper bound for every index based method. (prop script)
+How many sub emitter slots there are. Every index based method is bounded by it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -376,8 +386,8 @@ Combine with [`ParticleSystem.SubEmittersModule.GetSubEmitterSystem`](/wasm/api/
 
 ## Combine with
 
-These are often used together with this type: [`ParticleSystem.TriggerSubEmitter`](/wasm/api/types/unityengine/particlesystem#triggersubemitter), [`ParticleSystem.EmissionModule`](/wasm/api/types/unityengine/particlesystem-emissionmodule).
+You will often use this type together with [`ParticleSystem.TriggerSubEmitter`](/wasm/api/types/unityengine/particlesystem#triggersubemitter) and [`ParticleSystem.EmissionModule`](/wasm/api/types/unityengine/particlesystem-emissionmodule).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

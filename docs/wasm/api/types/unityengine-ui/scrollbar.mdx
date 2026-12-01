@@ -4,17 +4,19 @@ description: "UnityEngine.UI.Scrollbar for ChilloutVR WASM scripts: 7 bound memb
 tags: [wasm, api, "UnityEngine.UI"]
 ---
 
-TL;DR: A UI scrollbar with a handle whose size and value scripts can set. Often paired with a ScrollRect, or used alone as a stepped selector. It has 7 bound members and works in worlds and props. In avatars, 7 members throw in the current game build and none run.
+A UI scrollbar with a handle whose size and value scripts can set. Often paired with a ScrollRect, or used alone as a stepped selector. Scripts in worlds and props can use 7 bound members. Avatar scripts are a different story in the current game build: 7 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on props and worlds and strips it from other content when it loads.
 
-Unity reference: [UnityEngine.UI.Scrollbar](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Scrollbar.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Scrollbar.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Scroll a chat log to the bottom** (world script). With a bottom to top direction a `value` of 0 shows the newest chat line. `UsePages` turns the bar into a stepped page selector without firing its event.
+### Scroll a chat log to the bottom
+
+With a bottom to top direction, a `value` of 0 shows the newest chat line. `UsePages` turns the bar into a stepped page selector without firing its event. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -44,7 +46,15 @@ public partial class ChatScroll : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -60,7 +70,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### direction
 
-direction is which way the value increases. Setting it directly does not flip the layout; use SetDirection for that. (prop script)
+Which way the value increases. Setting it directly does not flip the layout; SetDirection does that. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -85,7 +95,7 @@ Combine with [`Scrollbar.SetDirection`](/wasm/api/types/unityengine-ui/scrollbar
 
 ### handleRect
 
-handleRect is the RectTransform of the draggable handle. Its Image is tinted by how far the bar is scrolled. (prop script)
+The RectTransform of the draggable handle. Here its Image is tinted by how far the bar is scrolled. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -110,7 +120,7 @@ Combine with [`Scrollbar.size`](/wasm/api/types/unityengine-ui/scrollbar#size), 
 
 ### numberOfSteps
 
-numberOfSteps snaps the value to that many positions; 0 means smooth scrolling. A page count makes the handle click between pages. (prop script)
+Snaps the value to that many positions, with 0 meaning smooth scrolling. Set it to a page count and the handle clicks between pages. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -135,7 +145,7 @@ Combine with [`Scrollbar.size`](/wasm/api/types/unityengine-ui/scrollbar#size). 
 
 ### SetDirection
 
-SetDirection changes the direction and, with the second argument true, also flips the RectTransform layout so the handle stays in place visually. (prop script)
+Changes the direction. Pass true as the second argument to also flip the RectTransform layout and keep the handle in place visually. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -160,7 +170,7 @@ Combine with [`Scrollbar.direction`](/wasm/api/types/unityengine-ui/scrollbar#di
 
 ### SetValueWithoutNotify
 
-SetValueWithoutNotify moves the handle without firing onValueChanged, which avoids feedback loops when a value received from the network is applied. (prop script)
+Moves the handle without firing onValueChanged. Use it when applying a value received from the network to avoid feedback loops. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -185,7 +195,7 @@ Combine with [`Scrollbar.value`](/wasm/api/types/unityengine-ui/scrollbar#value)
 
 ### size
 
-size is the handle's length as a share of the bar from 0 to 1, usually how much of the content is visible. (prop script)
+The handle's length as a share of the bar, from 0 to 1. Usually it reflects how much of the content is visible. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -210,7 +220,7 @@ Combine with [`Scrollbar.handleRect`](/wasm/api/types/unityengine-ui/scrollbar#h
 
 ### value
 
-value is the scroll position from 0 to 1. A scrollbar used as a slider sets the music volume. (prop script)
+The scroll position from 0 to 1. A scrollbar used as a slider sets the music volume. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -235,8 +245,8 @@ Combine with [`Scrollbar.SetValueWithoutNotify`](/wasm/api/types/unityengine-ui/
 
 ## Combine with
 
-These are often used together with this type: [`ScrollRect`](/wasm/api/types/unityengine-ui/scrollrect), [`Slider`](/wasm/api/types/unityengine-ui/slider).
+You will often use this type together with [`ScrollRect`](/wasm/api/types/unityengine-ui/scrollrect) and [`Slider`](/wasm/api/types/unityengine-ui/slider).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

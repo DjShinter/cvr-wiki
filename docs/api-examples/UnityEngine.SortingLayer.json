@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.SortingLayer",
-  "summary": "The 2D sorting layers defined in the project. Static helpers turn names into ids and values, and `layers` lists them all.",
+  "summary": "The 2D sorting layers defined in the project. Static helpers convert names to ids and values, and `layers` lists them all.",
   "example": {
     "title": "Move a sprite to a named layer",
     "target": "world",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LayerPicker : WasmBehaviour\n{\n    public SpriteRenderer sprite;\n    public string layerName = \"Foreground\";\n\n    void Start()\n    {\n        foreach (SortingLayer layer in SortingLayer.layers)\n            Debug.Log($\"Layer {layer.name} id {layer.id} value {layer.value}\");\n\n        int id = SortingLayer.NameToID(layerName);\n        if (SortingLayer.IsValid(id)) sprite.sortingLayerID = id;\n        else Debug.Log($\"No sorting layer called {layerName}\");\n    }\n}\n",
-    "explanation": "The script lists the sorting layers and moves the sprite onto the named one if it exists. SpriteRenderer is not allowed in props, so this is a world script. Layers come from the content project, so check with `IsValid` before using an id."
+    "explanation": "After listing the sorting layers, the script moves the sprite onto the named layer if it exists. It has to be a world script, because SpriteRenderer is not allowed in props. Layers come from the content project, so check an id with `IsValid` before you use it."
   },
   "combine": [
     "UnityEngine.Renderer.sortingLayerID",
@@ -15,7 +15,7 @@
     "GetLayerValueFromID": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LayerOrderCompare : WasmBehaviour\n{\n    public SpriteRenderer a;\n    public SpriteRenderer b;\n\n    void Start()\n    {\n        int va = SortingLayer.GetLayerValueFromID(a.sortingLayerID);\n        int vb = SortingLayer.GetLayerValueFromID(b.sortingLayerID);\n        Debug.Log(va > vb ? a.name + \" draws above\" : b.name + \" draws above or on the same layer\");\n    }\n}\n",
-      "explanation": "`GetLayerValueFromID` returns the layer's position in the sorting order; higher values draw on top. Comparing values tells you which sprite's layer wins.",
+      "explanation": "Higher values draw on top, and `GetLayerValueFromID` returns a layer's position in that order. Compare two values to see whose layer wins.",
       "combine": [
         "UnityEngine.SortingLayer.GetLayerValueFromName",
         "UnityEngine.Renderer.sortingLayerID"
@@ -24,7 +24,7 @@
     "GetLayerValueFromName": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AboveUiCheck : WasmBehaviour\n{\n    public string layerName = \"Effects\";\n\n    void Start()\n    {\n        int value = SortingLayer.GetLayerValueFromName(layerName);\n        int ui = SortingLayer.GetLayerValueFromName(\"Default\");\n        Debug.Log($\"{layerName} is {(value > ui ? \"above\" : \"below\")} Default\");\n    }\n}\n",
-      "explanation": "`GetLayerValueFromName` gives the sort position of a layer by name, without first looking up its id.",
+      "explanation": "With `GetLayerValueFromName` you get a layer's sort position straight from its name, no id lookup first.",
       "combine": [
         "UnityEngine.SortingLayer.GetLayerValueFromID",
         "UnityEngine.SortingLayer.NameToID"
@@ -33,7 +33,7 @@
     "IDToName": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LayerNameLabel : WasmBehaviour\n{\n    public SpriteRenderer sprite;\n    public TMPro.TMP_Text label;\n\n    void Start()\n    {\n        label.text = \"Layer: \" + SortingLayer.IDToName(sprite.sortingLayerID);\n    }\n}\n",
-      "explanation": "`IDToName` turns a sorting layer id from a renderer into its readable name for a debug label.",
+      "explanation": "A renderer stores its sorting layer as an id, and `IDToName` turns it into a readable name for a debug label.",
       "combine": [
         "UnityEngine.SortingLayer.NameToID",
         "UnityEngine.Renderer.sortingLayerID"
@@ -42,7 +42,7 @@
     "IsValid": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SafeLayerAssign : WasmBehaviour\n{\n    public SpriteRenderer sprite;\n    public int layerId;\n\n    void Start()\n    {\n        if (SortingLayer.IsValid(layerId)) sprite.sortingLayerID = layerId;\n        else Debug.Log($\"Sorting layer id {layerId} does not exist in this world\");\n    }\n}\n",
-      "explanation": "`IsValid` checks that a sorting layer id exists before assigning it, since worlds are built in different projects with different layer lists.",
+      "explanation": "Worlds are built in different projects with different layer lists. Check a sorting layer id with `IsValid` before assigning it.",
       "combine": [
         "UnityEngine.SortingLayer.NameToID",
         "UnityEngine.Renderer.sortingLayerID"
@@ -51,7 +51,7 @@
     "NameToID": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MoveToForeground : WasmBehaviour\n{\n    public Renderer[] sprites;\n\n    [ExternallyVisible]\n    public void BringForward()\n    {\n        int id = SortingLayer.NameToID(\"Foreground\");\n        foreach (Renderer r in sprites) r.sortingLayerID = id;\n    }\n}\n",
-      "explanation": "`NameToID` looks up a sorting layer id by name, which renderers take through `sortingLayerID`.",
+      "explanation": "Renderers take a sorting layer id through `sortingLayerID`, and `NameToID` looks that id up by name.",
       "combine": [
         "UnityEngine.SortingLayer.IsValid",
         "UnityEngine.Renderer.sortingLayerID"
@@ -60,7 +60,7 @@
     "id": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FirstLayer : WasmBehaviour\n{\n    public SpriteRenderer sprite;\n\n    void Start()\n    {\n        SortingLayer[] layers = SortingLayer.layers;\n        if (layers.Length > 0) sprite.sortingLayerID = layers[layers.Length - 1].id;\n    }\n}\n",
-      "explanation": "`id` is the unique id of a layer from `SortingLayer.layers`. Assigning the last layer's id puts the sprite on the topmost sorting layer.",
+      "explanation": "Each layer from `SortingLayer.layers` has a unique `id`. Give a sprite the last layer's id and it sits on the topmost sorting layer.",
       "combine": [
         "UnityEngine.SortingLayer.layers",
         "UnityEngine.Renderer.sortingLayerID"
@@ -69,7 +69,7 @@
     "layers": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LayerList : WasmBehaviour\n{\n    public TMPro.TMP_Text list;\n\n    void Start()\n    {\n        string text = \"\";\n        foreach (SortingLayer layer in SortingLayer.layers) text += layer.name + \"\\n\";\n        list.text = text;\n    }\n}\n",
-      "explanation": "`layers` returns every sorting layer in order from back to front, here written to a debug panel.",
+      "explanation": "Every sorting layer, ordered from back to front. The example writes `layers` to a debug panel.",
       "combine": [
         "UnityEngine.SortingLayer.name",
         "UnityEngine.SortingLayer.value"
@@ -78,7 +78,7 @@
     "name": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LayerByName : WasmBehaviour\n{\n    public string wanted = \"Background\";\n\n    void Start()\n    {\n        foreach (SortingLayer layer in SortingLayer.layers)\n            if (layer.name == wanted) Debug.Log($\"{wanted} has id {layer.id}\");\n    }\n}\n",
-      "explanation": "`name` is the layer's name as set in the Tags and Layers settings.",
+      "explanation": "Whatever the layer is called in the Tags and Layers settings is its `name`.",
       "combine": [
         "UnityEngine.SortingLayer.layers",
         "UnityEngine.SortingLayer.id"
@@ -87,7 +87,7 @@
     "value": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LayerRanks : WasmBehaviour\n{\n    void Start()\n    {\n        foreach (SortingLayer layer in SortingLayer.layers)\n            Debug.Log($\"{layer.name} draws at rank {layer.value}\");\n    }\n}\n",
-      "explanation": "`value` is the layer's rank in the sorting order, the same number `GetLayerValueFromID` returns.",
+      "explanation": "The layer's rank in the sorting order. `value` is the same number `GetLayerValueFromID` returns.",
       "combine": [
         "UnityEngine.SortingLayer.GetLayerValueFromID",
         "UnityEngine.SortingLayer.layers"

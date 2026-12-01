@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.GeometryUtility",
-  "summary": "Static geometry helpers: frustum planes from a camera, box versus frustum tests, bounds from points and planes from polygons.",
+  "summary": "Static geometry helpers: frustum planes from a camera, box versus frustum tests, bounds from points, and planes from polygons.",
   "example": {
     "title": "Pause effects that are off screen",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class OffscreenPause : WasmBehaviour\n{\n    public ParticleSystem[] effects;\n    public Renderer[] bounds;\n    private Plane[] planes = new Plane[6];\n\n    void Update()\n    {\n        Camera cam = Camera.main;\n        if (cam == null) return;\n        GeometryUtility.CalculateFrustumPlanes(cam, planes);\n\n        for (int i = 0; i < effects.Length; i++)\n        {\n            bool visible = GeometryUtility.TestPlanesAABB(planes, bounds[i].bounds);\n            if (visible && !effects[i].isPlaying) effects[i].Play();\n            else if (!visible && effects[i].isPlaying) effects[i].Pause();\n        }\n    }\n}\n",
-    "explanation": "Builds the local player's view frustum each frame into a reused array and pauses particle effects whose renderer bounds are outside it. Pair each effect with a renderer that covers its area."
+    "explanation": "Each frame the script builds the local player's view frustum into a reused array and pauses particle effects whose renderer bounds fall outside it. Pair each effect with a renderer that covers its area."
   },
   "combine": [
     "UnityEngine.Camera",
@@ -16,7 +16,7 @@
     "CalculateBounds": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PointsBounds : WasmBehaviour\n{\n    public Transform[] posts;\n    public BoxCollider area;\n\n    void Start()\n    {\n        Vector3[] pts = new Vector3[posts.Length];\n        for (int i = 0; i < posts.Length; i++) pts[i] = posts[i].position;\n        Bounds b = GeometryUtility.CalculateBounds(pts, transform.worldToLocalMatrix);\n        area.center = new Vector3(b.center.x, b.center.y, b.center.z);\n        area.size = new Vector3(b.size.x, b.size.y, b.size.z);\n    }\n}\n",
-      "explanation": "Computes the bounds of a set of points after transforming them with a matrix. Passing the object's world to local matrix sizes a trigger box around a ring of posts.",
+      "explanation": "Computes the bounds of a set of points after transforming them with a matrix. Pass the object's world to local matrix and the result sizes a trigger box around a ring of posts.",
       "combine": [
         "UnityEngine.BoxCollider.size",
         "UnityEngine.Transform.worldToLocalMatrix"
@@ -25,7 +25,7 @@
     "CalculateFrustumPlanes": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class InView : WasmBehaviour\n{\n    public Camera cam;\n    public Renderer target;\n    public AudioSource whisper;\n    private Plane[] planes = new Plane[6];\n\n    void Update()\n    {\n        GeometryUtility.CalculateFrustumPlanes(cam, planes);\n        bool seen = GeometryUtility.TestPlanesAABB(planes, target.bounds);\n        if (!seen && !whisper.isPlaying) whisper.Play();\n    }\n}\n",
-      "explanation": "Fills six planes describing what a camera can see. The overload that takes an array avoids allocating every frame.",
+      "explanation": "Fills six planes describing what a camera can see. Use the overload that takes an array to avoid allocating every frame.",
       "combine": [
         "UnityEngine.GeometryUtility.TestPlanesAABB",
         "UnityEngine.Camera"
@@ -34,7 +34,7 @@
     "TestPlanesAABB": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PauseOffscreen : WasmBehaviour\n{\n    public Animator[] crowd;\n    private Plane[] planes = new Plane[6];\n\n    void Update()\n    {\n        Camera cam = Camera.main;\n        if (cam == null) return;\n        GeometryUtility.CalculateFrustumPlanes(cam, planes);\n        foreach (Animator a in crowd)\n        {\n            Renderer r = a.GetComponentInChildren<Renderer>();\n            a.speed = GeometryUtility.TestPlanesAABB(planes, r.bounds) ? 1f : 0f;\n        }\n    }\n}\n",
-      "explanation": "Tests a bounding box against frustum planes, true when any part is inside. Pausing animators outside the view saves CPU in busy worlds.",
+      "explanation": "Tests a bounding box against frustum planes and returns true when any part is inside. In busy worlds, pausing animators outside the view saves CPU.",
       "combine": [
         "UnityEngine.GeometryUtility.CalculateFrustumPlanes",
         "UnityEngine.Renderer.bounds"
@@ -43,7 +43,7 @@
     "TryCreatePlaneFromPolygon": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TablePlane : WasmBehaviour\n{\n    public Transform[] corners;\n    public Transform ball;\n\n    void Update()\n    {\n        Vector3[] pts = new Vector3[corners.Length];\n        for (int i = 0; i < pts.Length; i++) pts[i] = corners[i].position;\n        if (GeometryUtility.TryCreatePlaneFromPolygon(pts, out Plane table) && !table.GetSide(ball.position))\n            Debug.Log(\"Ball fell below the table\");\n    }\n}\n",
-      "explanation": "Builds a plane from three or more points and returns false if they don't form a valid polygon. Here the corners of a tilting table define a plane to check the ball against.",
+      "explanation": "Builds a plane from three or more points, returning false if they don't form a valid polygon. The corners of a tilting table give the plane the ball is checked against.",
       "combine": []
     }
   }

@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.PlatformEffector2D",
-  "summary": "Makes a 2D collider a one way platform you can jump through from below. Scripts can flip or disable the one way side.",
+  "summary": "Turns a 2D collider into a one way platform you can jump up through from below. Scripts can flip the one way side or switch it off.",
   "example": {
     "title": "Drop through a platform",
     "target": "world",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DropThroughPlatform : WasmBehaviour\n{\n    public PlatformEffector2D effector;\n    private float resetAt;\n\n    [ExternallyVisible]\n    public void DropDown()\n    {\n        effector.rotationalOffset = 180f;\n        resetAt = Time.time + 0.4f;\n    }\n\n    void Update()\n    {\n        if (resetAt > 0f && Time.time > resetAt)\n        {\n            effector.rotationalOffset = 0f;\n            resetAt = 0f;\n        }\n        effector.useOneWay = true;\n        effector.surfaceArc = 160f;\n    }\n}\n",
-    "explanation": "Turning the effector 180 degrees for a moment lets a 2D character fall through the platform, then it flips back. The collider needs Used By Effector enabled."
+    "explanation": "For a moment the effector is turned 180 degrees and a 2D character falls through the platform, then it flips back. The collider needs Used By Effector enabled."
   },
   "combine": [
     "UnityEngine.SurfaceEffector2D",
@@ -16,7 +16,7 @@
     "rotationalOffset": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FlipPlatform : WasmBehaviour\n{\n    public PlatformEffector2D platform;\n\n    [ExternallyVisible]\n    public void Flip()\n    {\n        platform.rotationalOffset = platform.rotationalOffset == 0f ? 180f : 0f;\n    }\n}\n",
-      "explanation": "rotationalOffset rotates the platform's one way direction. Flipping it by 180 degrees turns a floor you can jump through into a ceiling you can drop through.",
+      "explanation": "Rotates the platform's one way direction. Flip it by 180 degrees and a floor you can jump through becomes a ceiling you can drop through.",
       "combine": [
         "UnityEngine.PlatformEffector2D.useOneWay"
       ]
@@ -24,7 +24,7 @@
     "sideArc": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LedgeGrabArc : WasmBehaviour\n{\n    public PlatformEffector2D platform;\n\n    void Start()\n    {\n        platform.useSideFriction = false;\n        platform.sideArc = 10f;\n    }\n}\n",
-      "explanation": "sideArc is the angle that counts as the platform's sides. A small arc means only near horizontal contacts count as sides.",
+      "explanation": "The angle that counts as the platform's sides. With a small arc, only near horizontal contacts count as sides.",
       "combine": [
         "UnityEngine.PlatformEffector2D.useSideFriction",
         "UnityEngine.PlatformEffector2D.useSideBounce"
@@ -33,7 +33,7 @@
     "surfaceArc": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WideTopSurface : WasmBehaviour\n{\n    public PlatformEffector2D platform;\n\n    void Start()\n    {\n        platform.useOneWay = true;\n        platform.surfaceArc = 170f;\n    }\n}\n",
-      "explanation": "surfaceArc is the angle around the platform's up direction that is solid for one way collisions. A wide arc makes the top solid even when landing at a steep angle.",
+      "explanation": "The angle around the platform's up direction that is solid for one way collisions. Make it wide and the top stays solid even when you land at a steep angle.",
       "combine": [
         "UnityEngine.PlatformEffector2D.useOneWay"
       ]
@@ -41,7 +41,7 @@
     "useOneWay": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SolidToggle : WasmBehaviour\n{\n    public PlatformEffector2D platform;\n\n    [ExternallyVisible]\n    public void SetOneWay(bool oneWay)\n    {\n        platform.useOneWay = oneWay;\n    }\n}\n",
-      "explanation": "useOneWay makes the platform passable from below. Turning it off makes it solid from every side.",
+      "explanation": "Lets things pass through the platform from below. Turn it off and the platform is solid from every side.",
       "combine": [
         "UnityEngine.PlatformEffector2D.surfaceArc",
         "UnityEngine.PlatformEffector2D.rotationalOffset"
@@ -50,7 +50,7 @@
     "useOneWayGrouping": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MultiColliderPlatform : WasmBehaviour\n{\n    public PlatformEffector2D platform;\n\n    void Start()\n    {\n        platform.useOneWay = true;\n        platform.useOneWayGrouping = true;\n    }\n}\n",
-      "explanation": "useOneWayGrouping treats all contacts with one object together, so a character made of several colliders passes through the platform as one instead of getting caught half way.",
+      "explanation": "Handles all contacts with one object together. A character built from several colliders passes through as one piece instead of getting caught half way.",
       "combine": [
         "UnityEngine.PlatformEffector2D.useOneWay"
       ]
@@ -58,7 +58,7 @@
     "useSideBounce": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BouncyWalls : WasmBehaviour\n{\n    public PlatformEffector2D platform;\n\n    [ExternallyVisible]\n    public void SetBounce(bool bounce)\n    {\n        platform.useSideBounce = bounce;\n    }\n}\n",
-      "explanation": "useSideBounce decides whether the bounciness of the physics material applies on the platform's sides.",
+      "explanation": "Whether the physics material's bounciness applies on the platform's sides.",
       "combine": [
         "UnityEngine.PlatformEffector2D.useSideFriction",
         "UnityEngine.PlatformEffector2D.sideArc"
@@ -67,7 +67,7 @@
     "useSideFriction": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SlipperySides : WasmBehaviour\n{\n    public PlatformEffector2D platform;\n\n    void Start()\n    {\n        platform.useSideFriction = false;\n    }\n}\n",
-      "explanation": "useSideFriction decides whether friction applies on the sides. Turning it off keeps the player from sticking to the edge of a platform while jumping past it.",
+      "explanation": "Whether friction applies on the sides. With it off, a player jumping past the edge of a platform does not stick to it.",
       "combine": [
         "UnityEngine.PlatformEffector2D.useSideBounce"
       ]

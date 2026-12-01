@@ -4,15 +4,17 @@ description: "UnityEngine.UI.HorizontalOrVerticalLayoutGroup for ChilloutVR WASM
 tags: [wasm, api, "UnityEngine.UI"]
 ---
 
-TL;DR: Shared base of HorizontalLayoutGroup and VerticalLayoutGroup, with spacing and child sizing options. Reference either component through this type. It has 8 bound members and works in worlds and props. In avatars, 8 members throw in the current game build and none run.
+Shared base of HorizontalLayoutGroup and VerticalLayoutGroup, holding spacing and child sizing options. Reference either component through this type. Scripts in worlds and props can use 8 bound members. Avatar scripts are a different story in the current game build: 8 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.UI.HorizontalOrVerticalLayoutGroup](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.HorizontalOrVerticalLayoutGroup.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.HorizontalOrVerticalLayoutGroup.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Compact or roomy menu layout** (world script). The same script works on a horizontal or vertical layout group and changes the menu spacing. Children control their own height through LayoutElement.
+### Compact or roomy menu layout
+
+One script changes the menu spacing on either a horizontal or a vertical layout group. Children control their own height through LayoutElement. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -37,7 +39,15 @@ public partial class MenuSpacing : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -54,7 +64,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### childControlHeight
 
-childControlHeight lets the layout group set each child's height from its layout properties. Marking the layout for rebuild applies the change right away. (world script)
+Lets the layout group set each child's height from its layout properties. Mark the layout for rebuild and the change applies right away. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -80,7 +90,7 @@ Combine with [`HorizontalOrVerticalLayoutGroup.childForceExpandHeight`](/wasm/ap
 
 ### childControlWidth
 
-childControlWidth lets the group set each child's width. Off, children keep the width you gave them. (world script)
+Lets the group set each child's width. With it off, children keep the width you gave them. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -106,7 +116,7 @@ Combine with [`HorizontalOrVerticalLayoutGroup.childForceExpandWidth`](/wasm/api
 
 ### childForceExpandHeight
 
-childForceExpandHeight makes children share any extra height. Together with childControlHeight the rows fill the whole panel. (world script)
+Children share any extra height. Combined with childControlHeight, the rows fill the whole panel. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -133,7 +143,7 @@ Combine with [`HorizontalOrVerticalLayoutGroup.childControlHeight`](/wasm/api/ty
 
 ### childForceExpandWidth
 
-childForceExpandWidth makes children share extra width, so a row of buttons fills the toolbar. (world script)
+Children share extra width, and a row of buttons fills the toolbar. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -160,7 +170,7 @@ Combine with [`HorizontalOrVerticalLayoutGroup.childControlWidth`](/wasm/api/typ
 
 ### childScaleHeight
 
-childScaleHeight makes the group take each child's scale into account for its height, which helps when buttons scale up on hover. (world script)
+Takes each child's scale into account for its height. Turn it on when buttons scale up on hover. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -186,7 +196,7 @@ Combine with [`HorizontalOrVerticalLayoutGroup.childScaleWidth`](/wasm/api/types
 
 ### childScaleWidth
 
-childScaleWidth makes the group take each child's scale into account for its width. (world script)
+Takes each child's scale into account for its width. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -212,7 +222,7 @@ Combine with [`HorizontalOrVerticalLayoutGroup.childScaleHeight`](/wasm/api/type
 
 ### reverseArrangement
 
-reverseArrangement lays the children out in reverse order, so a chat log can show the newest entry first without reordering the hierarchy. (world script)
+Lays the children out in reverse order. A chat log can show the newest entry first without reordering the hierarchy. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -238,7 +248,7 @@ Combine with [`HorizontalOrVerticalLayoutGroup.spacing`](/wasm/api/types/unityen
 
 ### spacing
 
-spacing is the gap between children in UI units. (world script)
+The gap between children, in UI units. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -264,8 +274,8 @@ Combine with [`HorizontalOrVerticalLayoutGroup.childForceExpandWidth`](/wasm/api
 
 ## Combine with
 
-These are often used together with this type: [`LayoutGroup`](/wasm/api/types/unityengine-ui/layoutgroup), [`LayoutElement`](/wasm/api/types/unityengine-ui/layoutelement), [`LayoutRebuilder`](/wasm/api/types/unityengine-ui/layoutrebuilder).
+You will often use this type together with [`LayoutGroup`](/wasm/api/types/unityengine-ui/layoutgroup), [`LayoutElement`](/wasm/api/types/unityengine-ui/layoutelement) and [`LayoutRebuilder`](/wasm/api/types/unityengine-ui/layoutrebuilder).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

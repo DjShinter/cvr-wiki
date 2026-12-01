@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.DistanceJoint2D",
-  "summary": "A 2D joint that keeps two bodies at a fixed distance, or only stops them going further apart with `maxDistanceOnly`. Only kept on world content.",
+  "summary": "A 2D joint that keeps two bodies at a fixed distance, or with `maxDistanceOnly` only stops them moving further apart. Only kept on world content.",
   "example": {
     "title": "Grappling rope in a 2D platformer",
     "target": "world",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GrappleRope : WasmBehaviour\n{\n    public DistanceJoint2D rope;\n    public LineRenderer line;\n    public float reelSpeed = 2f;\n    public float minLength = 0.5f;\n\n    [ExternallyVisible]\n    public void Attach(Rigidbody2D anchor)\n    {\n        rope.connectedBody = anchor;\n        rope.autoConfigureDistance = false;\n        rope.distance = Vector2.Distance(transform.position, anchor.position);\n        rope.maxDistanceOnly = true;\n        rope.enabled = true;\n    }\n\n    [ExternallyVisible]\n    public void ReelIn()\n    {\n        rope.distance = Mathf.Max(minLength, rope.distance - reelSpeed * Time.deltaTime);\n    }\n\n    void Update()\n    {\n        line.enabled = rope.enabled;\n        if (!rope.enabled) return;\n        line.SetPosition(0, transform.position);\n        line.SetPosition(1, rope.connectedBody.position);\n    }\n}\n",
-    "explanation": "Attaches the player to an anchor with a rope that can go slack (`maxDistanceOnly`) but never longer than its length, shortens it while the reel button is held and draws it with a line."
+    "explanation": "Ties the player to an anchor with a rope that can go slack (`maxDistanceOnly`) but never gets longer than its length. Holding the reel button shortens it, and a line draws it."
   },
   "combine": [
     "UnityEngine.AnchoredJoint2D",
@@ -16,7 +16,7 @@
     "autoConfigureDistance": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RopeFromStart : WasmBehaviour\n{\n    public DistanceJoint2D rope;\n\n    void Start()\n    {\n        rope.autoConfigureDistance = true;\n        Debug.Log(\"Rope length set to \" + rope.distance);\n    }\n}\n",
-      "explanation": "autoConfigureDistance sets the distance from where the two bodies are when the joint starts, so the rope is exactly as long as placed in the scene.",
+      "explanation": "Takes the distance from where the two bodies are when the joint starts. With autoConfigureDistance on, the rope is exactly as long as you placed it in the scene.",
       "combine": [
         "UnityEngine.DistanceJoint2D.distance"
       ]
@@ -24,7 +24,7 @@
     "distance": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Winch : WasmBehaviour\n{\n    public DistanceJoint2D rope;\n    public float speed = 1f;\n    private float input;\n\n    [ExternallyVisible]\n    public void SetInput(float value) { input = Mathf.Clamp(value, -1f, 1f); }\n\n    void FixedUpdate()\n    {\n        rope.autoConfigureDistance = false;\n        rope.distance = Mathf.Clamp(rope.distance + input * speed * Time.fixedDeltaTime, 0.5f, 10f);\n    }\n}\n",
-      "explanation": "distance is the length the joint keeps between the anchors. A winch reels it in and out from an input value.",
+      "explanation": "The length the joint keeps between the anchors. A winch reels it in and out from an input value.",
       "combine": [
         "UnityEngine.DistanceJoint2D.autoConfigureDistance",
         "UnityEngine.DistanceJoint2D.maxDistanceOnly"
@@ -33,7 +33,7 @@
     "maxDistanceOnly": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SlackRope : WasmBehaviour\n{\n    public DistanceJoint2D rope;\n\n    [ExternallyVisible]\n    public void SetRigid(bool rigid)\n    {\n        rope.maxDistanceOnly = !rigid;\n    }\n}\n",
-      "explanation": "maxDistanceOnly makes the joint act like a rope that can go slack instead of a rigid rod. The toggle switches between the two.",
+      "explanation": "Turns the joint into a rope that can go slack instead of a rigid rod. The toggle in the example switches maxDistanceOnly between the two.",
       "combine": [
         "UnityEngine.DistanceJoint2D.distance"
       ]

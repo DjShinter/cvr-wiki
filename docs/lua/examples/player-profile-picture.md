@@ -1,15 +1,12 @@
 ---
 title: "Player Profile Picture"
-description: "This is an example how we can request and use the player's profile and avatar's picture."
+description: "Request the local player's profile picture and avatar picture and show them on two planes."
 tags: [lua, example]
 ---
 
-TL;DR: Request the local player's profile picture and avatar picture, then put them on two bound mesh renderers.
+This script requests the local player's profile picture and the picture of their current avatar, then puts each one on a plane in the scene.
 
-All you need to do, is create 2 planes. One for the player's picture and the other for the player avatar's picture, and
-add their MeshRenderers as bound object.
-
-Note: bind the Mesh Renderer components directly in the script's bound objects. If you bind the GameObjects instead, call `GetComponent` on each one to get its Mesh Renderer. In the inspector, a correctly bound entry shows the Mesh Renderer component icon, not the GameObject icon.
+For the setup, create two planes, one for the profile picture and one for the avatar picture, and add their Mesh Renderers to the script's Bound Objects as `playerMeshRenderer` and `avatarMeshRenderer`. Bind the Mesh Renderer components themselves rather than the GameObjects. In the inspector, a correctly bound entry shows the Mesh Renderer component icon, not the GameObject icon. If you do bind the GameObjects, call `GetComponent` on each one to get its Mesh Renderer.
 
 ```lua
 UnityEngine = require "UnityEngine"

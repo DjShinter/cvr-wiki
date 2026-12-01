@@ -1,17 +1,15 @@
 ---
 title: Visual Novel / Storyboard
-description: Branching visual-novel / storyboard engine with character-by-character text reveal and two-choice branching. World context.
+description: A small branching visual novel engine for worlds, with text revealed character by character and two-choice branches.
 tags: [wasm, examples, world, game, visual-novel]
 source: docs/examples/world/VisualNovel.cs
 ---
 
-TL;DR: Dialog nodes are an inspector-edited array of `DialogNode` structs (speaker, text, default next node, two choice strings + goto indexes). The script reveals text character-by-character, then shows either a continue button or a two-choice panel depending on whether the current node defines choices. Pure local, no networking.
-
-**Context**: World. Purely scene-based; no storage or networking required.
+This is a small engine for branching dialog, the kind you would use for a visual novel or a storyboard in a world. The story is an array of `DialogNode` structs you edit in the inspector, each with a speaker, text, a default next node, and two choice strings with goto indexes. The script reveals the text character by character, then shows either a continue button or a two-choice panel, depending on whether the current node defines choices. Everything happens locally in the scene, with no storage or networking.
 
 ## Scene setup
 
-You need a world Canvas with these elements:
+You need a world Canvas with these elements.
 
 | Element | Purpose |
 | --- | --- |
@@ -20,7 +18,7 @@ You need a world Canvas with these elements:
 | `continuePanel` | A button hosting `Advance` (`onClick` → `OnAdvanceClicked`). |
 | `choicePanel` | Two buttons with labels `choiceALabel`, `choiceBLabel`, wired to `OnChoiceAClicked` and `OnChoiceBClicked`. |
 
-Put a `VisualNovel` component on the world root and lay out the story in its `nodes[]` array. Each entry has `speaker`, `text`, and either `nextDefault` (for linear continuation) or `choiceA` / `choiceAGoto` / `choiceB` / `choiceBGoto` (for a branch).
+Put a `VisualNovel` component on the world root and lay out the story in its `nodes[]` array. Each entry has `speaker`, `text`, and either `nextDefault` to continue in a line or `choiceA` / `choiceAGoto` / `choiceB` / `choiceBGoto` for a branch.
 
 ## Shape
 
@@ -38,7 +36,7 @@ public partial struct DialogNode
 }
 ```
 
-Example nodes (you fill these out in the Unity inspector):
+A few example nodes, as you would fill them out in the Unity inspector:
 
 ```text
 [0] speaker: "Narrator"  text: "You stand at a crossroads."  nextDefault: 1
@@ -63,42 +61,32 @@ void Update()
 }
 ```
 
-`OnAdvanceClicked` snaps to the full text if mid-reveal, otherwise moves to `nextDefault`. `OnChoiceAClicked` and `OnChoiceBClicked` jump to the goto index. All three are `public` and `[ExternallyVisible]` because buttons call them through UnityEvents.
+`OnAdvanceClicked` snaps to the full text if the reveal is still running, and otherwise moves to `nextDefault`. `OnChoiceAClicked` and `OnChoiceBClicked` jump to the goto index. All three are `public` and `[ExternallyVisible]` because buttons call them through UnityEvents.
 
-`DialogNode` holds strings, so the CCK source generator emits serialization code for it; declare it `partial` so the generated half can attach.
+Because `DialogNode` holds strings, the CCK source generator emits serialization code for it, so declare it `partial` to let the generated half attach.
 
 Source: `examples/world/VisualNovel.cs`.
 
-## Dos
+## Tips and common mistakes
 
-**Pre-load all dialog** in the inspector as a single `DialogNode[]`. No runtime parsing, no file reads per node.
+Keep all the dialog in the inspector as a single `DialogNode[]`, with no runtime parsing and no file reads per node. Loading it from `FileStorage` at runtime would cost a user permission and a host call per read for what is really a static asset.
 
-**Use `Time.time` deltas** for the reveal animation. It is cheap, and drift across a session doesn't matter for text pacing.
+The reveal uses `Time.time` deltas in `Update` with a stored `revealStartTime`. That is cheap, and drift across a session doesn't matter for text pacing. Unity coroutines are not an option here, since `StartCoroutine` is not part of the bound surface. `Substring` allocates once per frame during a reveal, which is fine, but avoid allocating strings beyond that.
 
-**Store `currentIndex`** as `[WasmSerialized]` so you can set the starting node in the inspector while testing.
+Storing `currentIndex` as `[WasmSerialized]` lets you set the starting node in the inspector while testing. Check `nextDefault`, `choiceAGoto` and `choiceBGoto` against `nodes.Length` before jumping, because invalid indexes silently do nothing.
 
-**Validate `nextDefault` / `choiceAGoto` / `choiceBGoto`** against `nodes.Length` before jumping. Invalid indexes silently do nothing.
-
-## Don'ts
-
-**Don't load dialog from `FileStorage` at runtime.** Keep it in the inspector. File storage needs a user permission and a host call per read, which is wasteful for what is a static asset.
-
-**Don't allocate strings beyond what you need.** `Substring` allocates once per frame during a reveal, which is fine; avoid more than that.
-
-**Don't use Unity coroutines** for reveal timing. Use `Update` and a stored `revealStartTime`; `StartCoroutine` is not part of the bound surface.
-
-**Don't branch on `Player.GetUsername()`.** A username is not a stable identity. For a per-user save, use `Player.GetUserId()` (needs the `AccessUserIdentity` permission) or simply `FileStorage`, which is already per user.
+If you branch per user, don't use `Player.GetUsername()`, which is not a stable identity. For a per-user save, use `Player.GetUserId()` (needs the `AccessUserIdentity` permission) or simply `FileStorage`, which is already per user.
 
 ## Validator
 
-Paste `VisualNovel.cs` into the [validator](../../validator.mdx) with the **World** context. The script defines no game events; dialog is fully local.
+Paste `VisualNovel.cs` into the [validator](../../validator.mdx) with the **World** context. The script defines no game events, since the dialog is fully local.
 
-## Extensions
+## Extending it
 
 | Extension | How |
 | --- | --- |
-| Audio per line | Add an `AudioClip` field to `DialogNode` and play in `ShowNode`. |
-| Portraits | A `Sprite` field and a dedicated `UnityEngine.UI.Image` swap. |
+| Audio per line | Add an `AudioClip` field to `DialogNode` and play it in `ShowNode`. |
+| Portraits | Add a `Sprite` field and swap it into a dedicated `UnityEngine.UI.Image`. |
 | Save progress | Combine with the [Idle](idle.md) save pattern to remember the last-seen node across sessions. |
 | Flag-based branching | Add a `bool[] flags` state and conditional `goto` logic in `TakeChoice`. |
 | Rich text | TMP supports inline tags, so embed `<color>` / `<b>` in node text to style individual words. |
@@ -222,4 +210,4 @@ public partial class VisualNovel : WasmBehaviour
 
 ## Related
 
-See [File Storage](../../file-storage.md) for save progress extensions and [Events](../../events.md) for the events you can use instead of coroutines.
+[File Storage](../../file-storage.md) helps if you add saved progress, and [Events](../../events.md) lists the events you can use instead of coroutines.

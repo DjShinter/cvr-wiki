@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.TextGenerator",
-  "summary": "Lays out legacy UI text and reports line count, character count and preferred size. `Text.cachedTextGenerator` gives the generator a label already uses.",
+  "summary": "Lays out legacy UI text and reports line count, character count and preferred size. To reuse the generator a label already has, take `Text.cachedTextGenerator`.",
   "example": {
     "title": "Count visible lines of a chat box",
     "target": "prop",
     "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ChatLines : WasmBehaviour\n{\n    public Text chat;\n    public int maxLines = 6;\n\n    [ExternallyVisible]\n    public void Append(string line)\n    {\n        chat.text += \"\\n\" + line;\n        TextGenerator gen = new TextGenerator();\n        TextGenerationSettings settings = chat.GetGenerationSettings(chat.rectTransform.rect.size);\n        gen.Populate(chat.text, settings);\n        while (gen.lineCount > maxLines && chat.text.Contains(\"\\n\"))\n        {\n            chat.text = chat.text.Substring(chat.text.IndexOf('\\n') + 1);\n            gen.Populate(chat.text, settings);\n        }\n    }\n}\n",
-    "explanation": "After each new line the text is laid out with `Populate`, and the oldest lines are dropped until `lineCount` fits the box."
+    "explanation": "Each time a line arrives the text is laid out again with `Populate`, and the oldest lines are dropped until `lineCount` fits the box."
   },
   "combine": [
     "UnityEngine.TextGenerationSettings",
@@ -15,7 +15,7 @@
     "GetCharactersArray": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class CaretPlacer : WasmBehaviour\n{\n    public Text label;\n    public RectTransform caret;\n\n    [ExternallyVisible]\n    public void Measure(string message)\n    {\n        TextGenerator gen = new TextGenerator();\n        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);\n        gen.Populate(message, settings);\n        UICharInfo[] chars = gen.GetCharactersArray();\n        if (chars.Length == 0) return;\n        UICharInfo last = chars[chars.Length - 1];\n        caret.anchoredPosition = last.cursorPos + new Vector2(last.charWidth, 0f);\n        label.text = message;\n    }\n}\n",
-      "explanation": "GetCharactersArray returns the cursor position and width of every character after layout. The caret is placed right after the last character of a chat input.",
+      "explanation": "After layout you get the cursor position and width of every character. A chat input uses them to put the caret right after the last character.",
       "combine": [
         "UnityEngine.TextGenerator.GetLinesArray"
       ]
@@ -23,7 +23,7 @@
     "GetLinesArray": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class FirstLineOnly : WasmBehaviour\n{\n    public Text label;\n\n\n    [ExternallyVisible]\n    public void Measure(string message)\n    {\n        TextGenerator gen = new TextGenerator();\n        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);\n        gen.Populate(message, settings);\n        UILineInfo[] lines = gen.GetLinesArray();\n        int cut = lines.Length > 1 ? lines[1].startCharIdx : message.Length;\n        label.text = message.Substring(0, cut).TrimEnd();\n    }\n}\n",
-      "explanation": "GetLinesArray returns where each wrapped line starts. A name plate keeps only the part of the message that fits on its first line.",
+      "explanation": "Tells you where each wrapped line starts. A name plate keeps only the part of a message that fits on its first line.",
       "combine": [
         "UnityEngine.TextGenerator.lineCount"
       ]
@@ -31,7 +31,7 @@
     "GetPreferredHeight": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class FitHeight : WasmBehaviour\n{\n    public Text label;\n\n\n    [ExternallyVisible]\n    public void Measure(string message)\n    {\n        TextGenerator gen = new TextGenerator();\n        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);\n        float h = gen.GetPreferredHeight(message, settings) / label.pixelsPerUnit;\n        label.rectTransform.sizeDelta = new Vector2(label.rectTransform.sizeDelta.x, h);\n        label.text = message;\n    }\n}\n",
-      "explanation": "GetPreferredHeight measures how tall the text wants to be with the given settings. A speech bubble grows to fit the message.",
+      "explanation": "Measures how tall the text wants to be with the given settings. A speech bubble grows to fit its message.",
       "combine": [
         "UnityEngine.TextGenerator.GetPreferredWidth",
         "UnityEngine.RectTransform.sizeDelta"
@@ -40,7 +40,7 @@
     "GetPreferredWidth": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class FitWidth : WasmBehaviour\n{\n    public Text label;\n    public float padding = 20f;\n\n    [ExternallyVisible]\n    public void Measure(string message)\n    {\n        TextGenerator gen = new TextGenerator();\n        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);\n        float w = gen.GetPreferredWidth(message, settings) / label.pixelsPerUnit;\n        label.rectTransform.sizeDelta = new Vector2(w + padding, label.rectTransform.sizeDelta.y);\n        label.text = message;\n    }\n}\n",
-      "explanation": "GetPreferredWidth measures the unwrapped width of the text. A tag resizes to hug a player's name plus some padding.",
+      "explanation": "Measures the text's width without wrapping. A tag resizes to hug a player's name plus some padding.",
       "combine": [
         "UnityEngine.TextGenerator.GetPreferredHeight"
       ]
@@ -48,7 +48,7 @@
     "GetVerticesArray": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class VertexBounds : WasmBehaviour\n{\n    public Text label;\n\n\n    [ExternallyVisible]\n    public void Measure(string message)\n    {\n        TextGenerator gen = new TextGenerator();\n        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);\n        gen.Populate(message, settings);\n        UIVertex[] verts = gen.GetVerticesArray();\n        float maxX = 0f;\n        foreach (UIVertex v in verts) maxX = Mathf.Max(maxX, v.position.x);\n        Debug.Log(\"Text reaches x = \" + maxX + \" with \" + verts.Length + \" vertices\");\n    }\n}\n",
-      "explanation": "GetVerticesArray returns the generated glyph vertices. Scanning them gives the exact right edge of the drawn text.",
+      "explanation": "The generated glyph vertices. Scan them to find the exact right edge of the drawn text.",
       "combine": [
         "UnityEngine.TextGenerator.vertexCount",
         "UnityEngine.UIVertex"
@@ -57,7 +57,7 @@
     "Invalidate": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class RemeasureAfterFont : WasmBehaviour\n{\n    public Text label;\n    public Font bigFont;\n\n    [ExternallyVisible]\n    public void Measure(string message)\n    {\n        TextGenerator gen = new TextGenerator();\n        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);\n        gen.Populate(message, settings);\n        label.font = bigFont;\n        gen.Invalidate();\n        settings = label.GetGenerationSettings(label.rectTransform.rect.size);\n        gen.Populate(message, settings);\n        Debug.Log(\"Lines with the new font: \" + gen.lineCount);\n    }\n}\n",
-      "explanation": "Invalidate marks the generator's cached result as stale so the next Populate always rebuilds, which you want after swapping fonts.",
+      "explanation": "Marks the cached result as stale, forcing the next Populate to rebuild. Call it after swapping fonts.",
       "combine": [
         "UnityEngine.TextGenerator.Populate"
       ]
@@ -65,7 +65,7 @@
     "Populate": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class WouldWrap : WasmBehaviour\n{\n    public Text label;\n    public Image warning;\n\n    [ExternallyVisible]\n    public void Measure(string message)\n    {\n        TextGenerator gen = new TextGenerator();\n        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);\n        gen.Populate(message, settings);\n        warning.enabled = gen.lineCount > 1;\n    }\n}\n",
-      "explanation": "Populate lays out a string with the given settings and fills the generator's results. A warning icon appears when the entered text would wrap.",
+      "explanation": "Lays out a string with the given settings and fills in the generator's results. Here a warning icon appears when the entered text would wrap.",
       "combine": [
         "UnityEngine.TextGenerator.lineCount"
       ]
@@ -73,7 +73,7 @@
     "PopulateWithErrors": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class CheckedPopulate : WasmBehaviour\n{\n    public Text label;\n\n\n    [ExternallyVisible]\n    public void Measure(string message)\n    {\n        TextGenerator gen = new TextGenerator();\n        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);\n        bool ok = gen.PopulateWithErrors(message, settings, label.gameObject);\n        if (ok) label.text = message;\n    }\n}\n",
-      "explanation": "PopulateWithErrors works like Populate but logs layout problems against the given GameObject, useful while building a new text panel.",
+      "explanation": "Same as Populate, except layout problems are logged against the GameObject you pass. Worth using while you build a new text panel.",
       "combine": [
         "UnityEngine.TextGenerator.Populate"
       ]
@@ -81,7 +81,7 @@
     "characterCount": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class CharTally : WasmBehaviour\n{\n    public Text label;\n    public Text counter;\n\n    [ExternallyVisible]\n    public void Measure(string message)\n    {\n        TextGenerator gen = new TextGenerator();\n        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);\n        gen.Populate(message, settings);\n        counter.text = gen.characterCount + \" characters laid out\";\n    }\n}\n",
-      "explanation": "characterCount is the number of characters the generator produced, including line breaks.",
+      "explanation": "How many characters the generator produced, line breaks included.",
       "combine": [
         "UnityEngine.TextGenerator.characterCountVisible"
       ]
@@ -89,7 +89,7 @@
     "characterCountVisible": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class OverflowCheck : WasmBehaviour\n{\n    public Text label;\n    public Image moreArrow;\n\n    [ExternallyVisible]\n    public void Measure(string message)\n    {\n        TextGenerator gen = new TextGenerator();\n        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);\n        gen.Populate(message, settings);\n        moreArrow.enabled = gen.characterCountVisible < message.Length;\n        label.text = message;\n    }\n}\n",
-      "explanation": "characterCountVisible counts only the characters that fit inside the rect. If it is less than the string length, the text overflows, so a more arrow appears.",
+      "explanation": "Counts only the characters that fit inside the rect. When it is lower than the string length the text overflows, and the example shows a more arrow.",
       "combine": [
         "UnityEngine.TextGenerator.characterCount"
       ]
@@ -97,7 +97,7 @@
     "fontSizeUsedForBestFit": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class BestFitSize : WasmBehaviour\n{\n    public Text label;\n\n\n    [ExternallyVisible]\n    public void Measure(string message)\n    {\n        TextGenerator gen = new TextGenerator();\n        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);\n        label.resizeTextForBestFit = true;\n        settings = label.GetGenerationSettings(label.rectTransform.rect.size);\n        gen.Populate(message, settings);\n        Debug.Log(\"Best fit picked size \" + gen.fontSizeUsedForBestFit);\n    }\n}\n",
-      "explanation": "fontSizeUsedForBestFit reports the size Best Fit chose. It lets several labels share the smallest chosen size so they match.",
+      "explanation": "The size Best Fit picked. Several labels can read it and share the smallest size to stay matched.",
       "combine": [
         "UnityEngine.UI.Text.resizeTextForBestFit"
       ]
@@ -105,7 +105,7 @@
     "lineCount": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class LineLimit : WasmBehaviour\n{\n    public Text label;\n    public int maxLines = 2;\n\n    [ExternallyVisible]\n    public void Measure(string message)\n    {\n        TextGenerator gen = new TextGenerator();\n        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);\n        gen.Populate(message, settings);\n        if (gen.lineCount <= maxLines) label.text = message;\n        else Debug.Log(\"Message too long for the sign\");\n    }\n}\n",
-      "explanation": "lineCount is how many lines the text wrapped into. The sign only accepts messages that fit in two lines.",
+      "explanation": "How many lines the text wrapped into. The sign accepts only messages that fit in two.",
       "combine": [
         "UnityEngine.TextGenerator.GetLinesArray"
       ]
@@ -113,7 +113,7 @@
     "rectExtents": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class TextBounds : WasmBehaviour\n{\n    public Text label;\n    public RectTransform background;\n\n    [ExternallyVisible]\n    public void Measure(string message)\n    {\n        TextGenerator gen = new TextGenerator();\n        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);\n        gen.Populate(message, settings);\n        Rect r = gen.rectExtents;\n        background.sizeDelta = new Vector2(r.width, r.height) / label.pixelsPerUnit;\n        label.text = message;\n    }\n}\n",
-      "explanation": "rectExtents is the rectangle the generator laid the text in. Sizing a background from it keeps a label's backing plate in sync.",
+      "explanation": "The rectangle the text was laid out in. Size a label's backing plate from it to keep the two in sync.",
       "combine": [
         "UnityEngine.TextGenerator.GetPreferredWidth"
       ]
@@ -121,7 +121,7 @@
     "vertexCount": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class VertexBudget : WasmBehaviour\n{\n    public Text label;\n\n\n    [ExternallyVisible]\n    public void Measure(string message)\n    {\n        TextGenerator gen = new TextGenerator();\n        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);\n        gen.Populate(message, settings);\n        Debug.Log(message.Length + \" chars made \" + gen.vertexCount + \" vertices\");\n    }\n}\n",
-      "explanation": "vertexCount is the number of vertices generated, four per visible character. It is a quick cost check for very long UI text.",
+      "explanation": "Number of vertices generated, four per visible character. Check it for a quick idea of what very long UI text costs.",
       "combine": [
         "UnityEngine.TextGenerator.GetVerticesArray"
       ]

@@ -5,7 +5,7 @@
     "title": "Only count visible badges",
     "target": "prop",
     "code": "using TMPro;\nusing UnityEngine.EventSystems;\nusing UnityEngine.UI;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class BadgeCounter : WasmBehaviour\n{\n    public Image[] badges;\n    public TextMeshProUGUI counter;\n\n    [ExternallyVisible]\n    public void Refresh()\n    {\n        int shown = 0;\n        foreach (Image badge in badges)\n        {\n            UIBehaviour ui = badge;\n            if (ui == null || ui.IsDestroyed()) continue;\n            if (ui.IsActive()) shown++;\n        }\n        counter.text = shown + \" / \" + badges.Length + \" badges\";\n    }\n}\n",
-    "explanation": "Counts the badge images that are really showing, skipping any that were destroyed or whose object or component is turned off. Call `Refresh` after unlocking a badge."
+    "explanation": "Counts the badge images that are actually showing, skipping any that were destroyed or whose object or component is turned off. Call `Refresh` after unlocking a badge."
   },
   "combine": [
     "UnityEngine.UI.Image",
@@ -16,7 +16,7 @@
     "IsActive": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.EventSystems;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class VisibleToggles : WasmBehaviour\n{\n    public Toggle[] toggles;\n    public TMP_Text label;\n\n    [ExternallyVisible]\n    public void Count()\n    {\n        int active = 0;\n        foreach (UIBehaviour t in toggles) if (t.IsActive()) active++;\n        label.text = $\"{active} options available\";\n    }\n}\n",
-      "explanation": "True when the UI component is enabled and its object is active in the hierarchy. Any UI component such as a Toggle or Image can be treated as a UIBehaviour.",
+      "explanation": "True when the UI component is enabled and its object is active in the hierarchy. You can treat any UI component, a Toggle or an Image for instance, as a UIBehaviour and ask it.",
       "combine": [
         "UnityEngine.EventSystems.UIBehaviour.IsDestroyed",
         "UnityEngine.UI.Toggle"
@@ -25,7 +25,7 @@
     "IsDestroyed": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.EventSystems;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class SafeRefresh : WasmBehaviour\n{\n    public Image[] icons;\n\n    [ExternallyVisible]\n    public void Refresh()\n    {\n        foreach (UIBehaviour icon in icons)\n        {\n            if (icon == null || icon.IsDestroyed()) continue;\n            ((Image)icon).color = Color.white;\n        }\n    }\n}\n",
-      "explanation": "True once the component has been destroyed, so a script holding references to UI it doesn't own can skip ones that are gone.",
+      "explanation": "True once the component has been destroyed. A script holding references to UI it doesn't own can use it to skip the ones that are gone.",
       "combine": [
         "UnityEngine.EventSystems.UIBehaviour.IsActive",
         "UnityEngine.UI.Image"

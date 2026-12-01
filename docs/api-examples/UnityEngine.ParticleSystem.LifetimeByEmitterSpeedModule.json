@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.ParticleSystem.LifetimeByEmitterSpeedModule",
-  "summary": "Scales the starting lifetime of particles by how fast the emitter moves. Get it from `particleSystem.lifetimeByEmitterSpeed`.",
+  "summary": "Scales the starting lifetime of particles by how fast the emitter is moving. You get it from `particleSystem.lifetimeByEmitterSpeed`.",
   "example": {
     "title": "Shorter dust trails at high speed",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DustBySpeed : WasmBehaviour\n{\n    public ParticleSystem dust;\n\n    void Start()\n    {\n        ParticleSystem.MainModule main = dust.main;\n        main.emitterVelocityMode = ParticleSystemEmitterVelocityMode.Transform;\n\n        ParticleSystem.LifetimeByEmitterSpeedModule bySpeed = dust.lifetimeByEmitterSpeed;\n        bySpeed.enabled = true;\n        bySpeed.range = new Vector2(0f, 8f);\n        bySpeed.curve = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 0.3f));\n    }\n}\n",
-    "explanation": "When the prop moves at 8 m/s the dust lives only 30 percent of its normal lifetime, so the trail stays short. The emitter velocity comes from the transform because the prop has no rigidbody driving the system."
+    "explanation": "At 8 m/s the dust only lives 30 percent of its normal lifetime and the trail stays short. Because no rigidbody drives the system, the emitter velocity comes from the transform."
   },
   "combine": [
     "UnityEngine.ParticleSystem.MainModule",
@@ -15,7 +15,7 @@
     "curve": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ShortTrailWhenFast : WasmBehaviour\n{\n    public ParticleSystem exhaust;\n\n    void Start()\n    {\n        ParticleSystem.LifetimeByEmitterSpeedModule bySpeed = exhaust.lifetimeByEmitterSpeed;\n        bySpeed.enabled = true;\n        bySpeed.range = new Vector2(0f, 20f);\n        bySpeed.curve = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 0.3f));\n    }\n}\n",
-      "explanation": "`curve` scales each particle's start lifetime by the emitter's speed. A racing prop leaves short puffs at speed and long lazy smoke when idle.",
+      "explanation": "Scales each particle's start lifetime by the emitter's speed. A racing prop leaves short puffs when it is fast and long lazy smoke when it sits idle.",
       "combine": [
         "UnityEngine.ParticleSystem.LifetimeByEmitterSpeedModule.range",
         "UnityEngine.ParticleSystem.MainModule.startLifetime"
@@ -24,7 +24,7 @@
     "curveMultiplier": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LifetimeScale : WasmBehaviour\n{\n    public ParticleSystem exhaust;\n    public float scale = 0.5f;\n    [ExternallyVisible]\n    public void Apply()\n    {\n        ParticleSystem.LifetimeByEmitterSpeedModule bySpeed = exhaust.lifetimeByEmitterSpeed;\n        bySpeed.curveMultiplier = scale;\n    }\n}\n",
-      "explanation": "`curveMultiplier` scales the lifetime curve without rebuilding it.",
+      "explanation": "Scales the lifetime curve without rebuilding it.",
       "combine": [
         "UnityEngine.ParticleSystem.LifetimeByEmitterSpeedModule.curve"
       ]
@@ -32,7 +32,7 @@
     "enabled": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LifetimeToggle : WasmBehaviour\n{\n    public ParticleSystem exhaust;\n\n    [ExternallyVisible]\n    public void SetSpeedAware(bool on)\n    {\n        ParticleSystem.LifetimeByEmitterSpeedModule bySpeed = exhaust.lifetimeByEmitterSpeed;\n        bySpeed.enabled = on;\n    }\n}\n",
-      "explanation": "`enabled` switches the module on or off; with it off, particles always use their normal start lifetime.",
+      "explanation": "Switches the module on or off. When it is off, particles always get their normal start lifetime.",
       "combine": [
         "UnityEngine.ParticleSystem.LifetimeByEmitterSpeedModule.curve"
       ]
@@ -40,7 +40,7 @@
     "range": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpeedRange : WasmBehaviour\n{\n    public ParticleSystem exhaust;\n    public float topSpeed = 15f;\n\n    void Start()\n    {\n        ParticleSystem.LifetimeByEmitterSpeedModule bySpeed = exhaust.lifetimeByEmitterSpeed;\n        bySpeed.enabled = true;\n        bySpeed.range = new Vector2(0f, topSpeed);\n        bySpeed.curve = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 0.4f));\n    }\n}\n",
-      "explanation": "`range` sets which emitter speeds map to the start and end of the curve, in metres per second. Matching it to the vehicle's top speed uses the whole curve.",
+      "explanation": "The emitter speeds, in metres per second, that map to the start and end of the curve. Match it to the vehicle's top speed and the whole curve gets used.",
       "combine": [
         "UnityEngine.ParticleSystem.LifetimeByEmitterSpeedModule.curve",
         "UnityEngine.Rigidbody.velocity"

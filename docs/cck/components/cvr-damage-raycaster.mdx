@@ -1,14 +1,14 @@
 ---
 title: "CVR Damage Raycaster"
-description: "Raycast-based damage emitter for the Combat System that shoots one ray per spawned particle."
+description: "Raycast-based damage source for the Combat System that casts one ray per spawned particle."
 source: "ABI.CCK.Components.CVRDamageRaycaster (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Casts one ray for every new particle from the attached particle system and applies the attached [Damage](damage) to whatever it hits. With it, any particle system can act as a hitscan gun, cone or burst.
+The Damage Raycaster casts one ray for every new particle from the particle system next to it and applies the attached [Damage](damage) to whatever the ray hits. That lets any particle system work as a hitscan gun, a cone or a burst.
 
 <Badge text="Whitelisted: Props, Worlds" variant="success" />
 
-The component requires a [Damage](damage) component and a [ParticleSystem](https://docs.unity3d.com/ScriptReference/ParticleSystem.html) on the same GameObject (`[RequireComponent]`).
+It requires a [Damage](damage) component and a [ParticleSystem](https://docs.unity3d.com/ScriptReference/ParticleSystem.html) on the same GameObject (`[RequireComponent]`).
 
 ## Fields
 
@@ -18,19 +18,19 @@ The component requires a [Damage](damage) component and a [ParticleSystem](https
 
 ## Behaviour
 
-Each `Update`:
+Every `Update` goes through these steps:
 
-1. It reads the particles and finds the ones added since the last frame, identified by `randomSeed`.
-2. For each new particle, the ray points along the particle's normalized `totalVelocity`, or along the emitter's forward axis when the particle has no velocity.
-3. It picks the ray origin from the shape module. Sphere, Hemisphere and Circle shapes cast from the emitter's position. Other shapes cast from where the particle's velocity line crosses the emitter's forward plane; if the line doesn't cross that plane, it falls back to the emitter's position.
-4. It runs `Physics.Raycast` against the particle system's collision mask (`collision.collidesWith`) and ignores triggers.
-5. If the ray hits the local player, damage goes to the [Combat System](combat-system). If it hits a collider registered by an [Object Health](object-health), damage goes to that component.
+1. Read the particles and find the ones added since the last frame, identified by `randomSeed`.
+2. For each new particle, point the ray along the particle's normalized `totalVelocity`, or along the emitter's forward axis when the particle has no velocity.
+3. Pick the ray origin from the shape module. Sphere, Hemisphere and Circle shapes cast from the emitter's position. Other shapes cast from where the particle's velocity line crosses the emitter's forward plane, falling back to the emitter's position if the line never crosses it.
+4. Run `Physics.Raycast` against the particle system's collision mask (`collision.collidesWith`), ignoring triggers.
+5. If the ray hits the local player, send the damage to the [Combat System](combat-system). If it hits a collider registered by an [Object Health](object-health), send it to that component.
 
-With runtime gizmos enabled for this type, the game draws the cast rays for debugging.
+If you enable runtime gizmos for this type, the game draws the cast rays so you can debug them.
 
 ### Rate limiting
 
-An internal `raycastBuffer` goes up by 1 per cast and drains by `20 * deltaTime` each frame. New particles are skipped while it is at 20 or above, which caps casts on frames where many particles spawn at once.
+An internal `raycastBuffer` goes up by 1 for each cast and drains by `20 * deltaTime` every frame. While it is at 20 or above, new particles are skipped, which caps the number of casts on frames where lots of particles spawn at once.
 
 ## Related
 
@@ -38,4 +38,4 @@ See [Combat System](combat-system), [Damage](damage), [Gun Controller](gun-contr
 
 ## Source
 
-The component is `ABI.CCK.Components.CVRDamageRaycaster` in `Assembly-CSharp.dll`.
+`ABI.CCK.Components.CVRDamageRaycaster` in `Assembly-CSharp.dll`.

@@ -4,15 +4,17 @@ description: "UnityEngine.JointMotor for ChilloutVR WASM scripts: 3 bound member
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: The target speed and force of a `HingeJoint` motor. It is a struct: copy `motor`, change it and assign it back, then turn on `useMotor`. It has 3 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and none run.
+The target speed and force of a `HingeJoint` motor. It is a struct: copy `motor`, change it, assign it back, then turn on `useMotor`. Scripts in worlds and props can use 3 bound members. Avatar scripts are a different story in the current game build: 3 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.JointMotor](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/jointmotor) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/jointmotor); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Ferris wheel with a speed control** (prop script). Drives a ferris wheel's hinge at a speed picked with a slider (degrees per second) and lets it coast freely when the slider is at zero.
+### Ferris wheel with a speed control
+
+Drives a ferris wheel's hinge at the speed picked on a slider (degrees per second). With the slider at zero the wheel coasts freely. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -44,7 +46,15 @@ public partial class FerrisWheel : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -56,7 +66,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### force
 
-`force` is the maximum torque the motor may use. A weak motor closes a door slowly but players can still push it open. (prop script)
+`force` is the most torque the motor may use. A weak motor closes a door slowly, and players can still push it open. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -84,7 +94,7 @@ Combine with [`JointMotor.targetVelocity`](/wasm/api/types/unityengine/jointmoto
 
 ### freeSpin
 
-With `freeSpin` the motor only drives and never brakes, so a prize wheel coasts down naturally instead of stopping dead. (prop script)
+With `freeSpin` on, the motor only drives and never brakes. A prize wheel then coasts down naturally instead of stopping dead. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -110,7 +120,7 @@ Combine with [`JointMotor.targetVelocity`](/wasm/api/types/unityengine/jointmoto
 
 ### targetVelocity
 
-`targetVelocity` is the speed the motor tries to reach in degrees per second. A button cycles a fan through four speeds. (prop script)
+`targetVelocity` is the speed the motor tries to reach, in degrees per second. A button cycles a fan through four speeds. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -141,8 +151,8 @@ Combine with [`JointMotor.force`](/wasm/api/types/unityengine/jointmotor#force),
 
 ## Combine with
 
-These are often used together with this type: [`HingeJoint`](/wasm/api/types/unityengine/hingejoint), [`JointLimits`](/wasm/api/types/unityengine/jointlimits), [`JointDrive`](/wasm/api/types/unityengine/jointdrive).
+You will often use this type together with [`HingeJoint`](/wasm/api/types/unityengine/hingejoint), [`JointLimits`](/wasm/api/types/unityengine/jointlimits) and [`JointDrive`](/wasm/api/types/unityengine/jointdrive).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

@@ -4,15 +4,17 @@ description: "UnityEngine.UI.MaskableGraphic for ChilloutVR WASM scripts: 8 boun
 tags: [wasm, api, "UnityEngine.UI"]
 ---
 
-TL;DR: A Graphic that masks can clip, the base of Image, RawImage and Text. Scripts turn masking off for elements that must stay visible. It has 8 bound members and works in worlds and props. In avatars, 8 members throw in the current game build and none run.
+A Graphic that masks can clip, and the base of Image, RawImage and Text. Scripts turn masking off for elements that must stay visible. Scripts in worlds and props can use 8 bound members. Avatar scripts are a different story in the current game build: 8 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.UI.MaskableGraphic](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.MaskableGraphic.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.MaskableGraphic.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Keep a badge visible outside a scroll view** (prop script). Setting `maskable` to false lets a notification badge draw outside the scroll view that contains it. The recalculate calls make the change apply right away.
+### Keep a badge visible outside a scroll view
+
+With `maskable` set to false, a notification badge draws outside the scroll view it lives in. The recalculate calls apply the change right away. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -36,7 +38,15 @@ public partial class UnmaskedBadge : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -53,7 +63,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### Cull
 
-`Cull` hides the graphic when it lies completely outside a clip rect in canvas space, which RectMask2D normally does for you. Here it is called by hand with a viewport rect. (prop script)
+`Cull` hides the graphic when it lies completely outside a clip rect in canvas space. RectMask2D normally does this for you; here it is called by hand with a viewport rect. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -80,7 +90,7 @@ Combine with [`MaskableGraphic.SetClipRect`](/wasm/api/types/unityengine-ui/mask
 
 ### GetModifiedMaterial
 
-`GetModifiedMaterial` returns the material after stencil masking was applied to a base material, which helps when a custom shader breaks inside a Mask. (prop script)
+When a custom shader breaks inside a Mask, look at `GetModifiedMaterial`: it returns the material after stencil masking was applied to a base material. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -105,7 +115,7 @@ Combine with [`MaskableGraphic.maskable`](/wasm/api/types/unityengine-ui/maskabl
 
 ### isMaskingGraphic
 
-`isMaskingGraphic` is true when the graphic is the shape of a Mask component, so you know not to fade or hide it like a normal image. (prop script)
+`isMaskingGraphic` is true when the graphic is the shape of a Mask component. Check it before fading or hiding the graphic like a normal image. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -130,7 +140,7 @@ Combine with [`Mask`](/wasm/api/types/unityengine-ui/mask), [`MaskableGraphic.ma
 
 ### maskable
 
-`maskable` decides whether masks and RectMask2D affect this graphic. Turning it off lets a tooltip draw outside the scroll view that contains it. (prop script)
+`maskable` decides whether masks and RectMask2D affect this graphic. Turn it off and a tooltip can draw outside the scroll view that contains it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -155,7 +165,7 @@ Combine with [`MaskableGraphic.RecalculateMasking`](/wasm/api/types/unityengine-
 
 ### RecalculateClipping
 
-`RecalculateClipping` makes the graphic look for its RectMask2D again, which is needed after moving it under a different scroll view. (prop script)
+After moving a graphic under a different scroll view, call `RecalculateClipping` to make it look for its RectMask2D again. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -182,7 +192,7 @@ Combine with [`MaskableGraphic.RecalculateMasking`](/wasm/api/types/unityengine-
 
 ### RecalculateMasking
 
-`RecalculateMasking` rebuilds the stencil material of a graphic after its Mask changed, so children update straight after the mask is toggled. (prop script)
+`RecalculateMasking` rebuilds a graphic's stencil material after its Mask changed. Call it and children update straight after the mask is toggled. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -209,7 +219,7 @@ Combine with [`Mask`](/wasm/api/types/unityengine-ui/mask), [`MaskableGraphic.ma
 
 ### SetClipRect
 
-`SetClipRect` clips the graphic to a canvas space rect (pass false to disable clipping). It gives a soft scroller window without a RectMask2D. (prop script)
+`SetClipRect` clips the graphic to a canvas space rect, or pass false to disable clipping. You get a soft scroller window without a RectMask2D. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -234,7 +244,7 @@ Combine with [`MaskableGraphic.SetClipSoftness`](/wasm/api/types/unityengine-ui/
 
 ### SetClipSoftness
 
-`SetClipSoftness` fades the edges of the clip rect over the given number of pixels, so a news ticker fades in and out at the window edges. (prop script)
+Edges of the clip rect fade over the number of pixels given to `SetClipSoftness`. A news ticker uses it to fade in and out at the window edges. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -261,8 +271,8 @@ Combine with [`MaskableGraphic.SetClipRect`](/wasm/api/types/unityengine-ui/mask
 
 ## Combine with
 
-These are often used together with this type: [`Mask`](/wasm/api/types/unityengine-ui/mask), [`RectMask2D`](/wasm/api/types/unityengine-ui/rectmask2d), [`Graphic`](/wasm/api/types/unityengine-ui/graphic).
+You will often use this type together with [`Mask`](/wasm/api/types/unityengine-ui/mask), [`RectMask2D`](/wasm/api/types/unityengine-ui/rectmask2d) and [`Graphic`](/wasm/api/types/unityengine-ui/graphic).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

@@ -4,15 +4,17 @@ description: "UnityEngine.TextGenerationSettings for ChilloutVR WASM scripts: 19
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: The settings legacy UI text uses to lay out a string: font, size, wrap modes and extents. Get them from `Text.GetGenerationSettings` and pass them to a TextGenerator. It has 19 bound members and works in worlds and props. In avatars, 19 members throw in the current game build and none run.
+The settings legacy UI text uses to lay out a string: font, size, wrap modes and extents. Get them from `Text.GetGenerationSettings` and pass them to a TextGenerator. Scripts in worlds and props can use 19 bound members. Avatar scripts are a different story in the current game build: 19 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.TextGenerationSettings](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/textgenerationsettings) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/textgenerationsettings); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Measure a label before setting it** (prop script). The message is measured at 32 pt with the label settings. If it would not fit, the label falls back to 20 pt before showing it.
+### Measure a label before setting it
+
+The script measures the message at 32 pt with the label's settings, and if it would not fit, the label drops to 20 pt before showing it. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -38,7 +40,15 @@ public partial class FitLabel : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -66,7 +76,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### alignByGeometry
 
-`alignByGeometry` aligns using the glyphs' actual shapes instead of their font metrics, matching what a Text with Align By Geometry renders. Populating a generator with the edited settings measures that layout without touching the label. (prop script)
+With `alignByGeometry`, alignment follows the glyphs' actual shapes instead of their font metrics, the same layout a Text with Align By Geometry renders. Populating a generator with the edited settings measures that layout and leaves the label untouched. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -95,7 +105,7 @@ Combine with [`TextGenerator.Populate`](/wasm/api/types/unityengine/textgenerato
 
 ### color
 
-`color` is the vertex color the generator writes into the mesh. Reading the vertex count after populating shows how many tinted vertices the message would need. (prop script)
+The vertex color the generator writes into the mesh. After populating with `color` set, the vertex count tells you how many tinted vertices the message would need. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -124,7 +134,7 @@ Combine with [`TextGenerator.Populate`](/wasm/api/types/unityengine/textgenerato
 
 ### Equals
 
-`Equals` compares every field of two settings. Caching the last settings lets a script remeasure only when the label's font, size or box really changed. (prop script)
+`Equals` compares every field of two settings. Keep the last settings around and the script only remeasures when the label's font, size or box really changed. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -154,7 +164,7 @@ Combine with [`Text.GetGenerationSettings`](/wasm/api/types/unityengine-ui/text#
 
 ### font
 
-`font` picks the Font used for generation. Measuring the same message with an alternate font shows whether a switch would overflow the sign. (prop script)
+`font` picks the Font used for generation. Measure the same message with an alternate font to find out whether switching would overflow the sign. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
 
@@ -184,7 +194,7 @@ Combine with [`TextGenerator.Populate`](/wasm/api/types/unityengine/textgenerato
 
 ### fontSize
 
-`fontSize` sets the point size for the measurement. If the message would take more than two lines at the requested size, the label drops to half size instead. (prop script)
+Point size for the measurement. Here `fontSize` is checked first, and if the message would take more than two lines at the requested size, the label uses half size instead. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -214,7 +224,7 @@ Combine with [`TextGenerator.Populate`](/wasm/api/types/unityengine/textgenerato
 
 ### fontStyle
 
-`fontStyle` measures as bold, italic or both. The label uses bold only if the bold version still fits on one line. (prop script)
+Measures as bold, italic or both. The label only goes bold if the bold version, measured through `fontStyle`, still fits on one line. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -243,7 +253,7 @@ Combine with [`TextGenerator.Populate`](/wasm/api/types/unityengine/textgenerato
 
 ### generateOutOfBounds
 
-With `generateOutOfBounds` off, characters outside the rect are not generated, so `characterCountVisible` tells you how much of the message actually fits. (prop script)
+Turn `generateOutOfBounds` off and characters outside the rect are not generated, which makes `characterCountVisible` tell you how much of the message actually fits. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -272,7 +282,7 @@ Combine with [`TextGenerator.Populate`](/wasm/api/types/unityengine/textgenerato
 
 ### generationExtents
 
-`generationExtents` is the size of the box text is laid out in. Widening it before populating answers whether a bigger sign would avoid wrapping. (prop script)
+The size of the box the text is laid out in. Widen `generationExtents` before populating to find out whether a bigger sign would avoid wrapping. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -302,7 +312,7 @@ Combine with [`TextGenerator.Populate`](/wasm/api/types/unityengine/textgenerato
 
 ### horizontalOverflow
 
-`horizontalOverflow` set to `Overflow` disables wrapping, so `rectExtents` reports how wide the message is on a single line. (prop script)
+Setting `horizontalOverflow` to `Overflow` disables wrapping, and `rectExtents` then reports how wide the message is on a single line. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -331,7 +341,7 @@ Combine with [`TextGenerator.Populate`](/wasm/api/types/unityengine/textgenerato
 
 ### lineSpacing
 
-`lineSpacing` scales the gap between lines. Measuring at 0.8 shows how much height tighter spacing saves on a long notice. (prop script)
+Scales the gap between lines. Measuring a long notice with `lineSpacing` at 0.8 shows how much height the tighter spacing saves. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -360,7 +370,7 @@ Combine with [`TextGenerator.Populate`](/wasm/api/types/unityengine/textgenerato
 
 ### pivot
 
-`pivot` is the point of the rect text is generated around, here the top left corner, which shifts the returned `rectExtents`. (prop script)
+`pivot` is the point of the rect the text is generated around. Here it is the top left corner, and the returned `rectExtents` shift accordingly. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -389,7 +399,7 @@ Combine with [`TextGenerator.Populate`](/wasm/api/types/unityengine/textgenerato
 
 ### resizeTextForBestFit
 
-`resizeTextForBestFit` lets the generator pick the largest size between min and max that fits. `fontSizeUsedForBestFit` reports that size so the label can use it as a fixed size. (prop script)
+Lets the generator pick the largest size between min and max that fits. Afterwards `fontSizeUsedForBestFit` reports the size it chose, and the label can use it as a fixed size. Turn it on with `resizeTextForBestFit`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -420,7 +430,7 @@ Combine with [`TextGenerationSettings.resizeTextMinSize`](/wasm/api/types/unitye
 
 ### resizeTextMaxSize
 
-`resizeTextMaxSize` is the upper limit best fit may grow to; short messages hit this cap instead of filling the whole sign. (prop script)
+`resizeTextMaxSize` is the upper limit for best fit. Short messages stop at this cap instead of filling the whole sign. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -451,7 +461,7 @@ Combine with [`TextGenerationSettings.resizeTextForBestFit`](/wasm/api/types/uni
 
 ### resizeTextMinSize
 
-`resizeTextMinSize` is the smallest size best fit may shrink to. If the chosen size equals it, the message probably still overflows. (prop script)
+The smallest size best fit may shrink to. When the chosen size equals `resizeTextMinSize`, the message probably still overflows. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -482,7 +492,7 @@ Combine with [`TextGenerationSettings.resizeTextForBestFit`](/wasm/api/types/uni
 
 ### richText
 
-With `richText` off, tags like `<b>` are measured as literal characters, which shows how a message would look on a label that ignores markup. (prop script)
+If `richText` is off, tags like `<b>` are measured as literal characters. That shows how a message would look on a label that ignores markup. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -511,7 +521,7 @@ Combine with [`TextGenerator.Populate`](/wasm/api/types/unityengine/textgenerato
 
 ### scaleFactor
 
-`scaleFactor` is the canvas scale the text is generated at. Matching the canvas scale gives measurements in the same units the label renders. (prop script)
+The canvas scale the text is generated at. Match `scaleFactor` to the canvas and the measurements come out in the units the label renders in. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -540,7 +550,7 @@ Combine with [`TextGenerator.Populate`](/wasm/api/types/unityengine/textgenerato
 
 ### textAnchor
 
-`textAnchor` aligns the text inside the generation box, so the extents move with the anchor even though the size stays the same. (prop script)
+`textAnchor` aligns the text inside the generation box. The extents move with the anchor while the size stays the same. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -569,7 +579,7 @@ Combine with [`TextGenerator.Populate`](/wasm/api/types/unityengine/textgenerato
 
 ### updateBounds
 
-`updateBounds` asks the generator to compute the bounding rect while populating, which `rectExtents` then reports. (prop script)
+Asks the generator to compute the bounding rect while populating. `rectExtents` reports it afterwards when `updateBounds` is on. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -598,7 +608,7 @@ Combine with [`TextGenerator.Populate`](/wasm/api/types/unityengine/textgenerato
 
 ### verticalOverflow
 
-With `verticalOverflow` set to `Overflow` no lines are cut off at the bottom, so `lineCount` covers the whole message. (prop script)
+When `verticalOverflow` is `Overflow`, no lines get cut off at the bottom and `lineCount` covers the whole message. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -627,8 +637,8 @@ Combine with [`TextGenerator.Populate`](/wasm/api/types/unityengine/textgenerato
 
 ## Combine with
 
-These are often used together with this type: [`TextGenerator`](/wasm/api/types/unityengine/textgenerator), [`Text`](/wasm/api/types/unityengine-ui/text).
+You will often use this type together with [`TextGenerator`](/wasm/api/types/unityengine/textgenerator) and [`Text`](/wasm/api/types/unityengine-ui/text).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

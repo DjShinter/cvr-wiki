@@ -4,15 +4,17 @@ description: "UnityEngine.EventSystems.BaseRaycaster for ChilloutVR WASM scripts
 tags: [wasm, api, "UnityEngine.EventSystems"]
 ---
 
-TL;DR: The base class of UI raycasters such as `GraphicRaycaster`, which decide what UI the pointer hits. It reports the camera used for events and the sort priorities between canvases. It has 4 bound members and works in worlds and props. In avatars, 4 members throw in the current game build and none run.
+The base class of UI raycasters such as `GraphicRaycaster`, which decide what UI the pointer hits. It reports the camera used for events and the sort priorities between canvases. Scripts in worlds and props can use 4 bound members. Avatar scripts are a different story in the current game build: 4 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.EventSystems.BaseRaycaster](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/eventsystems/baseraycaster) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/eventsystems/baseraycaster); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Check which camera a menu uses for pointer events** (prop script). Treats the menu's `GraphicRaycaster` as a `BaseRaycaster` to log the event camera and sort priorities, which helps when a world space menu does not react to the laser pointer. A nested canvas reports its root raycaster.
+### Check which camera a menu uses for pointer events
+
+Treats the menu's `GraphicRaycaster` as a `BaseRaycaster` and logs the event camera and sort priorities. Run it when a world space menu does not react to the laser pointer. A nested canvas reports its root raycaster. This one is a prop script.
 
 ```csharp
 using UnityEngine.EventSystems;
@@ -41,7 +43,15 @@ public partial class RaycasterInfo : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -54,7 +64,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### eventCamera
 
-`eventCamera` is the camera the raycaster uses for pointer rays. A world space canvas without one is a common reason a menu ignores clicks. (prop script)
+The camera the raycaster uses for pointer rays. A world space canvas with no `eventCamera` is a common reason a menu ignores clicks. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -82,7 +92,7 @@ Combine with [`Canvas.worldCamera`](/wasm/api/types/unityengine/canvas#worldcame
 
 ### renderOrderPriority
 
-`renderOrderPriority` comes from the canvas render order and decides which UI gets a click when canvases overlap. (prop script)
+Comes from the canvas render order. When canvases overlap, `renderOrderPriority` decides which UI gets the click. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -108,7 +118,7 @@ Combine with [`BaseRaycaster.sortOrderPriority`](/wasm/api/types/unityengine-eve
 
 ### rootRaycaster
 
-`rootRaycaster` is the raycaster on the top canvas of a nested canvas tree, useful when a popup sits inside another menu. (prop script)
+The raycaster on the top canvas of a nested canvas tree. Check `rootRaycaster` when a popup sits inside another menu. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -135,7 +145,7 @@ Combine with [`BaseRaycaster.eventCamera`](/wasm/api/types/unityengine-eventsyst
 
 ### sortOrderPriority
 
-`sortOrderPriority` follows the canvas sorting order. Raising the popup canvas order makes its buttons win clicks over the menu behind it. (prop script)
+`sortOrderPriority` follows the canvas sorting order. Raise the popup canvas order and its buttons win clicks over the menu behind it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -163,8 +173,8 @@ Combine with [`Canvas.sortingOrder`](/wasm/api/types/unityengine/canvas#sortingo
 
 ## Combine with
 
-These are often used together with this type: [`GraphicRaycaster`](/wasm/api/types/unityengine-ui/graphicraycaster), [`Canvas`](/wasm/api/types/unityengine/canvas), [`UIBehaviour`](/wasm/api/types/unityengine-eventsystems/uibehaviour).
+You will often use this type together with [`GraphicRaycaster`](/wasm/api/types/unityengine-ui/graphicraycaster), [`Canvas`](/wasm/api/types/unityengine/canvas) and [`UIBehaviour`](/wasm/api/types/unityengine-eventsystems/uibehaviour).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

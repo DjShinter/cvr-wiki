@@ -4,15 +4,17 @@ description: "UnityEngine.JointLimits for ChilloutVR WASM scripts: 5 bound membe
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: The min and max angle, bounciness and contact distance of a `HingeJoint`'s limits. It is a struct: copy `limits`, change it and assign it back. It has 5 bound members and works in worlds and props. In avatars, 5 members throw in the current game build and none run.
+The min and max angle, bounciness and contact distance of a `HingeJoint`'s limits. It is a struct, so copy `limits`, change it and assign it back. Scripts in worlds and props can use 5 bound members. Avatar scripts are a different story in the current game build: 5 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.JointLimits](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/jointlimits) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/jointlimits); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Lid that opens further after unlocking** (prop script). Keeps a chest lid rattling within five degrees until a key unlocks it, then lets it swing open to a hundred degrees with a small bounce at the stop.
+### Lid that opens further after unlocking
+
+A chest lid rattles within five degrees until a key unlocks it. After that it can swing open to a hundred degrees, with a small bounce at the stop. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -44,7 +46,15 @@ public partial class ChestLid : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -58,7 +68,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### bounceMinVelocity
 
-`bounceMinVelocity` is the speed below which the hinge does not bounce off its limit. Slow swings stop quietly, hard slams bounce. (prop script)
+Below `bounceMinVelocity` the hinge does not bounce off its limit. Slow swings stop quietly and hard slams bounce. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -85,7 +95,7 @@ Combine with [`JointLimits.bounciness`](/wasm/api/types/unityengine/jointlimits#
 
 ### bounciness
 
-`bounciness` (0 to 1) is how much the hinge rebounds when it reaches a limit. A garden gate bounces back off its stop. (prop script)
+`bounciness` is how much the hinge rebounds at a limit, from 0 to 1. A garden gate bounces back off its stop. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -111,7 +121,7 @@ Combine with [`JointLimits.bounceMinVelocity`](/wasm/api/types/unityengine/joint
 
 ### contactDistance
 
-`contactDistance` is how many degrees before the limit the joint starts enforcing it, which reduces jitter at the stop. (prop script)
+`contactDistance` is how many degrees before the limit the joint starts enforcing it. A bit of distance reduces jitter at the stop. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -137,7 +147,7 @@ Combine with [`JointLimits.min`](/wasm/api/types/unityengine/jointlimits#min), [
 
 ### max
 
-`max` is the upper hinge angle in degrees. A slider lets a window open further. (prop script)
+`max` is the upper hinge angle in degrees. A slider lets a window open further. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -164,7 +174,7 @@ Combine with [`JointLimits.min`](/wasm/api/types/unityengine/jointlimits#min), [
 
 ### min
 
-`min` is the lower hinge angle. A saloon door swings both ways with symmetric limits. (prop script)
+`min` is the lower hinge angle. With symmetric limits, a saloon door swings both ways. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -191,8 +201,8 @@ Combine with [`JointLimits.max`](/wasm/api/types/unityengine/jointlimits#max), [
 
 ## Combine with
 
-These are often used together with this type: [`HingeJoint`](/wasm/api/types/unityengine/hingejoint), [`JointMotor`](/wasm/api/types/unityengine/jointmotor), [`JointAngleLimits2D`](/wasm/api/types/unityengine/jointanglelimits2d).
+You will often use this type together with [`HingeJoint`](/wasm/api/types/unityengine/hingejoint), [`JointMotor`](/wasm/api/types/unityengine/jointmotor) and [`JointAngleLimits2D`](/wasm/api/types/unityengine/jointanglelimits2d).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

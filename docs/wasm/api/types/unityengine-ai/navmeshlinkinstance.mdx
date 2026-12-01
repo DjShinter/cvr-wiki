@@ -4,15 +4,17 @@ description: "UnityEngine.AI.NavMeshLinkInstance for ChilloutVR WASM scripts: 3 
 tags: [wasm, api, "UnityEngine.AI"]
 ---
 
-TL;DR: The handle `NavMesh.AddLink` returns; adding links is world only. Its own `valid`, `Remove` and `owner` members are not bound in the current game build, so pass the handle to `NavMesh.RemoveLink` and track whether a link exists yourself. It has 3 bound members and works in worlds only.
+The handle `NavMesh.AddLink` returns, and adding links is world only. Its own `valid`, `Remove` and `owner` members are not bound in the current game build, so pass the handle to `NavMesh.RemoveLink` and keep track of whether a link exists yourself. Scripts in worlds only can use 3 bound members.
 
 <ApiAvailability world="noop" prop="noop" avatar="noop" />
 
-Unity reference: [UnityEngine.AI.NavMeshLinkInstance](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshlinkinstance) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshlinkinstance); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Drawbridge that opens and closes a path** (world script). Captures the handle of the bridge crossing in a remove action, so raising the bridge removes the path with `NavMesh.RemoveLink` and NPCs stop trying to walk over the moat. Wire the lever's two positions to `Lower` and `Raise`.
+### Drawbridge that opens and closes a path
+
+The bridge crossing's handle is captured in a remove action. Raising the bridge removes the path with `NavMesh.RemoveLink`, and NPCs stop trying to walk over the moat. Wire the lever's two positions to `Lower` and `Raise`. This one is a world script.
 
 ```csharp
 using System;
@@ -53,7 +55,15 @@ public partial class DrawbridgePath : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -65,7 +75,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### owner
 
-`owner` is not bound in the current game build, so the call does nothing and returns a default value. Tie the link to the script's own lifetime instead: it adds the link when the object is enabled and removes it with `NavMesh.RemoveLink` when the object is disabled or destroyed. (world script)
+`owner` is not bound in the current game build: the call does nothing and returns a default value. Tie the link to the script's own lifetime instead, adding it when the object is enabled and removing it with `NavMesh.RemoveLink` when the object is disabled or destroyed. Written as a world script.
 
 <ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
 
@@ -105,7 +115,7 @@ Combine with [`NavMesh.RemoveLink`](/wasm/api/types/unityengine-ai/navmesh#remov
 
 ### Remove
 
-`Remove` is not bound in the current game build, so the call does nothing and returns a default value. Pass the handle to `NavMesh.RemoveLink` instead, here captured in a remove action, so agents stop routing across the plank once it breaks. (world script)
+Not bound in the current game build, so the call does nothing and returns a default value. Pass the handle to `NavMesh.RemoveLink` instead (here it is captured in a remove action), and agents stop routing across the plank once it breaks. Written as a world script.
 
 <ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
 
@@ -143,7 +153,7 @@ Combine with [`NavMesh.RemoveLink`](/wasm/api/types/unityengine-ai/navmesh#remov
 
 ### valid
 
-`valid` is not bound in the current game build, so the call does nothing and returns a default value. Track the link state yourself instead: here a remove action is set while the link exists and cleared after `NavMesh.RemoveLink`, and the status text follows it. (world script)
+Calling `valid` does nothing and returns a default value, because it is not bound in the current game build. Track the link's state yourself. Here a remove action is set while the link exists and cleared after `NavMesh.RemoveLink`, and the status text follows it. Written as a world script.
 
 <ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
 
@@ -188,8 +198,8 @@ Combine with [`NavMesh.RemoveLink`](/wasm/api/types/unityengine-ai/navmesh#remov
 
 ## Combine with
 
-These are often used together with this type: [`NavMeshLinkData`](/wasm/api/types/unityengine-ai/navmeshlinkdata), [`NavMesh.RemoveLink`](/wasm/api/types/unityengine-ai/navmesh#removelink), [`Animator.SetBool`](/wasm/api/types/unityengine/animator#setbool).
+You will often use this type together with [`NavMeshLinkData`](/wasm/api/types/unityengine-ai/navmeshlinkdata), [`NavMesh.RemoveLink`](/wasm/api/types/unityengine-ai/navmesh#removelink) and [`Animator.SetBool`](/wasm/api/types/unityengine/animator#setbool).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

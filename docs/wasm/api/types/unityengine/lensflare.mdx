@@ -4,17 +4,19 @@ description: "UnityEngine.LensFlare for ChilloutVR WASM scripts: 4 bound members
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: The built-in render pipeline lens flare component. Scripts can fade its brightness and tint it, for example for a lighthouse or a sun. It has 4 bound members and works in worlds and props. In avatars, 4 members throw in the current game build and none run.
+The built-in render pipeline's lens flare component. Scripts can fade and tint it, for a lighthouse or a sun for example. Scripts in worlds and props can use 4 bound members. Avatar scripts are a different story in the current game build: 4 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on worlds; on other content it is stripped when the content loads.
+The game keeps this component on worlds and strips it from other content when it loads.
 
-Unity reference: [UnityEngine.LensFlare](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/lensflare) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/lensflare); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Pulse a lighthouse flare** (world script). The flare gets a warm `color` once and its `brightness` follows a sine wave so it appears to sweep past. `fadeSpeed` controls how quickly Unity fades the flare in and out when it is occluded.
+### Pulse a lighthouse flare
+
+The flare gets a warm `color` once, and its `brightness` follows a sine wave so the beam seems to sweep past. `fadeSpeed` sets how quickly Unity fades the flare in and out when it is occluded. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -43,7 +45,15 @@ public partial class LighthouseFlare : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -56,7 +66,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### brightness
 
-`brightness` scales the flare. Tying it to the sun light's intensity dims the flare at dusk. (world script)
+`brightness` scales the flare. Tie it to the sun light's intensity and the flare dims at dusk. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -80,7 +90,7 @@ Combine with [`LensFlare.color`](/wasm/api/types/unityengine/lensflare#color), [
 
 ### color
 
-`color` tints the whole flare, here turning a beacon red during an alarm. (world script)
+`color` tints the whole flare. During an alarm the beacon turns red. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -104,7 +114,7 @@ Combine with [`LensFlare.brightness`](/wasm/api/types/unityengine/lensflare#brig
 
 ### fadeSpeed
 
-`fadeSpeed` is how fast the flare fades in and out when it becomes visible or hidden behind geometry. (world script)
+`fadeSpeed` is how fast the flare fades in and out as it becomes visible or disappears behind geometry. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -127,7 +137,7 @@ Combine with [`LensFlare.brightness`](/wasm/api/types/unityengine/lensflare#brig
 
 ### flare
 
-`flare` is the Flare asset drawn. Swapping assets changes the look between day and night. (world script)
+`flare` is the Flare asset that gets drawn. Swap assets to change the look between day and night. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -153,8 +163,8 @@ Combine with [`LensFlare.color`](/wasm/api/types/unityengine/lensflare#color). [
 
 ## Combine with
 
-These are often used together with this type: [`Light`](/wasm/api/types/unityengine/light), [`Time`](/wasm/api/types/unityengine/time).
+You will often use this type together with [`Light`](/wasm/api/types/unityengine/light) and [`Time`](/wasm/api/types/unityengine/time).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

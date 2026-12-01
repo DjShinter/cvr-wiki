@@ -4,11 +4,11 @@ description: "How to keep Claude, Gemini, ChatGPT or local models inside the rea
 tags: [lua, ai, workflow]
 ---
 
-TL;DR: LLMs default to standard Lua and invent APIs such as `io.open`, `socket.http` or `os.execute`. Paste the constraint block below into the system prompt, point the model at the reference pages, and check every call against the [Bindings Catalog](/lua/api/bindings/) before you ship.
+Language models write standard Lua by default, and when they don't know the CVR API they invent one, reaching for things like `io.open`, `socket.http` or `os.execute`. You can keep them on track with three habits: paste the constraint block below into the system prompt, point the model at the reference pages, and check every call against the [Bindings Catalog](/lua/api/bindings/) before you ship.
 
 ## System prompt
 
-Paste this into the system prompt (a Claude project, a Gemini Gem, ChatGPT custom instructions, or an Ollama Modelfile `SYSTEM`). It is the smallest context that stops most invented features.
+The block below goes into whatever your tool uses as a system prompt: a Claude project, a Gemini Gem, ChatGPT custom instructions, or the `SYSTEM` line of an Ollama Modelfile. It is the smallest context that stops most invented features.
 
 ```text
 You are helping write a Lua script for ChilloutVR (CVR). It runs in the CVR
@@ -44,7 +44,7 @@ When you are unsure whether a function exists, say so instead of inventing it.
 
 ## Pages to give the model
 
-Have the model fetch these pages, or paste them into the conversation:
+Have the model fetch these pages, or paste them into the conversation yourself.
 
 | Page | What it gives the model |
 | --- | --- |
@@ -56,16 +56,16 @@ Have the model fetch these pages, or paste them into the conversation:
 | `/lua/security/` | Worth pasting when the model tries to "encrypt" a hard-coded password. |
 | `/lua/examples/` and `/lua/recipes/` | Worked patterns. |
 
-If your tool can browse (Claude with web fetch, Gemini with grounding, ChatGPT with browsing), tell it to open these URLs rather than rely on training data.
+If your tool can browse (Claude with web fetch, Gemini with grounding, ChatGPT with browsing), tell it to open these URLs instead of relying on what it learned in training.
 
 ## Tool notes
 
 | Tool | Notes |
 | --- | --- |
-| **Claude** | Put the block in a project's instructions. Ask it to open the reference URLs before writing, and to skip comments unless the reason is not obvious. |
-| **Gemini** | Use a Gem for the block. It drifts back to standard Lua faster, so restate the constraints in long conversations. |
-| **ChatGPT** | Use custom instructions or a project. Reasoning models do well if you ask them to list the bindings they plan to use first. |
-| **Local models** | Keep the block short and declarative in the Modelfile. Small models invent APIs; a "plan, then write" two-pass prompt helps. |
+| Claude | Put the block in a project's instructions. Ask it to open the reference URLs before writing, and to skip comments unless the reason is not obvious. |
+| Gemini | Use a Gem for the block. Gemini drifts back to standard Lua faster, so restate the constraints in long conversations. |
+| ChatGPT | Use custom instructions or a project. Reasoning models do well if you first ask them to list the bindings they plan to use. |
+| Local models | Keep the block short and declarative in the Modelfile. Small models tend to invent APIs, and a two-pass "plan, then write" prompt helps. |
 
 ## Request template
 
@@ -87,19 +87,19 @@ Before writing, list the modules you will require() and the events you will
 define, and wait for me to confirm.
 ```
 
-The "list first, confirm, then write" step catches most invented APIs before they reach code.
+Asking the model to list its modules and events first, and to wait for your confirmation, catches most invented APIs before they reach code.
 
 ## Common mistakes
 
 | Mistake | What happens instead |
 | --- | --- |
-| **`require("socket")`, `require("http")`, `require("CVR.Network")`** | None of these load. There is no networking from Lua. |
-| **`io.open`, `os.execute`** | Not available. Use `Storage` for persistence and `UnityEngine.Time` or `os.time()` for time. |
-| **`pcall` / `error`** | The error-handling library is not loaded. Check values (for example with `IsValid`) before calling instead of catching errors. |
-| **`debug.*`, `load`, `loadstring`** | Not available. |
-| **Lower-case or invented globals** (`players`, `boundObjects`, `PublicBin`) | The real names are listed in [Globals](/lua/api/globals/). |
-| **Long coroutines for timing** | The script is event driven. Prefer timers in `Update()`. |
-| **Monkey-patching bound types** | Wrapped Unity and CVR objects are userdata; `setmetatable` on them fails. |
+| `require("socket")`, `require("http")`, `require("CVR.Network")` | None of these load, because Lua has no networking. |
+| `io.open`, `os.execute` | Not available. Use `Storage` for persistence and `UnityEngine.Time` or `os.time()` for time. |
+| `pcall` / `error` | The error-handling library is not loaded. Instead of catching errors, check values (for example with `IsValid`) before calling. |
+| `debug.*`, `load`, `loadstring` | Not available. |
+| Lower-case or invented globals (`players`, `boundObjects`, `PublicBin`) | The real names are listed in [Globals](/lua/api/globals/). |
+| Long coroutines for timing | The script is event driven, so timers in `Update()` are the better fit. |
+| Monkey-patching bound types | Wrapped Unity and CVR objects are userdata, and `setmetatable` on them fails. |
 
 ## Checklist before you ship
 
@@ -108,14 +108,14 @@ The "list first, confirm, then write" step catches most invented APIs before the
 3. Only declarations and event functions run at the top level.
 4. No hard-coded secrets (see [Security](/lua/security/)).
 5. Owner-only calls are guarded with `IsWornByMe` or `IsSpawnedByMe`.
-6. The script writes only the storage keys you intend; private bin data survives between sessions.
+6. The script writes only the storage keys you intend, because private bin data survives between sessions.
 
 ## When the model is stuck
 
-Name the wrapper class. The bindings pages name classes such as `_LUAINSTANCE_ScriptedCamera`, and real names anchor the model.
+Give it the name of the wrapper class. The bindings pages list classes such as `_LUAINSTANCE_ScriptedCamera`, and a real name anchors the model much better than a description.
 
-Ask it how you would check the script works in game before it writes the script. If that doesn't help, try another model; their blind spots differ.
+Before it writes the script, ask it how you would check in game that the script works. If that doesn't help either, try another model, since their blind spots differ.
 
 ## See also
 
-See [Getting Started](/lua/getting-started/), [API Reference](/lua/api/), [Context & Permissions](/lua/api/context-and-permissions/) and [Security Guidance](/lua/security/).
+[Getting Started](/lua/getting-started/), the [API Reference](/lua/api/), [Context & Permissions](/lua/api/context-and-permissions/) and [Security Guidance](/lua/security/).

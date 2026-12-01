@@ -4,15 +4,17 @@ description: "UnityEngine.JointAngleLimits2D for ChilloutVR WASM scripts: 2 boun
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: The min and max angle of a `HingeJoint2D`. It is a struct: copy `limits`, change it and assign it back. It has 2 bound members and works in worlds and props. In avatars, 2 members throw in the current game build and none run.
+The min and max angle of a `HingeJoint2D`. Since it is a struct, copy `limits`, change it, and assign it back. Scripts in worlds and props can use 2 bound members. Avatar scripts are a different story in the current game build: 2 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.JointAngleLimits2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/jointanglelimits2d) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/jointanglelimits2d); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Door hinge that can be locked half open** (world script). Limits a 2D door's swing to a fraction of its full opening, set from a slider wired to `SetMaxOpen`.
+### Door hinge that can be locked half open
+
+Limits a 2D door's swing to a fraction of its full opening, set from a slider wired to `SetMaxOpen`. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -38,7 +40,15 @@ public partial class HingeLimiter : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -49,7 +59,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### max
 
-max is the upper angle limit in degrees. Because the struct is a copy, read limits, change it and assign it back. (world script)
+The upper angle limit in degrees. You get a copy of the struct, so read limits, change it and assign it back. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -77,7 +87,7 @@ Combine with [`HingeJoint2D.limits`](/wasm/api/types/unityengine/hingejoint2d#li
 
 ### min
 
-min is the lower angle limit in degrees. A pinball flipper swings between -30 and 30 degrees. (world script)
+The lower angle limit in degrees. The pinball flipper swings between -30 and 30 degrees. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -105,8 +115,8 @@ Combine with [`JointAngleLimits2D.max`](/wasm/api/types/unityengine/jointangleli
 
 ## Combine with
 
-These are often used together with this type: [`HingeJoint2D`](/wasm/api/types/unityengine/hingejoint2d), [`JointMotor2D`](/wasm/api/types/unityengine/jointmotor2d), [`JointLimits`](/wasm/api/types/unityengine/jointlimits).
+You will often use this type together with [`HingeJoint2D`](/wasm/api/types/unityengine/hingejoint2d), [`JointMotor2D`](/wasm/api/types/unityengine/jointmotor2d) and [`JointLimits`](/wasm/api/types/unityengine/jointlimits).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

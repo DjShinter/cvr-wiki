@@ -4,15 +4,17 @@ description: "UnityEngine.AnimationClip for ChilloutVR WASM scripts: 18 bound me
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: An animation asset. Scripts read its length and events, sample it onto an object at a given time, or build small legacy clips with `SetCurve`. It has 18 bound members and works in worlds and props. Of these, 1 member is world-only, so props and avatars get a stub that does nothing. In avatars, 17 members throw in the current game build and none run.
+An animation asset. Scripts read its length and events, sample it onto an object at a given time, or build small legacy clips with `SetCurve`. Scripts in worlds and props can use 18 bound members, although 1 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 17 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="limited" avatar="limited" />
 
-Unity reference: [UnityEngine.AnimationClip](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationclip) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationclip); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Scrub an animation with a lever** (prop script). Maps a grabbable lever's angle to a time between 0 and the clip's `length` and poses the model at that moment with `SampleAnimation`, like a scrub bar for an exploded view.
+### Scrub an animation with a lever
+
+The angle of a grabbable lever is mapped to a time between 0 and the clip's `length`, and `SampleAnimation` poses the model at that moment. It works like a scrub bar for an exploded view. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -37,7 +39,15 @@ public partial class AnimationScrubber : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -64,7 +74,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### AddEvent
 
-Adds an animation event at runtime that calls `PlayChime` halfway through the door animation. Methods called by animation events must be public and marked `[ExternallyVisible]`. (prop script)
+Adds an animation event at runtime, here one that calls `PlayChime` halfway through the door animation. Any method an animation event calls has to be public and marked `[ExternallyVisible]`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -97,7 +107,7 @@ Combine with [`AnimationClip.events`](/wasm/api/types/unityengine/animationclip#
 
 ### ClearCurves
 
-Removes every curve from a clip so it can be rebuilt with new values. It only works on clips created or marked legacy at runtime. (world script)
+Removes every curve from a clip so you can rebuild it with new values. Only works on clips created at runtime or marked legacy. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -131,7 +141,7 @@ Combine with [`AnimationClip.SetCurve`](/wasm/api/types/unityengine/animationcli
 
 ### empty
 
-True when the clip has no curves at all, a quick sanity check for clips assigned in the inspector. (prop script)
+True when the clip has no curves at all. A quick sanity check for clips assigned in the inspector. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -155,7 +165,7 @@ Combine with [`AnimationClip.length`](/wasm/api/types/unityengine/animationclip#
 
 ### EnsureQuaternionContinuity
 
-Fixes quaternion keys that flip sign between frames, which otherwise makes rotations spin the long way round. Call it after setting rotation curves. (world script)
+Fixes quaternion keys that flip sign between frames. Without it, rotations can spin the long way round, so call it after setting rotation curves. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -188,7 +198,7 @@ Combine with [`AnimationClip.SetCurve`](/wasm/api/types/unityengine/animationcli
 
 ### events
 
-Gets or replaces the whole event array. The getter returns a copy, so assign the array back to change it; here a clip with too many events is cleared. (prop script)
+Gets or replaces the whole event array. The getter returns a copy, so to change anything you assign the array back; here a clip with too many events gets cleared. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -214,7 +224,7 @@ Combine with [`AnimationClip.AddEvent`](/wasm/api/types/unityengine/animationcli
 
 ### frameRate
 
-The sample rate the clip was authored at. Dividing a frame number by it gives an exact time, so a button can step through the clip one frame at a time. (prop script)
+The sample rate the clip was authored at. Divide a frame number by it for an exact time, which lets a button step through the clip one frame at a time. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -242,7 +252,7 @@ Combine with [`AnimationClip.length`](/wasm/api/types/unityengine/animationclip#
 
 ### hasGenericRootTransform
 
-True when a generic clip animates the root object's transform, which tells you whether it will move the object when sampled. (prop script)
+True when a generic clip animates the root object's transform. That tells you whether sampling it will move the object. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -265,7 +275,7 @@ Combine with [`AnimationClip.hasRootCurves`](/wasm/api/types/unityengine/animati
 
 ### hasMotionCurves
 
-True when the clip has root motion curves. Turning `applyRootMotion` on only for such clips stops a walk cycle from sliding in place. (prop script)
+`hasMotionCurves` is true when the clip has root motion curves. Turn `applyRootMotion` on only for those clips and a walk cycle no longer slides in place. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -289,7 +299,7 @@ Combine with [`Animator.applyRootMotion`](/wasm/api/types/unityengine/animator#a
 
 ### hasMotionFloatCurves
 
-True when a humanoid clip has motion float curves for root motion. It is mostly useful to diagnose why a humanoid clip does or doesn't move the character. (prop script)
+True when a humanoid clip has motion float curves for root motion. You mostly check it when working out why a humanoid clip does or doesn't move the character. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -312,7 +322,7 @@ Combine with [`AnimationClip.hasMotionCurves`](/wasm/api/types/unityengine/anima
 
 ### hasRootCurves
 
-True when the clip has root curves, the data Unity turns into root motion. (prop script)
+True when the clip has root curves, which is the data Unity turns into root motion. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -335,7 +345,7 @@ Combine with [`AnimationClip.hasMotionCurves`](/wasm/api/types/unityengine/anima
 
 ### humanMotion
 
-True for humanoid clips, which retarget to any humanoid rig. Generic clips only work on the rig they were made for. (prop script)
+True for humanoid clips, which retarget to any humanoid rig. Generic clips only work on the rig they were made for. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -360,7 +370,7 @@ Combine with [`AnimationClip.hasMotionFloatCurves`](/wasm/api/types/unityengine/
 
 ### legacy
 
-Marks the clip as legacy. Clips built at runtime with `SetCurve` must be legacy for the curves to apply. (world script)
+Marks the clip as legacy. If you build a clip at runtime with `SetCurve`, it has to be legacy for the curves to apply. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -387,7 +397,7 @@ Combine with [`AnimationClip.SetCurve`](/wasm/api/types/unityengine/animationcli
 
 ### length
 
-The duration of the clip in seconds, here shown on a label next to an emote button. (prop script)
+How long the clip is, in seconds. Here it is shown on a label next to an emote button. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -412,7 +422,7 @@ Combine with [`AnimationClip.frameRate`](/wasm/api/types/unityengine/animationcl
 
 ### localBounds
 
-The bounds of the animated object over the whole clip in local space. Here a trigger is sized to cover everywhere the animation goes. (prop script)
+`localBounds` covers the animated object over the whole clip, in local space. A trigger is sized to cover everywhere the animation goes. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -437,7 +447,7 @@ Combine with [`BoxCollider.size`](/wasm/api/types/unityengine/boxcollider#size).
 
 ### SampleAnimation
 
-Applies the clip to an object at a given time without an Animator, so a slider can scrub a mannequin through a set of poses. (prop script)
+`SampleAnimation` applies the clip to an object at a given time, no Animator needed. A slider uses it to scrub a mannequin through a set of poses. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -463,7 +473,7 @@ Combine with [`AnimationClip.length`](/wasm/api/types/unityengine/animationclip#
 
 ### SetCurve
 
-Adds a curve for one property of a component at a path relative to the animated object. Runtime curves only work on legacy clips, which is why the script creates one and samples it itself. (world script)
+Adds a curve for one property of a component, at a path relative to the animated object. Runtime curves only work on legacy clips, which is why the script creates one and samples it itself. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -498,7 +508,7 @@ Combine with [`AnimationClip.legacy`](/wasm/api/types/unityengine/animationclip#
 
 ### wrapMode
 
-The default wrap mode for legacy playback. Animator controllers ignore it and use the state's loop settings instead. (prop script)
+Default wrap mode for legacy playback. Animator controllers ignore it and go by the state's loop settings. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -522,8 +532,8 @@ Combine with [`AnimationClip.legacy`](/wasm/api/types/unityengine/animationclip#
 
 ## Combine with
 
-These are often used together with this type: [`Animation`](/wasm/api/types/unityengine/animation), [`AnimationCurve`](/wasm/api/types/unityengine/animationcurve), [`Animator`](/wasm/api/types/unityengine/animator).
+You will often use this type together with [`Animation`](/wasm/api/types/unityengine/animation), [`AnimationCurve`](/wasm/api/types/unityengine/animationcurve) and [`Animator`](/wasm/api/types/unityengine/animator).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

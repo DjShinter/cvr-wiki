@@ -1,14 +1,14 @@
 ---
 title: "CVR Spawnable Trigger"
-description: "Spawnable equivalent of the Advanced Avatar Trigger; modifies a spawnable's synced value on enter, exit, or stay events."
+description: "The prop version of the Advanced Avatar Trigger, which changes a spawnable's synced values when a pointer enters, stays in or leaves it."
 source: "ABI.CCK.Components.CVRSpawnableTrigger (Assembly-CSharp.dll)"
 ---
 
-TL;DR: A trigger volume that changes a [CVR Spawnable](cvr-spawnable) sync value when a [CVR Pointer](cvr-pointer) enters, stays in, or leaves it. It's the prop version of the [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
+CVR Spawnable Trigger is a trigger volume that changes a [CVR Spawnable](cvr-spawnable) sync value when a [CVR Pointer](cvr-pointer) enters it, stays inside or leaves. If you've built avatar triggers before, it's the prop version of the [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) and works much the same way.
 
 <Badge text="Whitelisted: Props, Worlds" variant="success" />
 
-The trigger needs a [CVR Spawnable](cvr-spawnable) on the same GameObject or a parent. Sync values are picked by index into the spawnable's `syncValues`.
+The trigger needs a CVR Spawnable on the same GameObject or a parent, and it picks sync values by their index in that spawnable's `syncValues` list.
 
 ## Fields
 
@@ -47,18 +47,14 @@ The trigger needs a [CVR Spawnable](cvr-spawnable) on the same GameObject or a p
 
 ## Behaviour
 
-On `Start` the game disables the component and replaces it with a contact receiver (`TriggerToContact.Create`). If the GameObject has a collider, the receiver takes its shape and the collider is disabled unless another component may need it; otherwise the `areaOffset`/`areaSize` box is used. The game-side class shares its fields with `CVRTrigger`.
+On `Start` the game disables the component and replaces it with a contact receiver (`TriggerToContact.Create`). If the GameObject has a collider, the receiver takes its shape and the collider is disabled unless another component may need it. Without a collider the `areaOffset`/`areaSize` box is used. The game-side class shares its fields with `CVRTrigger`.
 
-Without `useAdvancedTrigger`, a pointer entering the volume overrides sync value `settingIndex` with `settingValue`. With it, the enter, exit and stay task lists run as described above, and `allowedTypes` filters pointers.
+In simple mode (`useAdvancedTrigger` off), a pointer entering the volume overrides sync value `settingIndex` with `settingValue` and that's all. In advanced mode the enter, exit and stay task lists run as described in the tables above, and `allowedTypes` filters which pointers count.
 
-A value only changes when your client probably has authority over the prop: you're holding or syncing the prop the pointer belongs to, the pointer is on your own avatar, or a world pointer hits a prop you're syncing.
+A value only changes when your client probably has authority over the prop. That means you're holding or syncing the prop the pointer belongs to, the pointer is on your own avatar, or a world pointer hits a prop you're syncing. If a trigger seems to do nothing when you test it, check this first.
 
-In the editor, the selected trigger draws its box (or a sphere when it only has `SetFromDistance` stay tasks) in cyan, with arrows for the sample direction.
+In the editor, the selected trigger draws its box in cyan (or a sphere when it only has `SetFromDistance` stay tasks), with arrows for the sample direction.
 
 ## Related
 
-See [CVR Spawnable](cvr-spawnable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) and [CVR Pointer](cvr-pointer).
-
-## Source
-
-`ABI.CCK.Components.CVRSpawnableTrigger` in `Assembly-CSharp.dll`, `ABI.CCK.Components.CVRTrigger` in `Assembly-CSharp.dll` and `NAK.Contacts.TriggerToContact` in `Assembly-CSharp.dll`.
+The code is `ABI.CCK.Components.CVRSpawnableTrigger`, `ABI.CCK.Components.CVRTrigger` and `NAK.Contacts.TriggerToContact` in `Assembly-CSharp.dll`. See also [CVR Spawnable](cvr-spawnable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) and [CVR Pointer](cvr-pointer).

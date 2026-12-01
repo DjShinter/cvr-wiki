@@ -5,22 +5,22 @@ tags: [cck, components, data, scripting]
 source: "ABI.CCK.Components.CVRDataStore (Assembly-CSharp.dll)"
 ---
 
-TL;DR: `CVRDataStore` holds named, typed values (numbers, strings, vectors, colors, object references, and arrays of them) that you set up in the inspector. At runtime they live in a per-component dictionary that code can query and change. Nothing is saved or synced.
+`CVRDataStore` is a list of named, typed values that you fill in from the inspector: numbers, strings, vectors, colors, object references, and arrays of any of those. At runtime the game turns the list into a dictionary on the component, which code can read and change. Nothing in it is saved or synced.
 
 <Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
 
 ## Inspector
 
-The inspector shows a reorderable list titled **Data Store Items**. Each entry has:
+The inspector shows a reorderable list titled Data Store Items, and each entry in it has these fields.
 
 | Field     | Description                                                                      |
 |-----------|----------------------------------------------------------------------------------|
 | `key`     | Name of the value. New entries start as `NewKey`.                                |
 | `type`    | One of the supported types below.                                                |
-| `isArray` | **Array** toggle. Off stores a single value, on stores an array of that type.    |
+| `isArray` | The Array toggle. Off stores a single value, on stores an array of that type.    |
 | value     | The value or array elements. For Unity objects there's a picker for the GameObject or one of its components. |
 
-When the component is validated, the entries are packed into the component's serialized data (`serializedBytes` plus `serializedUnityObjects` for object references). The editor list itself is editor-only.
+The list you edit exists only in the editor. When the component is validated, its entries are packed into the component's serialized data: `serializedBytes`, plus `serializedUnityObjects` for object references.
 
 ### Supported types
 
@@ -46,7 +46,7 @@ When the component is validated, the entries are packed into the component's ser
 
 ## Runtime API
 
-When the component deserializes, the packed data is unpacked into a dictionary of typed values. These methods are public on the component:
+When the component deserializes, the packed data is unpacked into a dictionary of typed values, which you work with through these public methods.
 
 | Method                                       | Description                                                                                       |
 |----------------------------------------------|---------------------------------------------------------------------------------------------------|
@@ -60,7 +60,7 @@ When the component deserializes, the packed data is unpacked into a dictionary o
 | `string[] GetAllKeys()`                      | All current keys.                                                                                 |
 | `Type GetValueType(string key)`              | Stored type of a key, or `null` if it doesn't exist.                                              |
 
-Unity object values match any `UnityEngine.Object` type, so you can read a stored object back as the specific type you need.
+Type matching is strict for everything except Unity objects. A stored object matches any `UnityEngine.Object` type, so you can read it back as whichever specific type you need.
 
 ```csharp
 if (store.TryGetValue("spawnHeight", out float height))
@@ -73,16 +73,12 @@ store.SetValueForce("score", 10f); // replaces it with a float
 
 ## Behaviour
 
-Values are local to the component instance. Changes are not networked and are lost when the content unloads.
+Values belong to one component instance. Changes are not networked, and they are gone once the content unloads.
 
-Content descriptors expose the store on the same GameObject: `CVRAvatar`, `CVRSpawnable`, and `CVRWorld` have a `DataStore` property that returns the `CVRDataStore` on their GameObject, or `null`.
+The content descriptors give you a shortcut to the store on their own GameObject. [CVR Avatar](cvr-avatar), [CVR Spawnable](cvr-spawnable) and [CVR World](cvr-world) (`CVRAvatar`, `CVRSpawnable` and `CVRWorld`) each have a `DataStore` property that returns the `CVRDataStore` on their GameObject, or `null` if there isn't one.
 
-The game has Lua-facing overloads (`TryGetValue`, `SetValue`, `SetValueForce`, `GetValueType`, `HasKey`, `RemoveKey`, `GetAllKeys`, `Clear`) that convert between Lua values and stored types; Lua arrays come back as tables. In this build the Lua wrapper type for `CVRDataStore` only exposes the standard component members, so check the Lua bindings before relying on them.
+The game also has Lua-facing overloads of `TryGetValue`, `SetValue`, `SetValueForce`, `GetValueType`, `HasKey`, `RemoveKey`, `GetAllKeys` and `Clear` that convert between Lua values and stored types, with Lua arrays coming back as tables. In this build, though, the Lua wrapper type for `CVRDataStore` only exposes the standard component members, so check the Lua bindings before you rely on them.
 
 ## Related
 
-See [CVR Variable Buffer](cvr-variable-buffer), [CVR Spawnable](cvr-spawnable), [CVR World](cvr-world) and [CVR Avatar](cvr-avatar).
-
-## Source
-
-The code behind this page is `ABI.CCK.Components.CVRDataStore` and `ABI_RC.Core.Base.UGCDescriptor` in `Assembly-CSharp.dll`, and `CVRDataStoreEditor` in `Assembly-CSharp-Editor.dll`.
+For a single float that interactables and parameter streams can read and write, see [CVR Variable Buffer](cvr-variable-buffer). The code is `ABI.CCK.Components.CVRDataStore` and `ABI_RC.Core.Base.UGCDescriptor` in `Assembly-CSharp.dll`, and `CVRDataStoreEditor` in `Assembly-CSharp-Editor.dll`.

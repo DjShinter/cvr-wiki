@@ -5,11 +5,11 @@ tags: [cck, components, physics]
 source: "ABI.CCK.Components.FluidVolume (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Marks an area as filled with fluid. Rigidbodies with a [Physics Influencer](physics-influencer) float in it and get pushed by its stream, and players inside it swim.
+A Fluid Volume fills a box or sphere with water, or any other fluid you give a density. Rigidbodies with a [Physics Influencer](physics-influencer) float in it and get carried along by its stream, and players who enter it swim.
 
 <Badge text="Whitelisted: Props, Worlds" variant="success" />
 
-On props, players can strip Fluid Volumes with their prop content filter.
+On props, keep in mind that players can strip Fluid Volumes with their prop content filter.
 
 ## Fields
 
@@ -27,17 +27,17 @@ On props, players can strip Fluid Volumes with their prop content filter.
 
 ## Behaviour
 
-On `Start`, the volume creates a child GameObject named `FluidTrigger` on layer 4 (Water) with a trigger collider. For a box it is a `BoxCollider` sized `(extend.x, depth, extend.y)`, centered or shifted down by half the depth per `placeFromCenter`. For a sphere it is a `SphereCollider` with radius `depth`, and the child is scaled to the largest axis of the parent's scale so the sphere stays round.
+You don't add a collider yourself. On `Start` the volume creates a child GameObject named `FluidTrigger` on layer 4 (Water) with a trigger collider. A box gets a `BoxCollider` sized `(extend.x, depth, extend.y)`, either centered or shifted down by half the depth depending on `placeFromCenter`. A sphere gets a `SphereCollider` with radius `depth`, and the child is scaled to the largest axis of the parent's scale so the sphere stays round.
 
-Only that generated collider counts as the volume's trigger (`IsMainTrigger`). Other colliders on the GameObject don't. Objects whose layer or colliders are set to ignore collisions with the volume are not affected.
+That generated collider is the only one that counts as the volume's trigger (`IsMainTrigger`); other colliders on the GameObject are ignored. Objects whose layer or colliders are set to ignore collisions with the volume are not affected at all.
 
-`IsInside(point)` tests the shape. For a box with `placeFromCenter` off, any point below the top face within the X and Z bounds counts. `GetStreamForce(position)` returns the stream direction times `streamStrength` (directional) or the normalized offset from the volume's position times `streamStrength` (outwards).
+`IsInside(point)` tests a point against the shape. With a box and `placeFromCenter` off, any point below the top face and within the X and Z bounds counts as inside, however far down it is. `GetStreamForce(position)` returns the stream direction times `streamStrength` for a directional stream, or the normalized offset from the volume's position times `streamStrength` for an outwards one.
 
-When the volume is disabled, the player is treated as having left it. [Force Applicator](force-applicator) can be set to work only inside a Fluid Volume.
+Disabling the volume counts as the player leaving it. If you want a thruster or propeller that only works underwater, a [Force Applicator](force-applicator) can be limited to the inside of a Fluid Volume.
 
 ## Shader properties
 
-If the GameObject has a Renderer, the game writes these properties every frame through a `MaterialPropertyBlock`:
+If the GameObject has a Renderer, the game writes these properties to it every frame through a `MaterialPropertyBlock`, so a water shader can animate with the stream.
 
 | Property           | Type     | Value                                                         |
 |--------------------|----------|---------------------------------------------------------------|
@@ -45,16 +45,8 @@ If the GameObject has a Renderer, the game writes these properties every frame t
 | `_StreamStrength`  | `Float`  | `streamStrength`.                                             |
 | `_StreamTime`      | `Float`  | Accumulates `streamStrength * deltaTime`, for scrolling textures. |
 
-In the editor, gizmo drawing writes the same values into the Renderer's shared material so you can preview the flow.
-
-## Gizmos
-
-The editor draws a translucent box or sphere for the volume and, when `streamStrength` is not zero, an arrow for the stream direction.
+In the editor, gizmo drawing writes the same values into the Renderer's shared material so you can preview the flow without entering play mode. The gizmo itself is a translucent box or sphere for the volume, plus an arrow for the stream direction when `streamStrength` is not zero.
 
 ## Related
 
-See [Physics Influencer](physics-influencer), [Gravity Zone](gravity-zone) and [Force Applicator](force-applicator).
-
-## Source
-
-`ABI.CCK.Components.FluidVolume` in `Assembly-CSharp.dll`.
+To change gravity inside an area instead, see [Gravity Zone](gravity-zone). The code is `ABI.CCK.Components.FluidVolume` in `Assembly-CSharp.dll`.

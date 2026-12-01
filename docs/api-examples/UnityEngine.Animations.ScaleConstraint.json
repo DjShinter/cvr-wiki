@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.Animations.ScaleConstraint",
-  "summary": "A constraint that drives its object's scale from the weighted scale of its sources, per axis, with an offset multiplier.",
+  "summary": "Drives its object's scale from the weighted scale of its sources, per axis, with an offset multiplier.",
   "example": {
     "title": "Shadow blob that scales with a balloon",
     "target": "prop",
     "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class BalloonShadow : WasmBehaviour\n{\n    public ScaleConstraint shadow;\n    public Transform balloon;\n\n    void Start()\n    {\n        ConstraintSource src = new ConstraintSource();\n        src.sourceTransform = balloon;\n        src.weight = 1f;\n        shadow.AddSource(src);\n        shadow.scalingAxis = Axis.X | Axis.Z;\n        shadow.scaleAtRest = Vector3.one;\n        shadow.constraintActive = true;\n    }\n\n    void Update()\n    {\n        float height = balloon.position.y - transform.position.y;\n        float fade = Mathf.Clamp01(1f - height / 5f);\n        shadow.scaleOffset = new Vector3(fade, 1f, fade);\n    }\n}\n",
-    "explanation": "Makes a flat shadow quad copy the balloon's width on X and Z, and shrinks it through `scaleOffset` as the balloon floats higher."
+    "explanation": "A flat shadow quad copies the balloon's width on X and Z, and `scaleOffset` shrinks it as the balloon floats higher."
   },
   "combine": [
     "UnityEngine.Animations.PositionConstraint",
@@ -16,7 +16,7 @@
     "AddSource": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class AddScaleSource : WasmBehaviour\n{\n    public ScaleConstraint scaler;\n    public Transform target;\n\n    [ExternallyVisible]\n    public void Follow()\n    {\n        ConstraintSource source = new ConstraintSource();\n        source.sourceTransform = target;\n        source.weight = 1f;\n        scaler.AddSource(source);\n        scaler.constraintActive = true;\n    }\n}\n",
-      "explanation": "`AddSource` appends a source and returns its index. The new target takes part in the scale with full weight as soon as the constraint is active.",
+      "explanation": "Appends a source and returns its index. When the constraint is active, the new target counts toward the scale at full weight right away.",
       "combine": [
         "UnityEngine.Animations.ScaleConstraint.RemoveSource",
         "UnityEngine.Animations.ConstraintSource"
@@ -25,7 +25,7 @@
     "GetSource": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class StrongestScale : WasmBehaviour\n{\n    public ScaleConstraint scaler;\n\n    [ExternallyVisible]\n    public void Report()\n    {\n        for (int i = 0; i < scaler.sourceCount; i++)\n        {\n            ConstraintSource s = scaler.GetSource(i);\n            Debug.Log($\"Source {i}: {s.sourceTransform.name} weight {s.weight}\");\n        }\n    }\n}\n",
-      "explanation": "`GetSource` returns a copy of one source. Change the copy and pass it to `SetSource` to apply it.",
+      "explanation": "`GetSource` hands back a copy of one source. Edit the copy and pass it to `SetSource` for the change to apply.",
       "combine": [
         "UnityEngine.Animations.ScaleConstraint.SetSource",
         "UnityEngine.Animations.ScaleConstraint.sourceCount"
@@ -34,7 +34,7 @@
     "RemoveSource": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class DropScaleSource : WasmBehaviour\n{\n    public ScaleConstraint scaler;\n\n    [ExternallyVisible]\n    public void RemoveLast()\n    {\n        if (scaler.sourceCount == 0) return;\n        scaler.RemoveSource(scaler.sourceCount - 1);\n        if (scaler.sourceCount == 0) scaler.constraintActive = false;\n    }\n}\n",
-      "explanation": "`RemoveSource` deletes the source at an index. When the last one is gone the constraint is switched off so the object keeps its own transform.",
+      "explanation": "Deletes the source at an index. After the last one goes, the script switches the constraint off so the object keeps its own transform.",
       "combine": [
         "UnityEngine.Animations.ScaleConstraint.AddSource",
         "UnityEngine.Animations.ScaleConstraint.constraintActive"
@@ -43,7 +43,7 @@
     "SetSource": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class FadeScaleSources : WasmBehaviour\n{\n    public ScaleConstraint scaler;\n    [Range(0f, 1f)] public float blend;\n\n    void Update()\n    {\n        if (scaler.sourceCount < 2) return;\n        ConstraintSource a = scaler.GetSource(0);\n        ConstraintSource b = scaler.GetSource(1);\n        a.weight = 1f - blend;\n        b.weight = blend;\n        scaler.SetSource(0, a);\n        scaler.SetSource(1, b);\n    }\n}\n",
-      "explanation": "Sources are copies, so weights only change after `SetSource` writes them back. Blending the two weights cross fades between two sources.",
+      "explanation": "Because sources are copies, a weight change only lands once `SetSource` writes it back. Blending the two weights cross fades between the two sources.",
       "combine": [
         "UnityEngine.Animations.ScaleConstraint.GetSource",
         "UnityEngine.Animations.ConstraintSource.weight"
@@ -52,7 +52,7 @@
     "SetSources": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class ReplaceScaleSources : WasmBehaviour\n{\n    public ScaleConstraint scaler;\n    public Transform[] targets;\n\n    [ExternallyVisible]\n    public void UseTargets()\n    {\n        var list = new System.Collections.Generic.List<ConstraintSource>();\n        foreach (Transform t in targets)\n        {\n            ConstraintSource s = new ConstraintSource();\n            s.sourceTransform = t;\n            s.weight = 1f / targets.Length;\n            list.Add(s);\n        }\n        scaler.SetSources(list);\n    }\n}\n",
-      "explanation": "`SetSources` replaces every source at once. Equal weights make the result the average of all targets.",
+      "explanation": "Swaps in a whole new set of sources at once. Equal weights give you the average of all targets.",
       "combine": [
         "UnityEngine.Animations.ScaleConstraint.AddSource",
         "UnityEngine.Animations.ConstraintSource"
@@ -61,7 +61,7 @@
     "constraintActive": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class ToggleScaleLink : WasmBehaviour\n{\n    public ScaleConstraint scaler;\n\n    [ExternallyVisible]\n    public void Toggle()\n    {\n        scaler.constraintActive = !scaler.constraintActive;\n    }\n}\n",
-      "explanation": "`constraintActive` switches the constraint on and off. While off, the object keeps whatever transform it had, and animations or scripts can move it freely.",
+      "explanation": "`constraintActive` turns the constraint on and off. When off, the object keeps the transform it had, and animations or scripts are free to move it.",
       "combine": [
         "UnityEngine.Animations.ScaleConstraint.weight",
         "UnityEngine.Animations.ScaleConstraint.locked"
@@ -70,7 +70,7 @@
     "locked": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class LockScaleOffset : WasmBehaviour\n{\n    public ScaleConstraint scaler;\n\n    [ExternallyVisible]\n    public void Activate()\n    {\n        scaler.locked = false;\n        scaler.constraintActive = true;\n        scaler.locked = true;\n    }\n}\n",
-      "explanation": "Activating while unlocked lets Unity compute the offset from the current pose; locking afterwards keeps that offset fixed and stops the at rest values being edited.",
+      "explanation": "If you activate while unlocked, Unity computes the offset from the current pose. Lock afterwards and the offset stays fixed, and the at rest values can no longer be edited.",
       "combine": [
         "UnityEngine.Animations.ScaleConstraint.constraintActive",
         "UnityEngine.Animations.ScaleConstraint.scaleOffset"
@@ -79,7 +79,7 @@
     "sourceCount": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class ScaleSourceCounter : WasmBehaviour\n{\n    public ScaleConstraint scaler;\n    public TMPro.TMP_Text label;\n\n    void Update()\n    {\n        label.text = scaler.sourceCount == 0 ? \"No targets\" : $\"Tracking {scaler.sourceCount}\";\n    }\n}\n",
-      "explanation": "`sourceCount` is the number of sources. Loop up to it when reading or changing sources by index.",
+      "explanation": "The number of sources, which is the bound for any loop that reads or changes sources by index.",
       "combine": [
         "UnityEngine.Animations.ScaleConstraint.GetSource",
         "UnityEngine.Animations.ScaleConstraint.AddSource"
@@ -88,7 +88,7 @@
     "weight": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class EaseInScale : WasmBehaviour\n{\n    public ScaleConstraint scaler;\n    public float speed = 2f;\n    private float goal;\n\n    [ExternallyVisible]\n    public void SetOn(bool on) { goal = on ? 1f : 0f; }\n\n    void Update()\n    {\n        scaler.weight = Mathf.MoveTowards(scaler.weight, goal, speed * Time.deltaTime);\n    }\n}\n",
-      "explanation": "`weight` blends the whole constraint with the object's own transform. Easing it avoids a sudden snap when the constraint turns on.",
+      "explanation": "Blends the whole constraint with the object's own transform. Ease it in so the constraint does not snap when it turns on.",
       "combine": [
         "UnityEngine.Animations.ScaleConstraint.constraintActive",
         "UnityEngine.Animations.ConstraintSource.weight"
@@ -97,7 +97,7 @@
     "scaleAtRest": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class RestScale : WasmBehaviour\n{\n    public ScaleConstraint shadow;\n\n    [ExternallyVisible]\n    public void Release()\n    {\n        shadow.scaleAtRest = Vector3.one * 0.5f;\n        shadow.constraintActive = false;\n    }\n}\n",
-      "explanation": "`scaleAtRest` is the scale used while the constraint is inactive. The shadow shrinks to half size when it stops following.",
+      "explanation": "Scale used while the constraint is inactive. When the shadow stops following, it shrinks to half size.",
       "combine": [
         "UnityEngine.Animations.ScaleConstraint.constraintActive"
       ]
@@ -105,7 +105,7 @@
     "scaleOffset": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class BiggerCopy : WasmBehaviour\n{\n    public ScaleConstraint copy;\n    public float factor = 1.5f;\n\n    void Start()\n    {\n        copy.scaleOffset = Vector3.one * factor;\n    }\n}\n",
-      "explanation": "`scaleOffset` multiplies the constrained scale, so a hologram copy of a prop is always one and a half times the size of the original.",
+      "explanation": "Multiplies the constrained scale. A hologram copy of a prop stays one and a half times the size of the original.",
       "combine": [
         "UnityEngine.Animations.ScaleConstraint.locked",
         "UnityEngine.Animations.ScaleConstraint.scalingAxis"
@@ -114,7 +114,7 @@
     "scalingAxis": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class HeightOnly : WasmBehaviour\n{\n    public ScaleConstraint bar;\n\n    void Start()\n    {\n        bar.scalingAxis = Axis.Y;\n    }\n}\n",
-      "explanation": "`scalingAxis` limits which axes follow the source. Y only lets a level meter grow taller while keeping its width.",
+      "explanation": "`scalingAxis` limits which axes follow the source. With Y only, a level meter grows taller and keeps its width.",
       "combine": [
         "UnityEngine.Animations.ScaleConstraint.scaleOffset"
       ]

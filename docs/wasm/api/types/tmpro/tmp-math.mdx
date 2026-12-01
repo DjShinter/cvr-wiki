@@ -4,15 +4,17 @@ description: "TMPro.TMP_Math for ChilloutVR WASM scripts: 2 bound members, usabl
 tags: [wasm, api, "TMPro"]
 ---
 
-TL;DR: Two small static helpers from TextMeshPro: `Mod`, a remainder that never goes negative, and `Approximately`, a float comparison with a small tolerance. Each call crosses to the host, so prefer `Mathf` in tight loops. It has 2 bound members and works in worlds and props. In avatars, 2 members throw in the current game build and none run.
+Two small static helpers from TextMeshPro. `Mod` gives a remainder that never goes negative, and `Approximately` compares floats with a small tolerance. Each call crosses over to the host, so in tight loops `Mathf` is the better choice. Scripts in worlds and props can use 2 bound members. Avatar scripts are a different story in the current game build: 2 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [TMPro.TMP_Math](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Math.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Math.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Book that wraps around its pages** (prop script). Uses `TMP_Math.Mod` so going back from the first page lands on the last one, then fades the new page in until `Approximately` says it is fully opaque. Set the text's overflow mode to Page and wire two buttons to `NextPage` and `PreviousPage`.
+### Book that wraps around its pages
+
+`TMP_Math.Mod` makes going back from the first page land on the last one, and the new page fades in until `Approximately` reports it fully opaque. Set the text's overflow mode to Page and wire two buttons to `NextPage` and `PreviousPage`. This one is a prop script.
 
 ```csharp
 using TMPro;
@@ -50,7 +52,15 @@ public partial class PageFlipper : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -61,7 +71,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### Approximately
 
-Approximately compares two floats with a small tolerance. The next button appears once the text has faded fully in. (prop script)
+Compares two floats with a small tolerance. The next button only shows up once the text has completely faded in. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -88,7 +98,7 @@ Combine with [`TMP_Text.alpha`](/wasm/api/types/tmpro/tmp-text#alpha). [Unity re
 
 ### Mod
 
-Mod returns a remainder that wraps negatives into range, so stepping back from the first slide goes to the last. (prop script)
+A remainder that wraps negative numbers back into range. Stepping back from the first slide takes you to the last. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -117,8 +127,8 @@ Combine with [`TMP_Text.text`](/wasm/api/types/tmpro/tmp-text#text). [Unity refe
 
 ## Combine with
 
-These are often used together with this type: [`TMP_Text.pageToDisplay`](/wasm/api/types/tmpro/tmp-text#pagetodisplay), [`TMP_TextInfo.pageCount`](/wasm/api/types/tmpro/tmp-textinfo#pagecount), [`TMP_Text.alpha`](/wasm/api/types/tmpro/tmp-text#alpha).
+You will often use this type together with [`TMP_Text.pageToDisplay`](/wasm/api/types/tmpro/tmp-text#pagetodisplay), [`TMP_TextInfo.pageCount`](/wasm/api/types/tmpro/tmp-textinfo#pagecount) and [`TMP_Text.alpha`](/wasm/api/types/tmpro/tmp-text#alpha).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

@@ -4,15 +4,17 @@ description: "UnityEngine.AnimationCurve for ChilloutVR WASM scripts: 18 bound m
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A curve of keyframes you evaluate by time. Build one in code (inspector curves on a `WasmBehaviour` are not serialized) for easing, falloff and timing. It has 18 bound members and works in worlds and props. In avatars, 18 members throw in the current game build and none run.
+A curve of keyframes you evaluate by time, for easing, falloff and timing. Build it in code, because inspector curves on a `WasmBehaviour` are not serialized. Scripts in worlds and props can use 18 bound members. Avatar scripts are a different story in the current game build: 18 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.AnimationCurve](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationcurve) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationcurve); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Eased elevator** (prop script). Creates an ease in and out curve at start, adds a middle key for a slight overshoot and evaluates it each frame to move the platform. Wire the call buttons to `Call`.
+### Eased elevator
+
+At start the script creates an ease in and out curve and adds a middle key for a slight overshoot, then evaluates it every frame to move the platform. Wire the call buttons to `Call`. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -52,7 +54,15 @@ public partial class EasedElevator : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -79,7 +89,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### AddKey
 
-AddKey inserts a key by time and value or as a full Keyframe with tangents, and returns its index. The curve drives a looping bounce. (prop script)
+Inserts a key, either by time and value or as a full Keyframe with tangents, and returns its index. The curve here drives a looping bounce. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -113,7 +123,7 @@ Combine with [`Keyframe`](/wasm/api/types/unityengine/keyframe), [`AnimationCurv
 
 ### ClearKeys
 
-ClearKeys removes every key so you can rebuild the curve. The button flattens a motion curve so the platform stops moving. (prop script)
+Removes every key so you can rebuild the curve. The button flattens a motion curve and the platform stops moving. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -148,7 +158,7 @@ Combine with [`AnimationCurve.AddKey`](/wasm/api/types/unityengine/animationcurv
 
 ### Constant
 
-Constant makes a flat curve with one value between two times. It is a safe default before you add keys. (prop script)
+A flat curve holding one value between two times. It makes a safe default before you add keys. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -178,7 +188,7 @@ Combine with [`AnimationCurve.Linear`](/wasm/api/types/unityengine/animationcurv
 
 ### CopyFrom
 
-CopyFrom overwrites this curve's keys and wrap modes with another curve's, so code that holds the curve sees the new shape without swapping references. (prop script)
+`CopyFrom` overwrites this curve's keys and wrap modes with another curve's. Code that holds on to the curve sees the new shape without any reference swapping. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -213,7 +223,7 @@ Combine with [`AnimationCurve.EaseInOut`](/wasm/api/types/unityengine/animationc
 
 ### EaseInOut
 
-EaseInOut builds a curve that starts and ends with zero slope. A door swings 90 degrees over two seconds with a soft start and stop. (prop script)
+Builds a curve that starts and ends with zero slope. The door swings 90 degrees over two seconds, starting and stopping softly. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -243,7 +253,7 @@ Combine with [`AnimationCurve.Linear`](/wasm/api/types/unityengine/animationcurv
 
 ### Equals
 
-Equals compares two curves by their keys and wrap modes. It tells you whether a rebuilt curve actually changed before you resend it. (prop script)
+Compares two curves by their keys and wrap modes. Use it to find out whether a rebuilt curve actually changed before you resend it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -270,7 +280,7 @@ Combine with [`AnimationCurve.GetHashCode`](/wasm/api/types/unityengine/animatio
 
 ### Evaluate
 
-Evaluate samples the curve at a time. A heart prop pulses its scale on each beat. (prop script)
+Samples the curve at a time. The heart prop pulses its scale on every beat. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -300,7 +310,7 @@ Combine with [`AnimationCurve.AddKey`](/wasm/api/types/unityengine/animationcurv
 
 ### GetHashCode
 
-GetHashCode gives a hash of the curve's keys. Comparing it each frame is a cheap way to notice that a curve was edited. (prop script)
+A hash of the curve's keys. Comparing it every frame is a cheap way to notice that someone edited the curve. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -333,7 +343,7 @@ Combine with [`AnimationCurve.Equals`](/wasm/api/types/unityengine/animationcurv
 
 ### Item
 
-The Item indexer (curve[i]) returns a copy of one key. Read the first and last keys to get a curve's range and duration. (prop script)
+The `Item` indexer (`curve[i]`) returns a copy of one key. Read the first and last keys to get the curve's range and duration. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -362,7 +372,7 @@ Combine with [`AnimationCurve.length`](/wasm/api/types/unityengine/animationcurv
 
 ### keys
 
-keys returns a copy of all keyframes. Edit the array and assign it back to change the curve, here doubling every value. (prop script)
+A copy of all the keyframes. Edit the array and assign it back to change the curve; here every value gets doubled. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -395,7 +405,7 @@ Combine with [`Keyframe.value`](/wasm/api/types/unityengine/keyframe#value). [Un
 
 ### length
 
-length is the number of keys. Use it with the indexer to read the last key's time, which is the curve's duration. (prop script)
+`length` is the number of keys. With the indexer, it gets you the last key's time, which is the curve's duration. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -422,7 +432,7 @@ Combine with [`AnimationCurve.Item`](/wasm/api/types/unityengine/animationcurve#
 
 ### Linear
 
-Linear builds a straight line between two points. A slider knob moves back and forth at constant speed. (prop script)
+`Linear` builds a straight line between two points. The slider knob moves back and forth at a constant speed. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -452,7 +462,7 @@ Combine with [`AnimationCurve.EaseInOut`](/wasm/api/types/unityengine/animationc
 
 ### MoveKey
 
-MoveKey replaces a key with a new one and returns its new index. A slider raises or lowers the peak of a jump curve. (prop script)
+Replaces a key with a new one and returns the new index. A slider raises or lowers the peak of a jump curve. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -485,7 +495,7 @@ Combine with [`AnimationCurve.keys`](/wasm/api/types/unityengine/animationcurve#
 
 ### postWrapMode
 
-postWrapMode sets what Evaluate returns after the last key: clamp, loop or ping pong. With PingPong the object bobs forever from plain Time.time. (prop script)
+What `Evaluate` returns after the last key: clamp, loop or ping pong. With PingPong, the object bobs forever off plain `Time.time`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -516,7 +526,7 @@ Combine with [`AnimationCurve.preWrapMode`](/wasm/api/types/unityengine/animatio
 
 ### preWrapMode
 
-preWrapMode sets what Evaluate returns before the first key. Looping it lets negative times repeat the curve, here running it backwards. (prop script)
+What `Evaluate` returns before the first key. Set it to loop and negative times repeat the curve, which here runs it backwards. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -547,7 +557,7 @@ Combine with [`AnimationCurve.postWrapMode`](/wasm/api/types/unityengine/animati
 
 ### RemoveKey
 
-RemoveKey deletes the key at an index. The button removes the bump from a path so the object moves straight. (prop script)
+Deletes the key at an index. Press the button and the bump in the path disappears, so the object moves straight. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -580,7 +590,7 @@ Combine with [`AnimationCurve.length`](/wasm/api/types/unityengine/animationcurv
 
 ### SmoothTangents
 
-SmoothTangents makes the in and out tangents of a key match, removing corners. Keys built in code start with flat tangents otherwise. (prop script)
+Makes a key's in and out tangents match, which removes corners. Keys built in code otherwise start out with flat tangents. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -612,8 +622,8 @@ Combine with [`Keyframe.inTangent`](/wasm/api/types/unityengine/keyframe#intange
 
 ## Combine with
 
-These are often used together with this type: [`Keyframe`](/wasm/api/types/unityengine/keyframe), [`AnimationClip`](/wasm/api/types/unityengine/animationclip), [`Transform.localPosition`](/wasm/api/types/unityengine/transform#localposition).
+You will often use this type together with [`Keyframe`](/wasm/api/types/unityengine/keyframe), [`AnimationClip`](/wasm/api/types/unityengine/animationclip) and [`Transform.localPosition`](/wasm/api/types/unityengine/transform#localposition).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

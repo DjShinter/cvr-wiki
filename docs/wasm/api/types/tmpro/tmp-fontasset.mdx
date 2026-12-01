@@ -4,15 +4,17 @@ description: "TMPro.TMP_FontAsset for ChilloutVR WASM scripts: 21 bound members,
 tags: [wasm, api, "TMPro"]
 ---
 
-TL;DR: A TextMeshPro font asset: the atlas, glyph table and style settings behind a text. Use it to check which characters a font can draw and to swap in a fallback font for names it cannot. It has 21 bound members and works in worlds and props. Of these, 1 member is world-only, so props and avatars get a stub that does nothing. In avatars, 20 members throw in the current game build and none run.
+A TextMeshPro font asset, meaning the atlas, glyph table and style settings behind a text. Use it to check which characters a font can draw, and to swap in a fallback font for names it cannot. Scripts in worlds and props can use 21 bound members, although 1 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 20 of the members throw there and none of them run.
 
 <ApiAvailability world="limited" prop="limited" avatar="limited" />
 
-Unity reference: [TMPro.TMP_FontAsset](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_FontAsset.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_FontAsset.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Welcome sign with a fallback font** (world script). When someone joins, the script asks the stylized font whether it has every character of their username with `HasCharacters` and switches to a wide coverage font if it does not. Assign both font assets in the inspector.
+### Welcome sign with a fallback font
+
+When someone joins, the script calls `HasCharacters` to ask the stylized font whether it has every character in their username, and switches to a wide coverage font if not. Assign both font assets in the inspector. This one is a world script.
 
 ```csharp
 using CVR;
@@ -40,7 +42,15 @@ public partial class WelcomeSign : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -70,7 +80,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### atlasHeight
 
-The height of the glyph atlas texture in pixels. (prop script)
+Height of the glyph atlas texture, in pixels. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -94,7 +104,7 @@ Combine with [`TMP_FontAsset.atlasWidth`](/wasm/api/types/tmpro/tmp-fontasset#at
 
 ### atlasPadding
 
-The padding around each glyph in the atlas. Thick outlines need enough padding or they get clipped, so the script picks a thinner outline for tightly packed fonts. (prop script)
+Padding around each glyph in the atlas. Thick outlines get clipped without enough of it, which is why the script picks a thinner outline for tightly packed fonts. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -121,7 +131,7 @@ Combine with [`TMP_Text.outlineWidth`](/wasm/api/types/tmpro/tmp-text#outlinewid
 
 ### atlasPopulationMode
 
-Tells you whether the atlas is static or dynamic. A static atlas only has the characters it was built with, so check user text with `HasCharacters`. (prop script)
+Whether the atlas is static or dynamic. A static atlas only contains the characters it was built with, so run user text through `HasCharacters` first. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -146,7 +156,7 @@ Combine with [`TMP_FontAsset.HasCharacters`](/wasm/api/types/tmpro/tmp-fontasset
 
 ### atlasTexture
 
-The first atlas texture of the font, shown here on a debug panel. (prop script)
+The font's first atlas texture, displayed here on a debug panel. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -172,7 +182,7 @@ Combine with [`TMP_FontAsset.atlasTextureCount`](/wasm/api/types/tmpro/tmp-fonta
 
 ### atlasTextureCount
 
-How many atlas textures the font has. More than one only happens with multi atlas enabled. (prop script)
+Number of atlas textures the font has. It only goes above one when multi atlas is enabled. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -196,7 +206,7 @@ Combine with [`TMP_FontAsset.isMultiAtlasTexturesEnabled`](/wasm/api/types/tmpro
 
 ### atlasWidth
 
-The width of the atlas in pixels. Together with height and count it gives a rough idea of the font's memory use. (prop script)
+Atlas width in pixels. Along with the height and texture count, it gives a rough idea of how much memory the font uses. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -221,7 +231,7 @@ Combine with [`TMP_FontAsset.atlasHeight`](/wasm/api/types/tmpro/tmp-fontasset#a
 
 ### boldSpacing
 
-Extra spacing added between characters when the text is bold. Changing it affects every text using this font asset. (prop script)
+Extra space between characters when text is bold. It is set on the font asset, so every text using it changes. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -247,7 +257,7 @@ Combine with [`TMP_FontAsset.boldStyle`](/wasm/api/types/tmpro/tmp-fontasset#bol
 
 ### boldStyle
 
-How much thicker bold text is drawn when the font has no separate bold face. It changes the asset, so every label using it updates. (prop script)
+How much thicker bold text is drawn when the font has no separate bold face. Because it changes the asset, every label using it updates. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -271,7 +281,7 @@ Combine with [`TMP_FontAsset.boldSpacing`](/wasm/api/types/tmpro/tmp-fontasset#b
 
 ### creationSettings
 
-Returns the settings the asset was generated with. The struct has no members bound in the current game build, so scripts can only pass it around, not read sizes or character sets from it. (prop script)
+The settings the asset was generated with. None of the struct's members are bound in the current game build, so a script can pass it around but cannot read sizes or character sets from it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -296,7 +306,7 @@ Combine with [`TMP_FontAsset.atlasPadding`](/wasm/api/types/tmpro/tmp-fontasset#
 
 ### fontFeatureTable
 
-The kerning and glyph adjustment table. No members of the table are bound in the current game build, so you can only check that it exists. (prop script)
+The kerning and glyph adjustment table. With no members of the table bound in the current game build, all you can do is check that it exists. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -321,7 +331,7 @@ Combine with [`TMP_FontAsset.creationSettings`](/wasm/api/types/tmpro/tmp-fontas
 
 ### GetCharacters
 
-A static helper that returns every character in the asset's table as one string, useful for showing which symbols a font supports. (prop script)
+A static helper returning every character in the asset's table as one string. Display it to show which symbols a font supports. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -347,7 +357,7 @@ Combine with [`TMP_FontAsset.GetCharactersArray`](/wasm/api/types/tmpro/tmp-font
 
 ### GetCharactersArray
 
-Returns the unicode values in the asset's character table as ints, which is handier than a string for range checks. (prop script)
+The unicode values in the asset's character table, as ints. For range checks that is easier to work with than a string. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -374,7 +384,7 @@ Combine with [`TMP_FontAsset.GetCharacters`](/wasm/api/types/tmpro/tmp-fontasset
 
 ### HasCharacter
 
-Checks one unicode value. Here a label uses a heart symbol only when the font has one. (prop script)
+Checks a single unicode value. The label only uses a heart symbol when the font actually has one. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -399,7 +409,7 @@ Combine with [`TMP_FontAsset.HasCharacters`](/wasm/api/types/tmpro/tmp-fontasset
 
 ### HasCharacters
 
-Checks that every character of a string is in the font, so player names in other scripts can switch to a fallback font asset. (prop script)
+`HasCharacters` checks that every character of a string is in the font, so player names in other scripts can switch to a fallback font asset. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -425,7 +435,7 @@ Combine with [`TMP_FontAsset.HasCharacter`](/wasm/api/types/tmpro/tmp-fontasset#
 
 ### isMultiAtlasTexturesEnabled
 
-Whether a dynamic font may add more atlas textures when the first is full. Without it, a busy chat board can run out of glyph space. (prop script)
+Whether a dynamic font can add more atlas textures once the first one fills up. Without it, a busy chat board can run out of glyph space. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -450,7 +460,7 @@ Combine with [`TMP_FontAsset.atlasTextureCount`](/wasm/api/types/tmpro/tmp-fonta
 
 ### italicStyle
 
-How far italic text slants, as a byte value. Like the other style values it is shared by every text using the asset. (prop script)
+The italic slant, stored as a byte value. Like the other style values, every text using the asset shares it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -474,7 +484,7 @@ Combine with [`TMP_FontAsset.boldStyle`](/wasm/api/types/tmpro/tmp-fontasset#bol
 
 ### normalSpacingOffset
 
-Spacing added between characters of regular text. Negative values tighten the font; rebuild the text mesh to see it. (prop script)
+Spacing added between characters of regular text, where negative values tighten the font. Rebuild the text mesh to see the effect. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -500,7 +510,7 @@ Combine with [`TMP_Text.characterSpacing`](/wasm/api/types/tmpro/tmp-text#charac
 
 ### normalStyle
 
-Adds weight to regular text, which helps thin fonts stay readable on distant signs. (prop script)
+`normalStyle` adds weight to regular text, which keeps thin fonts readable on distant signs. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -524,7 +534,7 @@ Combine with [`TMP_FontAsset.boldStyle`](/wasm/api/types/tmpro/tmp-fontasset#bol
 
 ### sourceFontFile
 
-The Unity Font the asset was made from. Static assets are often shipped without it, in which case it is null. (prop script)
+The Unity Font the asset was made from. Static assets are often shipped without it, and then it is null. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -549,7 +559,7 @@ Combine with [`TMP_FontAsset.atlasPopulationMode`](/wasm/api/types/tmpro/tmp-fon
 
 ### tabSize
 
-The width of a tab character in multiples of a space. A wider tab keeps a simple scoreboard in columns. (prop script)
+Width of a tab character, in multiples of a space. A wider tab keeps a simple scoreboard lined up in columns. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -575,7 +585,7 @@ Combine with [`TMP_Text.text`](/wasm/api/types/tmpro/tmp-text#text). [Unity refe
 
 ### version
 
-`version` is not bound in the current game build, so the call does nothing and returns a default value. For diagnostics, log the atlas size, texture count and `atlasPopulationMode` instead, which tell you more about how a font asset was built. (prop script)
+Not bound in the current game build, so the call does nothing and returns a default value. For diagnostics, log the atlas size, texture count and `atlasPopulationMode`, which say more about how a font asset was built anyway. Written as a prop script.
 
 <ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
 
@@ -599,8 +609,8 @@ Combine with [`TMP_FontAsset.atlasPopulationMode`](/wasm/api/types/tmpro/tmp-fon
 
 ## Combine with
 
-These are often used together with this type: [`TMP_Text.font`](/wasm/api/types/tmpro/tmp-text#font), [`Player.GetUsername`](/wasm/api/types/cvr/player#getusername), [`TMP_FontAsset.HasCharacter`](/wasm/api/types/tmpro/tmp-fontasset#hascharacter).
+You will often use this type together with [`TMP_Text.font`](/wasm/api/types/tmpro/tmp-text#font), [`Player.GetUsername`](/wasm/api/types/cvr/player#getusername) and [`TMP_FontAsset.HasCharacter`](/wasm/api/types/tmpro/tmp-fontasset#hascharacter).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

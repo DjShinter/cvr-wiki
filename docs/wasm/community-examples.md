@@ -1,10 +1,10 @@
 ---
 title: Community Examples
-description: Catalog of community-built CVR WASM example projects, with status notes and required API-drift fixes for recent CCK versions.
+description: WASM projects shared by CVR creators, what each one shows, and the edits they need to build against the current CCK.
 tags: [wasm, examples, community]
 ---
 
-TL;DR: A survey of user-built WASM projects shared in CVR's testing community, with what each one demonstrates and which calls need updating for the current CCK, 4.0.2 Preview.3-Wasm.44. Older scripts typically break on three API moves: property-style members became methods (`Player.Username` to `GetUsername()`), `BufferReaderWriter` was split into `BufferWriter` and `BufferReader`, and local player movement moved to `LocalPlayer.CharacterController`.
+These are WASM projects that creators shared in CVR's testing community, with notes on what each one shows and which calls need updating for the current CCK, 4.0.2 Preview.3-Wasm.44. Most older scripts break in the same places. Property-style members became methods (`Player.Username` is now `GetUsername()`), `BufferReaderWriter` was split into `BufferWriter` and `BufferReader`, and local player movement moved to `LocalPlayer.CharacterController`.
 
 ## API moves to check
 
@@ -28,25 +28,25 @@ TL;DR: A survey of user-built WASM projects shared in CVR's testing community, w
 | ROM folder | `%LOCALAPPDATA%/ChilloutVR/LocalStorage/acebfff3-ec94-4d05-bdc0-cd3e72b6eee4/` |
 | Usage | Drop `.gb` files into the folder above. Press `Insert` in-game to cycle to the next detected ROM. |
 
-A full Game Boy emulator running inside WASM scripting. Shows what's possible when you push the runtime: full CPU emulation, PPU rendering, MBC3 mapper, joypad mapping.
+This is a complete Game Boy emulator running inside WASM scripting, with CPU emulation, PPU rendering, the MBC3 mapper and joypad mapping. It is a good look at how far the runtime can be pushed.
 
-It demonstrates a raw ROM read via `FileStorage.GetFiles()` plus file-content access (world-only, with the `FileStorageReadRawFiles` permission), continuous per-frame CPU emulation inside `Update` within the per-call epoch budget (50 ms for world VMs in the current game build), and `Texture2D` output for the LCD display.
+The ROMs are found with `FileStorage.GetFiles()` and read as raw file contents, which is world-only and needs the `FileStorageReadRawFiles` permission. The CPU is emulated every frame inside `Update`, staying within the per-call epoch budget (50 ms for world VMs in the current game build), and the LCD is drawn into a `Texture2D`.
 
-It also uses `System.Diagnostics.Stopwatch` for timing. `System.Diagnostics` is on the validator's forbidden-namespace list because of `Process`, but `Stopwatch` is a pure timer; treat that warning as a false positive for Stopwatch-only use.
+For timing it uses `System.Diagnostics.Stopwatch`. The validator lists `System.Diagnostics` as a forbidden namespace because of `Process`, but `Stopwatch` is only a timer, so you can treat that warning as a false positive when Stopwatch is all you use.
 
-Status: check it against the API moves above; it needs `FileStorageApiAllowed` and `FileStorageReadRawFiles` to be requested and granted. The repository's `Assets/test_UdonProgramSources/` folder name is historical: the scripts were adapted from a prior Udon (VRChat) port.
+Check it against the API moves above before building. The world needs `FileStorageApiAllowed` and `FileStorageReadRawFiles` to be requested and granted. The repository's `Assets/test_UdonProgramSources/` folder name is left over from history: the scripts were adapted from an earlier Udon (VRChat) port.
 
 ## Optime GBA
 
 Source: https://github.com/Exterrata/CVROptimeGBA
 
-A port of the Optime GBA emulator. Ships with its own `Proxies/` directory: hand-written `WasmBehaviour`, `ExternallyVisibleAttribute` and type shims (`Avatar`, `AvatarPoint`, `BufferReadWriter`, `FileStorage`, `LocalPlayer`, `Networking`, `Player`, `Prop`, `World`) that predate the CCK's own stubs.
+A port of the Optime GBA emulator. It ships its own `Proxies/` directory with a hand-written `WasmBehaviour`, an `ExternallyVisibleAttribute` and type shims (`Avatar`, `AvatarPoint`, `BufferReadWriter`, `FileStorage`, `LocalPlayer`, `Networking`, `Player`, `Prop`, `World`), all written before the CCK had its own stubs.
 
-The included `Proxies/WasmBehaviour.cs` uses runtime reflection to dispatch `TriggerScriptEvent`. This requires `CCKWasmProjectDescriptor.enableReflection = true`, which enlarges the compiled `.wasm` significantly.
+The included `Proxies/WasmBehaviour.cs` dispatches `TriggerScriptEvent` through runtime reflection, so it needs `CCKWasmProjectDescriptor.enableReflection = true`, and that makes the compiled `.wasm` a lot bigger.
 
-If you rebase onto the current CCK, delete `Proxies/` and let the CCK's source generator and stubs handle dispatch. The module gets smaller and you can leave reflection disabled. Replace the `BufferReadWriter` shim with `BufferWriter` / `BufferReader`. Property-style API calls in the emulator code (for example `player.Username`) will need to move to the `Get*()` method style.
+If you rebase it onto the current CCK, delete `Proxies/` and let the CCK's source generator and stubs handle dispatch; the module gets smaller and reflection can stay off. Replace the `BufferReadWriter` shim with `BufferWriter` and `BufferReader`, and move property-style calls in the emulator code (`player.Username`, for example) to the `Get*()` methods.
 
-Status: older snapshot; needs refactor against current CCK for clean builds.
+This is an older snapshot, and it needs that refactor before it builds cleanly against the current CCK.
 
 ## Example Gimmicks World
 
@@ -55,21 +55,21 @@ Status: older snapshot; needs refactor against current CCK for clean builds.
 | World ID | `w+54dbf379-6456-4b8d-bfe4-a4c3a509a337` |
 | Source package | `WasmExamplesWorld.unitypackage` (requires ProBuilder, TextMeshPro and the latest WASM CCK) |
 
-The world showcases player `join` / `leave` / `respawn` event logging, networked text chat, a prop destruction zone (lift, rotate and shrink animation, then `Prop.Destroy()`), a player clone (mirror-style render of the local player), a mini world (scaled world-in-a-world with a scale-correct camera) and some simple logging tricks.
+The world logs player `join`, `leave` and `respawn` events and has networked text chat. It also has a prop destruction zone that lifts, rotates and shrinks a prop before calling `Prop.Destroy()`, a player clone that renders the local player like a mirror, a mini world (a scaled world inside the world, with a camera that corrects for scale) and a few simple logging tricks.
 
-The package contains seven scripts. Four need small edits for the current CCK.
+Of the seven scripts in the package, four need small edits for the current CCK.
 
 ### Scripts in the package
 
 | Script | Status | Notes |
 | --- | --- | --- |
-| `CameraDepthHelper.cs` | OK | Empty behaviour marker; nothing to break. |
-| `NetworkManager.cs` | **Fix needed** | Uses `sender.Username`; change it to `sender.GetUsername()`, which needs no permission. Only `GetUserId()` needs `AccessUserIdentity`. |
-| `PlayerClone.cs` | **Fix needed** | Uses `LocalPlayer.GetPosition()` / `GetRotation()`, which moved to `LocalPlayer.CharacterController`. `GetPlaySpaceScale()` is unchanged. |
-| `PropDestroyer.cs` | **Fix needed** | Change `prop.RootTransform` to `prop.GetRootTransform()`. |
-| `SimpleLogger.cs` | Mostly OK | Uses `System.IO.Path.GetFileNameWithoutExtension(filePath)`, which is string manipulation, not a filesystem call. The validator flags `System.IO.Path` as forbidden; replacing it with a small `LastIndexOf` helper removes the warning. |
+| `CameraDepthHelper.cs` | OK | An empty marker behaviour with nothing to break. |
+| `NetworkManager.cs` | Fix needed | Change `sender.Username` to `sender.GetUsername()`, which needs no permission. Only `GetUserId()` needs `AccessUserIdentity`. |
+| `PlayerClone.cs` | Fix needed | `LocalPlayer.GetPosition()` and `GetRotation()` moved to `LocalPlayer.CharacterController`. `GetPlaySpaceScale()` is unchanged. |
+| `PropDestroyer.cs` | Fix needed | Change `prop.RootTransform` to `prop.GetRootTransform()`. |
+| `SimpleLogger.cs` | Mostly OK | `System.IO.Path.GetFileNameWithoutExtension(filePath)` is string manipulation, not a filesystem call, but the validator flags `System.IO.Path` as forbidden. A small `LastIndexOf` helper instead removes the warning. |
 | `SmallWorld.cs` | OK | Already uses `GetPlaySpaceScale()`. |
-| `TextWall.cs` | **Fix needed** | Uses `player.Username` in four places (`AddGlobalUserText`, `AddPlayerJoinedMessage`, `AddPlayerLeftMessage`, `AddPlayerRespawnedMessage`). Each needs `player.GetUsername()`. |
+| `TextWall.cs` | Fix needed | `player.Username` appears in four places (`AddGlobalUserText`, `AddPlayerJoinedMessage`, `AddPlayerLeftMessage`, `AddPlayerRespawnedMessage`), and each becomes `player.GetUsername()`. |
 
 ### Required edits for current CCK
 
@@ -99,29 +99,25 @@ The package contains seven scripts. Four need small edits for the current CCK.
 +  Quaternion rotation = LocalPlayer.CharacterController.GetRotation();
 ```
 
-The `PlayerClone.cs` lines show the call shape; the variable names in the package may differ.
-
-If a script also packs network messages with `BufferReaderWriter`, apply the buffer rows from the table at the top of this page.
+The `PlayerClone.cs` lines show the shape of the call, and the variable names in the package may differ. If a script also packs network messages with `BufferReaderWriter`, apply the buffer rows from the table at the top of this page.
 
 ### Cross-reference against the sandbox validator
 
-If you paste an unmodified `TextWall.cs` into the [Script Validator](validator.mdx), it reports `` `Player.Username` not found `` (4 hits) with the closest-match hint `GetUsername`, plus the informational line `Game events detected: OnPlayerJoined, OnPlayerLeft, OnPlayerRespawned`.
-
-Running the patched version shows only the expected informational events.
+Pasting an unmodified `TextWall.cs` into the [Script Validator](validator.mdx) reports `` `Player.Username` not found `` (4 hits) with the closest-match hint `GetUsername`, plus the informational line `Game events detected: OnPlayerJoined, OnPlayerLeft, OnPlayerRespawned`. The patched version shows only that informational line about events.
 
 ## Simple Whitelist
 
-A compact pattern to gate a GameObject or a callback behind a list of user IDs. Useful for reward-only gear, admin overlays, or dev-only debug panels.
+A small pattern for gating a GameObject or a callback behind a list of user IDs, for things like reward gear, admin overlays or debug panels only developers should see.
 
 ### Original snippet (outdated)
 
-As posted, the snippet uses the old property-style `Player.UserId`, which does not compile against the current CCK:
+The snippet as it was posted uses the old property `Player.UserId`, which does not compile against the current CCK.
 
 ```csharp
 if (whitelist == _localPlayer.UserId) { ... }
 ```
 
-The property became `GetUserId()`. It still depends on the `AccessUserIdentity` world permission: without it, the game returns an all-zero GUID (`00000000-0000-0000-0000-000000000000`) instead of the real id, so the world has to request the permission first.
+The property is now `GetUserId()`, and it still depends on the `AccessUserIdentity` world permission. Without that permission the game returns an all-zero GUID (`00000000-0000-0000-0000-000000000000`) instead of the real id, so the world has to request it first.
 
 ### Fixed version (current CCK)
 
@@ -189,7 +185,7 @@ public partial class Whitelist : WasmBehaviour
 }
 ```
 
-Compared with the original, `UserId` became `GetUserId()` (method form), and a one-shot `WorldPermissions.Request(new WorldPermissions { AccessUserIdentity = true })` makes `GetUserId()` return the real id instead of the all-zero GUID. `OnWorldPermissionsChanged()` re-runs the check once the user approves the prompt; if they deny, the whitelist silently resolves to "not whitelisted". Null, empty and all-zero guards return early without log spam.
+Compared with the original, `UserId` became the method `GetUserId()`, and a single `WorldPermissions.Request(new WorldPermissions { AccessUserIdentity = true })` makes `GetUserId()` return the real id instead of the all-zero GUID. `OnWorldPermissionsChanged()` runs the check again once the user approves the prompt. If they deny it, the whitelist quietly ends up as "not whitelisted". The null, empty and all-zero checks return early without spamming the log.
 
 ### Consuming from another script
 
@@ -206,14 +202,12 @@ public partial class AdminPanel : WasmBehaviour
 }
 ```
 
-`Whitelist.IsWhitelisted` caches the result after the initial check; no repeated binding calls per frame.
+`Whitelist.IsWhitelisted` caches the result of the first check, so other scripts can read it without making binding calls every frame.
 
 ## Permissions reminder
 
-Both the Gimmicks world's `NetworkManager` / `TextWall` (when they use `GetUsername()`) and the Whitelist pattern (via `GetUserId()`) touch identity-gated APIs. Make sure the world requests the right flag. `GetUsername()` needs no permission. `GetUserId()` needs `AccessUserIdentity`; without it you get the all-zero GUID.
-
-See [World Permissions](world-permissions.md) for the full request/approve flow.
+The Gimmicks world's `NetworkManager` and `TextWall` (once they use `GetUsername()`) and the Whitelist pattern (through `GetUserId()`) both touch identity-gated APIs, so make sure the world requests the right flag. `GetUsername()` needs no permission. `GetUserId()` needs `AccessUserIdentity`, and without it you get the all-zero GUID. [World Permissions](world-permissions.md) describes the whole request and approval flow.
 
 ## Related
 
-Paste any of the scripts above into the [Script Validator](validator.mdx) to see current-CCK errors. [API Conventions](api-conventions.md) gives the context for the properties to `Get*()` refactor, the [CCK Changelog](changelog/index.md) shows when each API moved, and [Events](events.md) covers the player, prop and network events referenced above.
+Paste any of the scripts above into the [Script Validator](validator.mdx) to see what errors they give against the current CCK. [API Conventions](api-conventions.md) explains why properties became `Get*()` methods, the [CCK Changelog](changelog/index.md) shows when each API moved, and [Events](events.md) covers the player, prop and network events used above.

@@ -4,15 +4,17 @@ description: "UnityEngine.ParticleSystem.TextureSheetAnimationModule for Chillou
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Animates particles through the tiles of a texture sheet or a list of sprites. Get it from `particleSystem.textureSheetAnimation`. It has 21 bound members and works in worlds and props. In avatars, 21 members throw in the current game build and none run.
+Animates particles through the tiles of a texture sheet or through a list of sprites. You get it from `particleSystem.textureSheetAnimation`. Scripts in worlds and props can use 21 bound members. Avatar scripts are a different story in the current game build: 21 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.ParticleSystem.TextureSheetAnimationModule](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Switch an emoji sheet row** (prop script). Buttons call `ShowRow` with a row index, so the particles show one row of a 4 by 4 emoji sheet. The random frame value picks a different emoji from that row for each particle.
+### Switch an emoji sheet row
+
+Buttons call `ShowRow` with a row index and the particles show that row of a 4 by 4 emoji sheet. Thanks to the random frame value, each particle gets a different emoji from the row. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -39,7 +41,15 @@ public partial class EmojiRow : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -69,7 +79,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### AddSprite
 
-AddSprite appends a sprite to the module when its mode is Sprites, so a flipbook can be built from loose sprites instead of a grid texture. (prop script)
+In Sprites mode, appends a sprite to the module. You can build a flipbook from loose sprites this way instead of a grid texture. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -96,7 +106,7 @@ Combine with [`ParticleSystem.TextureSheetAnimationModule.mode`](/wasm/api/types
 
 ### animation
 
-animation chooses between playing every tile of the grid (WholeSheet) or only one row (SingleRow). An explosion uses all sixteen tiles. (prop script)
+Either plays every tile of the grid (WholeSheet) or just one row (SingleRow). The explosion runs through all sixteen tiles. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -124,7 +134,7 @@ Combine with [`ParticleSystem.TextureSheetAnimationModule.rowMode`](/wasm/api/ty
 
 ### cycleCount
 
-cycleCount is how many times the animation loops over a particle's lifetime. Three cycles make a long lived flame flicker faster. (prop script)
+How many times the animation loops during a particle's lifetime. At three cycles a long lived flame flickers faster. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -150,7 +160,7 @@ Combine with [`ParticleSystem.TextureSheetAnimationModule.frameOverTime`](/wasm/
 
 ### enabled
 
-enabled turns the module on or off. A quality toggle shows a static first frame when animation is switched off. (prop script)
+Turns the module on or off. With animation switched off by the quality toggle, particles show a static first frame. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -177,7 +187,7 @@ Combine with [`ParticleSystem.textureSheetAnimation`](/wasm/api/types/unityengin
 
 ### fps
 
-fps sets a fixed playback rate when timeMode is FPS, so frames advance at the same speed no matter how long a particle lives. (prop script)
+A fixed playback rate, used when timeMode is FPS. Frames advance at the same speed however long a particle lives. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -204,7 +214,7 @@ Combine with [`ParticleSystem.TextureSheetAnimationModule.timeMode`](/wasm/api/t
 
 ### frameOverTime
 
-frameOverTime maps lifetime to frame, from 0 to 1 across the sheet. A falling curve plays a smoke puff backwards to make it suck in. (prop script)
+Maps lifetime to frame, 0 to 1 across the sheet. A falling curve plays a smoke puff backwards and it seems to suck inward. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -231,7 +241,7 @@ Combine with [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particle
 
 ### frameOverTimeMultiplier
 
-frameOverTimeMultiplier scales the frameOverTime curve, so 0.5 stops the animation half way through the sheet. (prop script)
+Scales the frameOverTime curve. At 0.5 the animation stops half way through the sheet. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -257,7 +267,7 @@ Combine with [`ParticleSystem.TextureSheetAnimationModule.frameOverTime`](/wasm/
 
 ### GetSprite
 
-GetSprite returns the sprite at an index in Sprites mode. The script lists the flipbook frames, which helps check their order. (prop script)
+The sprite at an index in Sprites mode. Listing the flipbook frames like the script does is a quick way to check their order. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -284,7 +294,7 @@ Combine with [`ParticleSystem.TextureSheetAnimationModule.spriteCount`](/wasm/ap
 
 ### mode
 
-mode picks Grid, which slices the material texture into tiles, or Sprites, which uses a sprite list. (prop script)
+Grid slices the material's texture into tiles; Sprites uses a sprite list. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -312,7 +322,7 @@ Combine with [`ParticleSystem.TextureSheetAnimationModule.AddSprite`](/wasm/api/
 
 ### numTilesX
 
-numTilesX is the number of tile columns in the grid texture. It must match how the artist laid out the sheet. (prop script)
+Number of tile columns in the grid texture. It has to match the way the artist laid out the sheet. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -338,7 +348,7 @@ Combine with [`ParticleSystem.TextureSheetAnimationModule.numTilesY`](/wasm/api/
 
 ### numTilesY
 
-numTilesY is the number of tile rows. With SingleRow animation each row can hold a different variant. (prop script)
+Number of tile rows. In SingleRow animation, each row can hold a different variant. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -364,7 +374,7 @@ Combine with [`ParticleSystem.TextureSheetAnimationModule.rowIndex`](/wasm/api/t
 
 ### RemoveSprite
 
-RemoveSprite deletes a sprite from the list. The button shortens a spell effect's flipbook by its last frame. (prop script)
+Deletes a sprite from the list. The button trims the last frame off a spell effect's flipbook. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -391,7 +401,7 @@ Combine with [`ParticleSystem.TextureSheetAnimationModule.AddSprite`](/wasm/api/
 
 ### rowIndex
 
-rowIndex selects the row to play when rowMode is Custom. A reaction button bursts five particles from the chosen emoji row. (prop script)
+The row to play when rowMode is Custom. A reaction button bursts five particles from the emoji row you picked. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -421,7 +431,7 @@ Combine with [`ParticleSystem.TextureSheetAnimationModule.rowMode`](/wasm/api/ty
 
 ### rowMode
 
-rowMode decides which row each particle plays in SingleRow animation: random, a custom index, or one row per mesh. (prop script)
+In SingleRow animation, decides which row each particle plays: a random one, a custom index, or one row per mesh. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -448,7 +458,7 @@ Combine with [`ParticleSystem.TextureSheetAnimationModule.rowIndex`](/wasm/api/t
 
 ### SetSprite
 
-SetSprite replaces the sprite at an index. A world season switch swaps the first falling leaf sprite for an autumn one. (prop script)
+Replaces the sprite at an index. A world season switch swaps the first falling leaf sprite for an autumn one. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -476,7 +486,7 @@ Combine with [`ParticleSystem.TextureSheetAnimationModule.GetSprite`](/wasm/api/
 
 ### speedRange
 
-speedRange maps particle speed to frames when timeMode is Speed. Fast sparks show the end of the sheet and slow ones the start. (prop script)
+When timeMode is Speed, maps particle speed to frames. Fast sparks show the end of the sheet and slow ones the start. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -503,7 +513,7 @@ Combine with [`ParticleSystem.TextureSheetAnimationModule.timeMode`](/wasm/api/t
 
 ### spriteCount
 
-spriteCount is the number of sprites in Sprites mode. Use it to loop over GetSprite. (prop script)
+Number of sprites in Sprites mode, the bound for a loop over GetSprite. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -529,7 +539,7 @@ Combine with [`ParticleSystem.TextureSheetAnimationModule.GetSprite`](/wasm/api/
 
 ### startFrame
 
-startFrame is the frame each particle starts on, here random across sixteen tiles so a fire does not pulse in sync. (prop script)
+The frame each particle starts on. Making it random across the sixteen tiles keeps a fire from pulsing in sync. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -555,7 +565,7 @@ Combine with [`ParticleSystem.TextureSheetAnimationModule.startFrameMultiplier`]
 
 ### startFrameMultiplier
 
-startFrameMultiplier scales the startFrame value, a quick way to skip the first frames of every particle. (prop script)
+Scales the startFrame value, a quick way to skip the first frames of every particle. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -581,7 +591,7 @@ Combine with [`ParticleSystem.TextureSheetAnimationModule.startFrame`](/wasm/api
 
 ### timeMode
 
-timeMode chooses whether frames follow the particle's lifetime, its speed, or a fixed FPS. (prop script)
+Whether frames follow the particle's lifetime, its speed, or a fixed FPS. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -607,7 +617,7 @@ Combine with [`ParticleSystem.TextureSheetAnimationModule.fps`](/wasm/api/types/
 
 ### uvChannelMask
 
-uvChannelMask limits which UV channels the flipbook drives. Leave other channels free when a mesh particle shader uses UV1 for something else. (prop script)
+Limits which UV channels the flipbook drives. If a mesh particle shader uses UV1 for something else, leave that channel out. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -633,8 +643,8 @@ Combine with [`ParticleSystem.textureSheetAnimation`](/wasm/api/types/unityengin
 
 ## Combine with
 
-These are often used together with this type: [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve), [`ParticleSystemRenderer`](/wasm/api/types/unityengine/particlesystemrenderer).
+You will often use this type together with [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve) and [`ParticleSystemRenderer`](/wasm/api/types/unityengine/particlesystemrenderer).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

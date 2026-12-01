@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.Texture3D",
-  "summary": "A volume texture with width, height and depth, used for fog volumes, color grading lookups and vector fields. Worlds can create and fill one.",
+  "summary": "A volume texture with width, height and depth, for fog volumes, color grading lookups and vector fields. Worlds can create one and fill it.",
   "example": {
     "title": "Generate a fog density volume",
     "target": "world",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FogVolume : WasmBehaviour\n{\n    public Material fogMaterial;\n    public int size = 16;\n\n    void Start()\n    {\n        Texture3D volume = new Texture3D(size, size, size, TextureFormat.RGBA32, false);\n        for (int z = 0; z < size; z++)\n            for (int y = 0; y < size; y++)\n                for (int x = 0; x < size; x++)\n                {\n                    float density = Mathf.Clamp01(1f - y / (float)size) * Mathf.PerlinNoise(x * 0.3f, z * 0.3f);\n                    volume.SetPixel(x, y, z, new Color(density, density, density, density));\n                }\n        volume.Apply();\n        fogMaterial.SetTexture(\"_Density\", volume);\n        Debug.Log($\"Fog volume {volume.width}x{volume.height}x{volume.depth}, sample {volume.GetPixelBilinear(0.5f, 0.1f, 0.5f).a:F2}\");\n    }\n}\n",
-    "explanation": "A small 3D noise texture with fog thickest near the ground is generated once and handed to a fog shader. Keep the size small, since `SetPixel` crosses into the game per voxel."
+    "explanation": "The script generates a small 3D noise texture once, with the fog thickest near the ground, and hands it to a fog shader. Keep the volume small, because every `SetPixel` call crosses into the game once per voxel."
   },
   "combine": [
     "UnityEngine.Texture2DArray",
@@ -15,7 +15,7 @@
     "Apply": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PulseVolume : WasmBehaviour\n{\n    public Material volumeMaterial;\n    private Texture3D volume;\n\n    void Start()\n    {\n        volume = new Texture3D(8, 8, 8, TextureFormat.RGBA32, false);\n        volumeMaterial.SetTexture(\"_Volume\", volume);\n    }\n\n    [ExternallyVisible]\n    public void Pulse()\n    {\n        Color c = Color.HSVToRGB(UnityEngine.Random.value, 1f, 1f);\n        for (int z = 0; z < 8; z++) volume.SetPixel(4, 4, z, c);\n        volume.Apply(false);\n    }\n}\n",
-      "explanation": "`Apply` uploads pixel changes to the GPU; nothing you set is visible before it. Passing false skips mipmap regeneration, which is fine for a texture without mips.",
+      "explanation": "Nothing you set is visible until `Apply` uploads the changes to the GPU. Passing false skips mipmap regeneration, fine for a texture without mips.",
       "combine": [
         "UnityEngine.Texture3D.SetPixel",
         "UnityEngine.Material.SetTexture"
@@ -24,7 +24,7 @@
     "GetPixel": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class VoxelProbe : WasmBehaviour\n{\n    public Texture3D density;\n    public Transform probe;\n    public Transform volumeBox;\n\n    void Update()\n    {\n        Vector3 local = volumeBox.InverseTransformPoint(probe.position) + Vector3.one * 0.5f;\n        int x = Mathf.Clamp((int)(local.x * density.width), 0, density.width - 1);\n        int y = Mathf.Clamp((int)(local.y * density.height), 0, density.height - 1);\n        int z = Mathf.Clamp((int)(local.z * density.depth), 0, density.depth - 1);\n        Debug.Log($\"Density at probe {density.GetPixel(x, y, z).a:F2}\");\n    }\n}\n",
-      "explanation": "`GetPixel` reads one voxel by integer coordinates. Mapping a probe's position into the volume box gives the fog density where it stands; the texture must be readable.",
+      "explanation": "`GetPixel` reads one voxel by integer coordinates. Map a probe's position into the volume box and you get the fog density where it stands. The texture must be readable.",
       "combine": [
         "UnityEngine.Texture3D.GetPixelBilinear",
         "UnityEngine.Texture3D.isReadable"
@@ -33,7 +33,7 @@
     "GetPixelBilinear": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SmoothSample : WasmBehaviour\n{\n    public Texture3D lut;\n    public Renderer target;\n\n    [ExternallyVisible]\n    public void Tint(float warmth)\n    {\n        Color c = lut.GetPixelBilinear(warmth, 0.5f, 0.5f);\n        target.material.color = c;\n    }\n}\n",
-      "explanation": "`GetPixelBilinear` samples with normalised 0 to 1 coordinates and blends neighbouring voxels, like a shader would. A color lookup volume tints an object from a warmth value.",
+      "explanation": "Samples with normalised 0 to 1 coordinates and blends neighbouring voxels the way a shader would. Here a color lookup volume and `GetPixelBilinear` tint an object from a warmth value.",
       "combine": [
         "UnityEngine.Texture3D.GetPixel",
         "UnityEngine.Renderer.material"
@@ -42,7 +42,7 @@
     "GetPixels": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class VolumeStats : WasmBehaviour\n{\n    public Texture3D volume;\n\n    void Start()\n    {\n        Color[] voxels = volume.GetPixels();\n        float sum = 0f;\n        foreach (Color c in voxels) sum += c.a;\n        Debug.Log($\"Average density {sum / voxels.Length:F3} over {voxels.Length} voxels\");\n    }\n}\n",
-      "explanation": "`GetPixels` returns every voxel of a mip level as a flat array ordered x, then y, then z. Averaging the alpha gives the overall fog density.",
+      "explanation": "Every voxel of a mip level comes back from `GetPixels` as one flat array, ordered x, then y, then z. Averaging the alpha gives the overall fog density.",
       "combine": [
         "UnityEngine.Texture3D.SetPixels",
         "UnityEngine.Texture3D.GetPixels32"
@@ -51,7 +51,7 @@
     "GetPixels32": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class VolumeCopy : WasmBehaviour\n{\n    public Texture3D source;\n    private Texture3D copy;\n\n    void Start()\n    {\n        Color32[] data = source.GetPixels32();\n        copy = new Texture3D(source.width, source.height, source.depth, TextureFormat.RGBA32, false);\n        copy.SetPixels32(data);\n        copy.Apply();\n    }\n}\n",
-      "explanation": "`GetPixels32` reads all voxels as byte colors, which is lighter than `GetPixels`. Copying them into a new texture gives a duplicate the script can edit without touching the original asset.",
+      "explanation": "Byte colors make `GetPixels32` lighter than `GetPixels`. Copy the result into a new texture and the script has a duplicate it can edit without touching the original asset.",
       "combine": [
         "UnityEngine.Texture3D.SetPixels32",
         "UnityEngine.Texture3D.GetPixels"
@@ -60,7 +60,7 @@
     "SetPixel": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PaintVoxel : WasmBehaviour\n{\n    public Material volumeMaterial;\n    private Texture3D grid;\n\n    void Start()\n    {\n        grid = new Texture3D(16, 16, 16, TextureFormat.RGBA32, false);\n        volumeMaterial.SetTexture(\"_Volume\", grid);\n    }\n\n    [ExternallyVisible]\n    public void Paint(int x, int y, int z)\n    {\n        grid.SetPixel(x, y, z, Color.white);\n        grid.Apply();\n    }\n}\n",
-      "explanation": "`SetPixel` writes one voxel. A voxel drawing toy fills the touched cell and calls `Apply` so the change shows.",
+      "explanation": "In a voxel drawing toy, `SetPixel` fills the touched cell and `Apply` makes the change show.",
       "combine": [
         "UnityEngine.Texture3D.Apply",
         "UnityEngine.Texture3D.GetPixel"
@@ -69,7 +69,7 @@
     "SetPixels": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FillVolume : WasmBehaviour\n{\n    public Material volumeMaterial;\n    public Color fill = new Color(0.5f, 0.7f, 1f, 0.2f);\n\n    void Start()\n    {\n        Texture3D volume = new Texture3D(32, 32, 32, TextureFormat.RGBAHalf, false);\n        Color[] voxels = new Color[32 * 32 * 32];\n        for (int i = 0; i < voxels.Length; i++) voxels[i] = fill;\n        volume.SetPixels(voxels);\n        volume.Apply();\n        volumeMaterial.SetTexture(\"_Volume\", volume);\n    }\n}\n",
-      "explanation": "`SetPixels` writes a whole mip level from a flat array, much faster than one `SetPixel` call per voxel.",
+      "explanation": "Writing a whole mip level from a flat array with `SetPixels` is much faster than one `SetPixel` call per voxel.",
       "combine": [
         "UnityEngine.Texture3D.GetPixels",
         "UnityEngine.Texture3D.Apply"
@@ -78,7 +78,7 @@
     "SetPixels32": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class NoiseVolume : WasmBehaviour\n{\n    public Material cloudMaterial;\n\n    void Start()\n    {\n        int s = 16;\n        Color32[] data = new Color32[s * s * s];\n        for (int i = 0; i < data.Length; i++)\n            data[i] = new Color32(255, 255, 255, (byte)UnityEngine.Random.Range(0, 255));\n        Texture3D noise = new Texture3D(s, s, s, TextureFormat.RGBA32, false);\n        noise.SetPixels32(data);\n        noise.Apply();\n        cloudMaterial.SetTexture(\"_Noise\", noise);\n    }\n}\n",
-      "explanation": "`SetPixels32` fills the volume from byte colors, here random white noise for a cloud shader.",
+      "explanation": "`SetPixels32` fills the volume from byte colors, in this case random white noise for a cloud shader.",
       "combine": [
         "UnityEngine.Texture3D.GetPixels32",
         "UnityEngine.Material.SetTexture"
@@ -87,7 +87,7 @@
     "depth": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class VolumeSize : WasmBehaviour\n{\n    public Texture3D volume;\n    public TMPro.TMP_Text info;\n\n    void Start()\n    {\n        info.text = $\"{volume.width} x {volume.height} x {volume.depth} voxels\";\n    }\n}\n",
-      "explanation": "`depth` is the third dimension of the volume, next to `width` and `height` from Texture.",
+      "explanation": "Alongside `width` and `height` from Texture, `depth` is the volume's third dimension.",
       "combine": [
         "UnityEngine.Texture.width",
         "UnityEngine.Texture3D.format"
@@ -96,7 +96,7 @@
     "format": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FormatCheck : WasmBehaviour\n{\n    public Texture3D volume;\n\n    void Start()\n    {\n        TextureFormat f = volume.format;\n        bool hdr = f == TextureFormat.RGBAHalf || f == TextureFormat.RGBAFloat;\n        Debug.Log($\"{volume.name} uses {f}, HDR: {hdr}\");\n    }\n}\n",
-      "explanation": "`format` reports the pixel format of the volume, for example whether it can hold values above one.",
+      "explanation": "Pixel format of the volume. Check `format` to know, for example, whether the texture can hold values above one.",
       "combine": [
         "UnityEngine.Texture3D.isReadable",
         "UnityEngine.TextureFormat"
@@ -105,7 +105,7 @@
     "isReadable": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ReadableGuard : WasmBehaviour\n{\n    public Texture3D volume;\n\n    void Start()\n    {\n        if (!volume.isReadable)\n        {\n            Debug.Log(volume.name + \" is not readable; enable Read/Write in its import settings\");\n            return;\n        }\n        Debug.Log(\"Center voxel \" + volume.GetPixel(volume.width / 2, volume.height / 2, volume.depth / 2));\n    }\n}\n",
-      "explanation": "`isReadable` tells you whether CPU reads such as `GetPixel` will work. Imported volumes need Read/Write enabled.",
+      "explanation": "Imported volumes need Read/Write enabled, and `isReadable` tells you whether CPU reads such as `GetPixel` will work.",
       "combine": [
         "UnityEngine.Texture3D.GetPixel",
         "UnityEngine.Texture3D.Apply"

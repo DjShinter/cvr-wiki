@@ -4,13 +4,15 @@ description: "CVR.CharacterController for ChilloutVR WASM scripts: 137 bound mem
 tags: [wasm, api, "CVR"]
 ---
 
-TL;DR: The local player's movement controller, reached as `LocalPlayer.CharacterController`. Read grounding, speed and jump state, tune walking, falling, flying, swimming and jumping, and move, launch or teleport the player. It has 137 bound members and works in worlds and props. In avatars, 62 members throw in the current game build and 75 members run.
+Movement controller for the local player, reached through `LocalPlayer.CharacterController`. You can read grounding, speed and jump state, tune walking, falling, flying, swimming and jumping, and move, launch or teleport the player. Scripts in worlds and props can use 137 bound members. Avatar scripts are a different story in the current game build: 62 of the members throw there and only 75 run.
 
 <ApiAvailability world="works" prop="works" avatar="limited" />
 
 ## Example
 
-**Low gravity zone** (world script). Inside the trigger the local player jumps higher under weak gravity; leaving it resets the controller, which also clears the gravity override. The world script runs on every client, so the player check makes each client change only its own player.
+### Low gravity zone
+
+While the local player is inside the trigger, gravity is weak and they jump higher. Leaving resets the controller, and that clears the gravity override as well. World scripts run on every client, so a player check makes sure each client only changes its own player. This one is a world script.
 
 ```csharp
 using CVR;
@@ -38,7 +40,15 @@ public partial class LowGravityZone : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -184,7 +194,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### AddExplosionForce
 
-`AddExplosionForce` pushes the player away from a point, weaker toward the edge of the radius. Every client near the mine gets thrown, because each one applies it to its own player. (world script)
+Pushes the player away from a point, with the push getting weaker toward the edge of the radius. Each client applies it to its own player, which is how everyone near the mine gets thrown. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -213,7 +223,7 @@ Combine with [`CharacterController.AddForce`](/wasm/api/types/cvr/charactercontr
 
 ### AddForce
 
-`AddForce(Vector3, int forceMode)` pushes the player; `forceMode` is the integer value of `UnityEngine.ForceMode`. A wind zone accelerates players sideways every physics step while they are inside. (world script)
+`AddForce(Vector3, int forceMode)` pushes the player, where `forceMode` is the integer value of `UnityEngine.ForceMode`. Players inside the wind zone get accelerated sideways every physics step. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -242,7 +252,7 @@ Combine with [`CharacterController.AddExplosionForce`](/wasm/api/types/cvr/chara
 
 ### ClearAccumulatedForces
 
-`ClearAccumulatedForces()` drops forces added with `AddForce` that have not been applied yet. A safe landing pad clears them and zeroes velocity so wind or explosions from before do not carry over. (world script)
+Throws away forces added with `AddForce` that have not been applied yet. The safe landing pad clears them and zeroes velocity, so earlier wind or explosions do not carry over. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -266,7 +276,7 @@ Combine with [`CharacterController.AddForce`](/wasm/api/types/cvr/charactercontr
 
 ### ConstrainDirectionToPlane
 
-`ConstrainDirectionToPlane(Vector3)` projects a direction onto the constraint plane and keeps it normalized. A dash goes where the player looks, but stays on the plane. (world script)
+Projects a direction onto the constraint plane and keeps it normalized. The dash goes wherever the player looks, but stays on the plane. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -294,7 +304,7 @@ Combine with [`CharacterController.ConstrainVectorToPlane`](/wasm/api/types/cvr/
 
 ### ConstrainVectorToPlane
 
-`ConstrainVectorToPlane(Vector3)` removes the part of a vector that would leave the current constraint plane. A side scroller bumper pushes the player without knocking them off the 2D track. (world script)
+Strips out the part of a vector that would leave the current constraint plane. A bumper in the side scroller pushes the player without knocking them off the 2D track. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -320,7 +330,7 @@ Combine with [`CharacterController.SetPlaneConstraint`](/wasm/api/types/cvr/char
 
 ### GetAirControl
 
-`GetAirControl()` returns how much input steers the player in the air, from 0 to 1. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+How much input steers the player in the air, from 0 to 1. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -358,7 +368,7 @@ Combine with [`CharacterController.SetAirControl`](/wasm/api/types/cvr/character
 
 ### GetApplyStandingDownwardForce
 
-`GetApplyStandingDownwardForce()` tells whether the player presses down on rigidbodies they stand on. The toggle flips it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+Whether the player presses down on rigidbodies they are standing on. The toggle flips it. Since prop scripts run on every client, only the spawner's copy changes anything. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -391,7 +401,7 @@ Combine with [`CharacterController.SetApplyStandingDownwardForce`](/wasm/api/typ
 
 ### GetBrakingDeceleration
 
-`GetBrakingDeceleration()` returns the shared braking deceleration. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+The shared braking deceleration. The tablet reads and adjusts it. Prop scripts run on every client, so only the spawner's copy makes changes. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -429,7 +439,7 @@ Combine with [`CharacterController.SetBrakingDeceleration`](/wasm/api/types/cvr/
 
 ### GetBrakingDecelerationFalling
 
-`GetBrakingDecelerationFalling()` returns how quickly horizontal speed is lost in the air without input. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+How quickly horizontal speed drops off in the air when there is no input. The tablet reads and adjusts it. Since the prop script runs on every client, only the spawner's copy changes anything. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -467,7 +477,7 @@ Combine with [`CharacterController.SetBrakingDecelerationFalling`](/wasm/api/typ
 
 ### GetBrakingDecelerationFlying
 
-`GetBrakingDecelerationFlying()` returns how fast flight stops without input. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+How fast flight comes to a stop without input. The tablet reads and adjusts it. Since every client runs the prop script, only the spawner's copy changes anything. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -505,7 +515,7 @@ Combine with [`CharacterController.SetBrakingDecelerationFlying`](/wasm/api/type
 
 ### GetBrakingDecelerationSwimming
 
-`GetBrakingDecelerationSwimming()` returns how fast swimming stops without input. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+How fast swimming stops without input. The tablet reads and adjusts it. Every client runs the prop script, but only the spawner's copy changes anything. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -543,7 +553,7 @@ Combine with [`CharacterController.SetBrakingDecelerationSwimming`](/wasm/api/ty
 
 ### GetBrakingDecelerationWalking
 
-`GetBrakingDecelerationWalking()` returns how fast the player stops when input ends. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+`GetBrakingDecelerationWalking()` is how fast the player stops once input ends. The tablet reads and adjusts it, and only the spawner's copy changes anything because the prop script runs on every client. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -581,7 +591,7 @@ Combine with [`CharacterController.SetBrakingDecelerationWalking`](/wasm/api/typ
 
 ### GetBrakingFriction
 
-`GetBrakingFriction()` returns the friction used for braking when separate braking friction is on. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+The friction used for braking when separate braking friction is on. The tablet reads and adjusts it, and only the spawner's copy changes anything because prop scripts run on every client. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -619,7 +629,7 @@ Combine with [`CharacterController.SetBrakingFriction`](/wasm/api/types/cvr/char
 
 ### GetBuoyancy
 
-`GetBuoyancy()` returns how strongly water pushes the player up; 1 is neutral. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+How strongly water pushes the player up, with 1 being neutral. The tablet reads and adjusts it. Prop scripts run on every client, so only the spawner's copy makes changes. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -657,7 +667,7 @@ Combine with [`CharacterController.SetBuoyancy`](/wasm/api/types/cvr/characterco
 
 ### GetCanEverJump
 
-`GetCanEverJump()` tells whether jumping is allowed at all. The toggle flips it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+Whether jumping is allowed at all. The toggle flips it, and with every client running the prop script, only the spawner's copy changes anything. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -690,7 +700,7 @@ Combine with [`CharacterController.SetCanEverJump`](/wasm/api/types/cvr/characte
 
 ### GetColliderCenterLocal
 
-`GetColliderCenterLocal()` is the capsule center relative to the player root, which tells you how high above the feet it sits. A debug button logs it next to the world value. (prop script)
+Capsule center measured from the player root, which tells you how high above the feet it sits. A debug button logs it alongside the world value. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -715,7 +725,7 @@ Combine with [`CharacterController.GetColliderCenterWorld`](/wasm/api/types/cvr/
 
 ### GetColliderCenterWorld
 
-`GetColliderCenterWorld()` is the center of the player's collision capsule in world space. A debug prop puts a capsule mesh there and sizes it to match. (prop script)
+World space center of the player's collision capsule. The debug prop puts a capsule mesh at that point and sizes it to match. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -742,7 +752,7 @@ Combine with [`CharacterController.GetColliderRadius`](/wasm/api/types/cvr/chara
 
 ### GetColliderHeight
 
-`GetColliderHeight()` is the current height of the collision capsule. Under a low ceiling the world shrinks the movement height only when the player would not fit. (world script)
+The collision capsule's current height. Under a low ceiling the world shrinks the movement height, but only when the player would not otherwise fit. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -773,7 +783,7 @@ Combine with [`CharacterController.SetMovementHeight`](/wasm/api/types/cvr/chara
 
 ### GetColliderRadius
 
-`GetColliderRadius()` is the radius of the collision capsule. The world shows a warning sign when the player is too wide for the doorway ahead. (world script)
+Radius of the collision capsule. If the player is too wide for the doorway ahead, the world puts up a warning sign. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -800,7 +810,7 @@ Combine with [`CharacterController.GetMovementRadius`](/wasm/api/types/cvr/chara
 
 ### GetCollisionLayers
 
-`GetCollisionLayers()` returns the layer mask the player's movement collides with. A debug panel lists the layer numbers in it. (prop script)
+The layer mask the player's movement collides with. A debug panel lists which layer numbers are in it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -830,7 +840,7 @@ Combine with [`CharacterController.SetCollisionLayers`](/wasm/api/types/cvr/char
 
 ### GetConstrainToGround
 
-`GetConstrainToGround()` tells whether the controller keeps the player snapped to the ground while walking. The toggle flips it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+`GetConstrainToGround()` says whether the controller keeps the player snapped to the ground while walking. The toggle flips it, and since prop scripts run on every client, only the spawner's copy changes anything. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -863,7 +873,7 @@ Combine with [`CharacterController.SetConstrainToGround`](/wasm/api/types/cvr/ch
 
 ### GetEnablePhysicsInteraction
 
-`GetEnablePhysicsInteraction()` tells whether the player pushes rigidbodies when walking into them. The toggle flips it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+Whether the player pushes rigidbodies when walking into them. The toggle flips it. Prop scripts run on every client, so only the spawner's copy makes changes. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -896,7 +906,7 @@ Combine with [`CharacterController.SetEnablePhysicsInteraction`](/wasm/api/types
 
 ### GetFallingLateralFriction
 
-`GetFallingLateralFriction()` returns the friction applied to sideways movement while falling. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+`GetFallingLateralFriction()` is the friction on sideways movement while falling. The tablet reads and adjusts it, and because prop scripts run on every client, only the spawner's copy changes anything. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -934,7 +944,7 @@ Combine with [`CharacterController.SetFallingLateralFriction`](/wasm/api/types/c
 
 ### GetFallingTime
 
-`GetFallingTime()` is how long the player has been falling. The spawner's parachute opens after a second and a half of free fall and caps the fall speed. (prop script)
+How long the player has been falling. After a second and a half of free fall, the spawner's parachute opens and caps the fall speed. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -962,7 +972,7 @@ Combine with [`CharacterController.SetMaxFallSpeed`](/wasm/api/types/cvr/charact
 
 ### GetFlyingFriction
 
-`GetFlyingFriction()` returns the friction while flying. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+Friction while flying. The tablet reads and adjusts it. Prop scripts run on every client, so only the spawner's copy makes changes. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -1000,7 +1010,7 @@ Combine with [`CharacterController.SetFlyingFriction`](/wasm/api/types/cvr/chara
 
 ### GetForwardSpeed
 
-`GetForwardSpeed()` is the speed along the player's facing direction, negative when walking backwards. A treadmill counts only forward distance. (world script)
+Speed along the direction the player faces, negative when they walk backwards. A treadmill uses it to count forward distance only. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -1032,7 +1042,7 @@ Combine with [`CharacterController.GetSidewaysSpeed`](/wasm/api/types/cvr/charac
 
 ### GetGroundFriction
 
-`GetGroundFriction()` returns the friction used while walking. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+Friction used while walking. The tablet reads and adjusts it. Every client runs the prop script, but only the spawner's copy changes anything. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -1070,7 +1080,7 @@ Combine with [`CharacterController.SetGroundFriction`](/wasm/api/types/cvr/chara
 
 ### GetImmobilize
 
-`GetImmobilize()` returns an integer that is nonzero while something holds the player immobilized. An icon shows when movement is locked. (prop script)
+An integer that is nonzero while something is holding the player immobilized. An icon appears when movement is locked. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -1094,7 +1104,7 @@ Combine with [`CharacterController.SetImmobilized`](/wasm/api/types/cvr/characte
 
 ### GetImpartPlatformMovement
 
-`GetImpartPlatformMovement()` tells whether moving platforms carry the player. The toggle flips it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+Whether moving platforms carry the player along. The toggle flips it. Only the spawner's copy changes anything, because prop scripts run on every client. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -1127,7 +1137,7 @@ Combine with [`CharacterController.SetImpartPlatformMovement`](/wasm/api/types/c
 
 ### GetImpartPlatformRotation
 
-`GetImpartPlatformRotation()` tells whether rotating platforms also turn the player. The toggle flips it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+`GetImpartPlatformRotation()` says whether rotating platforms turn the player too. The toggle flips it; with the prop script running on every client, only the spawner's copy changes anything. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -1160,7 +1170,7 @@ Combine with [`CharacterController.SetImpartPlatformRotation`](/wasm/api/types/c
 
 ### GetImpartPlatformVelocity
 
-`GetImpartPlatformVelocity()` tells whether jumping off a moving platform keeps its velocity. The toggle flips it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+Whether jumping off a moving platform keeps the platform's velocity. The toggle flips it, and only the spawner's copy changes anything since every client runs the prop script. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -1193,7 +1203,7 @@ Combine with [`CharacterController.SetImpartPlatformVelocity`](/wasm/api/types/c
 
 ### GetJumpCurrentCount
 
-`GetJumpCurrentCount()` is how many jumps the player has used since landing. A row of pips shows the jumps left in a double jump world. (prop script)
+Jumps used since the player last landed. In a double jump world, a row of pips shows how many are left. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -1220,7 +1230,7 @@ Combine with [`CharacterController.GetJumpMaxCount`](/wasm/api/types/cvr/charact
 
 ### GetJumpForceTimeRemaining
 
-`GetJumpForceTimeRemaining()` is how much longer a held jump keeps pushing upward. A trail plays only while that force is active. (prop script)
+How much longer a held jump will keep pushing upward. The trail only plays while that force is active. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -1247,7 +1257,7 @@ Combine with [`CharacterController.GetJumpInputHoldTime`](/wasm/api/types/cvr/ch
 
 ### GetJumpImpulse
 
-`GetJumpImpulse()` returns the upward impulse of a jump. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+The upward impulse of a jump. The tablet reads and adjusts it. Every client runs the prop script, but only the spawner's copy changes anything. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -1285,7 +1295,7 @@ Combine with [`CharacterController.SetJumpImpulse`](/wasm/api/types/cvr/characte
 
 ### GetJumpInputHoldTime
 
-`GetJumpInputHoldTime()` is how long the jump button has been held. A meter fills up to the maximum hold time to show how much extra height is left. (prop script)
+How long the jump button has been held. A meter fills toward the maximum hold time, showing how much extra height is left. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -1311,7 +1321,7 @@ Combine with [`CharacterController.GetJumpMaxHoldTime`](/wasm/api/types/cvr/char
 
 ### GetJumpMaxCount
 
-`GetJumpMaxCount()` returns how many jumps the player can chain before landing. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+How many jumps the player can chain before landing. The tablet reads and adjusts it. Prop scripts run on every client, so only the spawner's copy makes changes. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -1349,7 +1359,7 @@ Combine with [`CharacterController.SetJumpMaxCount`](/wasm/api/types/cvr/charact
 
 ### GetJumpMaxHoldTime
 
-`GetJumpMaxHoldTime()` returns how long holding jump keeps applying force. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+How long holding jump keeps applying force. The tablet reads and adjusts it. Since prop scripts run on every client, only the spawner's copy changes anything. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -1387,7 +1397,7 @@ Combine with [`CharacterController.SetJumpMaxHoldTime`](/wasm/api/types/cvr/char
 
 ### GetJumpMaxPostGroundedTime
 
-`GetJumpMaxPostGroundedTime()` returns how long after leaving the ground a jump is still allowed. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+How long after leaving the ground a jump is still allowed. The tablet reads and adjusts it. Prop scripts run on every client, so the spawner's copy is the only one that changes anything. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -1425,7 +1435,7 @@ Combine with [`CharacterController.SetJumpMaxPostGroundedTime`](/wasm/api/types/
 
 ### GetJumpMaxPreGroundedTime
 
-`GetJumpMaxPreGroundedTime()` returns how early before landing a jump press is remembered. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+`GetJumpMaxPreGroundedTime()` is how early before landing a jump press is still remembered. The tablet reads and adjusts it, with only the spawner's copy changing anything because prop scripts run on every client. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -1463,7 +1473,7 @@ Combine with [`CharacterController.SetJumpMaxPreGroundedTime`](/wasm/api/types/c
 
 ### GetLandedVelocity
 
-`GetLandedVelocity()` is the velocity the player had when they last landed. A hard landing above a safe speed sends them back to a checkpoint. (world script)
+The player's velocity at the moment they last landed. Land harder than the safe speed and you go back to a checkpoint. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -1492,7 +1502,7 @@ Combine with [`CharacterController.IsGrounded`](/wasm/api/types/cvr/charactercon
 
 ### GetMaxAcceleration
 
-`GetMaxAcceleration()` returns how fast the player reaches walking speed. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+How quickly the player gets up to walking speed. The tablet reads and adjusts it. Prop scripts run on every client, so the spawner's copy is the only one that changes anything. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -1530,7 +1540,7 @@ Combine with [`CharacterController.SetMaxAcceleration`](/wasm/api/types/cvr/char
 
 ### GetMaxFallSpeed
 
-`GetMaxFallSpeed()` returns the terminal falling speed. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+Terminal falling speed. The tablet reads and adjusts it. Prop scripts run on every client, so only the spawner's copy makes changes. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -1568,7 +1578,7 @@ Combine with [`CharacterController.SetMaxFallSpeed`](/wasm/api/types/cvr/charact
 
 ### GetMaxFlySpeed
 
-`GetMaxFlySpeed()` returns the top flying speed. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+Top flying speed. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -1606,7 +1616,7 @@ Combine with [`CharacterController.SetMaxFlySpeed`](/wasm/api/types/cvr/characte
 
 ### GetMaxSwimSpeed
 
-`GetMaxSwimSpeed()` returns the top swimming speed. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+Top swimming speed. The tablet reads and adjusts it, and only the spawner's copy changes anything since prop scripts run on every client. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -1644,7 +1654,7 @@ Combine with [`CharacterController.SetMaxSwimSpeed`](/wasm/api/types/cvr/charact
 
 ### GetMaxWalkSpeed
 
-`GetMaxWalkSpeed()` returns the top walking speed in meters per second. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+Top walking speed in meters per second. The tablet reads and adjusts it. Since every client runs the prop script, only the spawner's copy changes anything. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -1682,7 +1692,7 @@ Combine with [`CharacterController.SetMaxWalkSpeed`](/wasm/api/types/cvr/charact
 
 ### GetMinAnalogWalkSpeed
 
-`GetMinAnalogWalkSpeed()` returns the slowest speed analog input produces. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+The slowest speed analog input will produce. The tablet reads and adjusts it. Only the spawner's copy changes anything, as prop scripts run on every client. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -1720,7 +1730,7 @@ Combine with [`CharacterController.SetMinAnalogWalkSpeed`](/wasm/api/types/cvr/c
 
 ### GetMovementHeight
 
-`GetMovementHeight()` returns the height of the movement capsule. The tablet reads it before stepping it up or down. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+`GetMovementHeight()` returns the movement capsule's height, which the tablet reads before stepping it up or down. Every client runs the prop script, but only the spawner's copy changes anything. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -1758,7 +1768,7 @@ Combine with [`CharacterController.SetMovementHeight`](/wasm/api/types/cvr/chara
 
 ### GetMovementRadius
 
-`GetMovementRadius()` returns the radius of the movement capsule. A spawner's tuning tablet reads it to show and step the value. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+Radius of the movement capsule. The spawner's tuning tablet reads it so it can show the value and step it. Prop scripts run on every client, so only the spawner's copy makes changes. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -1796,7 +1806,7 @@ Combine with [`CharacterController.SetMovementRadius`](/wasm/api/types/cvr/chara
 
 ### GetOverrideGravity
 
-`GetOverrideGravity()` returns the gravity vector set with `SetOverrideGravity`. The needle points along it, falling back to the player's normal gravity. (prop script)
+The gravity vector that was set with `SetOverrideGravity`. A needle points along it and falls back to the player's normal gravity when there is none. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -1823,7 +1833,7 @@ Combine with [`CharacterController.HasOverrideGravity`](/wasm/api/types/cvr/char
 
 ### GetOverrideGravityAlignmentMode
 
-`GetOverrideGravityAlignmentMode()` returns how the player turns to match override gravity: 0 Auto, 1 Disabled, 2 Instantly, 3 Custom. (prop script)
+How the player turns to match override gravity, as an integer: 0 Auto, 1 Disabled, 2 Instantly, 3 Custom. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -1850,7 +1860,7 @@ Combine with [`CharacterController.SetOverrideGravity`](/wasm/api/types/cvr/char
 
 ### GetPerchAdditionalHeight
 
-`GetPerchAdditionalHeight()` returns the extra height the player can perch on beyond the step offset. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+Extra height the player can perch on beyond the step offset. The tablet reads and adjusts it. Prop scripts run on every client, so the spawner's copy is the only one that changes anything. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -1888,7 +1898,7 @@ Combine with [`CharacterController.SetPerchAdditionalHeight`](/wasm/api/types/cv
 
 ### GetPerchOffset
 
-`GetPerchOffset()` returns how far from an edge the player can still stand. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+How far from an edge the player can still stand. The tablet reads it and adjusts it, and only the spawner's copy changes anything, since prop scripts run on every client. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -1926,7 +1936,7 @@ Combine with [`CharacterController.SetPerchOffset`](/wasm/api/types/cvr/characte
 
 ### GetPlaneConstraintNormal
 
-`GetPlaneConstraintNormal()` returns the normal of the plane movement is locked to. A debug quad shows that plane around the player. (prop script)
+Normal of the plane that movement is locked to. A debug quad draws that plane around the player. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -1954,7 +1964,7 @@ Combine with [`CharacterController.IsConstrainedToPlane`](/wasm/api/types/cvr/ch
 
 ### GetPosition
 
-`GetPosition()` returns the player's position in world space. The world returns players who wander outside the playable radius. (world script)
+The player's world space position. Anyone who wanders outside the playable radius gets sent back. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -1982,7 +1992,7 @@ Combine with [`CharacterController.TeleportTo`](/wasm/api/types/cvr/charactercon
 
 ### GetPushForceScale
 
-`GetPushForceScale()` returns how strongly the player pushes rigidbodies. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+How hard the player pushes rigidbodies. The tablet reads it and adjusts it, with only the spawner's copy changing anything because prop scripts run on every client. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -2020,7 +2030,7 @@ Combine with [`CharacterController.SetPushForceScale`](/wasm/api/types/cvr/chara
 
 ### GetRotation
 
-`GetRotation()` returns the player's body rotation. A world HUD turns its yaw into a heading. (world script)
+The player's body rotation. A world HUD turns the yaw into a heading. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -2047,7 +2057,7 @@ Combine with [`CharacterController.SetRotation`](/wasm/api/types/cvr/characterco
 
 ### GetSidewaysSpeed
 
-`GetSidewaysSpeed()` is the strafing speed, positive to the right. A handheld camera prop leans into strafes. (prop script)
+Strafing speed, with right being positive. A handheld camera prop leans into strafes. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -2075,7 +2085,7 @@ Combine with [`CharacterController.GetForwardSpeed`](/wasm/api/types/cvr/charact
 
 ### GetSlopeLimit
 
-`GetSlopeLimit()` returns the steepest walkable angle in degrees. The tablet shows it and steps it in 5 degree increments. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+The steepest angle, in degrees, that still counts as walkable. The tablet displays it and steps it 5 degrees at a time. Since the prop script runs on every client, only the spawner's copy changes anything. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -2113,7 +2123,7 @@ Combine with [`CharacterController.SetSlopeLimit`](/wasm/api/types/cvr/character
 
 ### GetSlopeLimitOverride
 
-`GetSlopeLimitOverride()` tells whether the slope limit override is active. The toggle flips it for the spawner. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+Whether the slope limit override is on. The toggle flips it for the spawner, and only the spawner's copy changes anything because prop scripts run on every client. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -2146,7 +2156,7 @@ Combine with [`CharacterController.SetSlopeLimitOverride`](/wasm/api/types/cvr/c
 
 ### GetSpeed
 
-`GetSpeed()` returns the player's current speed in meters per second. A wrist speedometer shows it in km/h with a top speed. (prop script)
+Current speed in meters per second. The wrist speedometer converts it to km/h and keeps a top speed. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -2174,7 +2184,7 @@ Combine with [`CharacterController.GetForwardSpeed`](/wasm/api/types/cvr/charact
 
 ### GetStandingDownwardForceScale
 
-`GetStandingDownwardForceScale()` returns how strongly the player presses down on rigidbodies. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+How hard the player presses down on rigidbodies. The tablet reads and adjusts it, and only the spawner's copy changes anything as every client runs the prop script. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -2212,7 +2222,7 @@ Combine with [`CharacterController.SetStandingDownwardForceScale`](/wasm/api/typ
 
 ### GetStepOffset
 
-`GetStepOffset()` returns how tall a step the player climbs without jumping. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+How tall a step the player can climb without jumping. The tablet reads it and lets you adjust it. Only the spawner's copy acts, because prop scripts run on every client. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -2250,7 +2260,7 @@ Combine with [`CharacterController.SetStepOffset`](/wasm/api/types/cvr/character
 
 ### GetSwimmingFriction
 
-`GetSwimmingFriction()` returns the friction while swimming. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+`GetSwimmingFriction()` returns the friction while swimming. The tablet reads and adjusts it, and because prop scripts run on every client, only the spawner's copy changes anything. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -2288,7 +2298,7 @@ Combine with [`CharacterController.SetSwimmingFriction`](/wasm/api/types/cvr/cha
 
 ### GetUnconstrainedTimer
 
-`GetUnconstrainedTimer()` is how long ground snapping stays paused after `PauseGroundConstraint`. A label shows the remaining time while tuning launch pads. (prop script)
+How long ground snapping stays paused after `PauseGroundConstraint`. While you tune launch pads, a label shows the time remaining. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -2314,7 +2324,7 @@ Combine with [`CharacterController.PauseGroundConstraint`](/wasm/api/types/cvr/c
 
 ### GetUseSeparateBrakingDeceleration
 
-`GetUseSeparateBrakingDeceleration()` tells whether `BrakingDeceleration` replaces the per mode braking values. The toggle flips it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+`GetUseSeparateBrakingDeceleration()` says whether `BrakingDeceleration` replaces the per mode braking values. The toggle flips it. Every client runs the prop script, but only the spawner's copy changes anything. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -2347,7 +2357,7 @@ Combine with [`CharacterController.SetUseSeparateBrakingDeceleration`](/wasm/api
 
 ### GetUseSeparateBrakingFriction
 
-`GetUseSeparateBrakingFriction()` tells whether `BrakingFriction` is used instead of ground friction when stopping. The toggle flips it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+Whether stopping uses `BrakingFriction` instead of ground friction. The toggle flips it. Only the spawner's copy changes anything, since the prop script runs on every client. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -2380,7 +2390,7 @@ Combine with [`CharacterController.SetUseSeparateBrakingFriction`](/wasm/api/typ
 
 ### GetVelocity
 
-`GetVelocity()` is the player's velocity in world space. A debug arrow shows its direction and length. (prop script)
+The player's velocity in world space. A debug arrow shows both its direction and its length. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -2409,7 +2419,7 @@ Combine with [`CharacterController.SetVelocity`](/wasm/api/types/cvr/characterco
 
 ### GetWorldCenter
 
-`GetWorldCenter()` is the player's center point in world space. The spawner's drone orbits around it. (prop script)
+`GetWorldCenter()` gives the player's center point in world space. The spawner's drone circles around it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -2437,7 +2447,7 @@ Combine with [`CharacterController.GetPosition`](/wasm/api/types/cvr/characterco
 
 ### HasOverrideGravity
 
-`HasOverrideGravity()` tells whether a script has replaced the player's gravity. A HUD label shows the custom strength only while one is active. (prop script)
+Whether a script has replaced the player's gravity. The HUD label only shows the custom strength while an override is active. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -2464,7 +2474,7 @@ Combine with [`CharacterController.GetOverrideGravity`](/wasm/api/types/cvr/char
 
 ### IgnoreCollision
 
-`IgnoreCollision(Collider, bool)` lets the local player walk through one collider. Only the player holding the keycard prop can pass the door, while it stays solid for everyone else. (world script)
+Lets the local player walk through one specific collider. Whoever holds the keycard prop can pass the door, and it stays solid for everyone else. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -2496,7 +2506,7 @@ Combine with [`CharacterController.SetCollisionLayers`](/wasm/api/types/cvr/char
 
 ### IsConstrainedToGround
 
-`IsConstrainedToGround()` tells whether the controller is snapping the player to the ground right now. A debug label shows it next to the pause state. (prop script)
+Whether the controller is snapping the player to the ground at this moment. A debug label shows it next to the pause state. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -2523,7 +2533,7 @@ Combine with [`CharacterController.SetConstrainToGround`](/wasm/api/types/cvr/ch
 
 ### IsConstrainedToPlane
 
-`IsConstrainedToPlane()` tells whether movement is currently locked to a plane. An indicator lamp shows it, for example on a 2D section of a world. (prop script)
+Whether movement is currently locked to a plane. An indicator lamp shows the state, for example on a 2D section of a world. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -2548,7 +2558,7 @@ Combine with [`CharacterController.SetPlaneConstraint`](/wasm/api/types/cvr/char
 
 ### IsGroundConstraintPaused
 
-`IsGroundConstraintPaused()` tells whether ground snapping is paused. The geyser only launches again once the previous pause has ended, so it does not fire every frame. (world script)
+True while ground snapping is paused. The geyser waits for the previous pause to end before launching again, which stops it from firing every frame. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -2575,7 +2585,7 @@ Combine with [`CharacterController.PauseGroundConstraint`](/wasm/api/types/cvr/c
 
 ### IsGrounded
 
-`IsGrounded()` is the controller's grounded state. While airborne, a world sign tracks the longest air time using `GetFallingTime()`. (world script)
+The controller's grounded state. While the player is in the air, a sign in the world tracks the longest air time with `GetFallingTime()`. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -2605,7 +2615,7 @@ Combine with [`CharacterController.WasGrounded`](/wasm/api/types/cvr/characterco
 
 ### IsOnGround
 
-`IsOnGround()` tells whether the player touches any ground. Footstep sounds play by distance only while it is true. (prop script)
+`IsOnGround()` is true when the player is touching any ground. Footstep sounds, triggered by distance walked, only play while it is. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -2635,7 +2645,7 @@ Combine with [`CharacterController.IsOnWalkableGround`](/wasm/api/types/cvr/char
 
 ### IsOnWalkableGround
 
-`IsOnWalkableGround()` is true only on ground flatter than the slope limit. The world shows a hint when a player has been stuck sliding on a steep surface for a while. (world script)
+True only on ground flatter than the slope limit. If a player has been stuck sliding on a steep surface for a while, the world shows them a hint. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -2663,7 +2673,7 @@ Combine with [`CharacterController.IsOnGround`](/wasm/api/types/cvr/charactercon
 
 ### LaunchCharacter
 
-`LaunchCharacter(velocity, overrideVertical, overrideLateral)` sets or adds a launch velocity; passing true for both replaces the current velocity. The spawner's grapple hook yanks them toward where it hits. (prop script)
+`LaunchCharacter(velocity, overrideVertical, overrideLateral)` either sets or adds a launch velocity, and passing true for both replaces the current velocity outright. The spawner's grapple hook uses it to yank them toward where it hits. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -2693,7 +2703,7 @@ Combine with [`CharacterController.PauseGroundConstraint`](/wasm/api/types/cvr/c
 
 ### MoveTo
 
-`MoveTo(Vector3)` moves the player toward a position with collision, unlike a teleport. A conveyor belt carries players along its forward axis. (world script)
+Moves the player toward a position with collision, which is the difference from a teleport. The conveyor belt carries players along its forward axis. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -2723,7 +2733,7 @@ Combine with [`CharacterController.OffsetBy`](/wasm/api/types/cvr/charactercontr
 
 ### OffsetBy
 
-`OffsetBy(Vector3)` shifts the player by a relative amount. A scripted elevator moves riders by exactly the platform's own step each frame. (world script)
+`OffsetBy(Vector3)` shifts the player by a relative amount. A scripted elevator moves its riders by exactly the platform's own step each frame. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -2755,7 +2765,7 @@ Combine with [`CharacterController.MoveTo`](/wasm/api/types/cvr/charactercontrol
 
 ### PauseGroundConstraint
 
-`PauseGroundConstraint(seconds)` stops ground snapping for a moment; without it an upward launch can be snapped straight back to the floor. Pause first, then launch. (world script)
+Stops ground snapping for a moment. Skip it and an upward launch can get snapped straight back to the floor, so pause first and launch after. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -2781,7 +2791,7 @@ Combine with [`CharacterController.LaunchCharacter`](/wasm/api/types/cvr/charact
 
 ### Reset
 
-`Reset()` restores default slope, step, perch, speed, friction and jump values, clears the gravity override and releases the immobilize lock. Presets start from a reset so they never stack. (world script)
+Restores the default slope, step, perch, speed, friction and jump values, clears the gravity override and releases the immobilize lock. Starting every preset from a reset means presets never stack. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -2809,7 +2819,7 @@ Combine with [`CharacterController.SetOverrideGravity`](/wasm/api/types/cvr/char
 
 ### ResetOverrideGravity
 
-`ResetOverrideGravity()` returns the player to normal gravity. The world clears any override on respawn so nobody spawns walking on the ceiling. (world script)
+Puts the player back on normal gravity. The world clears any override on respawn, otherwise someone could spawn walking on the ceiling. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -2833,7 +2843,7 @@ Combine with [`CharacterController.SetOverrideGravity`](/wasm/api/types/cvr/char
 
 ### ResetPlaneConstraint
 
-`ResetPlaneConstraint()` removes the plane lock. The world clears it on respawn so a player who died inside a 2D section is not stuck on that plane at spawn. (world script)
+Removes the plane lock. Clear it on respawn, as this world does, or a player who died in a 2D section stays stuck on that plane at spawn. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -2857,7 +2867,7 @@ Combine with [`CharacterController.SetPlaneConstraint`](/wasm/api/types/cvr/char
 
 ### SetAirControl
 
-`SetAirControl` changes the local player's controller. In a platformer level the player can steer fully in the air, and the previous air control returns on exit. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+Sets how much the local player can steer in the air. The platformer level gives full control, and the previous value returns on exit. The world script runs on every client, so the player check makes each client change only its own controller. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -2890,7 +2900,7 @@ Combine with [`CharacterController.GetAirControl`](/wasm/api/types/cvr/character
 
 ### SetApplyStandingDownwardForce
 
-`SetApplyStandingDownwardForce` changes the local player's controller. On a fragile glass floor the player no longer pushes down on rigidbodies they stand on, so physics planks stay still. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+Controls whether the local player presses down on rigidbodies they stand on. On the fragile glass floor it is off, so the physics planks stay still. Because the world script runs on every client, the player check limits each one to its own controller. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -2923,7 +2933,7 @@ Combine with [`CharacterController.GetApplyStandingDownwardForce`](/wasm/api/typ
 
 ### SetBrakingDeceleration
 
-`SetBrakingDeceleration` changes the local player's controller. Inside a menu area players stop almost instantly when releasing input. It only applies while `SetUseSeparateBrakingDeceleration(true)` is set. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+Sets the shared braking deceleration for the local player. Inside the menu area, players stop almost instantly when they let go of the input. It only applies while `SetUseSeparateBrakingDeceleration(true)` is set. The world script runs on every client, so the player check makes each client change only its own controller. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -2956,7 +2966,7 @@ Combine with [`CharacterController.GetBrakingDeceleration`](/wasm/api/types/cvr/
 
 ### SetBrakingDecelerationFalling
 
-`SetBrakingDecelerationFalling` changes the local player's controller. In this zone the player's sideways speed bleeds off while falling, so jumps out of it stay short. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+Sets how fast the local player loses sideways speed while falling without input. In this zone it bleeds off quickly, so jumps out of it stay short. The world script runs on every client, so the player check makes each client change only its own controller. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -2989,7 +2999,7 @@ Combine with [`CharacterController.GetBrakingDecelerationFalling`](/wasm/api/typ
 
 ### SetBrakingDecelerationFlying
 
-`SetBrakingDecelerationFlying` changes the local player's controller. In a precision flight area the player stops quickly when releasing the stick. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+`SetBrakingDecelerationFlying` sets how quickly the local player stops flying without input. In the precision flight area, letting go of the stick stops them fast. World scripts run on every client, and the player check keeps each client to its own controller. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -3022,7 +3032,7 @@ Combine with [`CharacterController.GetBrakingDecelerationFlying`](/wasm/api/type
 
 ### SetBrakingDecelerationSwimming
 
-`SetBrakingDecelerationSwimming` changes the local player's controller. In a calm pool the player stops drifting quickly when they stop swimming. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+Sets how quickly the local player stops when they stop swimming. In the calm pool they stop drifting almost right away. The world script runs on every client, so the player check makes each client change only its own controller. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -3055,7 +3065,7 @@ Combine with [`CharacterController.GetBrakingDecelerationSwimming`](/wasm/api/ty
 
 ### SetBrakingDecelerationWalking
 
-`SetBrakingDecelerationWalking` changes the local player's controller. On an ice rink the player keeps sliding after letting go of the stick because walking braking is low. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+Sets how fast the local player stops walking when input ends. On the ice rink it is low, so the player keeps sliding after letting go of the stick. The world script runs on every client, so the player check makes each client change only its own controller. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -3088,7 +3098,7 @@ Combine with [`CharacterController.GetBrakingDecelerationWalking`](/wasm/api/typ
 
 ### SetBrakingFriction
 
-`SetBrakingFriction` changes the local player's controller. On a polished floor the separate braking friction is low, so the player slides further after stopping input. It only applies while `SetUseSeparateBrakingFriction(true)` is set. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+Sets the local player's separate braking friction. It is low on the polished floor, so the player slides further after letting go of the input. It only applies while `SetUseSeparateBrakingFriction(true)` is set. Each client runs the world script, and the player check keeps it to that client's own controller. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -3121,7 +3131,7 @@ Combine with [`CharacterController.GetBrakingFriction`](/wasm/api/types/cvr/char
 
 ### SetBuoyancy
 
-`SetBuoyancy` changes the local player's controller. In a salt lake buoyancy is above 1, so players float up to the surface. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+Sets the local player's buoyancy. In the salt lake it is above 1, and players float up to the surface. Because every client runs the world script, the player check limits each one to its own controller. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -3154,7 +3164,7 @@ Combine with [`CharacterController.GetBuoyancy`](/wasm/api/types/cvr/characterco
 
 ### SetCanEverJump
 
-`SetCanEverJump` changes the local player's controller. In a queue area jumping is turned off so people do not hop over the line, and the previous setting returns on exit. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+Turns jumping on or off for the local player. The queue area turns it off so people cannot hop over the line, and the previous setting returns on exit. Because every client runs the world script, the player check limits each one to its own controller. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -3187,7 +3197,7 @@ Combine with [`CharacterController.GetCanEverJump`](/wasm/api/types/cvr/characte
 
 ### SetCollisionLayers
 
-`SetCollisionLayers` changes the local player's controller. Inside a phase room the player's movement only collides with layer 0, so walls on other layers become passable. The previous mask returns on exit. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+Sets the layer mask the local player's movement collides with. In the phase room it is just layer 0, so walls on any other layer can be walked through, and the previous mask comes back on exit. Each client runs the world script, so the player check matters: it keeps every client to its own controller. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -3220,7 +3230,7 @@ Combine with [`CharacterController.GetCollisionLayers`](/wasm/api/types/cvr/char
 
 ### SetConstrainToGround
 
-`SetConstrainToGround` changes the local player's controller. On a bounce pad area the ground constraint is turned off so upward pushes are not snapped back to the floor; leaving turns it back on. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+Turns ground snapping on or off for the local player's controller. On the bounce pad area it is off, so upward pushes are not snapped back to the floor, and leaving turns it on again. World scripts run on every client; the player check limits each client to its own controller. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -3253,7 +3263,7 @@ Combine with [`CharacterController.GetConstrainToGround`](/wasm/api/types/cvr/ch
 
 ### SetEnablePhysicsInteraction
 
-`SetEnablePhysicsInteraction` changes the local player's controller. In a museum hall the player stops pushing rigidbodies, so exhibits are not knocked over by walking into them. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+Turns rigidbody pushing on or off for the local player. In the museum hall it is off, and walking into an exhibit no longer knocks it over. The world script runs on every client, so the player check makes each client change only its own controller. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -3286,7 +3296,7 @@ Combine with [`CharacterController.GetEnablePhysicsInteraction`](/wasm/api/types
 
 ### SetFallingLateralFriction
 
-`SetFallingLateralFriction` changes the local player's controller. In a wind tunnel the air feels thick: lateral friction while falling slows sideways motion. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+Sets friction on the local player's sideways movement while falling. In the wind tunnel it slows sideways motion, so the air feels thick. World scripts run on every client, and the player check keeps each client to its own controller. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -3319,7 +3329,7 @@ Combine with [`CharacterController.GetFallingLateralFriction`](/wasm/api/types/c
 
 ### SetFlyingFriction
 
-`SetFlyingFriction` changes the local player's controller. Inside a space station flying friction is low so movement feels floaty. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+Sets the local player's friction while flying. It is low inside the space station, which makes movement feel floaty. Because the world script runs on every client, the player check limits each one to its own controller. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -3352,7 +3362,7 @@ Combine with [`CharacterController.GetFlyingFriction`](/wasm/api/types/cvr/chara
 
 ### SetGroundFriction
 
-`SetGroundFriction` changes the local player's controller. On an oil slick ground friction drops so turning is sluggish and the player drifts. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+Sets the local player's walking friction. On the oil slick it drops, turning gets sluggish and the player drifts. Because the world script runs on every client, the player check keeps each client to its own controller. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -3385,7 +3395,7 @@ Combine with [`CharacterController.GetGroundFriction`](/wasm/api/types/cvr/chara
 
 ### SetImmobilized
 
-`SetImmobilized(bool)` takes or releases this script's lock on the player's movement; it combines with other systems that immobilize the player. Movement is frozen for the length of a cutscene. (world script)
+`SetImmobilized(bool)` takes or releases this script's own lock on the player's movement, and it combines with any other system that immobilizes the player. Here movement stays frozen for the length of a cutscene. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -3421,7 +3431,7 @@ Combine with [`CharacterController.GetImmobilize`](/wasm/api/types/cvr/character
 
 ### SetImpartPlatformMovement
 
-`SetImpartPlatformMovement` changes the local player's controller. On a moving slippery platform the player is no longer carried along, so they have to keep up. Leaving restores the previous behaviour. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+Controls whether moving platforms carry the local player. On the slippery moving platform they no longer do, so players have to keep up on their own, and leaving restores the previous behaviour. The world script runs on every client, and the player check keeps each client to its own controller. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -3454,7 +3464,7 @@ Combine with [`CharacterController.GetImpartPlatformMovement`](/wasm/api/types/c
 
 ### SetImpartPlatformRotation
 
-`SetImpartPlatformRotation` changes the local player's controller. On a carousel the player moves with the platform but does not turn with it, which is easier on VR users. Leaving restores the setting. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+Controls whether rotating platforms turn the local player. On the carousel the player moves with the platform without turning with it, which is easier on VR users, and the setting is restored on exit. Because every client runs the world script, the player check limits each one to its own controller. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -3487,7 +3497,7 @@ Combine with [`CharacterController.GetImpartPlatformRotation`](/wasm/api/types/c
 
 ### SetImpartPlatformVelocity
 
-`SetImpartPlatformVelocity` changes the local player's controller. On a train roof the platform's velocity is passed on when the player jumps off, so they keep the train's momentum. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+Passes a platform's velocity on to the local player when they jump off. Jump from the train roof and you keep the train's momentum. Each client runs the world script, so the player check makes sure it only changes that client's own controller. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -3520,7 +3530,7 @@ Combine with [`CharacterController.GetImpartPlatformVelocity`](/wasm/api/types/c
 
 ### SetJumpImpulse
 
-`SetJumpImpulse` changes the local player's controller. On the trampoline floor jumps launch higher, and the previous jump strength is restored on exit. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+Sets the local player's jump strength. Jumps on the trampoline floor launch higher, and the previous strength is restored on exit. World scripts run on every client, and the player check makes sure each client only touches its own controller. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -3553,7 +3563,7 @@ Combine with [`CharacterController.GetJumpImpulse`](/wasm/api/types/cvr/characte
 
 ### SetJumpMaxCount
 
-`SetJumpMaxCount` changes the local player's controller. Inside the zone players get a double jump; the old jump count returns on exit. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+`SetJumpMaxCount` sets how many jumps the local player gets before landing. Inside the zone that means a double jump, and the old count returns on exit. Each client runs the world script, so the player check keeps it to that client's own controller. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -3586,7 +3596,7 @@ Combine with [`CharacterController.GetJumpMaxCount`](/wasm/api/types/cvr/charact
 
 ### SetJumpMaxHoldTime
 
-`SetJumpMaxHoldTime` changes the local player's controller. Here holding the jump button longer keeps adding jump force for up to 0.4 seconds, so taps give short hops. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+Sets how long a held jump keeps adding force for the local player. Here it is up to 0.4 seconds, so a tap gives a short hop and holding goes higher. The world script runs on every client, so the player check makes each client change only its own controller. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -3619,7 +3629,7 @@ Combine with [`CharacterController.GetJumpMaxHoldTime`](/wasm/api/types/cvr/char
 
 ### SetJumpMaxPostGroundedTime
 
-`SetJumpMaxPostGroundedTime` changes the local player's controller. In a platforming course the player can still jump for 0.2 seconds after running off an edge. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+Sets the grace period for jumping after the local player leaves the ground. In the platforming course you can still jump for 0.2 seconds after running off an edge. Each client runs the world script, and the player check limits it to that client's own controller. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -3652,7 +3662,7 @@ Combine with [`CharacterController.GetJumpMaxPostGroundedTime`](/wasm/api/types/
 
 ### SetJumpMaxPreGroundedTime
 
-`SetJumpMaxPreGroundedTime` changes the local player's controller. In a beginner course a jump pressed shortly before landing still counts, which makes timing easier. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+Sets how early before landing the local player can press jump and have it count. The beginner course uses this to make timing easier. Because the world script runs on every client, the player check keeps each client to its own controller. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -3685,7 +3695,7 @@ Combine with [`CharacterController.GetJumpMaxPreGroundedTime`](/wasm/api/types/c
 
 ### SetMaxAcceleration
 
-`SetMaxAcceleration` changes the local player's controller. Wearing heavy boots in this zone makes the player speed up slowly, and the previous acceleration returns on exit. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+Sets how quickly the local player reaches walking speed. In this zone the heavy boots make the player speed up slowly, and the previous acceleration returns on exit. World scripts run on every client, and the player check makes sure each one changes only its own controller. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -3718,7 +3728,7 @@ Combine with [`CharacterController.GetMaxAcceleration`](/wasm/api/types/cvr/char
 
 ### SetMaxFallSpeed
 
-`SetMaxFallSpeed` changes the local player's controller. In a feather fall shaft the player cannot fall faster than 4 meters per second, so long drops are gentle. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+Caps how fast the local player can fall. In the feather fall shaft the cap is 4 meters per second, which makes long drops gentle. Each client runs the world script, and the player check limits it to that client's own controller. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -3751,7 +3761,7 @@ Combine with [`CharacterController.GetMaxFallSpeed`](/wasm/api/types/cvr/charact
 
 ### SetMaxFlySpeed
 
-`SetMaxFlySpeed` changes the local player's controller. In a sky arena flight is faster, and the previous fly speed returns on exit. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+Sets the local player's top flying speed. Flight is faster in the sky arena, and the previous speed returns on exit. The world script runs on every client, so the player check makes each client change only its own controller. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -3784,7 +3794,7 @@ Combine with [`CharacterController.GetMaxFlySpeed`](/wasm/api/types/cvr/characte
 
 ### SetMaxSwimSpeed
 
-`SetMaxSwimSpeed` changes the local player's controller. In murky water swimming is slower, and the previous speed returns when leaving the pool. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+Sets the local player's top swimming speed. Swimming is slower in murky water, and the previous speed comes back when they leave the pool. Each client runs the world script, so the player check keeps it to that client's own controller. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -3817,7 +3827,7 @@ Combine with [`CharacterController.GetMaxSwimSpeed`](/wasm/api/types/cvr/charact
 
 ### SetMaxWalkSpeed
 
-`SetMaxWalkSpeed` changes the local player's controller. On a running track the maximum walk speed goes up, and the previous speed is restored on exit. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+`SetMaxWalkSpeed` raises or lowers the local player's top walking speed. The running track raises it, and the previous speed is restored when the player leaves. Each client runs the world script, and the player check limits it to that client's own controller. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -3850,7 +3860,7 @@ Combine with [`CharacterController.GetMaxWalkSpeed`](/wasm/api/types/cvr/charact
 
 ### SetMinAnalogWalkSpeed
 
-`SetMinAnalogWalkSpeed` changes the local player's controller. In a stealth area a light stick push gives a slow creep instead of jumping to a minimum walking speed. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+Sets the slowest speed analog input produces for the local player. In the stealth area, a light push on the stick gives a slow creep rather than jumping straight to a minimum walking speed. The world script runs on every client, so the player check keeps each client to its own controller. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -3883,7 +3893,7 @@ Combine with [`CharacterController.GetMinAnalogWalkSpeed`](/wasm/api/types/cvr/c
 
 ### SetMovementHeight
 
-`SetMovementHeight` changes the local player's controller. A low crawl space shortens the movement capsule so the player can pass under a low ceiling, then restores the height on exit. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+Sets the movement capsule height on the local player's controller. A low crawl space shortens it so the player can pass under the ceiling, then puts the height back on exit. Each client runs the world script, and the player check limits it to that client's own controller. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -3916,7 +3926,7 @@ Combine with [`CharacterController.GetMovementHeight`](/wasm/api/types/cvr/chara
 
 ### SetMovementRadius
 
-`SetMovementRadius` changes the local player's controller. Inside a narrow crawl tunnel the player's movement capsule gets thinner so it fits, and the old radius comes back on exit. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+Changes the movement capsule radius on the local player's controller. In a narrow crawl tunnel the capsule gets thinner so the player fits, and the old radius comes back on the way out. Because the world script runs on every client, the player check keeps each client to its own controller. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -3949,7 +3959,7 @@ Combine with [`CharacterController.GetMovementRadius`](/wasm/api/types/cvr/chara
 
 ### SetOverrideGravity
 
-`SetOverrideGravity(gravity, alignmentMode, customAlignmentSpeed)` replaces the player's gravity. Mode 3 (Custom) turns the player at `turnSpeed`, so stepping into this zone lets them walk on the wall it is attached to. (world script)
+`SetOverrideGravity(gravity, alignmentMode, customAlignmentSpeed)` replaces the player's gravity. With mode 3 (Custom) the player turns at `turnSpeed`, so stepping into the zone lets them walk on the wall it is attached to. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -3982,7 +3992,7 @@ Combine with [`CharacterController.ResetOverrideGravity`](/wasm/api/types/cvr/ch
 
 ### SetPerchAdditionalHeight
 
-`SetPerchAdditionalHeight` changes the local player's controller. Setting the extra perch height to zero stops players from standing on ledges above step height inside this area. `Reset()` restores 0.4. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+Sets the extra perch height on the local player's controller. Inside this area it goes to zero, so players cannot stand on ledges above step height. `Reset()` restores 0.4. Because the world script runs everywhere, a player check keeps each client to its own controller. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -4015,7 +4025,7 @@ Combine with [`CharacterController.GetPerchAdditionalHeight`](/wasm/api/types/cv
 
 ### SetPerchOffset
 
-`SetPerchOffset` changes the local player's controller. On narrow balance beams a small perch offset means the player slips off edges sooner. `Reset()` restores 0.5. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+Sets the perch offset on the local player's controller. A small value on narrow balance beams means the player slips off the edge sooner. `Reset()` restores 0.5. World scripts run on every client, and the player check makes sure each client only touches its own controller. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -4048,7 +4058,7 @@ Combine with [`CharacterController.GetPerchOffset`](/wasm/api/types/cvr/characte
 
 ### SetPlaneConstraint
 
-`SetPlaneConstraint(Vector3)` locks movement to the plane with the given normal. Inside a side scroller section the player can only move left, right, up and down along the track. (world script)
+`SetPlaneConstraint(Vector3)` locks movement to the plane with the normal you give it. In the side scroller section, the player can only move left, right, up and down along the track. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -4079,7 +4089,7 @@ Combine with [`CharacterController.ResetPlaneConstraint`](/wasm/api/types/cvr/ch
 
 ### SetPosition
 
-`SetPosition(Vector3, updateGround)` places the player directly at a point; `true` refreshes the ground check afterwards. A seat button puts the player on the seat and holds them there. (world script)
+`SetPosition(Vector3, updateGround)` puts the player directly at a point, and passing `true` refreshes the ground check afterwards. The seat button places the player on the seat and keeps them there. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -4109,7 +4119,7 @@ Combine with [`CharacterController.SetImmobilized`](/wasm/api/types/cvr/characte
 
 ### SetPositionAndRotation
 
-`SetPositionAndRotation` places and turns the player in one call. Each client puts its own player on a starting grid slot and signals the jump so others do not see them glide there. (world script)
+Places and turns the player in one call. Each client moves its own player onto a starting grid slot and signals the jump, so other players do not see them glide over. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -4138,7 +4148,7 @@ Combine with [`CharacterController.SignalDiscontinuity`](/wasm/api/types/cvr/cha
 
 ### SetPushForceScale
 
-`SetPushForceScale` changes the local player's controller. On a bowling lane the player pushes pins harder by walking into them, and the old scale comes back on exit. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+Scales how hard the local player pushes rigidbodies. On the bowling lane, walking into the pins hits them harder, and the old scale comes back on exit. World scripts run on every client, so the player check keeps each client to its own controller. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -4171,7 +4181,7 @@ Combine with [`CharacterController.GetPushForceScale`](/wasm/api/types/cvr/chara
 
 ### SetRotation
 
-`SetRotation(Quaternion)` sets the player's body rotation. A slow turntable rotates players standing on it. (world script)
+Sets the player's body rotation. Anyone standing on the slow turntable gets rotated with it. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -4201,7 +4211,7 @@ Combine with [`CharacterController.GetRotation`](/wasm/api/types/cvr/characterco
 
 ### SetSlopeLimit
 
-`SetSlopeLimit` changes the local player's controller. On an icy hill the walkable slope angle drops to 25 degrees so steep parts become slides; leaving restores the previous limit. `Reset()` restores 70. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+Changes the walkable slope angle on the local player's controller. On the icy hill it drops to 25 degrees, which turns the steep parts into slides, and leaving restores the previous limit. `Reset()` sets it back to 70. The world script runs on every client, so the player check makes each client change only its own controller. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -4234,7 +4244,7 @@ Combine with [`CharacterController.GetSlopeLimit`](/wasm/api/types/cvr/character
 
 ### SetSlopeLimitOverride
 
-`SetSlopeLimitOverride` changes the local player's controller. Turning the slope limit override on lets per collider slope settings take over inside a skate ramp area, and the exit restores the previous state. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+Turns the slope limit override on or off for the local player's controller. With it on inside the skate ramp area, per collider slope settings take over, and the exit restores the previous state. The world script runs on every client, so the player check makes each client change only its own controller. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -4267,7 +4277,7 @@ Combine with [`CharacterController.GetSlopeLimitOverride`](/wasm/api/types/cvr/c
 
 ### SetStandingDownwardForceScale
 
-`SetStandingDownwardForceScale` changes the local player's controller. On a seesaw players press down harder so the plank tips under them. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+`SetStandingDownwardForceScale` scales how hard the local player presses down on rigidbodies. On the seesaw players press harder, so the plank tips under them. Each client runs the world script, and the player check keeps it to that client's own controller. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -4300,7 +4310,7 @@ Combine with [`CharacterController.GetStandingDownwardForceScale`](/wasm/api/typ
 
 ### SetStepOffset
 
-`SetStepOffset` changes the local player's controller. In a parkour area the automatic step up height drops so players have to jump onto ledges. `Reset()` restores 0.3681. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+Sets the automatic step up height on the local player's controller. The parkour area lowers it so players have to jump onto ledges. `Reset()` restores 0.3681. As the world script runs on every client, the player check keeps each one to its own controller. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -4333,7 +4343,7 @@ Combine with [`CharacterController.GetStepOffset`](/wasm/api/types/cvr/character
 
 ### SetSwimmingFriction
 
-`SetSwimmingFriction` changes the local player's controller. A pool of syrup has high swimming friction, so every stroke feels heavy. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+Sets the local player's friction while swimming. The pool of syrup has it high, so every stroke feels heavy. World scripts run on every client, and the player check makes sure each client only touches its own controller. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -4366,7 +4376,7 @@ Combine with [`CharacterController.GetSwimmingFriction`](/wasm/api/types/cvr/cha
 
 ### SetUseSeparateBrakingDeceleration
 
-`SetUseSeparateBrakingDeceleration` changes the local player's controller. In this area one braking deceleration value is used for every movement mode instead of the walk, fall, fly and swim values. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+Switches the local player to a single braking deceleration value for every movement mode, in place of the separate walk, fall, fly and swim values. This area turns it on. World scripts run on every client, and the player check keeps each client to its own controller. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -4399,7 +4409,7 @@ Combine with [`CharacterController.GetUseSeparateBrakingDeceleration`](/wasm/api
 
 ### SetUseSeparateBrakingFriction
 
-`SetUseSeparateBrakingFriction` changes the local player's controller. On a skid pad braking uses its own friction value instead of ground friction, so stopping and turning can be tuned apart. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+Makes the local player's braking use its own friction value instead of ground friction. On the skid pad that lets stopping and turning be tuned separately. The world script runs on every client, so the player check makes each client change only its own controller. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -4432,7 +4442,7 @@ Combine with [`CharacterController.GetUseSeparateBrakingFriction`](/wasm/api/typ
 
 ### SetVelocity
 
-`SetVelocity(Vector3)` replaces the player's velocity. A pinball bumper bounces anyone who walks into it away from its center. (world script)
+Replaces the player's velocity outright. Walk into the pinball bumper and you get bounced away from its center. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -4460,7 +4470,7 @@ Combine with [`CharacterController.GetVelocity`](/wasm/api/types/cvr/characterco
 
 ### SignalDiscontinuity
 
-`SignalDiscontinuity()` tells other systems that the player jumped, so they do not interpolate across it. An endless corridor wraps players back by its length and signals the jump. (world script)
+Tells other systems that the player jumped position, so they do not interpolate across the gap. The endless corridor wraps players back by its length and signals each wrap. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -4487,7 +4497,7 @@ Combine with [`CharacterController.SetPosition`](/wasm/api/types/cvr/characterco
 
 ### TeleportTo
 
-`TeleportTo` moves the player through the controller's own teleport; one overload also sets rotation. The flags are interpolate, update ground and preserve velocity. (world script)
+Moves the player using the controller's own teleport, and one overload sets rotation as well. The flags are interpolate, update ground and preserve velocity. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -4516,7 +4526,7 @@ Combine with [`CharacterController.SetPositionAndRotation`](/wasm/api/types/cvr/
 
 ### WasGrounded
 
-`WasGrounded()` is the grounded state of the previous step. Leaving the ground with upward velocity counts as a jump. (prop script)
+The grounded state one step earlier. Leaving the ground with upward velocity is counted as a jump. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -4545,7 +4555,7 @@ Combine with [`CharacterController.IsGrounded`](/wasm/api/types/cvr/charactercon
 
 ### WasOnGround
 
-`WasOnGround()` is the ground state from the previous simulation step. Comparing it with `IsOnGround()` finds the landing moment, here to play a dust effect. (prop script)
+Ground state from the previous simulation step. Compare it with `IsOnGround()` to catch the moment of landing, which is when the dust effect plays. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -4575,7 +4585,7 @@ Combine with [`CharacterController.IsOnGround`](/wasm/api/types/cvr/charactercon
 
 ### WasOnWalkableGround
 
-`WasOnWalkableGround()` is last step's walkable state. Going from walkable to unwalkable while still touching ground means the player started sliding down a steep slope. (prop script)
+Last step's walkable state. If it goes from walkable to unwalkable while the player is still touching ground, they have started sliding down a steep slope. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -4603,8 +4613,8 @@ Combine with [`CharacterController.IsOnWalkableGround`](/wasm/api/types/cvr/char
 
 ## Combine with
 
-These are often used together with this type: [`LocalPlayer`](/wasm/api/types/cvr/localplayer), [`Player.GetGravity`](/wasm/api/types/cvr/player#getgravity), [`WasmUtils.GetOwnerContext`](/wasm/api/types/cvr/wasmutils#getownercontext).
+You will often use this type together with [`LocalPlayer`](/wasm/api/types/cvr/localplayer), [`Player.GetGravity`](/wasm/api/types/cvr/player#getgravity) and [`WasmUtils.GetOwnerContext`](/wasm/api/types/cvr/wasmutils#getownercontext).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

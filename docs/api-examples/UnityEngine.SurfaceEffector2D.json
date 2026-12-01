@@ -5,7 +5,7 @@
     "title": "A reversible 2D conveyor",
     "target": "world",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Conveyor2D : WasmBehaviour\n{\n    public SurfaceEffector2D belt;\n    public float beltSpeed = 3f;\n    private bool reversed;\n\n    [ExternallyVisible]\n    public void Reverse()\n    {\n        reversed = !reversed;\n        belt.speed = reversed ? -beltSpeed : beltSpeed;\n        belt.speedVariation = 0.2f;\n        belt.forceScale = 0.5f;\n        belt.useFriction = false;\n    }\n}\n",
-    "explanation": "A button flips the belt direction by negating `speed`. The collider needs Used By Effector enabled."
+    "explanation": "A button flips the belt direction by negating `speed`. Remember to enable Used By Effector on the collider."
   },
   "combine": [
     "UnityEngine.PlatformEffector2D",
@@ -15,7 +15,7 @@
     "forceScale": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GentleBelt : WasmBehaviour\n{\n    public SurfaceEffector2D belt;\n\n    [ExternallyVisible]\n    public void SetGrip(float g)\n    {\n        belt.forceScale = Mathf.Clamp01(g);\n    }\n}\n",
-      "explanation": "`forceScale` (0 to 1) is how much of the speed difference is corrected each step. Low values let heavy crates slip.",
+      "explanation": "`forceScale` (0 to 1) is how much of the speed difference is corrected each step. At low values heavy crates slip.",
       "combine": [
         "UnityEngine.SurfaceEffector2D.speed",
         "UnityEngine.SurfaceEffector2D.useContactForce"
@@ -24,7 +24,7 @@
     "speed": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpeedLever : WasmBehaviour\n{\n    public SurfaceEffector2D belt;\n\n    [ExternallyVisible]\n    public void SetSpeed(float s)\n    {\n        belt.speed = Mathf.Lerp(-5f, 5f, s);\n    }\n}\n",
-      "explanation": "`speed` is the tangent speed along the surface; negative runs it backward. A lever sets the conveyor's speed.",
+      "explanation": "A lever sets the conveyor's `speed`, the tangent speed along the surface. A negative value runs it backward.",
       "combine": [
         "UnityEngine.SurfaceEffector2D.speedVariation",
         "UnityEngine.SurfaceEffector2D.forceScale"
@@ -33,7 +33,7 @@
     "speedVariation": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RoughBelt : WasmBehaviour\n{\n    public SurfaceEffector2D belt;\n\n    void Start()\n    {\n        belt.speed = 3f;\n        belt.speedVariation = 1f;\n    }\n}\n",
-      "explanation": "`speedVariation` adds a random amount up to this value to the speed each step, so items jostle along a rough belt.",
+      "explanation": "Each step adds a random amount up to `speedVariation` to the speed, and items jostle along like on a rough belt.",
       "combine": [
         "UnityEngine.SurfaceEffector2D.speed",
         "UnityEngine.Random"
@@ -42,7 +42,7 @@
     "useBounce": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BouncyRamp : WasmBehaviour\n{\n    public SurfaceEffector2D belt;\n\n    void Start()\n    {\n        belt.useBounce = true;\n    }\n}\n",
-      "explanation": "With `useBounce` on, bounce material on the contact still applies; off, the effector removes bounce.",
+      "explanation": "With `useBounce` on, bounce material on the contact still applies. Turn it off and the effector removes bounce.",
       "combine": [
         "UnityEngine.SurfaceEffector2D.useFriction",
         "UnityEngine.PhysicsMaterial2D"
@@ -51,7 +51,7 @@
     "useContactForce": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PushingBelt : WasmBehaviour\n{\n    public SurfaceEffector2D belt;\n\n    void Start()\n    {\n        belt.useContactForce = true;\n    }\n}\n",
-      "explanation": "`useContactForce` applies the force at the contact point instead of the center of mass, so items can tip over as the belt pushes their bottom.",
+      "explanation": "`useContactForce` applies the force at the contact point instead of the center of mass. Items can then tip over as the belt pushes their bottom.",
       "combine": [
         "UnityEngine.SurfaceEffector2D.forceScale",
         "UnityEngine.Rigidbody2D"
@@ -60,7 +60,7 @@
     "useFriction": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class IceBelt : WasmBehaviour\n{\n    public SurfaceEffector2D belt;\n\n    [ExternallyVisible]\n    public void SetIcy(bool icy)\n    {\n        belt.useFriction = !icy;\n    }\n}\n",
-      "explanation": "`useFriction` keeps the contact friction while moving items; with it off, the belt feels like ice.",
+      "explanation": "`useFriction` keeps the contact friction while moving items. Turn it off and the belt feels like ice.",
       "combine": [
         "UnityEngine.SurfaceEffector2D.useBounce",
         "UnityEngine.SurfaceEffector2D.forceScale"

@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.AvatarMask",
-  "summary": "A mask asset that marks which humanoid body parts and transforms an animation layer affects. Scripts can read it to apply the same masking to their own logic.",
+  "summary": "A mask asset that marks which humanoid body parts and transforms an animation layer affects. Scripts can read it to apply the same masking in their own logic.",
   "example": {
     "title": "Drive only the masked bones",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MaskedWiggle : WasmBehaviour\n{\n    public AvatarMask mask;\n    public Transform rigRoot;\n    public float amount = 5f;\n    private Transform[] bones;\n\n    void Start()\n    {\n        bones = new Transform[mask.transformCount];\n        for (int i = 0; i < mask.transformCount; i++)\n            if (mask.GetTransformActive(i))\n                bones[i] = rigRoot.Find(mask.GetTransformPath(i));\n        Debug.Log(\"Head masked in: \" + mask.GetHumanoidBodyPartActive(AvatarMaskBodyPart.Head));\n    }\n\n    void LateUpdate()\n    {\n        float a = Mathf.Sin(Time.time * 6f) * amount;\n        foreach (Transform b in bones)\n            if (b != null) b.localRotation *= Quaternion.Euler(0f, 0f, a);\n    }\n}\n",
-    "explanation": "Reads the active transform paths from a mask asset once, finds those bones under the rig and wiggles only them after animation. Assign the same mask your Animator layer uses."
+    "explanation": "Reads the active transform paths from a mask asset once, finds those bones under the rig, and wiggles only them after animation has run. Assign the same mask your Animator layer uses."
   },
   "combine": [
     "UnityEngine.Transform.Find",
@@ -16,7 +16,7 @@
     "AddTransformPath": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MaskTail : WasmBehaviour\n{\n    public AvatarMask mask;\n    public Transform tailRoot;\n\n    void Start()\n    {\n        mask.AddTransformPath(tailRoot, true);\n        Debug.Log(\"Mask now lists \" + mask.transformCount + \" transforms\");\n    }\n}\n",
-      "explanation": "AddTransformPath adds a transform, and with recursive true all its children, to the mask's transform list.",
+      "explanation": "Adds a transform to the mask's transform list. Pass recursive as true to add all its children too.",
       "combine": [
         "UnityEngine.AvatarMask.RemoveTransformPath"
       ]
@@ -24,7 +24,7 @@
     "GetHumanoidBodyPartActive": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ArmsOnly : WasmBehaviour\n{\n    public AvatarMask mask;\n\n\n    void Start()\n    {\n        bool arms = mask.GetHumanoidBodyPartActive(AvatarMaskBodyPart.LeftArm) && mask.GetHumanoidBodyPartActive(AvatarMaskBodyPart.RightArm);\n        Debug.Log(arms ? \"Mask drives both arms\" : \"Mask leaves an arm free\");\n    }\n}\n",
-      "explanation": "GetHumanoidBodyPartActive reports whether a humanoid body part is included in the mask.",
+      "explanation": "Reports whether a humanoid body part is included in the mask.",
       "combine": [
         "UnityEngine.AvatarMask.SetHumanoidBodyPartActive"
       ]
@@ -32,7 +32,7 @@
     "GetTransformActive": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ActiveList : WasmBehaviour\n{\n    public AvatarMask mask;\n\n\n    void Start()\n    {\n        for (int i = 0; i < mask.transformCount; i++)\n            if (mask.GetTransformActive(i)) Debug.Log(\"Animated: \" + mask.GetTransformPath(i));\n    }\n}\n",
-      "explanation": "GetTransformActive says whether the transform at an index is enabled in the mask.",
+      "explanation": "Says whether the transform at an index is enabled in the mask.",
       "combine": [
         "UnityEngine.AvatarMask.GetTransformPath"
       ]
@@ -40,7 +40,7 @@
     "GetTransformPath": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PathList : WasmBehaviour\n{\n    public AvatarMask mask;\n    public Transform root;\n\n    void Start()\n    {\n        for (int i = 0; i < mask.transformCount; i++)\n        {\n            Transform t = root.Find(mask.GetTransformPath(i));\n            if (t == null) Debug.LogWarning(\"Missing bone \" + mask.GetTransformPath(i));\n        }\n    }\n}\n",
-      "explanation": "GetTransformPath returns the path of an entry relative to the rig root. The script reports entries that no longer exist on the model.",
+      "explanation": "Returns the path of an entry relative to the rig root. The script uses it to report entries that no longer exist on the model.",
       "combine": [
         "UnityEngine.Transform.Find"
       ]
@@ -48,7 +48,7 @@
     "RemoveTransformPath": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class UnmaskTail : WasmBehaviour\n{\n    public AvatarMask mask;\n    public Transform tailRoot;\n\n    void Start()\n    {\n        mask.RemoveTransformPath(tailRoot, true);\n    }\n}\n",
-      "explanation": "RemoveTransformPath removes a transform, and optionally its children, from the list.",
+      "explanation": "Removes a transform from the list, and optionally its children with it.",
       "combine": [
         "UnityEngine.AvatarMask.AddTransformPath"
       ]
@@ -56,7 +56,7 @@
     "SetHumanoidBodyPartActive": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HeadFree : WasmBehaviour\n{\n    public AvatarMask mask;\n\n\n    void Start()\n    {\n        mask.SetHumanoidBodyPartActive(AvatarMaskBodyPart.Head, false);\n    }\n}\n",
-      "explanation": "SetHumanoidBodyPartActive includes or excludes a humanoid body part. Changes affect layers that use this mask from then on.",
+      "explanation": "Includes or excludes a humanoid body part. Layers that use this mask pick up the change from then on.",
       "combine": [
         "UnityEngine.AvatarMask.GetHumanoidBodyPartActive"
       ]
@@ -64,7 +64,7 @@
     "SetTransformActive": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ToggleEntry : WasmBehaviour\n{\n    public AvatarMask mask;\n\n\n    [ExternallyVisible]\n    public void SetAll(bool on)\n    {\n        for (int i = 0; i < mask.transformCount; i++)\n            mask.SetTransformActive(i, on);\n    }\n}\n",
-      "explanation": "SetTransformActive enables or disables an entry by index.",
+      "explanation": "Enables or disables an entry by index.",
       "combine": [
         "UnityEngine.AvatarMask.GetTransformActive"
       ]
@@ -72,7 +72,7 @@
     "SetTransformPath": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RenameBone : WasmBehaviour\n{\n    public AvatarMask mask;\n\n\n    void Start()\n    {\n        for (int i = 0; i < mask.transformCount; i++)\n            if (mask.GetTransformPath(i) == \"Armature/Tail\") mask.SetTransformPath(i, \"Armature/Hips/Tail\");\n    }\n}\n",
-      "explanation": "SetTransformPath changes the path stored at an index, which fixes a mask after a bone was moved in the hierarchy.",
+      "explanation": "Changes the path stored at an index. Use it to repair a mask after a bone was moved in the hierarchy.",
       "combine": [
         "UnityEngine.AvatarMask.GetTransformPath"
       ]
@@ -80,7 +80,7 @@
     "transformCount": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class EntryCount : WasmBehaviour\n{\n    public AvatarMask mask;\n\n\n    void Start()\n    {\n        Debug.Log(mask.name + \" has \" + mask.transformCount + \" transform entries\");\n    }\n}\n",
-      "explanation": "transformCount is the number of entries in the transform list, the upper bound for the index based methods.",
+      "explanation": "The number of entries in the transform list, and the upper bound for the index based methods.",
       "combine": [
         "UnityEngine.AvatarMask.GetTransformPath"
       ]

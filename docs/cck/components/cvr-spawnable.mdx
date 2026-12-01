@@ -1,14 +1,14 @@
 ---
 title: "CVR Spawnable"
-description: "Main component for a spawnable (prop); defines synced values, sub-sync transforms, and networking behaviour."
+description: "The root component of a prop, which sets its spawn height, privacy, synced values and synced child transforms."
 source: "ABI.CCK.Components.CVRSpawnable (Assembly-CSharp.dll)"
 ---
 
-TL;DR: The root component of every prop. It defines the spawn height, who can interact, and the synced float values and sub-sync transforms that are networked for the prop.
+Every prop has a CVR Spawnable on its root. It sets how high the prop spawns and who can interact with it, and it holds the float values and child transforms that are synced over the network.
 
 <Badge text="Whitelisted: Worlds" variant="success" />
 
-On a prop's root the component is the content descriptor and is always kept. The content filter rule only covers additional `CVRSpawnable` components, which are allowed in worlds (world spawnables) and removed everywhere else. Adding the component also adds a [CVR Asset Info](cvr-asset-info) of type `Spawnable` if there isn't one.
+The badge above can look odd for a prop component. On a prop's root the component is the content descriptor and is always kept; the content filter rule only covers additional `CVRSpawnable` components, which are allowed in worlds (world spawnables) and removed everywhere else. Adding the component also adds a [CVR Asset Info](cvr-asset-info) of type `Spawnable` if there isn't one.
 
 ## Fields
 
@@ -24,13 +24,13 @@ On a prop's root the component is the content descriptor and is always kept. The
 
 ## Sync budget
 
-The CCK inspector allows 40 synced values in total (`CVRCommon.SPAWNABLE_BIT_LIMIT`). Each sync value costs 1. Each synced axis of a sub-sync costs `precision / 4`: 1 for `Full`, 0.5 for `Half` and 0.25 for `Quarter`. The total cost of sub-syncs is rounded up. The add buttons are hidden once the total passes 39.
+The CCK inspector allows 40 synced values in total (`CVRCommon.SPAWNABLE_BIT_LIMIT`). A sync value costs 1, and each synced axis of a sub-sync costs `precision / 4`, which works out to 1 for `Full`, 0.5 for `Half` and 0.25 for `Quarter`. The sub-sync total is rounded up, and the add buttons disappear once the overall total passes 39. Lowering a sub-sync's precision therefore lets you fit more axes into the same budget.
 
-The game refuses more than 160 sync values or 160 sub-syncs: if either list is longer, all entries in that list are dropped. Sub-syncs with an invalid precision aren't synced.
+The game itself refuses more than 160 sync values or 160 sub-syncs. If either list is longer, every entry in that list is dropped, not just the extras. Sub-syncs with an invalid precision aren't synced.
 
 ## Sync values
 
-Each `CVRSpawnableValue` has:
+Each entry in `syncValues` is a `CVRSpawnableValue`:
 
 | Name                    | Type           | Default    | Description |
 |-------------------------|----------------|------------|-------------|
@@ -41,7 +41,7 @@ Each `CVRSpawnableValue` has:
 | `animator`              | `Animator`     |            | Animator to write the value into. |
 | `animatorParameterName` | `string`       |            | Parameter to write. Empty or `-none-` disables the write. The game detects the parameter type (Float, Int, Bool or Trigger) at `Start`. |
 
-`UpdatedBy` sources:
+`updatedBy` can take one of these sources:
 
 | Group | Values |
 |---|---|
@@ -51,11 +51,11 @@ Each `CVRSpawnableValue` has:
 | Spawner input | `SpawnerLeftGrip` (16), `SpawnerRightGrip` (17), `SpawnerLeftTrigger` (18), `SpawnerRightTrigger` (19) |
 | Holder input | `OwnerLeftGrip` (20), `OwnerRightGrip` (21), `OwnerLeftTrigger` (22), `OwnerRightTrigger` (23), `OwnerCurrentGrip` (24), `OwnerCurrentTrigger` (25), `OwnerOppositeGrip` (26), `OwnerOppositeTrigger` (27) |
 
-Time and `Spawner*` sources are only evaluated by the player who spawned the prop. `Owner*` sources need a [CVR Pickup Object](cvr-pickup-object) on the prop root and are evaluated by you as long as nobody else holds it. When you drop the prop, `OwnerCurrentGrip` values with `Override` are reset to `0`.
+Time and `Spawner*` sources are only evaluated by the player who spawned the prop. `Owner*` sources need a [CVR Pickup Object](cvr-pickup-object) on the prop root, and you evaluate them as long as nobody else holds it. When you drop the prop, `OwnerCurrentGrip` values that use `Override` are reset to `0`.
 
 ## Sub-syncs
 
-Each `CVRSpawnableSubSync` has:
+Each entry in `subSyncs` is a `CVRSpawnableSubSync`:
 
 | Name           | Type            | Default         | Description |
 |----------------|-----------------|-----------------|-------------|
@@ -64,13 +64,13 @@ Each `CVRSpawnableSubSync` has:
 | `precision`    | `SyncPrecision` | `Full`          | `Quarter` (1 byte), `Half` (2 bytes) or `Full` (4 bytes) per axis. |
 | `syncBoundary` | `float`         | `0.5`           | For `Half` and `Quarter`, local positions are limited to plus or minus this value. |
 
-The selected-gizmo draws each reduced-precision sub-sync's boundary as a cube around the parent: blue while the transform is inside, red when it's outside.
+With the prop selected, the gizmo draws each reduced-precision sub-sync's boundary as a cube around the parent. It's blue while the transform is inside and turns red when it's outside.
 
 ## Runtime behaviour
 
-On `Start` the game adds a [CVR Shared Physics Controller](cvr-shared-physics-controller) if missing, registers the prop, resets every sync value to `startValue`, finds a pickup on the root and attachments in children, and applies the initial networked state.
+On `Start` the game adds a [CVR Shared Physics Controller](cvr-shared-physics-controller) if one is missing and registers the prop. It then resets every sync value to `startValue`, looks for a pickup on the root and attachments in children, and applies the initial networked state.
 
-Runtime members include `ownerId`, `guid`, `instanceId`, `customData`, `SpawnedByMe`, `SpawnedByFriend` and `ContentType` (always `Spawnable`).
+At runtime the component also exposes `ownerId`, `guid`, `instanceId`, `customData`, `SpawnedByMe`, `SpawnedByFriend` and `ContentType` (always `Spawnable`), along with these methods:
 
 | Method | Description |
 |---|---|
@@ -89,4 +89,4 @@ See [CVR Asset Info](cvr-asset-info), [CVR Spawnable Trigger](cvr-spawnable-trig
 
 ## Source
 
-`ABI.CCK.Components.CVRSpawnable` in `Assembly-CSharp.dll`, `ABI.CCK.Components.CCK_CVRSpawnableEditor` in `Assembly-CSharp-Editor.dll`, `ABI.CCK.Components.CVRSpawnable` in `Assembly-CSharp.dll`, `ABI.CCK.Components.CVRSpawnableValue` in `Assembly-CSharp.dll` and `ABI.CCK.Components.CVRSpawnableSubSync` in `Assembly-CSharp.dll`.
+The code is `ABI.CCK.Components.CVRSpawnable`, `ABI.CCK.Components.CVRSpawnableValue` and `ABI.CCK.Components.CVRSpawnableSubSync` in `Assembly-CSharp.dll`, with the inspector in `ABI.CCK.Components.CCK_CVRSpawnableEditor` in `Assembly-CSharp-Editor.dll`.

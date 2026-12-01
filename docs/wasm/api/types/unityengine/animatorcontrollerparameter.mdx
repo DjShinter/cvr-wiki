@@ -4,15 +4,17 @@ description: "UnityEngine.AnimatorControllerParameter for ChilloutVR WASM script
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Describes one parameter of an Animator controller: its name, hash, type and default value. Read them from `Animator.parameters` to drive a controller generically. It has 8 bound members and works in worlds and props. In avatars, 8 members throw in the current game build and none run.
+One parameter of an Animator controller: its name, hash, type and default value. Read them from `Animator.parameters` when you want to drive a controller without hardcoding its parameter names. Scripts in worlds and props can use 8 bound members. Avatar scripts are a different story in the current game build: 8 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.AnimatorControllerParameter](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatorcontrollerparameter) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatorcontrollerparameter); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Reset every animator parameter to its default** (prop script). Walks every parameter on the controller and writes its default back by hash, which resets a toy or machine without listing parameter names in the script. Wire a reset button to `ResetAll`.
+### Reset every animator parameter to its default
+
+Walks every parameter on the controller and writes its default back by hash. A toy or machine resets this way without the script listing any parameter names. Wire a reset button to `ResetAll`. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -45,7 +47,15 @@ public partial class AnimatorReset : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -62,7 +72,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### defaultBool
 
-defaultBool is the value the bool parameter starts with in the controller. Writing it back resets every bool, for example when a prop is reset. (prop script)
+The value a bool parameter starts with in the controller. Writing it back resets every bool, for example when a prop is reset. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -88,7 +98,7 @@ Combine with [`AnimatorControllerParameter.type`](/wasm/api/types/unityengine/an
 
 ### defaultFloat
 
-defaultFloat is the starting value of a float parameter. (prop script)
+The starting value of a float parameter. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -114,7 +124,7 @@ Combine with [`AnimatorControllerParameter.defaultInt`](/wasm/api/types/unityeng
 
 ### defaultInt
 
-defaultInt is the starting value of an int parameter. (prop script)
+The starting value of an int parameter. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -140,7 +150,7 @@ Combine with [`AnimatorControllerParameter.defaultFloat`](/wasm/api/types/unitye
 
 ### GetHashCode
 
-GetHashCode returns a hash of the parameter object, so parameters can be kept in a HashSet. To address a parameter on the Animator use nameHash instead. (prop script)
+Returns a hash of the parameter object, which lets you keep parameters in a HashSet. To address a parameter on the Animator, use nameHash instead. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -167,7 +177,7 @@ Combine with [`AnimatorControllerParameter.nameHash`](/wasm/api/types/unityengin
 
 ### name
 
-name is the parameter's name as written in the controller. A debug board lists every parameter of the animator. (prop script)
+The parameter's name as written in the controller. The debug board lists every parameter of the animator by name. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -194,7 +204,7 @@ Combine with [`AnimatorControllerParameter.type`](/wasm/api/types/unityengine/an
 
 ### nameHash
 
-nameHash is the hashed name that Animator setters accept, which is faster than passing a string each frame. The script caches the hash for later use. (prop script)
+The hashed name that Animator setters accept. Passing it is faster than passing a string every frame, so the script caches it for later. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -221,7 +231,7 @@ Combine with [`AnimatorControllerParameter.name`](/wasm/api/types/unityengine/an
 
 ### type
 
-type is Float, Int, Bool or Trigger. Checking it tells you which Animator setter to use. (prop script)
+One of Float, Int, Bool or Trigger. Check it to know which Animator setter to call. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -247,8 +257,8 @@ Combine with [`AnimatorControllerParameter.defaultBool`](/wasm/api/types/unityen
 
 ## Combine with
 
-These are often used together with this type: [`Animator.parameters`](/wasm/api/types/unityengine/animator#parameters), [`Animator.SetBool`](/wasm/api/types/unityengine/animator#setbool), [`Animator.SetFloat`](/wasm/api/types/unityengine/animator#setfloat).
+You will often use this type together with [`Animator.parameters`](/wasm/api/types/unityengine/animator#parameters), [`Animator.SetBool`](/wasm/api/types/unityengine/animator#setbool) and [`Animator.SetFloat`](/wasm/api/types/unityengine/animator#setfloat).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

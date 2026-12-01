@@ -4,15 +4,17 @@ description: "UnityEngine.AnimatorOverrideController for ChilloutVR WASM scripts
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A controller that reuses another Animator controller's state machine while swapping some of its clips. Create one from the base controller and replace clips by name to reskin an animation set. It has 4 bound members and works in worlds and props. Of these, 1 member is world-only, so props and avatars get a stub that does nothing. In avatars, 3 members throw in the current game build and none run.
+A controller that reuses another Animator controller's state machine but swaps out some of its clips. Create one from the base controller and replace clips by name to reskin an animation set. Scripts in worlds and props can use 4 bound members, although 1 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 3 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="limited" avatar="limited" />
 
-Unity reference: [UnityEngine.AnimatorOverrideController](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatoroverridecontroller) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatoroverridecontroller); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Swap the dance clip on a dancing bot** (world script). Wraps the bot's controller in an `AnimatorOverrideController` once and then replaces the placeholder dance clip with the next one from a list each time the button is pressed, without touching the state machine.
+### Swap the dance clip on a dancing bot
+
+Wraps the bot's controller in an `AnimatorOverrideController` once. Each button press then replaces the placeholder dance clip with the next one from a list, and the state machine is never touched. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -44,7 +46,15 @@ public partial class DanceSwapper : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -57,7 +67,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### Item
 
-The indexer `overrides[name]` or `overrides[clip]` reads or replaces the clip used in place of an original one. Here the placeholder dance is swapped by name. (world script)
+Use the indexer, `overrides[name]` or `overrides[clip]`, to read or replace the clip that plays in place of an original one. The placeholder dance is swapped by name. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -90,7 +100,7 @@ Combine with [`AnimatorOverrideController.overridesCount`](/wasm/api/types/unity
 
 ### overridesCount
 
-`overridesCount` is the number of clips in the base controller that can be swapped, the length of the list you can override. (world script)
+`overridesCount` is the number of clips in the base controller that can be swapped, in other words the length of the list you can override. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -116,7 +126,7 @@ Combine with [`AnimatorOverrideController.Item`](/wasm/api/types/unityengine/ani
 
 ### runtimeAnimatorController
 
-`runtimeAnimatorController` is the base controller whose clips are overridden. Changing it switches the state machine while the override object stays on the Animator. (world script)
+The base controller whose clips get overridden. Change it to switch the state machine while the override object stays on the Animator. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -149,8 +159,8 @@ Combine with [`Animator.runtimeAnimatorController`](/wasm/api/types/unityengine/
 
 ## Combine with
 
-These are often used together with this type: [`Animator.runtimeAnimatorController`](/wasm/api/types/unityengine/animator#runtimeanimatorcontroller), [`AnimationClip`](/wasm/api/types/unityengine/animationclip), [`RuntimeAnimatorController`](/wasm/api/types/unityengine/runtimeanimatorcontroller).
+You will often use this type together with [`Animator.runtimeAnimatorController`](/wasm/api/types/unityengine/animator#runtimeanimatorcontroller), [`AnimationClip`](/wasm/api/types/unityengine/animationclip) and [`RuntimeAnimatorController`](/wasm/api/types/unityengine/runtimeanimatorcontroller).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

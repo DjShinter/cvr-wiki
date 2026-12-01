@@ -4,15 +4,17 @@ description: "UnityEngine.MatchTargetWeightMask for ChilloutVR WASM scripts: 3 b
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Tells `Animator.MatchTarget` how strongly to match position on each axis and rotation, for example to land a hand exactly on a ledge. It has 3 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and none run.
+Weights that tell `Animator.MatchTarget` how hard to match position on each axis and how much of the rotation to match, for example when a hand has to land exactly on a ledge. Scripts in worlds and props can use 3 bound members. Avatar scripts are a different story in the current game build: 3 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.MatchTargetWeightMask](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/matchtargetweightmask) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/matchtargetweightmask); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Line up a hand with a lever** (world script). An NPC in the world plays its reach animation and `MatchTarget` bends the root motion so the right hand ends on the lever between 20 and 60 percent of the clip. The mask matches all three position axes and ignores rotation.
+### Line up a hand with a lever
+
+A world NPC plays its reach animation while `MatchTarget` bends the root motion until the right hand ends on the lever, somewhere between 20 and 60 percent into the clip. All three position axes are matched and rotation is ignored. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -37,7 +39,15 @@ public partial class LeverReach : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -49,7 +59,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### positionXYZWeight
 
-Per axis weights for matching position. Matching only Y and Z puts the foot on the step's height and depth while letting the character keep its sideways position. (world script)
+Position weights, one per axis. Match only Y and Z and the foot lands at the step's height and depth while the character keeps its sideways position. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -77,7 +87,7 @@ Combine with [`Animator.MatchTarget`](/wasm/api/types/unityengine/animator#match
 
 ### rotationWeight
 
-How much of the target rotation to match, from 0 to 1. A full weight turns the hand to the lever's orientation by the end of the match window. (world script)
+From 0 to 1, the share of the target rotation to match. At full weight the hand has turned to the lever's orientation by the end of the match window. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -105,8 +115,8 @@ Combine with [`MatchTargetWeightMask.positionXYZWeight`](/wasm/api/types/unityen
 
 ## Combine with
 
-These are often used together with this type: [`Animator.MatchTarget`](/wasm/api/types/unityengine/animator#matchtarget), [`Animator`](/wasm/api/types/unityengine/animator).
+You will often use this type together with [`Animator.MatchTarget`](/wasm/api/types/unityengine/animator#matchtarget) and [`Animator`](/wasm/api/types/unityengine/animator).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

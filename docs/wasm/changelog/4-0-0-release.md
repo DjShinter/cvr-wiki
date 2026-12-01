@@ -4,7 +4,7 @@ description: WASM CCK builds from 4.0.0 Release-WASM.28 to Release-WASM.34.
 tags: [wasm, changelog, history]
 ---
 
-TL;DR: The `Release-WASM.N` builds of CCK 4.0.0. Release-WASM.32 overhauled the serializer.
+These are the `Release-WASM.N` builds of CCK 4.0.0. The biggest change in this range is Release-WASM.32, which overhauled the serializer.
 
 ## 4.0.0-Release-WASM.28
 
@@ -35,11 +35,11 @@ All other content-hash differences (~194 `*Links` files plus `RegisterLinks.TMPr
 
 ## 4.0.0-Release-WASM.29
 
-Posted 2026-12-05 by Exterrata. No branch or Build ID given.
+Posted 2026-05-12 by Exterrata. No branch or Build ID given.
 
 **Dev post:** Fixed the exceptions stuff breaking when your project has too much code.
 
-This is a follow-up fix to the `ScriptException` work shipped in WASM.28: large guest modules tripped up the new exception wrapper.
+This follows up on the `ScriptException` work shipped in WASM.28, where large guest modules tripped up the new exception wrapper.
 
 **[verified]** Diffing `CCK_4.0.0_Release-WASM.28.unitypackage` against `CCK_4.0.0_Release-WASM.29.unitypackage`, the only changed file is `WasmBuildUtility`:
 
@@ -52,11 +52,11 @@ There is **zero** `*Links` regeneration this time. The binder surface is byte-fo
 
 ## 4.0.0-Release-WASM.30
 
-Posted 2026-12-05 by Exterrata (≈3 hours after WASM.29). No branch or Build ID given.
+Posted 2026-05-12 by Exterrata (≈3 hours after WASM.29). No branch or Build ID given.
 
 **Dev post:** Fixed a lot of issues with Unity math types being broken.
 
-This targets the `Unity.Mathematics` types (`float3`, `quaternion`, etc.) added to the module back in Preview.16-WASM.19: marshalling between guest and host had regressions.
+This targets the `Unity.Mathematics` types (`float3`, `quaternion`, etc.) added to the module back in Preview.16-WASM.19, whose marshalling between guest and host had regressed.
 
 **[verified]** Diffing `CCK_4.0.0_Release-WASM.29.unitypackage` against `CCK_4.0.0_Release-WASM.30.unitypackage` shows the same shape as the .28 → .29 step. Only `WasmBuildUtility` changes:
 

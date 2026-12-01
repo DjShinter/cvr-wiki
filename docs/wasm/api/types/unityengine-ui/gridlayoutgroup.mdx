@@ -4,17 +4,19 @@ description: "UnityEngine.UI.GridLayoutGroup for ChilloutVR WASM scripts: 6 boun
 tags: [wasm, api, "UnityEngine.UI"]
 ---
 
-TL;DR: Arranges child UI elements in a grid of fixed size cells. Good for inventories, keypads and avatar galleries. It has 6 bound members and works in worlds and props. In avatars, 6 members throw in the current game build and none run.
+Arranges child UI elements in a grid of fixed size cells, for inventories, keypads and avatar galleries. Scripts in worlds and props can use 6 bound members. Avatar scripts are a different story in the current game build: 6 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on worlds; on other content it is stripped when the content loads.
+The game keeps this component on worlds and strips it from other content when it loads.
 
-Unity reference: [UnityEngine.UI.GridLayoutGroup](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.GridLayoutGroup.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.GridLayoutGroup.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Switch an inventory between big and small icons** (world script). A toggle switches the inventory between three columns of large cells and six columns of small ones.
+### Switch an inventory between big and small icons
+
+A toggle flips the inventory between three columns of large cells and six columns of small ones. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -39,7 +41,15 @@ public partial class InventoryGrid : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -54,7 +64,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### cellSize
 
-`cellSize` is the size of every cell. A zoom button switches a photo wall between small and large thumbnails. (world script)
+Every cell has the same size, set by `cellSize`. On a photo wall, a zoom button switches between small and large thumbnails. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -82,7 +92,7 @@ Combine with [`GridLayoutGroup.spacing`](/wasm/api/types/unityengine-ui/gridlayo
 
 ### constraint
 
-FixedColumnCount keeps exactly four columns and adds rows as needed; Flexible fits as many columns as the width allows. (world script)
+FixedColumnCount keeps exactly four columns and adds rows as needed. Flexible fits as many columns as the width allows. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -107,7 +117,7 @@ Combine with [`GridLayoutGroup.constraintCount`](/wasm/api/types/unityengine-ui/
 
 ### constraintCount
 
-`constraintCount` is the number of fixed columns or rows. A slider lets players pick how many columns an inventory uses. (world script)
+How many columns or rows are fixed. Players pick the number of inventory columns with a slider that sets `constraintCount`. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -134,7 +144,7 @@ Combine with [`GridLayoutGroup.constraint`](/wasm/api/types/unityengine-ui/gridl
 
 ### spacing
 
-`spacing` is the gap between cells in x and y, so tiles on a level select board do not touch. (world script)
+`spacing` is the gap between cells in x and y. It keeps the tiles on a level select board from touching. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -159,7 +169,7 @@ Combine with [`GridLayoutGroup.cellSize`](/wasm/api/types/unityengine-ui/gridlay
 
 ### startAxis
 
-With a Vertical start axis the grid fills each column top to bottom before moving right, like a calendar with three rows. (world script)
+With a Vertical start axis the grid fills each column top to bottom before moving right, like a calendar with three rows. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -185,7 +195,7 @@ Combine with [`GridLayoutGroup.startCorner`](/wasm/api/types/unityengine-ui/grid
 
 ### startCorner
 
-`startCorner` decides where the first child goes. Starting at the lower left stacks a high score wall from the bottom up. (world script)
+Decides where the first child goes. A high score wall with `startCorner` at the lower left stacks from the bottom up. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -210,8 +220,8 @@ Combine with [`GridLayoutGroup.startAxis`](/wasm/api/types/unityengine-ui/gridla
 
 ## Combine with
 
-These are often used together with this type: [`LayoutGroup`](/wasm/api/types/unityengine-ui/layoutgroup), [`LayoutRebuilder`](/wasm/api/types/unityengine-ui/layoutrebuilder), [`ContentSizeFitter`](/wasm/api/types/unityengine-ui/contentsizefitter).
+You will often use this type together with [`LayoutGroup`](/wasm/api/types/unityengine-ui/layoutgroup), [`LayoutRebuilder`](/wasm/api/types/unityengine-ui/layoutrebuilder) and [`ContentSizeFitter`](/wasm/api/types/unityengine-ui/contentsizefitter).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

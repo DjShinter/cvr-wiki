@@ -1,22 +1,24 @@
 ---
 title: LocalPlayer.CharacterController
-description: "CVR.LocalPlayer.CharacterController: read and tune the local player's movement, jumping, gravity and position from a WASM script."
+description: "CVR.LocalPlayer.CharacterController lets a WASM script read and tune the local player's movement, jumping, gravity and position."
 tags: [wasm, api, player, movement]
 source: "CVR.LocalPlayer.CharacterController (Assembly-CSharp.dll)"
 ---
 
-TL;DR: `CVR.LocalPlayer.CharacterController` is a static class with 138 host functions over the local player's character controller: collider shape, grounding, walk, fall, fly and swim tuning, jumping, forces, teleports and gravity override. It is bound for world and prop scripts alike. Getters have no access check, and every mutator checks only owner `Any`, so in this build any prop script can change the local player's movement. Values reset when the world unloads.
+`CVR.LocalPlayer.CharacterController` is what you use to change how the local player moves: low gravity zones, jump pads, teleports, speed boosts and the like. It is a static class with 138 host functions covering collider shape, grounding, walk, fall, fly and swim tuning, jumping, forces, teleports and a gravity override.
+
+It is bound for world and prop scripts alike. Getters have no access check and every mutator checks only owner `Any`, so in this build any prop script can change the local player's movement. Everything resets when the world unloads.
 
 ## Where it lives
 
-| Layer | File |
+| Layer | Type |
 | --- | --- |
 | C# API you compile against | `CVR.LocalPlayer` |
 | CCK host bindings | `WasmScripting.LocalPlayerCharacterControllerBindings` |
 | Game host bindings | `LocalPlayerCharacterControllerBindings` |
 | Game wrapper the bindings call | `CVRCharacterController` |
 
-Imports are in the `CVR` module and named `CharacterController_fn_<Method>_<n>`, for example `CharacterController_fn_TeleportTo_1` and `CharacterController_fn_TeleportTo_2` for the two overloads.
+The imports are in the `CVR` module and named `CharacterController_fn_<Method>_<n>`, so the two `TeleportTo` overloads are `CharacterController_fn_TeleportTo_1` and `CharacterController_fn_TeleportTo_2`.
 
 ## Access
 
@@ -25,9 +27,9 @@ Imports are in the `CVR` module and named `CharacterController_fn_<Method>_<n>`,
 | Getters (`Get*`, `Is*`, `Was*`, `Has*`) and `ConstrainVectorToPlane` / `ConstrainDirectionToPlane` | none | none | Work from every script |
 | Everything else (setters, forces, teleports, `Reset`) | Any | Any | Work from world scripts and from prop scripts on every client. Denied for avatar scripts in this build |
 
-Both linkers bind the whole class (`BindingManager.BindManualShared`). The game build does not restrict mutators to the world or to the prop's spawner. A prop script that calls `SetMaxWalkSpeed` runs on every client that has the prop loaded, and changes each of those users' own controller. Gate such calls yourself, for example with `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` in a prop.
+Both linkers bind the whole class (`BindingManager.BindManualShared`), and the game build does not restrict mutators to the world or to the prop's spawner. This matters most for props: a prop script that calls `SetMaxWalkSpeed` runs on every client that has the prop loaded, and changes each of those users' own controller. If you only want it to affect the spawner, gate the call yourself, for example with `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`.
 
-`WorldManager.OnWorldUnloaded` calls `CVRCharacterController.Reset()` (and restores other global state), so tuning does not leak into the next world. `Reset()` is also callable from scripts.
+`WorldManager.OnWorldUnloaded` calls `CVRCharacterController.Reset()` (and restores other global state), so your tuning does not leak into the next world. Scripts can call `Reset()` too.
 
 ## Collider and grounding
 
@@ -82,7 +84,7 @@ public static Vector3 GetVelocity();
 public static void SetVelocity(Vector3 velocity);
 ```
 
-`forceMode` is the integer value of `UnityEngine.ForceMode`.
+Pass `forceMode` as the integer value of `UnityEngine.ForceMode`.
 
 ## Position, rotation and teleport
 
@@ -99,7 +101,7 @@ public static void SetPositionAndRotation(Vector3 position, Quaternion rotation,
 public static void SignalDiscontinuity();
 ```
 
-`SignalDiscontinuity()` bumps the local player's continuity version, so other systems skip interpolating across a jump you made by hand. `TeleportTo` routes through the controller's own teleport.
+`SignalDiscontinuity()` bumps the local player's continuity version so that other systems don't interpolate across a position jump you made by hand. `TeleportTo` goes through the controller's own teleport.
 
 ## Gravity and immobilize
 
@@ -114,13 +116,15 @@ public static void SetImmobilized(bool isImmobilized);
 public static void Reset();
 ```
 
-`alignmentMode` is the integer value of `GravitySystem.PlayerAlignmentMode` in the game: `0` Auto, `1` Disabled, `2` Instantly, `3` Custom (uses `customAlignmentSpeed`).
+`alignmentMode` is the integer value of the game's `GravitySystem.PlayerAlignmentMode`: `0` Auto, `1` Disabled, `2` Instantly, `3` Custom (which uses `customAlignmentSpeed`).
 
-`SetImmobilized` takes a named lock on the controller, so it combines with other systems that immobilize the player instead of overriding them.
+`SetImmobilized` takes a named lock on the controller, so it works alongside other systems that immobilize the player instead of overriding them.
 
-`Reset()` restores the default slope, step, perch, speed, friction and jump values, clears the gravity override and releases the immobilize lock.
+`Reset()` puts back the default slope, step, perch, speed, friction and jump values, clears the gravity override and releases the immobilize lock.
 
 ## Example
+
+This low gravity zone changes the jump and gravity of whoever walks in, but only on that player's own client, and resets on exit.
 
 ```csharp
 using CVR;

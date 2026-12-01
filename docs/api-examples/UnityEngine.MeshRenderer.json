@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.MeshRenderer",
-  "summary": "Renders the mesh from the `MeshFilter` on the same GameObject. Scripts mostly use the members it inherits from `Renderer`, plus vertex stream overrides.",
+  "summary": "Draws the mesh from the `MeshFilter` on the same GameObject. Most of what scripts touch is inherited from `Renderer`; the extras are vertex stream overrides.",
   "example": {
     "title": "Pulse the glow of a crystal prop",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PulsingCrystal : WasmBehaviour\n{\n    public float speed = 2f;\n    public Color glow = new Color(0.4f, 0.8f, 1f);\n\n    private MeshRenderer crystal;\n    private MaterialPropertyBlock block;\n    private static readonly int EmissionId = Shader.PropertyToID(\"_EmissionColor\");\n\n    void Start()\n    {\n        crystal = GetComponent<MeshRenderer>();\n        block = new MaterialPropertyBlock();\n    }\n\n    void Update()\n    {\n        if (!crystal.isVisible) return;\n        float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * speed);\n        block.SetColor(EmissionId, glow * pulse);\n        crystal.SetPropertyBlock(block);\n    }\n}\n",
-    "explanation": "Put this on a crystal prop that has a `MeshRenderer` and a material with emission enabled. It pulses the emission through a property block and skips the work while nobody can see the crystal."
+    "explanation": "Goes on a crystal prop with a `MeshRenderer` and a material that has emission enabled. The emission pulses through a property block, and the work is skipped while nobody can see the crystal."
   },
   "combine": [
     "UnityEngine.Renderer",
@@ -16,7 +16,7 @@
     "additionalVertexStreams": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PaintedVertexColors : WasmBehaviour\n{\n    public MeshRenderer statue;\n    public Mesh paintedColors;\n\n    [WasmSerialized] private bool painted;\n\n    [ExternallyVisible]\n    public void TogglePaint()\n    {\n        painted = !painted;\n        // Overrides vertex attributes (here colors) without touching the shared mesh.\n        statue.additionalVertexStreams = painted ? paintedColors : null;\n    }\n}\n",
-      "explanation": "`additionalVertexStreams` layers a second mesh with extra per vertex data, such as colors, over the mesh in the `MeshFilter`. The vertex count must match. Setting it to `null` removes the override.",
+      "explanation": "Layers a second mesh with extra per vertex data, such as colors, over the mesh in the `MeshFilter`. Vertex counts have to match. Set it to `null` to remove the override.",
       "combine": [
         "UnityEngine.MeshFilter.sharedMesh",
         "UnityEngine.Mesh.colors"
@@ -25,7 +25,7 @@
     "enlightenVertexStream": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class EnlightenStreamCheck : WasmBehaviour\n{\n    public MeshRenderer[] surfaces;\n\n    void Start()\n    {\n        foreach (MeshRenderer r in surfaces)\n        {\n            Mesh stream = r.enlightenVertexStream;\n            if (stream != null)\n                Debug.Log($\"{r.gameObject.name} has an Enlighten vertex stream with {stream.vertexCount} vertices\");\n        }\n    }\n}\n",
-      "explanation": "`enlightenVertexStream` holds the vertex data Unity generates for realtime global illumination on this renderer. You rarely need it; reading it is mostly a way to check whether realtime GI data exists.",
+      "explanation": "The vertex data Unity generates for realtime global illumination on this renderer. You rarely need it; reading it mostly tells you whether realtime GI data exists.",
       "combine": [
         "UnityEngine.Renderer.realtimeLightmapIndex",
         "UnityEngine.Mesh.vertexCount"
@@ -34,7 +34,7 @@
     "subMeshStartIndex": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BatchedSubMeshInfo : WasmBehaviour\n{\n    public MeshRenderer[] pieces;\n\n    void Start()\n    {\n        foreach (MeshRenderer r in pieces)\n        {\n            if (r.isPartOfStaticBatch)\n                Debug.Log($\"{r.gameObject.name} starts at combined submesh {r.subMeshStartIndex}\");\n        }\n    }\n}\n",
-      "explanation": "When static batching merges meshes, `subMeshStartIndex` tells you where this renderer's first submesh sits in the combined mesh. It is only meaningful together with `isPartOfStaticBatch`.",
+      "explanation": "After static batching merges meshes, this is where the renderer's first submesh sits in the combined mesh. It only means something together with `isPartOfStaticBatch`.",
       "combine": [
         "UnityEngine.Renderer.isPartOfStaticBatch"
       ]

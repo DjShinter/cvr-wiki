@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.SpringJoint",
-  "summary": "Connects two rigidbodies with a spring that keeps them within a distance range. Scripts change stiffness and damping.",
+  "summary": "Connects two rigidbodies with a spring that keeps them within a distance range. Scripts usually change its stiffness and damping.",
   "example": {
     "title": "A stiffening bungee rope",
     "target": "world",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Bungee : WasmBehaviour\n{\n    public SpringJoint rope;\n    public float baseSpring = 20f;\n\n    void Update()\n    {\n        float stretch = Vector3.Distance(rope.transform.position, rope.connectedBody.position);\n        rope.spring = stretch > rope.maxDistance ? baseSpring * 3f : baseSpring;\n        rope.damper = 1.5f;\n    }\n\n    [ExternallyVisible]\n    public void Shorten()\n    {\n        rope.maxDistance = Mathf.Max(rope.minDistance, rope.maxDistance - 0.5f);\n    }\n}\n",
-    "explanation": "The rope gets three times stiffer once it is stretched past its rest length, and a button shortens it in half metre steps."
+    "explanation": "Past its rest length the rope gets three times stiffer, and a button shortens it in half metre steps."
   },
   "combine": [
     "UnityEngine.Joint.connectedBody",
@@ -16,7 +16,7 @@
     "damper": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CalmBounce : WasmBehaviour\n{\n    public SpringJoint spring;\n\n    void Start()\n    {\n        spring.damper = 5f;\n    }\n}\n",
-      "explanation": "How strongly the spring resists motion. A higher damper stops a punching bag from bouncing forever.",
+      "explanation": "Resistance to motion. Raise it and a punching bag stops bouncing forever.",
       "combine": [
         "UnityEngine.SpringJoint.spring"
       ]
@@ -24,7 +24,7 @@
     "maxDistance": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Winch : WasmBehaviour\n{\n    public SpringJoint spring;\n    public float speed = 0.5f;\n\n    [ExternallyVisible]\n    public void ReelIn()\n    {\n        spring.maxDistance = Mathf.Max(spring.minDistance, spring.maxDistance - speed);\n    }\n}\n",
-      "explanation": "The distance beyond which the spring starts pulling. Lowering it step by step reels the load in like a winch.",
+      "explanation": "Beyond this distance the spring starts pulling. Lower it step by step to reel a load in like a winch.",
       "combine": [
         "UnityEngine.SpringJoint.minDistance"
       ]
@@ -32,7 +32,7 @@
     "minDistance": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Bumper : WasmBehaviour\n{\n    public SpringJoint spring;\n\n    void Start()\n    {\n        spring.minDistance = 0.5f;\n        spring.maxDistance = 1f;\n    }\n}\n",
-      "explanation": "The distance below which the spring starts pushing apart. Between min and max the spring is slack.",
+      "explanation": "Below this distance the spring pushes the bodies apart. Anywhere between min and max it is slack.",
       "combine": [
         "UnityEngine.SpringJoint.maxDistance"
       ]
@@ -40,7 +40,7 @@
     "spring": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class StiffnessSlider : WasmBehaviour\n{\n    public SpringJoint spring;\n    public Slider stiffness;\n\n    void Update()\n    {\n        spring.spring = stiffness.value * 100f;\n    }\n}\n",
-      "explanation": "The strength of the spring force. A slider lets players make a trampoline softer or stiffer.",
+      "explanation": "Strength of the spring force. Here a slider lets players make a trampoline softer or stiffer.",
       "combine": [
         "UnityEngine.SpringJoint.damper",
         "UnityEngine.UI.Slider.value"
@@ -49,7 +49,7 @@
     "tolerance": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LooseSpring : WasmBehaviour\n{\n    public SpringJoint spring;\n\n    void Start()\n    {\n        spring.tolerance = 0.05f;\n    }\n}\n",
-      "explanation": "How far the length may drift from rest before the spring reacts, which keeps tiny jitters from waking it up.",
+      "explanation": "How far the length may drift from rest before the spring reacts. It keeps tiny jitters from waking the spring up.",
       "combine": [
         "UnityEngine.SpringJoint.spring"
       ]

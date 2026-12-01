@@ -4,15 +4,17 @@ description: "TMPro.TMP_Style for ChilloutVR WASM scripts: 5 bound members, usab
 tags: [wasm, api, "TMPro"]
 ---
 
-TL;DR: One named style from a TextMeshPro style sheet, holding the opening and closing rich text tags it expands to. Get one from `TMP_StyleSheet.GetStyle` or a text's `textStyle`. It has 5 bound members and works in worlds and props. In avatars, 5 members throw in the current game build and none run.
+One named style from a TextMeshPro style sheet, with the opening and closing rich text tags it expands to. You get one from `TMP_StyleSheet.GetStyle` or from a text's `textStyle`. Scripts in worlds and props can use 5 bound members. Avatar scripts are a different story in the current game build: 5 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [TMPro.TMP_Style](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Style.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Style.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Wrap announcements in a style's tags** (prop script). Looks up a style by name and wraps the message in the tags it defines, so the look stays in the style sheet rather than the script. Add an `Alert` style to the style sheet your text uses and wire triggers to `Announce`.
+### Wrap announcements in a style's tags
+
+Looks up a style by name and wraps the message in the tags it defines, which keeps the look in the style sheet instead of the script. Add an `Alert` style to the style sheet your text uses and wire triggers to `Announce`. This one is a prop script.
 
 ```csharp
 using TMPro;
@@ -41,7 +43,15 @@ public partial class Announcer : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -55,7 +65,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### hashCode
 
-`hashCode` is the hash the style sheet indexes the style by; `GetStyle(int)` finds it again without the name. (prop script)
+The hash the style sheet indexes the style by. `GetStyle(int)` finds the style again without needing the name. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -83,7 +93,7 @@ Combine with [`TMP_StyleSheet.GetStyle`](/wasm/api/types/tmpro/tmp-stylesheet#ge
 
 ### name
 
-`name` is the style's name as written in tags like `<style="Title">`. (prop script)
+The style's name, as written in tags like `<style="Title">`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -109,7 +119,7 @@ Combine with [`TMP_Text.textStyle`](/wasm/api/types/tmpro/tmp-text#textstyle), [
 
 ### NormalStyle
 
-`NormalStyle` is the built in no style entry. Assigning it removes any style applied to the whole text. (prop script)
+The built in entry for no style. Assign it to remove any style applied to the whole text. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -134,7 +144,7 @@ Combine with [`TMP_Text.textStyle`](/wasm/api/types/tmpro/tmp-text#textstyle), [
 
 ### styleClosingDefinition
 
-`styleClosingDefinition` holds the tags the style inserts at its end. Wrapping a message in opening and closing tags applies the style to only that part. (prop script)
+Tags the style inserts at its end. Wrap a message in the opening and closing tags and the style applies to just that part. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -161,7 +171,7 @@ Combine with [`TMP_Style.styleOpeningDefinition`](/wasm/api/types/tmpro/tmp-styl
 
 ### styleOpeningDefinition
 
-`styleOpeningDefinition` holds the rich text tags the style inserts where it starts, useful to see what a style really does. (prop script)
+`styleOpeningDefinition` holds the rich text tags the style inserts where it begins. Print it to see what a style really does. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -187,8 +197,8 @@ Combine with [`TMP_Style.styleClosingDefinition`](/wasm/api/types/tmpro/tmp-styl
 
 ## Combine with
 
-These are often used together with this type: [`TMP_StyleSheet.GetStyle`](/wasm/api/types/tmpro/tmp-stylesheet#getstyle), [`TMP_Text.styleSheet`](/wasm/api/types/tmpro/tmp-text#stylesheet), [`TMP_Text.textStyle`](/wasm/api/types/tmpro/tmp-text#textstyle).
+You will often use this type together with [`TMP_StyleSheet.GetStyle`](/wasm/api/types/tmpro/tmp-stylesheet#getstyle), [`TMP_Text.styleSheet`](/wasm/api/types/tmpro/tmp-text#stylesheet) and [`TMP_Text.textStyle`](/wasm/api/types/tmpro/tmp-text#textstyle).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

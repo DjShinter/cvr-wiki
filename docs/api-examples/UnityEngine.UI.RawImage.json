@@ -1,10 +1,10 @@
 {
   "type": "UnityEngine.UI.RawImage",
-  "summary": "A uGUI graphic that draws any Texture on a canvas, including RenderTextures. Use it for camera monitors, slide shows and scrolling textures where a Sprite based Image does not fit.",
+  "summary": "A uGUI graphic that draws any Texture on a canvas, RenderTextures included. Reach for it for camera monitors, slide shows and scrolling textures where a Sprite based Image does not fit.",
   "example": {
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\n\npublic partial class SlideProjector : WasmBehaviour\n{\n    public RawImage screen;\n    public Texture[] slides;\n    public AudioSource clickSound;\n\n    private int index;\n\n    void Start()\n    {\n        screen.texture = slides[0];\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void NextSlide()\n    {\n        index = (index + 1) % slides.Length;\n        screen.texture = slides[index];\n        clickSound.Play();\n    }\n}\n",
-    "explanation": "A projector prop that shows one texture at a time on a RawImage. Wire a Button's On Click event to `NextSlide`, which must be public and carry `[ExternallyVisible]`. RawImage takes any Texture, including RenderTextures from a camera, while Image needs a Sprite.",
+    "explanation": "A projector prop shows one texture at a time on a RawImage. Wire a Button's On Click event to `NextSlide`, which must be public and carry `[ExternallyVisible]`. RawImage takes any Texture, including RenderTextures from a camera, while Image needs a Sprite.",
     "title": "Slide projector on a prop canvas"
   },
   "combine": [
@@ -16,7 +16,7 @@
     "texture": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\n\npublic partial class CameraMonitor : WasmBehaviour\n{\n    public RawImage screen;\n    public Texture[] slides;\n    public AudioSource clickSound;\n\n    public RenderTexture liveFeed;\n\n    void Start()\n    {\n        screen.texture = slides[0];\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void NextSlide()\n    {\n        screen.texture = screen.texture == (Texture)liveFeed ? slides[0] : liveFeed;\n        clickSound.Play();\n    }\n}\n",
-      "explanation": "Assigning `texture` switches what the RawImage shows. This monitor flips between a still slide and a RenderTexture that a camera in the prop renders into.",
+      "explanation": "Assigning `texture` switches what the RawImage shows. The monitor flips between a still slide and a RenderTexture that a camera in the prop renders into.",
       "combine": [
         "UnityEngine.RenderTexture",
         "UnityEngine.Camera.targetTexture"
@@ -25,7 +25,7 @@
     "uvRect": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\n\npublic partial class ScrollingTicker : WasmBehaviour\n{\n    public RawImage screen;\n    public Texture[] slides;\n    public AudioSource clickSound;\n\n    private float speed = 0.1f;\n\n    void Start()\n    {\n        screen.texture = slides[0];\n    }\n\n    void Update()\n    {\n        Rect r = screen.uvRect;\n        r.x = (r.x + speed * Time.deltaTime) % 1f;\n        screen.uvRect = r;\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void NextSlide()\n    {\n        speed = speed > 0f ? 0f : 0.1f;\n        clickSound.Play();\n    }\n}\n",
-      "explanation": "`uvRect` picks which part of the texture is drawn. Moving its x every frame scrolls a repeating texture like a news ticker; the texture's wrap mode must be Repeat.",
+      "explanation": "`uvRect` picks which part of the texture is drawn. Move its x every frame to scroll a repeating texture like a news ticker; the texture's wrap mode must be Repeat.",
       "combine": [
         "UnityEngine.Rect",
         "UnityEngine.UI.RawImage.texture"
@@ -34,7 +34,7 @@
     "SetNativeSize": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\n\npublic partial class NativeSlide : WasmBehaviour\n{\n    public RawImage screen;\n    public Texture[] slides;\n    public AudioSource clickSound;\n\n    private int index;\n\n    void Start()\n    {\n        screen.texture = slides[0];\n        screen.SetNativeSize();\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void NextSlide()\n    {\n        index = (index + 1) % slides.Length;\n        screen.texture = slides[index];\n        screen.SetNativeSize();\n    }\n}\n",
-      "explanation": "`SetNativeSize` resizes the RectTransform to the texture's pixel size times the uvRect, so slides of different resolutions keep their shape.",
+      "explanation": "`SetNativeSize` resizes the RectTransform to the texture's pixel size times the uvRect. Slides of different resolutions then keep their shape.",
       "combine": [
         "UnityEngine.UI.RawImage.texture",
         "UnityEngine.UI.RawImage.uvRect"
@@ -43,7 +43,7 @@
     "mainTexture": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\n\npublic partial class MirrorToMaterial : WasmBehaviour\n{\n    public RawImage screen;\n    public Texture[] slides;\n    public AudioSource clickSound;\n\n    public Renderer wallRenderer;\n    private int index;\n\n    void Start()\n    {\n        screen.texture = slides[0];\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void NextSlide()\n    {\n        index = (index + 1) % slides.Length;\n        screen.texture = slides[index];\n        // mainTexture is what the RawImage is drawing right now.\n        wallRenderer.material.mainTexture = screen.mainTexture;\n    }\n}\n",
-      "explanation": "`mainTexture` returns the texture actually drawn (a white texture when none is set). Copying it to a renderer's material mirrors the current slide onto a 3D wall.",
+      "explanation": "The texture actually drawn, or a white texture when none is set. Copy `mainTexture` to a renderer's material to mirror the current slide onto a 3D wall.",
       "combine": [
         "UnityEngine.Renderer.material",
         "UnityEngine.UI.RawImage.texture"

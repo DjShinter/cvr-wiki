@@ -4,17 +4,19 @@ description: "UnityEngine.CharacterJoint for ChilloutVR WASM scripts: 10 bound m
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A ball and socket joint with twist and swing limits, made for ragdoll limbs. It has 10 bound members and works in worlds and props. In avatars, 10 members throw in the current game build and none run.
+A ball and socket joint with twist and swing limits, made for ragdoll limbs. Scripts in worlds and props can use 10 bound members. Avatar scripts are a different story in the current game build: 10 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on avatars, props and worlds.
 
-Unity reference: [UnityEngine.CharacterJoint](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/characterjoint) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/characterjoint); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Loosen a ragdoll after a hit** (prop script). Widens the swing limit and removes the limit spring on every limb joint so a training dummy prop goes floppy, and restores the stiff values on demand. Limits are structs, so copy, change and assign them back.
+### Loosen a ragdoll after a hit
+
+The training dummy prop goes floppy when every limb joint gets a wider swing limit and no limit spring, and the stiff values come back on demand. Limits are structs: copy, change and assign them back. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -47,7 +49,15 @@ public partial class FloppyRagdoll : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -66,7 +76,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### enableProjection
 
-`enableProjection` snaps the joint back when it drifts too far, which stops ragdoll limbs from stretching apart after a hard hit. (prop script)
+Snaps the joint back when it drifts too far. Turn on `enableProjection` to stop ragdoll limbs from stretching apart after a hard hit. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -91,7 +101,7 @@ Combine with [`CharacterJoint.projectionDistance`](/wasm/api/types/unityengine/c
 
 ### highTwistLimit
 
-`highTwistLimit` is the upper twist angle around the joint axis. Limits are structs, so copy, change and assign. (prop script)
+`highTwistLimit` is the upper twist angle around the joint axis. Like all limits it is a struct, so copy, change and assign. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -116,7 +126,7 @@ Combine with [`CharacterJoint.lowTwistLimit`](/wasm/api/types/unityengine/charac
 
 ### lowTwistLimit
 
-`lowTwistLimit` is the lower twist angle, usually negative, with an optional bounce. (prop script)
+The lower twist angle, usually negative, with an optional bounce. Set it through `lowTwistLimit`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -142,7 +152,7 @@ Combine with [`CharacterJoint.highTwistLimit`](/wasm/api/types/unityengine/chara
 
 ### projectionAngle
 
-`projectionAngle` is how far in degrees the joint may twist past its limits before projection corrects it. (prop script)
+How far in degrees the joint may twist past its limits before projection corrects it. `projectionAngle` only matters with projection enabled. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -166,7 +176,7 @@ Combine with [`CharacterJoint.enableProjection`](/wasm/api/types/unityengine/cha
 
 ### projectionDistance
 
-`projectionDistance` is how far in metres the joint may separate before projection snaps it back. (prop script)
+`projectionDistance` is how far in metres the joint may separate before projection snaps it back. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -190,7 +200,7 @@ Combine with [`CharacterJoint.enableProjection`](/wasm/api/types/unityengine/cha
 
 ### swing1Limit
 
-`swing1Limit` is the swing range around the swing axis. A loose mode widens a puppet's shoulder. (prop script)
+`swing1Limit` sets the swing range around the swing axis. In loose mode the puppet's shoulder gets a wider range. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -216,7 +226,7 @@ Combine with [`CharacterJoint.swing2Limit`](/wasm/api/types/unityengine/characte
 
 ### swing2Limit
 
-`swing2Limit` is the swing range around the axis perpendicular to both the main and swing axes, here kept narrow so a knee bends mostly one way. (prop script)
+`swing2Limit` covers the swing range around the axis perpendicular to both the main and swing axes. Keeping it narrow makes a knee bend mostly one way. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -241,7 +251,7 @@ Combine with [`CharacterJoint.swing1Limit`](/wasm/api/types/unityengine/characte
 
 ### swingAxis
 
-`swingAxis` is the local axis that `swing1Limit` applies around. A tail swings side to side around X. (prop script)
+`swingAxis` is the local axis that `swing1Limit` applies around. For a tail that swings side to side, use X. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -264,7 +274,7 @@ Combine with [`CharacterJoint.swing1Limit`](/wasm/api/types/unityengine/characte
 
 ### swingLimitSpring
 
-`swingLimitSpring` makes the swing limits soft: past the limit, a spring pulls the limb back instead of a hard stop. (prop script)
+`swingLimitSpring` softens the swing limits. Past the limit, a spring pulls the limb back instead of stopping it hard. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -290,7 +300,7 @@ Combine with [`CharacterJoint.twistLimitSpring`](/wasm/api/types/unityengine/cha
 
 ### twistLimitSpring
 
-`twistLimitSpring` softens the twist limits with a spring and damper, for a rubbery toy feel. (prop script)
+Gives the twist limits a spring and damper through `twistLimitSpring`, for a rubbery toy feel. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -316,8 +326,8 @@ Combine with [`CharacterJoint.swingLimitSpring`](/wasm/api/types/unityengine/cha
 
 ## Combine with
 
-These are often used together with this type: [`SoftJointLimit`](/wasm/api/types/unityengine/softjointlimit), [`Joint`](/wasm/api/types/unityengine/joint), [`Rigidbody`](/wasm/api/types/unityengine/rigidbody).
+You will often use this type together with [`SoftJointLimit`](/wasm/api/types/unityengine/softjointlimit), [`Joint`](/wasm/api/types/unityengine/joint) and [`Rigidbody`](/wasm/api/types/unityengine/rigidbody).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

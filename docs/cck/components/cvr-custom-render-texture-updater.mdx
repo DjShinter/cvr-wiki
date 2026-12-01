@@ -4,7 +4,7 @@ description: "Calls Update() on an assigned CustomRenderTexture once per frame."
 source: "ABI.CCK.Components.CVRCustomRenderTextureUpdater (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Calls [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html) on the assigned [Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html) every frame.
+This component calls [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html) on the [Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html) you assign, once every frame.
 
 <Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
 
@@ -14,9 +14,7 @@ TL;DR: Calls [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderT
 |-----------------------|-----------------------|-------------|
 | `customRenderTexture` | `CustomRenderTexture` | Texture to update each frame. The game skips the update while it is unassigned. |
 
-## Notes
-
-The content filter removes this component (rule `Removable.Cameras`) when the viewer's content filter blocks cameras for that content.
+When the viewer's content filter blocks cameras for that content, the content filter removes this component (rule `Removable.Cameras`).
 
 ## Related
 
@@ -24,4 +22,4 @@ See [CVR Blitter](cvr-blitter) and [CVR Global Shader Updater](cvr-global-shader
 
 ## Source
 
-The component is `ABI.CCK.Components.CVRCustomRenderTextureUpdater` in `Assembly-CSharp.dll`.
+`ABI.CCK.Components.CVRCustomRenderTextureUpdater` in `Assembly-CSharp.dll`.

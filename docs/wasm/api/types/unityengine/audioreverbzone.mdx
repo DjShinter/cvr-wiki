@@ -4,17 +4,19 @@ description: "UnityEngine.AudioReverbZone for ChilloutVR WASM scripts: 16 bound 
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A sphere that adds reverb to every sound heard by a listener inside it, fading out between `minDistance` and `maxDistance`. It is only kept on world content. It has 16 bound members and works in worlds and props. In avatars, 16 members throw in the current game build and none run.
+A sphere that adds reverb to every sound heard by a listener inside it, fading out between `minDistance` and `maxDistance`. It is only kept on world content. Scripts in worlds and props can use 16 bound members. Avatar scripts are a different story in the current game build: 16 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on worlds; on other content it is stripped when the content loads.
+The game keeps this component on worlds and strips it from other content when it loads.
 
-Unity reference: [UnityEngine.AudioReverbZone](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audioreverbzone) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audioreverbzone); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Cave entrance that deepens the reverb** (world script). The deeper the local player walks into the cave, the larger and longer the reverb gets. It reads the main camera position, which is the local player's view.
+### Cave entrance that deepens the reverb
+
+The deeper the local player walks into the cave, the larger and longer the reverb gets. The script reads the main camera position, which is the local player's view. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -48,7 +50,15 @@ public partial class CaveReverb : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -73,7 +83,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### decayHFRatio
 
-`decayHFRatio` is how long high frequencies ring compared to low ones. Closing curtains in a hall makes the echo duller because treble dies faster. (world script)
+How long high frequencies ring compared to low ones. Close the curtains in a hall and the echo gets duller, because treble dies faster. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -98,7 +108,7 @@ Combine with [`AudioReverbZone.decayTime`](/wasm/api/types/unityengine/audioreve
 
 ### decayTime
 
-`decayTime` is the reverb tail in seconds. A slider in a music world goes from a small studio to a cathedral. (world script)
+Length of the reverb tail in seconds. In a music world a slider takes it from a small studio to a cathedral. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -123,7 +133,7 @@ Combine with [`AudioReverbZone.reverb`](/wasm/api/types/unityengine/audioreverbz
 
 ### density
 
-`density` (0 to 100 percent) sets how packed the late echoes are. Full density gives a smooth tail rather than separate echoes. (world script)
+How packed the late echoes are, from 0 to 100 percent. At full density the tail is smooth instead of separate echoes. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -148,7 +158,7 @@ Combine with [`AudioReverbZone.diffusion`](/wasm/api/types/unityengine/audioreve
 
 ### diffusion
 
-`diffusion` (0 to 100 percent) controls echo density in the late reverb. Low values sound grainy, like a corridor with hard parallel walls. (world script)
+Controls echo density in the late reverb, from 0 to 100 percent. Low values sound grainy, like a corridor with hard parallel walls. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -172,7 +182,7 @@ Combine with [`AudioReverbZone.density`](/wasm/api/types/unityengine/audioreverb
 
 ### HFReference
 
-`HFReference` is the frequency in hertz above which `roomHF` attenuation applies. 4 kHz cuts only the hiss range in a carpeted room. (world script)
+The frequency in hertz above which `roomHF` attenuation applies. Set to 4 kHz, it cuts only the hiss range in a carpeted room. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -197,7 +207,7 @@ Combine with [`AudioReverbZone.roomHF`](/wasm/api/types/unityengine/audioreverbz
 
 ### LFReference
 
-`LFReference` is the frequency below which `roomLF` applies. At 150 Hz the club's bass boom is reduced in the reverb. (world script)
+The frequency below which `roomLF` applies. At 150 Hz it reduces the club's bass boom in the reverb. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -222,7 +232,7 @@ Combine with [`AudioReverbZone.roomLF`](/wasm/api/types/unityengine/audioreverbz
 
 ### maxDistance
 
-`maxDistance` is the radius where the zone stops affecting the listener; between `minDistance` and it the reverb fades in. (world script)
+The radius where the zone stops affecting the listener. Between `minDistance` and this radius the reverb fades in. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -246,7 +256,7 @@ Combine with [`AudioReverbZone.minDistance`](/wasm/api/types/unityengine/audiore
 
 ### minDistance
 
-`minDistance` is the radius inside which the reverb applies at full strength. The script keeps `maxDistance` a little larger so the fade still works. (world script)
+Inside this radius the reverb applies at full strength. The script keeps `maxDistance` a little larger, otherwise there is no fade. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -271,7 +281,7 @@ Combine with [`AudioReverbZone.maxDistance`](/wasm/api/types/unityengine/audiore
 
 ### reflections
 
-`reflections` is the level of the first echoes in millibels (-10000 to 1000). Raising them makes a small room sound boxy. (world script)
+Level of the first echoes in millibels (-10000 to 1000). Raise it and a small room sounds boxy. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -296,7 +306,7 @@ Combine with [`AudioReverbZone.reflectionsDelay`](/wasm/api/types/unityengine/au
 
 ### reflectionsDelay
 
-`reflectionsDelay` is the time before the first echo in seconds. A long delay gives the slap back of a canyon wall. (world script)
+Time before the first echo, in seconds. A long delay gives the slap back of a canyon wall. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -320,7 +330,7 @@ Combine with [`AudioReverbZone.reflections`](/wasm/api/types/unityengine/audiore
 
 ### reverb
 
-`reverb` is the level of the late reverb in millibels. A slider makes the tail louder or quieter. (world script)
+Level of the late reverb in millibels. A slider makes the tail louder or quieter. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -345,7 +355,7 @@ Combine with [`AudioReverbZone.room`](/wasm/api/types/unityengine/audioreverbzon
 
 ### reverbDelay
 
-`reverbDelay` is the gap between the first reflections and the late reverb, in seconds. Bigger spaces have a longer gap. (world script)
+The gap in seconds between the first reflections and the late reverb. Bigger spaces have a longer gap. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -369,7 +379,7 @@ Combine with [`AudioReverbZone.reflectionsDelay`](/wasm/api/types/unityengine/au
 
 ### reverbPreset
 
-`reverbPreset` picks one of Unity's built in rooms. Set it to User before changing individual values, or they get overwritten by the preset. (world script)
+Picks one of Unity's built in rooms. Set it to User before you change individual values, or the preset overwrites them. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -394,7 +404,7 @@ Combine with [`AudioReverbZone.room`](/wasm/api/types/unityengine/audioreverbzon
 
 ### room
 
-`room` is the overall reverb effect level in millibels. Closing the door lowers it so the room sounds deader. (world script)
+The overall reverb effect level in millibels. Closing the door lowers it and the room sounds deader. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -419,7 +429,7 @@ Combine with [`AudioReverbZone.roomHF`](/wasm/api/types/unityengine/audioreverbz
 
 ### roomHF
 
-`roomHF` attenuates the reverb's high frequencies in millibels, which mimics soft surfaces that absorb treble. (world script)
+Attenuates the reverb's high frequencies in millibels, the way soft surfaces absorb treble. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -443,7 +453,7 @@ Combine with [`AudioReverbZone.HFReference`](/wasm/api/types/unityengine/audiore
 
 ### roomLF
 
-`roomLF` attenuates the reverb's low frequencies. Leaving both bands at zero with a short decay gives a bright, tiled bathroom. (world script)
+Attenuates the reverb's low frequencies. Leave both bands at zero with a short decay for a bright, tiled bathroom. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -469,8 +479,8 @@ Combine with [`AudioReverbZone.LFReference`](/wasm/api/types/unityengine/audiore
 
 ## Combine with
 
-These are often used together with this type: [`AudioReverbFilter`](/wasm/api/types/unityengine/audioreverbfilter), [`Camera.main`](/wasm/api/types/unityengine/camera#main), [`AudioSource`](/wasm/api/types/unityengine/audiosource).
+You will often use this type together with [`AudioReverbFilter`](/wasm/api/types/unityengine/audioreverbfilter), [`Camera.main`](/wasm/api/types/unityengine/camera#main) and [`AudioSource`](/wasm/api/types/unityengine/audiosource).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

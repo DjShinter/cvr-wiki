@@ -4,15 +4,17 @@ description: "UnityEngine.ParticleSystem.EmitParams for ChilloutVR WASM scripts:
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Overrides for particles spawned with `ParticleSystem.Emit(emitParams, count)`: position, velocity, color, size and lifetime. Fields you leave unset keep the system defaults. It has 25 bound members and works in worlds and props. In avatars, 25 members throw in the current game build and none run.
+Overrides for particles you spawn with `ParticleSystem.Emit(emitParams, count)`: position, velocity, color, size and lifetime. Any field you leave unset keeps the system's default. Scripts in worlds and props can use 25 bound members. Avatar scripts are a different story in the current game build: 25 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.ParticleSystem.EmitParams](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Spawn impact sparks where a raycast hits** (world script). Each shot raycasts from the muzzle and emits twelve sparks at the hit point flying out along the surface normal. Set the system simulation space to World so the sparks stay where they were emitted.
+### Spawn impact sparks where a raycast hits
+
+Every shot raycasts from the muzzle and emits twelve sparks at the hit point, flying out along the surface normal. Set the system's simulation space to World or the sparks will not stay where they were emitted. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -41,7 +43,15 @@ public partial class ImpactSparks : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -75,7 +85,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### angularVelocity
 
-`angularVelocity` sets the 2D spin speed of the emitted particle in degrees per second. Each petal from the flower prop gets a random spin. (world script)
+The 2D spin speed of the emitted particle, in degrees per second. Each petal from the flower prop gets a random spin. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -102,7 +112,7 @@ Combine with [`ParticleSystem.EmitParams.rotation`](/wasm/api/types/unityengine/
 
 ### angularVelocity3D
 
-`angularVelocity3D` spins a mesh particle around all three axes in degrees per second, which makes dice shaped particles tumble as they are thrown. (world script)
+Spins a mesh particle around all three axes, in degrees per second. Dice shaped particles tumble as they are thrown. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -129,7 +139,7 @@ Combine with [`ParticleSystem.EmitParams.rotation3D`](/wasm/api/types/unityengin
 
 ### applyShapeToPosition
 
-With `applyShapeToPosition` on, the emitter shape is still applied around the custom position, so a sphere shaped burst forms around the chosen spot instead of all particles starting at one point. (world script)
+Turn this on and the emitter shape still applies around your custom position. A sphere shaped burst then forms around the chosen spot rather than every particle starting from one point. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -157,7 +167,7 @@ Combine with [`ParticleSystem.EmitParams.position`](/wasm/api/types/unityengine/
 
 ### axisOfRotation
 
-`axisOfRotation` is the axis a mesh particle spins around. Matching it to the propeller's forward axis keeps the sparks spinning in the same plane. (world script)
+The axis a mesh particle spins around. Match it to the propeller's forward axis and the sparks keep spinning in the same plane. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -185,7 +195,7 @@ Combine with [`ParticleSystem.EmitParams.angularVelocity`](/wasm/api/types/unity
 
 ### meshIndex
 
-`meshIndex` picks which of the renderer's meshes the particle uses. Each dropped gem picks one of the configured gem meshes at random. (world script)
+Picks which of the renderer's meshes the particle uses. Every dropped gem gets one of the configured gem meshes at random. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -213,7 +223,7 @@ Combine with [`ParticleSystem.EmitParams.ResetMeshIndex`](/wasm/api/types/unitye
 
 ### particle
 
-`particle` sets every value at once from a full `ParticleSystem.Particle`, handy when you already build particles for `SetParticles` and want to emit the same template. (world script)
+Sets every value in one go from a full `ParticleSystem.Particle`. If you already build particles for `SetParticles`, you can emit the same template this way. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -245,7 +255,7 @@ Combine with [`ParticleSystem.Particle`](/wasm/api/types/unityengine/particlesys
 
 ### position
 
-`position` places the emitted particle at an exact point. The sparks appear where a raycast from the muzzle hits the world. In world simulation space this is a world position. (world script)
+Places the emitted particle at an exact point, here wherever a raycast from the muzzle hits the world. In world simulation space it is a world position. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -273,7 +283,7 @@ Combine with [`Physics.Raycast`](/wasm/api/types/unityengine/physics#raycast), [
 
 ### randomSeed
 
-`randomSeed` fixes the randomness of the emitted particle so the same seed always gives the same random values; incrementing it gives a reproducible sequence every player sees the same way. (world script)
+Fixes the randomness of the emitted particle: the same seed always gives the same random values. Increment it and you get a reproducible sequence that every player sees the same way. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -301,7 +311,7 @@ Combine with [`ParticleSystem.EmitParams.ResetRandomSeed`](/wasm/api/types/unity
 
 ### ResetAngularVelocity
 
-`ResetAngularVelocity` drops the override so the next emits use the system's own rotation settings again. The reused EmitParams alternates between fast spinning sparks and the normal look. (world script)
+Drops the angular velocity override, and the next emits go back to the system's own rotation settings. One reused EmitParams switches between fast spinning sparks and the normal look. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -337,7 +347,7 @@ Combine with [`ParticleSystem.EmitParams.angularVelocity`](/wasm/api/types/unity
 
 ### ResetAxisOfRotation
 
-`ResetAxisOfRotation` clears a custom rotation axis so mesh particles rotate around the axis the system configures. Every other shot here spins leaves around world up. (world script)
+Clears a custom rotation axis and lets mesh particles rotate around whatever axis the system is set up with. Every other shot here spins leaves around world up. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -373,7 +383,7 @@ Combine with [`ParticleSystem.EmitParams.axisOfRotation`](/wasm/api/types/unitye
 
 ### ResetMeshIndex
 
-`ResetMeshIndex` stops forcing one mesh so the renderer chooses meshes as configured again. Alternate shots emit only the crystal mesh. (world script)
+Stops forcing a single mesh, and the renderer goes back to choosing meshes as configured. Alternate shots emit nothing but the crystal mesh. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -409,7 +419,7 @@ Combine with [`ParticleSystem.EmitParams.meshIndex`](/wasm/api/types/unityengine
 
 ### ResetPosition
 
-`ResetPosition` removes a position override, so particles spawn from the emitter shape again. One shot spawns at the target, the next at the gun. (world script)
+Without a position override, particles spawn from the emitter shape again. One shot spawns at the target and the next at the gun. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -445,7 +455,7 @@ Combine with [`ParticleSystem.EmitParams.position`](/wasm/api/types/unityengine/
 
 ### ResetRandomSeed
 
-`ResetRandomSeed` goes back to a fresh random seed per emit. With the fixed seed the same burst pattern repeats exactly, which is good for a choreographed show. (world script)
+Goes back to a fresh random seed for each emit. While the seed is fixed the same burst pattern repeats exactly, a good fit for a choreographed show. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -481,7 +491,7 @@ Combine with [`ParticleSystem.EmitParams.randomSeed`](/wasm/api/types/unityengin
 
 ### ResetRotation
 
-`ResetRotation` drops the start rotation override (degrees here) so the main module's start rotation applies again. (world script)
+Drops the start rotation override (given in degrees here), and the main module's start rotation applies again. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -517,7 +527,7 @@ Combine with [`ParticleSystem.EmitParams.rotation`](/wasm/api/types/unityengine/
 
 ### ResetStartColor
 
-`ResetStartColor` returns to the system's configured start color after a red override, so the reused EmitParams can flash a warning color every other shot. (world script)
+After a red override, this returns to the system's configured start color. The reused EmitParams flashes a warning color on every other shot. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -553,7 +563,7 @@ Combine with [`ParticleSystem.EmitParams.startColor`](/wasm/api/types/unityengin
 
 ### ResetStartLifetime
 
-`ResetStartLifetime` hands lifetime back to the main module after a long lived override of five seconds. (world script)
+Hands lifetime back to the main module after a five second, long lived override. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -589,7 +599,7 @@ Combine with [`ParticleSystem.EmitParams.startLifetime`](/wasm/api/types/unityen
 
 ### ResetStartSize
 
-`ResetStartSize` removes the size override so particles use the main module start size again. Alternate shots are big. (world script)
+Removes the size override and particles use the main module's start size again. Alternate shots are big. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -625,7 +635,7 @@ Combine with [`ParticleSystem.EmitParams.startSize`](/wasm/api/types/unityengine
 
 ### ResetVelocity
 
-`ResetVelocity` gives velocity back to the shape and start speed settings. Every other burst here shoots straight up instead. (world script)
+Velocity goes back to the shape and start speed settings. Every other burst here shoots straight up instead. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -661,7 +671,7 @@ Combine with [`ParticleSystem.EmitParams.velocity`](/wasm/api/types/unityengine/
 
 ### rotation
 
-`rotation` is the start rotation of a billboard particle in degrees. The arrow particle points the same way as the pointer when it is dropped. (world script)
+Start rotation of a billboard particle, in degrees. When dropped, the arrow particle points the same way as the pointer. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -689,7 +699,7 @@ Combine with [`ParticleSystem.EmitParams.rotation3D`](/wasm/api/types/unityengin
 
 ### rotation3D
 
-`rotation3D` sets the start rotation of a mesh particle around all three axes in degrees, so a broken shard starts aligned with the object it came from. (world script)
+Start rotation of a mesh particle around all three axes, in degrees. A broken shard starts out aligned with the object it came from. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -717,7 +727,7 @@ Combine with [`ParticleSystem.EmitParams.angularVelocity3D`](/wasm/api/types/uni
 
 ### startColor
 
-`startColor` is a `Color32` override for the emitted particles, here gold sparks that fly off in random directions when a player scores. (world script)
+A `Color32` override for the emitted particles. When a player scores, gold sparks fly off in random directions. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -745,7 +755,7 @@ Combine with [`ParticleSystem.EmitParams.ResetStartColor`](/wasm/api/types/unity
 
 ### startLifetime
 
-`startLifetime` sets how long the emitted particle lives in seconds, giving each mist puff a random life of three to six seconds. (world script)
+How long the emitted particle lives, in seconds. Each mist puff gets a random life of three to six seconds. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -772,7 +782,7 @@ Combine with [`ParticleSystem.EmitParams.ResetStartLifetime`](/wasm/api/types/un
 
 ### startSize
 
-`startSize` sets a uniform size in metres. The dust cloud grows with the speed of the Rigidbody that just landed. (world script)
+A uniform size in metres. The dust cloud grows with the speed of the Rigidbody that just landed. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -800,7 +810,7 @@ Combine with [`ParticleSystem.EmitParams.startSize3D`](/wasm/api/types/unityengi
 
 ### startSize3D
 
-`startSize3D` gives each axis its own size, so a falling particle can be a long thin streak. The system's renderer or main module must allow 3D size for it to show. (world script)
+Gives each axis its own size, and a falling particle can become a long thin streak. It only shows if the system's renderer or main module allows 3D size. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -827,7 +837,7 @@ Combine with [`ParticleSystem.EmitParams.startSize`](/wasm/api/types/unityengine
 
 ### velocity
 
-`velocity` sets the start velocity of the emitted particle in metres per second, here an upward spray with a little random spread. (world script)
+Start velocity of the emitted particle in metres per second. Here it is an upward spray with a little random spread. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -855,8 +865,8 @@ Combine with [`ParticleSystem.EmitParams.ResetVelocity`](/wasm/api/types/unityen
 
 ## Combine with
 
-These are often used together with this type: [`ParticleSystem.Emit`](/wasm/api/types/unityengine/particlesystem#emit), [`RaycastHit`](/wasm/api/types/unityengine/raycasthit), [`Physics.Raycast`](/wasm/api/types/unityengine/physics#raycast).
+You will often use this type together with [`ParticleSystem.Emit`](/wasm/api/types/unityengine/particlesystem#emit), [`RaycastHit`](/wasm/api/types/unityengine/raycasthit) and [`Physics.Raycast`](/wasm/api/types/unityengine/physics#raycast).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

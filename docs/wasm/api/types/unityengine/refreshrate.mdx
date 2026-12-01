@@ -4,15 +4,17 @@ description: "UnityEngine.RefreshRate for ChilloutVR WASM scripts: 4 bound membe
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A display refresh rate as a fraction, with `value` in Hz. Unity returns it from screen resolution APIs that are not bound in the current game build, so scripts cannot obtain a real one yet. It has 4 bound members and works in worlds and props. In avatars, 4 members throw in the current game build and none run.
+A display refresh rate stored as a fraction, with `value` in Hz. Unity hands it out from screen resolution APIs that are not bound in the current game build, so scripts cannot get a real one yet. Scripts in worlds and props can use 4 bound members. Avatar scripts are a different story in the current game build: 4 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.RefreshRate](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/refreshrate) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/refreshrate); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Format a refresh rate** (prop script). The helper shows how `value` and `CompareTo` describe a rate. Since no bound call returns one, estimate the frame rate from `Time.unscaledDeltaTime` instead.
+### Format a refresh rate
+
+The helper shows how `value` and `CompareTo` describe a rate. No bound call returns one, so estimate the frame rate from `Time.unscaledDeltaTime` instead. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -36,7 +38,15 @@ public partial class RefreshRateLabel : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -49,7 +59,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### CompareTo
 
-CompareTo orders two refresh rates by value. No bound API returns a RefreshRate in the current game build, so the script builds them itself from numerator and denominator. (prop script)
+Orders two refresh rates by value. In the current game build no bound API returns a RefreshRate, and the script builds both from a numerator and denominator itself. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -75,7 +85,7 @@ Combine with [`RefreshRate.value`](/wasm/api/types/unityengine/refreshrate#value
 
 ### Equals
 
-Equals compares two refresh rates exactly. Since nothing in the game hands a script a RefreshRate, both values here are built in the script. (prop script)
+Compares two refresh rates exactly. Nothing in the game hands a script a RefreshRate, so both values here are built in the script. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -100,7 +110,7 @@ Combine with [`RefreshRate.CompareTo`](/wasm/api/types/unityengine/refreshrate#c
 
 ### ToString
 
-ToString formats the rate as text. The value is built in the script because no bound API returns one. (prop script)
+Formats the rate as text. The value is built in the script, because no bound API returns one. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -125,7 +135,7 @@ Combine with [`RefreshRate.value`](/wasm/api/types/unityengine/refreshrate#value
 
 ### value
 
-value is the rate in hertz as a double, numerator divided by denominator. (prop script)
+The rate in hertz as a double: numerator divided by denominator. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -150,8 +160,8 @@ Combine with [`RefreshRate.ToString`](/wasm/api/types/unityengine/refreshrate#to
 
 ## Combine with
 
-These are often used together with this type: [`Time`](/wasm/api/types/unityengine/time), [`QualitySettings.vSyncCount`](/wasm/api/types/unityengine/qualitysettings#vsynccount).
+You will often use this type together with [`Time`](/wasm/api/types/unityengine/time) and [`QualitySettings.vSyncCount`](/wasm/api/types/unityengine/qualitysettings#vsynccount).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

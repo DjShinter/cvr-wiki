@@ -4,17 +4,19 @@ description: "UnityEngine.UI.Selectable for ChilloutVR WASM scripts: 18 bound me
 tags: [wasm, api, "UnityEngine.UI"]
 ---
 
-TL;DR: The base class of uGUI controls such as Toggle, Slider, TMP_InputField and TMP_Dropdown (and the unbound Button). It holds `interactable`, the transition colors and navigation. The component is only kept in worlds, so use it in world scripts; in props declare the concrete control type instead. It has 18 bound members and works in worlds and props. In avatars, 18 members throw in the current game build and none run.
+The base class of uGUI controls such as Toggle, Slider, TMP_InputField and TMP_Dropdown (and the unbound Button), holding `interactable`, the transition colors and navigation. The component is only kept in worlds, so use it in world scripts and declare the concrete control type in props. Scripts in worlds and props can use 18 bound members. Avatar scripts are a different story in the current game build: 18 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on worlds; on other content it is stripped when the content loads.
+The game keeps this component on worlds and strips it from other content when it loads.
 
-Unity reference: [UnityEngine.UI.Selectable](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Selectable.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Selectable.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Lock a settings panel to the instance owner** (world script). A world settings panel whose Buttons, Toggles and Sliders are only usable by the instance owner. `Selectable` is the shared base class, so one array holds every kind of control. Wire the apply Button's On Click to `ApplySettings`, which must be public and carry `[ExternallyVisible]`.
+### Lock a settings panel to the instance owner
+
+Only the instance owner can use the Buttons, Toggles and Sliders on this world settings panel. Because `Selectable` is their shared base class, one array holds every kind of control. Wire the apply Button's On Click to `ApplySettings`, which must be public and carry `[ExternallyVisible]`. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -53,7 +55,15 @@ public partial class OwnerOnlyPanel : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -80,7 +90,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### allSelectableCount
 
-`allSelectableCount` is a static count of every enabled Selectable in the scene. It is handy for debugging UI that spawns or hides controls. (world script)
+`allSelectableCount` is a static count of every enabled Selectable in the scene. Log it when debugging UI that spawns or hides controls. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -114,7 +124,7 @@ Combine with [`Selectable.allSelectablesArray`](/wasm/api/types/unityengine-ui/s
 
 ### allSelectablesArray
 
-`allSelectablesArray` returns every enabled Selectable in the scene. A world host lockdown button can disable them all in one loop. (world script)
+Every enabled Selectable in the scene. A world host lockdown button disables them all in one loop over `allSelectablesArray`. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -149,7 +159,7 @@ Combine with [`Selectable.allSelectableCount`](/wasm/api/types/unityengine-ui/se
 
 ### animationTriggers
 
-`animationTriggers` names the Animator triggers fired for each state when `transition` is Animation. It is a class, so editing the returned object changes the control. (world script)
+Names of the Animator triggers fired for each state when `transition` is Animation. `animationTriggers` is a class, and editing the returned object changes the control directly. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -185,7 +195,7 @@ Combine with [`Selectable.animator`](/wasm/api/types/unityengine-ui/selectable#a
 
 ### animator
 
-`animator` returns the Animator on the control's GameObject, the one driven by the Animation transition. You can fire extra triggers on it yourself. (world script)
+`animator` returns the Animator on the control's GameObject, the one the Animation transition drives. You can fire extra triggers on it yourself. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -220,7 +230,7 @@ Combine with [`Selectable.animationTriggers`](/wasm/api/types/unityengine-ui/sel
 
 ### colors
 
-`colors` is a ColorBlock struct holding the tint for each state. Copy, edit and assign it back to mark a dangerous reset button in red. (world script)
+`colors` is a ColorBlock struct with the tint for each state. To mark a dangerous reset button in red, copy it, edit it and assign it back. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -258,7 +268,7 @@ Combine with [`ColorBlock`](/wasm/api/types/unityengine-ui/colorblock), [`Select
 
 ### FindSelectable
 
-`FindSelectable` searches in any world direction you pass, so a diagonal step through a grid of controls is one call. (world script)
+`FindSelectable` searches in any world direction you pass, and a diagonal step through a grid of controls takes one call. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -295,7 +305,7 @@ Combine with [`Selectable.FindSelectableOnRight`](/wasm/api/types/unityengine-ui
 
 ### FindSelectableOnDown
 
-`FindSelectableOnDown` returns the control below this one under its navigation settings, or null. A world arcade cabinet can map a physical Down button to it. (world script)
+Returns the control below this one under its navigation settings, or null. A world arcade cabinet can map a physical Down button to `FindSelectableOnDown`. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -336,7 +346,7 @@ Combine with [`Selectable.Select`](/wasm/api/types/unityengine-ui/selectable#sel
 
 ### FindSelectableOnLeft
 
-`FindSelectableOnLeft` finds the neighbour to the left, either the explicit link or the nearest control in that direction. (world script)
+`FindSelectableOnLeft` finds the neighbour to the left: either the explicit link or the nearest control in that direction. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -377,7 +387,7 @@ Combine with [`Selectable.Select`](/wasm/api/types/unityengine-ui/selectable#sel
 
 ### FindSelectableOnRight
 
-`FindSelectableOnRight` finds the neighbour to the right. Use it to step through a row of tabs with in world buttons. (world script)
+`FindSelectableOnRight` finds the neighbour to the right. Step through a row of tabs with in world buttons this way. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -418,7 +428,7 @@ Combine with [`Selectable.Select`](/wasm/api/types/unityengine-ui/selectable#sel
 
 ### FindSelectableOnUp
 
-`FindSelectableOnUp` returns the control above under the current navigation mode. Combined with `Select` it moves menu focus up from a world button. (world script)
+`FindSelectableOnUp` returns the control above under the current navigation mode. Paired with `Select`, it moves menu focus up from a world button. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -459,7 +469,7 @@ Combine with [`Selectable.Select`](/wasm/api/types/unityengine-ui/selectable#sel
 
 ### image
 
-`image` is the target graphic as an Image (null if the target is not an Image). Swapping its sprite changes the button face. (world script)
+`image` is the target graphic as an Image, or null if the target is not an Image. Swap its sprite to change the button face. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -496,7 +506,7 @@ Combine with [`Image.sprite`](/wasm/api/types/unityengine-ui/image#sprite), [`Se
 
 ### interactable
 
-Setting `interactable` to false greys out a control and ignores clicks. Here every control locks for five seconds after a press so players cannot spam a world event. (world script)
+Set `interactable` to false and the control greys out and ignores clicks. Every control here locks for five seconds after a press, to keep players from spamming a world event. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -544,7 +554,7 @@ Combine with [`Selectable.IsInteractable`](/wasm/api/types/unityengine-ui/select
 
 ### IsInteractable
 
-`IsInteractable` is true only when the control itself is interactable and no parent CanvasGroup blocks it. Use it to count what a player can actually press. (world script)
+A parent CanvasGroup can block a control that is itself interactable. `IsInteractable` is true only when neither stands in the way, and here it counts what a player can actually press. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -585,7 +595,7 @@ Combine with [`Selectable.interactable`](/wasm/api/types/unityengine-ui/selectab
 
 ### navigation
 
-`navigation` is a struct, so copy it, change it and assign it back. This links every control explicitly so focus wraps from the last item to the first. (world script)
+A struct: copy `navigation`, change it and assign it back. Every control is linked explicitly here, and focus wraps from the last item to the first. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -626,7 +636,7 @@ Combine with [`Navigation`](/wasm/api/types/unityengine-ui/navigation), [`Select
 
 ### Select
 
-`Select` gives a control keyboard and controller focus through the EventSystem. Selecting the first field when a menu opens lets desktop players start typing or navigating at once. (world script)
+`Select` gives a control keyboard and controller focus through the EventSystem. Select the first field when a menu opens and desktop players can start typing or navigating at once. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -661,7 +671,7 @@ Combine with [`Selectable.FindSelectableOnDown`](/wasm/api/types/unityengine-ui/
 
 ### spriteState
 
-`spriteState` holds the sprites used by the SpriteSwap transition. Like the other state structs it must be copied, changed and assigned back. (world script)
+`spriteState` holds the sprites for the SpriteSwap transition. Like the other state structs, copy it, change it and assign it back. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -702,7 +712,7 @@ Combine with [`SpriteState`](/wasm/api/types/unityengine-ui/spritestate), [`Sele
 
 ### targetGraphic
 
-`targetGraphic` is the Graphic that receives the transition tint. Crossfading it yourself highlights all controls at once, for example to show a tutorial hint. (world script)
+The Graphic that receives the transition tint. Crossfade `targetGraphic` yourself to highlight all controls at once, for example as a tutorial hint. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -737,7 +747,7 @@ Combine with [`Graphic`](/wasm/api/types/unityengine-ui/graphic), [`Selectable.i
 
 ### transition
 
-`transition` picks how a control shows its state: `None`, `ColorTint`, `SpriteSwap` or `Animation`. The matching settings live in `colors`, `spriteState` or `animationTriggers`. (world script)
+`transition` picks how a control shows its state: `None`, `ColorTint`, `SpriteSwap` or `Animation`. The matching settings live in `colors`, `spriteState` or `animationTriggers`. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -771,8 +781,8 @@ Combine with [`Selectable.spriteState`](/wasm/api/types/unityengine-ui/selectabl
 
 ## Combine with
 
-These are often used together with this type: [`Toggle`](/wasm/api/types/unityengine-ui/toggle), [`Slider`](/wasm/api/types/unityengine-ui/slider), [`Networking`](/wasm/api/types/cvr/networking), [`TMP_InputField`](/wasm/api/types/tmpro/tmp-inputfield).
+You will often use this type together with [`Toggle`](/wasm/api/types/unityengine-ui/toggle), [`Slider`](/wasm/api/types/unityengine-ui/slider), [`Networking`](/wasm/api/types/cvr/networking) and [`TMP_InputField`](/wasm/api/types/tmpro/tmp-inputfield).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

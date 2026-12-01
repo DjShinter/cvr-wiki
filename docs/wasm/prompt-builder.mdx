@@ -1,19 +1,19 @@
 ---
 title: "Prompt Builder"
-description: "Generate a copy-paste-ready user-message prompt for AI-assisted CVR WASM authoring. Pick your goal, the behaviours you want enforced, and the target tool, and get a prompt that grounds the AI in this site's docs."
+description: "Build a per-task prompt for an AI assistant writing CVR WASM code: pick a goal, the behaviours to enforce and your tool, then copy the result."
 tags: [wasm, ai, prompt, tool]
 ---
 
-TL;DR: Fill the form, copy the generated prompt into Claude / Gemini / ChatGPT / your local model. The output always includes the docs URL so the AI knows where to fetch fresh API info.
+Fill in the form below and paste the prompt it generates into Claude, Gemini, ChatGPT or your local model. The output always includes the docs URL, so the AI knows where to fetch current API information.
 
 <Aside type="tip">
-The system prompt (one-time setup per project / Gem / custom-instructions) lives on the [AI-assisted Authoring](/wasm/ai-assisted-authoring/) page. This page is for the **per-task** user message you send after the system prompt is in place.
+The system prompt (one-time setup per project / Gem / custom-instructions) lives on the [AI-assisted Authoring](/wasm/ai-assisted-authoring/) page. This page is for the per-task user message you send once the system prompt is in place.
 </Aside>
 
 <PromptBuilder />
 
 ## How this fits with the rest of the docs
 
-The one-time **system prompt** for your tool (project instructions, custom instructions or a Modelfile `SYSTEM`) is covered in [AI-assisted Authoring](/wasm/ai-assisted-authoring/#what-the-ai-must-understand-before-it-writes-a-line). The per-task **user message** for each script is what the form above generates.
+You set up the system prompt for your tool once (as project instructions, custom instructions or a Modelfile `SYSTEM`), following [AI-assisted Authoring](/wasm/ai-assisted-authoring/#what-the-ai-must-understand-before-it-writes-a-line). The form above generates the user message you send for each script after that.
 
-When the AI is unsure, it fetches the **bindings reference** from [Bindings Surface](/wasm/api/bindings-surface/) (versioned, currently CCK 4.0.2 Preview.3-Wasm.44). For the things that aren't standard Unity, it uses the **CVR-specific surface** in [AI-Authoring → CVR-specific binding surface](/wasm/ai-assisted-authoring/#cvr-specific-binding-surface-snapshot).
+When the AI is unsure about a member, it fetches the bindings reference from [Bindings Surface](/wasm/api/bindings-surface/), which is versioned and currently tracks CCK 4.0.2 Preview.3-Wasm.44. For anything that is not standard Unity, it uses the [CVR-specific binding surface](/wasm/ai-assisted-authoring/#cvr-specific-binding-surface-snapshot) section of the authoring page.

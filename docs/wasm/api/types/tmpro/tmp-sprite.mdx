@@ -4,15 +4,17 @@ description: "TMPro.TMP_Sprite for ChilloutVR WASM scripts: 5 bound members, usa
 tags: [wasm, api, "TMPro"]
 ---
 
-TL;DR: A legacy TextMeshPro sprite entry with a name, unicode value, pivot and Unity sprite. Current sprite assets use glyph and character tables instead, and no bound member hands one out, so you mostly see this type when older code passes it around. It has 5 bound members and works in worlds and props. In avatars, 5 members throw in the current game build and none run.
+A legacy TextMeshPro sprite entry with a name, unicode value, pivot and Unity sprite. Current sprite assets use glyph and character tables, and no bound member hands one of these out, so you mostly run into this type when older code passes it around. Scripts in worlds and props can use 5 bound members. Avatar scripts are a different story in the current game build: 5 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [TMPro.TMP_Sprite](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Sprite.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Sprite.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Describe a legacy sprite entry** (prop script). A helper that prints the name, unicode value and pivot of a legacy `TMP_Sprite`. For sprites in today's assets look them up through `TMP_SpriteAsset` instead.
+### Describe a legacy sprite entry
+
+A helper that prints the name, unicode value and pivot of a legacy `TMP_Sprite`. For sprites in current assets, look them up through `TMP_SpriteAsset`. This one is a prop script.
 
 ```csharp
 using TMPro;
@@ -36,7 +38,15 @@ public partial class LegacySpriteInfo : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -50,7 +60,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### hashCode
 
-A hash of the sprite name used for fast lookups. TMP_Sprite has no public constructor and nothing bound in the current game build returns one, so code like this only runs if another script hands an entry over. (prop script)
+A hash of the sprite name, used for fast lookups. There is no public constructor for `TMP_Sprite` and nothing bound in the current game build returns one, so this code only runs if another script hands an entry over. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -77,7 +87,7 @@ Combine with [`TMP_Sprite.name`](/wasm/api/types/tmpro/tmp-sprite#name). [Unity 
 
 ### name
 
-The name used to reference the sprite in `<sprite name="...">` tags. TMP_Sprite has no public constructor and nothing bound in the current game build returns one, so code like this only runs if another script hands an entry over. (prop script)
+The name you reference the sprite by in `<sprite name="...">` tags. Keep in mind that `TMP_Sprite` has no public constructor and no member bound in the current game build returns one, so the code only runs when another script hands you an entry. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -103,7 +113,7 @@ Combine with [`TMP_Sprite.unicode`](/wasm/api/types/tmpro/tmp-sprite#unicode). [
 
 ### pivot
 
-The pivot of the sprite glyph as a normalized position. TMP_Sprite has no public constructor and nothing bound in the current game build returns one, so code like this only runs if another script hands an entry over. (prop script)
+Pivot of the sprite glyph, as a normalized position. As with the other members, you only get to read it if another script hands over an entry, because the type has no public constructor and nothing bound in the current game build returns one. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -130,7 +140,7 @@ Combine with [`TMP_Sprite.sprite`](/wasm/api/types/tmpro/tmp-sprite#sprite). [Un
 
 ### sprite
 
-The Unity Sprite the entry represents. TMP_Sprite has no public constructor and nothing bound in the current game build returns one, so code like this only runs if another script hands an entry over. (prop script)
+The Unity Sprite behind the entry. Nothing bound in the current game build returns a `TMP_Sprite` and it has no public constructor, so this only runs when another script passes one in. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -157,7 +167,7 @@ Combine with [`TMP_Sprite.name`](/wasm/api/types/tmpro/tmp-sprite#name), [`Sprit
 
 ### unicode
 
-The unicode value that maps to the sprite, often from the private use area. TMP_Sprite has no public constructor and nothing bound in the current game build returns one, so code like this only runs if another script hands an entry over. (prop script)
+The unicode value mapped to the sprite, often in the private use area. Since `TMP_Sprite` has no public constructor and nothing bound in the current game build returns one, the code only runs if another script hands an entry over. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -184,8 +194,8 @@ Combine with [`TMP_Sprite.name`](/wasm/api/types/tmpro/tmp-sprite#name). [Unity 
 
 ## Combine with
 
-These are often used together with this type: [`TMP_SpriteAsset`](/wasm/api/types/tmpro/tmp-spriteasset), [`TMP_SpriteAsset.GetSpriteIndexFromName`](/wasm/api/types/tmpro/tmp-spriteasset#getspriteindexfromname).
+You will often use this type together with [`TMP_SpriteAsset`](/wasm/api/types/tmpro/tmp-spriteasset) and [`TMP_SpriteAsset.GetSpriteIndexFromName`](/wasm/api/types/tmpro/tmp-spriteasset#getspriteindexfromname).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

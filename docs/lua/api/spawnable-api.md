@@ -5,11 +5,9 @@ tags: [lua, api, props]
 source: "ABI_RC.API.Spawnable (Assembly-CSharp.dll)"
 ---
 
-TL;DR: `SpawnableAPI` lists the props in the instance. A [Spawnable](#spawnable) exposes its IDs, its spawner, its root object and a picture request. It has no spawn or delete functions.
+`SpawnableAPI` lists the props in the instance. Each [Spawnable](#spawnable) gives you its IDs, its spawner, its root object and a picture request. You can't spawn or delete props from Lua, since the API has no functions for that, but you can react to spawns and deletions through the [Spawnable Events](./events#spawnable-events).
 
-See [Spawnable Events](./events#spawnable-events) for spawn and delete callbacks.
-
-## Static Properties
+## Static properties
 
 | Name | Description |
 | --- | --- |
@@ -19,26 +17,26 @@ See [Spawnable Events](./events#spawnable-events) for spawn and delete callbacks
 
 ## Spawnable
 
-You get a `Spawnable` from `SpawnableAPI` or from `Player.Spawnables` (see [Player](./player-api#player)).
+You get a `Spawnable` either from `SpawnableAPI` or from `Player.Spawnables` on a [Player](./player-api#player).
 
 ### Properties
 
 | Property | Description |
 | --- | --- |
 | `SpawnableID : string` | The prop's asset ID. |
-| `SpawnableInstanceID : string` | ID of this spawned instance. Tells apart several copies of the same prop. |
+| `SpawnableInstanceID : string` | ID of this spawned instance, which tells apart several copies of the same prop. |
 | `IsSpawnedByMe : bool` | Whether the local player spawned the prop. |
 | `Spawner : Player` | The [Player](./player-api#player) who spawned it. |
 | `RootGameObject : GameObject` | The prop's root GameObject. |
 | `RootTransform : Transform` | The prop's root transform. |
 
-The root objects of other people's props are external content, so you can read them but not change them (see [Context & Permissions](./context-and-permissions)).
+The root objects of other people's props count as external content, so you can read them but not change them. [Context & Permissions](./context-and-permissions) explains the rule.
 
-### Spawnable Picture
+### Spawnable picture
 
 | Method | Description |
 | --- | --- |
 | `RequestImage(function callback, bool castToTexture = false) : void` | Requests the prop's picture. Pass `true` to receive a `Texture` instead of a `Texture2D`. |
 | `callback(texture, spawnableId)` | Called with the texture (or `nil` if the download failed) and the prop's ID. |
 
-The pattern is the same as in the [Player Profile and Avatar Picture example](../examples/player-profile-picture).
+It works the same way as in the [Player Profile and Avatar Picture example](../examples/player-profile-picture).

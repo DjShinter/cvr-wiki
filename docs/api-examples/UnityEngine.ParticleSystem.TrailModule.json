@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.ParticleSystem.TrailModule",
-  "summary": "Draws trails behind particles or ribbons between them. Get it from `particleSystem.trails`; the renderer needs a trail material.",
+  "summary": "Draws trails behind particles, or ribbons between them. You get it from `particleSystem.trails`, and the renderer needs a trail material.",
   "example": {
     "title": "Light painting with particle trails",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LightPainter : WasmBehaviour\n{\n    public ParticleSystem brush;\n\n    [ExternallyVisible]\n    public void SetTrailLength(float seconds)\n    {\n        ParticleSystem.TrailModule trails = brush.trails;\n        trails.enabled = true;\n        trails.mode = ParticleSystemTrailMode.PerParticle;\n        trails.lifetime = new ParticleSystem.MinMaxCurve(Mathf.Clamp(seconds, 0.1f, 5f));\n        trails.minVertexDistance = 0.02f;\n        trails.widthOverTrail = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 0f));\n        trails.inheritParticleColor = true;\n    }\n}\n",
-    "explanation": "A light painting pen leaves trails that taper to nothing. `lifetime` is a fraction of the particle lifetime, so longer trails also need longer lived particles."
+    "explanation": "A light painting pen leaves trails that taper off to nothing. Since `lifetime` is a fraction of the particle lifetime, longer trails also need particles that live longer."
   },
   "combine": [
     "UnityEngine.ParticleSystemRenderer.trailMaterial",
@@ -15,7 +15,7 @@
     "attachRibbonsToTransform": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WandRibbon : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        ParticleSystem.TrailModule trails = effect.trails;\n        trails.enabled = true;\n        trails.mode = ParticleSystemTrailMode.Ribbon;\n        trails.attachRibbonsToTransform = true;\n    }\n}\n",
-      "explanation": "attachRibbonsToTransform starts every ribbon at the particle system's own transform, so the ribbon from a wand tip stays connected to the wand as it moves.",
+      "explanation": "Starts every ribbon at the particle system's own transform. The ribbon from a wand tip stays connected to the wand while it moves.",
       "combine": [
         "UnityEngine.ParticleSystem.TrailModule.mode",
         "UnityEngine.ParticleSystem.TrailModule.ribbonCount"
@@ -24,7 +24,7 @@
     "colorOverLifetime": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FadingTrails : WasmBehaviour\n{\n    public ParticleSystem effect;\n    public Color hot = new Color(1f, 0.6f, 0.1f);\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        ParticleSystem.TrailModule trails = effect.trails;\n        trails.enabled = true;\n        trails.colorOverLifetime = new ParticleSystem.MinMaxGradient(hot, Color.clear);\n    }\n}\n",
-      "explanation": "colorOverLifetime tints the whole trail by the particle's age. Using two colors picks a random tint between them for each trail; the module struct writes straight through to the particle system.",
+      "explanation": "Tints the whole trail by the particle's age. With two colors, each trail gets a random tint between them. Writes to the module struct go straight through to the particle system.",
       "combine": [
         "UnityEngine.ParticleSystem.TrailModule.colorOverTrail",
         "UnityEngine.ParticleSystem.MinMaxGradient"
@@ -33,7 +33,7 @@
     "colorOverTrail": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TrailTipFade : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        ParticleSystem.TrailModule trails = effect.trails;\n        trails.enabled = true;\n        Gradient fade = new Gradient();\n        fade.SetKeys(\n            new GradientColorKey[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.cyan, 1f) },\n            new GradientAlphaKey[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0f, 1f) });\n        trails.colorOverTrail = new ParticleSystem.MinMaxGradient(fade);\n    }\n}\n",
-      "explanation": "colorOverTrail colors the trail along its length, from the particle (time 0) to the tail (time 1). The gradient is built in code because Gradient fields on a WasmBehaviour are not serialized.",
+      "explanation": "Colors the trail along its length, from the particle (time 0) to the tail (time 1). Gradient fields on a WasmBehaviour are not serialized, so the gradient is built in code.",
       "combine": [
         "UnityEngine.ParticleSystem.TrailModule.colorOverLifetime",
         "UnityEngine.Gradient.SetKeys"
@@ -42,7 +42,7 @@
     "dieWithParticles": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LingeringSmoke : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        ParticleSystem.TrailModule trails = effect.trails;\n        trails.enabled = true;\n        trails.dieWithParticles = false;\n        trails.lifetime = new ParticleSystem.MinMaxCurve(1.5f);\n    }\n}\n",
-      "explanation": "dieWithParticles decides whether a trail vanishes the moment its particle dies. Turning it off lets smoke trails linger and fade out after the sparks are gone.",
+      "explanation": "Decides whether a trail vanishes the moment its particle dies. Turn it off and smoke trails linger, fading out after the sparks are gone.",
       "combine": [
         "UnityEngine.ParticleSystem.TrailModule.lifetime"
       ]
@@ -50,7 +50,7 @@
     "enabled": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TrailToggle : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void SetTrails(bool on)\n    {\n        ParticleSystem.TrailModule trails = effect.trails;\n        trails.enabled = true;\n        trails.enabled = on;\n    }\n}\n",
-      "explanation": "enabled switches the trail module on or off. A toggle on the prop turns the comet trails on and off at runtime; the particle system also needs a trail material on its renderer.",
+      "explanation": "Switches the trail module on or off; a toggle on the prop turns the comet trails on and off at runtime. The particle system also needs a trail material on its renderer.",
       "combine": [
         "UnityEngine.ParticleSystem.TrailModule.mode",
         "UnityEngine.ParticleSystemRenderer"
@@ -59,7 +59,7 @@
     "generateLightingData": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LitTrails : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void SetLit(bool lit)\n    {\n        ParticleSystem.TrailModule trails = effect.trails;\n        trails.enabled = true;\n        trails.generateLightingData = lit;\n    }\n}\n",
-      "explanation": "generateLightingData builds normals and tangents for the trail mesh so lit materials shade it correctly. Leave it off for unlit trails to save work.",
+      "explanation": "Builds normals and tangents for the trail mesh, and lit materials then shade it correctly. Unlit trails do not need it, so leave it off there to save work.",
       "combine": [
         "UnityEngine.ParticleSystem.TrailModule.shadowBias"
       ]
@@ -67,7 +67,7 @@
     "inheritParticleColor": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RainbowTrails : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void SetMatch(bool matchParticles)\n    {\n        ParticleSystem.TrailModule trails = effect.trails;\n        trails.enabled = true;\n        trails.inheritParticleColor = matchParticles;\n    }\n}\n",
-      "explanation": "inheritParticleColor multiplies the trail color by the particle color, so trails behind rainbow particles match each one.",
+      "explanation": "Multiplies the trail color by the particle color. Behind rainbow particles, each trail matches its particle.",
       "combine": [
         "UnityEngine.ParticleSystem.TrailModule.colorOverTrail",
         "UnityEngine.ParticleSystem.MainModule.startColor"
@@ -76,7 +76,7 @@
     "lifetime": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TrailLengthSlider : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void SetLength(float amount)\n    {\n        ParticleSystem.TrailModule trails = effect.trails;\n        trails.enabled = true;\n        trails.lifetime = new ParticleSystem.MinMaxCurve(Mathf.Lerp(0.1f, 2f, amount));\n    }\n}\n",
-      "explanation": "lifetime is how long each trail point lives, which sets the length of the trail. A slider value from 0 to 1 maps to between a tenth of a second and two seconds.",
+      "explanation": "How long each trail point lives, and therefore how long the trail is. A slider value from 0 to 1 maps to anything between a tenth of a second and two seconds.",
       "combine": [
         "UnityEngine.ParticleSystem.TrailModule.lifetimeMultiplier",
         "UnityEngine.ParticleSystem.TrailModule.minVertexDistance"
@@ -85,7 +85,7 @@
     "lifetimeMultiplier": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BoostTrails : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void SetBoost(bool boosting)\n    {\n        ParticleSystem.TrailModule trails = effect.trails;\n        trails.enabled = true;\n        trails.lifetimeMultiplier = boosting ? 3f : 1f;\n    }\n}\n",
-      "explanation": "lifetimeMultiplier scales the lifetime curve without replacing it. A boost button makes the engine trails three times longer.",
+      "explanation": "Scales the lifetime curve without replacing it. A boost button makes the engine trails three times longer.",
       "combine": [
         "UnityEngine.ParticleSystem.TrailModule.lifetime"
       ]
@@ -93,7 +93,7 @@
     "minVertexDistance": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SmoothTrails : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void SetSmooth(bool smooth)\n    {\n        ParticleSystem.TrailModule trails = effect.trails;\n        trails.enabled = true;\n        trails.minVertexDistance = smooth ? 0.01f : 0.2f;\n    }\n}\n",
-      "explanation": "minVertexDistance is how far a particle must move before a new trail point is added. Smaller values give smoother curves at the cost of more vertices.",
+      "explanation": "How far a particle has to move before a new trail point is added. Smaller values give smoother curves and cost more vertices.",
       "combine": [
         "UnityEngine.ParticleSystem.TrailModule.lifetime"
       ]
@@ -101,7 +101,7 @@
     "mode": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TrailStyle : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void SetRibbons(bool ribbons)\n    {\n        ParticleSystem.TrailModule trails = effect.trails;\n        trails.enabled = true;\n        trails.mode = ribbons ? ParticleSystemTrailMode.Ribbon : ParticleSystemTrailMode.PerParticle;\n    }\n}\n",
-      "explanation": "mode chooses between one trail per particle and ribbons that connect particles in order of age. The toggle switches a sparkler between the two looks.",
+      "explanation": "One trail per particle, or ribbons that connect particles in order of age. The toggle switches a sparkler between the two looks.",
       "combine": [
         "UnityEngine.ParticleSystem.TrailModule.ribbonCount",
         "UnityEngine.ParticleSystem.TrailModule.ratio"
@@ -110,7 +110,7 @@
     "ratio": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SparseTrails : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void SetRatio(float fraction)\n    {\n        ParticleSystem.TrailModule trails = effect.trails;\n        trails.enabled = true;\n        trails.mode = ParticleSystemTrailMode.PerParticle;\n        trails.ratio = Mathf.Clamp01(fraction);\n    }\n}\n",
-      "explanation": "ratio is the share of particles that get a trail, from 0 to 1. Giving only a quarter of the sparks a trail keeps a busy effect readable.",
+      "explanation": "The share of particles that get a trail, from 0 to 1. A busy effect stays readable when only a quarter of the sparks have one.",
       "combine": [
         "UnityEngine.ParticleSystem.TrailModule.mode"
       ]
@@ -118,7 +118,7 @@
     "ribbonCount": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MultiRibbon : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void SetCount(int count)\n    {\n        ParticleSystem.TrailModule trails = effect.trails;\n        trails.enabled = true;\n        trails.mode = ParticleSystemTrailMode.Ribbon;\n        trails.ribbonCount = Mathf.Clamp(count, 1, 8);\n    }\n}\n",
-      "explanation": "ribbonCount splits the particles into several ribbons in ribbon mode. More ribbons turn one streamer into a braid.",
+      "explanation": "In ribbon mode, splits the particles across several ribbons. More ribbons turn one streamer into a braid.",
       "combine": [
         "UnityEngine.ParticleSystem.TrailModule.mode",
         "UnityEngine.ParticleSystem.TrailModule.splitSubEmitterRibbons"
@@ -127,7 +127,7 @@
     "shadowBias": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ShadowedRibbons : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        ParticleSystem.TrailModule trails = effect.trails;\n        trails.enabled = true;\n        trails.shadowBias = 0.5f;\n        trails.generateLightingData = true;\n    }\n}\n",
-      "explanation": "shadowBias pushes the trail's shadow away from the trail itself to avoid self shadowing artifacts on thin ribbons that cast shadows.",
+      "explanation": "Pushes the trail's shadow away from the trail. Thin ribbons that cast shadows otherwise get self shadowing artifacts.",
       "combine": [
         "UnityEngine.ParticleSystem.TrailModule.generateLightingData"
       ]
@@ -135,7 +135,7 @@
     "sizeAffectsLifetime": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SizeBasedTrails : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        ParticleSystem.TrailModule trails = effect.trails;\n        trails.enabled = true;\n        trails.sizeAffectsLifetime = true;\n        trails.sizeAffectsWidth = true;\n    }\n}\n",
-      "explanation": "sizeAffectsLifetime makes bigger particles leave longer trails, which suits a meteor shower where the large rocks should stand out.",
+      "explanation": "Bigger particles leave longer trails. In a meteor shower that lets the large rocks stand out.",
       "combine": [
         "UnityEngine.ParticleSystem.TrailModule.sizeAffectsWidth",
         "UnityEngine.ParticleSystem.TrailModule.lifetime"
@@ -144,7 +144,7 @@
     "sizeAffectsWidth": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WidthFromSize : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void SetFollow(bool follow)\n    {\n        ParticleSystem.TrailModule trails = effect.trails;\n        trails.enabled = true;\n        trails.sizeAffectsWidth = follow;\n    }\n}\n",
-      "explanation": "sizeAffectsWidth multiplies the trail width by the particle size. Turning it off gives every trail the same width no matter how large its particle is.",
+      "explanation": "Multiplies trail width by particle size. With it off, every trail is the same width no matter how large its particle is.",
       "combine": [
         "UnityEngine.ParticleSystem.TrailModule.widthOverTrail"
       ]
@@ -152,7 +152,7 @@
     "splitSubEmitterRibbons": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FireworkRibbons : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        ParticleSystem.TrailModule trails = effect.trails;\n        trails.enabled = true;\n        trails.mode = ParticleSystemTrailMode.Ribbon;\n        trails.splitSubEmitterRibbons = true;\n    }\n}\n",
-      "explanation": "splitSubEmitterRibbons, on a sub emitter's trails, gives each parent particle's children their own ribbon instead of joining all of them, so every firework burst gets separate streamers.",
+      "explanation": "Set on a sub emitter's trails, it gives the children of each parent particle their own ribbon instead of joining them all. Every firework burst gets separate streamers.",
       "combine": [
         "UnityEngine.ParticleSystem.TrailModule.ribbonCount",
         "UnityEngine.ParticleSystem.SubEmittersModule"
@@ -161,7 +161,7 @@
     "textureMode": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DashedTrail : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void SetDashed(bool dashed)\n    {\n        ParticleSystem.TrailModule trails = effect.trails;\n        trails.enabled = true;\n        trails.textureMode = dashed ? ParticleSystemTrailTextureMode.Tile : ParticleSystemTrailTextureMode.Stretch;\n    }\n}\n",
-      "explanation": "textureMode decides whether the trail texture is stretched over the whole trail or tiled along it. Tiling a dash texture makes a dotted line that does not smear as the trail grows.",
+      "explanation": "Stretches the trail texture over the whole trail or tiles it along the length. Tile a dash texture and you get a dotted line that does not smear as the trail grows.",
       "combine": [
         "UnityEngine.ParticleSystem.TrailModule.textureScale"
       ]
@@ -169,7 +169,7 @@
     "textureScale": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DashSpacing : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void SetSpacing(float dashesPerMeter)\n    {\n        ParticleSystem.TrailModule trails = effect.trails;\n        trails.enabled = true;\n        trails.textureMode = ParticleSystemTrailTextureMode.Tile;\n        trails.textureScale = new Vector2(Mathf.Max(0.1f, dashesPerMeter), 1f);\n    }\n}\n",
-      "explanation": "textureScale scales the texture coordinates of the trail, which with Tile mode sets how often the texture repeats along it.",
+      "explanation": "Scales the trail's texture coordinates. In Tile mode that sets how often the texture repeats along it.",
       "combine": [
         "UnityEngine.ParticleSystem.TrailModule.textureMode"
       ]
@@ -177,7 +177,7 @@
     "widthOverTrail": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TaperedTrail : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        ParticleSystem.TrailModule trails = effect.trails;\n        trails.enabled = true;\n        trails.widthOverTrail = new ParticleSystem.MinMaxCurve(0.2f, AnimationCurve.Linear(0f, 1f, 1f, 0f));\n    }\n}\n",
-      "explanation": "widthOverTrail is the width along the trail from head to tail. A linear curve from 1 to 0 times 0.2 tapers the trail to a point; the curve is built in code because curve fields are not serialized.",
+      "explanation": "Width along the trail from head to tail. A linear curve from 1 to 0, times 0.2, tapers the trail to a point. Curve fields are not serialized, so the curve is built in code.",
       "combine": [
         "UnityEngine.ParticleSystem.TrailModule.widthOverTrailMultiplier",
         "UnityEngine.ParticleSystem.TrailModule.sizeAffectsWidth"
@@ -186,7 +186,7 @@
     "widthOverTrailMultiplier": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TrailWidthSlider : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void SetWidth(float amount)\n    {\n        ParticleSystem.TrailModule trails = effect.trails;\n        trails.enabled = true;\n        trails.widthOverTrailMultiplier = Mathf.Lerp(0.01f, 0.5f, amount);\n    }\n}\n",
-      "explanation": "widthOverTrailMultiplier scales the width curve as a single number, which is easy to drive from a slider.",
+      "explanation": "Scales the width curve as one number, easy to drive from a slider.",
       "combine": [
         "UnityEngine.ParticleSystem.TrailModule.widthOverTrail"
       ]
@@ -194,7 +194,7 @@
     "worldSpace": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WorldSpaceTrails : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void SetWorldSpace(bool leaveBehind)\n    {\n        ParticleSystem.TrailModule trails = effect.trails;\n        trails.enabled = true;\n        trails.worldSpace = leaveBehind;\n    }\n}\n",
-      "explanation": "worldSpace keeps trail points where they were emitted in the world even when the system uses local simulation. With it on, a spinning prop leaves trails in the air instead of dragging them along.",
+      "explanation": "Keeps trail points where they were emitted in the world, even when the system simulates in local space. A spinning prop then leaves trails hanging in the air instead of dragging them along.",
       "combine": [
         "UnityEngine.ParticleSystem.TrailModule.attachRibbonsToTransform",
         "UnityEngine.ParticleSystem.MainModule.simulationSpace"

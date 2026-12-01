@@ -4,15 +4,17 @@ description: "UnityEngine.ParticleSystem.RotationBySpeedModule for ChilloutVR WA
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Spins particles faster the quicker they move. Get it from `particleSystem.rotationBySpeed`; values are in radians per second. It has 9 bound members and works in worlds and props. In avatars, 9 members throw in the current game build and none run.
+Spins particles faster the quicker they move, with values in radians per second. You get it from `particleSystem.rotationBySpeed`. Scripts in worlds and props can use 9 bound members. Avatar scripts are a different story in the current game build: 9 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.ParticleSystem.RotationBySpeedModule](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Debris that tumbles when fast** (prop script). Debris at rest does not spin and debris at 6 m/s turns two full rotations per second. The curve maps the speed range onto the rotation multiplier.
+### Debris that tumbles when fast
+
+Resting debris does not spin, and debris moving at 6 m/s turns two full rotations per second. The curve maps the speed range onto the rotation multiplier. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -34,7 +36,15 @@ public partial class TumbleDebris : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -52,7 +62,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### enabled
 
-`enabled` turns rotation by speed on, so leaves spin faster the faster the wind blows them. (prop script)
+Turns rotation by speed on. Leaves then spin faster the faster the wind blows them. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -77,7 +87,7 @@ Combine with [`ParticleSystem.RotationBySpeedModule.z`](/wasm/api/types/unityeng
 
 ### range
 
-`range` maps particle speed onto the curve. Still leaves do not spin, leaves moving at 6 m/s turn once a second (rates are radians per second). (prop script)
+Maps particle speed onto the curve. Leaves that are still do not spin, and at 6 m/s they turn once a second (rates are in radians per second). Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -103,7 +113,7 @@ Combine with [`ParticleSystem.RotationBySpeedModule.z`](/wasm/api/types/unityeng
 
 ### separateAxes
 
-With `separateAxes` mesh particles can tumble around x and y too, not only around z. It needs 3D start rotation or mesh particles to show. (prop script)
+Lets mesh particles tumble around x and y as well as z. You only see it with 3D start rotation or mesh particles. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -130,7 +140,7 @@ Combine with [`ParticleSystem.RotationBySpeedModule.x`](/wasm/api/types/unityeng
 
 ### x
 
-`x` is the rotation rate around the x axis in radians per second over the speed range. It is only used when `separateAxes` is on. (prop script)
+Rotation rate around the x axis in radians per second, across the speed range. Only used when `separateAxes` is on. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -156,7 +166,7 @@ Combine with [`ParticleSystem.RotationBySpeedModule.xMultiplier`](/wasm/api/type
 
 ### xMultiplier
 
-`xMultiplier` scales the x rotation curve, so a gust button can make leaves spin harder without rebuilding the curve. (prop script)
+Scales the x rotation curve. A gust button can make the leaves spin harder without anyone rebuilding the curve. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -181,7 +191,7 @@ Combine with [`ParticleSystem.RotationBySpeedModule.x`](/wasm/api/types/unityeng
 
 ### y
 
-`y` is the rotation rate around the y axis in radians per second over the speed range. It is only used when `separateAxes` is on. (prop script)
+Rotation rate around the y axis in radians per second, across the speed range. Only used when `separateAxes` is on. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -207,7 +217,7 @@ Combine with [`ParticleSystem.RotationBySpeedModule.yMultiplier`](/wasm/api/type
 
 ### yMultiplier
 
-`yMultiplier` scales the y rotation curve, so a gust button can make leaves spin harder without rebuilding the curve. (prop script)
+Scales the y rotation curve. A gust button can make the leaves spin harder without anyone rebuilding the curve. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -232,7 +242,7 @@ Combine with [`ParticleSystem.RotationBySpeedModule.y`](/wasm/api/types/unityeng
 
 ### z
 
-`z` is the rotation rate around the z axis in radians per second over the speed range. Without separate axes it is the only curve used, which suits billboard particles. (prop script)
+Rotation rate around the z axis in radians per second, across the speed range. Without separate axes it is the only curve in use, which is what billboard particles want. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -258,7 +268,7 @@ Combine with [`ParticleSystem.RotationBySpeedModule.zMultiplier`](/wasm/api/type
 
 ### zMultiplier
 
-`zMultiplier` scales the z rotation curve, so a gust button can make leaves spin harder without rebuilding the curve. (prop script)
+Scales the z rotation curve. A gust button can make the leaves spin harder without anyone rebuilding the curve. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -283,8 +293,8 @@ Combine with [`ParticleSystem.RotationBySpeedModule.z`](/wasm/api/types/unityeng
 
 ## Combine with
 
-These are often used together with this type: [`ParticleSystem.RotationOverLifetimeModule`](/wasm/api/types/unityengine/particlesystem-rotationoverlifetimemodule), [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve).
+You will often use this type together with [`ParticleSystem.RotationOverLifetimeModule`](/wasm/api/types/unityengine/particlesystem-rotationoverlifetimemodule) and [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

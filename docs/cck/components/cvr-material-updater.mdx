@@ -5,11 +5,11 @@ tags: [cck, components, rendering, materials]
 source: "ABI.CCK.Components.CVRMaterialUpdater (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Writes the object's movement into two shader vectors, `_CVR_Velocity` and `_CVR_Angular_Velocity`, on the Renderer of the same GameObject, so a shader can react to motion.
+The Material Updater writes the object's movement into two shader vectors, `_CVR_Velocity` and `_CVR_Angular_Velocity`, on the Renderer of the same GameObject. Use it when a shader needs to react to motion.
 
 <Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
 
-The component looks for a [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) on its own GameObject at `Start` and does nothing without one.
+At `Start` the component looks for a [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) on its own GameObject, and without one it does nothing.
 
 ## Fields
 
@@ -24,7 +24,7 @@ The component looks for a [Renderer](https://docs.unity3d.com/ScriptReference/Re
 | `_CVR_Velocity`         | `(lastPosition - position) / deltaTime`, in world units per second. Note the sign: the vector points from the current position back to the previous one. |
 | `_CVR_Angular_Velocity` | Difference of `rotation.eulerAngles` since the last tick, in degrees, not divided by time. Euler wrap-around (for example 359 to 0) shows up as a large jump. |
 
-Both are written with `Renderer.material.SetVector`, which gives the renderer its own material instance. Declare them as `float4` properties in your shader. On the first tick the previous position is the origin, so expect one large value right after spawn.
+Both are written with `Renderer.material.SetVector`, which gives the renderer its own material instance. Declare them as `float4` properties in your shader. On the first tick the previous position is the origin, so expect one large value right after the object spawns.
 
 ## Related
 
@@ -32,4 +32,4 @@ See [CVR Material Driver](cvr-material-driver) and [CVR Global Shader Updater](c
 
 ## Source
 
-The component is `ABI.CCK.Components.CVRMaterialUpdater` in `Assembly-CSharp.dll`.
+`ABI.CCK.Components.CVRMaterialUpdater` in `Assembly-CSharp.dll`.

@@ -1,11 +1,11 @@
 {
   "type": "CVR.Prop",
-  "summary": "A handle to a spawned prop: its spawner, name, content ID, root object, collision exclude layers and deletion. `Prop.GetCurrentProp()` gives a prop script its own handle.",
+  "summary": "A spawned prop: its spawner, name, content ID, root object and collision exclude layers, plus deleting it. A prop script gets its own handle from `Prop.GetCurrentProp()`.",
   "example": {
     "title": "Prop that only its spawner can delete",
     "target": "prop",
     "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class Deleter : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        Prop self = Prop.GetCurrentProp();\n        label.text = self.GetName() + \"\\nby \" + self.GetSpawner().GetUsername();\n    }\n\n    [ExternallyVisible]\n    public void Delete()\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        Prop.GetCurrentProp().Destroy();\n    }\n}\n",
-    "explanation": "Shows the prop's name and spawner on a label and offers a delete button that only works for the spawner. Wire `Delete` to a button's UnityEvent."
+    "explanation": "A label shows the prop's name and who spawned it, and the delete button only works for the spawner. Wire `Delete` to the button's UnityEvent."
   },
   "combine": [
     "CVR.Player.GetSpawnedProps",
@@ -16,7 +16,7 @@
     "GetAllProps": {
       "target": "world",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PropCounter : WasmBehaviour\n{\n    public TMP_Text label;\n    public int softLimit = 40;\n\n    void OnPropSpawned(Prop prop) => Refresh();\n    void OnPropDespawned(Prop prop) => Refresh();\n\n    void Refresh()\n    {\n        int count = Prop.GetAllProps().Length;\n        label.text = count + \" props out\";\n        label.color = count > softLimit ? Color.red : Color.white;\n    }\n}\n",
-      "explanation": "`Prop.GetAllProps()` returns every prop spawned in the instance. A world sign keeps a running count and turns red past a soft limit.",
+      "explanation": "Returns every prop spawned in the instance. A sign in the world keeps count and turns red once it passes a soft limit.",
       "combine": [
         "CVR.Prop.GetSpawner",
         "CVR.Player.GetSpawnedProps"
@@ -25,7 +25,7 @@
     "GetCurrentProp": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SpawnLog : WasmBehaviour\n{\n    void Start()\n    {\n        Prop self = Prop.GetCurrentProp();\n        if (self == null) return;\n        Debug.Log(self.GetName() + \" spawned by \" + self.GetSpawner().GetUsername());\n    }\n}\n",
-      "explanation": "`Prop.GetCurrentProp()` returns the prop this script runs on, and null in a world. It is the usual starting point for reading your own spawner or root.",
+      "explanation": "The prop this script is running on, or null in a world. Most prop scripts start here before reading their spawner or root.",
       "combine": [
         "CVR.Prop.GetSpawner",
         "CVR.Prop.GetRootTransform"
@@ -34,7 +34,7 @@
     "GetSpawner": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class OwnerRemote : WasmBehaviour\n{\n    public Animator target;\n\n    [ExternallyVisible]\n    public void Press()\n    {\n        Player spawner = Prop.GetCurrentProp().GetSpawner();\n        if (spawner != LocalPlayer.PlayerObject)\n        {\n            Debug.Log(\"Only \" + spawner.GetUsername() + \" can use this remote\");\n            return;\n        }\n        target.SetTrigger(\"Toggle\");\n    }\n}\n",
-      "explanation": "`GetSpawner()` returns the `Player` who spawned the prop. The remote only works for that player.",
+      "explanation": "The `Player` who spawned the prop. The remote ignores everyone else.",
       "combine": [
         "CVR.LocalPlayer.PlayerObject",
         "CVR.WasmUtils.GetOwnerContext"
@@ -43,7 +43,7 @@
     "GetName": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PropBlocklist : WasmBehaviour\n{\n    public string[] blockedNames;\n\n    void OnPropSpawned(Prop prop)\n    {\n        string name = prop.GetName();\n        if (System.Array.IndexOf(blockedNames, name) < 0) return;\n        if (prop.GetSpawner() != LocalPlayer.PlayerObject) return;\n        Debug.Log(\"Removing blocked prop \" + name);\n        prop.Destroy();\n    }\n}\n",
-      "explanation": "`GetName()` returns the prop's published name. A world removes props with names on a list; only the spawner's client calls `Destroy` so it runs once.",
+      "explanation": "Published name of the prop. The world removes props whose names are on a list, and only the spawner's client calls `Destroy`, so it runs once.",
       "combine": [
         "CVR.Prop.GetContentId",
         "CVR.Prop.Destroy"
@@ -52,7 +52,7 @@
     "GetContentId": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PropKeyDoor : WasmBehaviour\n{\n    public string keyPropId;\n    public Animator door;\n\n    void OnPropTriggerEnter(Prop prop, Collider other)\n    {\n        if (prop.GetContentId() != keyPropId) return;\n        door.SetBool(\"Open\", true);\n    }\n}\n",
-      "explanation": "`GetContentId()` returns the prop's content ID, a stable identifier that survives renames. A world door opens when a specific published prop touches its trigger.",
+      "explanation": "A stable identifier for the prop that survives renames. A door in the world opens when one specific published prop touches its trigger.",
       "combine": [
         "CVR.Prop.GetName"
       ]
@@ -60,7 +60,7 @@
     "GetRootObject": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PropHighlighter : WasmBehaviour\n{\n    public Color highlight = Color.cyan;\n\n    [ExternallyVisible]\n    public void HighlightOwnerProps()\n    {\n        foreach (Prop prop in Prop.GetCurrentProp().GetSpawner().GetSpawnedProps())\n        {\n            GameObject root = prop.GetRootObject();\n            foreach (Renderer r in root.GetComponentsInChildren<Renderer>())\n                Debug.Log(prop.GetName() + \" uses \" + r.sharedMaterial.name);\n        }\n    }\n}\n",
-      "explanation": "`GetRootObject()` returns the prop's root GameObject, so you can search its components. This lists the materials on every prop the spawner has out.",
+      "explanation": "The prop's root GameObject, which you can search for components. The script lists the materials on every prop the spawner has out.",
       "combine": [
         "CVR.Prop.GetRootTransform",
         "CVR.Player.GetSpawnedProps"
@@ -69,7 +69,7 @@
     "GetRootTransform": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PropBounds : WasmBehaviour\n{\n    public float playRadius = 25f;\n\n    void Update()\n    {\n        foreach (Prop prop in Prop.GetAllProps())\n        {\n            Transform root = prop.GetRootTransform();\n            if (Vector3.Distance(root.position, transform.position) < playRadius) continue;\n            if (prop.GetSpawner() == LocalPlayer.PlayerObject)\n                Debug.Log(prop.GetName() + \" left the play area\");\n        }\n    }\n}\n",
-      "explanation": "`GetRootTransform()` returns the prop's root transform. The world checks every prop's distance from the arena center and tells spawners when theirs leave it.",
+      "explanation": "`GetRootTransform()` returns the root transform. The world measures each prop's distance from the arena center and tells the spawner when theirs leaves.",
       "combine": [
         "CVR.Prop.GetRootObject",
         "CVR.Prop.GetSpawner"
@@ -78,7 +78,7 @@
     "Destroy": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SelfDestruct : WasmBehaviour\n{\n    public float lifetime = 60f;\n    float spawnedAt;\n\n    void Start() => spawnedAt = Time.time;\n\n    void Update()\n    {\n        if (Time.time - spawnedAt < lifetime) return;\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        Prop.GetCurrentProp().Destroy();\n    }\n}\n",
-      "explanation": "`Destroy()` deletes the prop for everyone. From a prop script it only works on the spawner's client, so gate it with `GetOwnerContext()`; world scripts can call it on any prop.",
+      "explanation": "Deletes the prop for everyone. From a prop script it only works on the spawner's client, so gate it with `GetOwnerContext()`. World scripts can call it on any prop.",
       "combine": [
         "CVR.WasmUtils.GetOwnerContext",
         "CVR.Prop.GetCurrentProp"
@@ -87,7 +87,7 @@
     "SetCollisionExcludeLayers": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PhaseToggle : WasmBehaviour\n{\n    public int playerLayer = 8;\n    bool phased;\n\n    [ExternallyVisible]\n    public void Toggle()\n    {\n        Prop self = Prop.GetCurrentProp();\n        phased = !phased;\n        if (phased) self.SetCollisionExcludeLayers(1 << playerLayer);\n        else self.ResetCollisionExcludeLayers();\n    }\n}\n",
-      "explanation": "`SetCollisionExcludeLayers(LayerMask)` makes all colliders under the prop ignore the given layers. A toggle lets people walk through a large prop while it is phased.",
+      "explanation": "All colliders under the prop ignore the layers in the `LayerMask`. With the toggle on, the prop is phased and people can walk through it even though it is large.",
       "combine": [
         "CVR.Prop.ResetCollisionExcludeLayers",
         "CVR.Prop.GetCollisionExcludeLayers"
@@ -96,7 +96,7 @@
     "GetCollisionExcludeLayers": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PhaseIndicator : WasmBehaviour\n{\n    public Renderer indicator;\n\n    void Update()\n    {\n        LayerMask mask = Prop.GetCurrentProp().GetCollisionExcludeLayers();\n        bool phased = mask.value != 0;\n        indicator.material.color = phased ? new Color(1f, 1f, 1f, 0.3f) : Color.white;\n    }\n}\n",
-      "explanation": "`GetCollisionExcludeLayers()` returns the last mask applied to the prop. An indicator fades while the prop ignores any layers.",
+      "explanation": "Reads back the last mask applied to the prop. An indicator fades out while the prop is ignoring any layers.",
       "combine": [
         "CVR.Prop.SetCollisionExcludeLayers"
       ]
@@ -104,7 +104,7 @@
     "ResetCollisionExcludeLayers": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SafeZone : WasmBehaviour\n{\n    public int worldGeometryLayer = 0;\n\n    void OnPropTriggerEnter(Prop prop, Collider other)\n    {\n        prop.SetCollisionExcludeLayers(1 << worldGeometryLayer);\n    }\n\n    void OnPropTriggerExit(Prop prop, Collider other)\n    {\n        prop.ResetCollisionExcludeLayers();\n    }\n}\n",
-      "explanation": "`ResetCollisionExcludeLayers()` clears any exclude mask on the prop's colliders. A world zone lets props pass through scenery inside it and restores normal collision on exit.",
+      "explanation": "Clears whatever exclude mask is on the prop's colliders. Inside a zone in the world, props can pass through scenery, and they collide normally again once they leave.",
       "combine": [
         "CVR.Prop.SetCollisionExcludeLayers"
       ]

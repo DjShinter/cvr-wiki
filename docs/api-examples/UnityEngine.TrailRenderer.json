@@ -5,7 +5,7 @@
     "title": "Ball trail that only shows when moving fast",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpeedTrail : WasmBehaviour\n{\n    public TrailRenderer trail;\n    public Rigidbody body;\n    public float minSpeed = 3f;\n\n    void Update()\n    {\n        float speed = body.GetPointVelocity(body.worldCenterOfMass).magnitude;\n        trail.emitting = speed > minSpeed;\n        trail.widthMultiplier = Mathf.Clamp(speed / 20f, 0.02f, 0.2f);\n    }\n\n    void OnCollisionEnter(Collision collision)\n    {\n        if (collision.relativeVelocity.magnitude > 10f)\n            trail.startColor = Color.red;\n    }\n}\n",
-    "explanation": "The trail only emits while the thrown ball is moving faster than minSpeed and gets wider the faster it flies. A hard impact turns the trail head red. Drag the ball's TrailRenderer and Rigidbody into the inspector."
+    "explanation": "The thrown ball emits a trail only while it moves faster than minSpeed, and the trail widens the faster it flies. A hard impact turns the trail head red. Drag the ball's TrailRenderer and Rigidbody into the inspector."
   },
   "combine": [
     "UnityEngine.Rigidbody.GetPointVelocity",
@@ -16,7 +16,7 @@
     "emitting": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SwordSwing : WasmBehaviour\n{\n    public TrailRenderer slash;\n    public Transform blade;\n    public float swingSpeed = 4f;\n\n    private Vector3 lastPos;\n\n    void Start()\n    {\n        lastPos = blade.position;\n    }\n\n    void Update()\n    {\n        float speed = (blade.position - lastPos).magnitude / Mathf.Max(Time.deltaTime, 0.0001f);\n        slash.emitting = speed > swingSpeed;\n        lastPos = blade.position;\n    }\n}\n",
-      "explanation": "emitting pauses or resumes adding new trail points without erasing what is already there. The sword only draws a slash while the blade moves faster than swingSpeed.",
+      "explanation": "Pauses or resumes adding new trail points without erasing what is already there. The sword only draws a slash while the blade moves faster than swingSpeed.",
       "combine": [
         "UnityEngine.TrailRenderer.time",
         "UnityEngine.TrailRenderer.Clear",
@@ -26,7 +26,7 @@
     "Clear": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TeleportTrail : WasmBehaviour\n{\n    public TrailRenderer trail;\n    public Transform respawnPoint;\n\n    [ExternallyVisible]\n    public void ResetBall()\n    {\n        transform.position = respawnPoint.position;\n        trail.Clear();\n    }\n}\n",
-      "explanation": "Clear removes every point of the trail. Call it right after teleporting an object, otherwise the trail draws a long streak from the old position to the new one.",
+      "explanation": "Removes every point of the trail. Call it right after teleporting an object, otherwise the trail draws a long streak from the old position to the new one.",
       "combine": [
         "UnityEngine.TrailRenderer.emitting",
         "UnityEngine.Transform.position"
@@ -35,7 +35,7 @@
     "time": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ComboTrail : WasmBehaviour\n{\n    public TrailRenderer trail;\n\n    [WasmSerialized] private int combo;\n\n    [ExternallyVisible]\n    public void Hit()\n    {\n        combo++;\n        trail.time = Mathf.Min(0.2f + combo * 0.1f, 2f);\n    }\n\n    [ExternallyVisible]\n    public void Miss()\n    {\n        combo = 0;\n        trail.time = 0.2f;\n    }\n}\n",
-      "explanation": "time is how many seconds a trail point lives before it fades out. Each hit in a rhythm game makes the trail longer, and a miss shrinks it back.",
+      "explanation": "Seconds a trail point lives before it fades out. In a rhythm game each hit makes the trail longer and a miss shrinks it back.",
       "combine": [
         "UnityEngine.TrailRenderer.minVertexDistance",
         "UnityEngine.TrailRenderer.emitting"
@@ -44,7 +44,7 @@
     "minVertexDistance": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TrailQuality : WasmBehaviour\n{\n    public TrailRenderer trail;\n\n    void Update()\n    {\n        float dist = Vector3.Distance(Camera.main.transform.position, transform.position);\n        trail.minVertexDistance = dist > 20f ? 0.5f : 0.05f;\n    }\n}\n",
-      "explanation": "minVertexDistance is how far the object has to move before a new point is added. The prop uses coarse spacing while it is far from the camera and fine spacing up close.",
+      "explanation": "How far the object has to move before a new point is added. The prop uses coarse spacing while it is far from the camera and fine spacing up close.",
       "combine": [
         "UnityEngine.Camera.main",
         "UnityEngine.TrailRenderer.time"
@@ -53,7 +53,7 @@
     "autodestruct": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FireworkRocket : WasmBehaviour\n{\n    public TrailRenderer trailPrefab;\n\n    [ExternallyVisible]\n    public void Launch()\n    {\n        TrailRenderer trail = Instantiate(trailPrefab, transform.position, Quaternion.identity);\n        trail.autodestruct = true;\n        trail.time = 1.5f;\n        trail.GetComponent<Rigidbody>().AddForce(Vector3.up * 600f);\n    }\n}\n",
-      "explanation": "autodestruct destroys the GameObject once the trail has no points left and the object stopped moving. Each spawned firework cleans itself up after its trail fades. Instantiate is world only, so this script targets a world.",
+      "explanation": "Destroys the GameObject once the trail has no points left and the object stopped moving, letting each spawned firework clean itself up after its trail fades. Instantiate is world only, and the script targets a world for that reason.",
       "combine": [
         "UnityEngine.Object.Instantiate",
         "UnityEngine.Rigidbody.AddForce"
@@ -62,7 +62,7 @@
     "positionCount": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class TrailDebug : WasmBehaviour\n{\n    public TrailRenderer trail;\n    public TMP_Text label;\n\n    void Update()\n    {\n        label.text = $\"Trail points: {trail.positionCount}\";\n    }\n}\n",
-      "explanation": "positionCount is how many points the trail currently has. It is read only, since points come and go as the object moves; use it to size arrays for GetPositions.",
+      "explanation": "How many points the trail has right now. Points come and go as the object moves, and the property is read only; use it to size arrays for GetPositions.",
       "combine": [
         "UnityEngine.TrailRenderer.GetPositions",
         "TMPro.TMP_Text.text"
@@ -71,7 +71,7 @@
     "GetPosition": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TrailTail : WasmBehaviour\n{\n    public TrailRenderer trail;\n    public Transform tailMarker;\n\n    void Update()\n    {\n        int count = trail.positionCount;\n        tailMarker.gameObject.SetActive(count > 0);\n        if (count > 0)\n            tailMarker.position = trail.GetPosition(0);\n    }\n}\n",
-      "explanation": "GetPosition reads one trail point in world space; index 0 is the oldest. The script keeps a small spark object on the very end of the trail.",
+      "explanation": "Reads one trail point in world space, with index 0 the oldest. The script keeps a small spark object on the very end of the trail.",
       "combine": [
         "UnityEngine.TrailRenderer.positionCount",
         "UnityEngine.GameObject.SetActive"
@@ -80,7 +80,7 @@
     "GetPositions": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TrailHitCheck : WasmBehaviour\n{\n    public TrailRenderer trail;\n    public Transform target;\n    public float hitRadius = 0.3f;\n\n    private Vector3[] points = new Vector3[256];\n\n    void Update()\n    {\n        int count = trail.GetPositions(points);\n        for (int i = 0; i < count; i++)\n        {\n            if ((points[i] - target.position).sqrMagnitude < hitRadius * hitRadius)\n            {\n                Debug.Log(\"Target touched the trail\");\n                return;\n            }\n        }\n    }\n}\n",
-      "explanation": "GetPositions fills your array with as many points as fit and returns how many it wrote. A light cycle game can check whether something crossed the trail by scanning the points.",
+      "explanation": "Fills your array with as many points as fit and returns how many it wrote. Scanning the points is how a light cycle game can check whether something crossed the trail.",
       "combine": [
         "UnityEngine.TrailRenderer.positionCount",
         "UnityEngine.TrailRenderer.GetVisiblePositions"
@@ -89,7 +89,7 @@
     "GetVisiblePositions": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class VisibleTrail : WasmBehaviour\n{\n    public TrailRenderer trail;\n    public LineRenderer copy;\n\n    private Vector3[] points = new Vector3[256];\n\n    void Update()\n    {\n        int count = trail.GetVisiblePositions(points);\n        copy.positionCount = count;\n        for (int i = 0; i < count; i++)\n            copy.SetPosition(i, points[i] + Vector3.up * 0.5f);\n    }\n}\n",
-      "explanation": "GetVisiblePositions returns only the points that are still drawn, skipping ones that have already faded. The script mirrors the visible trail onto a LineRenderer floating above it.",
+      "explanation": "Returns only the points that are still drawn, skipping ones that have already faded. Here the visible trail is mirrored onto a LineRenderer floating above it.",
       "combine": [
         "UnityEngine.TrailRenderer.GetPositions",
         "UnityEngine.LineRenderer.SetPosition"
@@ -98,7 +98,7 @@
     "SetPosition": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TrailWave : WasmBehaviour\n{\n    public TrailRenderer trail;\n\n    void LateUpdate()\n    {\n        int count = trail.positionCount;\n        for (int i = 0; i < count; i++)\n        {\n            Vector3 p = trail.GetPosition(i);\n            p.y += Mathf.Sin(Time.time * 5f + i * 0.5f) * 0.002f;\n            trail.SetPosition(i, p);\n        }\n    }\n}\n",
-      "explanation": "SetPosition moves one existing trail point. This makes the trail of a flying fish ripple slightly by nudging each point up and down every frame.",
+      "explanation": "Moves one existing trail point. Nudging each point up and down every frame makes the trail of a flying fish ripple slightly.",
       "combine": [
         "UnityEngine.TrailRenderer.GetPosition",
         "UnityEngine.TrailRenderer.SetPositions"
@@ -107,7 +107,7 @@
     "SetPositions": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TrailFlatten : WasmBehaviour\n{\n    public TrailRenderer trail;\n    public float groundY;\n\n    private Vector3[] points = new Vector3[256];\n\n    [ExternallyVisible]\n    public void Flatten()\n    {\n        int count = trail.GetPositions(points);\n        for (int i = 0; i < count; i++)\n            points[i].y = groundY;\n        trail.SetPositions(points);\n    }\n}\n",
-      "explanation": "SetPositions replaces the existing points from an array in one call. The tire mark trail is pressed flat onto the ground when Flatten runs. The array can't add new points; use AddPositions for that.",
+      "explanation": "Replaces the existing points from an array in one call. When Flatten runs, the tire mark trail is pressed flat onto the ground. The array can't add new points; AddPositions does that.",
       "combine": [
         "UnityEngine.TrailRenderer.GetPositions",
         "UnityEngine.TrailRenderer.AddPositions"
@@ -116,7 +116,7 @@
     "AddPosition": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TrailSpark : WasmBehaviour\n{\n    public TrailRenderer trail;\n\n    [ExternallyVisible]\n    public void MarkHere()\n    {\n        trail.AddPosition(transform.position + Vector3.up * 0.2f);\n    }\n}\n",
-      "explanation": "AddPosition appends one point to the trail at a world position you choose, without waiting for the object to move. A button can add a small bump to the trail as a marker.",
+      "explanation": "Appends one point at a world position you choose, without waiting for the object to move. A button can add a small bump to the trail as a marker.",
       "combine": [
         "UnityEngine.TrailRenderer.AddPositions",
         "UnityEngine.TrailRenderer.Clear"
@@ -125,7 +125,7 @@
     "AddPositions": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TrailFromPath : WasmBehaviour\n{\n    public TrailRenderer trail;\n    public Transform[] waypoints;\n\n    [ExternallyVisible]\n    public void ShowRoute()\n    {\n        Vector3[] points = new Vector3[waypoints.Length];\n        for (int i = 0; i < waypoints.Length; i++)\n            points[i] = waypoints[i].position;\n        trail.Clear();\n        trail.AddPositions(points);\n    }\n}\n",
-      "explanation": "AddPositions appends several points at once. The route preview fills the trail with a set of waypoints so it fades out over the trail time like a comet showing the way.",
+      "explanation": "Appends several points at once. The route preview fills the trail with a set of waypoints, and they fade out over the trail time like a comet showing the way.",
       "combine": [
         "UnityEngine.TrailRenderer.AddPosition",
         "UnityEngine.TrailRenderer.time"
@@ -134,7 +134,7 @@
     "BakeMesh": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FreezeTrail : WasmBehaviour\n{\n    public TrailRenderer trail;\n    public MeshFilter output;\n\n    [ExternallyVisible]\n    public void Freeze()\n    {\n        Mesh mesh = new Mesh();\n        trail.BakeMesh(mesh, true);\n        output.sharedMesh = mesh;\n        trail.Clear();\n    }\n}\n",
-      "explanation": "BakeMesh captures the current trail as a mesh. The world freezes a light painting into solid geometry; with useTransform true the mesh is in world space, so place the output object at the origin.",
+      "explanation": "Captures the current trail as a mesh, here freezing a light painting into solid geometry in a world. With useTransform true the mesh is in world space, and the output object belongs at the origin.",
       "combine": [
         "UnityEngine.Mesh",
         "UnityEngine.MeshFilter.sharedMesh",
@@ -144,7 +144,7 @@
     "startWidth": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BrushSize : WasmBehaviour\n{\n    public TrailRenderer brush;\n\n    [ExternallyVisible]\n    public void SetSize(float size)\n    {\n        brush.startWidth = Mathf.Clamp(size, 0.005f, 0.2f);\n        brush.endWidth = brush.startWidth * 0.5f;\n    }\n}\n",
-      "explanation": "startWidth is the width at the head of the trail, next to the object. A slider sets the brush size of a light painting wand.",
+      "explanation": "Width at the head of the trail, next to the object. A slider sets the brush size of a light painting wand.",
       "combine": [
         "UnityEngine.TrailRenderer.endWidth",
         "UnityEngine.TrailRenderer.widthCurve"
@@ -153,7 +153,7 @@
     "endWidth": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CometTail : WasmBehaviour\n{\n    public TrailRenderer tail;\n\n    void Start()\n    {\n        tail.startWidth = 0.3f;\n        tail.endWidth = 0f;\n        tail.time = 1f;\n    }\n}\n",
-      "explanation": "endWidth is the width at the oldest end of the trail. Going to zero gives a comet shaped tail.",
+      "explanation": "Width at the oldest end of the trail. Set it to zero for a comet shaped tail.",
       "combine": [
         "UnityEngine.TrailRenderer.startWidth",
         "UnityEngine.TrailRenderer.time"
@@ -162,7 +162,7 @@
     "widthMultiplier": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BoostTrail : WasmBehaviour\n{\n    public TrailRenderer exhaust;\n\n    [ExternallyVisible]\n    public void SetBoost(bool boosting)\n    {\n        exhaust.widthMultiplier = boosting ? 2.5f : 1f;\n        exhaust.time = boosting ? 0.8f : 0.3f;\n    }\n}\n",
-      "explanation": "widthMultiplier scales the entire width curve. The kart exhaust gets wider and longer while boost is held.",
+      "explanation": "Scales the entire width curve. While boost is held, the kart exhaust gets wider and longer.",
       "combine": [
         "UnityEngine.TrailRenderer.widthCurve",
         "UnityEngine.TrailRenderer.time"
@@ -171,7 +171,7 @@
     "widthCurve": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RibbonShape : WasmBehaviour\n{\n    public TrailRenderer ribbon;\n\n    void Start()\n    {\n        ribbon.widthCurve = new AnimationCurve(new Keyframe[] {\n            new Keyframe(0f, 0f),\n            new Keyframe(0.2f, 1f),\n            new Keyframe(1f, 0f) });\n        ribbon.widthMultiplier = 0.15f;\n    }\n}\n",
-      "explanation": "widthCurve sets the width along the trail from head (0) to tail (1). Starting at zero hides the hard edge at the object and swells into a ribbon.",
+      "explanation": "Width along the trail from head (0) to tail (1). Start the curve at zero to hide the hard edge at the object and let it swell into a ribbon.",
       "combine": [
         "UnityEngine.AnimationCurve",
         "UnityEngine.TrailRenderer.widthMultiplier"
@@ -180,7 +180,7 @@
     "startColor": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TeamTrail : WasmBehaviour\n{\n    public TrailRenderer trail;\n    public Color redTeam = Color.red;\n    public Color blueTeam = Color.blue;\n\n    [ExternallyVisible]\n    public void JoinRed() { SetTeam(redTeam); }\n\n    [ExternallyVisible]\n    public void JoinBlue() { SetTeam(blueTeam); }\n\n    void SetTeam(Color c)\n    {\n        trail.startColor = c;\n        c.a = 0f;\n        trail.endColor = c;\n    }\n}\n",
-      "explanation": "startColor tints the head of the trail. The ball takes on the color of the team that last touched it and fades out toward the tail. The material needs to use vertex colors.",
+      "explanation": "Tints the head of the trail. The ball takes on the color of the team that last touched it and fades out toward the tail. The material needs to use vertex colors.",
       "combine": [
         "UnityEngine.TrailRenderer.endColor",
         "UnityEngine.TrailRenderer.colorGradient"
@@ -189,7 +189,7 @@
     "endColor": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CoolingTrail : WasmBehaviour\n{\n    public TrailRenderer trail;\n\n    void Start()\n    {\n        trail.startColor = new Color(1f, 0.9f, 0.4f);\n        trail.endColor = new Color(0.6f, 0.1f, 0f, 0f);\n        Debug.Log($\"Trail fades to {trail.endColor}\");\n    }\n}\n",
-      "explanation": "endColor tints the tail of the trail. A hot yellow head cooling to a transparent dark red makes a good ember or meteor trail.",
+      "explanation": "Tints the tail of the trail. A hot yellow head cooling to a transparent dark red makes a good ember or meteor trail.",
       "combine": [
         "UnityEngine.TrailRenderer.startColor",
         "UnityEngine.TrailRenderer.colorGradient"
@@ -198,7 +198,7 @@
     "colorGradient": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpeedColorTrail : WasmBehaviour\n{\n    public TrailRenderer trail;\n    public Rigidbody body;\n\n    void Update()\n    {\n        float t = Mathf.Clamp01(body.GetPointVelocity(body.worldCenterOfMass).magnitude / 15f);\n        Gradient g = new Gradient();\n        g.SetKeys(\n            new GradientColorKey[] { new GradientColorKey(Color.Lerp(Color.cyan, Color.red, t), 0f), new GradientColorKey(Color.white, 1f) },\n            new GradientAlphaKey[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0f, 1f) });\n        trail.colorGradient = g;\n    }\n}\n",
-      "explanation": "colorGradient defines color and alpha along the whole trail. Reading it gives a copy, so build a new Gradient and assign it. The trail head shifts from cyan to red as the object speeds up.",
+      "explanation": "Color and alpha along the whole trail. Reading it gives you a copy, so build a new Gradient and assign it. Here the trail head shifts from cyan to red as the object speeds up.",
       "combine": [
         "UnityEngine.Gradient.SetKeys",
         "UnityEngine.Rigidbody.GetPointVelocity"
@@ -207,7 +207,7 @@
     "alignment": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FlatTireTrack : WasmBehaviour\n{\n    public TrailRenderer track;\n\n    void Start()\n    {\n        track.alignment = LineAlignment.TransformZ;\n        track.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);\n    }\n}\n",
-      "explanation": "alignment decides whether the trail faces the camera (View) or follows the transform's Z axis (TransformZ). A tire track lies flat on the road when the trail's transform points down.",
+      "explanation": "Whether the trail faces the camera (View) or follows the transform's Z axis (TransformZ). Point the trail's transform down and a tire track lies flat on the road.",
       "combine": [
         "UnityEngine.Transform.localRotation",
         "UnityEngine.TrailRenderer.textureMode"
@@ -216,7 +216,7 @@
     "textureMode": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FootstepTrail : WasmBehaviour\n{\n    public TrailRenderer steps;\n\n    void Start()\n    {\n        steps.textureMode = LineTextureMode.Tile;\n        steps.textureScale = new Vector2(2f, 1f);\n    }\n}\n",
-      "explanation": "textureMode controls how the texture runs along the trail. Tile repeats it per world unit, so a footprint texture keeps a constant spacing however long the trail gets.",
+      "explanation": "How the texture runs along the trail. Tile repeats it per world unit, and a footprint texture keeps constant spacing however long the trail gets.",
       "combine": [
         "UnityEngine.TrailRenderer.textureScale"
       ]
@@ -224,7 +224,7 @@
     "textureScale": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PulseTrail : WasmBehaviour\n{\n    public TrailRenderer trail;\n\n    void Update()\n    {\n        trail.textureScale = new Vector2(1f + Mathf.PingPong(Time.time * 2f, 3f), 1f);\n    }\n}\n",
-      "explanation": "textureScale multiplies the texture coordinates along (x) and across (y) the trail. Animating x squeezes and stretches a striped texture into a pulsing effect.",
+      "explanation": "Multiplies the texture coordinates along (x) and across (y) the trail. Animate x to squeeze and stretch a striped texture into a pulsing effect.",
       "combine": [
         "UnityEngine.TrailRenderer.textureMode"
       ]
@@ -232,7 +232,7 @@
     "numCapVertices": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SmoothBrush : WasmBehaviour\n{\n    public TrailRenderer brush;\n\n    void Start()\n    {\n        brush.numCapVertices = 5;\n        brush.numCornerVertices = 3;\n    }\n}\n",
-      "explanation": "numCapVertices rounds the two ends of the trail. Rounded caps make a thick paint stroke look like a brush instead of a strip of tape.",
+      "explanation": "Rounds the two ends of the trail. With rounded caps a thick paint stroke looks like a brush instead of a strip of tape.",
       "combine": [
         "UnityEngine.TrailRenderer.numCornerVertices",
         "UnityEngine.TrailRenderer.startWidth"
@@ -241,7 +241,7 @@
     "numCornerVertices": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TrailCorners : WasmBehaviour\n{\n    public TrailRenderer trail;\n\n    [ExternallyVisible]\n    public void SetQuality(int level)\n    {\n        trail.numCornerVertices = Mathf.Clamp(level, 0, 8);\n    }\n}\n",
-      "explanation": "numCornerVertices adds vertices at each bend of the trail so sharp turns don't leave gaps. A quality setting can lower it on busy scenes.",
+      "explanation": "Extra vertices at each bend keep sharp turns from leaving gaps. A quality setting can lower it on busy scenes.",
       "combine": [
         "UnityEngine.TrailRenderer.numCapVertices"
       ]
@@ -249,7 +249,7 @@
     "generateLightingData": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LitTrail : WasmBehaviour\n{\n    public TrailRenderer trail;\n\n    void Start()\n    {\n        trail.generateLightingData = true;\n        Debug.Log($\"Trail lighting data: {trail.generateLightingData}\");\n    }\n}\n",
-      "explanation": "generateLightingData builds normals and tangents for the trail mesh, which lit materials need for correct shading. Unlit glowing trails don't need it.",
+      "explanation": "Builds normals and tangents for the trail mesh, needed by lit materials for correct shading. Unlit glowing trails can skip it.",
       "combine": [
         "UnityEngine.TrailRenderer.alignment",
         "UnityEngine.Material"
@@ -258,7 +258,7 @@
     "shadowBias": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TrailShadow : WasmBehaviour\n{\n    public TrailRenderer smoke;\n\n    void Start()\n    {\n        smoke.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;\n        smoke.shadowBias = 0.4f;\n    }\n}\n",
-      "explanation": "shadowBias offsets the trail's shadow along the light direction, as a fraction of the trail width, to avoid self shadowing on camera facing trails. It only matters when the trail casts shadows.",
+      "explanation": "Offsets the trail's shadow along the light direction, as a fraction of the trail width, to avoid self shadowing on camera facing trails. It only matters when the trail casts shadows.",
       "combine": [
         "UnityEngine.Renderer.shadowCastingMode"
       ]
@@ -266,7 +266,7 @@
     "maskInteraction": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MaskedTrail : WasmBehaviour\n{\n    public TrailRenderer trail;\n\n    void Start()\n    {\n        trail.maskInteraction = SpriteMaskInteraction.VisibleInsideMask;\n    }\n}\n",
-      "explanation": "maskInteraction lets a SpriteMask clip the trail, so a cursor trail on a 2D arcade screen stays inside the screen area.",
+      "explanation": "Lets a SpriteMask clip the trail. A cursor trail on a 2D arcade screen then stays inside the screen area.",
       "combine": [
         "UnityEngine.Renderer.sortingOrder"
       ]

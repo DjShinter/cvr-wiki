@@ -4,7 +4,7 @@ description: "Teleport the local player to a specific position when they are ful
 tags: [lua, example]
 ---
 
-TL;DR: Teleport the local player to a fixed position when `ImmersionDepth` reaches `1`. Use it as a world script; avatar and prop scripts can only move the player when the world allows flight and the player's movement settings allow it (see [PlayerAPI](../api/player-api#who-can-call-what)).
+This script teleports the local player to a fixed position once they are fully under water, meaning `ImmersionDepth` reaches `1`. Use it as a world script. Avatar and prop scripts can only move the player when the world allows flight and the player's movement settings allow it, as explained in [PlayerAPI](../api/player-api#who-can-call-what).
 
 ```lua
 UnityEngine = require("UnityEngine")

@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.UI.BaseMeshEffect",
-  "summary": "Base class of UI mesh effects such as Shadow and Outline. Scripts mostly toggle an effect or reach its subclass fields.",
+  "summary": "Base class of UI mesh effects such as Shadow and Outline. Scripts mostly toggle an effect or reach the fields of its subclass.",
   "example": {
     "title": "Toggle a text shadow effect",
     "target": "prop",
     "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class EffectToggle : WasmBehaviour\n{\n    public BaseMeshEffect effect;\n    public Graphic graphic;\n\n    [ExternallyVisible]\n    public void Toggle()\n    {\n        effect.enabled = !effect.enabled;\n        graphic.SetVerticesDirty();\n        Debug.Log($\"{effect.GetType().Name} enabled {effect.enabled}\");\n    }\n}\n",
-    "explanation": "Any mesh effect component (a Shadow or Outline) can be dragged into `effect`. After toggling it, `SetVerticesDirty` makes the graphic rebuild its mesh."
+    "explanation": "Drag any mesh effect component (a Shadow or Outline) into `effect`. After it is toggled, `SetVerticesDirty` tells the graphic to rebuild its mesh."
   },
   "combine": [
     "UnityEngine.UI.Shadow",
@@ -15,7 +15,7 @@
     "ModifyMesh": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ManualMeshEffect : WasmBehaviour\n{\n    public BaseMeshEffect effect;\n    public Mesh uiMesh;\n\n    [ExternallyVisible]\n    public void ApplyOnce()\n    {\n        VertexHelper helper = new VertexHelper(uiMesh);\n        effect.ModifyMesh(helper);\n        helper.FillMesh(uiMesh);\n        helper.Dispose();\n    }\n}\n",
-      "explanation": "`ModifyMesh` runs the effect on a VertexHelper (or directly on a Mesh) by hand. Graphics already call it on every rebuild, so calling it yourself is only useful for baking an effect into a mesh you draw elsewhere.",
+      "explanation": "`ModifyMesh` runs the effect by hand on a VertexHelper (or directly on a Mesh). Graphics already call it on every rebuild, so you only need it to bake an effect into a mesh you draw elsewhere.",
       "combine": [
         "UnityEngine.UI.VertexHelper",
         "UnityEngine.UI.Shadow"

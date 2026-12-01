@@ -4,15 +4,17 @@ description: "UnityEngine.Physics2D for ChilloutVR WASM scripts: 59 bound member
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Static queries and global settings for Unity's 2D physics engine. In ChilloutVR you use it for 2D minigames such as an arcade cabinet, a pinball table or a puzzle board, where ray, shape and overlap queries find what a ball or cursor touches. The queries work in props, but Rigidbody2D, joints and SpriteRenderer are stripped from props, so moving 2D games belong in worlds. Almost every setting is read only for scripts; only the gravity setter and SetLayerCollisionMask can change the simulation, and only in worlds. It has 59 bound members and works in worlds and props. Of these, 7 members are world-only, so props and avatars get a stub that does nothing. In avatars, 51 members throw in the current game build and none run.
+Static queries and global settings for Unity's 2D physics engine. In ChilloutVR it powers 2D minigames like an arcade cabinet, a pinball table or a puzzle board, where ray, shape and overlap queries find out what a ball or cursor is touching. The queries work in props, but Rigidbody2D, joints and SpriteRenderer are stripped from props, so a 2D game with moving parts belongs in a world. Scripts can only read almost every setting; the gravity setter and SetLayerCollisionMask are the only ways to change the simulation, and both only work in worlds. Scripts in worlds and props can use 59 bound members, although 7 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 51 of the members throw there and none of them run.
 
 <ApiAvailability world="limited" prop="limited" avatar="limited" />
 
-Unity reference: [UnityEngine.Physics2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics2d) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics2d); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Ground check for an arcade cabinet platformer** (world script). A 2D runner on an arcade cabinet in a world casts a short ray below the hero to decide whether a jump is allowed, and a button on the cabinet calls Jump. Unity's 2D physics always runs in the world X and Y plane, so build the playfield facing the world Z axis and keep the cabinet upright. Rigidbody2D `velocity` is not bound in the current game build, so the script reads it with `GetPointVelocity` at the `worldCenterOfMass` and changes it with an `Impulse` force scaled by the mass.
+### Ground check for an arcade cabinet platformer
+
+A 2D runner on an arcade cabinet in a world casts a short ray below the hero to decide whether it may jump, and a button on the cabinet calls Jump. Unity's 2D physics always runs in the world X and Y plane, so build the playfield facing the world Z axis and keep the cabinet upright. Because Rigidbody2D `velocity` is not bound in the current game build, the script reads it with `GetPointVelocity` at the `worldCenterOfMass` and changes it with an `Impulse` force scaled by the mass. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -55,7 +57,15 @@ public partial class CabinetJumper : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -123,7 +133,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### angularSleepTolerance
 
-angularSleepTolerance is the turn rate below which a body may fall asleep. A spinning prize wheel uses it to decide when the wheel has really stopped and the result can be read. (world script)
+The turn rate below which a body may fall asleep. A spinning prize wheel uses it to tell when the wheel has really stopped and the result can be read. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -158,7 +168,7 @@ Combine with [`Rigidbody2D.angularVelocity`](/wasm/api/types/unityengine/rigidbo
 
 ### autoSyncTransforms
 
-`autoSyncTransforms` is not bound in the current game build, so the call does nothing and returns a default value. Assume Transform moves are not visible to queries until the next physics step, and move pieces through `Rigidbody2D.position` so a query in the same frame still sees the new spot. (world script)
+`autoSyncTransforms` is not bound in the current game build, and the call does nothing beyond returning a default value. Assume queries will not see Transform moves until the next physics step. Move pieces through `Rigidbody2D.position` instead, and a query in the same frame still sees the new spot. Written as a world script.
 
 <ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
 
@@ -188,7 +198,7 @@ Combine with [`Rigidbody2D.position`](/wasm/api/types/unityengine/rigidbody2d#po
 
 ### baumgarteScale
 
-baumgarteScale is how quickly the solver pushes overlapping bodies apart. It is read only for scripts, so a stacking game can only report it, for example in a debug panel that explains why tall stacks jitter. (prop script)
+How quickly the solver pushes overlapping bodies apart. Scripts can only read it, so a stacking game can do no more than report it, for instance in a debug panel that explains why tall stacks jitter. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -214,7 +224,7 @@ Combine with [`Physics2D.baumgarteTOIScale`](/wasm/api/types/unityengine/physics
 
 ### baumgarteTOIScale
 
-baumgarteTOIScale is the overlap correction used for continuous collision. A fast ball that uses continuous detection compares it with the normal scale to log how the game resolves fast impacts. (world script)
+The overlap correction used for continuous collision. A fast ball with continuous detection compares it against the normal scale and logs how the game resolves fast impacts. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -240,7 +250,7 @@ Combine with [`Physics2D.baumgarteScale`](/wasm/api/types/unityengine/physics2d#
 
 ### BoxCast
 
-BoxCast sweeps a box and returns the first hit, which is a good way to snap a sliding tile in a puzzle board to the nearest wall. The tile moves by the hit distance instead of overlapping its neighbour. (world script)
+Sweeps a box and returns the first hit. On a puzzle board it snaps a sliding tile to the nearest wall: the tile moves by the hit distance and never overlaps its neighbour. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -271,7 +281,7 @@ Combine with [`Physics2D.OverlapBox`](/wasm/api/types/unityengine/physics2d#over
 
 ### BoxCastAll
 
-BoxCastAll returns every collider a swept box passes through, here a sword swipe in a 2D brawler cabinet that knocks out every enemy in its arc. It allocates a new array each call, which is fine for occasional button presses. (prop script)
+Every collider a swept box passes through. A sword swipe in a 2D brawler cabinet knocks out every enemy in its arc. A new array is allocated on each call, which is fine for an occasional button press. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -305,7 +315,7 @@ Combine with [`GameObject.SetActive`](/wasm/api/types/unityengine/gameobject#set
 
 ### BoxCastNonAlloc
 
-`BoxCastNonAlloc` is not bound in the current game build, so the call does nothing and returns a default value. Use `BoxCastAll`, which returns a new array of hits, or `BoxCast` for the first hit only. Here a falling puzzle block checks what it will land on every physics step, stops itself with an impulse and snaps onto the hit. (world script)
+`BoxCastNonAlloc` is not bound in the current game build: the call does nothing and returns a default value. Use `BoxCastAll`, which returns a new array of hits, or `BoxCast` if you only need the first hit. Every physics step a falling puzzle block checks what it will land on, stops itself with an impulse and snaps onto the hit. Written as a world script.
 
 <ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
 
@@ -342,7 +352,7 @@ Combine with [`Physics2D.BoxCastAll`](/wasm/api/types/unityengine/physics2d#boxc
 
 ### callbacksOnDisable
 
-callbacksOnDisable says whether disabling a collider still sends exit callbacks. A zone counter that hides collected items only relies on OnTriggerExit2D when it is true, otherwise it decrements by hand. (prop script)
+Whether disabling a collider still sends exit callbacks. The zone counter that hides collected items relies on OnTriggerExit2D only when this is true, and decrements by hand otherwise. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -371,7 +381,7 @@ Combine with [`GameObject.SetActive`](/wasm/api/types/unityengine/gameobject#set
 
 ### CapsuleCast
 
-CapsuleCast sweeps a capsule and returns the first hit, used here to find how far a 2D hero can drop before landing so a landing marker can be shown on the cabinet screen. (world script)
+Sweeps a capsule and returns the first hit. The cabinet finds how far a 2D hero can drop before landing and shows a landing marker on its screen. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -402,7 +412,7 @@ Combine with [`Physics2D.CapsuleCastAll`](/wasm/api/types/unityengine/physics2d#
 
 ### CapsuleCastAll
 
-CapsuleCastAll returns everything a dashing hero would pass through, so a dash move in a cabinet game can collect every coin trigger along the path at once. (world script)
+Returns everything a dashing hero would pass through. A dash move in a cabinet game collects every coin trigger along the path at once. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -436,7 +446,7 @@ Combine with [`Physics2D.CapsuleCast`](/wasm/api/types/unityengine/physics2d#cap
 
 ### CapsuleCastNonAlloc
 
-`CapsuleCastNonAlloc` is not bound in the current game build, so the call does nothing and returns a default value. Use `CapsuleCastAll` or `CapsuleCast` instead. Here a capsule shaped like a 2D character is swept ahead of a side scroller hero so it stops before walls; the capsule size and direction match a CapsuleCollider2D on the hero. Rigidbody2D `velocity` is not bound either, so the helpers read it with `GetPointVelocity` and change it with an `Impulse` force. (world script)
+Not bound in the current game build, so `CapsuleCastNonAlloc` does nothing and returns a default value; use `CapsuleCastAll` or `CapsuleCast` instead. A capsule shaped like a 2D character is swept ahead of a side scroller hero to stop it before walls, with size and direction matching a CapsuleCollider2D on the hero. Rigidbody2D `velocity` is not bound either, which is why the helpers read it with `GetPointVelocity` and change it with an `Impulse` force. Written as a world script.
 
 <ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
 
@@ -481,7 +491,7 @@ Combine with [`Physics2D.CapsuleCastAll`](/wasm/api/types/unityengine/physics2d#
 
 ### CircleCast
 
-CircleCast sweeps a circle the size of the ball and returns the first hit, which lets a pool or golf minigame draw an aim guide that stops where the ball would first touch something. (world script)
+Sweeps a circle the size of the ball and returns the first hit. A pool or golf minigame can draw an aim guide that ends where the ball would first touch something. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -511,7 +521,7 @@ Combine with [`Physics2D.CircleCastAll`](/wasm/api/types/unityengine/physics2d#c
 
 ### CircleCastAll
 
-CircleCastAll returns every collider a swept circle crosses. A world bowling style board game uses it to count which pins a rolled ball path would clip before actually rolling. (world script)
+Every collider a swept circle crosses. Before anything actually rolls, a world bowling style board game counts which pins the planned ball path would clip. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -542,7 +552,7 @@ Combine with [`Physics2D.CircleCast`](/wasm/api/types/unityengine/physics2d#circ
 
 ### CircleCastNonAlloc
 
-`CircleCastNonAlloc` is not bound in the current game build, so the call does nothing and returns a default value. Use `CircleCastAll` or `CircleCast` instead. Here a circle is swept along the ball's path in a breakout game, so a fast ball never tunnels through a thin brick, and the first hit that is not the ball reflects its velocity. Rigidbody2D `velocity` is not bound either, so the helpers read it with `GetPointVelocity` and change it with an `Impulse` force. (world script)
+`CircleCastNonAlloc` is not bound in the current game build, so calling it does nothing and returns a default value. Reach for `CircleCastAll` or `CircleCast`. In the breakout game a circle is swept along the ball's path, a fast ball never tunnels through a thin brick, and the first hit that is not the ball reflects its velocity. Rigidbody2D `velocity` is not bound either, which is why the helpers read it with `GetPointVelocity` and change it with an `Impulse` force. Written as a world script.
 
 <ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
 
@@ -585,7 +595,7 @@ Combine with [`Physics2D.CircleCastAll`](/wasm/api/types/unityengine/physics2d#c
 
 ### ClosestPoint
 
-ClosestPoint returns the point on a 2D collider or body nearest to a position. A magnet in a pinball table uses it to pull the ball toward the nearest point of its target shape. (world script)
+The point on a 2D collider or body nearest to a position. A magnet in the pinball table pulls the ball toward the nearest point of its target shape. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -614,7 +624,7 @@ Combine with [`Collider2D`](/wasm/api/types/unityengine/collider2d), [`Rigidbody
 
 ### defaultContactOffset
 
-defaultContactOffset is the skin distance 2D colliders keep around themselves. A kinematic mover subtracts it from a cast distance so it stops just short of a wall instead of sinking into it. (world script)
+The skin distance 2D colliders keep around themselves. A kinematic mover subtracts it from a cast distance and stops just short of a wall instead of sinking in. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -645,7 +655,7 @@ Combine with [`Physics2D.BoxCast`](/wasm/api/types/unityengine/physics2d#boxcast
 
 ### defaultPhysicsScene
 
-defaultPhysicsScene returns the PhysicsScene2D that all 2D bodies live in, and its query methods take explicit distance and filter arguments. A replay rewind tool uses it to raycast with a ContactFilter2D. (prop script)
+The PhysicsScene2D every 2D body lives in; its query methods take explicit distance and filter arguments. A replay rewind tool raycasts through it with a ContactFilter2D. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -674,7 +684,7 @@ Combine with [`PhysicsScene2D`](/wasm/api/types/unityengine/physicsscene2d), [`P
 
 ### Distance
 
-Distance measures the gap between two 2D colliders and returns a ColliderDistance2D. A claw machine cabinet uses it to report how close the claw is to the prize and whether they overlap. (prop script)
+Measures the gap between two 2D colliders and returns a ColliderDistance2D. The claw machine cabinet reports how close the claw is to the prize and whether the two overlap. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -701,7 +711,7 @@ Combine with [`ColliderDistance2D`](/wasm/api/types/unityengine/colliderdistance
 
 ### GetContacts
 
-GetContacts copies the current contact points of a collider or body into an array. A pinball flipper reads them to find how hard the ball is pressing on it and adds a kick when the player flips. (world script)
+Copies a collider's or body's current contact points into an array. A pinball flipper reads them to see how hard the ball is pressing on it, and adds a kick when the player flips. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -733,7 +743,7 @@ Combine with [`ContactPoint2D`](/wasm/api/types/unityengine/contactpoint2d), [`C
 
 ### GetIgnoreCollision
 
-GetIgnoreCollision tells you whether two specific colliders currently ignore each other. A ghost toggle in a puzzle board flips the state so a block can pass through one door. (world script)
+Whether two specific colliders currently ignore each other. A ghost toggle on a puzzle board flips the state and lets a block pass through one door. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -763,7 +773,7 @@ Combine with [`Physics2D.IgnoreCollision`](/wasm/api/types/unityengine/physics2d
 
 ### GetIgnoreLayerCollision
 
-GetIgnoreLayerCollision reads the project collision matrix for two layers. A prop that puts its balls and walls on content layers can warn at start when the game's matrix would let balls fall through walls. (prop script)
+Reads the project collision matrix for two layers. If a prop keeps its balls and walls on content layers, it can warn at start when the game's matrix would let balls fall through the walls. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -791,7 +801,7 @@ Combine with [`Physics2D.GetLayerCollisionMask`](/wasm/api/types/unityengine/phy
 
 ### GetLayerCollisionMask
 
-GetLayerCollisionMask returns the mask of layers a layer collides with. A cabinet game uses it as the query mask, so its raycasts hit exactly what its ball would collide with. (world script)
+The mask of layers a given layer collides with. Used as the query mask in a cabinet game, it makes raycasts hit exactly what the ball would collide with. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -822,7 +832,7 @@ Combine with [`Physics2D.SetLayerCollisionMask`](/wasm/api/types/unityengine/phy
 
 ### GetRayIntersection
 
-GetRayIntersection casts a 3D ray into the 2D world and returns the first 2D collider it hits. A world whiteboard game uses it to turn a laser pointer aimed at the board into a click on a 2D tile. (world script)
+Casts a 3D ray into the 2D world and returns the first 2D collider it hits. A world whiteboard game turns a laser pointer aimed at the board into a click on a 2D tile. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -851,7 +861,7 @@ Combine with [`Physics2D.GetRayIntersectionAll`](/wasm/api/types/unityengine/phy
 
 ### GetRayIntersectionAll
 
-GetRayIntersectionAll returns every 2D collider pierced by a 3D ray. A shooting gallery prop uses a piercing shot that pops every balloon behind the first one. (prop script)
+Every 2D collider a 3D ray pierces. In the shooting gallery prop, a piercing shot pops every balloon behind the first one too. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -883,7 +893,7 @@ Combine with [`Physics2D.GetRayIntersection`](/wasm/api/types/unityengine/physic
 
 ### GetRayIntersectionNonAlloc
 
-GetRayIntersectionNonAlloc takes a 3D ray and returns every 2D collider it passes through, here a laser pointer aimed at a wall of stacked 2D layers in a world gallery. The results come sorted by depth along the ray. (world script)
+Takes a 3D ray and returns every 2D collider it passes through, sorted by depth along the ray. In a world gallery, a laser pointer is aimed at a wall of stacked 2D layers. Written as a world script.
 
 <ApiAvailability world="limited" prop="limited" avatar="fails" access="any target" note="2 of the 3 overloads (int GetRayIntersectionNonAlloc(Ray ray, RaycastHit2D[] results); int GetRayIntersectionNonAlloc(Ray ray, RaycastHit2D[] results, float distance)) are no longer bound by the current game build, so those overloads do nothing and return a default value." />
 
@@ -914,7 +924,7 @@ Combine with [`Physics2D.GetRayIntersection`](/wasm/api/types/unityengine/physic
 
 ### gravity
 
-gravity is the 2D gravity vector. Any script can read it, but only a world script can set it; this world puzzle flips gravity when a lever is pulled. Inside a prop, leave global gravity alone. (world script)
+The 2D gravity vector. Any script can read it but only a world script can set it, and this world puzzle flips gravity when a lever is pulled. In a prop, leave global gravity alone. Written as a world script.
 
 <ApiAvailability world="works" prop="limited" avatar="limited" access="any target" />
 
@@ -947,7 +957,7 @@ Combine with [`Rigidbody2D.gravityScale`](/wasm/api/types/unityengine/rigidbody2
 
 ### IgnoreCollision
 
-IgnoreCollision makes two specific colliders pass through each other. A pinball launcher ignores the lane gate while the ball is being launched, then restores it so the ball cannot fall back. (world script)
+Lets two specific colliders pass through each other. A pinball launcher ignores the lane gate while the ball is launched, then restores the gate so the ball cannot fall back. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -986,7 +996,7 @@ Combine with [`Physics2D.GetIgnoreCollision`](/wasm/api/types/unityengine/physic
 
 ### IsTouching
 
-IsTouching checks whether two 2D colliders are in contact during the last physics step. A puzzle board lights a socket when the matching piece touches it. (prop script)
+Whether two 2D colliders were in contact during the last physics step. A puzzle board lights up a socket when the matching piece touches it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1016,7 +1026,7 @@ Combine with [`Collider2D.IsTouching`](/wasm/api/types/unityengine/collider2d#is
 
 ### IsTouchingLayers
 
-IsTouchingLayers checks whether a collider touches anything on the given layers. A 2D platformer uses it on the hero's feet collider as a cheap ground check before allowing a jump. (world script)
+Checks if a collider touches anything on the given layers. On the hero's feet collider it makes a cheap ground check before a jump is allowed. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1045,7 +1055,7 @@ Combine with [`Physics2D.IsTouching`](/wasm/api/types/unityengine/physics2d#isto
 
 ### linearSleepTolerance
 
-linearSleepTolerance is the speed below which a body may sleep. A dice tray uses it to detect a settled die sooner by putting it to sleep once it slows under that speed. (world script)
+The speed below which a body may sleep. A dice tray puts a die to sleep once it slows under that speed and detects the settled die sooner. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1077,7 +1087,7 @@ Combine with [`Rigidbody2D.GetPointVelocity`](/wasm/api/types/unityengine/rigidb
 
 ### Linecast
 
-Linecast tests the segment between two points and returns the first hit. An enemy in a cabinet game only chases the hero when it has a clear line of sight through the level walls. Rigidbody2D `velocity` is not bound in the current game build, so the script reads it with `GetPointVelocity` at the `worldCenterOfMass` and changes it with an `Impulse` force scaled by the mass. (world script)
+Tests the segment between two points and returns the first hit. An enemy in a cabinet game only chases the hero when it has a clear line of sight through the level walls. Rigidbody2D `velocity` is not bound in the current game build, so the script reads it with `GetPointVelocity` at the `worldCenterOfMass` and changes it with an `Impulse` force scaled by the mass. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1120,7 +1130,7 @@ Combine with [`Physics2D.LinecastAll`](/wasm/api/types/unityengine/physics2d#lin
 
 ### LinecastAll
 
-LinecastAll returns everything along a segment. A chain lightning power up in a breakout game zaps every brick between the paddle and the ball in one go. (prop script)
+Everything along a segment. A chain lightning power up in a breakout game zaps all the bricks between the paddle and the ball in one go. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1153,7 +1163,7 @@ Combine with [`Physics2D.Linecast`](/wasm/api/types/unityengine/physics2d#lineca
 
 ### LinecastNonAlloc
 
-`LinecastNonAlloc` is not bound in the current game build, so the call does nothing and returns a default value. Use `LinecastAll`, which returns every hit along the segment as a new array. Here it counts how many glass panes sit between a laser emitter and its receiver in a light puzzle board, and the puzzle is solved when exactly the target number of panes is crossed. (prop script)
+Calling `LinecastNonAlloc` does nothing and returns a default value, because it is not bound in the current game build. `LinecastAll` works and returns every hit along the segment as a new array. On a light puzzle board it counts the glass panes between a laser emitter and its receiver, and the puzzle is solved when exactly the target number of panes is crossed. Written as a prop script.
 
 <ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
 
@@ -1181,7 +1191,7 @@ Combine with [`Physics2D.LinecastAll`](/wasm/api/types/unityengine/physics2d#lin
 
 ### maxAngularCorrection
 
-maxAngularCorrection limits how much rotation the solver fixes per step on joints. A chain of hinged pendulums logs it so you can tell whether a twisted chain will snap back in one step or slowly. (world script)
+Limits how much rotation the solver fixes per step on joints. Logging it on a chain of hinged pendulums tells you whether a twisted chain will snap back in one step or slowly. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1210,7 +1220,7 @@ Combine with [`Physics2D.maxLinearCorrection`](/wasm/api/types/unityengine/physi
 
 ### maxLinearCorrection
 
-maxLinearCorrection limits how far the solver moves a body per step to fix an overlap. A spawner that drops pieces into a crowded bin uses it to decide whether a small overlap will resolve smoothly or the piece should be nudged first. (world script)
+Limits how far the solver moves a body per step to fix an overlap. A spawner dropping pieces into a crowded bin decides from it whether a small overlap will resolve smoothly or the piece needs a nudge first. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1241,7 +1251,7 @@ Combine with [`Physics2D.baumgarteScale`](/wasm/api/types/unityengine/physics2d#
 
 ### maxRotationSpeed
 
-maxRotationSpeed caps how far a body may turn in one step. A spinner toy clamps the spin it applies to that cap, so the wheel never looks like it stalls when the engine limits it. (world script)
+Caps how far a body may turn in one step. A spinner toy clamps the spin it applies to the cap, and the wheel never looks like it stalls when the engine limits it. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1268,7 +1278,7 @@ Combine with [`Rigidbody2D.angularVelocity`](/wasm/api/types/unityengine/rigidbo
 
 ### maxTranslationSpeed
 
-maxTranslationSpeed caps how far a body may move in one step. A pinball plunger converts it into a speed limit so a full pull launches the ball as fast as the engine allows and no faster. The launch speed is applied as an `Impulse` scaled by the mass, because Rigidbody2D `velocity` is not bound in the current game build. (world script)
+Caps how far a body may move in one step. A pinball plunger turns it into a speed limit, and a full pull launches the ball as fast as the engine allows and no faster. Since Rigidbody2D `velocity` is not bound in the current game build, the launch speed goes in as an `Impulse` scaled by the mass. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1298,7 +1308,7 @@ Combine with [`Rigidbody2D.GetPointVelocity`](/wasm/api/types/unityengine/rigidb
 
 ### OverlapArea
 
-OverlapArea returns one collider inside the rectangle between two corners. A goal zone in an air hockey table uses the corners of a marker pair to detect the puck. (world script)
+One collider inside the rectangle between two corners. The goal zone of an air hockey table takes its corners from a pair of markers and detects the puck. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1330,7 +1340,7 @@ Combine with [`Physics2D.OverlapAreaAll`](/wasm/api/types/unityengine/physics2d#
 
 ### OverlapAreaAll
 
-OverlapAreaAll returns every collider in a rectangle, which works as a selection box on a 2D strategy board: drag two corner handles and every unit inside is selected. (prop script)
+Every collider in a rectangle. On a 2D strategy board it works as a selection box: drag two corner handles and every unit inside gets selected. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1360,7 +1370,7 @@ Combine with [`Physics2D.OverlapArea`](/wasm/api/types/unityengine/physics2d#ove
 
 ### OverlapBox
 
-OverlapBox returns one collider inside a box. A tetris style board uses it to test whether a cell is free before dropping the falling piece one row. (world script)
+Returns one collider inside a box. A tetris style board tests whether a cell is free before dropping the falling piece another row. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1391,7 +1401,7 @@ Combine with [`Physics2D.BoxCast`](/wasm/api/types/unityengine/physics2d#boxcast
 
 ### OverlapBoxAll
 
-OverlapBoxAll returns every collider inside a box. A match three or line clear board uses a long thin box across a row to find and clear all its blocks once the row is full. (prop script)
+Returns every collider inside a box. A match three or line clear board lays a long thin box across a full row to find and clear all its blocks. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1422,7 +1432,7 @@ Combine with [`Physics2D.OverlapBox`](/wasm/api/types/unityengine/physics2d#over
 
 ### OverlapCapsule
 
-OverlapCapsule returns one collider inside a capsule. A crouching hero in a cabinet platformer checks for a ceiling with a standing size capsule before standing back up. (world script)
+Returns one collider inside a capsule. Before a crouching hero in a cabinet platformer stands back up, a standing size capsule checks for a ceiling. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1454,7 +1464,7 @@ Combine with [`Physics2D.CapsuleCast`](/wasm/api/types/unityengine/physics2d#cap
 
 ### OverlapCapsuleAll
 
-OverlapCapsuleAll returns every collider inside a capsule. A ground pound move pushes away every crate around the hero's capsule when the player slams down. (world script)
+Returns every collider inside a capsule. When the player slams down, a ground pound move pushes away every crate around the hero's capsule. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1487,7 +1497,7 @@ Combine with [`Physics2D.OverlapCapsule`](/wasm/api/types/unityengine/physics2d#
 
 ### OverlapCircle
 
-OverlapCircle returns one collider inside a circle. A golf minigame checks whether the ball sits inside the hole radius and is slow enough to drop in. (world script)
+Returns one collider inside a circle. In the golf minigame it checks whether the ball is inside the hole radius and slow enough to drop in. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1519,7 +1529,7 @@ Combine with [`Physics2D.OverlapCircleAll`](/wasm/api/types/unityengine/physics2
 
 ### OverlapCircleAll
 
-OverlapCircleAll returns every collider inside a circle, the usual way to apply a bomb blast in a 2D game. Each body in range gets an impulse that falls off with distance. (world script)
+Returns every collider inside a circle, the usual way to do a bomb blast in a 2D game. Each body in range gets an impulse that falls off with distance. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1554,7 +1564,7 @@ Combine with [`Physics2D.OverlapCircle`](/wasm/api/types/unityengine/physics2d#o
 
 ### OverlapPoint
 
-OverlapPoint returns the collider under a single point. A drawing board in a world uses it to see which colour swatch a stylus tip is touching and switches the brush colour. (world script)
+The collider under a single point. On a world drawing board, it finds which colour swatch the stylus tip is touching and switches the brush colour. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1584,7 +1594,7 @@ Combine with [`Physics2D.OverlapPointAll`](/wasm/api/types/unityengine/physics2d
 
 ### OverlapPointAll
 
-OverlapPointAll returns every collider stacked under a point. A card table in a world picks up the top card under the cursor by comparing sorting order across the stack. (world script)
+Every collider stacked under a point. A card table in a world compares sorting order across the stack and picks up the top card under the cursor. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1618,7 +1628,7 @@ Combine with [`Physics2D.OverlapPoint`](/wasm/api/types/unityengine/physics2d#ov
 
 ### positionIterations
 
-positionIterations is how many passes the solver uses to fix positions each step. A tower stacking game shows it next to the stack height so players know why very tall towers wobble. (prop script)
+How many passes the solver makes each step to fix positions. A tower stacking game shows it next to the stack height, so players understand why very tall towers wobble. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1646,7 +1656,7 @@ Combine with [`Physics2D.velocityIterations`](/wasm/api/types/unityengine/physic
 
 ### queriesHitTriggers
 
-queriesHitTriggers says whether plain queries return trigger colliders. It is read only, so a laser that must ignore coin triggers skips them by hand when the setting is on. (prop script)
+Whether plain queries return trigger colliders. It is read only, so a laser that has to ignore coin triggers skips them by hand while the setting is on. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1677,7 +1687,7 @@ Combine with [`Collider2D.isTrigger`](/wasm/api/types/unityengine/collider2d#ist
 
 ### queriesStartInColliders
 
-queriesStartInColliders says whether a ray that starts inside a collider reports it. A cannon on a cabinet fires from its own center, so it skips its own body when the setting is on. (world script)
+Whether a ray starting inside a collider reports that collider. The cannon on a cabinet fires from its own center and skips its own body while the setting is on. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1707,7 +1717,7 @@ Combine with [`Physics2D.Raycast`](/wasm/api/types/unityengine/physics2d#raycast
 
 ### Raycast
 
-Raycast returns the first hit along a ray, or fills a results array when you pass a ContactFilter2D. A 2D turret on a cabinet screen uses a filtered ray that skips triggers to find its target and draw the beam. (prop script)
+Gives the first hit along a ray, or fills a results array when you pass a ContactFilter2D. A 2D turret on a cabinet screen uses a filtered ray that skips triggers to find its target and draw the beam. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1739,7 +1749,7 @@ Combine with [`RaycastHit2D`](/wasm/api/types/unityengine/raycasthit2d), [`Conta
 
 ### RaycastAll
 
-RaycastAll returns every hit along a ray. A plinko board counts the pegs a dropped chip could pass before reaching the bottom, which is a simple difficulty readout per column. (prop script)
+Every hit along a ray. A plinko board counts the pegs a dropped chip could pass on the way down, a simple difficulty readout for each column. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1768,7 +1778,7 @@ Combine with [`Physics2D.RaycastNonAlloc`](/wasm/api/types/unityengine/physics2d
 
 ### RaycastNonAlloc
 
-RaycastNonAlloc fires a ray and fills a preallocated array, so a pinball table can scan a lane sensor every frame without garbage. Each hit is checked against a ball tag to light the lane. (prop script)
+Fires a ray and fills a preallocated array, which lets a pinball table scan a lane sensor every frame without creating garbage. Each hit is checked against a ball tag to light the lane. Written as a prop script.
 
 <ApiAvailability world="limited" prop="limited" avatar="fails" access="any target" note="4 of the 5 overloads (int RaycastNonAlloc(Vector2 origin, Vector2 direction, RaycastHit2D[] results); int RaycastNonAlloc(Vector2 origin, Vector2 direction, RaycastHit2D[] results, float distance); int RaycastNonAlloc(Vector2 origin, Vector2 direction, RaycastHit2D[] results, float distance, int layerMask, float minDepth); int RaycastNonAlloc(Vector2 origin, Vector2 direction, RaycastHit2D[] results, float distance, int layerMask, float minDepth, float maxDepth)) are no longer bound by the current game build, so those overloads do nothing and return a default value." />
 
@@ -1800,7 +1810,7 @@ Combine with [`Physics2D.RaycastAll`](/wasm/api/types/unityengine/physics2d#rayc
 
 ### reuseCollisionCallbacks
 
-reuseCollisionCallbacks says whether Unity reuses one Collision2D object between callbacks. When it is true, copy the values you need instead of storing the Collision2D, as this bumper log does. (prop script)
+Whether Unity reuses one Collision2D object between callbacks. When it does, copy the values you need rather than storing the Collision2D, as this bumper log does. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1828,7 +1838,7 @@ Combine with [`Collision2D`](/wasm/api/types/unityengine/collision2d). [Unity re
 
 ### SetLayerCollisionMask
 
-SetLayerCollisionMask replaces which layers a layer collides with in 2D. It only works in worlds; here a world arcade makes its ball layer collide only with its own walls and paddles. (world script)
+Replaces the set of layers a layer collides with in 2D. Only works in worlds; a world arcade makes its ball layer collide with nothing but its own walls and paddles. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -1856,7 +1866,7 @@ Combine with [`Physics2D.GetLayerCollisionMask`](/wasm/api/types/unityengine/phy
 
 ### simulationMode
 
-simulationMode tells you when the 2D world steps. If a world sets it to Script, nothing moves unless someone steps it, so a cabinet game checks the mode and steps the default scene itself only in that case. (prop script)
+When the 2D world steps. If a world sets it to Script, nothing moves until someone steps it, and a cabinet game checks the mode and steps the default scene itself only in that case. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1885,7 +1895,7 @@ Combine with [`PhysicsScene2D.Simulate`](/wasm/api/types/unityengine/physicsscen
 
 ### timeToSleep
 
-timeToSleep is how long a body must stay slow before it sleeps. A marble run waits that long after the last marble slows down before it announces the run is over. (world script)
+How long a body has to stay slow before it sleeps. A marble run waits that long after the last marble slows before announcing the run is over. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1916,7 +1926,7 @@ Combine with [`Rigidbody2D.IsSleeping`](/wasm/api/types/unityengine/rigidbody2d#
 
 ### velocityIterations
 
-velocityIterations is how many passes the solver uses for velocities each step. A Newton's cradle toy warns when the count is low, because momentum transfer through a row of balls needs several passes. (world script)
+How many passes the solver makes for velocities each step. A Newton's cradle toy warns when the count is low, since momentum needs several passes to travel through a row of balls. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1944,7 +1954,7 @@ Combine with [`Physics2D.positionIterations`](/wasm/api/types/unityengine/physic
 
 ### velocityThreshold
 
-`velocityThreshold` is not bound in the current game build, so the call does nothing and returns a default value. Copy the bounce threshold from the 2D physics settings into a field instead, as this pinball bumper does, so it only plays its hit effect for impacts strong enough to actually bounce. (prop script)
+Not bound in the current game build: `velocityThreshold` does nothing and returns a default value. Copy the bounce threshold from the 2D physics settings into a field instead, the way this pinball bumper does, and play the hit effect only for impacts strong enough to actually bounce. Written as a prop script.
 
 <ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
 
@@ -1974,8 +1984,8 @@ Combine with [`Collision2D.relativeVelocity`](/wasm/api/types/unityengine/collis
 
 ## Combine with
 
-These are often used together with this type: [`Rigidbody2D`](/wasm/api/types/unityengine/rigidbody2d), [`Collider2D`](/wasm/api/types/unityengine/collider2d), [`RaycastHit2D`](/wasm/api/types/unityengine/raycasthit2d), [`ContactFilter2D`](/wasm/api/types/unityengine/contactfilter2d).
+You will often use this type together with [`Rigidbody2D`](/wasm/api/types/unityengine/rigidbody2d), [`Collider2D`](/wasm/api/types/unityengine/collider2d), [`RaycastHit2D`](/wasm/api/types/unityengine/raycasthit2d) and [`ContactFilter2D`](/wasm/api/types/unityengine/contactfilter2d).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

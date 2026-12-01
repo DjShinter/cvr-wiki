@@ -4,7 +4,7 @@ description: WASM CCK builds from 4.0.0 Preview.11.WASM.1 to Preview.27-WASM.27.
 tags: [wasm, changelog, history]
 ---
 
-TL;DR: The closed-testing preview builds, from the first WASM drop to the last `Preview.27` build. Newest entries are at the bottom.
+These are the closed-testing preview builds, from the first WASM drop to the last `Preview.27` build. The newest entries are at the bottom.
 
 ## 4.0.0-Preview.11.WASM.1
 

@@ -4,15 +4,17 @@ description: "UnityEngine.GameObject for ChilloutVR WASM scripts: 18 bound membe
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A node in the scene that holds components and children. Scripts use it to turn parts of a prop or world on and off, look up components, and in worlds create new objects. It has 18 bound members and works in worlds and props. Of these, 2 members are world-only, so props and avatars get a stub that does nothing. In avatars, 16 members throw in the current game build and none run.
+A node in the scene that holds components and children. Scripts use it to turn parts of a prop or world on and off, look up components and, in worlds, create new objects. Scripts in worlds and props can use 18 bound members, although 2 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 16 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="limited" avatar="limited" />
 
-Unity reference: [UnityEngine.GameObject](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gameobject) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gameobject); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Desk lamp with a switch** (prop script). Wire an interactable or button on the lamp prop to Toggle. The script flips the bulb and glow objects with SetActive and reads activeSelf to know the current state. The bulb and glow mesh must be children of the same prop.
+### Desk lamp with a switch
+
+Wire an interactable or button on the lamp prop to Toggle. The script flips the bulb and glow objects with SetActive and reads activeSelf to know the current state. The bulb and glow mesh must be children of the same prop. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -42,7 +44,15 @@ public partial class DeskLamp : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -69,7 +79,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### activeInHierarchy
 
-activeInHierarchy is true only when the object and all of its parents are active, while activeSelf only reports the object's own flag. The radio uses it so the music stops when any parent, such as a folded panel, is switched off. (prop script)
+True only when the object and all of its parents are active, whereas activeSelf only reports the object's own flag. The radio checks activeInHierarchy so the music stops when any parent, such as a folded panel, is switched off. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -95,7 +105,7 @@ Combine with [`GameObject.activeSelf`](/wasm/api/types/unityengine/gameobject#ac
 
 ### activeSelf
 
-activeSelf is the object's own active flag, the one SetActive changes, so it is what you read to flip a toggle. Each button passes its lamp index as a static int argument. (prop script)
+The object's own active flag, the one SetActive changes, and the one to read when flipping a toggle. Each button passes its lamp index as a static int argument. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -128,7 +138,7 @@ Combine with [`GameObject.SetActive`](/wasm/api/types/unityengine/gameobject#set
 
 ### AddComponent
 
-AddComponent attaches a new component to a GameObject and returns it ready to configure. It is world only, like creating objects with new GameObject. The example places a colored point light at each spawn spot when the world loads. (world script)
+Attaches a new component to a GameObject and returns it ready to configure. Like creating objects with new GameObject, AddComponent is world only. The example places a colored point light at each spawn spot when the world loads. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
 
@@ -160,7 +170,7 @@ Combine with [`Transform.SetParent`](/wasm/api/types/unityengine/transform#setpa
 
 ### CompareTag
 
-CompareTag checks the GameObject's tag without allocating a string, which makes it the cheap way to filter triggers. Give the ball the tag Ball in the editor; only tags that exist in the project can be used. (prop script)
+Checks the GameObject's tag without allocating a string, the cheap way to filter triggers. Give the ball the tag Ball in the editor; only tags that exist in the project can be used. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -187,7 +197,7 @@ Combine with [`GameObject.tag`](/wasm/api/types/unityengine/gameobject#tag), [`C
 
 ### Find
 
-GameObject.Find searches the loaded scenes for an active object with that name. It is slow and breaks when someone renames the object, so call it once in Start and prefer an inspector field when you can. (world script)
+GameObject.Find searches the loaded scenes for an active object with that name. It is slow and breaks as soon as someone renames the object, so call it once in Start, and prefer an inspector field when you can. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -218,7 +228,7 @@ Combine with [`Transform.Find`](/wasm/api/types/unityengine/transform#find), [`G
 
 ### gameObject
 
-On a GameObject, gameObject simply returns the same object. It exists so code written against both GameObjects and components can use the same property, as the two loops here do; in most scripts you will use the component version instead. (prop script)
+On a GameObject this simply returns the same object. It exists so code written against both GameObjects and components can use one property, as the two loops in the example do. In most scripts you will use the component version. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -251,7 +261,7 @@ Combine with [`Component.gameObject`](/wasm/api/types/unityengine/component#game
 
 ### GetComponent
 
-GetComponent finds a component of the given type on that exact GameObject and returns null when there is none. Look components up once in Start and keep them in fields instead of calling GetComponent every frame. TryGetComponent does the same lookup with a bool result. (prop script)
+Finds a component of the given type on that exact GameObject, or returns null when there is none. Look components up once in Start and keep them in fields rather than calling GetComponent every frame. TryGetComponent does the same lookup with a bool result. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -284,7 +294,7 @@ Combine with [`AudioSource.Play`](/wasm/api/types/unityengine/audiosource#play),
 
 ### GetComponentInChildren
 
-GetComponentInChildren searches the object and all of its children, depth first, so you can point the script at the lantern root and not care where the Light sits in the model. Passing true also finds components on inactive children. (prop script)
+Searches the object and all of its children, depth first. Point the script at the lantern root and GetComponentInChildren finds the Light wherever it sits in the model. Pass true to also find components on inactive children. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -319,7 +329,7 @@ Combine with [`Light.intensity`](/wasm/api/types/unityengine/light#intensity), [
 
 ### GetComponentInParent
 
-Colliders often sit on child objects while the Rigidbody is on the root, so GetComponentInParent walks up from the collider's GameObject until it finds one. The example reads the speed of whatever rolls through a trigger. The speed comes from `GetPointVelocity` at the body's `worldCenterOfMass`, because `Rigidbody.velocity` is not bound in the current game build. (prop script)
+Colliders often sit on child objects while the Rigidbody is on the root, and GetComponentInParent walks up from the collider's GameObject until it finds one. The example reads the speed of whatever rolls through a trigger. `Rigidbody.velocity` is not bound in the current game build, so the speed comes from `GetPointVelocity` at the body's `worldCenterOfMass`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -346,7 +356,7 @@ Combine with [`Rigidbody.GetPointVelocity`](/wasm/api/types/unityengine/rigidbod
 
 ### GetComponents
 
-GetComponents returns every component of a type on one GameObject. Here a rubber toy prop has several AudioSources on the same object and plays a random one each time it bumps into something. (prop script)
+Returns every component of a type on one GameObject. The rubber toy prop has several AudioSources on the same object and plays a random one each time it bumps into something. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -378,7 +388,7 @@ Combine with [`Random.Range`](/wasm/api/types/unityengine/random#range), [`Audio
 
 ### GetComponentsInChildren
 
-GetComponentsInChildren collects every component of a type on the object and below it, which is the usual way to act on a whole model at once. This prop hides all of its renderers without disabling the colliders or scripts. (prop script)
+Collects every component of a type on the object and below it, the usual way to act on a whole model at once. The prop hides all of its renderers without disabling the colliders or scripts. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -411,7 +421,7 @@ Combine with [`Renderer.enabled`](/wasm/api/types/unityengine/renderer#enabled),
 
 ### GetComponentsInParent
 
-GetComponentsInParent returns the components found on the object and on every parent above it. The example flips every collider between the handle and the prop root to triggers so the prop can pass through walls while it is being carried. (prop script)
+Returns the components found on the object and on every parent above it. While the prop is carried, the example flips every collider between the handle and the prop root to triggers so it can pass through walls. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -443,7 +453,7 @@ Combine with [`Collider.isTrigger`](/wasm/api/types/unityengine/collider#istrigg
 
 ### isStatic
 
-isStatic reports whether the object was marked static in the editor. Static batching has already happened by the time a script runs, so changing it at runtime does not undo batching; the example only warns about parts that should not have been static and clears the flag. (prop script)
+Reports whether the object was marked static in the editor. Static batching has already happened by the time a script runs, so changing isStatic at runtime does not undo it; the example only warns about parts that should not have been static and clears the flag. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -471,7 +481,7 @@ Combine with [`Object.name`](/wasm/api/types/unityengine/object#name), [`Debug.L
 
 ### layer
 
-layer is the GameObject's physics and rendering layer as an index from 0 to 31. The example moves an item to Ignore Raycast while it is held, so pointers and raycasts pass through it, and restores the original layer when it is dropped. Wire the pickup's grab and drop events to the two methods. (prop script)
+The GameObject's physics and rendering layer, as an index from 0 to 31. While an item is held the example moves it to Ignore Raycast, letting pointers and raycasts pass through, and restores the original layer when it is dropped. Wire the pickup's grab and drop events to the two methods. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -507,7 +517,7 @@ Combine with [`LayerMask.NameToLayer`](/wasm/api/types/unityengine/layermask#nam
 
 ### SetActive
 
-SetActive turns a GameObject and everything under it on or off. Wire a toggle on the toolbox prop to SetOpen; inactive objects stop rendering, colliding and running scripts. The targets must belong to your own content. (prop script)
+Turns a GameObject and everything under it on or off; inactive objects stop rendering, colliding and running scripts. Wire a toggle on the toolbox prop to SetOpen. The targets must belong to your own content. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -535,7 +545,7 @@ Combine with [`GameObject.activeSelf`](/wasm/api/types/unityengine/gameobject#ac
 
 ### tag
 
-tag reads a GameObject's tag on anything and writes it on your own content. The flag takes over the tag of the team zone it is carried into and recolors itself. Use CompareTag when you only need to test a tag. (prop script)
+You can read a GameObject's tag on anything but only write it on your own content. The flag takes over the tag of the team zone it is carried into and recolors itself. If you only need to test a tag, use CompareTag. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -563,7 +573,7 @@ Combine with [`GameObject.CompareTag`](/wasm/api/types/unityengine/gameobject#co
 
 ### transform
 
-Every GameObject has a Transform, and transform is the quick way to reach it for moving, rotating and parenting. The arrow of this prop swings back and forth around its local up axis. (prop script)
+Every GameObject has a Transform, and transform is the quick way to reach it for moving, rotating and parenting. The arrow on this prop swings back and forth around its local up axis. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -589,8 +599,8 @@ Combine with [`Transform.localRotation`](/wasm/api/types/unityengine/transform#l
 
 ## Combine with
 
-These are often used together with this type: [`Transform`](/wasm/api/types/unityengine/transform), [`Component`](/wasm/api/types/unityengine/component), [`Object.Destroy`](/wasm/api/types/unityengine/object#destroy).
+You will often use this type together with [`Transform`](/wasm/api/types/unityengine/transform), [`Component`](/wasm/api/types/unityengine/component) and [`Object.Destroy`](/wasm/api/types/unityengine/object#destroy).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

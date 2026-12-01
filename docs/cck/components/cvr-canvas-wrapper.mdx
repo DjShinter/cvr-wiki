@@ -1,10 +1,10 @@
 ---
 title: "CVR Canvas Wrapper"
-description: "Configures interaction distance and collider setup for world-space UI canvases."
+description: "Sets the interaction distance and the trigger collider for world-space UI canvases."
 source: "ABI.CCK.Components.CVRCanvasWrapper (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Add this next to a `Canvas` to set how far away players can interact with it and to get a correctly sized trigger collider. The game adds one with default settings to any canvas that doesn't have one.
+Add a Canvas Wrapper next to a `Canvas` to control how far away players can interact with it and to get a trigger collider sized to match. Any canvas without one gets a wrapper with default settings added by the game.
 
 <Badge text="Whitelisted: Props, Worlds" variant="success" />
 
@@ -14,7 +14,7 @@ TL;DR: Add this next to a `Canvas` to set how far away players can interact with
 |-----------------------|---------|---------|-------------|
 | `interactionDistance` | `float` | `100`   | Maximum interaction distance, measured from the hit point to the ray origin. The CCK clamps it to `0` to `100`. |
 
-The game's copy also has a `doNotTouchCollider` field. When it is true, the collider isn't adjusted in `Start`. The CCK doesn't serialize this field, so you can't set it from the CCK.
+The game's copy has one more field, `doNotTouchCollider`, which stops the collider from being adjusted in `Start` when it is true. The CCK doesn't serialize it, so you can't set it from the CCK.
 
 ## Properties and methods
 
@@ -26,20 +26,18 @@ The game's copy also has a `doNotTouchCollider` field. When it is true, the coll
 
 ## Behaviour
 
-The component needs a `Canvas` on the same GameObject. Without one it logs an error and destroys itself.
+The component needs a `Canvas` on the same GameObject; without one it logs an error and destroys itself.
 
-On `Start` it adds a `BoxCollider` if there is none. A legacy (auto-added) wrapper also adds a `GraphicRaycaster`. Modern setups should add the raycaster themselves.
+On `Start` it adds a `BoxCollider` if there isn't one already. Only a legacy (auto-added) wrapper also adds a `GraphicRaycaster`, so in a modern setup you add the raycaster yourself. The collider is made a trigger sized to the rect `sizeDelta`, with a depth of `0.0125 / lossyScale.z` and its center offset for the pivot. NaN or infinite sizes fall back to `0.0125`.
 
-The collider becomes a trigger sized to the rect `sizeDelta`, with a depth of `0.0125 / lossyScale.z` and its center offset for the pivot. NaN or infinite sizes fall back to `0.0125`.
-
-The canvas `worldCamera` is set to the player's active camera on `Start` and again after every switch between desktop and VR.
+The canvas `worldCamera` is set to the player's active camera on `Start`, and again every time the player switches between desktop and VR.
 
 :::tip[Out-of-bounds UI elements]
-The generated collider only covers the canvas rect. If interactable elements sit outside the `Canvas` width and height, give them their own colliders.
+The generated collider only covers the canvas rect, so interactable elements outside the `Canvas` width and height need colliders of their own.
 :::
 
 :::tip[Disable interaction]
-To turn off interaction with a world-space canvas, add this component and disable it.
+To stop players interacting with a world-space canvas, add this component and disable it.
 :::
 
 ## Related
@@ -48,4 +46,4 @@ See [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) and [CV
 
 ## Source
 
-The component is `ABI.CCK.Components.CVRCanvasWrapper` in `Assembly-CSharp.dll`.
+`ABI.CCK.Components.CVRCanvasWrapper` in `Assembly-CSharp.dll`.

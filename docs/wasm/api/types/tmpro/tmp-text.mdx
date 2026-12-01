@@ -4,15 +4,17 @@ description: "TMPro.TMP_Text for ChilloutVR WASM scripts: 99 bound members, usab
 tags: [wasm, api, "TMPro"]
 ---
 
-TL;DR: The shared base class of TextMeshPro text components. Declare a field as `TMP_Text` and it accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro, then set `text`, color, size and layout from your script. It has 99 bound members and works in worlds and props. Of these, 2 members are world-only, so props and avatars get a stub that does nothing. In avatars, 97 members throw in the current game build and none run.
+The base class shared by TextMeshPro text components. Declare a field as `TMP_Text` and it takes either a TextMeshProUGUI on a canvas or a 3D TextMeshPro, then set `text`, color, size and layout from your script. Scripts in worlds and props can use 99 bound members, although 2 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 97 of the members throw there and none of them run.
 
 <ApiAvailability world="limited" prop="limited" avatar="limited" />
 
-Unity reference: [TMPro.TMP_Text](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Text.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Text.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Show the player count on a sign** (prop script). A prop sign that shows how many players are in the instance and refreshes on the join and leave game events. `TMP_Text` is the shared base of TextMeshProUGUI (canvas text) and TextMeshPro (3D text), so the `label` field accepts either.
+### Show the player count on a sign
+
+A sign on a prop showing how many players are in the instance, refreshed on the join and leave game events. Because `TMP_Text` is the base of both TextMeshProUGUI (canvas text) and TextMeshPro (3D text), the `label` field accepts either. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -46,7 +48,15 @@ public partial class PlayerCounter : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -154,7 +164,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### alignment
 
-`alignment` combines horizontal and vertical alignment in one TextAlignmentOptions value. A button cycles left, center and right. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Horizontal and vertical alignment combined in one `TextAlignmentOptions` value. A button cycles through left, center and right. Works on canvas text and 3D TextMeshPro alike. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -186,7 +196,7 @@ Combine with [`TMP_Text.horizontalAlignment`](/wasm/api/types/tmpro/tmp-text#hor
 
 ### alpha
 
-`alpha` sets the opacity of the text without touching its color. The notice appears at full opacity and fades over one second after two seconds. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+`alpha` sets the text's opacity without touching its color. The notice appears at full opacity and, after two seconds, fades out over one. Works on canvas text and 3D TextMeshPro alike. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -225,7 +235,7 @@ Combine with [`TMP_Text.color`](/wasm/api/types/tmpro/tmp-text#color), [`TMP_Tex
 
 ### autoSizeTextContainer
 
-With `autoSizeTextContainer` on, the RectTransform is resized to fit the text each time it changes, so you do not need to size it yourself. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+With this on, the RectTransform resizes to fit the text every time it changes, so you never have to size it yourself. Canvas or 3D text both work here. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -256,7 +266,7 @@ Combine with [`TMP_Text.preferredWidth`](/wasm/api/types/tmpro/tmp-text#preferre
 
 ### bounds
 
-`bounds` is the bounding box of the text mesh in local space, including empty space from alignment. Use `textBounds` for only the characters. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Bounding box of the text mesh in local space, including empty space left by alignment. For just the characters, use `textBounds`. Assign either a TextMeshProUGUI or a 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -288,7 +298,7 @@ Combine with [`TMP_Text.textBounds`](/wasm/api/types/tmpro/tmp-text#textbounds),
 
 ### characterSpacing
 
-`characterSpacing` adds space between characters in em units divided by 100. Animating it gives a title a breathing effect. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Space between characters, in em units divided by 100. Animate it and a title appears to breathe. Either text component fits the field. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -319,7 +329,7 @@ Combine with [`TMP_Text.wordSpacing`](/wasm/api/types/tmpro/tmp-text#wordspacing
 
 ### characterWidthAdjustment
 
-`characterWidthAdjustment` (0 to 50 percent) lets auto sizing squeeze characters horizontally before it shrinks the font size. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Lets auto sizing squeeze characters horizontally, by 0 to 50 percent, before it shrinks the font size. The `TMP_Text` field accepts a TextMeshProUGUI or a 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -347,7 +357,7 @@ Combine with [`TMP_Text.enableAutoSizing`](/wasm/api/types/tmpro/tmp-text#enable
 
 ### ClearMesh
 
-`ClearMesh` empties the generated mesh right away, so the old text disappears this frame instead of after the next rebuild. Pass true to also upload the empty geometry. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Empties the generated mesh immediately, so the old text disappears this frame rather than after the next rebuild. Pass true to upload the empty geometry as well. Either text component fits the field. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -379,7 +389,7 @@ Combine with [`TMP_Text.ForceMeshUpdate`](/wasm/api/types/tmpro/tmp-text#forceme
 
 ### color
 
-`color` tints the vertex color of every character. The handler lowers the health value and blends the label from green to red. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Tints the vertex color of every character. Each time the handler lowers the health value, the label blends further from green to red. Either text component fits the field. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -418,7 +428,7 @@ Combine with [`TMP_Text.faceColor`](/wasm/api/types/tmpro/tmp-text#facecolor), [
 
 ### colorGradient
 
-`colorGradient` is a VertexGradient with top left, top right, bottom left and bottom right colors. It only shows while `enableVertexGradient` is on. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+A `VertexGradient` holding top left, top right, bottom left and bottom right colors. You only see it while `enableVertexGradient` is on. Assign either a TextMeshProUGUI or a 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -453,7 +463,7 @@ Combine with [`TMP_Text.enableVertexGradient`](/wasm/api/types/tmpro/tmp-text#en
 
 ### colorGradientPreset
 
-`colorGradientPreset` points the label at a TMP_ColorGradient asset, so several labels can share one gradient you edit in the project. Assign the assets in the inspector. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Points the label at a `TMP_ColorGradient` asset, so several labels can share one gradient that you edit in the project. Assign the assets in the inspector. The field takes canvas or 3D text. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -487,7 +497,7 @@ Combine with [`TMP_Text.colorGradient`](/wasm/api/types/tmpro/tmp-text#colorgrad
 
 ### ComputeMarginSize
 
-`ComputeMarginSize` recomputes the internal text area after the rect size or margins change, so a forced mesh update in the same frame uses the new bounds. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+`ComputeMarginSize` recomputes the internal text area after the rect size or margins change, so a forced mesh update in the same frame uses the new bounds. The field takes canvas or 3D text. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -521,7 +531,7 @@ Combine with [`TMP_Text.margin`](/wasm/api/types/tmpro/tmp-text#margin), [`TMP_T
 
 ### CrossFadeAlpha
 
-`CrossFadeAlpha` tweens the text opacity over a duration without your own Update loop. Call it repeatedly (here from a looping animation event or timer) to blink a warning. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Tweens the text's opacity over a duration, no Update loop of your own needed. To blink a warning, call it repeatedly, here from a looping animation event or timer. Assign either a TextMeshProUGUI or a 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -554,7 +564,7 @@ Combine with [`TMP_Text.CrossFadeColor`](/wasm/api/types/tmpro/tmp-text#crossfad
 
 ### CrossFadeColor
 
-`CrossFadeColor` fades the text toward a target color over time. Each point scored sets the new number and flashes it green. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Fades the text toward a target color over time. Every point scored sets the new number and flashes it green. The `TMP_Text` field accepts canvas or 3D text. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -589,7 +599,7 @@ Combine with [`TMP_Text.CrossFadeAlpha`](/wasm/api/types/tmpro/tmp-text#crossfad
 
 ### enableAutoSizing
 
-`enableAutoSizing` lets TextMeshPro pick a font size between `fontSizeMin` and `fontSizeMax` so the text fits its rect. Useful for name plates where player names vary in length. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Lets TextMeshPro choose a font size between `fontSizeMin` and `fontSizeMax` so the text fits its rect. Name plates are the classic case, since player names vary in length. Assign either a TextMeshProUGUI or a 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -622,7 +632,7 @@ Combine with [`TMP_Text.fontSizeMin`](/wasm/api/types/tmpro/tmp-text#fontsizemin
 
 ### enableCulling
 
-`enableCulling` lets the canvas skip rendering text that is fully outside a mask, which saves work in long scroll lists. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Lets the canvas skip rendering text that sits fully outside a mask, which saves work in long scroll lists. Canvas or 3D text both work here. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -653,7 +663,7 @@ Combine with [`TMP_Text.ignoreVisibility`](/wasm/api/types/tmpro/tmp-text#ignore
 
 ### enableKerning
 
-`enableKerning` is not bound in the current game build, so the call does nothing and returns a default value. Set kerning in the inspector (the Kerning font feature on the text component) and adjust `characterSpacing` from scripts when you want wider, more even letters for a scoreboard. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+`enableKerning` is not bound in the current game build: calling it does nothing and returns a default value. Set kerning in the inspector instead (the Kerning font feature on the text component), and adjust `characterSpacing` from scripts when a scoreboard needs wider, more even letters. Canvas or 3D text both work here. Written as a prop script.
 
 <ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
 
@@ -686,7 +696,7 @@ Combine with [`TMP_Text.characterSpacing`](/wasm/api/types/tmpro/tmp-text#charac
 
 ### enableVertexGradient
 
-`enableVertexGradient` turns the four corner gradient on or off for every character. The gradient colors come from `colorGradient` or `colorGradientPreset`. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Switches the four corner gradient on or off for every character, with the colors coming from `colorGradient` or `colorGradientPreset`. Same for TextMeshProUGUI and 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -718,7 +728,7 @@ Combine with [`TMP_Text.colorGradient`](/wasm/api/types/tmpro/tmp-text#colorgrad
 
 ### enableWordWrapping
 
-`enableWordWrapping` is not bound in the current game build, so the call does nothing and returns a default value, and the newer `textWrappingMode` is not bound either. Turn wrapping off in the inspector (Wrapping set to Disabled) and keep only the ellipsis overflow in the script for a one line news ticker. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Neither `enableWordWrapping` nor the newer `textWrappingMode` is bound in the current game build, so the call does nothing and returns a default value. For a one line news ticker, turn wrapping off in the inspector (Wrapping set to Disabled) and keep only the ellipsis overflow in the script. Either text component fits the field. Written as a prop script.
 
 <ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
 
@@ -745,7 +755,7 @@ Combine with [`TMP_Text.overflowMode`](/wasm/api/types/tmpro/tmp-text#overflowmo
 
 ### extraPadding
 
-`extraPadding` adds space around each glyph quad so large outlines, glows or shadows are not clipped at the quad edge. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Adds space around each glyph quad, so large outlines, glows or shadows do not get clipped at the quad's edge. The `TMP_Text` field accepts a TextMeshProUGUI or a 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -776,7 +786,7 @@ Combine with [`TMP_Text.UpdateMeshPadding`](/wasm/api/types/tmpro/tmp-text#updat
 
 ### faceColor
 
-`faceColor` changes the face color in the font material instead of the vertex color, so it multiplies with `color`. Setting it creates a material instance for this label. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Changes the face color in the font material rather than the vertex color, so it multiplies with `color`. Setting it creates a material instance for this label. The field takes a TextMeshProUGUI or a 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -810,7 +820,7 @@ Combine with [`TMP_Text.outlineColor`](/wasm/api/types/tmpro/tmp-text#outlinecol
 
 ### firstOverflowCharacterIndex
 
-`firstOverflowCharacterIndex` is the index of the first character that did not fit, or -1. The rest of the text spills into a second label. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Index of the first character that did not fit, or -1 if everything fits. The rest of the text spills over into a second label. The `TMP_Text` field accepts a TextMeshProUGUI or a 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -844,7 +854,7 @@ Combine with [`TMP_Text.linkedTextComponent`](/wasm/api/types/tmpro/tmp-text#lin
 
 ### firstVisibleCharacter
 
-`firstVisibleCharacter` hides all characters before an index. Advancing it over time scrolls a marquee message. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Hides all characters before an index. Advance it over time and a marquee message scrolls. The field takes canvas or 3D text. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -874,7 +884,7 @@ Combine with [`TMP_Text.maxVisibleCharacters`](/wasm/api/types/tmpro/tmp-text#ma
 
 ### flexibleHeight
 
-`flexibleHeight` is part of the ILayoutElement values a layout group reads from the text. It is read only; log it while tuning a HorizontalLayoutGroup or VerticalLayoutGroup that holds the label. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+A read only `ILayoutElement` value that layout groups read from the text. When a HorizontalLayoutGroup or VerticalLayoutGroup holding the label misbehaves, log it. Assign either a TextMeshProUGUI or a 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -905,7 +915,7 @@ Combine with [`TMP_Text.flexibleWidth`](/wasm/api/types/tmpro/tmp-text#flexiblew
 
 ### flexibleWidth
 
-`flexibleWidth` is part of the ILayoutElement values a layout group reads from the text. It is read only; log it while tuning a HorizontalLayoutGroup or VerticalLayoutGroup that holds the label. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+`flexibleWidth` is another read only `ILayoutElement` value the layout group takes from the text. Log it while tuning the HorizontalLayoutGroup or VerticalLayoutGroup that holds the label. Same for TextMeshProUGUI and 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -936,7 +946,7 @@ Combine with [`TMP_Text.flexibleHeight`](/wasm/api/types/tmpro/tmp-text#flexible
 
 ### font
 
-`font` swaps the TMP_FontAsset used to render the label. Cycle through a few font assets wired in the inspector. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+`font` swaps the `TMP_FontAsset` the label renders with. The example cycles through a few font assets wired in the inspector. Either text component fits the field. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -971,7 +981,7 @@ Combine with [`TMP_Text.fontSharedMaterial`](/wasm/api/types/tmpro/tmp-text#font
 
 ### fontMaterial
 
-`fontMaterial` returns a material instance just for this label, so changes do not affect other text using the same font. Both getter and setter require the label to be in your own content. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Returns a material instance just for this label, so your changes leave other text using the same font alone. Both the getter and the setter require the label to be in your own content. Same for TextMeshProUGUI and 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1005,7 +1015,7 @@ Combine with [`TMP_Text.fontSharedMaterial`](/wasm/api/types/tmpro/tmp-text#font
 
 ### fontMaterials
 
-`fontMaterials` returns instanced materials for every sub mesh, including fallback fonts and sprites. Use it when a single `fontMaterial` change misses some glyphs. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+`fontMaterials` returns instanced materials for every sub mesh, fallback fonts and sprites included. Reach for it when a single `fontMaterial` change misses some glyphs. Assign either a TextMeshProUGUI or a 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1038,7 +1048,7 @@ Combine with [`TMP_Text.fontMaterial`](/wasm/api/types/tmpro/tmp-text#fontmateri
 
 ### fontSharedMaterial
 
-`fontSharedMaterial` swaps to a shared material preset without instancing. The presets must be made for the same font atlas, which TextMeshPro material presets are. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Switches to a shared material preset without instancing. The presets have to be made for the same font atlas, which TextMeshPro material presets are. The field takes canvas or 3D text. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1071,7 +1081,7 @@ Combine with [`TMP_Text.fontMaterial`](/wasm/api/types/tmpro/tmp-text#fontmateri
 
 ### fontSharedMaterials
 
-`fontSharedMaterials` lists the shared materials of every sub mesh without creating instances, which is handy for debugging which fallback fonts a label pulls in. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Lists the shared materials of every sub mesh without creating instances. Good for working out which fallback fonts a label pulls in. Works on canvas text and 3D TextMeshPro alike. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1103,7 +1113,7 @@ Combine with [`TMP_Text.fontSharedMaterial`](/wasm/api/types/tmpro/tmp-text#font
 
 ### fontSize
 
-`fontSize` is the point size. Two buttons make a readable sign bigger or smaller within limits. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+The point size. Two buttons make the sign bigger or smaller, within limits. Same for TextMeshProUGUI and 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1137,7 +1147,7 @@ Combine with [`TMP_Text.enableAutoSizing`](/wasm/api/types/tmpro/tmp-text#enable
 
 ### fontSizeMax
 
-`fontSizeMax` caps auto sizing so a short word does not blow up to fill the whole panel. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Caps auto sizing, so a short word does not blow up to fill the whole panel. Works on canvas text and 3D TextMeshPro alike. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1170,7 +1180,7 @@ Combine with [`TMP_Text.enableAutoSizing`](/wasm/api/types/tmpro/tmp-text#enable
 
 ### fontSizeMin
 
-`fontSizeMin` is the smallest size auto sizing may pick. Keep it high enough to stay readable in VR; text that still does not fit then overflows according to `overflowMode`. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+The smallest size auto sizing is allowed to pick. Keep it high enough to read in VR; text that still does not fit then overflows according to `overflowMode`. The field takes canvas or 3D text. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1203,7 +1213,7 @@ Combine with [`TMP_Text.enableAutoSizing`](/wasm/api/types/tmpro/tmp-text#enable
 
 ### fontStyle
 
-`fontStyle` is a FontStyles flag set, so combine values with `|`. A quest list strikes through a task once it is done. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+A `FontStyles` flag set, so combine values with `|`. The quest list strikes through each task once it is done. The `TMP_Text` field accepts a TextMeshProUGUI or a 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1236,7 +1246,7 @@ Combine with [`TMP_Text.fontWeight`](/wasm/api/types/tmpro/tmp-text#fontweight),
 
 ### fontWeight
 
-`fontWeight` picks a weight from the font asset's weight table. If the font has no asset for that weight, TextMeshPro fakes bold for heavy weights. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Picks a weight from the font asset's weight table. When the font has no asset for that weight, TextMeshPro fakes bold for the heavy ones. Canvas or 3D text both work here. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1267,7 +1277,7 @@ Combine with [`TMP_Text.fontStyle`](/wasm/api/types/tmpro/tmp-text#fontstyle), [
 
 ### ForceMeshUpdate
 
-`ForceMeshUpdate` rebuilds the text immediately instead of waiting for the end of the frame. Call it after changing text when you read `textInfo` or sizes in the same frame. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Rebuilds the text right away instead of at the end of the frame. Call it after changing the text whenever you read `textInfo` or sizes in the same frame. Assign either a TextMeshProUGUI or a 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1301,7 +1311,7 @@ Combine with [`TMP_Text.textInfo`](/wasm/api/types/tmpro/tmp-text#textinfo), [`T
 
 ### geometrySortingOrder
 
-`geometrySortingOrder` sets whether the first or last character is drawn on top. `Reverse` helps when overlapping characters with outlines clip each other. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Whether the first or the last character is drawn on top. `Reverse` helps when overlapping characters with outlines clip each other. Assign either a TextMeshProUGUI or a 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1325,7 +1335,7 @@ Combine with [`TMP_Text.outlineWidth`](/wasm/api/types/tmpro/tmp-text#outlinewid
 
 ### GetParsedText
 
-`GetParsedText` returns the text with rich text tags removed, so you can count or compare what the player actually sees. The text must have been rendered once first. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Returns the text with rich text tags stripped, which is what you want when counting or comparing what the player actually sees. The text has to have rendered once first. Assign either a TextMeshProUGUI or a 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1357,7 +1367,7 @@ Combine with [`TMP_Text.text`](/wasm/api/types/tmpro/tmp-text#text), [`TMP_Text.
 
 ### GetPreferredValues
 
-`GetPreferredValues` measures a string without assigning it. The overload with width and height measures wrapped text at a given width, so you can decide before showing it. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Measures a string without assigning it. The overload with width and height measures wrapped text at a given width, so you can decide before showing anything. Assign either a TextMeshProUGUI or a 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1390,7 +1400,7 @@ Combine with [`TMP_Text.preferredWidth`](/wasm/api/types/tmpro/tmp-text#preferre
 
 ### GetRenderedValues
 
-`GetRenderedValues` returns the size of the actually drawn text, optionally counting only visible characters. Size an underline bar to it. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Size of the text as actually drawn, optionally counting only visible characters. An underline bar is sized to match. The field takes canvas or 3D text. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1424,7 +1434,7 @@ Combine with [`TMP_Text.renderedWidth`](/wasm/api/types/tmpro/tmp-text#renderedw
 
 ### GetTextInfo
 
-`GetTextInfo` lays out a string and returns its TMP_TextInfo, so you can inspect line and character counts for a candidate message. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Lays out a string and returns its `TMP_TextInfo`, so you can check line and character counts for a candidate message before using it. Same for TextMeshProUGUI and 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1456,7 +1466,7 @@ Combine with [`TMP_Text.textInfo`](/wasm/api/types/tmpro/tmp-text#textinfo), [`T
 
 ### horizontalAlignment
 
-`horizontalAlignment` sets only the horizontal part of the alignment and leaves the vertical part alone. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Sets just the horizontal part of the alignment and leaves the vertical part as it was. The `TMP_Text` field accepts a TextMeshProUGUI or a 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1488,7 +1498,7 @@ Combine with [`TMP_Text.verticalAlignment`](/wasm/api/types/tmpro/tmp-text#verti
 
 ### horizontalMapping
 
-`horizontalMapping` decides how a face texture is stretched horizontally: per character, per line, per paragraph or by aspect ratio. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+How a face texture is stretched horizontally: per character, per line, per paragraph, or by aspect ratio. Works on canvas text and 3D TextMeshPro alike. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1512,7 +1522,7 @@ Combine with [`TMP_Text.verticalMapping`](/wasm/api/types/tmpro/tmp-text#vertica
 
 ### ignoreVisibility
 
-`ignoreVisibility` makes TextMeshPro keep building the mesh while the text is off screen, so a label that comes into view later is already up to date. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Keeps TextMeshPro building the mesh while the text is off screen, so a label that comes into view later is already up to date. The `TMP_Text` field accepts a TextMeshProUGUI or a 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1536,7 +1546,7 @@ Combine with [`TMP_Text.enableCulling`](/wasm/api/types/tmpro/tmp-text#enablecul
 
 ### isOrthographic
 
-`isOrthographic` tells TextMeshPro the text is viewed by an orthographic camera so it skips perspective SDF scaling, for example on a prop's render texture camera. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Tells TextMeshPro an orthographic camera is viewing the text, so it skips perspective SDF scaling. A prop's render texture camera is one place this comes up. Canvas or 3D text both work here. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1560,7 +1570,7 @@ Combine with [`TMP_Text.isOverlay`](/wasm/api/types/tmpro/tmp-text#isoverlay), [
 
 ### isOverlay
 
-`isOverlay` switches the font material to its overlay shader variant so the text draws on top of other geometry. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+`isOverlay` switches the font material to its overlay shader variant, and the text draws on top of other geometry. Either text component fits the field. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1591,7 +1601,7 @@ Combine with [`TMP_Text.isOrthographic`](/wasm/api/types/tmpro/tmp-text#isorthog
 
 ### isRightToLeftText
 
-`isRightToLeftText` lays out characters from right to left for languages that read that way. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Lays characters out right to left, for languages that read that way. Either text component fits the field. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1625,7 +1635,7 @@ Combine with [`TMP_Text.horizontalAlignment`](/wasm/api/types/tmpro/tmp-text#hor
 
 ### isTextObjectScaleStatic
 
-Setting `isTextObjectScaleStatic` tells TextMeshPro the object's scale never changes, so it can skip scale checks every frame. Leave it off for text on objects you scale. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Tells TextMeshPro the object's scale never changes, which lets it skip scale checks every frame. Leave it off for text on objects you scale. The `TMP_Text` field accepts a TextMeshProUGUI or a 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1649,7 +1659,7 @@ Combine with [`TMP_Text.transform`](/wasm/api/types/tmpro/tmp-text#transform), [
 
 ### isTextOverflowing
 
-`isTextOverflowing` is true when the text is larger than its area. A small arrow object appears only then. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+True when the text is larger than its area. A small arrow object appears only while it is. The field takes canvas or 3D text. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1680,7 +1690,7 @@ Combine with [`TMP_Text.isTextTruncated`](/wasm/api/types/tmpro/tmp-text#istextt
 
 ### isTextTruncated
 
-`isTextTruncated` tells you that some characters are cut off by the overflow mode, so you can show the full text in a tooltip on hover. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Tells you the overflow mode is cutting some characters off, so you can show the full text in a tooltip on hover. Works on canvas text and 3D TextMeshPro alike. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1712,7 +1722,7 @@ Combine with [`TMP_Text.isTextOverflowing`](/wasm/api/types/tmpro/tmp-text#istex
 
 ### isUsingBold
 
-`isUsingBold` is read only and tells you whether the text currently renders with bold, from `fontStyle` or `fontWeight`. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Read only. Tells you whether the text is currently rendering bold, whether that comes from `fontStyle` or `fontWeight`. Either text component fits the field. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1743,7 +1753,7 @@ Combine with [`TMP_Text.fontStyle`](/wasm/api/types/tmpro/tmp-text#fontstyle), [
 
 ### layoutPriority
 
-`layoutPriority` is the priority layout groups use when several layout elements on the same object report values. It is read only on the text. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+The priority layout groups use when several layout elements on one object report values. On the text it is read only. The `TMP_Text` field accepts a TextMeshProUGUI or a 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1774,7 +1784,7 @@ Combine with [`TMP_Text.preferredWidth`](/wasm/api/types/tmpro/tmp-text#preferre
 
 ### lineSpacing
 
-`lineSpacing` adds space between lines in em units divided by 100. Negative values pull lines closer. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Space between lines in em units divided by 100, where negative values pull the lines closer together. Assign either a TextMeshProUGUI or a 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1806,7 +1816,7 @@ Combine with [`TMP_Text.paragraphSpacing`](/wasm/api/types/tmpro/tmp-text#paragr
 
 ### lineSpacingAdjustment
 
-`lineSpacingAdjustment` is an extra line spacing offset applied when a line holds glyphs of different sizes, commonly used to tighten lines in auto sized text. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+An extra line spacing offset that applies when a line holds glyphs of different sizes. It is commonly used to tighten lines in auto sized text. The field takes canvas or 3D text. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1838,7 +1848,7 @@ Combine with [`TMP_Text.lineSpacing`](/wasm/api/types/tmpro/tmp-text#linespacing
 
 ### linkedTextComponent
 
-`linkedTextComponent` with `overflowMode` set to `Linked` flows the overflow into another text object, which gives you newspaper style columns. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Combined with `overflowMode` set to `Linked`, the overflow flows into another text object, which gives you newspaper style columns. Canvas or 3D text both work here. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1864,7 +1874,7 @@ Combine with [`TMP_Text.overflowMode`](/wasm/api/types/tmpro/tmp-text#overflowmo
 
 ### mappingUvLineOffset
 
-`mappingUvLineOffset` offsets the face texture UVs on each line when horizontal mapping is `Line` or `Paragraph`. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+`mappingUvLineOffset` offsets the face texture UVs on each line when horizontal mapping is `Line` or `Paragraph`. Canvas or 3D text both work here. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1894,7 +1904,7 @@ Combine with [`TMP_Text.horizontalMapping`](/wasm/api/types/tmpro/tmp-text#horiz
 
 ### margin
 
-`margin` insets the text area by left, top, right and bottom, so text keeps away from a panel border without resizing the RectTransform. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Insets the text area by left, top, right and bottom. Text stays clear of a panel border without you resizing the RectTransform. Assign either a TextMeshProUGUI or a 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1925,7 +1935,7 @@ Combine with [`TMP_Text.ComputeMarginSize`](/wasm/api/types/tmpro/tmp-text#compu
 
 ### maxHeight
 
-`maxHeight` is part of the ILayoutElement values a layout group reads from the text. It is read only; log it while tuning a HorizontalLayoutGroup or VerticalLayoutGroup that holds the label. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+`maxHeight` rounds out the read only `ILayoutElement` values a layout group reads from the text. Log it while tuning a HorizontalLayoutGroup or VerticalLayoutGroup holding the label. Works on canvas text and 3D TextMeshPro alike. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1956,7 +1966,7 @@ Combine with [`TMP_Text.maxWidth`](/wasm/api/types/tmpro/tmp-text#maxwidth), [`T
 
 ### maxVisibleCharacters
 
-`maxVisibleCharacters` hides every character past the given count without changing the text or its layout, the standard typewriter effect for dialog boxes. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Hides every character past the given count without changing the text or its layout. This is the standard typewriter effect for dialog boxes. Either text component fits the field. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1994,7 +2004,7 @@ Combine with [`TMP_Text.maxVisibleWords`](/wasm/api/types/tmpro/tmp-text#maxvisi
 
 ### maxVisibleLines
 
-`maxVisibleLines` caps how many lines are drawn. A button expands a collapsed log panel to show everything. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Caps how many lines get drawn. A button expands the collapsed log panel to show everything. Assign either a TextMeshProUGUI or a 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2025,7 +2035,7 @@ Combine with [`TMP_Text.maxVisibleCharacters`](/wasm/api/types/tmpro/tmp-text#ma
 
 ### maxVisibleWords
 
-`maxVisibleWords` reveals text one word at a time. Each press shows the next word of a riddle. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+`maxVisibleWords` reveals text a word at a time. Each press shows the next word of a riddle. Same for TextMeshProUGUI and 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2056,7 +2066,7 @@ Combine with [`TMP_Text.maxVisibleCharacters`](/wasm/api/types/tmpro/tmp-text#ma
 
 ### maxWidth
 
-`maxWidth` is part of the ILayoutElement values a layout group reads from the text. It is read only; log it while tuning a HorizontalLayoutGroup or VerticalLayoutGroup that holds the label. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Part of the `ILayoutElement` set a layout group reads from the text, and read only. It is mostly worth logging while tuning the HorizontalLayoutGroup or VerticalLayoutGroup that holds the label. The field takes canvas or 3D text. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -2087,7 +2097,7 @@ Combine with [`TMP_Text.maxHeight`](/wasm/api/types/tmpro/tmp-text#maxheight), [
 
 ### mesh
 
-`mesh` is the generated Mesh of the text. It requires the label to be in your own content. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+The text's generated Mesh. The label has to be in your own content to use it. The field takes canvas or 3D text. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2120,7 +2130,7 @@ Combine with [`TMP_Text.textInfo`](/wasm/api/types/tmpro/tmp-text#textinfo), [`T
 
 ### minHeight
 
-`minHeight` is part of the ILayoutElement values a layout group reads from the text. It is read only; log it while tuning a HorizontalLayoutGroup or VerticalLayoutGroup that holds the label. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Read only, like the other `ILayoutElement` values that a layout group reads from the text. Logging it helps while tuning the HorizontalLayoutGroup or VerticalLayoutGroup around the label. Either text component fits the field. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -2151,7 +2161,7 @@ Combine with [`TMP_Text.minWidth`](/wasm/api/types/tmpro/tmp-text#minwidth), [`T
 
 ### minWidth
 
-`minWidth` is part of the ILayoutElement values a layout group reads from the text. It is read only; log it while tuning a HorizontalLayoutGroup or VerticalLayoutGroup that holds the label. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+One of the `ILayoutElement` values a layout group reads from the text, and read only. Log it while you tune a HorizontalLayoutGroup or VerticalLayoutGroup holding the label. Canvas or 3D text both work here. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -2182,7 +2192,7 @@ Combine with [`TMP_Text.minHeight`](/wasm/api/types/tmpro/tmp-text#minheight), [
 
 ### outlineColor
 
-`outlineColor` sets the outline color of an SDF font material. Pair it with `outlineWidth`, since an outline with zero width is invisible. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+`outlineColor` sets the outline color of an SDF font material. Set `outlineWidth` along with it, because an outline with zero width is invisible. Canvas or 3D text both work here. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2215,7 +2225,7 @@ Combine with [`TMP_Text.outlineWidth`](/wasm/api/types/tmpro/tmp-text#outlinewid
 
 ### outlineWidth
 
-`outlineWidth` (0 to 1) thickens the SDF outline, which keeps white text readable against bright skyboxes. Setting it instances the font material for this label. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Thickens the SDF outline, on a scale from 0 to 1, which keeps white text readable against bright skyboxes. Setting it instances the font material for this label. Either text component fits the field. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2247,7 +2257,7 @@ Combine with [`TMP_Text.outlineColor`](/wasm/api/types/tmpro/tmp-text#outlinecol
 
 ### overflowMode
 
-`overflowMode` decides what happens to text that does not fit. `Page` splits it into pages you flip through with `pageToDisplay`. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+`overflowMode` decides what happens to text that does not fit. With `Page`, it is split into pages you flip through with `pageToDisplay`. Same for TextMeshProUGUI and 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2280,7 +2290,7 @@ Combine with [`TMP_Text.pageToDisplay`](/wasm/api/types/tmpro/tmp-text#pagetodis
 
 ### overrideColorTags
 
-With `overrideColorTags` on, `<color>` tags are ignored and every character uses `color`. That is a quick way to gray out a colorful label while it is disabled. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Turn it on and `<color>` tags are ignored, with every character using `color` instead. That makes it a quick way to gray out a colorful label while it is disabled. Works the same on canvas text and 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2312,7 +2322,7 @@ Combine with [`TMP_Text.color`](/wasm/api/types/tmpro/tmp-text#color), [`TMP_Tex
 
 ### pageToDisplay
 
-`pageToDisplay` is the 1 based page shown when `overflowMode` is `Page`. Wire Previous and Next buttons to the two methods for an in world book or rules board. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+The page shown when `overflowMode` is `Page`, counting from 1. Wire Previous and Next buttons to the two methods and you have an in world book or rules board. Assign either a TextMeshProUGUI or a 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2347,7 +2357,7 @@ Combine with [`TMP_Text.overflowMode`](/wasm/api/types/tmpro/tmp-text#overflowmo
 
 ### paragraphSpacing
 
-`paragraphSpacing` adds space after each line break typed into the text, separating paragraphs more than wrapped lines. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Adds space after each line break typed into the text, so paragraphs sit further apart than wrapped lines. Works on canvas text and 3D TextMeshPro alike. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2372,7 +2382,7 @@ Combine with [`TMP_Text.lineSpacing`](/wasm/api/types/tmpro/tmp-text#linespacing
 
 ### parseCtrlCharacters
 
-With `parseCtrlCharacters` off, escape sequences such as a backslash followed by n are printed as written instead of becoming a line break. The handler flips it and forces a reparse so the change shows at once. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+When this is off, escape sequences such as a backslash followed by n print as written instead of becoming a line break. The handler flips it and forces a reparse so the change shows immediately. Canvas or 3D text both work here. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2405,7 +2415,7 @@ Combine with [`TMP_Text.richText`](/wasm/api/types/tmpro/tmp-text#richtext), [`T
 
 ### pixelsPerUnit
 
-`pixelsPerUnit` is read only and reports the pixels per unit TextMeshPro uses for this text from its canvas or sprite settings. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Read only. Reports the pixels per unit TextMeshPro uses for this text, taken from its canvas or sprite settings. Works on canvas text and 3D TextMeshPro alike. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -2436,7 +2446,7 @@ Combine with [`TMP_Text.fontSize`](/wasm/api/types/tmpro/tmp-text#fontsize), [`T
 
 ### preferredHeight
 
-`preferredHeight` is the height the text needs at the current width. Setting the rect height to it makes a note grow as lines are added. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+The height the text needs at its current width. Set the rect height to it and a note grows as lines are added. Same for TextMeshProUGUI and 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -2468,7 +2478,7 @@ Combine with [`TMP_Text.preferredWidth`](/wasm/api/types/tmpro/tmp-text#preferre
 
 ### preferredWidth
 
-`preferredWidth` is the width the current text needs at its font size. Resize a background panel to it so a name tag always fits. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+`preferredWidth` is the width the current text needs at its font size. Resize a background panel to it and a name tag always fits. Either text component fits the field. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -2501,7 +2511,7 @@ Combine with [`TMP_Text.preferredHeight`](/wasm/api/types/tmpro/tmp-text#preferr
 
 ### rectTransform
 
-`rectTransform` gives you the RectTransform of the text for anchoring and sizing. A +1 popup floats upward for a second. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+The text's RectTransform, for anchoring and sizing. A +1 popup floats upward for a second. Either text component fits the field. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -2540,7 +2550,7 @@ Combine with [`TMP_Text.transform`](/wasm/api/types/tmpro/tmp-text#transform), [
 
 ### renderedHeight
 
-`renderedHeight` is the height of the drawn text. Shift the label by half of it to keep a block of text visually centered. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+`renderedHeight` is the height of the drawn text. Shift the label by half of it and a block of text stays visually centered. The `TMP_Text` field accepts a TextMeshProUGUI or a 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -2573,7 +2583,7 @@ Combine with [`TMP_Text.renderedWidth`](/wasm/api/types/tmpro/tmp-text#renderedw
 
 ### renderedWidth
 
-`renderedWidth` is the width of the drawn text after layout, unlike `preferredWidth` which is what it would need. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Width of the drawn text after layout. Compare `preferredWidth`, which is the width the text would need. Works on canvas text and 3D TextMeshPro alike. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -2605,7 +2615,7 @@ Combine with [`TMP_Text.renderedHeight`](/wasm/api/types/tmpro/tmp-text#rendered
 
 ### renderMode
 
-Setting `renderMode` to `DontRender` keeps layout working while nothing is drawn, so you can measure text without showing it. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Set to `DontRender`, layout keeps working but nothing is drawn, which lets you measure text without showing it. Same for TextMeshProUGUI and 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2637,7 +2647,7 @@ Combine with [`TMP_Text.preferredWidth`](/wasm/api/types/tmpro/tmp-text#preferre
 
 ### richText
 
-Turning `richText` off makes the label show tags literally. Do that for text you do not control, such as player names, so nobody can inject size or color tags into your sign. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Turn `richText` off and the label shows tags literally. Do that for text you do not control, like player names, so nobody can inject size or color tags into your sign. The `TMP_Text` field accepts canvas or 3D text. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2668,7 +2678,7 @@ Combine with [`TMP_Text.text`](/wasm/api/types/tmpro/tmp-text#text), [`TMP_Text.
 
 ### SetCharArray
 
-`SetCharArray` takes a reusable `char[]` so the countdown digits are written without allocating strings. The overload with start and length copies only part of the buffer. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Takes a reusable `char[]`, so the countdown digits get written without allocating strings. The overload with start and length copies only part of the buffer. Either text component fits the field. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2712,7 +2722,7 @@ Combine with [`TMP_Text.SetText`](/wasm/api/types/tmpro/tmp-text#settext), [`TMP
 
 ### SetText
 
-`SetText` with a format string and float arguments updates the label without building a new C# string each frame, which matters for timers that change every Update. `{0:2}` prints the first argument with two decimals. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+With a format string and float arguments, `SetText` updates the label without building a new C# string every frame, which matters for timers that change every Update. `{0:2}` prints the first argument with two decimals. Works the same on canvas text and 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="limited" prop="limited" avatar="fails" access="own content only" note="One of the 11 overloads (void SetText(string sourceText, bool syncTextInputBox)) is no longer bound by the current game build, so that overload does nothing and return a default value." />
 
@@ -2748,7 +2758,7 @@ Combine with [`TMP_Text.text`](/wasm/api/types/tmpro/tmp-text#text). [Unity refe
 
 ### SetVertices
 
-`SetVertices` replaces the vertex positions of the text mesh in one call. Here random offsets make a scary label shake. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+`SetVertices` replaces all the text mesh's vertex positions in one call. Random offsets make a scary label shake. The `TMP_Text` field accepts a TextMeshProUGUI or a 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2782,7 +2792,7 @@ Combine with [`TMP_Text.UpdateVertexData`](/wasm/api/types/tmpro/tmp-text#update
 
 ### spriteAsset
 
-`spriteAsset` sets which TMP_SpriteAsset `<sprite>` tags read from. The handler looks up a sprite index by name and inserts it into the text. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Which `TMP_SpriteAsset` the `<sprite>` tags read from. The handler looks up a sprite index by name and inserts it into the text. Canvas or 3D text both work here. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2815,7 +2825,7 @@ Combine with [`TMP_Text.tintAllSprites`](/wasm/api/types/tmpro/tmp-text#tintalls
 
 ### styleSheet
 
-`styleSheet` swaps the style sheet that `<style>` tags resolve against, which makes it easy to restyle a whole sign for a day and night theme. Force a reparse after changing it. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Swaps the style sheet that `<style>` tags resolve against, an easy way to restyle a whole sign between a day and a night theme. Force a reparse after changing it. Same for TextMeshProUGUI and 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2851,7 +2861,7 @@ Combine with [`TMP_Text.textStyle`](/wasm/api/types/tmpro/tmp-text#textstyle), [
 
 ### text
 
-Assigning `text` replaces the whole string and TextMeshPro rebuilds the mesh on the next frame. Here a sign greets each player by name from the `OnPlayerJoined` game event. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Assigning `text` replaces the whole string, and TextMeshPro rebuilds the mesh on the next frame. The sign greets each player by name from the `OnPlayerJoined` game event. The field takes a TextMeshProUGUI on a canvas or a 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2881,7 +2891,7 @@ Combine with [`TMP_Text.SetText`](/wasm/api/types/tmpro/tmp-text#settext), [`TMP
 
 ### textBounds
 
-`textBounds` is the box around the visible characters only. Fit a BoxCollider to it so the text itself is the clickable area. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+The box around only the visible characters. Fit a BoxCollider to it and the text itself becomes the clickable area. The field takes canvas or 3D text. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -2915,7 +2925,7 @@ Combine with [`TMP_Text.bounds`](/wasm/api/types/tmpro/tmp-text#bounds), [`BoxCo
 
 ### textInfo
 
-`textInfo` holds the layout results: characters, words, lines, pages and mesh data. A second label shows the word and line count. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+The layout results, covering characters, words, lines, pages and mesh data. A second label shows the word and line count. Either text component fits the field. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -2949,7 +2959,7 @@ Combine with [`TMP_Text.GetTextInfo`](/wasm/api/types/tmpro/tmp-text#gettextinfo
 
 ### textStyle
 
-`textStyle` is the TMP_Style applied to the whole text. The handler looks up a style named H1 in the assigned style sheet and applies it, so headings stay consistent with your style sheet asset. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+The `TMP_Style` applied to the whole text. The handler finds a style named H1 in the assigned style sheet and applies it, which keeps headings consistent with your style sheet asset. The field takes a TextMeshProUGUI or a 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2982,7 +2992,7 @@ Combine with [`TMP_Text.styleSheet`](/wasm/api/types/tmpro/tmp-text#stylesheet),
 
 ### tintAllSprites
 
-When `tintAllSprites` is on, inline `<sprite>` icons are tinted by the text color too, so dimming the label dims its icons. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+With this on, the text color tints inline `<sprite>` icons too, so dimming the label dims its icons. The `TMP_Text` field accepts a TextMeshProUGUI or a 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -3014,7 +3024,7 @@ Combine with [`TMP_Text.spriteAsset`](/wasm/api/types/tmpro/tmp-text#spriteasset
 
 ### transform
 
-`transform` is the Transform of the text object, cached by TextMeshPro. A world space label rotates every frame so the local player can always read it; the head position comes from the local player's view point. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+The text object's Transform, cached by TextMeshPro. Every frame the world space label rotates so the local player can always read it, using the local player's view point for the head position. Same for TextMeshProUGUI and 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -3041,7 +3051,7 @@ Combine with [`TMP_Text.rectTransform`](/wasm/api/types/tmpro/tmp-text#recttrans
 
 ### UpdateGeometry
 
-`UpdateGeometry` uploads a modified mesh for one sub mesh index to the renderer. Most scripts use `UpdateVertexData` instead, which does this for every sub mesh. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Uploads a modified mesh for one sub mesh index to the renderer. Most scripts call `UpdateVertexData` instead, which does it for every sub mesh. Canvas or 3D text both work here. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -3075,7 +3085,7 @@ Combine with [`TMP_Text.UpdateVertexData`](/wasm/api/types/tmpro/tmp-text#update
 
 ### UpdateMeshPadding
 
-`UpdateMeshPadding` recomputes the glyph padding from the current material. Call it after changing material properties such as outline width directly on the material. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Recomputes glyph padding from the current material. Call it after you change material properties such as outline width directly on the material. Canvas or 3D text both work here. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -3108,7 +3118,7 @@ Combine with [`TMP_Text.extraPadding`](/wasm/api/types/tmpro/tmp-text#extrapaddi
 
 ### UpdateVertexData
 
-`UpdateVertexData` pushes edited vertex data from `textInfo` back to the mesh. This makes the text wave by moving every vertex on a sine curve. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Pushes edited vertex data from `textInfo` back to the mesh. Here every vertex moves along a sine curve and the text waves. Works on canvas text and 3D TextMeshPro alike. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -3142,7 +3152,7 @@ Combine with [`TMP_Text.textInfo`](/wasm/api/types/tmpro/tmp-text#textinfo), [`T
 
 ### useMaxVisibleDescender
 
-`useMaxVisibleDescender` decides whether vertical alignment uses only the visible characters. Turning it off stops bottom aligned text from jumping while a typewriter reveals it. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Decides whether vertical alignment considers only the visible characters. Turn it off and bottom aligned text stops jumping while a typewriter reveals it. Works on canvas text and 3D TextMeshPro alike. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -3174,7 +3184,7 @@ Combine with [`TMP_Text.maxVisibleCharacters`](/wasm/api/types/tmpro/tmp-text#ma
 
 ### vertexBufferAutoSizeReduction
 
-With `vertexBufferAutoSizeReduction` on, TextMeshPro shrinks its vertex buffers when the text becomes much shorter, saving memory for labels that occasionally show long text. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+When on, TextMeshPro shrinks its vertex buffers once the text gets much shorter. That saves memory on labels that only occasionally show long text. The field takes canvas or 3D text. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -3205,7 +3215,7 @@ Combine with [`TMP_Text.mesh`](/wasm/api/types/tmpro/tmp-text#mesh), [`TMP_Text.
 
 ### verticalAlignment
 
-`verticalAlignment` sets only the vertical part of the alignment, for example to keep subtitles pinned to the bottom of a screen. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+Sets just the vertical part of the alignment, for example to keep subtitles pinned to the bottom of a screen. Canvas or 3D text both work here. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -3237,7 +3247,7 @@ Combine with [`TMP_Text.horizontalAlignment`](/wasm/api/types/tmpro/tmp-text#hor
 
 ### verticalMapping
 
-`verticalMapping` decides how a face texture is stretched vertically across the text. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+How a face texture is stretched vertically across the text. The `TMP_Text` field accepts a TextMeshProUGUI or a 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -3261,7 +3271,7 @@ Combine with [`TMP_Text.horizontalMapping`](/wasm/api/types/tmpro/tmp-text#horiz
 
 ### wordSpacing
 
-`wordSpacing` adds extra space only at spaces between words, separate from `characterSpacing`. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+`wordSpacing` adds extra space only at the spaces between words, independent of `characterSpacing`. Same for TextMeshProUGUI and 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -3292,7 +3302,7 @@ Combine with [`TMP_Text.characterSpacing`](/wasm/api/types/tmpro/tmp-text#charac
 
 ### wordWrappingRatios
 
-`wordWrappingRatios` controls how TextMeshPro balances word wrapping against character wrapping when a word is longer than the line. Wrapping itself has to be turned on in the inspector, because `enableWordWrapping` is not bound in the current game build. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro. (prop script)
+How TextMeshPro balances word wrapping against character wrapping when a word is longer than the line. Wrapping itself has to be switched on in the inspector, because `enableWordWrapping` is not bound in the current game build. Same for TextMeshProUGUI and 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -3323,8 +3333,8 @@ Combine with [`TMP_Text.overflowMode`](/wasm/api/types/tmpro/tmp-text#overflowmo
 
 ## Combine with
 
-These are often used together with this type: [`TextMeshProUGUI`](/wasm/api/types/tmpro/textmeshprougui), [`TextMeshPro`](/wasm/api/types/tmpro/textmeshpro), [`TMP_InputField`](/wasm/api/types/tmpro/tmp-inputfield), [`Player`](/wasm/api/types/cvr/player).
+You will often use this type together with [`TextMeshProUGUI`](/wasm/api/types/tmpro/textmeshprougui), [`TextMeshPro`](/wasm/api/types/tmpro/textmeshpro), [`TMP_InputField`](/wasm/api/types/tmpro/tmp-inputfield) and [`Player`](/wasm/api/types/cvr/player).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

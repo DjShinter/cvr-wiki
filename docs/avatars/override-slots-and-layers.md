@@ -5,7 +5,7 @@ tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
 ---
 
-TL;DR: The engine looks up specific clip override names on your avatar's `AnimatorOverrideController` to drive emotes, toggles, sitting, and the death animation. It also references four animator layer name constants. While a legacy emote is playing, the game sets the `LeftHand` and `RightHand` layer weights to `0` so the hands don't fight the emote.
+Emotes, toggles, sitting and the death animation all work by the game looking up specific clip override names on your avatar's `AnimatorOverrideController`. The game also refers to four animator layers by name, and while a legacy emote is playing it sets the `LeftHand` and `RightHand` layer weights to `0` so the hands don't fight the emote.
 
 ## Emote slots
 
@@ -20,9 +20,9 @@ TL;DR: The engine looks up specific clip override names on your avatar's `Animat
 | `Emote7` | `Salute` | Default emote 7 |
 | `Emote8` | `Dance` | Default emote 8 |
 
-The arrays are exposed as `AvatarAnimatorManager.DefaultEmoteSlotNames`, which holds the slot names (what `AnimatorOverrideController` looks up), and `AvatarAnimatorManager.DefaultEmoteNames`, which holds the default clip names.
+Both columns are available as arrays: `AvatarAnimatorManager.DefaultEmoteSlotNames` holds the slot names (what `AnimatorOverrideController` looks up) and `AvatarAnimatorManager.DefaultEmoteNames` holds the default clip names.
 
-`FindLegacyEmotesAndToggles()` walks `_originalOverrides` at avatar setup. For every overridden slot it records the override clip name in `_legacyOverrideEmoteNames`, which the menu later surfaces as the user-facing emote name list (`AvatarAnimatorManager.GetLegacyEmoteNames()`).
+At avatar setup, `FindLegacyEmotesAndToggles()` walks `_originalOverrides` and records the override clip name of every overridden slot in `_legacyOverrideEmoteNames`. The menu later shows that list to the user as the emote names (`AvatarAnimatorManager.GetLegacyEmoteNames()`), so the name of your clip is the name people see.
 
 ## Toggle slots
 
@@ -37,25 +37,23 @@ The arrays are exposed as `AvatarAnimatorManager.DefaultEmoteSlotNames`, which h
 | `ToggleState6` | `6` |
 | `ToggleState7` | `7` |
 
-The user-facing labels for these are pulled from the override clip names (`AvatarAnimatorManager.GetLegacyToggleNames()`), defaulting to `Default, State 1..State 7`.
-
-The integer animator parameter `Toggle` selects the active slot. See [Animator Parameters](/avatars/animator-parameters/).
+The labels shown in the menu also come from the override clip names (`AvatarAnimatorManager.GetLegacyToggleNames()`) and default to `Default, State 1..State 7`. The integer animator parameter `Toggle` selects the active slot (see [Animator Parameters](/avatars/animator-parameters/)).
 
 ## Special slots
 
 ### `LocSitting`
 
-`PlayerSetup.SetSittingAnimation(AnimationClip clip)` calls:
+`CVRSeat` uses this slot when a seat supplies a custom sit animation. `PlayerSetup.SetSittingAnimation(AnimationClip clip)` calls:
 
 ```csharp
 base.AnimatorManager.SetOverrideAnimation("LocSitting", clip);
 ```
 
-Used by `CVRSeat` when a seat supplies a custom sit animation. There is no default clip with this name in the stock controller. The slot exists purely as an override target.
+The stock controller has no default clip with this name. The slot exists only as an override target.
 
 ### `Emote3` (death animation)
 
-`PuppetMaster.PlayDeathAnimation(AnimationClip deathAnimation, float time)` temporarily replaces the `Emote3` override, plays it, then restores it:
+`PuppetMaster.PlayDeathAnimation(AnimationClip deathAnimation, float time)` temporarily replaces the `Emote3` override, plays it and then restores it:
 
 ```csharp
 PlayDeathAnimation(deathAnimation, time):
@@ -81,11 +79,11 @@ ResetDeathAnimation:
     AnimatorManager.CancelEmote = true;         // belt-and-braces
 ```
 
-If you author your own `Emote3` ("Die") override, that override is what's restored when the death playback ends. The death animation clip itself is supplied by the world via the combat system, not by the avatar.
+If you made your own `Emote3` ("Die") override, that is what gets restored when the death playback ends. The death animation clip itself comes from the world through the combat system, not from the avatar.
 
 ## Animator layer name constants
 
-`AvatarDefinitions` declares four layer name constants the runtime references:
+`AvatarDefinitions` declares four layer names that the game refers to:
 
 ```csharp
 public const string LOCOMOTION_EMOTES_LAYER_NAME = "Locomotion/Emotes";
@@ -94,15 +92,15 @@ public const string HAND_RIGHT_LAYER_NAME        = "RightHand";
 public const string TOGGLES_LAYER_NAME           = "Toggles";
 ```
 
-`Toggles` is referenced as a constant but never re-weighted by the runtime. It exists for the default avatar controller and override workflows.
+The game never changes the weight of the `Toggles` layer. The constant is there for the default avatar controller and override workflows.
 
 ## Controller setup
 
-When the avatar loads, `AvatarAnimatorManager.SetupManager` checks the Animator's controller. If it is an `AnimatorOverrideController`, the game fills in its default animations for slots you did not override (`CVRAnimatorManager.ReplaceDefaultAnimations`). If the Animator has any other controller, the game replaces it with its default avatar controller.
+When the avatar loads, `AvatarAnimatorManager.SetupManager` checks the Animator's controller. If it is an `AnimatorOverrideController`, the game fills in its default animations for any slots you did not override (`CVRAnimatorManager.ReplaceDefaultAnimations`). Any other controller is replaced with the game's default avatar controller.
 
 ## Legacy emote layer-weight gating
 
-On the local avatar, `PlayerBase.LegacyEmoteCheck()` runs every late update and passes `AnimatorManager.IsLegacyEmotePlaying()` to `ApplyEmoteState`:
+On the local avatar, `PlayerBase.LegacyEmoteCheck()` runs every late update and passes the result of `AnimatorManager.IsLegacyEmotePlaying()` to `ApplyEmoteState`:
 
 ```csharp
 public void ApplyEmoteState(bool isEmotePlaying)
@@ -122,8 +120,8 @@ public void ApplyEmoteState(bool isEmotePlaying)
 }
 ```
 
-`IsLegacyEmotePlaying()` looks at the current clip on the `Locomotion/Emotes` layer and returns `true` if the clip name contains `Emote` or matches one of the override emote names. Any emote in the override list, including your custom ones, gates the hand layers.
+`IsLegacyEmotePlaying()` looks at the current clip on the `Locomotion/Emotes` layer and returns `true` if its name contains `Emote` or matches one of the override emote names. That means any emote in the override list, your custom ones included, turns the hand layers off while it plays.
 
-Remote avatars don't run this check. The wearer's client sends an "emote playing" IK state in its movement packet, and each remote client calls `ApplyEmoteState` with it, so remote hands follow the wearer's state.
+Remote avatars don't run this check. Instead the wearer's client sends an "emote playing" IK state in its movement packet, and each remote client calls `ApplyEmoteState` with it, so remote hands follow the wearer's state.
 
-To put a non-emote clip on the `Locomotion/Emotes` layer without zeroing the hand layers, its name must not contain `Emote` and must not match an override name. That is brittle; a separate layer is the cleaner option.
+If you want a non-emote clip on the `Locomotion/Emotes` layer without zeroing the hand layers, its name must not contain `Emote` and must not match an override name. That is easy to break by renaming a clip, so putting the clip on a separate layer is the cleaner option.

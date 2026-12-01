@@ -4,17 +4,19 @@ description: "UnityEngine.Projector for ChilloutVR WASM scripts: 8 bound members
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: The built-in render pipeline projector, which projects a material onto surfaces, for decals, blob shadows or spotlights with cookies. It has 8 bound members and works in worlds and props. In avatars, 8 members throw in the current game build and none run.
+The built-in render pipeline's projector. It projects a material onto surfaces for decals, blob shadows or spotlights with cookies. Scripts in worlds and props can use 8 bound members. Avatar scripts are a different story in the current game build: 8 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on avatars, props and worlds.
 
-Unity reference: [UnityEngine.Projector](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/projector) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/projector); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**A projected spotlight that zooms** (world script). A stage slider narrows the projector `fieldOfView` to focus the projected pattern on a performer. The projector material needs a shader made for projectors.
+### A projected spotlight that zooms
+
+A slider on the stage narrows the projector's `fieldOfView` to focus the projected pattern on a performer. The projector material needs a shader written for projectors. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -39,7 +41,15 @@ public partial class StageProjector : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -56,7 +66,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### aspectRatio
 
-aspectRatio is width over height of the projection. A widescreen logo projected on a floor needs 16:9. (world script)
+Width over height of the projection. Projecting a widescreen logo onto a floor needs 16:9. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -80,7 +90,7 @@ Combine with [`Projector.fieldOfView`](/wasm/api/types/unityengine/projector#fie
 
 ### farClipPlane
 
-farClipPlane limits how far the projection reaches, so a blob shadow under a prop does not paint distant floors. (world script)
+Limits how far the projection reaches. A blob shadow under a prop then does not paint floors far below it. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -104,7 +114,7 @@ Combine with [`Projector.nearClipPlane`](/wasm/api/types/unityengine/projector#n
 
 ### fieldOfView
 
-fieldOfView is the vertical angle in perspective mode. A slider widens a projected spotlight cookie. (world script)
+Vertical angle in perspective mode. A slider widens a projected spotlight cookie. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -129,7 +139,7 @@ Combine with [`Projector.orthographic`](/wasm/api/types/unityengine/projector#or
 
 ### ignoreLayers
 
-ignoreLayers is a layer bitmask the projector does not draw onto, so a decal skips player avatars. (world script)
+A layer bitmask of what the projector does not draw onto. The decal skips player avatars this way. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -153,7 +163,7 @@ Combine with [`LayerMask`](/wasm/api/types/unityengine/layermask). [Unity refere
 
 ### material
 
-material is the projector shader material that gets drawn onto surfaces. A graffiti wall cycles decals. (world script)
+The projector shader material drawn onto surfaces. The graffiti wall cycles through decals. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -180,7 +190,7 @@ Combine with [`Material`](/wasm/api/types/unityengine/material). [Unity referenc
 
 ### nearClipPlane
 
-nearClipPlane skips surfaces closer than this, so the projector housing itself is not painted. (world script)
+Surfaces closer than this are skipped, and the projector housing itself does not get painted. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -204,7 +214,7 @@ Combine with [`Projector.farClipPlane`](/wasm/api/types/unityengine/projector#fa
 
 ### orthographic
 
-orthographic switches to parallel projection, so a decal keeps its size regardless of distance. (world script)
+Switches to parallel projection. A decal keeps its size no matter the distance. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -229,7 +239,7 @@ Combine with [`Projector.orthographicSize`](/wasm/api/types/unityengine/projecto
 
 ### orthographicSize
 
-orthographicSize is half the height of the projection in orthographic mode. A blob shadow grows with the object above it. (world script)
+Half the height of the projection in orthographic mode. The blob shadow grows with the object above it. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -254,8 +264,8 @@ Combine with [`Projector.orthographic`](/wasm/api/types/unityengine/projector#or
 
 ## Combine with
 
-These are often used together with this type: [`Material`](/wasm/api/types/unityengine/material), [`Light`](/wasm/api/types/unityengine/light).
+You will often use this type together with [`Material`](/wasm/api/types/unityengine/material) and [`Light`](/wasm/api/types/unityengine/light).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

@@ -4,15 +4,17 @@ description: "UnityEngine.TextAsset for ChilloutVR WASM scripts: 5 bound members
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A text or binary file imported into the project, such as JSON, CSV or a word list. Read `text` or `bytes`. It has 5 bound members and works in worlds and props. Of these, 1 member is world-only, so props and avatars get a stub that does nothing. In avatars, 4 members throw in the current game build and none run.
+A text or binary file imported into the project, such as JSON, CSV or a word list. Read it through `text` or `bytes`. Scripts in worlds and props can use 5 bound members, although 1 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 4 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="limited" avatar="limited" />
 
-Unity reference: [UnityEngine.TextAsset](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/textasset) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/textasset); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Pick a random word from a word list** (prop script). A guessing game prop reads a word list shipped as a TextAsset, splits it into lines and shows a random word on a TextMeshPro label.
+### Pick a random word from a word list
+
+A guessing game prop ships its word list as a TextAsset. The script splits it into lines and puts a random word on a TextMeshPro label. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -40,7 +42,15 @@ public partial class WordPicker : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -54,7 +64,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### bytes
 
-bytes returns the raw file contents, which suits a .bytes file holding a small height map for a world puzzle. (prop script)
+The raw file contents. A .bytes file holding a small height map for a world puzzle is a good fit. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -80,7 +90,7 @@ Combine with [`TextAsset.dataSize`](/wasm/api/types/unityengine/textasset#datasi
 
 ### dataSize
 
-dataSize is the file size in bytes, without loading the bytes array. (prop script)
+File size in bytes, available without loading the bytes array. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -104,7 +114,7 @@ Combine with [`TextAsset.bytes`](/wasm/api/types/unityengine/textasset#bytes). [
 
 ### text
 
-text returns the file as a string. A trivia board picks a random line from a question list. (prop script)
+The file as a string. A trivia board picks a random line from its question list. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -129,7 +139,7 @@ Combine with [`Random.Range`](/wasm/api/types/unityengine/random#range). [Unity 
 
 ### ToString
 
-ToString returns the same as text, the asset's contents as a string. (prop script)
+Same result as text: the asset's contents as a string. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -153,8 +163,8 @@ Combine with [`TextAsset.text`](/wasm/api/types/unityengine/textasset#text). [Un
 
 ## Combine with
 
-These are often used together with this type: [`TextMeshPro`](/wasm/api/types/tmpro/textmeshpro), [`Random`](/wasm/api/types/unityengine/random).
+You will often use this type together with [`TextMeshPro`](/wasm/api/types/tmpro/textmeshpro) and [`Random`](/wasm/api/types/unityengine/random).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

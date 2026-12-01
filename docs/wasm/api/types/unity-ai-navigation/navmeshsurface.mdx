@@ -4,17 +4,19 @@ description: "Unity.AI.Navigation.NavMeshSurface for ChilloutVR WASM scripts: 22
 tags: [wasm, api, "Unity.AI.Navigation"]
 ---
 
-TL;DR: The AI Navigation component that bakes a NavMesh for one agent type from the geometry around it. In ChilloutVR worlds you can rebake it at runtime after moving furniture or opening areas; building and adding data are world only. It has 22 bound members and works in worlds and props. Of these, 4 members are world-only, so props and avatars get a stub that does nothing. In avatars, 18 members throw in the current game build and none run.
+The AI Navigation component that bakes a NavMesh for one agent type from the geometry around it. In ChilloutVR worlds you can rebake at runtime after moving furniture or opening up areas. Building and adding data only work in worlds. Scripts in worlds and props can use 22 bound members, although 4 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 18 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="limited" avatar="limited" />
 
-The game keeps this component on worlds; on other content it is stripped when the content loads.
+The game keeps this component on worlds and strips it from other content when it loads.
 
-Unity reference: [Unity.AI.Navigation.NavMeshSurface](https://docs.unity3d.com/Packages/com.unity.ai.navigation@2.0/api/Unity.AI.Navigation.NavMeshSurface.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ai.navigation@2.0/api/Unity.AI.Navigation.NavMeshSurface.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Rebake after rearranging furniture** (world script). Marks the NavMesh dirty when a piece of furniture is dropped and rebakes once at the end of the frame, then gives each pet its destination again so it repaths. Put the furniture under the surface's object so `CollectObjects.Children` picks it up.
+### Rebake after rearranging furniture
+
+Dropping a piece of furniture marks the NavMesh dirty, and it is rebaked once at the end of the frame. Each pet then gets its destination again so it repaths. Put the furniture under the surface's object so `CollectObjects.Children` picks it up. This one is a world script.
 
 ```csharp
 using Unity.AI.Navigation;
@@ -49,7 +51,15 @@ public partial class FurnitureRebake : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -80,7 +90,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### activeSurfaces
 
-The static `activeSurfaces` lists every enabled surface in the scene, so one button can rebake them all after a layout change. (world script)
+A static list of every enabled surface in the scene. One button can rebake them all after a layout change. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -106,7 +116,7 @@ Combine with [`NavMeshSurface.BuildNavMesh`](/wasm/api/types/unity-ai-navigation
 
 ### AddData
 
-`AddData` registers the surface's baked NavMesh with the navigation system and `RemoveData` takes it out again, so agents can only path over the bridge while it is lowered. (world script)
+Registers the surface's baked NavMesh with the navigation system, and `RemoveData` takes it out again. Agents can only path over the bridge while it is lowered. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
 
@@ -135,7 +145,7 @@ Combine with [`NavMeshSurface.RemoveData`](/wasm/api/types/unity-ai-navigation/n
 
 ### agentTypeID
 
-`agentTypeID` is the agent type the surface was baked for. An agent of another type ignores this NavMesh, which is a common cause of NPCs standing still. (world script)
+The agent type the surface was baked for. An agent of a different type ignores this NavMesh, and that is a common reason NPCs just stand still. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -162,7 +172,7 @@ Combine with [`NavMeshAgent.agentTypeID`](/wasm/api/types/unityengine-ai/navmesh
 
 ### buildHeightMesh
 
-A height mesh stores the real floor height, so agents walking down stairs stay on the steps instead of floating along the slope. (world script)
+A height mesh stores the real floor height, so agents walking down stairs stay on the steps instead of floating along the slope. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -188,7 +198,7 @@ Combine with [`NavMeshSurface.BuildNavMesh`](/wasm/api/types/unity-ai-navigation
 
 ### BuildNavMesh
 
-`BuildNavMesh` bakes the surface synchronously from the current geometry, which suits a procedurally built arena. It can stall a frame on large areas. (world script)
+Bakes the surface synchronously from the current geometry, which fits a procedurally built arena. Expect a stalled frame on large areas. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
 
@@ -215,7 +225,7 @@ Combine with [`NavMeshSurface.UpdateNavMesh`](/wasm/api/types/unity-ai-navigatio
 
 ### center
 
-With Volume collection only geometry inside the box at `center` and `size` is baked. The box is moved to the current arena before baking. (world script)
+With Volume collection, only geometry inside the box at `center` and `size` gets baked. The script moves the box to the current arena before baking. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -245,7 +255,7 @@ Combine with [`NavMeshSurface.size`](/wasm/api/types/unity-ai-navigation/navmesh
 
 ### collectObjects
 
-`collectObjects` chooses what geometry is baked: everything, a volume, only children of the surface, or objects with a NavMeshModifier. (world script)
+`collectObjects` picks the geometry to bake: everything, a volume, only the surface's children, or objects with a NavMeshModifier. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -271,7 +281,7 @@ Combine with [`NavMeshSurface.layerMask`](/wasm/api/types/unity-ai-navigation/na
 
 ### defaultArea
 
-`defaultArea` is the area type baked surfaces get. Marking a swamp as a costly area makes agents walk around it when they can. (world script)
+The area type baked surfaces get. Mark a swamp as a costly area and agents walk around it when they can. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -298,7 +308,7 @@ Combine with [`NavMeshAgent.SetAreaCost`](/wasm/api/types/unityengine-ai/navmesh
 
 ### GetBuildSettings
 
-`GetBuildSettings` returns the agent size and bake settings the surface uses, which helps when tuning doorways for a pet NPC. (world script)
+`GetBuildSettings` returns the agent size and bake settings the surface uses. Look at them when tuning doorways for a pet NPC. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -324,7 +334,7 @@ Combine with [`NavMeshBuildSettings`](/wasm/api/types/unityengine-ai/navmeshbuil
 
 ### ignoreNavMeshAgent
 
-With `ignoreNavMeshAgent` on, the agents' own colliders are left out of the bake so NPCs do not carve holes where they stand. (world script)
+Leaves the agents' own colliders out of the bake, so NPCs do not carve holes where they happen to stand. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -351,7 +361,7 @@ Combine with [`NavMeshSurface.ignoreNavMeshObstacle`](/wasm/api/types/unity-ai-n
 
 ### ignoreNavMeshObstacle
 
-When `ignoreNavMeshObstacle` is off, objects with a NavMeshObstacle are baked in as static geometry instead of only carving at runtime. (world script)
+Turned off, objects with a NavMeshObstacle get baked in as static geometry instead of only carving at runtime. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -378,7 +388,7 @@ Combine with [`NavMeshObstacle`](/wasm/api/types/unityengine-ai/navmeshobstacle)
 
 ### layerMask
 
-`layerMask` limits which layers are baked, so decorative props on another layer do not block paths. (world script)
+Limits which layers are baked. Put decorative props on another layer and they stop blocking paths. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -405,7 +415,7 @@ Combine with [`NavMeshSurface.collectObjects`](/wasm/api/types/unity-ai-navigati
 
 ### minRegionArea
 
-Regions smaller than `minRegionArea` are removed after baking, which clears tiny walkable patches on tabletops and shelves. (world script)
+After baking, regions smaller than this are removed, which gets rid of tiny walkable patches on tabletops and shelves. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -431,7 +441,7 @@ Combine with [`NavMeshSurface.voxelSize`](/wasm/api/types/unity-ai-navigation/na
 
 ### navMeshData
 
-`navMeshData` is the baked data the surface registers. Swapping between two baked layouts changes where NPCs can walk without rebaking. (world script)
+`navMeshData` is the baked data the surface registers. Swap between two baked layouts and NPCs walk somewhere else without any rebake. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -461,7 +471,7 @@ Combine with [`NavMeshSurface.AddData`](/wasm/api/types/unity-ai-navigation/navm
 
 ### overrideTileSize
 
-With `overrideTileSize` on, `tileSize` is used instead of the default. Smaller tiles make partial updates after a wall moves cheaper. (world script)
+When on, `tileSize` replaces the default. Smaller tiles make partial updates cheaper after a wall moves. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -488,7 +498,7 @@ Combine with [`NavMeshSurface.tileSize`](/wasm/api/types/unity-ai-navigation/nav
 
 ### overrideVoxelSize
 
-`overrideVoxelSize` makes the bake use `voxelSize` rather than one derived from the agent radius, for narrow gaps between furniture. (world script)
+Makes the bake use `voxelSize` instead of a size derived from the agent radius. Narrow gaps between furniture are the usual reason. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -515,7 +525,7 @@ Combine with [`NavMeshSurface.voxelSize`](/wasm/api/types/unity-ai-navigation/na
 
 ### RemoveData
 
-`RemoveData` unregisters the surface, so NPCs stop walking there until `AddData` is called again. (world script)
+Unregisters the surface. NPCs stop walking there until `AddData` is called again. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
 
@@ -543,7 +553,7 @@ Combine with [`NavMeshSurface.AddData`](/wasm/api/types/unity-ai-navigation/navm
 
 ### size
 
-`size` is the volume box used with Volume collection. Each press grows the walkable play area and rebakes. (world script)
+The volume box used with Volume collection. Each press makes the walkable play area bigger and rebakes. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -572,7 +582,7 @@ Combine with [`NavMeshSurface.center`](/wasm/api/types/unity-ai-navigation/navme
 
 ### tileSize
 
-`tileSize` is measured in voxels and only applies when `overrideTileSize` is on. (world script)
+Measured in voxels, and only used while `overrideTileSize` is on. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -597,7 +607,7 @@ Combine with [`NavMeshSurface.overrideTileSize`](/wasm/api/types/unity-ai-naviga
 
 ### UpdateNavMesh
 
-`UpdateNavMesh` rebakes the existing data over several frames and returns an AsyncOperation to poll, so moving walls do not freeze the world. (world script)
+Rebakes the existing data over several frames and returns an AsyncOperation you can poll, so moving walls do not freeze the world. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
 
@@ -631,7 +641,7 @@ Combine with [`AsyncOperation`](/wasm/api/types/unityengine/asyncoperation), [`N
 
 ### useGeometry
 
-Baking from physics colliders instead of render meshes ignores decorative detail and matches what players actually collide with. (world script)
+Baking from physics colliders rather than render meshes ignores decorative detail and matches what players actually bump into. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -657,7 +667,7 @@ Combine with [`NavMeshSurface.BuildNavMesh`](/wasm/api/types/unity-ai-navigation
 
 ### voxelSize
 
-`voxelSize` is the bake resolution in metres. Smaller voxels give more precise edges but bake slower. (world script)
+`voxelSize` is the bake resolution in metres. Smaller voxels give more precise edges and a slower bake. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -682,8 +692,8 @@ Combine with [`NavMeshSurface.overrideVoxelSize`](/wasm/api/types/unity-ai-navig
 
 ## Combine with
 
-These are often used together with this type: [`NavMeshModifier`](/wasm/api/types/unity-ai-navigation/navmeshmodifier), [`NavMeshAgent.SetDestination`](/wasm/api/types/unityengine-ai/navmeshagent#setdestination), [`NavMeshData`](/wasm/api/types/unityengine-ai/navmeshdata).
+You will often use this type together with [`NavMeshModifier`](/wasm/api/types/unity-ai-navigation/navmeshmodifier), [`NavMeshAgent.SetDestination`](/wasm/api/types/unityengine-ai/navmeshagent#setdestination) and [`NavMeshData`](/wasm/api/types/unityengine-ai/navmeshdata).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

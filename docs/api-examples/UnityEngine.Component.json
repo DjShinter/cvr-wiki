@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.Component",
-  "summary": "The base class of everything attached to a GameObject, from Transform and Collider to your own WasmBehaviour. It gives every component quick access to its GameObject, Transform and tag.",
+  "summary": "The base class of everything attached to a GameObject, from Transform and Collider to your own WasmBehaviour. Every component gives you quick access to its GameObject, Transform and tag.",
   "example": {
     "title": "Snap touching items to a shelf slot",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ShelfSlot : WasmBehaviour\n{\n    public Transform slot;\n    public Component[] allowedItems;\n\n    void OnTriggerEnter(Collider other)\n    {\n        foreach (Component item in allowedItems)\n        {\n            if (item.gameObject != other.gameObject) continue;\n            item.transform.SetPositionAndRotation(slot.position, slot.rotation);\n            Debug.Log($\"{item.gameObject.name} placed on {gameObject.name}\");\n        }\n    }\n}\n",
-    "explanation": "Any component, here the colliders or renderers of the prop's own items listed in the inspector, leads to its GameObject and Transform. When an allowed item enters the slot trigger it is moved onto the slot."
+    "explanation": "Any component leads back to its GameObject and Transform; in this script that is the colliders or renderers of the prop's own items, listed in the inspector. When an allowed item enters the slot trigger it is moved onto the slot."
   },
   "combine": [
     "UnityEngine.GameObject",
@@ -16,7 +16,7 @@
     "CompareTag": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FireplaceLog : WasmBehaviour\n{\n    public ParticleSystem flames;\n    private int logs;\n\n    void OnTriggerEnter(Collider other)\n    {\n        if (!other.CompareTag(\"Firewood\")) return;\n        logs++;\n        if (!flames.isPlaying) flames.Play();\n    }\n\n    void OnTriggerExit(Collider other)\n    {\n        if (!other.CompareTag(\"Firewood\")) return;\n        logs = Mathf.Max(0, logs - 1);\n        if (logs == 0) flames.Stop();\n    }\n}\n",
-      "explanation": "Component.CompareTag tests the tag of the component's GameObject directly from the collider passed to a trigger event, without first going through gameObject. The fire burns while at least one tagged log is inside.",
+      "explanation": "Component.CompareTag tests the tag of the component's GameObject straight from the collider a trigger event hands you, without going through gameObject first. The fire keeps burning while at least one tagged log is inside.",
       "combine": [
         "UnityEngine.GameObject.CompareTag",
         "UnityEngine.ParticleSystem.Play"
@@ -25,7 +25,7 @@
     "gameObject": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SelfCleaningTarget : WasmBehaviour\n{\n    public GameObject hitMarker;\n    public int hitsToBreak = 3;\n    private int hits;\n\n    void OnCollisionEnter(Collision collision)\n    {\n        hits++;\n        hitMarker.SetActive(true);\n        if (hits >= hitsToBreak)\n            gameObject.SetActive(false);\n    }\n}\n",
-      "explanation": "gameObject returns the GameObject a component is attached to. Inside your own script it is the object the script sits on, so the target can switch itself off after enough hits.",
+      "explanation": "Returns the GameObject a component is attached to. Inside your own script that is the object the script sits on, which lets the target switch itself off after enough hits.",
       "combine": [
         "UnityEngine.GameObject.SetActive",
         "UnityEngine.Component.transform"
@@ -34,7 +34,7 @@
     "tag": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ZoneSorter : WasmBehaviour\n{\n    public Collider sortedMarker;\n    private int sorted;\n\n    void OnTriggerEnter(Collider other)\n    {\n        Debug.Log($\"{other.name} has tag {other.tag}\");\n        if (other.tag != \"Untagged\") return;\n        sorted++;\n        sortedMarker.tag = sorted > 5 ? \"Finish\" : \"Untagged\";\n    }\n}\n",
-      "explanation": "Component.tag is the tag of the component's GameObject. Reading it works on any collider entering your trigger, and writing it only on your own content, like the marker collider here.",
+      "explanation": "Component.tag is the tag of the component's GameObject. You can read it on any collider that enters your trigger, but you can only write it on your own content, like the marker collider in the example.",
       "combine": [
         "UnityEngine.Component.CompareTag",
         "UnityEngine.GameObject.tag"
@@ -43,7 +43,7 @@
     "transform": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LookAtVisitor : WasmBehaviour\n{\n    public Transform head;\n    private Collider visitor;\n\n    void OnTriggerEnter(Collider other) { visitor = other; }\n\n    void OnTriggerExit(Collider other)\n    {\n        if (other == visitor) visitor = null;\n    }\n\n    void Update()\n    {\n        if (visitor == null) return;\n        Vector3 target = visitor.transform.position;\n        target.y = head.position.y;\n        head.rotation = Quaternion.Slerp(head.rotation, Quaternion.LookRotation(target - head.position), Time.deltaTime * 4f);\n    }\n}\n",
-      "explanation": "transform gives the Transform of the component's GameObject, here the position of whatever collider stepped into the trigger. Reading another object's position is allowed; the head that turns toward it belongs to the prop.",
+      "explanation": "Gives the Transform of the component's GameObject; the script uses it to get the position of whatever collider stepped into the trigger. Reading another object's position is allowed, and the head that turns toward it belongs to the prop.",
       "combine": [
         "UnityEngine.Transform.position",
         "UnityEngine.Quaternion.LookRotation"

@@ -4,17 +4,19 @@ description: "UnityEngine.UI.LayoutElement for ChilloutVR WASM scripts: 8 bound 
 tags: [wasm, api, "UnityEngine.UI"]
 ---
 
-TL;DR: Overrides the minimum, preferred and flexible size a layout group gives one element, or excludes it from layout. It has 8 bound members and works in worlds and props. In avatars, 8 members throw in the current game build and none run.
+Overrides the minimum, preferred and flexible size a layout group gives one element, or excludes it from layout. Scripts in worlds and props can use 8 bound members. Avatar scripts are a different story in the current game build: 8 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on props and worlds and strips it from other content when it loads.
 
-Unity reference: [UnityEngine.UI.LayoutElement](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.LayoutElement.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.LayoutElement.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Expand a selected menu row** (world script). Clicking the row toggles its `preferredHeight`, and the parent vertical layout group moves the other rows to make room.
+### Expand a selected menu row
+
+Clicking the row toggles its `preferredHeight`, and the parent vertical layout group moves the other rows to make room. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -41,7 +43,15 @@ public partial class ExpandingRow : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -58,7 +68,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### flexibleHeight
 
-A share of leftover height in a vertical layout group. Setting 1 on the chat log row makes it fill whatever space the header and input leave. (prop script)
+A share of leftover height in a vertical layout group. Set it to 1 on the chat log row and it fills whatever space the header and input leave. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -82,7 +92,7 @@ Combine with [`LayoutElement.flexibleWidth`](/wasm/api/types/unityengine-ui/layo
 
 ### flexibleWidth
 
-Relative share of leftover width. Two and one gives a two thirds and one third split. (prop script)
+Relative share of leftover width. Values of two and one give a two thirds and one third split. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -108,7 +118,7 @@ Combine with [`LayoutElement.flexibleHeight`](/wasm/api/types/unityengine-ui/lay
 
 ### ignoreLayout
 
-Takes the element out of its parent layout group so you can position it freely, like a badge on top of a list. (prop script)
+Takes the element out of its parent layout group, letting you position it freely, like a badge on top of a list. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -132,7 +142,7 @@ Combine with [`LayoutElement.layoutPriority`](/wasm/api/types/unityengine-ui/lay
 
 ### layoutPriority
 
-When several layout components on one object give sizes, the highest priority wins. Raising it lets this element override a TextMeshPro component's own preferred size. (prop script)
+When several layout components on one object give sizes, the highest priority wins. Raise it and this element can override a TextMeshPro component's own preferred size. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -156,7 +166,7 @@ Combine with [`LayoutElement.preferredWidth`](/wasm/api/types/unityengine-ui/lay
 
 ### minHeight
 
-The height the layout never shrinks below. (prop script)
+The layout never shrinks the element below this height. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -181,7 +191,7 @@ Combine with [`LayoutElement.preferredHeight`](/wasm/api/types/unityengine-ui/la
 
 ### minWidth
 
-The width the layout never shrinks below, which keeps short button labels from making tiny buttons. (prop script)
+The layout never shrinks the element below this width. Short button labels then stop producing tiny buttons. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -205,7 +215,7 @@ Combine with [`LayoutElement.preferredWidth`](/wasm/api/types/unityengine-ui/lay
 
 ### preferredHeight
 
-The height the layout tries to give the element. Copying it from a label's preferred height with some padding makes a row grow with its text. (prop script)
+The height the layout tries to give the element. Copy it from a label's preferred height plus some padding and a row grows with its text. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -231,7 +241,7 @@ Combine with [`TMP_Text.preferredHeight`](/wasm/api/types/tmpro/tmp-text#preferr
 
 ### preferredWidth
 
-The width the layout tries to give the element. Driving it from a progress value makes a simple bar inside a horizontal layout. (prop script)
+The width the layout tries to give the element. Drive it from a progress value for a simple bar inside a horizontal layout. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -257,8 +267,8 @@ Combine with [`LayoutElement.preferredHeight`](/wasm/api/types/unityengine-ui/la
 
 ## Combine with
 
-These are often used together with this type: [`HorizontalOrVerticalLayoutGroup`](/wasm/api/types/unityengine-ui/horizontalorverticallayoutgroup), [`LayoutUtility`](/wasm/api/types/unityengine-ui/layoututility).
+You will often use this type together with [`HorizontalOrVerticalLayoutGroup`](/wasm/api/types/unityengine-ui/horizontalorverticallayoutgroup) and [`LayoutUtility`](/wasm/api/types/unityengine-ui/layoututility).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

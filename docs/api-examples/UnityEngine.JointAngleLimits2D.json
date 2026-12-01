@@ -1,6 +1,6 @@
 {
   "type": "UnityEngine.JointAngleLimits2D",
-  "summary": "The min and max angle of a `HingeJoint2D`. It is a struct: copy `limits`, change it and assign it back.",
+  "summary": "The min and max angle of a `HingeJoint2D`. Since it is a struct, copy `limits`, change it, and assign it back.",
   "example": {
     "title": "Door hinge that can be locked half open",
     "target": "world",
@@ -16,7 +16,7 @@
     "max": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GateLimit : WasmBehaviour\n{\n    public HingeJoint2D gate;\n\n\n    [ExternallyVisible]\n    public void SetOpenAngle(float degrees)\n    {\n        JointAngleLimits2D limits = gate.limits;\n        limits.max = degrees;\n        gate.limits = limits;\n        gate.useLimits = true;\n    }\n}\n",
-      "explanation": "max is the upper angle limit in degrees. Because the struct is a copy, read limits, change it and assign it back.",
+      "explanation": "The upper angle limit in degrees. You get a copy of the struct, so read limits, change it and assign it back.",
       "combine": [
         "UnityEngine.HingeJoint2D.limits",
         "UnityEngine.HingeJoint2D.useLimits"
@@ -25,7 +25,7 @@
     "min": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FlipperLimit : WasmBehaviour\n{\n    public HingeJoint2D flipper;\n\n\n    void Start()\n    {\n        JointAngleLimits2D limits = flipper.limits;\n        limits.min = -30f;\n        limits.max = 30f;\n        flipper.limits = limits;\n        flipper.useLimits = true;\n    }\n}\n",
-      "explanation": "min is the lower angle limit in degrees. A pinball flipper swings between -30 and 30 degrees.",
+      "explanation": "The lower angle limit in degrees. The pinball flipper swings between -30 and 30 degrees.",
       "combine": [
         "UnityEngine.JointAngleLimits2D.max"
       ]

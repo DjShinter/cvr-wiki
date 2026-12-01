@@ -1,10 +1,10 @@
 ---
 title: "CVR Blitter Controller"
-description: "Defines a specific execution order for a set of CVR Blitter components."
+description: "Runs a set of CVR Blitter components in a fixed order you choose."
 source: "ABI.CCK.Components.CVRBlitterController (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Runs a list of [CVR Blitter](cvr-blitter) components in a fixed order before the main camera renders, instead of letting each blitter run on its own.
+When several [CVR Blitter](cvr-blitter) components depend on each other, a Blitter Controller runs them in a fixed order before the main camera renders, instead of leaving each blitter to run on its own.
 
 <Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
 
@@ -16,13 +16,11 @@ TL;DR: Runs a list of [CVR Blitter](cvr-blitter) components in a fixed order bef
 
 ## Behaviour
 
-In `Awake`, the controller calls `SetupBlitterForExternalControl()` on each listed blitter, so the blitter removes its own `Camera.onPreRender` handler.
+In `Awake`, the controller calls `SetupBlitterForExternalControl()` on every listed blitter, and each blitter responds by removing its own `Camera.onPreRender` handler. While the controller is enabled it hooks `Camera.onPreRender` itself, and when the camera is `Camera.main` it calls `Execute` on each blitter in list order.
 
-While enabled, the controller hooks `Camera.onPreRender`. When the camera is `Camera.main`, it calls `Execute` on each blitter in list order.
+If the viewer's content filter blocks cameras for that content, the game removes this component too (rule `Removable.Cameras`).
 
-The game also removes this component (rule `Removable.Cameras`) when the viewer's content filter blocks cameras for that content.
-
-For ordering blitters together with other render components such as [CVR Material Data Provider](cvr-material-data-provider), see [CVR Render Controller](cvr-render-controller).
+To order blitters together with other render components such as [CVR Material Data Provider](cvr-material-data-provider), use [CVR Render Controller](cvr-render-controller) instead.
 
 ## Related
 

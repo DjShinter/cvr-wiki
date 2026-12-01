@@ -5,13 +5,13 @@ tags: [lua, api]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
 ---
 
-TL;DR: `Script` is the running `CVRLuaClientBehaviour`. Use it to stop the script (`Crash`, `Destroy`), find out where it runs (`GetPath`, `GetOwnerID`, `GetObjectID`), and read or call the globals of a script you have a reference to.
+The `Script` global is the running `CVRLuaClientBehaviour` itself. Through it you can stop the script (`Crash`, `Destroy`), find out where it runs (`GetPath`, `GetOwnerID`, `GetObjectID`), and read or call the globals of any other script you have a reference to.
 
 ## Getting a behaviour
 
-`Script` is your own behaviour. To reach another script, bind its `CVRLuaClientBehaviour` component in `BoundObjects`, or look it up with `GetComponent("ABI.CCK.Components.CVRLuaClientBehaviour")` on a GameObject you can access. The same members are available on both.
+`Script` is your own behaviour. To reach another script, either bind its `CVRLuaClientBehaviour` component in `BoundObjects` or look it up with `GetComponent("ABI.CCK.Components.CVRLuaClientBehaviour")` on a GameObject you can access. Both give you the same members.
 
-The behaviour also has the usual component members: `gameObject`, `transform`, `name`, `tag`, `enabled` (writable only for behaviours inside your own content), `isActiveAndEnabled`, `CompareTag` and the `GetComponent*` family.
+On top of those, the behaviour has the usual component members: `gameObject`, `transform`, `name`, `tag`, `enabled` (writable only for behaviours inside your own content), `isActiveAndEnabled`, `CompareTag` and the `GetComponent*` family.
 
 ## Properties
 
@@ -40,7 +40,7 @@ The behaviour also has the usual component members: `gameObject`, `transform`, `
 | `GetGlobalString(string name) : string?` | The global's value as a string. |
 | `GetGlobalTable(string name) : table?` | The global's table, read-only. |
 
-Only globals are reachable. Functions and variables declared `local` cannot be called or read from another script, which is the main tool for keeping a script's internals private (see [Security](../security#rule-1-scope)).
+Only globals are reachable this way. Another script cannot call or read functions and variables declared `local`, and that is the main tool you have for keeping a script's internals private (see [Security](../security#rule-1-scope)).
 
 ## Example
 

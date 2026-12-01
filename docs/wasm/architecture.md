@@ -5,9 +5,9 @@ tags: [wasm, architecture]
 source: "WasmScripting.WasmManager (Assembly-CSharp.dll)"
 ---
 
-TL;DR: CVR creates one shared Wasmtime `Engine` and two `Linker`s per session: a world linker and a prop linker. Worlds instantiate against the world linker; props and avatars instantiate against the prop linker, which simply lacks the world-only imports. Each content root with a compiled module gets its own `Store` and `Instance`. Preemption uses a millisecond compute budget per call, enforced through Wasmtime epochs.
+Each session, CVR creates one shared Wasmtime `Engine` and two `Linker`s, a world linker and a prop linker. Worlds instantiate against the world linker. Props and avatars instantiate against the prop linker, which is the same thing minus the world-only imports. Every content root with a compiled module gets its own `Store` and `Instance`, and a call that runs past its millisecond compute budget is stopped through Wasmtime epochs. Read this page if you want to know why a call behaves differently in a prop than in a world, or what a handle actually is.
 
-## Layered picture
+## Layers
 
 ```mermaid
 flowchart LR
@@ -28,7 +28,7 @@ flowchart LR
 
 ## Shared objects: WasmManager
 
-`WasmManager` owns the process-wide Wasmtime objects:
+`WasmManager` owns the Wasmtime objects that the whole process shares.
 
 ```csharp
 public static Config Config { get; private set; }
@@ -37,13 +37,13 @@ public static Linker WorldLinker { get; private set; }
 public static Linker PropLinker { get; private set; }
 ```
 
-`Awake()` builds the `Config` with epoch interruption, reference types, multi-value, bulk memory, debug info, SIMD and WASM exceptions all enabled. Threads are never enabled. It then creates the `Engine`, both linkers, registers the exception table (`BindingManager.Initialize`), binds each linker, and starts a background `WasmEpochTimer` thread. On Windows it also raises the system timer resolution to 1 ms so the budget timer is accurate.
+`Awake()` builds the `Config` with epoch interruption, reference types, multi-value, bulk memory, debug info, SIMD and WASM exceptions enabled; threads are never enabled. It then creates the `Engine` and both linkers, registers the exception table (`BindingManager.Initialize`), binds each linker and starts a background `WasmEpochTimer` thread. On Windows it also raises the system timer resolution to 1 ms so the budget timer is accurate.
 
-The Wasmtime wrapper is CVR's own `CVR.Wasmtime` assembly (`Assets/CVR.CCK.Wasm/Wasmtime/CVR.Wasmtime.dll`), with native runtimes for `win-x64` and `android-aarch64` under `Assets/CVR.CCK.Wasm/Wasmtime/runtimes/`. It replaced the `Wasmtime.Dotnet` 34.0.2 package that older CCKs shipped.
+The Wasmtime wrapper is CVR's own `CVR.Wasmtime` assembly (`Assets/CVR.CCK.Wasm/Wasmtime/CVR.Wasmtime.dll`), with native runtimes for `win-x64` and `android-aarch64` under `Assets/CVR.CCK.Wasm/Wasmtime/runtimes/`. Older CCKs shipped the `Wasmtime.Dotnet` 34.0.2 package instead.
 
 ## Two linkers: world and prop
 
-`WasmScripting.BindingManager` (the same class ships in the CCK) fills the linkers:
+`WasmScripting.BindingManager` fills the linkers, and the same class ships in the CCK.
 
 ```csharp
 public static void BindWorld(Linker linker) {
@@ -60,9 +60,9 @@ public static void BindWorld(Linker linker) {
 }
 ```
 
-`BindProp` runs the same stubs, `RegisterBindings.RegisterProp` and `BindManualShared`, and nothing else. `BindManualShared` adds `Debug.Log*`, `Object.Destroy*`, `GameObject.GetComponent*` and the CVR APIs that both linkers carry: Player, Avatar, AvatarPoint, LocalPlayer, LocalPlayer.CharacterController, Networking, Portal, Prop and the WasmUtils helpers.
+`BindProp` runs only the same stubs, `RegisterBindings.RegisterProp` and `BindManualShared`. `BindManualShared` is where `Debug.Log*`, `Object.Destroy*`, `GameObject.GetComponent*` and the CVR APIs that both linkers carry come from. Those CVR APIs are Player, Avatar, AvatarPoint, LocalPlayer, LocalPlayer.CharacterController, Networking, Portal, Prop and the WasmUtils helpers.
 
-Which linker a VM uses is decided by `WasmScriptingBridge`:
+`WasmScriptingBridge` decides which linker a VM uses.
 
 | Content | Loaded by | Linker |
 | --- | --- | --- |
@@ -76,45 +76,45 @@ The CCK editor test mode makes the same choice from `CVRAssetInfo.type` (`WasmSc
 
 | Group | Members |
 | --- | --- |
-| Whole binders | `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`. The compatibility binder gives props back the twelve argument `Graphics.DrawMeshInstanced` overload and `RenderParams.lightProbeProxyVolume`. |
-| Object creation | `Object.Instantiate*`, `GameObject.AddComponent`, and constructors such as `new GameObject`, `new Material`, `new Mesh`, `new Texture2D` (all but one overload), `new RenderTexture`, `RenderTexture.GetTemporary`, `Sprite.Create`, `AudioClip.Create`. |
+| Whole binders | `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`. |
+| Object creation | `Object.Instantiate*`, `GameObject.AddComponent`, and constructors such as `new GameObject`, `new Material`, `new Mesh`, `new Texture2D`, `new RenderTexture`, `RenderTexture.GetTemporary`, `Sprite.Create`, `AudioClip.Create`. |
 | Global state setters | `RenderSettings.*` setters, `Shader.SetGlobal*`, `Physics.gravity`, `Physics2D.gravity`, `Time.timeScale`, `QualitySettings` shadow settings, `Random.InitState`, `NavMesh` data and link registration, `NavMeshSurface.BuildNavMesh`. |
 | Direct rendering | `Camera.Render*`, camera command buffers, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels`, `GraphicsBuffer.SetData` / `GetData`. |
 | CVR APIs | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage`. |
 
 The per-type lists are on [Bindings Surface](api/bindings-surface.mdx) and [UnityEngine Surface](api/unity-surface.md).
 
-A prop or avatar module that imports a world-only function still links: `WasmVM.FillNonLinkedWithEmptyStubs` defines every unresolved function import as a stub that zeroes its results. The call does nothing and returns `0`, `false` or `default`. An object result is handle `0`, which the module wraps as a non-null object, because only `-1` means null.
+A prop or avatar module that imports a world-only function still links, because `WasmVM.FillNonLinkedWithEmptyStubs` defines every unresolved function import as a stub that zeroes its results. The call does nothing and returns `0`, `false` or `default`. An object result comes back as handle `0`, and since only `-1` means null, the module wraps it as a non-null object. That is why a world-only call in a prop can hand you an object that only fails later.
 
 ## Generated and hand-written bindings
 
-**Generated Unity bindings** are one class per type in `WasmScripting.Bindings.<Namespace>` (`Assembly-CSharp.dll`, in the game and the CCK): `WasmScripting.Bindings.UnityEngine.TransformLinks`, `WasmScripting.Bindings.UnityEngine.UI.ImageLinks`, `WasmScripting.Bindings.TMPro.TMP_TextLinks`, `WasmScripting.Bindings.Unity.AI.Navigation.NavMeshSurfaceLinks`. Each has a `BindWorld` and a `BindProp` method, and `WasmScripting.Bindings.RegisterBindings` calls one or the other for every type.
+The generated Unity bindings are one class per type in `WasmScripting.Bindings.<Namespace>`, in `Assembly-CSharp.dll` of both the game and the CCK. Examples are `WasmScripting.Bindings.UnityEngine.TransformLinks`, `WasmScripting.Bindings.UnityEngine.UI.ImageLinks`, `WasmScripting.Bindings.TMPro.TMP_TextLinks` and `WasmScripting.Bindings.Unity.AI.Navigation.NavMeshSurfaceLinks`. Each has a `BindWorld` and a `BindProp` method, and `WasmScripting.Bindings.RegisterBindings` calls one or the other for every type.
 
-**Manual Unity bindings** cover calls that need special marshalling or gating: the `WasmScripting.Bindings.Manual` classes (`DebugLinks`, `ObjectLinks`, `GameObjectLinks`, `GraphicsBufferLinks`). **CVR bindings** are hand-written: `WasmScripting.PlayerBindings`, `PropBindings`, `WorldBindings` and so on, with matching copies in the CCK.
+Calls that need special marshalling or gating have manual bindings instead, in the `WasmScripting.Bindings.Manual` classes (`DebugLinks`, `ObjectLinks`, `GameObjectLinks`, `GraphicsBufferLinks`). The CVR bindings are all hand-written (`WasmScripting.PlayerBindings`, `PropBindings`, `WorldBindings` and so on), with matching copies in the CCK.
 
-**Guards** (`WasmEngineGuards`, `WasmGlobalStateGuards`, `WasmShaderGuards`, `WasmTextureGuards`, `WasmInputGate`) wrap risky Unity calls with clamps and validation. See [Limits](limits.md#guards).
+Risky Unity calls are wrapped by guards (`WasmEngineGuards`, `WasmGlobalStateGuards`, `WasmShaderGuards`, `WasmTextureGuards`, `WasmInputGate`) that clamp and validate their arguments. The [guards section of Limits](limits.md#guards) lists them.
 
-For **legacy names**, the game also registers `Legacy2022Links` into both linkers, so a few import names from older generated bindings keep resolving.
+Earlier builds also registered a Unity 2022 compatibility binder, `Legacy2022Links`, into both linkers. The current game build does not, so those older import names now resolve to empty stubs; [Not Exposed](api/not-exposed.md#unity-2022-names-the-game-no-longer-binds) lists them.
 
-Import naming follows `<Type>_<kind>_<Member>_<overload>`: `Transform_get_position_1`, `Transform_set_position_1`, `Transform_fn_Find_1`, `GameObject_ctor_2`. CVR APIs use the import module `CVR` (`Player_fn_GetUserId_1`); Unity APIs use a module named after their namespace (`UnityEngine`, `TMPro`, ...).
+Import names follow the pattern `<Type>_<kind>_<Member>_<overload>`, as in `Transform_get_position_1`, `Transform_set_position_1`, `Transform_fn_Find_1` and `GameObject_ctor_2`. CVR APIs use the import module `CVR` (`Player_fn_GetUserId_1`), and Unity APIs use a module named after their namespace (`UnityEngine`, `TMPro`, ...).
 
 ## Per-root runtime: WasmVM
 
-Each root carrying a `WasmVMAnchor` gets one `WasmVM` component (`WasmVM`). It owns a `Module`, loaded from the on-disk cache when the module bytes hash matches, and a `Store` created on the shared `Engine`. It also owns an `Instance` produced by `linker.Instantiate(store, module)` and a `VMData` with the `WasmAccessManager`, the guest `memory`, the guest `scripting_alloc` and `scripting_raise_exception` exports, and a back-reference to the VM.
+Each root carrying a `WasmVMAnchor` gets one `WasmVM` component (`WasmVM`). The VM owns a `Module`, loaded from the on-disk cache when the hash of the module bytes matches, and a `Store` created on the shared `Engine`. It also owns the `Instance` that `linker.Instantiate(store, module)` produces, and a `VMData` holding the `WasmAccessManager`, the guest `memory`, the guest's `scripting_alloc` and `scripting_raise_exception` exports, and a back-reference to the VM.
 
-`VMData.Current` is a thread-static that every binding reads, and the VM sets it before each call into the guest. Bindings throw `InvalidOperationException` when they run off the main thread (`WasmBindingUtils.ThrowIfNotMainThread`).
+`VMData.Current` is a thread-static that every binding reads, and the VM sets it before each call into the guest. A binding that runs off the main thread throws `InvalidOperationException` (`WasmBindingUtils.ThrowIfNotMainThread`).
 
 ## Preemption
 
-`WasmVM.StartEpochTimer` computes a budget in milliseconds from a per-VM compute bucket, then calls `WasmManager.StartEpochTimer(store, budgetMs)`. That sets the store's epoch deadline to 1 and wakes the timer thread. If the guest call is still running when the budget elapses, the thread calls `Engine.IncrementEpoch()` and the guest traps. Worlds get a larger bucket than props and avatars. The numbers are on [Limits](limits.md#compute-budget).
+`WasmVM.StartEpochTimer` works out a budget in milliseconds from a per-VM compute bucket and calls `WasmManager.StartEpochTimer(store, budgetMs)`, which sets the store's epoch deadline to 1 and wakes the timer thread. If the guest call is still running when the budget runs out, the thread calls `Engine.IncrementEpoch()` and the guest traps. Worlds get a larger bucket than props and avatars; the numbers are in the [compute budget section of Limits](limits.md#compute-budget).
 
 ## Object handles
 
-Host objects cross the ABI as 64-bit handles built by `WasmAccessManager`: the low 32 bits are a slot index and the high 32 bits a version. `-1` is the null handle. Each slot also records the object's scope (`Self`, `ExternalContent`, ...) at the time it was wrapped. A handle to a destroyed or replaced object fails with `WasmInvalidHandleException` ("Handle ... is stale").
+Host objects cross the ABI as 64-bit handles built by `WasmAccessManager`. The low 32 bits are a slot index, the high 32 bits are a version, and `-1` is the null handle. Each slot also records the object's scope (`Self`, `ExternalContent`, ...) as it was when the object was wrapped. Using a handle to a destroyed or replaced object fails with `WasmInvalidHandleException` ("Handle ... is stale").
 
 ## Build-time summary
 
-At CCK build, `WasmBuildProcessor` collects every `WasmBehaviour` and the scripts listed on `CCKWasmProjectDescriptor`, generates `WasmModule.csproj`, runs `dotnet publish`, and stores `Assets/WasmModule.wasm` on the root's `WasmVMAnchor`. Details: [Build Pipeline](build-pipeline.md).
+When you build with the CCK, `WasmBuildProcessor` collects every `WasmBehaviour` and the scripts listed on `CCKWasmProjectDescriptor`, generates `WasmModule.csproj`, runs `dotnet publish` and stores `Assets/WasmModule.wasm` on the root's `WasmVMAnchor`. [Build Pipeline](build-pipeline.md) goes through each step.
 
 ## Source
 
@@ -129,4 +129,4 @@ At CCK build, `WasmBuildProcessor` collects every `WasmBehaviour` and the script
 
 ## Related
 
-[Runtime Lifecycle](runtime-lifecycle.md) describes the call flow from load to teardown, [Permissions](permissions.md) the owner and scope checks inside each binding, and [Limits](limits.md) the compute budget, guards and quotas.
+[Runtime Lifecycle](runtime-lifecycle.md) follows a module from load to teardown, [Permissions](permissions.md) explains the owner and scope checks inside each binding, and [Limits](limits.md) has the compute budget, guards and quotas.

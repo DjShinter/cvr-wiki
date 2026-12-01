@@ -4,15 +4,17 @@ description: "UnityEngine.Cubemap for ChilloutVR WASM scripts: 16 bound members,
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A six faced texture for skyboxes and reflections. Scripts can read and write its pixels, or create one and fill it procedurally. It has 16 bound members and works in worlds and props. Of these, 1 member is world-only, so props and avatars get a stub that does nothing. In avatars, 15 members throw in the current game build and none run.
+A six faced texture for skyboxes and reflections. Scripts can read and write its pixels, or create one and fill it procedurally. Scripts in worlds and props can use 16 bound members, although 1 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 15 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="limited" avatar="limited" />
 
-Unity reference: [UnityEngine.Cubemap](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/cubemap) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/cubemap); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Procedural gradient sky** (world script). Creates a small cubemap, paints a vertical gradient on the side faces and plain color on top and bottom, and plugs it into a Skybox/Cubemap material. Cubemap face rows run from the top down, so row 0 is the top color.
+### Procedural gradient sky
+
+Creates a small cubemap, paints a vertical gradient on the side faces and a plain color on top and bottom, and plugs it into a Skybox/Cubemap material. Cubemap face rows run from the top down, so row 0 is the top color. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -49,7 +51,15 @@ public partial class GradientSky : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -74,7 +84,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### Apply
 
-Pixel changes only reach the GPU on `Apply`. The overloads also control mip regeneration and whether the CPU copy is kept for later edits. (world script)
+Pixel changes only reach the GPU when you call `Apply`. Its overloads also control mip regeneration and whether the CPU copy is kept for later edits. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -103,7 +113,7 @@ Combine with [`Cubemap.SetPixels`](/wasm/api/types/unityengine/cubemap#setpixels
 
 ### ClearRequestedMipmapLevel
 
-`ClearRequestedMipmapLevel` hands mip selection back to the texture streaming system after a forced level. It only matters when the cubemap has streaming mipmaps. (prop script)
+Hands mip selection back to the texture streaming system after you forced a level. `ClearRequestedMipmapLevel` only matters when the cubemap has streaming mipmaps. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -127,7 +137,7 @@ Combine with [`Cubemap.requestedMipmapLevel`](/wasm/api/types/unityengine/cubema
 
 ### desiredMipmapLevel
 
-`desiredMipmapLevel` is the level texture streaming wants to load; `loadedMipmapLevel` and `loadingMipmapLevel` show its progress. Without streaming mipmaps they report -1 or 0. (prop script)
+The level texture streaming wants to load, while `loadedMipmapLevel` and `loadingMipmapLevel` show its progress. Without streaming mipmaps, `desiredMipmapLevel` and the others report -1 or 0. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -151,7 +161,7 @@ Combine with [`Cubemap.loadedMipmapLevel`](/wasm/api/types/unityengine/cubemap#l
 
 ### format
 
-`format` is the cubemap's texture format. Compressed formats cannot be written with `SetPixel`, so check it before painting. (prop script)
+The cubemap's texture format. Compressed formats cannot be written with `SetPixel`, so check `format` before painting. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -175,7 +185,7 @@ Combine with [`Cubemap.isReadable`](/wasm/api/types/unityengine/cubemap#isreadab
 
 ### GetPixel
 
-`GetPixel` reads one texel of a face (the cubemap must be readable). Sampling the top face gives a lamp the sky's color. (prop script)
+Reads one texel of a face, and the cubemap must be readable. Sampling the top face with `GetPixel` gives a lamp the sky's color. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -200,7 +210,7 @@ Combine with [`Cubemap.GetPixels`](/wasm/api/types/unityengine/cubemap#getpixels
 
 ### GetPixels
 
-`GetPixels` returns every texel of one face. Averaging the front face gives a fill light that matches the horizon. (prop script)
+Returns every texel of one face. Average the front face from `GetPixels` and you get a fill light that matches the horizon. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -227,7 +237,7 @@ Combine with [`Cubemap.GetPixel`](/wasm/api/types/unityengine/cubemap#getpixel),
 
 ### isReadable
 
-`isReadable` is true when the asset has Read/Write enabled. `GetPixel` on an unreadable cubemap fails, so check first. (prop script)
+True when the asset has Read/Write enabled. `GetPixel` fails on an unreadable cubemap, so check `isReadable` first. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -252,7 +262,7 @@ Combine with [`Cubemap.GetPixel`](/wasm/api/types/unityengine/cubemap#getpixel),
 
 ### loadedMipmapLevel
 
-`loadedMipmapLevel` is the highest detail level currently in memory under texture streaming. (prop script)
+Under texture streaming, `loadedMipmapLevel` is the highest detail level currently in memory. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -276,7 +286,7 @@ Combine with [`Cubemap.desiredMipmapLevel`](/wasm/api/types/unityengine/cubemap#
 
 ### loadingMipmapLevel
 
-`loadingMipmapLevel` is the level being streamed in. While it differs from the loaded level, a small hint shows that sharper reflections are coming. (prop script)
+The level being streamed in. While `loadingMipmapLevel` differs from the loaded level, a small hint tells the player sharper reflections are coming. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -300,7 +310,7 @@ Combine with [`Cubemap.loadedMipmapLevel`](/wasm/api/types/unityengine/cubemap#l
 
 ### requestedMipmapLevel
 
-Setting `requestedMipmapLevel` asks texture streaming for a specific level, 0 being full detail, until `ClearRequestedMipmapLevel` is called. (prop script)
+Asks texture streaming for a specific level, 0 being full detail. The request through `requestedMipmapLevel` holds until `ClearRequestedMipmapLevel` is called. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -324,7 +334,7 @@ Combine with [`Cubemap.ClearRequestedMipmapLevel`](/wasm/api/types/unityengine/c
 
 ### SetPixel
 
-`SetPixel` writes a single texel on one face. Random white dots on a fresh cubemap make a quick star sky; the new cubemap starts black. (world script)
+Writes a single texel on one face. A new cubemap starts black, so random white dots from `SetPixel` make a quick star sky. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -352,7 +362,7 @@ Combine with [`Cubemap.Apply`](/wasm/api/types/unityengine/cubemap#apply), [`Cub
 
 ### SetPixels
 
-`SetPixels` replaces a whole face at once, which is much faster than many `SetPixel` calls. Each face of a debug sky gets its own color. (world script)
+Replaces a whole face at once, much faster than many `SetPixel` calls. Each face of a debug sky gets its own color through `SetPixels`. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -384,7 +394,7 @@ Combine with [`Cubemap.Apply`](/wasm/api/types/unityengine/cubemap#apply), [`Cub
 
 ### SmoothEdges
 
-`SmoothEdges` blends a few pixels along each face edge so seams between faces painted separately are less visible. (world script)
+Blends a few pixels along each face edge. Run `SmoothEdges` when faces were painted separately and the seams between them show. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -416,7 +426,7 @@ Combine with [`Cubemap.SetPixels`](/wasm/api/types/unityengine/cubemap#setpixels
 
 ### streamingMipmaps
 
-`streamingMipmaps` is true when the asset was imported with mip streaming. The other mip members only matter then. (prop script)
+True when the asset was imported with mip streaming. The other mip members only matter when `streamingMipmaps` is on. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -441,7 +451,7 @@ Combine with [`Cubemap.streamingMipmapsPriority`](/wasm/api/types/unityengine/cu
 
 ### streamingMipmapsPriority
 
-`streamingMipmapsPriority` is the import setting that decides which textures keep detail first when the streaming budget runs out. (prop script)
+An import setting: when the streaming budget runs out, `streamingMipmapsPriority` decides which textures keep their detail first. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -465,8 +475,8 @@ Combine with [`Cubemap.streamingMipmaps`](/wasm/api/types/unityengine/cubemap#st
 
 ## Combine with
 
-These are often used together with this type: [`Material.SetTexture`](/wasm/api/types/unityengine/material#settexture), [`RenderSettings.skybox`](/wasm/api/types/unityengine/rendersettings#skybox), [`CubemapArray`](/wasm/api/types/unityengine/cubemaparray).
+You will often use this type together with [`Material.SetTexture`](/wasm/api/types/unityengine/material#settexture), [`RenderSettings.skybox`](/wasm/api/types/unityengine/rendersettings#skybox) and [`CubemapArray`](/wasm/api/types/unityengine/cubemaparray).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

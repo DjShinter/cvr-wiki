@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.AsyncOperation",
-  "summary": "A handle for work Unity finishes over several frames. In the WASM surface you get one from `NavMeshSurface.UpdateNavMesh`; poll `isDone` and `progress` from `Update`.",
+  "summary": "A handle for work Unity finishes over several frames. In the WASM surface you get one from `NavMeshSurface.UpdateNavMesh`, then poll `isDone` and `progress` from `Update`.",
   "example": {
     "title": "Rebake the NavMesh in the background",
     "target": "world",
     "code": "using TMPro;\nusing Unity.AI.Navigation;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class BackgroundRebake : WasmBehaviour\n{\n    public NavMeshSurface surface;\n    public TextMeshPro status;\n    private AsyncOperation rebake;\n\n    [ExternallyVisible]\n    public void Rebake()\n    {\n        if (rebake != null && !rebake.isDone) return;\n        rebake = surface.UpdateNavMesh(surface.navMeshData);\n    }\n\n    void Update()\n    {\n        if (rebake == null) return;\n        status.text = rebake.isDone ? \"NavMesh ready\" : \"Baking \" + (rebake.progress * 100f).ToString(\"F0\") + \"%\";\n        if (rebake.isDone) rebake = null;\n    }\n}\n",
-    "explanation": "Starts an incremental NavMesh update without freezing the world and shows its progress until `isDone`. Use it after moving large pieces of geometry under the surface."
+    "explanation": "Starts an incremental NavMesh update without freezing the world and shows its progress until `isDone`. Run it after you move large pieces of geometry under the surface."
   },
   "combine": [
     "Unity.AI.Navigation.NavMeshSurface.UpdateNavMesh",
@@ -16,7 +16,7 @@
     "isDone": {
       "target": "world",
       "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class BakeThenRelease : WasmBehaviour\n{\n    public NavMeshSurface surface;\n    public NavMeshAgent[] npcs;\n    private AsyncOperation job;\n\n    [ExternallyVisible]\n    public void Rebake()\n    {\n        foreach (NavMeshAgent a in npcs) a.isStopped = true;\n        job = surface.UpdateNavMesh(surface.navMeshData);\n    }\n\n    void Update()\n    {\n        if (job == null || !job.isDone) return;\n        foreach (NavMeshAgent a in npcs) a.isStopped = false;\n        job = null;\n    }\n}\n",
-      "explanation": "`isDone` turns true once the operation has finished. NPCs wait in place during the rebake and walk on once the new NavMesh is ready.",
+      "explanation": "Turns true once the operation has finished. NPCs wait in place during the rebake and walk on when the new NavMesh is ready.",
       "combine": [
         "Unity.AI.Navigation.NavMeshSurface.UpdateNavMesh",
         "UnityEngine.AsyncOperation.progress"
@@ -25,7 +25,7 @@
     "progress": {
       "target": "world",
       "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class BakeProgressBar : WasmBehaviour\n{\n    public NavMeshSurface surface;\n    public Transform bar;\n    private AsyncOperation job;\n\n    [ExternallyVisible]\n    public void Rebake()\n    {\n        job = surface.UpdateNavMesh(surface.navMeshData);\n    }\n\n    void Update()\n    {\n        if (job == null) return;\n        bar.localScale = new Vector3(job.progress, 1f, 1f);\n    }\n}\n",
-      "explanation": "`progress` runs from 0 to 1. Scaling a bar with it shows how far the background rebake has got.",
+      "explanation": "Runs from 0 to 1. Scale a bar with it to show how far the background rebake has got.",
       "combine": [
         "UnityEngine.AsyncOperation.isDone",
         "Unity.AI.Navigation.NavMeshSurface.UpdateNavMesh"

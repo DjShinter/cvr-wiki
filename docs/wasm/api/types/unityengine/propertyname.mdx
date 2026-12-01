@@ -4,15 +4,17 @@ description: "UnityEngine.PropertyName for ChilloutVR WASM scripts: 5 bound memb
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A hashed name used by playables and timelines to identify exposed references. Scripts mostly build one from a string and compare it. It has 5 bound members and works in worlds and props. In avatars, 5 members throw in the current game build and none run.
+A hashed name that playables and timelines use to identify exposed references. In scripts you mostly build one from a string and compare it. Scripts in worlds and props can use 5 bound members. Avatar scripts are a different story in the current game build: 5 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.PropertyName](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/propertyname) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/propertyname); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Compare exposed reference names** (prop script). Names are hashed, so equal strings give equal `PropertyName` values and comparisons are cheap. `IsNullOrEmpty` checks for an unset name.
+### Compare exposed reference names
+
+Because names are hashed, equal strings give equal `PropertyName` values and comparing them is cheap. `IsNullOrEmpty` catches a name that was never set. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -34,7 +36,15 @@ public partial class ExposedNameCheck : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -48,7 +58,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### Equals
 
-Compares two names by their id, which is cheaper than comparing strings once both are created. PropertyName is a small key type; nothing bound in the current game build takes one, so scripts mostly use it as a cheap comparable id. (prop script)
+Compares two names by id, cheaper than comparing strings once both exist. Nothing bound in the current game build takes a PropertyName, so in scripts this small key type is mostly a cheap id you can compare. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -74,7 +84,7 @@ Combine with [`PropertyName.GetHashCode`](/wasm/api/types/unityengine/propertyna
 
 ### GetHashCode
 
-The hash of the name, equal for equal names, so it works as a dictionary key. PropertyName is a small key type; nothing bound in the current game build takes one, so scripts mostly use it as a cheap comparable id. (prop script)
+The hash of the name, the same for equal names, which makes it usable as a dictionary key. No bound API in the current game build takes a PropertyName; scripts mostly treat it as a cheap comparable id. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -98,7 +108,7 @@ Combine with [`PropertyName.Equals`](/wasm/api/types/unityengine/propertyname#eq
 
 ### IsNullOrEmpty
 
-True for a name built from an empty string, a quick check for an inspector field that was left blank. PropertyName is a small key type; nothing bound in the current game build takes one, so scripts mostly use it as a cheap comparable id. (prop script)
+True for a name built from an empty string, a quick check for an inspector field someone left blank. PropertyName is a small key type that nothing bound in the current game build accepts, so its main use in scripts is as a cheap comparable id. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -122,7 +132,7 @@ Combine with [`PropertyName.ToString`](/wasm/api/types/unityengine/propertyname#
 
 ### ToString
 
-Returns a text form of the name for logging. In players it may show the id rather than the original string. PropertyName is a small key type; nothing bound in the current game build takes one, so scripts mostly use it as a cheap comparable id. (prop script)
+A text form of the name for logging; in players it may show the id instead of the original string. Since nothing bound in the current game build takes a PropertyName, scripts mostly use this small key type as a cheap comparable id. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -147,8 +157,8 @@ Combine with [`PropertyName.IsNullOrEmpty`](/wasm/api/types/unityengine/property
 
 ## Combine with
 
-These are often used together with this type: [`PlayableDirector`](/wasm/api/types/unityengine-playables/playabledirector).
+You will often use this type together with [`PlayableDirector`](/wasm/api/types/unityengine-playables/playabledirector).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

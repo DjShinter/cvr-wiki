@@ -4,15 +4,17 @@ description: "UnityEngine.AvatarBuilder for ChilloutVR WASM scripts: 2 bound mem
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Builds a Unity `Avatar` rig at runtime from a GameObject hierarchy. World only; useful for rigs you assemble in script. It has 2 bound members and works in worlds only.
+Builds a Unity `Avatar` rig at runtime from a GameObject hierarchy. It is world only and meant for rigs you assemble in script. Scripts in worlds only can use 2 bound members.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" />
 
-Unity reference: [UnityEngine.AvatarBuilder](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/avatarbuilder) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/avatarbuilder); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Give a runtime assembled creature a rig** (world script). Builds a generic rig from the creature's hierarchy, assigns it to the Animator and rebinds so generic clips can drive its bones. Pass the name of a transform as the second argument to use it for root motion.
+### Give a runtime assembled creature a rig
+
+Builds a generic rig from the creature's hierarchy, assigns it to the Animator and rebinds, after which generic clips can drive its bones. To use a transform for root motion, pass its name as the second argument. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -40,7 +42,15 @@ public partial class CreatureRig : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -51,7 +61,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### BuildGenericAvatar
 
-`BuildGenericAvatar` builds a non humanoid Avatar for a hierarchy, with the named child as the root motion bone. Assign it to an Animator and rebind. (world script)
+`BuildGenericAvatar` builds a non humanoid Avatar for a hierarchy, with the named child as the root motion bone. Assign the result to an Animator and rebind. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
 
@@ -78,7 +88,7 @@ Combine with [`Animator.avatar`](/wasm/api/types/unityengine/animator#avatar), [
 
 ### BuildHumanAvatar
 
-`BuildHumanAvatar` builds a humanoid Avatar from a HumanDescription. Building one from scratch needs `HumanBone` and `SkeletonBone` arrays, so here the description is borrowed from an existing rig with the same bone names. (world script)
+`BuildHumanAvatar` builds a humanoid Avatar from a HumanDescription. Building a description from scratch needs `HumanBone` and `SkeletonBone` arrays, so the script borrows one from an existing rig with the same bone names. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
 
@@ -106,8 +116,8 @@ Combine with [`HumanDescription`](/wasm/api/types/unityengine/humandescription),
 
 ## Combine with
 
-These are often used together with this type: [`Avatar`](/wasm/api/types/unityengine/avatar), [`Animator.avatar`](/wasm/api/types/unityengine/animator#avatar), [`HumanDescription`](/wasm/api/types/unityengine/humandescription).
+You will often use this type together with [`Avatar`](/wasm/api/types/unityengine/avatar), [`Animator.avatar`](/wasm/api/types/unityengine/animator#avatar) and [`HumanDescription`](/wasm/api/types/unityengine/humandescription).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

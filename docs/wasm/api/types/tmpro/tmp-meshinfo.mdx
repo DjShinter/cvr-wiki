@@ -4,15 +4,17 @@ description: "TMPro.TMP_MeshInfo for ChilloutVR WASM scripts: 16 bound members, 
 tags: [wasm, api, "TMPro"]
 ---
 
-TL;DR: The vertex buffers TextMeshPro builds for one material of a text: positions, colors, UVs and the Unity mesh. Edit `vertices` or `colors32`, assign the array back, then call `UpdateVertexData` to animate text per character. It has 16 bound members and works in worlds and props. In avatars, 16 members throw in the current game build and none run.
+The vertex buffers TextMeshPro builds for one material of a text: positions, colors, UVs and the Unity mesh. To animate text per character, edit `vertices` or `colors32`, assign the array back and call `UpdateVertexData`. Scripts in worlds and props can use 16 bound members. Avatar scripts are a different story in the current game build: 16 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [TMPro.TMP_MeshInfo](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_MeshInfo.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_MeshInfo.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Wavy text** (prop script). Offsets the four vertices of every visible character on a sine wave each frame, writes the array back to the first `TMP_MeshInfo` and uploads it. The script rebuilds the mesh every frame, so keep it to short titles.
+### Wavy text
+
+Every frame, the four vertices of each visible character are offset along a sine wave, and the array is written back to the first `TMP_MeshInfo` and uploaded. Since the mesh is rebuilt every frame, keep this to short titles. This one is a prop script.
 
 ```csharp
 using TMPro;
@@ -46,7 +48,15 @@ public partial class WavyText : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -71,7 +81,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### Clear
 
-`Clear` zeroes the vertex positions of the sub mesh; with `uploadChanges` true it also updates the Unity Mesh, so the text vanishes until it is regenerated. (prop script)
+Zeroes the sub mesh's vertex positions. With `uploadChanges` true it also updates the Unity Mesh, and the text disappears until it is regenerated. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -99,7 +109,7 @@ Combine with [`TMP_MeshInfo.ClearUnusedVertices`](/wasm/api/types/tmpro/tmp-mesh
 
 ### ClearUnusedVertices
 
-`ClearUnusedVertices` zeroes every vertex after a start index, so leftover quads from a longer previous message no longer show up after a manual edit. (prop script)
+Zeroes every vertex after a start index. After a manual edit, that stops leftover quads from a longer previous message from showing up. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -128,7 +138,7 @@ Combine with [`TMP_MeshInfo.vertexCount`](/wasm/api/types/tmpro/tmp-meshinfo#ver
 
 ### colors32
 
-`colors32` holds one color per vertex. Writing a cycling hue to the four vertices of each visible character and pushing it with `UpdateVertexData(Colors32)` makes a rainbow sign. (prop script)
+One color per vertex. A rainbow sign writes a cycling hue to the four vertices of each visible character and pushes it with `UpdateVertexData(Colors32)`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -165,7 +175,7 @@ Combine with [`TMP_Text.UpdateVertexData`](/wasm/api/types/tmpro/tmp-text#update
 
 ### material
 
-`material` is the material each sub mesh renders with; a text using fallback fonts or sprites has one mesh info per material. (prop script)
+The material this sub mesh renders with. Text that uses fallback fonts or sprites has one mesh info per material. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own or other content" />
 
@@ -195,7 +205,7 @@ Combine with [`TMP_TextInfo.materialCount`](/wasm/api/types/tmpro/tmp-textinfo#m
 
 ### mesh
 
-`mesh` is the Unity Mesh that holds the generated geometry for this sub mesh, useful for reading its bounds or vertex count. (prop script)
+The Unity Mesh holding this sub mesh's generated geometry. Read it for the bounds or vertex count. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own or other content" />
 
@@ -224,7 +234,7 @@ Combine with [`Mesh`](/wasm/api/types/unityengine/mesh), [`TMP_MeshInfo.vertexCo
 
 ### normals
 
-`normals` holds per vertex normals, which TextMeshPro fills facing back towards the viewer for lit shaders. (prop script)
+Per vertex normals, which TextMeshPro fills facing back toward the viewer for lit shaders. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -254,7 +264,7 @@ Combine with [`TMP_MeshInfo.tangents`](/wasm/api/types/tmpro/tmp-meshinfo#tangen
 
 ### ResizeMeshInfo
 
-`ResizeMeshInfo` reallocates the buffers for a number of characters (quads). Preallocating avoids repeated resizing for a scoreboard that grows over time. (prop script)
+Reallocates the buffers for a given number of characters (quads). For a scoreboard that grows over time, allocating up front saves resizing again and again. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -284,7 +294,7 @@ Combine with [`TMP_MeshInfo.vertices`](/wasm/api/types/tmpro/tmp-meshinfo#vertic
 
 ### SortGeometry
 
-`SortGeometry` reorders the quads so the last character draws first, which changes which overlapping glyph ends up on top with tight spacing. (prop script)
+`SortGeometry` reorders the quads so the last character draws first. With tight spacing, that changes which overlapping glyph ends up on top. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -313,7 +323,7 @@ Combine with [`TMP_MeshInfo.SwapVertexData`](/wasm/api/types/tmpro/tmp-meshinfo#
 
 ### SwapVertexData
 
-`SwapVertexData` swaps two quads in the buffers (indices are vertex indices, four per character). Moving a letter's quad to the end draws it on top of its neighbours. (prop script)
+Swaps two quads in the buffers, where the indices are vertex indices (four per character). Move a letter's quad to the end and it draws over its neighbours. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -345,7 +355,7 @@ Combine with [`TMP_MeshInfo.SortGeometry`](/wasm/api/types/tmpro/tmp-meshinfo#so
 
 ### tangents
 
-`tangents` are per vertex tangents used by bump mapped text shaders; reading them helps debug lighting on a 3D sign. (prop script)
+`tangents` are the per vertex tangents that bump mapped text shaders use. Reading them helps when debugging lighting on a 3D sign. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -375,7 +385,7 @@ Combine with [`TMP_MeshInfo.normals`](/wasm/api/types/tmpro/tmp-meshinfo#normals
 
 ### triangles
 
-`triangles` is the index buffer, two triangles per quad. Comparing its length with the character count shows how big the buffer is allocated. (prop script)
+The index buffer, with two triangles per quad. Compare its length with the character count to see how large the buffer was allocated. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -404,7 +414,7 @@ Combine with [`TMP_MeshInfo.vertexCount`](/wasm/api/types/tmpro/tmp-meshinfo#ver
 
 ### uvs0
 
-`uvs0` are the font atlas coordinates of each vertex. Swapping two corners of the first character mirrors its glyph; after editing, push the array back with the `Uv0` flag. (prop script)
+Font atlas coordinates for each vertex. Swapping two corners of the first character mirrors its glyph. After editing, push the array back with the `Uv0` flag. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -436,7 +446,7 @@ Combine with [`TMP_MeshInfo.uvs2`](/wasm/api/types/tmpro/tmp-meshinfo#uvs2), [`T
 
 ### uvs2
 
-`uvs2` is the second UV channel TextMeshPro uses for face and outline texture mapping. Logging it helps when a face texture looks stretched. (prop script)
+The second UV channel, which TextMeshPro uses for face and outline texture mapping. Log it when a face texture looks stretched. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -465,7 +475,7 @@ Combine with [`TMP_MeshInfo.uvs0`](/wasm/api/types/tmpro/tmp-meshinfo#uvs0), [`T
 
 ### vertexCount
 
-`vertexCount` is the number of vertices actually used, which can be lower than the allocated arrays. A debug readout shows both. (prop script)
+How many vertices are actually in use, which can be fewer than the allocated arrays hold. A debug readout shows both numbers. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -494,7 +504,7 @@ Combine with [`TMP_MeshInfo.vertices`](/wasm/api/types/tmpro/tmp-meshinfo#vertic
 
 ### vertices
 
-`vertices` holds the quad corners in the text's local space. Jittering each character's four vertices gives a shaking scared text effect. (prop script)
+`vertices` holds the quad corners in the text's local space. Jitter each character's four vertices and you get shaking, scared looking text. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -531,8 +541,8 @@ Combine with [`TMP_Text.UpdateVertexData`](/wasm/api/types/tmpro/tmp-text#update
 
 ## Combine with
 
-These are often used together with this type: [`TMP_TextInfo.meshInfo`](/wasm/api/types/tmpro/tmp-textinfo#meshinfo), [`TMP_Text.UpdateVertexData`](/wasm/api/types/tmpro/tmp-text#updatevertexdata), [`TMP_CharacterInfo`](/wasm/api/types/tmpro/tmp-characterinfo).
+You will often use this type together with [`TMP_TextInfo.meshInfo`](/wasm/api/types/tmpro/tmp-textinfo#meshinfo), [`TMP_Text.UpdateVertexData`](/wasm/api/types/tmpro/tmp-text#updatevertexdata) and [`TMP_CharacterInfo`](/wasm/api/types/tmpro/tmp-characterinfo).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

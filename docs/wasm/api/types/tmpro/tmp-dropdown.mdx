@@ -4,17 +4,19 @@ description: "TMPro.TMP_Dropdown for ChilloutVR WASM scripts: 16 bound members, 
 tags: [wasm, api, "TMPro"]
 ---
 
-TL;DR: The TextMeshPro dropdown menu for uGUI canvases. Fill it with `AddOptions`, read `value`, and wire its On Value Changed UnityEvent to an `[ExternallyVisible]` method that takes the selected index. It has 16 bound members and works in worlds and props. In avatars, 16 members throw in the current game build and none run.
+TextMeshPro's dropdown menu for uGUI canvases. Fill it with `AddOptions` and read `value`, and wire its On Value Changed UnityEvent to an `[ExternallyVisible]` method that takes the selected index. Scripts in worlds and props can use 16 bound members. Avatar scripts are a different story in the current game build: 16 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on props and worlds and strips it from other content when it loads.
 
-Unity reference: [TMPro.TMP_Dropdown](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Dropdown.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Dropdown.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Networked jukebox track picker** (prop script). A prop jukebox whose dropdown lists its audio clips. Picking a track plays it and tells everyone else, who apply it with `SetValueWithoutNotify` so it does not echo back. Wire the dropdown's On Value Changed event to `OnTrackPicked` with the dynamic int option; it must be public and carry `[ExternallyVisible]`.
+### Networked jukebox track picker
+
+A jukebox prop with a dropdown listing its audio clips. Picking a track plays it and tells everyone else, and the other clients apply it with `SetValueWithoutNotify` so it does not echo back. Wire On Value Changed to `OnTrackPicked` using the dynamic int option; the method has to be public and carry `[ExternallyVisible]`. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -59,7 +61,15 @@ public partial class JukeboxPicker : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -84,7 +94,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### AddOptions
 
-`AddOptions` appends entries from a list of `TMP_Dropdown.OptionData` (or a list of sprites). Building the list from the clip names keeps the menu in sync with the tracks array. (prop script)
+Appends entries from a list of `TMP_Dropdown.OptionData`, or from a list of sprites. Building that list from the clip names keeps the menu matched to the tracks array. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -122,7 +132,7 @@ Combine with [`TMP_Dropdown.ClearOptions`](/wasm/api/types/tmpro/tmp-dropdown#cl
 
 ### alphaFadeSpeed
 
-`alphaFadeSpeed` is how long the list takes to fade in and out in seconds. 0 makes it appear instantly. (prop script)
+How long the list takes to fade in and out, in seconds. Set it to 0 and the list appears instantly. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -161,7 +171,7 @@ Combine with [`TMP_Dropdown.Show`](/wasm/api/types/tmpro/tmp-dropdown#show). [Un
 
 ### captionImage
 
-`captionImage` is the Image that shows the selected entry's sprite. Options built with a name and a sprite give each track a cover. (prop script)
+The Image showing the selected entry's sprite. Build options with both a name and a sprite and each track gets a cover. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -202,7 +212,7 @@ Combine with [`TMP_Dropdown.itemImage`](/wasm/api/types/tmpro/tmp-dropdown#itemi
 
 ### captionText
 
-`captionText` is the TMP_Text that shows the selected entry on the closed dropdown. Restyle it, here bold while something plays. (prop script)
+The `TMP_Text` that shows the selected entry on the closed dropdown. You can restyle it; here it goes bold while something is playing. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -241,7 +251,7 @@ Combine with [`TMP_Dropdown.itemText`](/wasm/api/types/tmpro/tmp-dropdown#itemte
 
 ### ClearOptions
 
-`ClearOptions` removes every entry. Call it before `AddOptions` when rebuilding, or the new tracks are added after the old ones. (prop script)
+Removes every entry. When rebuilding, call it before `AddOptions`, otherwise the new tracks get added after the old ones. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -279,7 +289,7 @@ Combine with [`TMP_Dropdown.AddOptions`](/wasm/api/types/tmpro/tmp-dropdown#addo
 
 ### Hide
 
-`Hide` closes the open list. Calling it in the handler makes sure the menu closes after a pick. (prop script)
+Closes the open list. Calling it in the handler guarantees the menu closes after a pick. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -318,7 +328,7 @@ Combine with [`TMP_Dropdown.Show`](/wasm/api/types/tmpro/tmp-dropdown#show). [Un
 
 ### IsExpanded
 
-`IsExpanded` is true while the list is open. `Update` lowers the music while the player browses. (prop script)
+True while the list is open. `Update` turns the music down while the player is browsing. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -361,7 +371,7 @@ Combine with [`TMP_Dropdown.Show`](/wasm/api/types/tmpro/tmp-dropdown#show), [`A
 
 ### itemImage
 
-`itemImage` is the Image in the template item that shows each entry's sprite when the list opens. (prop script)
+`itemImage` is the Image in the template item that displays each entry's sprite when the list opens. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -396,7 +406,7 @@ Combine with [`TMP_Dropdown.captionImage`](/wasm/api/types/tmpro/tmp-dropdown#ca
 
 ### itemText
 
-`itemText` is the TMP_Text in the template item. Changing it before the list opens styles every entry, here with larger text for VR. (prop script)
+The `TMP_Text` in the template item. Changing it before the list opens restyles every entry, here with larger text for VR. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -435,7 +445,7 @@ Combine with [`TMP_Dropdown.captionText`](/wasm/api/types/tmpro/tmp-dropdown#cap
 
 ### options
 
-`options` is the live list of entries. Reading `options[index].text` gives the picked name for a now playing label. (prop script)
+The live list of entries. `options[index].text` gives you the picked name for a now playing label. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -476,7 +486,7 @@ Combine with [`TMP_Dropdown.OptionData`](/wasm/api/types/tmpro/tmp-dropdown-opti
 
 ### placeholder
 
-`placeholder` is the Graphic shown when nothing is selected (value -1). Cast it to TMP_Text to set the prompt. (prop script)
+The Graphic shown while nothing is selected (value -1). Cast it to `TMP_Text` to set the prompt. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -516,7 +526,7 @@ Combine with [`TMP_Dropdown.SetValueWithoutNotify`](/wasm/api/types/tmpro/tmp-dr
 
 ### RefreshShownValue
 
-`RefreshShownValue` updates the caption after you edit `options` directly. Here the current entry gets a play marker. (prop script)
+Updates the caption after you edit `options` directly. In the example, the current entry gets a play marker. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -556,7 +566,7 @@ Combine with [`TMP_Dropdown.options`](/wasm/api/types/tmpro/tmp-dropdown#options
 
 ### SetValueWithoutNotify
 
-`SetValueWithoutNotify` selects an entry without invoking On Value Changed. `Start` shows the default track as selected without starting playback. (prop script)
+Selects an entry without invoking On Value Changed. In `Start`, the default track shows as selected without starting playback. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -597,7 +607,7 @@ Combine with [`TMP_Dropdown.value`](/wasm/api/types/tmpro/tmp-dropdown#value), [
 
 ### Show
 
-`Show` opens the list as if the player clicked the dropdown, handy for a big physical button on a jukebox prop. (prop script)
+Opens the list as if the player had clicked the dropdown. A big physical button on a jukebox prop is a good use for it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -634,7 +644,7 @@ Combine with [`TMP_Dropdown.Hide`](/wasm/api/types/tmpro/tmp-dropdown#hide), [`T
 
 ### template
 
-`template` is the RectTransform cloned into the open list. Making it taller shows more tracks without scrolling. (prop script)
+The RectTransform that gets cloned into the open list. Make it taller and more tracks fit without scrolling. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -673,7 +683,7 @@ Combine with [`TMP_Dropdown.itemText`](/wasm/api/types/tmpro/tmp-dropdown#itemte
 
 ### value
 
-`value` is the selected index. Setting it from a Next button fires On Value Changed, so the normal handler plays the track. (prop script)
+The selected index. Setting it from a Next button fires On Value Changed, so the normal handler takes care of playing the track. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -710,8 +720,8 @@ Combine with [`TMP_Dropdown.SetValueWithoutNotify`](/wasm/api/types/tmpro/tmp-dr
 
 ## Combine with
 
-These are often used together with this type: [`TMP_Dropdown.OptionData`](/wasm/api/types/tmpro/tmp-dropdown-optiondata), [`AudioSource`](/wasm/api/types/unityengine/audiosource), [`Networking`](/wasm/api/types/cvr/networking), [`TMP_Text`](/wasm/api/types/tmpro/tmp-text).
+You will often use this type together with [`TMP_Dropdown.OptionData`](/wasm/api/types/tmpro/tmp-dropdown-optiondata), [`AudioSource`](/wasm/api/types/unityengine/audiosource), [`Networking`](/wasm/api/types/cvr/networking) and [`TMP_Text`](/wasm/api/types/tmpro/tmp-text).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

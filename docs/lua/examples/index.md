@@ -4,7 +4,7 @@ description: "Complete example scripts for ChilloutVR Lua."
 tags: [lua, example]
 ---
 
-TL;DR: Each example is a complete script you can drop into a `CVRLuaClientBehaviour`. Check the notes on each page for which content type it is meant for.
+Each example is a complete script you can drop into a `CVRLuaClientBehaviour`. They are written for a specific content type (prop, avatar or world), so check the notes on each page before you reuse one somewhere else.
 
 | Example | What it does |
 |---------|--------------|

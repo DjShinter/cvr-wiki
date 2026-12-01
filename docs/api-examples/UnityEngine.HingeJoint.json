@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.HingeJoint",
-  "summary": "A joint that lets a Rigidbody swing around one axis, used for doors, levers, wheels and flaps. Scripts read the current angle and speed and drive it with a motor, a spring or limits.",
+  "summary": "A joint that lets a Rigidbody swing around one axis, for doors, levers, wheels and flaps. Scripts can read the current angle and speed and drive the joint with a motor, a spring or limits.",
   "example": {
     "title": "Lever that reports when it is pulled down",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PullLever : WasmBehaviour\n{\n    public HingeJoint hinge;\n    public GameObject lamp;\n    public float triggerAngle = 40f;\n\n    private bool pulled;\n\n    void FixedUpdate()\n    {\n        float a = hinge.angle;\n        if (!pulled && a > triggerAngle)\n        {\n            pulled = true;\n            lamp.SetActive(!lamp.activeSelf);\n        }\n        else if (pulled && a < triggerAngle * 0.5f)\n        {\n            pulled = false;\n        }\n    }\n}\n",
-    "explanation": "The lever swings on a HingeJoint with limits, and the script fires its action once when the angle passes the threshold and rearms when the lever comes back. Assign the hinge and a GameObject to toggle."
+    "explanation": "The lever swings on a HingeJoint with limits. When the angle passes the threshold the script fires its action once, then rearms when the lever comes back. Assign the hinge and a GameObject to toggle."
   },
   "combine": [
     "UnityEngine.Joint",
@@ -18,7 +18,7 @@
     "angle": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing CVR;\n\npublic partial class VaultDoorOpened : WasmBehaviour\n{\n    public HingeJoint door;\n    public Animator alarm;\n\n    [WasmSerialized] private bool reported;\n\n    void FixedUpdate()\n    {\n        if (reported || Mathf.Abs(door.angle) < 90f) return;\n        reported = true;\n        alarm.SetBool(\"Open\", true);\n        if (Networking.GetInstanceOwner() != LocalPlayer.PlayerObject) return;\n        using var w = new BufferWriter(1);\n        w.Write((byte)1);\n        Networking.SendMessage(w, null, SendType.Reliable);\n    }\n}\n",
-      "explanation": "angle is the current hinge angle in degrees relative to the rest pose. A world vault door opens a light and sends a reliable message when the instance owner sees it swing past ninety degrees.",
+      "explanation": "angle is the current hinge angle in degrees, measured from the rest pose. When the instance owner sees the vault door swing past ninety degrees, the world turns on a light and sends a reliable message.",
       "combine": [
         "UnityEngine.HingeJoint.limits",
         "CVR.Networking.SendMessage",
@@ -28,7 +28,7 @@
     "extendedLimits": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SafeDial : WasmBehaviour\n{\n    public HingeJoint dial;\n\n    void Start()\n    {\n        dial.extendedLimits = true;\n        JointLimits l = dial.limits;\n        l.min = -350f;\n        l.max = 350f;\n        dial.limits = l;\n        dial.useLimits = true;\n    }\n\n    void Update()\n    {\n        int number = Mathf.RoundToInt(Mathf.Repeat(dial.angle, 360f) / 9f) % 40;\n        Debug.Log($\"Dial at {number}\");\n    }\n}\n",
-      "explanation": "extendedLimits allows limits beyond plus or minus 180 degrees so a knob can turn more than half a revolution. A safe dial prop turns it on and limits the dial to just under two full turns.",
+      "explanation": "Normally limits stop at plus or minus 180 degrees; extendedLimits lifts that so a knob can turn more than half a revolution. The safe dial prop turns it on and limits the dial to just under two full turns.",
       "combine": [
         "UnityEngine.HingeJoint.limits",
         "UnityEngine.HingeJoint.useLimits"
@@ -37,7 +37,7 @@
     "limits": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LockableLid : WasmBehaviour\n{\n    public HingeJoint lid;\n    public float openAngle = 110f;\n\n    [ExternallyVisible]\n    public void SetLocked(bool locked)\n    {\n        JointLimits l = lid.limits;\n        l.min = 0f;\n        l.max = locked ? 0f : openAngle;\n        l.bounciness = 0.2f;\n        lid.limits = l;\n        lid.useLimits = true;\n        Debug.Log(locked ? \"Lid locked\" : \"Lid unlocked\");\n    }\n}\n",
-      "explanation": "limits holds the min and max angle and the bounce at the stops. A lid prop can be locked by narrowing the limits to zero and unlocked by opening them back up.",
+      "explanation": "limits holds the min and max angle plus the bounce at the stops. To lock a lid prop, narrow the limits to zero, and open them back up to unlock it.",
       "combine": [
         "UnityEngine.JointLimits",
         "UnityEngine.HingeJoint.useLimits",
@@ -47,7 +47,7 @@
     "motor": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Carousel : WasmBehaviour\n{\n    public HingeJoint spinner;\n    public float step = 30f;\n    public float maxSpeed = 180f;\n\n    [ExternallyVisible]\n    public void SpeedUp() { SetSpeed(spinner.motor.targetVelocity + step); }\n\n    [ExternallyVisible]\n    public void Stop() { SetSpeed(0f); }\n\n    private void SetSpeed(float degreesPerSecond)\n    {\n        JointMotor m = spinner.motor;\n        m.targetVelocity = Mathf.Clamp(degreesPerSecond, 0f, maxSpeed);\n        m.force = 500f;\n        m.freeSpin = false;\n        spinner.motor = m;\n        spinner.useMotor = true;\n    }\n}\n",
-      "explanation": "motor is a JointMotor struct, so read it, change targetVelocity and force, and assign it back. A carousel prop has buttons that speed it up and stop it.",
+      "explanation": "motor is a JointMotor struct: read it, change targetVelocity and force, then assign it back. The carousel prop has buttons to speed it up and stop it.",
       "combine": [
         "UnityEngine.JointMotor",
         "UnityEngine.HingeJoint.useMotor",
@@ -57,7 +57,7 @@
     "spring": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SaloonDoor : WasmBehaviour\n{\n    public HingeJoint door;\n\n    void Start() { SetTarget(0f); }\n\n    [ExternallyVisible]\n    public void PropOpen() { SetTarget(80f); }\n\n    [ExternallyVisible]\n    public void Release() { SetTarget(0f); }\n\n    private void SetTarget(float angle)\n    {\n        JointSpring s = door.spring;\n        s.spring = 40f;\n        s.damper = 4f;\n        s.targetPosition = angle;\n        door.spring = s;\n        door.useSpring = true;\n    }\n}\n",
-      "explanation": "spring pulls the hinge toward targetPosition with a strength and damper. A world saloon door swings freely and springs back to closed, and a button can prop it open by moving the target angle.",
+      "explanation": "spring pulls the hinge toward targetPosition with a strength and damper. A saloon door in a world swings freely and springs back closed, and a button can hold it open by moving the target angle.",
       "combine": [
         "UnityEngine.JointSpring",
         "UnityEngine.HingeJoint.useSpring"
@@ -66,7 +66,7 @@
     "useAcceleration": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FidgetSpinner : WasmBehaviour\n{\n    public HingeJoint axle;\n\n    void Start()\n    {\n        axle.useAcceleration = true;\n    }\n\n    [ExternallyVisible]\n    public void Flick()\n    {\n        JointMotor m = axle.motor;\n        m.targetVelocity = 900f;\n        m.force = 50f;\n        axle.motor = m;\n        axle.useMotor = true;\n        Debug.Log($\"Spinner flicked, acceleration mode {axle.useAcceleration}\");\n    }\n}\n",
-      "explanation": "With useAcceleration on, the motor and spring ignore the body's mass, so a heavy and a light wheel spin up the same way. A fidget spinner prop turns it on so its feel does not change when the mass is tuned.",
+      "explanation": "With useAcceleration on, the motor and spring ignore the body's mass, and a heavy wheel spins up the same way as a light one. The fidget spinner prop turns it on so tuning the mass does not change how it feels.",
       "combine": [
         "UnityEngine.HingeJoint.motor",
         "UnityEngine.HingeJoint.useMotor",
@@ -76,7 +76,7 @@
     "useLimits": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Drawbridge : WasmBehaviour\n{\n    public HingeJoint bridge;\n    public Rigidbody bridgeBody;\n\n    [ExternallyVisible]\n    public void ToggleBrake()\n    {\n        bridge.useLimits = !bridge.useLimits;\n        bridgeBody.WakeUp();\n        Debug.Log($\"Brake {(bridge.useLimits ? \"on\" : \"off\")} at {bridge.angle:F0} degrees\");\n    }\n}\n",
-      "explanation": "useLimits turns the stored limits on or off without editing them. A drawbridge prop uses limits only while raised, and the operator can release them to let the bridge fall flat.",
+      "explanation": "useLimits switches the stored limits on or off without editing them. The drawbridge prop only uses limits while raised, and the operator can release them to let the bridge fall flat.",
       "combine": [
         "UnityEngine.HingeJoint.limits",
         "UnityEngine.HingeJoint.angle"
@@ -85,7 +85,7 @@
     "useMotor": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing CVR;\n\npublic partial class WindmillPlate : WasmBehaviour\n{\n    public HingeJoint blades;\n    private int playersOnPlate;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        playersOnPlate++;\n        blades.useMotor = true;\n        Debug.Log($\"{player.GetUsername()} started the windmill\");\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        playersOnPlate = Mathf.Max(0, playersOnPlate - 1);\n        if (playersOnPlate == 0) blades.useMotor = false;\n    }\n}\n",
-      "explanation": "useMotor switches the motor on and off while keeping its settings. A world windmill only turns while a player stands on the pressure plate below it.",
+      "explanation": "useMotor switches the motor on and off and keeps its settings. The windmill in the world only turns while a player stands on the pressure plate below it.",
       "combine": [
         "UnityEngine.HingeJoint.motor",
         "UnityEngine.HingeJoint.velocity",
@@ -95,7 +95,7 @@
     "useSpring": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PunchingBag : WasmBehaviour\n{\n    public HingeJoint mount;\n\n    void Start()\n    {\n        JointSpring s = mount.spring;\n        s.spring = 25f;\n        s.damper = 2f;\n        s.targetPosition = 0f;\n        mount.spring = s;\n        mount.useSpring = true;\n    }\n\n    [ExternallyVisible]\n    public void ToggleLoose()\n    {\n        mount.useSpring = !mount.useSpring;\n    }\n}\n",
-      "explanation": "useSpring enables the hinge spring. A punching bag prop springs back upright normally, and a button turns the spring off so it swings loosely.",
+      "explanation": "useSpring enables the hinge spring. Normally the punching bag prop springs back upright; a button turns the spring off and lets it swing loosely.",
       "combine": [
         "UnityEngine.HingeJoint.spring",
         "UnityEngine.HingeJoint.angle"
@@ -104,7 +104,7 @@
     "velocity": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpinningWheelSound : WasmBehaviour\n{\n    public HingeJoint wheel;\n    public AudioSource rattle;\n    public float maxSpeed = 720f;\n\n    void Update()\n    {\n        float speed = Mathf.Abs(wheel.velocity);\n        float t = Mathf.Clamp01(speed / maxSpeed);\n        rattle.volume = t;\n        rattle.pitch = Mathf.Lerp(0.6f, 1.8f, t);\n        if (t > 0.01f && !rattle.isPlaying) rattle.Play();\n        else if (t <= 0.01f && rattle.isPlaying) rattle.Stop();\n    }\n}\n",
-      "explanation": "velocity is the hinge's angular speed in degrees per second. A wheel prop drives its rattle sound pitch and volume from how fast it spins.",
+      "explanation": "The hinge's angular speed in degrees per second. A wheel prop sets the pitch and volume of its rattle from how fast it spins.",
       "combine": [
         "UnityEngine.HingeJoint.motor",
         "UnityEngine.AudioSource.pitch"

@@ -4,17 +4,19 @@ description: "UnityEngine.PlatformEffector2D for ChilloutVR WASM scripts: 7 boun
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Makes a 2D collider a one way platform you can jump through from below. Scripts can flip or disable the one way side. It has 7 bound members and works in worlds and props. In avatars, 7 members throw in the current game build and none run.
+Turns a 2D collider into a one way platform you can jump up through from below. Scripts can flip the one way side or switch it off. Scripts in worlds and props can use 7 bound members. Avatar scripts are a different story in the current game build: 7 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on worlds; on other content it is stripped when the content loads.
+The game keeps this component on worlds and strips it from other content when it loads.
 
-Unity reference: [UnityEngine.PlatformEffector2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/platformeffector2d) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/platformeffector2d); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Drop through a platform** (world script). Turning the effector 180 degrees for a moment lets a 2D character fall through the platform, then it flips back. The collider needs Used By Effector enabled.
+### Drop through a platform
+
+For a moment the effector is turned 180 degrees and a 2D character falls through the platform, then it flips back. The collider needs Used By Effector enabled. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -47,7 +49,15 @@ public partial class DropThroughPlatform : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -63,7 +73,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### rotationalOffset
 
-rotationalOffset rotates the platform's one way direction. Flipping it by 180 degrees turns a floor you can jump through into a ceiling you can drop through. (world script)
+Rotates the platform's one way direction. Flip it by 180 degrees and a floor you can jump through becomes a ceiling you can drop through. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -87,7 +97,7 @@ Combine with [`PlatformEffector2D.useOneWay`](/wasm/api/types/unityengine/platfo
 
 ### sideArc
 
-sideArc is the angle that counts as the platform's sides. A small arc means only near horizontal contacts count as sides. (world script)
+The angle that counts as the platform's sides. With a small arc, only near horizontal contacts count as sides. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -111,7 +121,7 @@ Combine with [`PlatformEffector2D.useSideFriction`](/wasm/api/types/unityengine/
 
 ### surfaceArc
 
-surfaceArc is the angle around the platform's up direction that is solid for one way collisions. A wide arc makes the top solid even when landing at a steep angle. (world script)
+The angle around the platform's up direction that is solid for one way collisions. Make it wide and the top stays solid even when you land at a steep angle. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -135,7 +145,7 @@ Combine with [`PlatformEffector2D.useOneWay`](/wasm/api/types/unityengine/platfo
 
 ### useOneWay
 
-useOneWay makes the platform passable from below. Turning it off makes it solid from every side. (world script)
+Lets things pass through the platform from below. Turn it off and the platform is solid from every side. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -159,7 +169,7 @@ Combine with [`PlatformEffector2D.surfaceArc`](/wasm/api/types/unityengine/platf
 
 ### useOneWayGrouping
 
-useOneWayGrouping treats all contacts with one object together, so a character made of several colliders passes through the platform as one instead of getting caught half way. (world script)
+Handles all contacts with one object together. A character built from several colliders passes through as one piece instead of getting caught half way. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -183,7 +193,7 @@ Combine with [`PlatformEffector2D.useOneWay`](/wasm/api/types/unityengine/platfo
 
 ### useSideBounce
 
-useSideBounce decides whether the bounciness of the physics material applies on the platform's sides. (world script)
+Whether the physics material's bounciness applies on the platform's sides. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -207,7 +217,7 @@ Combine with [`PlatformEffector2D.useSideFriction`](/wasm/api/types/unityengine/
 
 ### useSideFriction
 
-useSideFriction decides whether friction applies on the sides. Turning it off keeps the player from sticking to the edge of a platform while jumping past it. (world script)
+Whether friction applies on the sides. With it off, a player jumping past the edge of a platform does not stick to it. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -230,8 +240,8 @@ Combine with [`PlatformEffector2D.useSideBounce`](/wasm/api/types/unityengine/pl
 
 ## Combine with
 
-These are often used together with this type: [`SurfaceEffector2D`](/wasm/api/types/unityengine/surfaceeffector2d), [`PointEffector2D`](/wasm/api/types/unityengine/pointeffector2d), [`Collider2D`](/wasm/api/types/unityengine/collider2d).
+You will often use this type together with [`SurfaceEffector2D`](/wasm/api/types/unityengine/surfaceeffector2d), [`PointEffector2D`](/wasm/api/types/unityengine/pointeffector2d) and [`Collider2D`](/wasm/api/types/unityengine/collider2d).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

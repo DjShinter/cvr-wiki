@@ -5,7 +5,7 @@
     "title": "Flip a card and tint it",
     "target": "world",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FlipCard : WasmBehaviour\n{\n    public SpriteRenderer face;\n    public Sprite front;\n    public Sprite back;\n    private bool showingFront;\n\n    [ExternallyVisible]\n    public void Flip()\n    {\n        showingFront = !showingFront;\n        face.sprite = showingFront ? front : back;\n        face.color = showingFront ? Color.white : new Color(0.8f, 0.8f, 1f);\n        face.flipX = !showingFront;\n    }\n}\n",
-    "explanation": "Each interaction swaps between the front and back sprite of a card in a world card game and tints the back slightly blue."
+    "explanation": "In a world card game, each interaction swaps a card between its front and back sprite and tints the back slightly blue."
   },
   "combine": [
     "UnityEngine.Sprite",
@@ -15,7 +15,7 @@
     "adaptiveModeThreshold": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AdaptiveTiles : WasmBehaviour\n{\n    public SpriteRenderer wall;\n\n    void Start()\n    {\n        wall.drawMode = SpriteDrawMode.Tiled;\n        wall.tileMode = SpriteTileMode.Adaptive;\n        wall.adaptiveModeThreshold = 0.75f;\n    }\n}\n",
-      "explanation": "In Adaptive tile mode the sprite stretches until the size reaches this fraction of a tile, then adds another tile. It avoids half tiles at the edges.",
+      "explanation": "In Adaptive tile mode the sprite stretches until the size reaches this fraction of a tile, then adds another tile. That avoids half tiles at the edges.",
       "combine": [
         "UnityEngine.SpriteRenderer.tileMode",
         "UnityEngine.SpriteRenderer.drawMode"
@@ -24,7 +24,7 @@
     "color": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HitFlash : WasmBehaviour\n{\n    public SpriteRenderer sprite;\n    private float flash;\n\n    void OnCollisionEnter2D(Collision2D hit)\n    {\n        flash = 1f;\n    }\n\n    void Update()\n    {\n        flash = Mathf.MoveTowards(flash, 0f, Time.deltaTime * 4f);\n        sprite.color = Color.Lerp(Color.white, Color.red, flash);\n    }\n}\n",
-      "explanation": "`color` tints the sprite. A 2D arcade cabinet enemy flashes red when hit and fades back.",
+      "explanation": "`color` tints the sprite. An enemy in a 2D arcade cabinet flashes red when hit and fades back.",
       "combine": [
         "UnityEngine.SpriteRenderer.sprite",
         "UnityEngine.Collision2D"
@@ -33,7 +33,7 @@
     "drawMode": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StretchPanel : WasmBehaviour\n{\n    public SpriteRenderer panel;\n    public Vector2 panelSize = new Vector2(3f, 1f);\n\n    void Start()\n    {\n        panel.drawMode = SpriteDrawMode.Sliced;\n        panel.size = panelSize;\n    }\n}\n",
-      "explanation": "Sliced draw mode uses the sprite's borders so corners stay sharp while the middle stretches to `size`. The sprite needs borders set in its import settings.",
+      "explanation": "Sliced draw mode uses the sprite's borders to keep corners sharp while the middle stretches to `size`. Set the borders in the sprite's import settings first.",
       "combine": [
         "UnityEngine.SpriteRenderer.size",
         "UnityEngine.SpriteRenderer.tileMode"
@@ -42,7 +42,7 @@
     "flipX": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FaceDirection : WasmBehaviour\n{\n    public SpriteRenderer sprite;\n    public Rigidbody2D body;\n\n    void Update()\n    {\n        float vx = body.GetPointVelocity(body.worldCenterOfMass).x;\n        if (Mathf.Abs(vx) > 0.05f)\n            sprite.flipX = vx < 0f;\n    }\n}\n",
-      "explanation": "`flipX` mirrors the sprite horizontally, so a 2D character faces the way it moves without a second sprite.",
+      "explanation": "Mirrors the sprite horizontally. With `flipX` a 2D character can face the way it moves without a second sprite.",
       "combine": [
         "UnityEngine.SpriteRenderer.flipY",
         "UnityEngine.Rigidbody2D.GetPointVelocity"
@@ -60,7 +60,7 @@
     "maskInteraction": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PeekThrough : WasmBehaviour\n{\n    public SpriteRenderer hidden;\n\n    [ExternallyVisible]\n    public void SetRevealed(bool revealed)\n    {\n        hidden.maskInteraction = revealed ? SpriteMaskInteraction.VisibleInsideMask : SpriteMaskInteraction.None;\n    }\n}\n",
-      "explanation": "`maskInteraction` makes a sprite respect Sprite Masks. VisibleInsideMask shows it only inside the mask, like a flashlight reveal.",
+      "explanation": "`maskInteraction` makes a sprite respect Sprite Masks. With VisibleInsideMask it shows only inside the mask, like a flashlight reveal.",
       "combine": [
         "UnityEngine.Renderer.sortingOrder"
       ]
@@ -68,7 +68,7 @@
     "size": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HealthBar : WasmBehaviour\n{\n    public SpriteRenderer bar;\n    public float fullWidth = 2f;\n    [Range(0f, 1f)] public float health = 1f;\n\n    void Update()\n    {\n        bar.drawMode = SpriteDrawMode.Sliced;\n        bar.size = new Vector2(fullWidth * health, bar.size.y);\n    }\n}\n",
-      "explanation": "`size` sets the drawn size in Sliced or Tiled mode. A health bar sprite is shortened as health drops while its rounded ends stay intact.",
+      "explanation": "The drawn size in Sliced or Tiled mode. As health drops, a health bar sprite gets a shorter `size` while its rounded ends stay intact.",
       "combine": [
         "UnityEngine.SpriteRenderer.drawMode"
       ]
@@ -76,7 +76,7 @@
     "sprite": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FrameAnimator : WasmBehaviour\n{\n    public SpriteRenderer target;\n    public Sprite[] frames;\n    public float fps = 8f;\n\n    void Update()\n    {\n        int frame = (int)(Time.time * fps) % frames.Length;\n        target.sprite = frames[frame];\n    }\n}\n",
-      "explanation": "`sprite` is the image drawn. Cycling through an array is a simple flipbook animation for a 2D sign or pixel art character.",
+      "explanation": "The image drawn. Cycle `sprite` through an array for a simple flipbook animation on a 2D sign or pixel art character.",
       "combine": [
         "UnityEngine.Sprite",
         "UnityEngine.SpriteRenderer.flipX"
@@ -93,7 +93,7 @@
     "tileMode": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TiledFloor : WasmBehaviour\n{\n    public SpriteRenderer floor;\n    public float width = 10f;\n\n    void Start()\n    {\n        floor.drawMode = SpriteDrawMode.Tiled;\n        floor.tileMode = SpriteTileMode.Continuous;\n        floor.size = new Vector2(width, 1f);\n    }\n}\n",
-      "explanation": "In Tiled draw mode `tileMode` decides how the sprite repeats: Continuous tiles evenly, Adaptive stretches until a threshold first.",
+      "explanation": "In Tiled draw mode, `tileMode` decides how the sprite repeats. Continuous tiles evenly, Adaptive stretches until a threshold first.",
       "combine": [
         "UnityEngine.SpriteRenderer.adaptiveModeThreshold",
         "UnityEngine.SpriteRenderer.size"

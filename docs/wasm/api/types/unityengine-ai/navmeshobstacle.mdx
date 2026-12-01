@@ -4,17 +4,19 @@ description: "UnityEngine.AI.NavMeshObstacle for ChilloutVR WASM scripts: 10 bou
 tags: [wasm, api, "UnityEngine.AI"]
 ---
 
-TL;DR: A component that makes agents avoid an object, and with `carving` on, cuts a hole in the NavMesh around it so paths go around it. It has 10 bound members and works in worlds and props. In avatars, 10 members throw in the current game build and none run.
+Makes agents avoid an object. With `carving` on, it also cuts a hole in the NavMesh around the object so paths go around it. Scripts in worlds and props can use 10 bound members. Avatar scripts are a different story in the current game build: 10 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on props and worlds and strips it from other content when it loads.
 
-Unity reference: [UnityEngine.AI.NavMeshObstacle](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshobstacle) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshobstacle); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Barrier that blocks paths only while set up** (prop script). When the barrier prop is unfolded it carves a box out of the world's NavMesh once it has stood still for half a second, so NPCs plan around it; folding it removes the hole.
+### Barrier that blocks paths only while set up
+
+Once the barrier prop is unfolded and has stood still for half a second, it carves a box out of the world's NavMesh and NPCs plan around it. Folding it up removes the hole. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -50,7 +52,15 @@ public partial class FoldingBarrier : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -69,7 +79,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### carveOnlyStationary
 
-With `carveOnlyStationary` on, the obstacle only carves once it has stopped moving, which avoids rebuilding the NavMesh every frame while a cart is pushed. (prop script)
+The obstacle only carves after it stops moving. While someone pushes a cart, the NavMesh is not rebuilt every frame. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -95,7 +105,7 @@ Combine with [`NavMeshObstacle.carvingTimeToStationary`](/wasm/api/types/unityen
 
 ### carving
 
-`carving` cuts a hole in the NavMesh so agents path around the obstacle instead of only steering away from it. A closed door blocks the route entirely. (prop script)
+`carving` cuts a hole in the NavMesh, so agents path around the obstacle instead of just steering away from it. A closed door then blocks the route completely. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -122,7 +132,7 @@ Combine with [`NavMeshObstacle.carveOnlyStationary`](/wasm/api/types/unityengine
 
 ### carvingMoveThreshold
 
-`carvingMoveThreshold` is how far the obstacle must move before the carved hole updates. A physics crate that wobbles a little does not keep re-carving. (prop script)
+How far the obstacle has to move before the carved hole updates. A physics crate that wobbles slightly does not keep re-carving. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -147,7 +157,7 @@ Combine with [`NavMeshObstacle.carving`](/wasm/api/types/unityengine-ai/navmesho
 
 ### carvingTimeToStationary
 
-`carvingTimeToStationary` is how long the obstacle must stay still before it counts as stationary and carves. (prop script)
+How long the obstacle has to stay still before it counts as stationary and carves. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -172,7 +182,7 @@ Combine with [`NavMeshObstacle.carveOnlyStationary`](/wasm/api/types/unityengine
 
 ### center
 
-`center` is the obstacle shape's local center. Lifting it by half the height keeps a capsule standing on the floor. (prop script)
+Local center of the obstacle shape. Raising it by half the height keeps a capsule standing on the floor. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -196,7 +206,7 @@ Combine with [`NavMeshObstacle.height`](/wasm/api/types/unityengine-ai/navmeshob
 
 ### height
 
-`height` is the height of a capsule obstacle. A growing bush prop scales its model and obstacle together. (prop script)
+Height of a capsule obstacle. The growing bush prop scales its model and the obstacle together. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -225,7 +235,7 @@ Combine with [`NavMeshObstacle.radius`](/wasm/api/types/unityengine-ai/navmeshob
 
 ### radius
 
-`radius` is the radius of a capsule obstacle. Agents keep a wider berth as the campfire gets bigger. (prop script)
+`radius` is a capsule obstacle's radius. As the campfire grows, agents give it a wider berth. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -251,7 +261,7 @@ Combine with [`NavMeshObstacle.height`](/wasm/api/types/unityengine-ai/navmeshob
 
 ### shape
 
-`shape` is either Capsule or Box. Round props such as barrels use capsules, crates use boxes. (prop script)
+Capsule or Box. Round props like barrels use capsules, and crates use boxes. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -276,7 +286,7 @@ Combine with [`NavMeshObstacle.size`](/wasm/api/types/unityengine-ai/navmeshobst
 
 ### size
 
-`size` is the box obstacle's size in local units. It is copied from the model's scale so the obstacle matches the visible crate. (prop script)
+Size of a box obstacle in local units. Copying it from the model's scale makes the obstacle match the visible crate. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -304,7 +314,7 @@ Combine with [`NavMeshObstacle.center`](/wasm/api/types/unityengine-ai/navmeshob
 
 ### velocity
 
-`velocity` tells agents how fast a non carving obstacle moves, so they can avoid it ahead of time. It is copied from the boulder's rigidbody with `GetPointVelocity` at its `worldCenterOfMass`, because `Rigidbody.velocity` is not bound in the current game build. (prop script)
+Tells agents how fast a non carving obstacle is moving, so they can avoid it ahead of time. The script copies it from the boulder's rigidbody with `GetPointVelocity` at its `worldCenterOfMass`, because `Rigidbody.velocity` is not bound in the current game build. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -329,8 +339,8 @@ Combine with [`NavMeshObstacle.carving`](/wasm/api/types/unityengine-ai/navmesho
 
 ## Combine with
 
-These are often used together with this type: [`NavMeshAgent`](/wasm/api/types/unityengine-ai/navmeshagent), [`NavMeshObstacle.carving`](/wasm/api/types/unityengine-ai/navmeshobstacle#carving), [`NavMeshModifier`](/wasm/api/types/unity-ai-navigation/navmeshmodifier).
+You will often use this type together with [`NavMeshAgent`](/wasm/api/types/unityengine-ai/navmeshagent), [`NavMeshObstacle.carving`](/wasm/api/types/unityengine-ai/navmeshobstacle#carving) and [`NavMeshModifier`](/wasm/api/types/unity-ai-navigation/navmeshmodifier).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

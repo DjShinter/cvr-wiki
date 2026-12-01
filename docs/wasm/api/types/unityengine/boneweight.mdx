@@ -4,15 +4,17 @@ description: "UnityEngine.BoneWeight for ChilloutVR WASM scripts: 10 bound membe
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: The up to four bone indices and weights that skin one vertex of a mesh. Read the per vertex array from `Mesh.boneWeights` on a readable skinned mesh. It has 10 bound members and works in worlds and props. In avatars, 10 members throw in the current game build and none run.
+The up to four bone indices and weights that skin one vertex of a mesh. Read the per vertex array from `Mesh.boneWeights` on a readable skinned mesh. Scripts in worlds and props can use 10 bound members. Avatar scripts are a different story in the current game build: 10 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.BoneWeight](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/boneweight) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/boneweight); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Find which vertices a bone moves** (prop script). Counts how many vertices a bone influences and their average weight, which helps when picking a bone to attach effects to. The mesh must have Read/Write enabled in its import settings.
+### Find which vertices a bone moves
+
+Counts how many vertices a bone influences and their average weight, which tells you whether that bone is a good place to attach effects. The mesh needs Read/Write enabled in its import settings. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -46,7 +48,15 @@ public partial class BoneInfluence : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -65,7 +75,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### boneIndex0
 
-The index into `skin.bones` of the strongest influence on a vertex. Pair it with `weight0` to know how much that bone moves the vertex. (prop script)
+The index into `skin.bones` of the strongest influence on a vertex. Read it with `weight0` to know how much that bone moves the vertex. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -93,7 +103,7 @@ Combine with [`BoneWeight.weight0`](/wasm/api/types/unityengine/boneweight#weigh
 
 ### boneIndex1
 
-The index into `skin.bones` of the second influence on a vertex. Pair it with `weight1` to know how much that bone moves the vertex. (prop script)
+The index into `skin.bones` of the second influence on a vertex. Read it with `weight1` to know how much that bone moves the vertex. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -121,7 +131,7 @@ Combine with [`BoneWeight.weight1`](/wasm/api/types/unityengine/boneweight#weigh
 
 ### boneIndex2
 
-The index into `skin.bones` of the third influence on a vertex. Pair it with `weight2` to know how much that bone moves the vertex. (prop script)
+The index into `skin.bones` of the third influence on a vertex. Read it with `weight2` to know how much that bone moves the vertex. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -149,7 +159,7 @@ Combine with [`BoneWeight.weight2`](/wasm/api/types/unityengine/boneweight#weigh
 
 ### boneIndex3
 
-The index into `skin.bones` of the fourth influence on a vertex. Pair it with `weight3` to know how much that bone moves the vertex. (prop script)
+The index into `skin.bones` of the fourth influence on a vertex. Read it with `weight3` to know how much that bone moves the vertex. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -177,7 +187,7 @@ Combine with [`BoneWeight.weight3`](/wasm/api/types/unityengine/boneweight#weigh
 
 ### Equals
 
-Compares all indices and weights of two BoneWeight values. (prop script)
+Compares all indices and weights of two BoneWeight values. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -202,7 +212,7 @@ Combine with [`BoneWeight.GetHashCode`](/wasm/api/types/unityengine/boneweight#g
 
 ### GetHashCode
 
-A hash of the indices and weights, which lets you count roughly how many distinct weight combinations a mesh uses. (prop script)
+A hash of the indices and weights. With it you can count roughly how many distinct weight combinations a mesh uses. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -229,7 +239,7 @@ Combine with [`BoneWeight.Equals`](/wasm/api/types/unityengine/boneweight#equals
 
 ### weight0
 
-The weight of influence 0, between 0 and 1. All four weights of a vertex add up to 1. (prop script)
+The weight of influence 0, between 0 and 1. The four weights of a vertex add up to 1. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -256,7 +266,7 @@ Combine with [`BoneWeight.boneIndex0`](/wasm/api/types/unityengine/boneweight#bo
 
 ### weight1
 
-The weight of influence 1, between 0 and 1. All four weights of a vertex add up to 1. (prop script)
+The weight of influence 1, between 0 and 1. The four weights of a vertex add up to 1. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -283,7 +293,7 @@ Combine with [`BoneWeight.boneIndex1`](/wasm/api/types/unityengine/boneweight#bo
 
 ### weight2
 
-The weight of influence 2, between 0 and 1. All four weights of a vertex add up to 1. (prop script)
+The weight of influence 2, between 0 and 1. The four weights of a vertex add up to 1. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -310,7 +320,7 @@ Combine with [`BoneWeight.boneIndex2`](/wasm/api/types/unityengine/boneweight#bo
 
 ### weight3
 
-The weight of influence 3, between 0 and 1. All four weights of a vertex add up to 1. A slot whose largest weight is near zero is wasted on this mesh. (prop script)
+The weight of influence 3, between 0 and 1. The four weights of a vertex add up to 1. If the largest weight in this slot is near zero, the slot is wasted on this mesh. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -337,8 +347,8 @@ Combine with [`BoneWeight.boneIndex3`](/wasm/api/types/unityengine/boneweight#bo
 
 ## Combine with
 
-These are often used together with this type: [`Mesh.boneWeights`](/wasm/api/types/unityengine/mesh#boneweights), [`SkinnedMeshRenderer.bones`](/wasm/api/types/unityengine/skinnedmeshrenderer#bones), [`BoneWeight1`](/wasm/api/types/unityengine/boneweight1).
+You will often use this type together with [`Mesh.boneWeights`](/wasm/api/types/unityengine/mesh#boneweights), [`SkinnedMeshRenderer.bones`](/wasm/api/types/unityengine/skinnedmeshrenderer#bones) and [`BoneWeight1`](/wasm/api/types/unityengine/boneweight1).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

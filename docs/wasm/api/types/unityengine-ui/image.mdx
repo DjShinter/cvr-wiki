@@ -4,17 +4,19 @@ description: "UnityEngine.UI.Image for ChilloutVR WASM scripts: 26 bound members
 tags: [wasm, api, "UnityEngine.UI"]
 ---
 
-TL;DR: The uGUI component that draws a sprite on a canvas. Scripts swap its `sprite`, tint it and use Filled mode with `fillAmount` for progress bars, cooldowns and gauges. It has 26 bound members and works in worlds and props. In avatars, 26 members throw in the current game build and none run.
+The uGUI component that draws a sprite on a canvas. Scripts swap its `sprite`, tint it, and use Filled mode with `fillAmount` for progress bars, cooldowns and gauges. Scripts in worlds and props can use 26 bound members. Avatar scripts are a different story in the current game build: 26 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on props and worlds and strips it from other content when it loads.
 
-Unity reference: [UnityEngine.UI.Image](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Image.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Image.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Radial cooldown icon** (prop script). A radial cooldown on a prop button. The Image is set to Filled with a 360 degree radial fill, and `Update` refills it while the cooldown runs. Wire the Button's On Click event to `OnPressed`, which must be public and carry `[ExternallyVisible]`.
+### Radial cooldown icon
+
+A radial cooldown on a prop button: the Image is set to Filled with a 360 degree radial fill, and `Update` refills it while the cooldown runs. Wire the Button's On Click event to `OnPressed`, which must be public and carry `[ExternallyVisible]`. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -55,7 +57,15 @@ public partial class CooldownIcon : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -90,7 +100,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### alphaHitTestMinimumThreshold
 
-`alphaHitTestMinimumThreshold` makes transparent parts of a sprite ignore clicks, so a round or star shaped button only reacts on its visible pixels. The sprite texture must have Read/Write enabled. (prop script)
+`alphaHitTestMinimumThreshold` makes the transparent parts of a sprite ignore clicks, and a round or star shaped button then reacts only on its visible pixels. The sprite texture must have Read/Write enabled. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -124,7 +134,7 @@ Combine with [`Image.IsRaycastLocationValid`](/wasm/api/types/unityengine-ui/ima
 
 ### DisableSpriteOptimizations
 
-`DisableSpriteOptimizations` turns off a mesh caching shortcut. Call it once when a script swaps sprites very often, like this flipbook that cycles frames. (prop script)
+`DisableSpriteOptimizations` turns off a mesh caching shortcut. Call it once when a script swaps sprites very often, as this flipbook does while cycling frames. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -166,7 +176,7 @@ Combine with [`Image.sprite`](/wasm/api/types/unityengine-ui/image#sprite). [Uni
 
 ### fillAmount
 
-`fillAmount` goes from 0 to 1. Here it fills while a CVR interactable is held and fires a sound once it is full, a common hold to confirm control for reset buttons. (prop script)
+`fillAmount` runs from 0 to 1. It fills here while a CVR interactable is held and plays a sound once full, the usual hold to confirm control for reset buttons. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -207,7 +217,7 @@ Combine with [`Image.fillMethod`](/wasm/api/types/unityengine-ui/image#fillmetho
 
 ### fillCenter
 
-`fillCenter` only applies to Sliced and Tiled images. Turning it off leaves just the nine slice border, which makes a selection frame you can toggle around a slot. (prop script)
+Only Sliced and Tiled images use `fillCenter`. With it off, just the nine slice border is left, giving a selection frame you can toggle around a slot. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -241,7 +251,7 @@ Combine with [`Image.type`](/wasm/api/types/unityengine-ui/image#type), [`Image.
 
 ### fillClockwise
 
-`fillClockwise` sets the direction of radial fills. This dial counts seconds and a button reverses the direction. (prop script)
+Radial fills run in the direction set by `fillClockwise`. The dial counts seconds, and a button reverses it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -282,7 +292,7 @@ Combine with [`Image.fillMethod`](/wasm/api/types/unityengine-ui/image#fillmetho
 
 ### fillMethod
 
-`fillMethod` picks the fill shape: `Horizontal`, `Vertical`, `Radial90`, `Radial180` or `Radial360`. A half circle suits a gauge that drains a little on each press. (prop script)
+The fill shape comes from `fillMethod`: `Horizontal`, `Vertical`, `Radial90`, `Radial180` or `Radial360`. A half circle suits a gauge that drains a little on each press. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -318,7 +328,7 @@ Combine with [`Image.fillOrigin`](/wasm/api/types/unityengine-ui/image#fillorigi
 
 ### fillOrigin
 
-`fillOrigin` is an int whose meaning depends on the fill method; for a vertical fill 0 starts at the bottom and 1 at the top. Here a tank drains downward from the top and a button refills it. (prop script)
+`fillOrigin` is an int whose meaning depends on the fill method. For a vertical fill, 0 starts at the bottom and 1 at the top; the tank here drains downward from the top until a button refills it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -360,7 +370,7 @@ Combine with [`Image.fillMethod`](/wasm/api/types/unityengine-ui/image#fillmetho
 
 ### flexibleHeight
 
-`flexibleHeight` is -1 for an Image, so layout groups never stretch it on their own. Add a LayoutElement to override that. (prop script)
+Layout groups never stretch an Image on their own, because `flexibleHeight` is -1. Add a LayoutElement to override that. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -393,7 +403,7 @@ Combine with [`Image.preferredHeight`](/wasm/api/types/unityengine-ui/image#pref
 
 ### flexibleWidth
 
-`flexibleWidth` reports how much spare width the image asks a layout group for; Image returns -1, meaning it does not ask. Use a LayoutElement if you need it to stretch. (prop script)
+`flexibleWidth` reports how much spare width the image asks a layout group for. Image returns -1, meaning it does not ask; use a LayoutElement if you need it to stretch. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -426,7 +436,7 @@ Combine with [`Image.preferredWidth`](/wasm/api/types/unityengine-ui/image#prefe
 
 ### hasBorder
 
-`hasBorder` is true when the sprite has nine slice borders set in the Sprite Editor. Check it before switching to Sliced so borderless sprites are not distorted. (prop script)
+Sprites with nine slice borders set in the Sprite Editor report true for `hasBorder`. Check it before switching to Sliced, or borderless sprites get distorted. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -462,7 +472,7 @@ Combine with [`Image.type`](/wasm/api/types/unityengine-ui/image#type), [`Image.
 
 ### IsRaycastLocationValid
 
-`IsRaycastLocationValid` tells you whether a screen point would hit the visible part of the image under the current alpha threshold. You rarely call it yourself; this example tests the image center. (prop script)
+`IsRaycastLocationValid` tells you whether a screen point would hit the visible part of the image under the current alpha threshold. You rarely call it yourself; here it tests the image center. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -499,7 +509,7 @@ Combine with [`Image.alphaHitTestMinimumThreshold`](/wasm/api/types/unityengine-
 
 ### layoutPriority
 
-`layoutPriority` decides which layout source wins when several components on one object report sizes. Image reports 0, so a LayoutElement with a higher priority overrides it. (prop script)
+When several components on one object report sizes, `layoutPriority` decides which one wins. Image reports 0, and a LayoutElement with a higher priority overrides it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -532,7 +542,7 @@ Combine with [`LayoutElement`](/wasm/api/types/unityengine-ui/layoutelement), [`
 
 ### mainTexture
 
-`mainTexture` returns the texture the image draws, which for an atlased sprite is the whole atlas. Use it for debugging or to feed the same texture to another material. (prop script)
+For an atlased sprite, `mainTexture` returns the whole atlas, since it is the texture the image draws. Use it for debugging or to feed the same texture to another material. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -566,7 +576,7 @@ Combine with [`Image.sprite`](/wasm/api/types/unityengine-ui/image#sprite), [`Te
 
 ### material
 
-`material` swaps the material the image renders with, for example a glow shader while something is selected. Both getter and setter only work on images in the script's own content. (prop script)
+Swap `material` to render the image with something else, for example a glow shader while it is selected. Both getter and setter only work on images in the script's own content. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -603,7 +613,7 @@ Combine with [`Material`](/wasm/api/types/unityengine/material), [`Image.mainTex
 
 ### minHeight
 
-`minHeight` is the minimum height a layout group gives the image, 0 for an Image. Read it when debugging layout, as here. (prop script)
+`minHeight` is the minimum height a layout group gives the image, 0 for an Image. Read it when debugging layout, as here. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -636,7 +646,7 @@ Combine with [`Image.preferredHeight`](/wasm/api/types/unityengine-ui/image#pref
 
 ### minWidth
 
-`minWidth` is part of Unity's layout interface and is 0 for an Image. It mostly matters to layout groups; log it if a layout behaves oddly. (prop script)
+Part of Unity's layout interface, `minWidth` is 0 for an Image. It mostly matters to layout groups, so log it if a layout behaves oddly. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -669,7 +679,7 @@ Combine with [`Image.preferredWidth`](/wasm/api/types/unityengine-ui/image#prefe
 
 ### overrideSprite
 
-`overrideSprite` shows a different sprite without losing `sprite`; set it back to null to return to the original. Good for a short flash on press. (prop script)
+To show a different sprite without losing `sprite`, set `overrideSprite`, and set it back to null to return to the original. Good for a short flash on press. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -712,7 +722,7 @@ Combine with [`Image.sprite`](/wasm/api/types/unityengine-ui/image#sprite). [Uni
 
 ### pixelsPerUnit
 
-`pixelsPerUnit` is read only and combines the sprite's setting with the canvas reference value. Dividing the sprite's pixel rect by it gives the native size by hand. (prop script)
+Read only, `pixelsPerUnit` combines the sprite's setting with the canvas reference value. Divide the sprite's pixel rect by it to get the native size by hand. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -746,7 +756,7 @@ Combine with [`Image.SetNativeSize`](/wasm/api/types/unityengine-ui/image#setnat
 
 ### pixelsPerUnitMultiplier
 
-`pixelsPerUnitMultiplier` scales how thick the border of a sliced sprite looks without changing the rect. Higher values make the frame thinner. (prop script)
+`pixelsPerUnitMultiplier` changes how thick the border of a sliced sprite looks without touching the rect. Higher values make the frame thinner. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -781,7 +791,7 @@ Combine with [`Image.type`](/wasm/api/types/unityengine-ui/image#type), [`Image.
 
 ### preferredHeight
 
-`preferredHeight` is the native height layout groups use. Scaling both preferred values gives a fixed height icon with the right aspect ratio. (prop script)
+Layout groups use `preferredHeight` as the native height. Scale both preferred values and you get a fixed height icon with the right aspect ratio. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -815,7 +825,7 @@ Combine with [`Image.preferredWidth`](/wasm/api/types/unityengine-ui/image#prefe
 
 ### preferredWidth
 
-`preferredWidth` is the width a layout group would give the image, which for a Simple sprite is its native width. Here a button snaps the rect to it. (prop script)
+`preferredWidth` is the width a layout group would give the image; for a Simple sprite that is its native width. A button here snaps the rect to it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -848,7 +858,7 @@ Combine with [`Image.preferredHeight`](/wasm/api/types/unityengine-ui/image#pref
 
 ### preserveAspect
 
-With `preserveAspect` on, sprites of different shapes fit inside the rect without being stretched, which is what a prop photo frame cycling through pictures needs. (prop script)
+A prop photo frame cycling through pictures needs `preserveAspect` on, so sprites of different shapes fit inside the rect without stretching. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -887,7 +897,7 @@ Combine with [`Image.sprite`](/wasm/api/types/unityengine-ui/image#sprite), [`Im
 
 ### SetNativeSize
 
-`SetNativeSize` resizes the RectTransform to the sprite's pixel size divided by pixels per unit, so stickers of different sizes keep their authored proportions. (prop script)
+`SetNativeSize` resizes the RectTransform to the sprite's pixel size divided by pixels per unit. Stickers of different sizes keep their authored proportions. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -926,7 +936,7 @@ Combine with [`Image.sprite`](/wasm/api/types/unityengine-ui/image#sprite), [`Im
 
 ### sprite
 
-Assigning `sprite` swaps the picture. This mute button shows a speaker or a crossed out speaker to match the AudioSource. (prop script)
+Assign `sprite` to swap the picture. The mute button shows a speaker or a crossed out speaker to match the AudioSource. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -963,7 +973,7 @@ Combine with [`Image.overrideSprite`](/wasm/api/types/unityengine-ui/image#overr
 
 ### type
 
-`type` chooses `Simple`, `Sliced`, `Tiled` or `Filled`. Setting it to `Filled` from code turns any sprite into a progress bar; each press here adds a quarter. (prop script)
+`type` chooses `Simple`, `Sliced`, `Tiled` or `Filled`. Set it to `Filled` from code and any sprite becomes a progress bar; each press here adds a quarter. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -999,7 +1009,7 @@ Combine with [`Image.fillAmount`](/wasm/api/types/unityengine-ui/image#fillamoun
 
 ### useSpriteMesh
 
-`useSpriteMesh` makes a Simple image use the sprite's tight mesh instead of a quad, which cuts overdraw for big transparent shapes on world space canvases. (prop script)
+A Simple image normally draws a quad; `useSpriteMesh` makes it use the sprite's tight mesh instead, cutting overdraw for big transparent shapes on world space canvases. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1033,8 +1043,8 @@ Combine with [`Image.type`](/wasm/api/types/unityengine-ui/image#type), [`Image.
 
 ## Combine with
 
-These are often used together with this type: [`Slider`](/wasm/api/types/unityengine-ui/slider), [`Sprite`](/wasm/api/types/unityengine/sprite), [`RawImage`](/wasm/api/types/unityengine-ui/rawimage), [`AudioSource`](/wasm/api/types/unityengine/audiosource).
+You will often use this type together with [`Slider`](/wasm/api/types/unityengine-ui/slider), [`Sprite`](/wasm/api/types/unityengine/sprite), [`RawImage`](/wasm/api/types/unityengine-ui/rawimage) and [`AudioSource`](/wasm/api/types/unityengine/audiosource).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

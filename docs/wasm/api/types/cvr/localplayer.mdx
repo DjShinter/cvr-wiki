@@ -4,13 +4,15 @@ description: "CVR.LocalPlayer for ChilloutVR WASM scripts: 5 bound members, usab
 tags: [wasm, api, "CVR"]
 ---
 
-TL;DR: Static access to the player running the script: their `Player` handle, play space data, head hiding for cameras and respawn. Movement lives in the nested `LocalPlayer.CharacterController`. It has 5 bound members and works in worlds and props. In avatars, 2 members throw in the current game build and 3 members run.
+Static access to the player running the script: their `Player` handle, play space data, hiding the head for cameras, and respawning. Movement is in the nested `LocalPlayer.CharacterController`. Scripts in worlds and props can use 5 bound members. Avatar scripts are a different story in the current game build: 2 of the members throw there and only 3 run.
 
 <ApiAvailability world="works" prop="works" avatar="limited" />
 
 ## Example
 
-**Respawn the local player from a button** (world script). A world panel that shows the local player's name and play space scale, with a button that calls `RespawnMe` through a UnityEvent.
+### Respawn the local player from a button
+
+A world panel showing the local player's name and play space scale. Its button calls `RespawnMe` through a UnityEvent. This one is a world script.
 
 ```csharp
 using CVR;
@@ -35,7 +37,15 @@ public partial class RespawnPanel : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -49,7 +59,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### GetPlaySpaceOffset
 
-`GetPlaySpaceOffset()` returns how far the player has walked from the center of their room scale play space. The marker shows that center on the floor so VR users can find it. (prop script)
+How far the player has walked from the center of their room scale play space. VR users can find that center again thanks to a marker drawn on the floor. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -75,7 +85,7 @@ Combine with [`LocalPlayer.GetPlaySpaceScale`](/wasm/api/types/cvr/localplayer#g
 
 ### GetPlaySpaceScale
 
-`GetPlaySpaceScale()` is the local player's play space scale, which grows when the avatar is larger. A handle keeps a comfortable grab size for big and small avatars. (prop script)
+The local player's play space scale, which gets bigger with larger avatars. A grab handle uses it to stay a comfortable size for big and small avatars alike. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -101,7 +111,7 @@ Combine with [`Player.GetCurrentHeight`](/wasm/api/types/cvr/player#getcurrenthe
 
 ### PlayerObject
 
-`LocalPlayer.PlayerObject` is the `Player` handle for the person running this copy of the script. Comparing it with the prop's spawner shows a control panel only to the spawner. (prop script)
+The `Player` handle for whoever is running this copy of the script. Compare it with the prop's spawner and you can show a control panel to the spawner alone. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -127,7 +137,7 @@ Combine with [`Prop.GetSpawner`](/wasm/api/types/cvr/prop#getspawner), [`WasmUti
 
 ### Respawn
 
-`LocalPlayer.Respawn()` sends the local player back to the world spawn. This world respawns anyone who falls below a height and resets movement tuning after the respawn. (world script)
+Sends the local player back to the world spawn. Anyone who falls below a set height is respawned, and their movement tuning is reset afterwards. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -157,7 +167,7 @@ Combine with [`CharacterController.GetPosition`](/wasm/api/types/cvr/characterco
 
 ### SetHeadHiddenCamera
 
-`SetHeadHiddenCamera(Camera, bool)` controls whether the local avatar's head is hidden for one camera. The camera must belong to your own content, so use a camera inside this prop. (prop script)
+`SetHeadHiddenCamera(Camera, bool)` decides whether the local avatar's head is hidden for one particular camera. The catch is that the camera has to belong to your own content, so use one inside this prop. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -188,8 +198,8 @@ Combine with [`Camera`](/wasm/api/types/unityengine/camera), [`LocalPlayer.Playe
 
 ## Combine with
 
-These are often used together with this type: [`Player`](/wasm/api/types/cvr/player), [`CharacterController`](/wasm/api/types/cvr/charactercontroller).
+You will often use this type together with [`Player`](/wasm/api/types/cvr/player) and [`CharacterController`](/wasm/api/types/cvr/charactercontroller).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

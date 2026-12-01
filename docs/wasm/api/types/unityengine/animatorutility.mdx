@@ -4,15 +4,17 @@ description: "UnityEngine.AnimatorUtility for ChilloutVR WASM scripts: 1 bound m
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Static helpers for Animator rigs. `DeoptimizeTransformHierarchy` brings back the bone transforms of a rig imported with Optimize Game Objects, so scripts can attach things to bones. It has 1 bound member and works in worlds and props. In avatars, 1 member throws in the current game build and none run.
+Static helpers for Animator rigs. `DeoptimizeTransformHierarchy` brings back the bone transforms of a rig imported with Optimize Game Objects, after which scripts can attach things to bones. Scripts in worlds and props can use 1 bound member. Avatar scripts are a different story in the current game build: 1 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.AnimatorUtility](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatorutility) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatorutility); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Restore bones before attaching a prop** (prop script). If the puppet's hand bone is not exposed because the rig was optimized, the script deoptimizes the hierarchy and then parents the held item to the hand.
+### Restore bones before attaching a prop
+
+If the puppet's hand bone is missing because the rig was optimized, the script deoptimizes the hierarchy first and then parents the held item to the hand. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -41,7 +43,15 @@ public partial class AttachToHand : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -51,7 +61,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### DeoptimizeTransformHierarchy
 
-DeoptimizeTransformHierarchy restores the bone GameObjects of a model imported with Optimize Game Objects, so scripts can find and parent things to them. Here a hat is attached to a puppet's head. (prop script)
+Restores the bone GameObjects of a model imported with Optimize Game Objects, so scripts can find them and parent things to them. A hat goes onto the puppet's head once the bones are back. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -82,8 +92,8 @@ Combine with [`Animator.GetBoneTransform`](/wasm/api/types/unityengine/animator#
 
 ## Combine with
 
-These are often used together with this type: [`Animator.GetBoneTransform`](/wasm/api/types/unityengine/animator#getbonetransform), [`Transform.SetParent`](/wasm/api/types/unityengine/transform#setparent), [`Avatar`](/wasm/api/types/unityengine/avatar).
+You will often use this type together with [`Animator.GetBoneTransform`](/wasm/api/types/unityengine/animator#getbonetransform), [`Transform.SetParent`](/wasm/api/types/unityengine/transform#setparent) and [`Avatar`](/wasm/api/types/unityengine/avatar).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

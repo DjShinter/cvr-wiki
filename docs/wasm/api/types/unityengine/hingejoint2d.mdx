@@ -4,17 +4,19 @@ description: "UnityEngine.HingeJoint2D for ChilloutVR WASM scripts: 9 bound memb
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A 2D joint that lets a body rotate around a point, with optional angle limits and motor. Only kept on world content. It has 9 bound members and works in worlds and props. In avatars, 9 members throw in the current game build and none run.
+A 2D joint that lets a body rotate around a point, with optional angle limits and a motor. Only kept on world content. Scripts in worlds and props can use 9 bound members. Avatar scripts are a different story in the current game build: 9 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on worlds; on other content it is stripped when the content loads.
+The game keeps this component on worlds and strips it from other content when it loads.
 
-Unity reference: [UnityEngine.HingeJoint2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/hingejoint2d) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/hingejoint2d); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Pinball flipper** (world script). Limits the flipper to sixty degrees of swing and drives it with a strong motor up while the button is held and back down when released.
+### Pinball flipper
+
+Limits the flipper to sixty degrees of swing. A strong motor drives it up while the button is held and back down when it is released. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -50,7 +52,15 @@ public partial class Flipper : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -68,7 +78,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### GetMotorTorque
 
-GetMotorTorque returns the torque the motor applied over a time step. It shows how hard the windmill motor works against whatever blocks it. (world script)
+GetMotorTorque returns the torque the motor applied over a time step. Read it to see how hard the windmill motor is working against whatever blocks it. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -92,7 +102,7 @@ Combine with [`HingeJoint2D.motor`](/wasm/api/types/unityengine/hingejoint2d#mot
 
 ### jointAngle
 
-jointAngle is the current hinge angle relative to the reference angle. A dial in a 2D puzzle shows its angle. (world script)
+The current hinge angle relative to the reference angle. A dial in a 2D puzzle displays it. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -116,7 +126,7 @@ Combine with [`HingeJoint2D.limits`](/wasm/api/types/unityengine/hingejoint2d#li
 
 ### jointSpeed
 
-jointSpeed is the hinge's angular speed in degrees per second. The whirr pitch rises as the spinner turns faster. (world script)
+jointSpeed is the angular speed in degrees per second. As the spinner turns faster, the pitch of its whirr goes up. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -140,7 +150,7 @@ Combine with [`HingeJoint2D.jointAngle`](/wasm/api/types/unityengine/hingejoint2
 
 ### limits
 
-limits sets the minimum and maximum angle. Copy the struct, change it and assign it back. (world script)
+limits sets the minimum and maximum angle. Copy the struct, change it, and assign it back. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -167,7 +177,7 @@ Combine with [`HingeJoint2D.useLimits`](/wasm/api/types/unityengine/hingejoint2d
 
 ### limitState
 
-limitState tells whether the hinge sits at a limit. Pulling the lever all the way to its upper limit opens the door. (world script)
+limitState tells you whether the hinge is sitting at a limit. Pull the lever all the way to its upper limit and the door opens. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -191,7 +201,7 @@ Combine with [`HingeJoint2D.limits`](/wasm/api/types/unityengine/hingejoint2d#li
 
 ### motor
 
-motor holds the target speed in degrees per second and the maximum torque. The waterwheel turns steadily until something heavy blocks it. (world script)
+motor holds the target speed in degrees per second and the maximum torque. The waterwheel turns steadily until something heavy blocks it. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -219,7 +229,7 @@ Combine with [`HingeJoint2D.useMotor`](/wasm/api/types/unityengine/hingejoint2d#
 
 ### referenceAngle
 
-referenceAngle is the angle between the bodies when the joint was created, read only. jointAngle is measured from it. (world script)
+Read only. referenceAngle is the angle between the bodies when the joint was created, and jointAngle is measured from it. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -242,7 +252,7 @@ Combine with [`HingeJoint2D.jointAngle`](/wasm/api/types/unityengine/hingejoint2
 
 ### useLimits
 
-useLimits turns the angle limits on or off. Unlocking removes the limits so the trapdoor swings all the way. (world script)
+useLimits turns the angle limits on or off. Unlocking the trapdoor removes its limits and it swings all the way. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -266,7 +276,7 @@ Combine with [`HingeJoint2D.limits`](/wasm/api/types/unityengine/hingejoint2d#li
 
 ### useMotor
 
-useMotor engages the motor. With it off, the flipper hangs loose. (world script)
+useMotor engages the motor. Turn it off and the flipper hangs loose. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -290,8 +300,8 @@ Combine with [`HingeJoint2D.motor`](/wasm/api/types/unityengine/hingejoint2d#mot
 
 ## Combine with
 
-These are often used together with this type: [`JointMotor2D`](/wasm/api/types/unityengine/jointmotor2d), [`JointAngleLimits2D`](/wasm/api/types/unityengine/jointanglelimits2d), [`AnchoredJoint2D`](/wasm/api/types/unityengine/anchoredjoint2d).
+You will often use this type together with [`JointMotor2D`](/wasm/api/types/unityengine/jointmotor2d), [`JointAngleLimits2D`](/wasm/api/types/unityengine/jointanglelimits2d) and [`AnchoredJoint2D`](/wasm/api/types/unityengine/anchoredjoint2d).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

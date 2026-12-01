@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.UI.CanvasScaler",
-  "summary": "Controls how a canvas scales its UI. On world space canvases `dynamicPixelsPerUnit` sets text sharpness.",
+  "summary": "Controls how a canvas scales its UI. On world space canvases, `dynamicPixelsPerUnit` decides how sharp text looks.",
   "example": {
     "title": "Sharper text on a world canvas",
     "target": "world",
     "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class CanvasSharpness : WasmBehaviour\n{\n    public CanvasScaler scaler;\n\n    [ExternallyVisible]\n    public void SetQuality(int level)\n    {\n        scaler.dynamicPixelsPerUnit = Mathf.Clamp(level, 1, 4) * 2f;\n        scaler.referencePixelsPerUnit = 100f;\n        Debug.Log($\"Scale mode {scaler.uiScaleMode}, dynamic ppu {scaler.dynamicPixelsPerUnit}\");\n    }\n}\n",
-    "explanation": "World space canvases in ChilloutVR often look blurry up close. Raising `dynamicPixelsPerUnit` renders dynamic text at higher resolution at some memory cost."
+    "explanation": "World space canvases in ChilloutVR often look blurry up close. Raising `dynamicPixelsPerUnit` renders dynamic text at a higher resolution, at some memory cost."
   },
   "combine": [
     "UnityEngine.Canvas",
@@ -15,7 +15,7 @@
     "defaultSpriteDPI": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class PhysicalSpriteDpi : WasmBehaviour\n{\n    public CanvasScaler scaler;\n\n    void Start()\n    {\n        scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPhysicalSize;\n        scaler.defaultSpriteDPI = 96f;\n    }\n}\n",
-      "explanation": "defaultSpriteDPI is the DPI assumed for sprites in Constant Physical Size mode. Sprites drawn at 96 DPI keep their intended physical size.",
+      "explanation": "In Constant Physical Size mode, sprites are assumed to have the DPI in defaultSpriteDPI. Sprites drawn at 96 DPI then keep their intended physical size.",
       "combine": [
         "UnityEngine.UI.CanvasScaler.fallbackScreenDPI",
         "UnityEngine.UI.CanvasScaler.uiScaleMode"
@@ -24,7 +24,7 @@
     "dynamicPixelsPerUnit": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class SharpWorldText : WasmBehaviour\n{\n    public CanvasScaler scaler;\n\n    void Start()\n    {\n        scaler.dynamicPixelsPerUnit = 10f;\n    }\n}\n",
-      "explanation": "dynamicPixelsPerUnit sets how many pixels per unit dynamically generated UI such as Text uses. On a world space menu, raising it keeps legacy Text sharp when players walk close.",
+      "explanation": "Pixels per unit for dynamically generated UI such as Text. Raise it on a world space menu and legacy Text stays sharp when players walk close.",
       "combine": [
         "UnityEngine.UI.CanvasScaler.referencePixelsPerUnit"
       ]
@@ -32,7 +32,7 @@
     "fallbackScreenDPI": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class FallbackDpi : WasmBehaviour\n{\n    public CanvasScaler scaler;\n\n    void Start()\n    {\n        scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPhysicalSize;\n        scaler.fallbackScreenDPI = 110f;\n    }\n}\n",
-      "explanation": "fallbackScreenDPI is used in Constant Physical Size mode when the screen's real DPI is unknown.",
+      "explanation": "When the screen's real DPI is unknown, Constant Physical Size mode falls back to fallbackScreenDPI.",
       "combine": [
         "UnityEngine.UI.CanvasScaler.defaultSpriteDPI",
         "UnityEngine.UI.CanvasScaler.physicalUnit"
@@ -41,7 +41,7 @@
     "matchWidthOrHeight": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class AspectBalance : WasmBehaviour\n{\n    public CanvasScaler scaler;\n\n    [ExternallyVisible]\n    public void SetMatch(float value)\n    {\n        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;\n        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;\n        scaler.matchWidthOrHeight = Mathf.Clamp01(value);\n    }\n}\n",
-      "explanation": "matchWidthOrHeight blends between scaling by width (0) and by height (1) in Scale With Screen Size mode.",
+      "explanation": "In Scale With Screen Size mode, matchWidthOrHeight blends between scaling by width (0) and by height (1).",
       "combine": [
         "UnityEngine.UI.CanvasScaler.screenMatchMode",
         "UnityEngine.UI.CanvasScaler.referenceResolution"
@@ -50,7 +50,7 @@
     "physicalUnit": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class MillimeterLayout : WasmBehaviour\n{\n    public CanvasScaler scaler;\n\n    void Start()\n    {\n        scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPhysicalSize;\n        scaler.physicalUnit = CanvasScaler.Unit.Millimeters;\n    }\n}\n",
-      "explanation": "physicalUnit is the unit UI positions and sizes are measured in for Constant Physical Size mode.",
+      "explanation": "The unit UI positions and sizes are measured in for Constant Physical Size mode.",
       "combine": [
         "UnityEngine.UI.CanvasScaler.uiScaleMode"
       ]
@@ -58,7 +58,7 @@
     "referencePixelsPerUnit": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class SpriteScaleMatch : WasmBehaviour\n{\n    public CanvasScaler scaler;\n\n    void Start()\n    {\n        scaler.referencePixelsPerUnit = 100f;\n    }\n}\n",
-      "explanation": "referencePixelsPerUnit means a sprite with this pixels per unit setting covers one UI unit per pixel. Match it to your sprites' import setting so they appear at their native size.",
+      "explanation": "A sprite whose pixels per unit setting equals referencePixelsPerUnit covers one UI unit per pixel. Match it to your sprites' import setting and they appear at native size.",
       "combine": [
         "UnityEngine.UI.CanvasScaler.dynamicPixelsPerUnit"
       ]
@@ -66,7 +66,7 @@
     "referenceResolution": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class DesignResolution : WasmBehaviour\n{\n    public CanvasScaler scaler;\n\n    void Start()\n    {\n        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;\n        scaler.referenceResolution = new Vector2(1920f, 1080f);\n    }\n}\n",
-      "explanation": "referenceResolution is the resolution the UI was designed for in Scale With Screen Size mode. It mostly matters for screen space canvases.",
+      "explanation": "The resolution the UI was designed for in Scale With Screen Size mode. In practice it matters mostly for screen space canvases.",
       "combine": [
         "UnityEngine.UI.CanvasScaler.matchWidthOrHeight"
       ]
@@ -74,7 +74,7 @@
     "scaleFactor": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class UiZoom : WasmBehaviour\n{\n    public CanvasScaler scaler;\n\n    [ExternallyVisible]\n    public void SetZoom(float zoom)\n    {\n        scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;\n        scaler.scaleFactor = Mathf.Clamp(zoom, 0.5f, 2f);\n    }\n}\n",
-      "explanation": "scaleFactor scales every UI element in Constant Pixel Size mode. A zoom slider lets players make a screen space menu bigger.",
+      "explanation": "In Constant Pixel Size mode every UI element is scaled by scaleFactor. A zoom slider uses it to let players make a screen space menu bigger.",
       "combine": [
         "UnityEngine.UI.CanvasScaler.uiScaleMode"
       ]
@@ -82,7 +82,7 @@
     "screenMatchMode": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ExpandToFit : WasmBehaviour\n{\n    public CanvasScaler scaler;\n\n    void Start()\n    {\n        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;\n        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;\n    }\n}\n",
-      "explanation": "screenMatchMode decides how the canvas adapts when the aspect ratio differs from the reference: match width or height, expand, or shrink.",
+      "explanation": "When the aspect ratio differs from the reference, screenMatchMode picks how the canvas adapts: match width or height, expand, or shrink.",
       "combine": [
         "UnityEngine.UI.CanvasScaler.matchWidthOrHeight"
       ]
@@ -90,7 +90,7 @@
     "uiScaleMode": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ScaleModeLabel : WasmBehaviour\n{\n    public CanvasScaler scaler;\n\n    void Start()\n    {\n        Debug.Log(\"Canvas scale mode: \" + scaler.uiScaleMode);\n        if (scaler.uiScaleMode != CanvasScaler.ScaleMode.ConstantPixelSize) scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;\n    }\n}\n",
-      "explanation": "uiScaleMode picks Constant Pixel Size, Scale With Screen Size or Constant Physical Size. World space canvases ignore the mode except for the pixels per unit settings.",
+      "explanation": "Choose between Constant Pixel Size, Scale With Screen Size and Constant Physical Size. World space canvases ignore the mode apart from the pixels per unit settings.",
       "combine": [
         "UnityEngine.UI.CanvasScaler.scaleFactor",
         "UnityEngine.UI.CanvasScaler.referenceResolution"

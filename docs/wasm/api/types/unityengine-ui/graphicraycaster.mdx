@@ -4,17 +4,19 @@ description: "UnityEngine.UI.GraphicRaycaster for ChilloutVR WASM scripts: 3 bou
 tags: [wasm, api, "UnityEngine.UI"]
 ---
 
-TL;DR: Finds which UI elements of a canvas a pointer hits. Scripts can make it ignore reversed graphics or block on 3D objects. It has 3 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and none run.
+Works out which UI elements of a canvas a pointer hits. Scripts can make it ignore reversed graphics or let 3D objects block it. Scripts in worlds and props can use 3 bound members. Avatar scripts are a different story in the current game build: 3 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on props and worlds and strips it from other content when it loads.
 
-Unity reference: [UnityEngine.UI.GraphicRaycaster](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.GraphicRaycaster.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.GraphicRaycaster.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Let 3D objects block a world canvas** (world script). With 3D blocking, a wall in front of the world canvas stops the laser from clicking through it. Disabling the raycaster makes the whole canvas non interactive.
+### Let 3D objects block a world canvas
+
+With 3D blocking on, a wall in front of the world canvas stops the laser from clicking through. Disable the raycaster and the whole canvas stops being interactive. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -43,7 +45,15 @@ public partial class BlockingCanvas : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -55,7 +65,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### blockingMask
 
-The layers whose objects block UI raycasts, used together with `blockingObjects`. Players then can't click a menu through a wall. (prop script)
+Layers whose objects block UI raycasts, used together with `blockingObjects`. With it set, players can't click a menu through a wall. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -81,7 +91,7 @@ Combine with [`GraphicRaycaster.blockingObjects`](/wasm/api/types/unityengine-ui
 
 ### blockingObjects
 
-Which kinds of objects (none, 2D, 3D or all) in front of the canvas block clicks. (prop script)
+Which kinds of objects in front of the canvas block clicks: none, 2D, 3D or all. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -106,7 +116,7 @@ Combine with [`GraphicRaycaster.blockingMask`](/wasm/api/types/unityengine-ui/gr
 
 ### ignoreReversedGraphics
 
-Ignores UI elements seen from behind, so players behind a world space panel can't press its buttons through the back. (prop script)
+Skips UI elements seen from behind. Players standing behind a world space panel then can't press its buttons through the back. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -130,8 +140,8 @@ Combine with [`GraphicRaycaster.blockingObjects`](/wasm/api/types/unityengine-ui
 
 ## Combine with
 
-These are often used together with this type: [`Canvas`](/wasm/api/types/unityengine/canvas), [`Graphic.raycastTarget`](/wasm/api/types/unityengine-ui/graphic#raycasttarget).
+You will often use this type together with [`Canvas`](/wasm/api/types/unityengine/canvas) and [`Graphic.raycastTarget`](/wasm/api/types/unityengine-ui/graphic#raycasttarget).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

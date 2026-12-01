@@ -4,15 +4,17 @@ description: "UnityEngine.BoneWeight1 for ChilloutVR WASM scripts: 4 bound membe
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A single bone index and weight pair, the variable length form of skinning data. No bound mesh member takes or returns it in the current WASM surface, so it is mainly a value type for your own skinning math. It has 4 bound members and works in worlds and props. In avatars, 4 members throw in the current game build and none run.
+A single bone index and weight pair, the variable length form of skinning data. In the current WASM surface no bound mesh member takes or returns it, so it is mostly a value type for your own skinning math. Scripts in worlds and props can use 4 bound members. Avatar scripts are a different story in the current game build: 4 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.BoneWeight1](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/boneweight1) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/boneweight1); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Flatten bone weights into pairs** (prop script). Converts the fixed four slot `BoneWeight` array into a list of `BoneWeight1` pairs, dropping empty slots, as you would before running your own per bone math.
+### Flatten bone weights into pairs
+
+Converts the fixed four slot `BoneWeight` array into a list of `BoneWeight1` pairs and drops the empty slots, the way you would before running your own per bone math. This one is a prop script.
 
 ```csharp
 using System.Collections.Generic;
@@ -50,7 +52,15 @@ public partial class WeightFlattener : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -63,7 +73,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### boneIndex
 
-`boneIndex` is an index into the renderer's `bones` array. Counting them finds bones that drive no vertices. (prop script)
+`boneIndex` is an index into the renderer's `bones` array. Count them to find bones that drive no vertices. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -93,7 +103,7 @@ Combine with [`BoneWeight1.weight`](/wasm/api/types/unityengine/boneweight1#weig
 
 ### Equals
 
-`Equals` compares bone index and weight exactly, for example to deduplicate weight pairs. (prop script)
+`Equals` compares bone index and weight exactly. Use it to deduplicate weight pairs, for example. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -118,7 +128,7 @@ Combine with [`BoneWeight1.GetHashCode`](/wasm/api/types/unityengine/boneweight1
 
 ### GetHashCode
 
-`GetHashCode` lets BoneWeight1 values go into hash sets. The script counts distinct primary weight pairs on a mesh. (prop script)
+`GetHashCode` lets BoneWeight1 values go into hash sets. The script counts the distinct primary weight pairs on a mesh. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -149,7 +159,7 @@ Combine with [`BoneWeight1.Equals`](/wasm/api/types/unityengine/boneweight1#equa
 
 ### weight
 
-`weight` is the influence of the bone from 0 to 1. Tiny secondary weights cost skinning work for almost no visible effect. (prop script)
+`weight` is the bone's influence, from 0 to 1. Tiny secondary weights cost skinning work for almost no visible effect. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -179,8 +189,8 @@ Combine with [`BoneWeight1.boneIndex`](/wasm/api/types/unityengine/boneweight1#b
 
 ## Combine with
 
-These are often used together with this type: [`BoneWeight`](/wasm/api/types/unityengine/boneweight), [`Mesh.boneWeights`](/wasm/api/types/unityengine/mesh#boneweights).
+You will often use this type together with [`BoneWeight`](/wasm/api/types/unityengine/boneweight) and [`Mesh.boneWeights`](/wasm/api/types/unityengine/mesh#boneweights).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

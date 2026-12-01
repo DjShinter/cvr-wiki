@@ -1,17 +1,15 @@
 ---
 title: Networked RPG
-description: Multi-player RPG with an owner-authoritative party. Members gain XP, level up, and see each other's stats via a synced snapshot. World context.
+description: A multi-player world RPG where the instance owner runs the party, and members gain XP, level up and see each other's stats through a synced snapshot.
 tags: [wasm, examples, world, game, rpg, networking]
 source: docs/examples/world/NetworkedRpg.cs
 ---
 
-TL;DR: A shared party of up to 64 players. The **instance owner** holds the authoritative state (`List<PartyMember>`) and processes every action. Non-owners send `MSG_ATTACK` / `MSG_REST` / `MSG_JOIN_REQUEST` requests; the owner validates, applies, and broadcasts a full snapshot. State is in memory only: when the owner leaves, the new owner starts fresh (extend with `FileStorage` persistence if you want durable state).
-
-**Context**: World. Uses `LocalPlayer.PlayerObject`, `Networking` and instance-owner authority.
+This is the multi-player version of the [RPG](rpg.md): a shared party of up to 64 players in a world. The instance owner holds the authoritative state (`List<PartyMember>`) and processes every action. Other players send `MSG_ATTACK`, `MSG_REST` or `MSG_JOIN_REQUEST` requests, and the owner validates them, applies them and broadcasts a full snapshot. State is in memory only, so when the owner leaves, the new owner starts fresh. Add `FileStorage` persistence if you want state that lasts. The script uses `LocalPlayer.PlayerObject`, `Networking` and instance-owner authority.
 
 ## Scene setup
 
-Add two TMP labels, `partyLabel` (lists every member's stats) and `statusLabel` (action feedback), and two buttons, Attack and Rest, wired to the `[ExternallyVisible]` methods `OnAttackClicked` and `OnRestClicked`. Put a `NetworkedRpg` component on the world root.
+Add two TMP labels, `partyLabel` to list every member's stats and `statusLabel` for action feedback, and two buttons, Attack and Rest, wired to the `[ExternallyVisible]` methods `OnAttackClicked` and `OnRestClicked`. Put a `NetworkedRpg` component on the world root.
 
 ## Authority model
 
@@ -36,7 +34,7 @@ sequenceDiagram
 | 3 | `MSG_ATTACK` | any → owner | (none) |
 | 4 | `MSG_REST` | any → owner | (none) |
 
-Per-member payload (18 bytes):
+Each member takes 18 bytes:
 
 ```text
 [2 bytes] netId (short)
@@ -46,42 +44,32 @@ Per-member payload (18 bytes):
 [4 bytes] xp (int)
 ```
 
-A 4-player snapshot is 77 bytes: 1 tag byte, 4 count bytes and 4 × 18 member bytes. The `BufferWriter` is created with exactly that capacity (`5 + party.Count * 18`) and grows if needed.
+A 4-player snapshot is 77 bytes: 1 tag byte, 4 count bytes and 4 × 18 member bytes. The `BufferWriter` is created with exactly that capacity (`5 + party.Count * 18`) and grows if it needs to.
 
-## Dos
+## Design notes
 
-**Store party state as a compact struct** (`PartyMember`) with only the fields you actually replicate. Avoid holding Unity handles (`Player`, `Transform`) in the replicated state; send `netId` and resolve via `Player.GetAllPlayers()` locally when needed.
+Store party state as a compact struct (`PartyMember`) with only the fields you actually replicate. Keep Unity handles such as `Player` or `Transform` out of the replicated state: send `netId` and resolve it locally through `Player.GetAllPlayers()` when you need the player. For identity, use `GetNetworkId()` (per session) or `GetUserId()` (persistent, needs `AccessUserIdentity`), never `GetUsername()`, because usernames change.
 
-**Keep the party on owner change.** The new owner already holds the last snapshot it received, so `OnInstanceOwnerChange` only adds itself if missing and re-broadcasts.
+The party survives an owner change. The new owner already holds the last snapshot it received, so `OnInstanceOwnerChange` only adds itself if missing and re-broadcasts. Snapshots are allowed to overwrite each other: if a late joiner's `MSG_JOIN_REQUEST` crosses a `MSG_STATE` in flight, they receive two states in quick succession and the second one wins.
 
-**Let snapshots overwrite each other.** If a late joiner's `MSG_JOIN_REQUEST` crosses a `MSG_STATE` in flight, they receive two states in quick succession and the second one wins.
+Only accept `MSG_STATE` from the current owner, checking `sender == Networking.GetInstanceOwner()` before changing anything, and validate array bounds on receive. A malicious sender could claim `count = 2147483647`, so cap it at something reasonable (64 here) before allocating.
 
-**Validate array bounds on receive.** A malicious sender could claim `count = 2147483647`. Cap at something reasonable (64 here) before allocating.
+Broadcast only when the state actually changes (an attack lands, a player joins or leaves, the owner hands off), never every frame. One full snapshot is simpler than separate per-stat deltas and small enough at this scale; delta protocols start to pay off at hundreds of members or with fine-grained positional state.
 
-## Don'ts
-
-**Don't accept `MSG_STATE` from anyone but the current owner.** Verify `sender == Networking.GetInstanceOwner()` before mutating.
-
-**Don't broadcast state every frame.** Broadcast only when state actually changes (an attack lands, a player joins/leaves, an owner hands off).
-
-**Don't send per-stat deltas separately.** One full snapshot is simpler and small enough for this scale. Delta protocols become worthwhile at hundreds of members or fine-grained positional state.
-
-**Don't use `GetUsername()` as identity.** Usernames change; `GetNetworkId()` (per session) and `GetUserId()` (persistent, needs `AccessUserIdentity`) are the right keys.
-
-**Don't persist `party` to `FileStorage` unless the game design calls for it.** Persistence tangles with "what happens when the owner leaves and the state has to migrate", so explicitly design around that before saving.
+Think before you persist `party` to `FileStorage`. Persistence gets tangled up with what happens when the owner leaves and the state has to migrate, so only add it if the game design calls for it, and design around that question first.
 
 ## Validator
 
 Paste `NetworkedRpg.cs` into the [validator](../../validator.mdx) with the **World** context. It defines the game events `OnPlayerJoined`, `OnPlayerLeft` and `OnInstanceOwnerChange`.
 
-`PartyMember` is a `[Serializable]` struct of primitives so `List<PartyMember>` can be `[WasmSerialized]`. It is declared `partial`, like every custom serializable type, so the CCK source generator can extend it.
+`PartyMember` is a `[Serializable]` struct of primitives, which lets `List<PartyMember>` be `[WasmSerialized]`. Like every custom serializable type, it is declared `partial` so the CCK source generator can extend it.
 
-## Extensions
+## Extending it
 
 | Extension | Idea |
 | --- | --- |
-| Persistent party across sessions | The owner writes `party` to `FileStorage` on every broadcast; future owners `Load()` it when they become owner. Decide whether state belongs to the world or to specific users. |
-| Enemy NPCs | Owner-side simulation; NPCs are part of `party` with a negative `netId` flag bit, no client actions can target them. |
+| Persistent party across sessions | The owner writes `party` to `FileStorage` on every broadcast, and future owners `Load()` it when they become owner. Decide whether state belongs to the world or to specific users. |
+| Enemy NPCs | Simulate them on the owner. NPCs are part of `party` with a negative `netId` flag bit, and no client actions can target them. |
 | Inventory and loot drops | Keep items in a separate per-member array (an array field would stop `PartyMember` from being a plain struct) and send a delta when loot lands. |
 | Party chat | A `MSG_CHAT` tag carrying a string, written with `BufferWriter.Write(string)`. The owner re-broadcasts it, which lets it filter spam. |
 
@@ -336,4 +324,4 @@ public partial class NetworkedRpg : WasmBehaviour
 
 ## Related
 
-[Networking](../../networking.md) covers SendType, addressing and MTU, and [Events → Networking events](../../events.md#networking-events) covers the `OnInstanceOwnerChange` handoff. [RPG](rpg.md) is the single-player version, and [Turn-Based](turn-based.md) is a simpler owner-authoritative state machine.
+[Networking](../../networking.md) covers SendType, addressing and MTU, and the [networking events](../../events.md#networking-events) section explains the `OnInstanceOwnerChange` handoff. For a simpler owner-authoritative state machine, see [Turn-Based](turn-based.md).

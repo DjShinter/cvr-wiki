@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.AnchoredJoint2D",
-  "summary": "The base class of 2D joints that have an anchor on each body (hinge, slider, spring, distance, fixed and wheel joints). Use it to move anchors on any of them with one piece of code.",
+  "summary": "Base class of the 2D joints that have an anchor on each body: hinge, slider, spring, distance, fixed and wheel joints. One piece of code can move the anchors on any of them.",
   "example": {
     "title": "Arcade pendulum with adjustable pivot",
     "target": "world",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PendulumPivot : WasmBehaviour\n{\n    public AnchoredJoint2D joint;\n    public float step = 0.1f;\n\n    void Start()\n    {\n        joint.autoConfigureConnectedAnchor = false;\n    }\n\n    [ExternallyVisible]\n    public void RaisePivot()\n    {\n        joint.connectedAnchor += new Vector2(0f, step);\n    }\n\n    [ExternallyVisible]\n    public void LowerPivot()\n    {\n        joint.connectedAnchor -= new Vector2(0f, step);\n        Debug.Log(\"Bob anchor \" + joint.anchor + \", pivot \" + joint.connectedAnchor);\n    }\n}\n",
-    "explanation": "Moves the pivot of a 2D pendulum minigame up and down with two buttons. The field takes any anchored 2D joint, such as a `HingeJoint2D` or `DistanceJoint2D`, and turning off `autoConfigureConnectedAnchor` stops Unity from overwriting the pivot. The 2D joints are only kept on world content."
+    "explanation": "Two buttons move the pivot of a 2D pendulum minigame up and down. The field takes any anchored 2D joint, such as a `HingeJoint2D` or `DistanceJoint2D`, and turning off `autoConfigureConnectedAnchor` stops Unity from overwriting the pivot. 2D joints are only kept on world content."
   },
   "combine": [
     "UnityEngine.HingeJoint2D",
@@ -16,7 +16,7 @@
     "anchor": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class OffsetPivot : WasmBehaviour\n{\n    public AnchoredJoint2D joint;\n\n\n    void Start()\n    {\n        joint.anchor = new Vector2(0f, 0.5f);\n    }\n}\n",
-      "explanation": "anchor is the joint point on this body in local space. Moving it to the top edge makes a sign hang from there.",
+      "explanation": "The joint point on this body, in local space. Move it to the top edge and the sign hangs from there.",
       "combine": [
         "UnityEngine.AnchoredJoint2D.connectedAnchor"
       ]
@@ -24,7 +24,7 @@
     "autoConfigureConnectedAnchor": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class KeepAnchor : WasmBehaviour\n{\n    public AnchoredJoint2D joint;\n\n\n    void Start()\n    {\n        joint.autoConfigureConnectedAnchor = false;\n        joint.connectedAnchor = new Vector2(0f, 2f);\n    }\n}\n",
-      "explanation": "autoConfigureConnectedAnchor recomputes the connected anchor from the anchor. Turn it off to set connectedAnchor yourself.",
+      "explanation": "Recomputes the connected anchor from the anchor. Turn it off if you want to set `connectedAnchor` yourself.",
       "combine": [
         "UnityEngine.AnchoredJoint2D.connectedAnchor"
       ]
@@ -32,7 +32,7 @@
     "connectedAnchor": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SwingHeight : WasmBehaviour\n{\n    public AnchoredJoint2D joint;\n\n\n    [ExternallyVisible]\n    public void SetHeight(float height)\n    {\n        joint.autoConfigureConnectedAnchor = false;\n        joint.connectedAnchor = new Vector2(0f, height);\n    }\n}\n",
-      "explanation": "connectedAnchor is the joint point on the connected body, or in world space with no body. A slider moves a swing's pivot.",
+      "explanation": "`connectedAnchor` is the joint point on the connected body, or in world space when there is no body. A slider moves the swing's pivot.",
       "combine": [
         "UnityEngine.AnchoredJoint2D.autoConfigureConnectedAnchor"
       ]

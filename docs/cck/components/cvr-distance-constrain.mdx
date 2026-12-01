@@ -1,15 +1,15 @@
 ---
 title: "CVR Distance Constrain"
-description: "Constrains an object's position to stay within a minimum and maximum distance from a target transform."
+description: "Keeps an object's position within a minimum and maximum distance from a target transform."
 tags: [cck, components, constraints]
 source: "ABI.CCK.Components.CVRDistanceConstrain (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Keeps a GameObject between a minimum and maximum distance from a target transform. A bound of `0` means that side is unbounded.
+Distance Constrain keeps a GameObject between a minimum and a maximum distance from a target transform. Set either bound to `0` to leave that side open.
 
 <Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
 
-The inspector menu entry is **ChilloutVR/CVR Distance Constraint**; the class name keeps the older `Constrain` spelling.
+In the inspector menu it appears as **ChilloutVR/CVR Distance Constraint**, while the class name keeps the older `Constrain` spelling.
 
 ## Fields
 
@@ -19,23 +19,23 @@ The inspector menu entry is **ChilloutVR/CVR Distance Constraint**; the class na
 | `minDistance` | `float`     | `0`     | Closest the object may get to the target. `0` disables the lower bound. |
 | `maxDistance` | `float`     | `0`     | Farthest the object may move from the target. `0` disables the upper bound. |
 
-The CCK copy also serializes a private `currentDistance` that the editor updates every frame (it runs in edit mode) so you can read the live distance in the inspector. The game doesn't use it.
+The CCK copy also serializes a private `currentDistance`. The component runs in edit mode and updates it every frame so you can watch the live distance in the inspector; the game doesn't use it.
 
 ## Behaviour
 
-In game, `OnEnable` registers the object with the game's constraint system as a keep-distance constraint between this transform and `target`. `OnDisable` removes it.
+In game, `OnEnable` registers the object with the game's constraint system as a keep-distance constraint between this transform and `target`, and `OnDisable` removes it.
 
-When an animation changes `minDistance` or `maxDistance`, the new values are pushed to the constraint (`OnDidApplyAnimationProperties`), so you can animate the range. On a remote player's avatar the constraint is culled together with that player.
+You can animate the range. When an animation changes `minDistance` or `maxDistance`, `OnDidApplyAnimationProperties` pushes the new values to the constraint. On a remote player's avatar, the constraint is culled along with that player.
 
-The constraint is set up on enable, so assign `target` before the object becomes active. Changing `target` later at runtime has no effect until the component is disabled and enabled again.
+The constraint is built when the component is enabled, so assign `target` before the object becomes active. Changing `target` at runtime does nothing until the component is disabled and enabled again, which is easy to miss.
 
 :::caution[Usage with physics]
-The constraint moves the transform directly. It doesn't play well with rigidbodies or other physics-driven objects; use it for objects moved by animation or parenting.
+The constraint moves the transform directly and doesn't play well with rigidbodies or other physics-driven objects. Use it on objects that are moved by animation or parenting.
 :::
 
 ## Gizmos
 
-When selected, the component draws a line from the target toward the object: red up to `minDistance`, green for the allowed range up to `maxDistance` (or a long green ray when there's no upper bound). Nothing is drawn if `maxDistance` is non-zero and smaller than `minDistance`.
+With the object selected, the component draws a line from the target toward the object: red up to `minDistance`, then green across the allowed range up to `maxDistance`, or a long green ray when there is no upper bound. If `maxDistance` is non-zero and smaller than `minDistance`, nothing is drawn.
 
 ## Related
 

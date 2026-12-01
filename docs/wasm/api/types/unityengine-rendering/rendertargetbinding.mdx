@@ -4,15 +4,17 @@ description: "UnityEngine.Rendering.RenderTargetBinding for ChilloutVR WASM scri
 tags: [wasm, api, "UnityEngine.Rendering"]
 ---
 
-TL;DR: A full render target description for a CommandBuffer: color targets, depth target and their load and store actions. Pass it to `CommandBuffer.SetRenderTarget`. It has 8 bound members and works in worlds and props. In avatars, 8 members throw in the current game build and none run.
+A complete render target description for a CommandBuffer, with color targets, a depth target and their load and store actions. Pass it to `CommandBuffer.SetRenderTarget`. Scripts in worlds and props can use 8 bound members. Avatar scripts are a different story in the current game build: 8 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.Rendering.RenderTargetBinding](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/rendertargetbinding) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/rendertargetbinding); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Clear a texture with explicit load actions** (world script). A paint canvas texture is cleared to white. `DontCare` on load skips reading the old pixels, which saves bandwidth on mobile and standalone headsets.
+### Clear a texture with explicit load actions
+
+Clears a paint canvas texture to white. With `DontCare` as the load action the GPU skips reading the old pixels, saving bandwidth on mobile and standalone headsets. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -44,7 +46,15 @@ public partial class PaintCanvasClear : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -61,7 +71,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### colorLoadActions
 
-colorLoadActions says, per color target, whether existing pixels are loaded before drawing. Load keeps earlier paint strokes on a canvas texture. (world script)
+For each color target, whether existing pixels get loaded before drawing. On a canvas texture, Load keeps the earlier paint strokes. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -95,7 +105,7 @@ Combine with [`RenderTargetBinding.colorStoreActions`](/wasm/api/types/unityengi
 
 ### colorRenderTargets
 
-colorRenderTargets is the array of color targets the binding draws into. Replacing it redirects the clear to an overlay texture. (world script)
+The color targets the binding draws into. Swap the array and the clear goes to an overlay texture instead. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -129,7 +139,7 @@ Combine with [`RenderTargetBinding.colorLoadActions`](/wasm/api/types/unityengin
 
 ### colorStoreActions
 
-colorStoreActions says, per color target, whether results are kept after drawing. Store is required for a texture you read later. (world script)
+For each color target, whether the results are kept after drawing. Any texture you read later needs Store. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -163,7 +173,7 @@ Combine with [`RenderTargetBinding.colorLoadActions`](/wasm/api/types/unityengin
 
 ### depthLoadAction
 
-depthLoadAction controls how the depth buffer starts. Clear gives each pass a fresh depth buffer. (world script)
+How the depth buffer starts out. With Clear, each pass gets a fresh one. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -197,7 +207,7 @@ Combine with [`RenderTargetBinding.depthStoreAction`](/wasm/api/types/unityengin
 
 ### depthRenderTarget
 
-depthRenderTarget is the depth buffer the binding uses. Pointing it at a separate texture lets several passes share one depth buffer. (world script)
+The depth buffer the binding uses. Point it at a separate texture and several passes can share one depth buffer. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -231,7 +241,7 @@ Combine with [`RenderTargetBinding.depthLoadAction`](/wasm/api/types/unityengine
 
 ### depthStoreAction
 
-depthStoreAction controls whether depth is kept after the pass. DontCare saves bandwidth when nothing reads depth afterwards. (world script)
+Whether depth is kept after the pass. When nothing reads depth afterwards, DontCare saves bandwidth. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -265,7 +275,7 @@ Combine with [`RenderTargetBinding.depthLoadAction`](/wasm/api/types/unityengine
 
 ### flags
 
-flags marks depth or stencil as read only for the pass, so a shader can sample the depth buffer it is also testing against. (world script)
+Marks depth or stencil as read only for the pass. A shader can then sample the depth buffer it is also testing against. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -299,8 +309,8 @@ public partial class ReadOnlyDepth : WasmBehaviour
 
 ## Combine with
 
-These are often used together with this type: [`CommandBuffer.SetRenderTarget`](/wasm/api/types/unityengine-rendering/commandbuffer#setrendertarget), [`RenderTargetSetup`](/wasm/api/types/unityengine/rendertargetsetup), [`RenderTargetIdentifier`](/wasm/api/types/unityengine-rendering/rendertargetidentifier).
+You will often use this type together with [`CommandBuffer.SetRenderTarget`](/wasm/api/types/unityengine-rendering/commandbuffer#setrendertarget), [`RenderTargetSetup`](/wasm/api/types/unityengine/rendertargetsetup) and [`RenderTargetIdentifier`](/wasm/api/types/unityengine-rendering/rendertargetidentifier).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

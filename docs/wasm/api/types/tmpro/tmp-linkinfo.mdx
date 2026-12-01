@@ -4,15 +4,17 @@ description: "TMPro.TMP_LinkInfo for ChilloutVR WASM scripts: 8 bound members, u
 tags: [wasm, api, "TMPro"]
 ---
 
-TL;DR: Describes one `<link="id">` tag in a laid out TextMeshPro text: where its text starts, how long it is and the id string. Read the array from `textInfo.linkInfo`. It has 8 bound members and works in worlds and props. In avatars, 8 members throw in the current game build and none run.
+One `<link="id">` tag in laid out TextMeshPro text: where the link text starts, how long it is, and the id string. The full array is in `textInfo.linkInfo`. Scripts in worlds and props can use 8 bound members. Avatar scripts are a different story in the current game build: 8 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [TMPro.TMP_LinkInfo](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_LinkInfo.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_LinkInfo.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Show details for a link on a rules board** (prop script). Cycles through the `<link>` tags on a board each time a button is pressed and shows the link's text and id on a second label. Write board text such as `<link="discord">Our Discord</link>` and wire a button to `NextLink`.
+### Show details for a link on a rules board
+
+Every press of the button moves on to the next `<link>` tag on the board and shows that link's text and id on a second label. Write board text such as `<link="discord">Our Discord</link>` and wire a button to `NextLink`. This one is a prop script.
 
 ```csharp
 using TMPro;
@@ -42,7 +44,15 @@ public partial class LinkDirectory : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -59,7 +69,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### GetLinkID
 
-The ID from `<link="id">`, which is what scripts usually branch on. (prop script)
+Returns the ID from `<link="id">`, which is usually what a script branches on. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -91,7 +101,7 @@ Combine with [`TMP_LinkInfo.GetLinkText`](/wasm/api/types/tmpro/tmp-linkinfo#get
 
 ### GetLinkText
 
-The visible text between the link tags, here collected into an index board. (prop script)
+The visible text between the link tags. Here the texts are collected into an index board. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -123,7 +133,7 @@ Combine with [`TMP_LinkInfo.GetLinkID`](/wasm/api/types/tmpro/tmp-linkinfo#getli
 
 ### hashCode
 
-A hash of the link ID, cheaper to compare than the string. (prop script)
+A hash of the link ID, and cheaper to compare than the string. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -154,7 +164,7 @@ Combine with [`TMP_LinkInfo.GetLinkID`](/wasm/api/types/tmpro/tmp-linkinfo#getli
 
 ### linkIdFirstCharacterIndex
 
-Where the link ID starts inside the raw text, including the tag. Mostly useful for editing the source string. (prop script)
+Where the link ID starts in the raw text, tag included. You mainly need it when editing the source string. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -185,7 +195,7 @@ Combine with [`TMP_LinkInfo.linkIdLength`](/wasm/api/types/tmpro/tmp-linkinfo#li
 
 ### linkIdLength
 
-The number of characters in the link ID. (prop script)
+Character count of the link ID. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -216,7 +226,7 @@ Combine with [`TMP_LinkInfo.linkIdFirstCharacterIndex`](/wasm/api/types/tmpro/tm
 
 ### linkTextfirstCharacterIndex
 
-The index of the first visible character of the link text in `textInfo.characterInfo`, which gives you its position for placing a highlight or hit box. (prop script)
+Index of the link text's first visible character in `textInfo.characterInfo`. That character's position tells you where to put a highlight or hit box. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -248,7 +258,7 @@ Combine with [`TMP_LinkInfo.linkTextLength`](/wasm/api/types/tmpro/tmp-linkinfo#
 
 ### linkTextLength
 
-The number of visible characters in the link text. (prop script)
+How many visible characters the link text has. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -279,7 +289,7 @@ Combine with [`TMP_LinkInfo.linkTextfirstCharacterIndex`](/wasm/api/types/tmpro/
 
 ### textComponent
 
-The text component that owns the link. (prop script)
+The text component the link belongs to. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own or other content" />
 
@@ -310,8 +320,8 @@ Combine with [`TMP_Text.textInfo`](/wasm/api/types/tmpro/tmp-text#textinfo). [Un
 
 ## Combine with
 
-These are often used together with this type: [`TMP_TextInfo.linkInfo`](/wasm/api/types/tmpro/tmp-textinfo#linkinfo), [`TMP_TextUtilities.FindNearestLink`](/wasm/api/types/tmpro/tmp-textutilities#findnearestlink), [`TMP_Text.text`](/wasm/api/types/tmpro/tmp-text#text).
+You will often use this type together with [`TMP_TextInfo.linkInfo`](/wasm/api/types/tmpro/tmp-textinfo#linkinfo), [`TMP_TextUtilities.FindNearestLink`](/wasm/api/types/tmpro/tmp-textutilities#findnearestlink) and [`TMP_Text.text`](/wasm/api/types/tmpro/tmp-text#text).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

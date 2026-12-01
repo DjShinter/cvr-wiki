@@ -5,11 +5,11 @@ tags: [cck, components, physics]
 source: "ABI.CCK.Components.PhysicsInfluencer (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Add it to a world object or prop rigidbody so it follows [Gravity Zone](gravity-zone) gravity and floats in [Fluid Volume](fluid-volume) water. It can also move the center of mass and keep the object upright, for example for boats.
+A rigidbody in a world or prop ignores [Gravity Zone](gravity-zone) gravity and gets no buoyancy from [Fluid Volume](fluid-volume) water until you add a Physics Influencer to it. The component can also move the center of mass and keep the object upright, which is what you want for something like a boat.
 
 <Badge text="Whitelisted: Props, Worlds" variant="success" />
 
-The component requires a `Rigidbody` and a `Collider` (`RequireComponent`), so Unity adds a Rigidbody if it is missing. Each inspector section has a checkbox on its header to turn it on or off.
+It requires a `Rigidbody` and a `Collider` (`RequireComponent`), so Unity adds a Rigidbody if one is missing. Each section of the inspector has a checkbox on its header that turns that section on or off.
 
 ## Change center of mass
 
@@ -19,7 +19,7 @@ The component requires a `Rigidbody` and a `Collider` (`RequireComponent`), so U
 | `centerOfMass`       | `Transform` | A child transform. The Rigidbody's center of mass is moved to its position on `Start`. Changes stability, the center of rotation, and indirectly the center of buoyancy. |
 | `updateContinuously` | `bool`      | Re-apply the center of mass every physics step to follow the transform.  |
 
-When `centerOfMass` is set, gravity is applied at that point instead of through the Rigidbody's center.
+When `centerOfMass` is set, gravity is applied at that point rather than through the Rigidbody's center.
 
 ## Buoyancy
 
@@ -33,7 +33,7 @@ When `centerOfMass` is set, gravity is applied at that point instead of through 
 | `fluidDrag`        | `float` | `3`     | Linear drag when submerged.                                  |
 | `fluidAngularDrag` | `float` | `1`     | Angular drag when submerged.                                 |
 
-**Recalculate Density and Volume** in the inspector (also run on `Reset`) measures the volume by setting the Rigidbody density to 1, then restores the mass. Re-run it after changing colliders or mass. A Fluid Volume density of `1` is water, so an object with a density below `1` floats.
+The Recalculate Density and Volume button in the inspector, which also runs on `Reset`, measures the volume by setting the Rigidbody density to 1 and then restores the mass. Run it again whenever you change the colliders or the mass. A Fluid Volume density of `1` is water, so an object with a density below `1` floats in it.
 
 ## Local gravity
 
@@ -60,16 +60,16 @@ Both fields are serialized, but nothing in the current game build reads them, so
 
 ## Behaviour
 
-On `Start`, the influencer adds a [CVR Shared Physics Controller](cvr-shared-physics-controller) if there is none and marks it as influenced. The influencer applies gravity itself every physics step. It uses the Gravity Zone result times `gravityFactor` when local gravity is on and the object is in a zone, otherwise the world object gravity (times `gravityFactor` only when local gravity is on).
+On `Start`, the influencer adds a [CVR Shared Physics Controller](cvr-shared-physics-controller) if there is none and marks it as influenced. From then on the influencer applies gravity itself every physics step. When local gravity is on and the object is in a zone, it uses the Gravity Zone result times `gravityFactor`. Otherwise it uses the world object gravity, multiplied by `gravityFactor` only when local gravity is on.
 
-Buoyancy samples a grid of reference points (5 per axis, a little denser on large objects) across the colliders' bounds, snapped onto the colliders. Each physics step while touching a Fluid Volume, it does the following in order:
+For buoyancy, the component samples a grid of reference points across the colliders' bounds (5 per axis, a little denser on large objects) and snaps them onto the colliders. Each physics step while the object touches a Fluid Volume, it then does the following in order.
 
 1. `Depth` is the fraction of reference points inside a touching volume. The center of lift is their average.
 2. The submerged mass is `volume * Depth * fluidDensity * 1000`, and the first touching volume's stream force times the submerged volume is added.
 3. Drag lerps from the air to the fluid values by `Depth + 0.5`, so it reaches full fluid drag at half submersion.
 4. If the submerged mass differs from the Rigidbody mass by more than 2.5%, gravity is added at the center of mass and the buoyant force at the center of lift. Within 2.5%, neither is added, so the object hovers.
 
-Entering a volume spawns that volume's splash particle, sized by the object's bounds. Forces are skipped while the network sync hands physics to another owner (`applyForces` is off). In game, runtime gizmos show the center of mass, the gravity arrow and strength, and the reference points (green when submerged, red otherwise).
+Entering a volume spawns that volume's splash particle, sized by the object's bounds. While the network sync has handed physics to another owner (`applyForces` is off), no forces are applied. In game, the runtime gizmos show the center of mass, the gravity arrow and its strength, and the reference points, green when submerged and red otherwise.
 
 ## Read-only properties
 
@@ -82,12 +82,8 @@ Entering a volume spawns that volume's splash particle, sized by the object's bo
 | `TimeSinceEnter`          | `float`   | Seconds since the object entered fluid.                  |
 | `TimeSinceExit`           | `float`   | Seconds since the object left all fluid.                 |
 
-Matching `GetDepth()`, `GetSubmerged()`, `GetAppliedGravity()`, `GetAppliedGravityDirection()`, `GetTimeSinceEnter()`, and `GetTimeSinceExit()` methods return the same values.
+The methods `GetDepth()`, `GetSubmerged()`, `GetAppliedGravity()`, `GetAppliedGravityDirection()`, `GetTimeSinceEnter()` and `GetTimeSinceExit()` return the same values.
 
 ## Related
 
-See [Gravity Zone](gravity-zone), [Fluid Volume](fluid-volume), [Force Applicator](force-applicator) and [CVR Shared Physics Controller](cvr-shared-physics-controller).
-
-## Source
-
-The component is `ABI.CCK.Components.PhysicsInfluencer` in `Assembly-CSharp.dll`.
+To push the object with an engine or propeller, add a [Force Applicator](force-applicator). The component is `ABI.CCK.Components.PhysicsInfluencer` in `Assembly-CSharp.dll`.

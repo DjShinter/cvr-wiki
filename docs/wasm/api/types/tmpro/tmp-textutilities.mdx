@@ -4,15 +4,17 @@ description: "TMPro.TMP_TextUtilities for ChilloutVR WASM scripts: 20 bound memb
 tags: [wasm, api, "TMPro"]
 ---
 
-TL;DR: Static helpers for hit testing TextMeshPro text: find the character, word, line or link nearest to a screen position, plus a few string and hash utilities. It has 20 bound members and works in worlds and props. In avatars, 20 members throw in the current game build and none run.
+Static helpers for hit testing TextMeshPro text. They find the character, word, line or link nearest a screen position, and there are a few string and hash utilities too. Scripts in worlds and props can use 20 bound members. Avatar scripts are a different story in the current game build: 20 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [TMPro.TMP_TextUtilities](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextUtilities.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextUtilities.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Reading pen that shows the word it points at** (prop script). Projects the pen tip into the player's view and asks `FindNearestWord` which word of the page it sits over, then shows that word on a tooltip. Put the tip transform at the end of the pen model.
+### Reading pen that shows the word it points at
+
+The pen tip is projected into the player's view, `FindNearestWord` says which word of the page it is over, and that word goes on a tooltip. Put the tip transform at the end of the pen model. This one is a prop script.
 
 ```csharp
 using TMPro;
@@ -44,7 +46,15 @@ public partial class ReadingPen : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -73,7 +83,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### DistanceToLine
 
-`DistanceToLine` returns how far a point is from the segment between two points. A buzz wire game plays a sound when the hand comes within five centimetres of the cable. (prop script)
+How far a point is from the segment between two other points. The buzz wire game plays a sound when the hand gets within five centimetres of the cable. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -101,7 +111,7 @@ Combine with [`AudioSource.Play`](/wasm/api/types/unityengine/audiosource#play).
 
 ### FindIntersectingCharacter
 
-`FindIntersectingCharacter` returns the index of the character directly under a screen position, or -1. The pen reads out the single letter it points at. (prop script)
+Index of the character directly under a screen position, or -1. The pen reads out the single letter it points at. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -132,7 +142,7 @@ Combine with [`TMP_TextUtilities.FindNearestCharacter`](/wasm/api/types/tmpro/tm
 
 ### FindIntersectingLine
 
-`FindIntersectingLine` returns the line under a screen position or -1, which drives a reading guide that shows while the pen is over the text. (prop script)
+`FindIntersectingLine` gives the line under a screen position, or -1. A reading guide appears whenever the pen is over the text. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -164,7 +174,7 @@ Combine with [`TMP_TextUtilities.FindNearestLine`](/wasm/api/types/tmpro/tmp-tex
 
 ### FindIntersectingLink
 
-`FindIntersectingLink` finds a `<link>` tag under the pen. Its id from `GetLinkID` lets a world info board jump to another topic when tapped. (prop script)
+Finds a `<link>` tag under the pen. Tap it, and the id from `GetLinkID` lets a world info board jump to another topic. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -197,7 +207,7 @@ Combine with [`TMP_TextUtilities.FindNearestLink`](/wasm/api/types/tmpro/tmp-tex
 
 ### FindIntersectingWord
 
-`FindIntersectingWord` returns the word under the pen or -1; `wordInfo[i].GetWord()` turns that index into the actual word for a dictionary prop. (prop script)
+The word under the pen, or -1. For a dictionary prop, `wordInfo[i].GetWord()` turns that index into the actual word. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -228,7 +238,7 @@ Combine with [`TMP_TextUtilities.FindNearestWord`](/wasm/api/types/tmpro/tmp-tex
 
 ### FindNearestCharacter
 
-`FindNearestCharacter` always returns the closest visible character even when the pen is between letters, which suits placing a caret marker on a whiteboard text. (prop script)
+Always returns the closest visible character, even with the pen between letters. That makes it the right call for placing a caret marker on whiteboard text. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -261,7 +271,7 @@ Combine with [`TMP_TextUtilities.FindIntersectingCharacter`](/wasm/api/types/tmp
 
 ### FindNearestCharacterOnLine
 
-`FindNearestCharacterOnLine` limits the search to one line, so a single line input display can report the column the pen is closest to. (prop script)
+Restricts the search to one line, so a single line input display can report which column the pen is closest to. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -293,7 +303,7 @@ Combine with [`TMP_TextUtilities.FindNearestCharacter`](/wasm/api/types/tmpro/tm
 
 ### FindNearestLine
 
-`FindNearestLine` returns the line closest to the pen even above or below the text block, good for selecting a row from a list sign. (prop script)
+The line closest to the pen, even when the pen is above or below the text block. Picking a row from a list sign works well with it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -324,7 +334,7 @@ Combine with [`TMP_TextUtilities.FindIntersectingLine`](/wasm/api/types/tmpro/tm
 
 ### FindNearestLink
 
-`FindNearestLink` picks the link closest to the pen, so small link words are easy to hit in VR. The tooltip shows the link's text. (prop script)
+`FindNearestLink` picks whichever link is closest to the pen, which makes small link words easy to hit in VR. The tooltip shows the link's text. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -355,7 +365,7 @@ Combine with [`TMP_TextUtilities.FindIntersectingLink`](/wasm/api/types/tmpro/tm
 
 ### FindNearestWord
 
-`FindNearestWord` returns the closest word index; logging only when it changes shows reading progress through a page. (prop script)
+Index of the closest word. Logging only when it changes traces reading progress through a page. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -388,7 +398,7 @@ Combine with [`TMP_TextUtilities.FindIntersectingWord`](/wasm/api/types/tmpro/tm
 
 ### GetCursorIndexFromPosition
 
-`GetCursorIndexFromPosition` returns the caret index nearest the pen; the overload with `out CaretPosition` also tells you whether it is on the left or right side, as a text editor prop needs. (prop script)
+The caret index nearest the pen. A text editor prop also needs to know which side of the character it is on, and the overload with `out CaretPosition` tells you that. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -419,7 +429,7 @@ Combine with [`TMP_TextUtilities.FindNearestCharacter`](/wasm/api/types/tmpro/tm
 
 ### GetHashCode
 
-`GetHashCode` is TextMeshPro's case insensitive string hash. It matches the hashes TMP uses internally for tag names, which you can compare against `TMP_Style.hashCode`. (prop script)
+TextMeshPro's case insensitive string hash. It matches the hashes TMP uses internally for tag names, so you can compare it against `TMP_Style.hashCode`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -444,7 +454,7 @@ Combine with [`TMP_TextUtilities.GetSimpleHashCode`](/wasm/api/types/tmpro/tmp-t
 
 ### GetSimpleHashCode
 
-`GetSimpleHashCode` computes the same hash that style sheets index their styles by, so `GetStyle(int)` can find a style without passing the name string each time. (prop script)
+Computes the same hash style sheets index their styles by. With it, `GetStyle(int)` finds a style without passing the name string every time. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -472,7 +482,7 @@ Combine with [`TMP_StyleSheet.GetStyle`](/wasm/api/types/tmpro/tmp-stylesheet#ge
 
 ### GetSimpleHashCodeLowercase
 
-`GetSimpleHashCodeLowercase` hashes a string as if it were lower case, giving a cheap case insensitive compare for typed terminal commands. (prop script)
+`GetSimpleHashCodeLowercase` hashes a string as though it were lower case, a cheap case insensitive compare for commands typed into a terminal. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -499,7 +509,7 @@ Combine with [`TMP_TextUtilities.GetSimpleHashCode`](/wasm/api/types/tmpro/tmp-t
 
 ### HexToInt
 
-`HexToInt` converts a single hex character to its value. A hex keypad on a puzzle door shows the value of each pressed key. (prop script)
+Converts one hex character to its value. On the puzzle door's hex keypad, each pressed key shows its value. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -526,7 +536,7 @@ Combine with [`TMP_TextUtilities.StringHexToInt`](/wasm/api/types/tmpro/tmp-text
 
 ### IsIntersectingRectTransform
 
-`IsIntersectingRectTransform` tests a screen position against a RectTransform's rectangle, here to highlight a world space panel while a pointer is over it. (prop script)
+Tests a screen position against a RectTransform's rectangle. The world space panel highlights while a pointer is over it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -555,7 +565,7 @@ Combine with [`TMP_TextUtilities.ScreenPointToWorldPointInRectangle`](/wasm/api/
 
 ### ScreenPointToWorldPointInRectangle
 
-`ScreenPointToWorldPointInRectangle` projects a screen point onto the plane of a RectTransform and returns the world position, here sticking a note on the board where the pen points as seen from the camera. (prop script)
+Projects a screen point onto a RectTransform's plane and returns the world position. The script sticks a note on the board wherever the pen points, as seen from the camera. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -586,7 +596,7 @@ Combine with [`TMP_TextUtilities.IsIntersectingRectTransform`](/wasm/api/types/t
 
 ### StringHexToInt
 
-`StringHexToInt` parses a hex string such as `FF8800` into an integer. Splitting the bytes gives a color for a paint swatch typed into a world keypad. (prop script)
+Parses a hex string such as `FF8800` into an integer. Split out the bytes and you have a color for a paint swatch typed into a world keypad. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -614,7 +624,7 @@ Combine with [`TMP_TextUtilities.HexToInt`](/wasm/api/types/tmpro/tmp-textutilit
 
 ### ToLowerFast
 
-`ToLowerFast` lowercases a single ASCII character without culture rules. The sign switches to a whispered lower case version of its text. (prop script)
+`ToLowerFast` lowercases one ASCII character without culture rules. The sign switches to a whispered, lower case version of its text. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -641,7 +651,7 @@ Combine with [`TMP_TextUtilities.ToUpperFast`](/wasm/api/types/tmpro/tmp-textuti
 
 ### ToUpperFast
 
-`ToUpperFast` uppercases a single ASCII character. Applied over the text it turns a sign into a shouted version with an exclamation mark. (prop script)
+Uppercases one ASCII character. Run it over the text and the sign shouts, exclamation mark included. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -668,8 +678,8 @@ Combine with [`TMP_TextUtilities.ToLowerFast`](/wasm/api/types/tmpro/tmp-textuti
 
 ## Combine with
 
-These are often used together with this type: [`TMP_WordInfo`](/wasm/api/types/tmpro/tmp-wordinfo), [`Camera.WorldToScreenPoint`](/wasm/api/types/unityengine/camera#worldtoscreenpoint), [`TMP_TextUtilities.FindIntersectingWord`](/wasm/api/types/tmpro/tmp-textutilities#findintersectingword).
+You will often use this type together with [`TMP_WordInfo`](/wasm/api/types/tmpro/tmp-wordinfo), [`Camera.WorldToScreenPoint`](/wasm/api/types/unityengine/camera#worldtoscreenpoint) and [`TMP_TextUtilities.FindIntersectingWord`](/wasm/api/types/tmpro/tmp-textutilities#findintersectingword).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

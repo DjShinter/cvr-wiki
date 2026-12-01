@@ -5,7 +5,7 @@
     "title": "Pinball bumper that grows when hit",
     "target": "world",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PinballBumper : WasmBehaviour\n{\n    public CircleCollider2D bumper;\n    public float baseRadius = 0.5f;\n    public float kick = 6f;\n    private float pulse;\n\n    void OnCollisionEnter2D(Collision2D hit)\n    {\n        Rigidbody2D ball = hit.rigidbody;\n        if (ball == null) return;\n        Vector2 away = (ball.position - (Vector2)bumper.transform.position).normalized;\n        ball.AddForce(away * kick, ForceMode2D.Impulse);\n        pulse = 1f;\n    }\n\n    void Update()\n    {\n        pulse = Mathf.MoveTowards(pulse, 0f, Time.deltaTime * 5f);\n        bumper.radius = baseRadius * (1f + 0.2f * pulse);\n        bumper.transform.localScale = Vector3.one * (1f + 0.2f * pulse);\n    }\n}\n",
-    "explanation": "Kicks the ball away from the bumper's center on contact and briefly swells the circle collider and its model."
+    "explanation": "On contact the bumper kicks the ball away from its center and briefly swells its circle collider and model."
   },
   "combine": [
     "UnityEngine.Collision2D",
@@ -16,7 +16,7 @@
     "radius": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GrowingBubble2D : WasmBehaviour\n{\n    public CircleCollider2D bubble;\n    public float growth = 0.2f;\n\n    void Update()\n    {\n        bubble.radius = Mathf.Min(bubble.radius + growth * Time.deltaTime, 2f);\n        bubble.transform.localScale = Vector3.one * bubble.radius * 2f;\n    }\n\n    void OnCollisionEnter2D(Collision2D hit)\n    {\n        bubble.radius = 0.1f;\n    }\n}\n",
-      "explanation": "`radius` is the circle's radius in local units. A bubble grows over time and pops back to small when something touches it.",
+      "explanation": "`radius` is the circle's radius in local units. The bubble grows over time and pops back to small when something touches it.",
       "combine": [
         "UnityEngine.Collider2D",
         "UnityEngine.Collision2D"

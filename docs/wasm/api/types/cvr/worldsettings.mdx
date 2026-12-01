@@ -4,13 +4,15 @@ description: "CVR.WorldSettings for ChilloutVR WASM scripts: 2 bound members, us
 tags: [wasm, api, "CVR"]
 ---
 
-TL;DR: World only switches for what the local user sees: props and remote players. Both settings are local to each client and reset when the world unloads. It has 2 bound members and works in worlds only.
+World only switches for what the local user sees, covering props and remote players. Both are local to each client and reset when the world unloads. Scripts in worlds only can use 2 bound members.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" />
 
 ## Example
 
-**Focus zone for a game area** (world script). While the local player stands in the trigger, props and other players are hidden for them only. Leaving the trigger restores both.
+### Focus zone for a game area
+
+Props and other players disappear for the local player while they stand in the trigger, and nobody else is affected. Stepping out brings both back. This one is a world script.
 
 ```csharp
 using CVR;
@@ -37,7 +39,15 @@ public partial class FocusZone : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -48,7 +58,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### SetPlayerVisibility
 
-`SetPlayerVisibility(false)` hides remote players and their voices for the local user only; others still see you. There is no getter, so the script tracks the state itself and restores it when disabled. (world script)
+Passing false hides remote players and their voices, for the local user only; everyone else can still see you. There is no getter, so the script keeps track of the state on its own and restores it when disabled. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -80,7 +90,7 @@ Combine with [`WorldSettings.SetPropVisibility`](/wasm/api/types/cvr/worldsettin
 
 ### SetPropVisibility
 
-`SetPropVisibility(false)` hides props for the local user and blocks them from spawning new ones. Inside the cinema seating area props disappear, and they come back on exit. (world script)
+`SetPropVisibility(false)` hides props for the local user and stops them from spawning new ones. Props vanish in the cinema seating area and come back on the way out. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -113,8 +123,8 @@ Combine with [`WorldSettings.SetPlayerVisibility`](/wasm/api/types/cvr/worldsett
 
 ## Combine with
 
-These are often used together with this type: [`LocalPlayer.PlayerObject`](/wasm/api/types/cvr/localplayer#playerobject), [`World`](/wasm/api/types/cvr/world).
+You will often use this type together with [`LocalPlayer.PlayerObject`](/wasm/api/types/cvr/localplayer#playerobject) and [`World`](/wasm/api/types/cvr/world).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

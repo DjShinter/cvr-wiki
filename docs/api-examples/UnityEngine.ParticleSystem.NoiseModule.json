@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.ParticleSystem.NoiseModule",
-  "summary": "Adds turbulence to particle movement. Get it from `particleSystem.noise`; strength, frequency and scroll speed shape the motion.",
+  "summary": "Adds turbulence to how particles move, shaped mainly by strength, frequency and scroll speed. You get it from `particleSystem.noise`.",
   "example": {
     "title": "Magic dust that swirls harder when used",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SwirlDust : WasmBehaviour\n{\n    public ParticleSystem dust;\n    private float boost;\n\n    [ExternallyVisible]\n    public void Cast()\n    {\n        boost = 2f;\n    }\n\n    void Update()\n    {\n        boost = Mathf.MoveTowards(boost, 0f, Time.deltaTime);\n        ParticleSystem.NoiseModule noise = dust.noise;\n        noise.enabled = true;\n        noise.strength = new ParticleSystem.MinMaxCurve(0.3f + boost);\n        noise.frequency = 0.8f;\n        noise.scrollSpeed = new ParticleSystem.MinMaxCurve(0.5f + boost * 0.5f);\n    }\n}\n",
-    "explanation": "`Cast` kicks the noise `strength` and scroll speed up, and `Update` eases them back over two seconds so the swirl settles again."
+    "explanation": "`Cast` kicks the noise `strength` and scroll speed up, then `Update` eases them back down over two seconds until the swirl settles."
   },
   "combine": [
     "UnityEngine.ParticleSystem.MinMaxCurve",
@@ -15,7 +15,7 @@
     "damping": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TurbulenceDial : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    [ExternallyVisible]\n    public void SetFrequency(float f)\n    {\n        ParticleSystem.NoiseModule noise = ps.noise;\n\n        noise.enabled = true;\n        noise.damping = true;\n        noise.frequency = Mathf.Lerp(0.2f, 3f, f);\n    }\n}\n",
-      "explanation": "With `damping` on, noise strength scales with frequency, so raising the frequency on a dial makes the motion finer without making it violently stronger.",
+      "explanation": "Ties noise strength to frequency. Turn the frequency up on a dial and the motion gets finer without also getting violently stronger.",
       "combine": [
         "UnityEngine.ParticleSystem.NoiseModule.frequency",
         "UnityEngine.ParticleSystem.NoiseModule.strength"
@@ -24,7 +24,7 @@
     "enabled": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WindToggle : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public AudioSource windLoop;\n\n    [ExternallyVisible]\n    public void SetWindy(bool windy)\n    {\n        ParticleSystem.NoiseModule noise = ps.noise;\n\n        noise.enabled = windy;\n        if (windy) windLoop.Play(); else windLoop.Stop();\n    }\n}\n",
-      "explanation": "`enabled` switches the whole noise module. A wind switch on a weather prop makes falling leaves flutter and starts a wind sound.",
+      "explanation": "Switches the whole noise module. On the weather prop, the wind switch makes falling leaves flutter and starts a wind sound.",
       "combine": [
         "UnityEngine.ParticleSystem.NoiseModule.strength",
         "UnityEngine.AudioSource.Play"
@@ -33,7 +33,7 @@
     "frequency": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HeatShimmer : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public Light heater;\n\n    void Update()\n    {\n        ParticleSystem.NoiseModule noise = ps.noise;\n\n        noise.enabled = true;\n        noise.frequency = 0.5f + heater.intensity * 0.75f;\n    }\n}\n",
-      "explanation": "`frequency` sets how fine the noise pattern is: low values give slow, broad swirls and high values give fast jitter. The shimmer above a heater gets busier as its light brightens.",
+      "explanation": "How fine the noise pattern is. Low values give slow, broad swirls and high values give fast jitter. Above the heater, the shimmer gets busier as the heater's light brightens.",
       "combine": [
         "UnityEngine.ParticleSystem.NoiseModule.damping",
         "UnityEngine.Light.intensity"
@@ -42,7 +42,7 @@
     "octaveCount": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SmokeDetail : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    [ExternallyVisible]\n    public void SetQualityLevel(int level)\n    {\n        ParticleSystem.NoiseModule noise = ps.noise;\n\n        noise.octaveCount = Mathf.Clamp(level, 1, 4);\n        noise.quality = level > 2 ? ParticleSystemNoiseQuality.High : ParticleSystemNoiseQuality.Medium;\n    }\n}\n",
-      "explanation": "`octaveCount` layers up to four noise passes for more detail at a higher cost. A settings panel on the prop lets players pick how detailed the smoke looks.",
+      "explanation": "Layers up to four noise passes, adding detail at a higher cost. A settings panel on the prop lets players choose how detailed the smoke looks.",
       "combine": [
         "UnityEngine.ParticleSystem.NoiseModule.octaveMultiplier",
         "UnityEngine.ParticleSystem.NoiseModule.quality"
@@ -51,7 +51,7 @@
     "octaveMultiplier": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CloudLayers : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.NoiseModule noise = ps.noise;\n\n        noise.octaveCount = 3;\n        noise.octaveMultiplier = 0.4f;\n        noise.octaveScale = 2f;\n    }\n}\n",
-      "explanation": "`octaveMultiplier` is how strong each extra octave is compared to the one before. 0.4 keeps the extra layers subtle so the cloud mostly moves in broad shapes with a little fine detail.",
+      "explanation": "How strong each extra octave is compared to the one before. At 0.4 the extra layers stay subtle, and the cloud mostly moves in broad shapes with a little fine detail.",
       "combine": [
         "UnityEngine.ParticleSystem.NoiseModule.octaveScale",
         "UnityEngine.ParticleSystem.NoiseModule.octaveCount"
@@ -60,7 +60,7 @@
     "octaveScale": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FoamDetail : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public float detail = 3f;\n\n    void Start()\n    {\n        ParticleSystem.NoiseModule noise = ps.noise;\n\n        noise.octaveCount = 2;\n        noise.octaveScale = detail;\n        Debug.Log(\"Second octave runs at \" + noise.frequency * noise.octaveScale);\n    }\n}\n",
-      "explanation": "`octaveScale` multiplies the frequency for each extra octave. A value of 3 makes the second layer three times finer, which suits fizzing foam.",
+      "explanation": "Multiplies the frequency for each extra octave. At 3 the second layer is three times finer, a good match for fizzing foam.",
       "combine": [
         "UnityEngine.ParticleSystem.NoiseModule.octaveMultiplier",
         "UnityEngine.ParticleSystem.NoiseModule.frequency"
@@ -69,7 +69,7 @@
     "positionAmount": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpinOnlyLeaves : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.NoiseModule noise = ps.noise;\n\n        noise.enabled = true;\n        noise.positionAmount = new ParticleSystem.MinMaxCurve(0f);\n        noise.rotationAmount = new ParticleSystem.MinMaxCurve(1f);\n    }\n}\n",
-      "explanation": "`positionAmount` sets how much the noise moves particles. Zero keeps leaves on their path while `rotationAmount` still makes them tumble.",
+      "explanation": "How much the noise moves particles. Set it to zero and leaves stay on their path while `rotationAmount` still makes them tumble.",
       "combine": [
         "UnityEngine.ParticleSystem.NoiseModule.rotationAmount",
         "UnityEngine.ParticleSystem.NoiseModule.sizeAmount"
@@ -78,7 +78,7 @@
     "quality": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class NoiseBudget : WasmBehaviour\n{\n    public ParticleSystem[] systems;\n\n    void Start()\n    {\n        foreach (ParticleSystem ps in systems)\n        {\n            ParticleSystem.NoiseModule noise = ps.noise;\n            noise.quality = ParticleSystemNoiseQuality.Low;\n        }\n    }\n}\n",
-      "explanation": "`quality` picks 1D, 2D or 3D noise (Low, Medium, High). Low is much cheaper, so a world with many smoke columns drops them all to it.",
+      "explanation": "Picks 1D, 2D or 3D noise (Low, Medium, High). Low is much cheaper, and a world full of smoke columns drops all of them to it.",
       "combine": [
         "UnityEngine.ParticleSystem.NoiseModule.octaveCount",
         "UnityEngine.ParticleSystemNoiseQuality"
@@ -87,7 +87,7 @@
     "remap": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PulsingNoise : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.NoiseModule noise = ps.noise;\n\n        AnimationCurve curve = new AnimationCurve(new Keyframe[]\n        {\n            new Keyframe(-1f, -1f), new Keyframe(-0.2f, 0f), new Keyframe(0.2f, 0f), new Keyframe(1f, 1f)\n        });\n        noise.remapEnabled = true;\n        noise.remap = new ParticleSystem.MinMaxCurve(1f, curve);\n    }\n}\n",
-      "explanation": "`remap` reshapes the raw noise value through a curve. This curve flattens the middle so particles drift calmly and only jolt at the peaks. Build the curve in code, since curve fields are not serialized.",
+      "explanation": "Runs the raw noise value through a curve. This curve flattens the middle: particles drift calmly and only jolt at the peaks. Curve fields are not serialized, so build the curve in code.",
       "combine": [
         "UnityEngine.ParticleSystem.NoiseModule.remapEnabled",
         "UnityEngine.ParticleSystem.MinMaxCurve"
@@ -96,7 +96,7 @@
     "remapEnabled": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RemapToggle : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    [ExternallyVisible]\n    public void ToggleSharp()\n    {\n        ParticleSystem.NoiseModule noise = ps.noise;\n\n        noise.remapEnabled = !noise.remapEnabled;\n        Debug.Log(\"Noise remap \" + (noise.remapEnabled ? \"on\" : \"off\"));\n    }\n}\n",
-      "explanation": "`remapEnabled` turns the remap curve on or off without rebuilding it, which lets a button switch the effect between smooth drift and the sharper remapped motion.",
+      "explanation": "Toggles the remap curve without rebuilding it. A button switches the effect between smooth drift and the sharper remapped motion.",
       "combine": [
         "UnityEngine.ParticleSystem.NoiseModule.remap",
         "UnityEngine.ParticleSystem.NoiseModule.remapMultiplier"
@@ -105,7 +105,7 @@
     "remapMultiplier": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RemapIntensity : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    [ExternallyVisible]\n    public void SetIntensity(float v)\n    {\n        ParticleSystem.NoiseModule noise = ps.noise;\n\n        noise.remapEnabled = true;\n        noise.remapMultiplier = Mathf.Lerp(0.2f, 2f, v);\n    }\n}\n",
-      "explanation": "`remapMultiplier` scales the remap curve's output, a cheap way to strengthen or weaken the remapped motion from a slider.",
+      "explanation": "Scales what the remap curve outputs. A slider can strengthen or weaken the remapped motion cheaply this way.",
       "combine": [
         "UnityEngine.ParticleSystem.NoiseModule.remap",
         "UnityEngine.ParticleSystem.NoiseModule.strengthMultiplier"
@@ -114,7 +114,7 @@
     "remapX": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RemapXAxis : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.NoiseModule noise = ps.noise;\n\n        AnimationCurve curve = new AnimationCurve(new Keyframe[] { new Keyframe(-1f, 0f), new Keyframe(1f, 1f) });\n        noise.separateAxes = true;\n        noise.remapEnabled = true;\n        noise.remapX = new ParticleSystem.MinMaxCurve(1f, curve);\n    }\n}\n",
-      "explanation": "`remapX` is the remap curve for the X axis when `separateAxes` is on. This one maps the noise to 0 to 1, so the sideways push only ever goes in the positive direction.",
+      "explanation": "The X axis remap curve, used when `separateAxes` is on. Mapping the noise to 0 to 1 means the sideways push only ever goes in the positive direction.",
       "combine": [
         "UnityEngine.ParticleSystem.NoiseModule.separateAxes",
         "UnityEngine.ParticleSystem.NoiseModule.remapXMultiplier"
@@ -123,7 +123,7 @@
     "remapXMultiplier": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RemapXScale : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public float scale = 0.5f;\n\n    void Start()\n    {\n        ParticleSystem.NoiseModule noise = ps.noise;\n\n        noise.separateAxes = true;\n        noise.remapEnabled = true;\n        noise.remapXMultiplier = scale;\n    }\n}\n",
-      "explanation": "`remapXMultiplier` scales the X remap curve on its own, which keeps the sideways part of the motion weaker than the others.",
+      "explanation": "Scales the X remap curve by itself, keeping the sideways part of the motion weaker than the rest.",
       "combine": [
         "UnityEngine.ParticleSystem.NoiseModule.remapX",
         "UnityEngine.ParticleSystem.NoiseModule.separateAxes"
@@ -132,7 +132,7 @@
     "remapY": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RemapYAxis : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.NoiseModule noise = ps.noise;\n\n        AnimationCurve curve = new AnimationCurve(new Keyframe[] { new Keyframe(-1f, 0f), new Keyframe(1f, 1f) });\n        noise.separateAxes = true;\n        noise.remapEnabled = true;\n        noise.remapY = new ParticleSystem.MinMaxCurve(1f, curve);\n    }\n}\n",
-      "explanation": "`remapY` is the remap curve for the Y axis when `separateAxes` is on. This one maps the noise to 0 to 1, so the vertical push only ever goes in the positive direction.",
+      "explanation": "The Y axis remap curve, used when `separateAxes` is on. Mapping the noise to 0 to 1 means the vertical push only ever goes in the positive direction.",
       "combine": [
         "UnityEngine.ParticleSystem.NoiseModule.separateAxes",
         "UnityEngine.ParticleSystem.NoiseModule.remapYMultiplier"
@@ -141,7 +141,7 @@
     "remapYMultiplier": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RemapYScale : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public float scale = 0.5f;\n\n    void Start()\n    {\n        ParticleSystem.NoiseModule noise = ps.noise;\n\n        noise.separateAxes = true;\n        noise.remapEnabled = true;\n        noise.remapYMultiplier = scale;\n    }\n}\n",
-      "explanation": "`remapYMultiplier` scales the Y remap curve on its own, which keeps the vertical part of the motion weaker than the others.",
+      "explanation": "Scales the Y remap curve by itself, keeping the vertical part of the motion weaker than the rest.",
       "combine": [
         "UnityEngine.ParticleSystem.NoiseModule.remapY",
         "UnityEngine.ParticleSystem.NoiseModule.separateAxes"
@@ -150,7 +150,7 @@
     "remapZ": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RemapZAxis : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.NoiseModule noise = ps.noise;\n\n        AnimationCurve curve = new AnimationCurve(new Keyframe[] { new Keyframe(-1f, 0f), new Keyframe(1f, 1f) });\n        noise.separateAxes = true;\n        noise.remapEnabled = true;\n        noise.remapZ = new ParticleSystem.MinMaxCurve(1f, curve);\n    }\n}\n",
-      "explanation": "`remapZ` is the remap curve for the Z axis when `separateAxes` is on. This one maps the noise to 0 to 1, so the forward push only ever goes in the positive direction.",
+      "explanation": "The Z axis remap curve, used when `separateAxes` is on. Mapping the noise to 0 to 1 means the forward push only ever goes in the positive direction.",
       "combine": [
         "UnityEngine.ParticleSystem.NoiseModule.separateAxes",
         "UnityEngine.ParticleSystem.NoiseModule.remapZMultiplier"
@@ -159,7 +159,7 @@
     "remapZMultiplier": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RemapZScale : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public float scale = 0.5f;\n\n    void Start()\n    {\n        ParticleSystem.NoiseModule noise = ps.noise;\n\n        noise.separateAxes = true;\n        noise.remapEnabled = true;\n        noise.remapZMultiplier = scale;\n    }\n}\n",
-      "explanation": "`remapZMultiplier` scales the Z remap curve on its own, which keeps the forward part of the motion weaker than the others.",
+      "explanation": "Scales the Z remap curve by itself, keeping the forward part of the motion weaker than the rest.",
       "combine": [
         "UnityEngine.ParticleSystem.NoiseModule.remapZ",
         "UnityEngine.ParticleSystem.NoiseModule.separateAxes"
@@ -168,7 +168,7 @@
     "rotationAmount": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TumblingDebris : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    [ExternallyVisible]\n    public void Explode()\n    {\n        ParticleSystem.NoiseModule noise = ps.noise;\n\n        noise.enabled = true;\n        noise.rotationAmount = new ParticleSystem.MinMaxCurve(0.5f, 1f);\n        ps.Emit(40);\n    }\n}\n",
-      "explanation": "`rotationAmount` is how much the noise spins particles, in degrees per second scaled by strength. Debris from an explosion tumbles randomly as it flies.",
+      "explanation": "How much the noise spins particles, in degrees per second scaled by strength. Explosion debris tumbles randomly as it flies.",
       "combine": [
         "UnityEngine.ParticleSystem.NoiseModule.positionAmount",
         "UnityEngine.ParticleSystem.Emit"
@@ -177,7 +177,7 @@
     "scrollSpeed": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RisingFog : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.NoiseModule noise = ps.noise;\n\n        noise.enabled = true;\n        noise.scrollSpeed = new ParticleSystem.MinMaxCurve(0.3f);\n    }\n}\n",
-      "explanation": "`scrollSpeed` moves the noise field over time, so the turbulence keeps changing even when particles stand still. It keeps fog slowly churning.",
+      "explanation": "Moves the noise field over time. The turbulence keeps changing even when particles stand still, and fog keeps slowly churning.",
       "combine": [
         "UnityEngine.ParticleSystem.NoiseModule.scrollSpeedMultiplier",
         "UnityEngine.ParticleSystem.NoiseModule.frequency"
@@ -186,7 +186,7 @@
     "scrollSpeedMultiplier": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StormSlider : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public AudioSource rain;\n\n    [ExternallyVisible]\n    public void SetStorm(float storm)\n    {\n        ParticleSystem.NoiseModule noise = ps.noise;\n\n        noise.scrollSpeedMultiplier = Mathf.Lerp(0.2f, 2f, storm);\n        noise.strengthMultiplier = Mathf.Lerp(0.3f, 1.5f, storm);\n        rain.volume = storm;\n    }\n}\n",
-      "explanation": "`scrollSpeedMultiplier` scales how fast the noise field changes. A storm slider makes clouds churn faster, push harder and the rain louder.",
+      "explanation": "Scales how fast the noise field changes. Turn the storm slider up and the clouds churn faster and push harder while the rain gets louder.",
       "combine": [
         "UnityEngine.ParticleSystem.NoiseModule.scrollSpeed",
         "UnityEngine.AudioSource.volume"
@@ -195,7 +195,7 @@
     "separateAxes": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SideWind : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.NoiseModule noise = ps.noise;\n\n        noise.separateAxes = true;\n        noise.strengthX = new ParticleSystem.MinMaxCurve(1.5f);\n        noise.strengthY = new ParticleSystem.MinMaxCurve(0.1f);\n        noise.strengthZ = new ParticleSystem.MinMaxCurve(0.3f);\n    }\n}\n",
-      "explanation": "With `separateAxes` on, each axis gets its own strength and remap. Steam is pushed around mostly sideways while barely moving vertically.",
+      "explanation": "Gives each axis its own strength and remap. Steam gets pushed around mostly sideways and hardly moves vertically.",
       "combine": [
         "UnityEngine.ParticleSystem.NoiseModule.strengthX",
         "UnityEngine.ParticleSystem.NoiseModule.strengthY"
@@ -204,7 +204,7 @@
     "sizeAmount": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BreathingBubbles : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.NoiseModule noise = ps.noise;\n\n        noise.enabled = true;\n        noise.sizeAmount = new ParticleSystem.MinMaxCurve(0.3f);\n    }\n}\n",
-      "explanation": "`sizeAmount` lets the noise scale particles up and down, so bubbles appear to wobble and breathe as they drift.",
+      "explanation": "Lets the noise scale particles up and down. Drifting bubbles seem to wobble and breathe.",
       "combine": [
         "UnityEngine.ParticleSystem.NoiseModule.positionAmount",
         "UnityEngine.ParticleSystem.NoiseModule.rotationAmount"
@@ -213,7 +213,7 @@
     "strength": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ShakeOnImpact : WasmBehaviour\n{\n    public ParticleSystem ps;\n    private float shake;\n\n    void OnCollisionEnter(Collision hit)\n    {\n        shake = Mathf.Clamp(hit.relativeVelocity.magnitude * 0.3f, 0f, 3f);\n    }\n\n    void Update()\n    {\n        ParticleSystem.NoiseModule noise = ps.noise;\n\n        shake = Mathf.MoveTowards(shake, 0.2f, Time.deltaTime);\n        noise.strength = new ParticleSystem.MinMaxCurve(shake);\n    }\n}\n",
-      "explanation": "`strength` is how far the noise displaces particles. When the snow globe prop is knocked, the flakes swirl harder for a moment and then calm down.",
+      "explanation": "How far the noise displaces particles. Knock the snow globe prop and the flakes swirl harder for a moment before calming down.",
       "combine": [
         "UnityEngine.ParticleSystem.NoiseModule.strengthMultiplier",
         "UnityEngine.Collision.relativeVelocity"
@@ -222,7 +222,7 @@
     "strengthMultiplier": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FanSpeed : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public Transform blades;\n    public float rpm;\n\n    [ExternallyVisible]\n    public void SetFan(float speed)\n    {\n        rpm = speed * 600f;\n        ParticleSystem.NoiseModule noise = ps.noise;\n        noise.strengthMultiplier = speed * 2f;\n    }\n\n    void Update()\n    {\n        blades.Rotate(0f, 0f, rpm * 6f * Time.deltaTime);\n    }\n}\n",
-      "explanation": "`strengthMultiplier` scales the strength curve, the cheap way to change it often. A fan prop spins its blades and stirs the dust harder as the speed goes up.",
+      "explanation": "Scales the strength curve, the cheap way to change strength often. As the fan prop's blades speed up, it stirs the dust harder.",
       "combine": [
         "UnityEngine.ParticleSystem.NoiseModule.strength",
         "UnityEngine.Transform.Rotate"
@@ -231,7 +231,7 @@
     "strengthX": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StrengthXDrift : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    [ExternallyVisible]\n    public void SetDrift(float amount)\n    {\n        ParticleSystem.NoiseModule noise = ps.noise;\n\n        noise.separateAxes = true;\n        noise.strengthX = new ParticleSystem.MinMaxCurve(0f, amount);\n    }\n}\n",
-      "explanation": "`strengthX` is the noise strength on the X axis when `separateAxes` is on. A random range between zero and the slider value makes particles drift sideways by different amounts.",
+      "explanation": "Noise strength on the X axis while `separateAxes` is on. A random range from zero to the slider value makes particles drift sideways by different amounts.",
       "combine": [
         "UnityEngine.ParticleSystem.NoiseModule.separateAxes",
         "UnityEngine.ParticleSystem.NoiseModule.strengthXMultiplier"
@@ -240,7 +240,7 @@
     "strengthXMultiplier": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StrengthXGust : WasmBehaviour\n{\n    public ParticleSystem ps;\n    private float gust;\n\n    [ExternallyVisible]\n    public void Gust()\n    {\n        gust = 3f;\n    }\n\n    void Update()\n    {\n        ParticleSystem.NoiseModule noise = ps.noise;\n\n        gust = Mathf.MoveTowards(gust, 0.5f, Time.deltaTime);\n        noise.separateAxes = true;\n        noise.strengthXMultiplier = gust;\n    }\n}\n",
-      "explanation": "`strengthXMultiplier` scales the X strength curve alone. A gust button kicks the X axis motion up and it settles back over a few seconds.",
+      "explanation": "Scales the X strength curve alone. A gust button kicks up the X axis motion, which settles back over a few seconds.",
       "combine": [
         "UnityEngine.ParticleSystem.NoiseModule.strengthX",
         "UnityEngine.ParticleSystem.NoiseModule.separateAxes"
@@ -249,7 +249,7 @@
     "strengthY": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StrengthYDrift : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    [ExternallyVisible]\n    public void SetDrift(float amount)\n    {\n        ParticleSystem.NoiseModule noise = ps.noise;\n\n        noise.separateAxes = true;\n        noise.strengthY = new ParticleSystem.MinMaxCurve(0f, amount);\n    }\n}\n",
-      "explanation": "`strengthY` is the noise strength on the Y axis when `separateAxes` is on. A random range between zero and the slider value makes particles drift up and down by different amounts.",
+      "explanation": "Noise strength on the Y axis while `separateAxes` is on. A random range from zero to the slider value makes particles drift up and down by different amounts.",
       "combine": [
         "UnityEngine.ParticleSystem.NoiseModule.separateAxes",
         "UnityEngine.ParticleSystem.NoiseModule.strengthYMultiplier"
@@ -258,7 +258,7 @@
     "strengthYMultiplier": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StrengthYGust : WasmBehaviour\n{\n    public ParticleSystem ps;\n    private float gust;\n\n    [ExternallyVisible]\n    public void Gust()\n    {\n        gust = 3f;\n    }\n\n    void Update()\n    {\n        ParticleSystem.NoiseModule noise = ps.noise;\n\n        gust = Mathf.MoveTowards(gust, 0.5f, Time.deltaTime);\n        noise.separateAxes = true;\n        noise.strengthYMultiplier = gust;\n    }\n}\n",
-      "explanation": "`strengthYMultiplier` scales the Y strength curve alone. A gust button kicks the Y axis motion up and it settles back over a few seconds.",
+      "explanation": "Scales the Y strength curve alone. A gust button kicks up the Y axis motion, which settles back over a few seconds.",
       "combine": [
         "UnityEngine.ParticleSystem.NoiseModule.strengthY",
         "UnityEngine.ParticleSystem.NoiseModule.separateAxes"
@@ -267,7 +267,7 @@
     "strengthZ": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StrengthZDrift : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    [ExternallyVisible]\n    public void SetDrift(float amount)\n    {\n        ParticleSystem.NoiseModule noise = ps.noise;\n\n        noise.separateAxes = true;\n        noise.strengthZ = new ParticleSystem.MinMaxCurve(0f, amount);\n    }\n}\n",
-      "explanation": "`strengthZ` is the noise strength on the Z axis when `separateAxes` is on. A random range between zero and the slider value makes particles drift front to back by different amounts.",
+      "explanation": "Noise strength on the Z axis while `separateAxes` is on. A random range from zero to the slider value makes particles drift front to back by different amounts.",
       "combine": [
         "UnityEngine.ParticleSystem.NoiseModule.separateAxes",
         "UnityEngine.ParticleSystem.NoiseModule.strengthZMultiplier"
@@ -276,7 +276,7 @@
     "strengthZMultiplier": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StrengthZGust : WasmBehaviour\n{\n    public ParticleSystem ps;\n    private float gust;\n\n    [ExternallyVisible]\n    public void Gust()\n    {\n        gust = 3f;\n    }\n\n    void Update()\n    {\n        ParticleSystem.NoiseModule noise = ps.noise;\n\n        gust = Mathf.MoveTowards(gust, 0.5f, Time.deltaTime);\n        noise.separateAxes = true;\n        noise.strengthZMultiplier = gust;\n    }\n}\n",
-      "explanation": "`strengthZMultiplier` scales the Z strength curve alone. A gust button kicks the Z axis motion up and it settles back over a few seconds.",
+      "explanation": "Scales the Z strength curve alone. A gust button kicks up the Z axis motion, which settles back over a few seconds.",
       "combine": [
         "UnityEngine.ParticleSystem.NoiseModule.strengthZ",
         "UnityEngine.ParticleSystem.NoiseModule.separateAxes"

@@ -5,7 +5,7 @@
     "title": "Cave entrance that deepens the reverb",
     "target": "world",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CaveReverb : WasmBehaviour\n{\n    public AudioReverbZone cave;\n    public Transform caveMouth;\n    public float depthForFullReverb = 30f;\n\n    void Start()\n    {\n        cave.reverbPreset = AudioReverbPreset.User;\n        cave.minDistance = 10f;\n        cave.maxDistance = 25f;\n    }\n\n    void Update()\n    {\n        Camera cam = Camera.main;\n        if (cam == null) return;\n        float depth = Vector3.Distance(cam.transform.position, caveMouth.position);\n        float k = Mathf.Clamp01(depth / depthForFullReverb);\n        cave.room = (int)Mathf.Lerp(-2000f, 0f, k);\n        cave.decayTime = Mathf.Lerp(1.5f, 4.5f, k);\n        cave.reverb = (int)Mathf.Lerp(-1000f, 200f, k);\n    }\n}\n",
-    "explanation": "The deeper the local player walks into the cave, the larger and longer the reverb gets. It reads the main camera position, which is the local player's view."
+    "explanation": "The deeper the local player walks into the cave, the larger and longer the reverb gets. The script reads the main camera position, which is the local player's view."
   },
   "combine": [
     "UnityEngine.AudioReverbFilter",
@@ -16,7 +16,7 @@
     "decayHFRatio": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SoftWalls : WasmBehaviour\n{\n    public AudioReverbZone zone;\n\n    [ExternallyVisible]\n    public void SetCurtains(bool closed)\n    {\n        zone.reverbPreset = AudioReverbPreset.User;\n        zone.decayHFRatio = closed ? 0.3f : 1f;\n    }\n}\n",
-      "explanation": "`decayHFRatio` is how long high frequencies ring compared to low ones. Closing curtains in a hall makes the echo duller because treble dies faster.",
+      "explanation": "How long high frequencies ring compared to low ones. Close the curtains in a hall and the echo gets duller, because treble dies faster.",
       "combine": [
         "UnityEngine.AudioReverbZone.decayTime",
         "UnityEngine.AudioReverbZone.roomHF"
@@ -25,7 +25,7 @@
     "decayTime": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HallSize : WasmBehaviour\n{\n    public AudioReverbZone zone;\n\n    [ExternallyVisible]\n    public void SetHall(float size)\n    {\n        zone.reverbPreset = AudioReverbPreset.User;\n        zone.decayTime = Mathf.Lerp(0.5f, 6f, size);\n    }\n}\n",
-      "explanation": "`decayTime` is the reverb tail in seconds. A slider in a music world goes from a small studio to a cathedral.",
+      "explanation": "Length of the reverb tail in seconds. In a music world a slider takes it from a small studio to a cathedral.",
       "combine": [
         "UnityEngine.AudioReverbZone.reverb",
         "UnityEngine.AudioReverbZone.decayHFRatio"
@@ -34,7 +34,7 @@
     "density": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DenseEcho : WasmBehaviour\n{\n    public AudioReverbZone zone;\n\n    void Start()\n    {\n        zone.reverbPreset = AudioReverbPreset.User;\n        zone.density = 100f;\n        zone.diffusion = 100f;\n    }\n}\n",
-      "explanation": "`density` (0 to 100 percent) sets how packed the late echoes are. Full density gives a smooth tail rather than separate echoes.",
+      "explanation": "How packed the late echoes are, from 0 to 100 percent. At full density the tail is smooth instead of separate echoes.",
       "combine": [
         "UnityEngine.AudioReverbZone.diffusion",
         "UnityEngine.AudioReverbZone.decayTime"
@@ -43,7 +43,7 @@
     "diffusion": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FlutterEcho : WasmBehaviour\n{\n    public AudioReverbZone zone;\n\n    void Start()\n    {\n        zone.reverbPreset = AudioReverbPreset.User;\n        zone.diffusion = 20f;\n    }\n}\n",
-      "explanation": "`diffusion` (0 to 100 percent) controls echo density in the late reverb. Low values sound grainy, like a corridor with hard parallel walls.",
+      "explanation": "Controls echo density in the late reverb, from 0 to 100 percent. Low values sound grainy, like a corridor with hard parallel walls.",
       "combine": [
         "UnityEngine.AudioReverbZone.density",
         "UnityEngine.AudioReverbZone.reflections"
@@ -52,7 +52,7 @@
     "HFReference": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TrebleReference : WasmBehaviour\n{\n    public AudioReverbZone zone;\n\n    void Start()\n    {\n        zone.reverbPreset = AudioReverbPreset.User;\n        zone.HFReference = 4000f;\n        zone.roomHF = -800;\n    }\n}\n",
-      "explanation": "`HFReference` is the frequency in hertz above which `roomHF` attenuation applies. 4 kHz cuts only the hiss range in a carpeted room.",
+      "explanation": "The frequency in hertz above which `roomHF` attenuation applies. Set to 4 kHz, it cuts only the hiss range in a carpeted room.",
       "combine": [
         "UnityEngine.AudioReverbZone.roomHF",
         "UnityEngine.AudioReverbZone.LFReference"
@@ -61,7 +61,7 @@
     "LFReference": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BassReference : WasmBehaviour\n{\n    public AudioReverbZone zone;\n\n    void Start()\n    {\n        zone.reverbPreset = AudioReverbPreset.User;\n        zone.LFReference = 150f;\n        zone.roomLF = -500;\n    }\n}\n",
-      "explanation": "`LFReference` is the frequency below which `roomLF` applies. At 150 Hz the club's bass boom is reduced in the reverb.",
+      "explanation": "The frequency below which `roomLF` applies. At 150 Hz it reduces the club's bass boom in the reverb.",
       "combine": [
         "UnityEngine.AudioReverbZone.roomLF",
         "UnityEngine.AudioReverbZone.HFReference"
@@ -70,7 +70,7 @@
     "maxDistance": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ZoneFade : WasmBehaviour\n{\n    public AudioReverbZone zone;\n\n    void Start()\n    {\n        zone.minDistance = 8f;\n        zone.maxDistance = 20f;\n    }\n}\n",
-      "explanation": "`maxDistance` is the radius where the zone stops affecting the listener; between `minDistance` and it the reverb fades in.",
+      "explanation": "The radius where the zone stops affecting the listener. Between `minDistance` and this radius the reverb fades in.",
       "combine": [
         "UnityEngine.AudioReverbZone.minDistance",
         "UnityEngine.Camera.main"
@@ -79,7 +79,7 @@
     "minDistance": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FullReverbCore : WasmBehaviour\n{\n    public AudioReverbZone zone;\n\n    [ExternallyVisible]\n    public void SetCore(float metres)\n    {\n        zone.minDistance = metres;\n        zone.maxDistance = Mathf.Max(zone.maxDistance, metres + 2f);\n    }\n}\n",
-      "explanation": "`minDistance` is the radius inside which the reverb applies at full strength. The script keeps `maxDistance` a little larger so the fade still works.",
+      "explanation": "Inside this radius the reverb applies at full strength. The script keeps `maxDistance` a little larger, otherwise there is no fade.",
       "combine": [
         "UnityEngine.AudioReverbZone.maxDistance",
         "UnityEngine.AudioReverbZone.reverbPreset"
@@ -88,7 +88,7 @@
     "reflections": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class EarlyReflections : WasmBehaviour\n{\n    public AudioReverbZone zone;\n\n    void Start()\n    {\n        zone.reverbPreset = AudioReverbPreset.User;\n        zone.reflections = -200;\n        zone.reflectionsDelay = 0.02f;\n    }\n}\n",
-      "explanation": "`reflections` is the level of the first echoes in millibels (-10000 to 1000). Raising them makes a small room sound boxy.",
+      "explanation": "Level of the first echoes in millibels (-10000 to 1000). Raise it and a small room sounds boxy.",
       "combine": [
         "UnityEngine.AudioReverbZone.reflectionsDelay",
         "UnityEngine.AudioReverbZone.reverb"
@@ -97,7 +97,7 @@
     "reflectionsDelay": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CanyonSlap : WasmBehaviour\n{\n    public AudioReverbZone zone;\n\n    void Start()\n    {\n        zone.reverbPreset = AudioReverbPreset.User;\n        zone.reflectionsDelay = 0.3f;\n    }\n}\n",
-      "explanation": "`reflectionsDelay` is the time before the first echo in seconds. A long delay gives the slap back of a canyon wall.",
+      "explanation": "Time before the first echo, in seconds. A long delay gives the slap back of a canyon wall.",
       "combine": [
         "UnityEngine.AudioReverbZone.reflections",
         "UnityEngine.AudioReverbZone.reverbDelay"
@@ -106,7 +106,7 @@
     "reverb": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ReverbLevel : WasmBehaviour\n{\n    public AudioReverbZone zone;\n\n    [ExternallyVisible]\n    public void SetWet(float wet)\n    {\n        zone.reverbPreset = AudioReverbPreset.User;\n        zone.reverb = (int)Mathf.Lerp(-3000f, 500f, wet);\n    }\n}\n",
-      "explanation": "`reverb` is the level of the late reverb in millibels. A slider makes the tail louder or quieter.",
+      "explanation": "Level of the late reverb in millibels. A slider makes the tail louder or quieter.",
       "combine": [
         "UnityEngine.AudioReverbZone.room",
         "UnityEngine.AudioReverbZone.decayTime"
@@ -115,7 +115,7 @@
     "reverbDelay": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LateTail : WasmBehaviour\n{\n    public AudioReverbZone zone;\n\n    void Start()\n    {\n        zone.reverbPreset = AudioReverbPreset.User;\n        zone.reverbDelay = 0.05f;\n    }\n}\n",
-      "explanation": "`reverbDelay` is the gap between the first reflections and the late reverb, in seconds. Bigger spaces have a longer gap.",
+      "explanation": "The gap in seconds between the first reflections and the late reverb. Bigger spaces have a longer gap.",
       "combine": [
         "UnityEngine.AudioReverbZone.reflectionsDelay",
         "UnityEngine.AudioReverbZone.reverb"
@@ -124,7 +124,7 @@
     "reverbPreset": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PresetCycler : WasmBehaviour\n{\n    public AudioReverbZone zone;\n\n    [ExternallyVisible]\n    public void Next()\n    {\n        zone.reverbPreset = zone.reverbPreset == AudioReverbPreset.Cave ? AudioReverbPreset.Hangar : AudioReverbPreset.Cave;\n        Debug.Log(\"Reverb preset \" + zone.reverbPreset);\n    }\n}\n",
-      "explanation": "`reverbPreset` picks one of Unity's built in rooms. Set it to User before changing individual values, or they get overwritten by the preset.",
+      "explanation": "Picks one of Unity's built in rooms. Set it to User before you change individual values, or the preset overwrites them.",
       "combine": [
         "UnityEngine.AudioReverbZone.room",
         "UnityEngine.AudioReverbPreset"
@@ -133,7 +133,7 @@
     "room": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MuffledRoom : WasmBehaviour\n{\n    public AudioReverbZone zone;\n\n    [ExternallyVisible]\n    public void SetDoorOpen(bool open)\n    {\n        zone.reverbPreset = AudioReverbPreset.User;\n        zone.room = open ? 0 : -1500;\n    }\n}\n",
-      "explanation": "`room` is the overall reverb effect level in millibels. Closing the door lowers it so the room sounds deader.",
+      "explanation": "The overall reverb effect level in millibels. Closing the door lowers it and the room sounds deader.",
       "combine": [
         "UnityEngine.AudioReverbZone.roomHF",
         "UnityEngine.AudioReverbZone.reverb"
@@ -142,7 +142,7 @@
     "roomHF": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CarpetRoom : WasmBehaviour\n{\n    public AudioReverbZone zone;\n\n    void Start()\n    {\n        zone.reverbPreset = AudioReverbPreset.User;\n        zone.roomHF = -2000;\n    }\n}\n",
-      "explanation": "`roomHF` attenuates the reverb's high frequencies in millibels, which mimics soft surfaces that absorb treble.",
+      "explanation": "Attenuates the reverb's high frequencies in millibels, the way soft surfaces absorb treble.",
       "combine": [
         "UnityEngine.AudioReverbZone.HFReference",
         "UnityEngine.AudioReverbZone.room"
@@ -151,7 +151,7 @@
     "roomLF": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TileBathroom : WasmBehaviour\n{\n    public AudioReverbZone zone;\n\n    void Start()\n    {\n        zone.reverbPreset = AudioReverbPreset.User;\n        zone.roomLF = 0;\n        zone.roomHF = 0;\n        zone.decayTime = 1.2f;\n    }\n}\n",
-      "explanation": "`roomLF` attenuates the reverb's low frequencies. Leaving both bands at zero with a short decay gives a bright, tiled bathroom.",
+      "explanation": "Attenuates the reverb's low frequencies. Leave both bands at zero with a short decay for a bright, tiled bathroom.",
       "combine": [
         "UnityEngine.AudioReverbZone.LFReference",
         "UnityEngine.AudioReverbZone.roomHF"

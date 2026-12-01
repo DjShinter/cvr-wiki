@@ -5,9 +5,9 @@ tags: [lua, api, bindings, cck]
 source: "ABI.Scripting.CVRSTL.Common.Modules.CVR_CCKLuaModule (Assembly-CSharp.dll)"
 ---
 
-TL;DR: `require("CVR.CCK")` exposes 83 CCK component types plus their enums and a few constructors; `require("RCC")` exposes 20 Realistic Car Controller types. `CVRAvatarPickupMarker`, `SpawnablePickupMarker` and the video player's `ControlPermission` are no longer reachable in the current game build.
+Two modules give Lua access to CCK components and vehicles. `require("CVR.CCK")` exposes 83 CCK component types along with their enums and a few constructors, and `require("RCC")` exposes 20 Realistic Car Controller types. If you are porting an older script, note that `CVRAvatarPickupMarker`, `SpawnablePickupMarker` and the video player's `ControlPermission` are no longer reachable in the current game build.
 
-See the [Bindings Catalog](./bindings) for how wrappers work and the [CCK component pages](/cck/) for what each component does.
+How wrappers work in general is explained in the [Bindings Catalog](./bindings), and what each component actually does is on the [CCK component pages](/cck/).
 
 ## `CVR.CCK`
 
@@ -15,16 +15,16 @@ See the [Bindings Catalog](./bindings) for how wrappers work and the [CCK compon
 CCK = require("CVR.CCK")
 ```
 
-The module registers 83 CCK types, grouped by purpose below.
+The module registers 83 CCK types. The tables below group them by purpose.
 
 ### Avatar & pickup
 
 | Wrapped type | Summary |
 | --- | --- |
 | `CVRAvatar` | The avatar root component. `voicePitch`, `voiceGain`, viseme settings, `CVRAvatarVisemeMode`, `CVRAvatarVoiceParent`. |
-| `CVRAvatarAdvancedTaggingEntry` | One advanced-tagging entry on an avatar (tag type + tag mask). |
+| `CVRAvatarAdvancedTaggingEntry` | One advanced-tagging entry on an avatar (tag type and tag mask). |
 | `CVRPickupObject` | Pickup component: `gripType`, `maximumGrabDistance`, `autoHold`, `disallowTheft`, `IsPickedUp`, `GrabbedBy`, `HeldBy`, `IsHeldByOther`, `IsGrabbedByMe`. |
-| `CVRAttachment` | Attach an object to a bone/tracker: `AttachmentType`, `BoneType`, `TrackerType`. |
+| `CVRAttachment` | Attaches an object to a bone or tracker: `AttachmentType`, `BoneType`, `TrackerType`. |
 | `Pickupable`, `SnappingReference`, `CVRSnappingPoint` | Prop pickup / snap support. |
 
 ### Advanced avatar settings
@@ -43,7 +43,7 @@ The module registers 83 CCK types, grouped by purpose below.
 | `CVRSpawnableMenuValue` | Menu-bound spawnable value (created via `CCK.NewCVRSpawnableMenuValue()`). |
 | `CVRSpawnableSubSync` | Sub-transform sync on a spawnable (created via `CCK.NewCVRSpawnableSubSync()`). |
 | `CVRSpawnableTrigger` | Trigger zone on a spawnable. |
-| `CVRObjectSync`, `CVRObjectSyncTask` | Generic networked object syncer + driver task (`TaskType`). |
+| `CVRObjectSync`, `CVRObjectSyncTask` | Generic networked object syncer and its driver task (`TaskType`). |
 | `CVRParameterStream`, `CVRParameterStreamEntry` | Network-stream parameters: `ReferenceType`. |
 | `CVRVariableBuffer` | Shared variable buffer across scripts. |
 
@@ -55,13 +55,13 @@ The module registers 83 CCK types, grouped by purpose below.
 | `BodyControl`, `BodyControlTask` | Body-IK enable/disable zones (`BodyMask`). |
 | `CVRAudioDriver`, `CVRAudioMaterialParser` | Audio-material driving (`AudioDataType`). |
 | `CVRMaterialDriver`, `CVRMaterialDriverTask`, `CVRMaterialUpdater`, `CVRGlobalMaterialPropertyUpdater`, `CVRGlobalShaderUpdater` | Material/shader driving at runtime (`Type`). |
-| `CVRCustomRenderTextureUpdater` | Refresh a CRT. |
+| `CVRCustomRenderTextureUpdater` | Refreshes a CRT. |
 
 ### Interaction
 
 | Wrapped type | Summary |
 | --- | --- |
-| `CVRInteractable` | Marks an object as interactable. `CustomTrigger()` fires its custom-trigger actions; `CustomTriggerAtIndex(int)` fires one action by index. |
+| `CVRInteractable` | Marks an object as interactable. `CustomTrigger()` fires its custom-trigger actions, and `CustomTriggerAtIndex(int)` fires one action by index. |
 | `CVRInteractableAction` | One bind-able action (`ActionRegister`, `ExecutionType`, `InteractionFilter`, `InteractionInput`, `InteractionInputModifier`). |
 | `CVRInteractableActionData`, `CVRInteractableActionOperation` | Typed operation payload on an action (`ActionType`). |
 | `CVRToggleStatePointer`, `CVRToggleStateTrigger` | Toggle-state zones. |
@@ -76,7 +76,7 @@ The module registers 83 CCK types, grouped by purpose below.
 | `CVRBuilderSpawnable` | World-side spawnable registration. |
 | `CVRDataStore` | World data-store component. |
 | `CVRDistanceConstrain`, `CVRDistanceLod`, `CVRDistanceLodGroup` | Distance-based constraints and LOD. |
-| `CVRMovementParent` | Make a transform act as a player-movement parent. |
+| `CVRMovementParent` | Makes a transform a player-movement parent. |
 | `CVRNavController` | Nav-mesh driver for AI. |
 | `CVRObjectCatalogCategory`, `CVRObjectCatalogEntry`, `CVRObjectLibrary` | World object catalogs / libraries. |
 | `CVRMirror` | Mirror component. |
@@ -97,7 +97,7 @@ The module registers 83 CCK types, grouped by purpose below.
 | --- | --- |
 | `CVRHapticZone`, `CVRHapticAreaChest` | Haptic zones. |
 | `CVRFaceTracking` | Face-tracking parameter access. |
-| `CVRParticleSound` | Particle-collision → sound. |
+| `CVRParticleSound` | Plays sound on particle collision. |
 
 ### Combat / damage
 
@@ -134,11 +134,11 @@ The module registers 83 CCK types, grouped by purpose below.
 
 ### CCK-module enums (accessed without a wrapper instance)
 
-These are registered by `CVR_CCKLuaModule` as `UserData.CreateStatic` so you can `CCK.PropPrivacy.Private` directly. The registered enums are `ActionRegister`, `ActionType`, `AnimatorType`, `AssetType`, `AttachmentType`, `AudioDataType`, `BodyMask`, `BoneType`, `CVRAvatarVisemeMode`, `CVRAvatarVoiceParent`, `ExecutionType`, `GripType`, `InteractionFilter`, `InteractionInput`, `InteractionInputModifier`, `PlayerState`, `PropPrivacy`, `ReferenceType`, `RespawnBehavior`, `SpawnableType`, `Tags`, `TaskType`, `TrackerType`, `Type` (`CVRMaterialDriverTask.Type`).
+`CVR_CCKLuaModule` registers these with `UserData.CreateStatic`, so you can write `CCK.PropPrivacy.Private` directly. The registered enums are `ActionRegister`, `ActionType`, `AnimatorType`, `AssetType`, `AttachmentType`, `AudioDataType`, `BodyMask`, `BoneType`, `CVRAvatarVisemeMode`, `CVRAvatarVoiceParent`, `ExecutionType`, `GripType`, `InteractionFilter`, `InteractionInput`, `InteractionInputModifier`, `PlayerState`, `PropPrivacy`, `ReferenceType`, `RespawnBehavior`, `SpawnableType`, `Tags`, `TaskType`, `TrackerType`, `Type` (`CVRMaterialDriverTask.Type`).
 
 ### CCK-module constructors
 
-Most CCK types are obtained from the scene, but a few can be newed up from Lua:
+You get most CCK types from the scene, but a few can be created from Lua:
 
 ```lua
 CCK.NewCVRDistanceLodGroup()
@@ -159,7 +159,7 @@ RCC = require("RCC")
 | --- | --- |
 | `RCC` | Main facade. |
 | `RCC_CarControllerV3` | Vehicle controller: throttle, brake, steer, gear, audio settings, wheel damage. |
-| `RCC_CarControllerV3.ConfigureVehicleSubsteps` | Physics-substep config struct. |
+| `RCC_CarControllerV3.ConfigureVehicleSubsteps` | Physics substep config struct. |
 | `RCC_CarControllerV3.Gear` | Per-gear ratio struct. |
 | `RCC_Camera`, `RCC_CinematicCamera` | Vehicle camera rigs. |
 | `RCC_Caliper`, `RCC_Exhaust`, `RCC_Light`, `RCC_Mirror` | Vehicle cosmetic parts. |
@@ -167,4 +167,4 @@ RCC = require("RCC")
 | `RCC_FuelStation`, `RCC_RepairStation`, `RCC_Teleporter`, `RCC_Waypoint`, `RCC_SceneManager` | World-placed vehicle support. |
 | `RCC_Inputs` | Input struct (throttle/brake/steering/handbrake/clutch). |
 
-Module enums: `AudioType`, `IndicatorsOn`, `WheelDamage`, `WheelType` (all nested under `RCC_CarControllerV3`).
+The module's enums are `AudioType`, `IndicatorsOn`, `WheelDamage` and `WheelType`, all nested under `RCC_CarControllerV3`.

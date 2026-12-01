@@ -1,20 +1,20 @@
 ---
 title: "CVR Builder Spawnable"
-description: "Deprecated builder-mode spawnable that only tints its renderers; not implemented in the client and not whitelisted."
+description: "Deprecated builder-mode spawnable that only tints its renderers; it was never implemented in the client and is not whitelisted."
 source: "ABI.CCK.Components.CVRBuilderSpawnable (Assembly-CSharp.dll)"
 ---
 
-TL;DR: A deprecated leftover from a builder mode that never shipped. Use [CVR Spawnable](cvr-spawnable) for props.
+CVR Builder Spawnable is a deprecated leftover from a builder mode that never shipped. For props, use [CVR Spawnable](cvr-spawnable).
 
 <Badge text="Not whitelisted" variant="caution" /> <Badge text="Deprecated" variant="caution" />
 
 ## Status
 
-The CCK class is marked `[CVRComponent(ComponentStatus.Deprecated)]` and hidden from the Add Component menu with the comment "Not implemented". It has no serialized fields. Its only logic is in `Reset()`: if the GameObject already has a `CVRSpawnable`, the component destroys itself. It is not in the game's content filter allow list.
+The CCK marks the class `[CVRComponent(ComponentStatus.Deprecated)]` and hides it from the Add Component menu with the comment "Not implemented". It has no serialized fields, and its only logic is in `Reset()`, where the component destroys itself if the GameObject already has a `CVRSpawnable`. The game's content filter allow list doesn't include it.
 
 ## Game-side fields
 
-The class in the game files still declares these fields. The CCK version doesn't serialize them, so you can't set them from the CCK.
+The class in the game files still declares the fields below. The CCK version doesn't serialize them, so there is no way to set them from the CCK.
 
 | Name                   | Type     | Default    | Description |
 |------------------------|----------|------------|-------------|
@@ -24,7 +24,7 @@ The class in the game files still declares these fields. The CCK version doesn't
 | `guid`                 | `string` | `""`       | Asset id. Nothing else in the class reads it. |
 | `instanceId`           | `string` | `""`       | Instance id. Nothing else in the class reads it. |
 
-`SetColours(string primary, string secondary)` parses both strings with `ColorUtility.TryParseHtmlString`, throws if either is invalid, and applies a `MaterialPropertyBlock` to every child renderer. `Start()` calls it with the stored colours. The game class no longer contains any networking or sync code.
+`SetColours(string primary, string secondary)` parses both strings with `ColorUtility.TryParseHtmlString`, throws if either one is invalid, and applies a `MaterialPropertyBlock` to every child renderer. `Start()` calls it with the stored colours. There is no networking or sync code left in the game class.
 
 ## Related
 

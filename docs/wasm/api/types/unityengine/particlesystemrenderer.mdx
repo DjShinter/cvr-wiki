@@ -4,17 +4,19 @@ description: "UnityEngine.ParticleSystemRenderer for ChilloutVR WASM scripts: 31
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Draws a particle system: billboards, stretched particles or meshes, plus the trail material and sorting. Get it with `GetComponent<ParticleSystemRenderer>()`. It has 31 bound members and works in worlds and props. In avatars, 31 members throw in the current game build and none run.
+The part that draws a particle system: billboards, stretched particles or meshes, along with the trail material and sorting. Get it with `GetComponent<ParticleSystemRenderer>()`. Scripts in worlds and props can use 31 bound members. Avatar scripts are a different story in the current game build: 31 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on avatars, props and worlds.
 
-Unity reference: [UnityEngine.ParticleSystemRenderer](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystemrenderer) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystemrenderer); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Switch particles between sprites and meshes** (prop script). A toggle switches the effect between flat billboards and 3D rock meshes, and sorts particles by distance so transparent ones overlap correctly.
+### Switch particles between sprites and meshes
+
+A toggle flips the effect between flat billboards and 3D rock meshes. Particles are sorted by distance, and transparent ones overlap correctly. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -44,7 +46,15 @@ public partial class ParticleLook : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -84,7 +94,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### activeTrailVertexStreamsCount
 
-activeTrailVertexStreamsCount reports how many vertex streams the trail mesh currently sends. Log it when a custom trail shader looks wrong. (prop script)
+How many vertex streams the trail mesh is sending right now. Log it when a custom trail shader looks wrong. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -110,7 +120,7 @@ Combine with [`ParticleSystemRenderer.SetActiveTrailVertexStreams`](/wasm/api/ty
 
 ### activeVertexStreamsCount
 
-activeVertexStreamsCount is the number of vertex streams the particle mesh sends. A quick check warns when someone removed streams the shader needs. (prop script)
+The number of vertex streams the particle mesh sends. A quick check at start warns you when someone removed streams the shader needs. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -137,7 +147,7 @@ Combine with [`ParticleSystemRenderer.SetActiveVertexStreams`](/wasm/api/types/u
 
 ### alignment
 
-alignment sets which space billboards face: the view, the world, local axes or their velocity. Ripples on a puddle use world alignment so they lie flat. (prop script)
+Which space billboards face: the view, the world, local axes or their own velocity. Ripples on a puddle use world alignment to lie flat. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -164,7 +174,7 @@ Combine with [`ParticleSystem`](/wasm/api/types/unityengine/particlesystem), [`P
 
 ### allowRoll
 
-allowRoll lets camera facing particles roll with the viewer's head tilt. Turning it off keeps snowflakes upright when a VR player tilts their head. (prop script)
+Lets camera facing particles roll when the viewer tilts their head. Turn it off and snowflakes stay upright for a VR player tilting their head. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -190,7 +200,7 @@ Combine with [`ParticleSystemRenderer.alignment`](/wasm/api/types/unityengine/pa
 
 ### BakeMesh
 
-BakeMesh writes the current particles into a mesh as seen from a camera. The button freezes a spark burst into a static mesh shown on another object; creating the Mesh makes this a world script. (world script)
+Writes the current particles into a mesh, as seen from a camera. The button freezes a spark burst into a static mesh shown on another object. Creating the Mesh is what makes this a world script. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -226,7 +236,7 @@ Combine with [`ParticleSystemRenderer.BakeTrailsMesh`](/wasm/api/types/unityengi
 
 ### BakeTrailsMesh
 
-BakeTrailsMesh is the same as BakeMesh but for the trail module's ribbons. The overload without a camera uses the main camera; the Mesh is created in code so the script targets world. (world script)
+BakeMesh for the trail module's ribbons. The overload without a camera uses the main camera, and since the Mesh is created in code the script targets world. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -260,7 +270,7 @@ Combine with [`ParticleSystem.TrailModule`](/wasm/api/types/unityengine/particle
 
 ### cameraVelocityScale
 
-cameraVelocityScale stretches particles by how fast the camera moves. A warp tunnel stretches stars only while the player flies through it. (prop script)
+Stretches particles by how fast the camera moves. In the warp tunnel, stars only stretch while the player flies through. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -288,7 +298,7 @@ Combine with [`ParticleSystemRenderer.velocityScale`](/wasm/api/types/unityengin
 
 ### enableGPUInstancing
 
-enableGPUInstancing draws mesh particles with GPU instancing when the material supports it, which keeps hundreds of rock particles cheap. (prop script)
+Draws mesh particles with GPU instancing when the material supports it. Hundreds of rock particles stay cheap that way. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -316,7 +326,7 @@ Combine with [`ParticleSystemRenderer.mesh`](/wasm/api/types/unityengine/particl
 
 ### flip
 
-flip is the fraction of particles mirrored on each axis. Flipping half the leaves horizontally hides that they all use one sprite. (prop script)
+The fraction of particles mirrored on each axis. Flip half the leaves horizontally and it is hard to tell they all use one sprite. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -342,7 +352,7 @@ Combine with [`ParticleSystem`](/wasm/api/types/unityengine/particlesystem), [`P
 
 ### freeformStretching
 
-freeformStretching stretches particles along their velocity in 3D instead of keeping them facing the camera, so sparks keep their width when seen head on. (prop script)
+Stretches particles along their velocity in 3D instead of keeping them turned toward the camera. Sparks keep their width when seen head on. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -370,7 +380,7 @@ Combine with [`ParticleSystemRenderer.rotateWithStretchDirection`](/wasm/api/typ
 
 ### GetMeshWeightings
 
-GetMeshWeightings fills an array with the spawn weight of each mesh when meshDistribution is NonUniformRandom, and returns how many it wrote. (prop script)
+When meshDistribution is NonUniformRandom, fills an array with each mesh's spawn weight and returns how many entries it wrote. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -398,7 +408,7 @@ Combine with [`ParticleSystemRenderer.SetMeshWeightings`](/wasm/api/types/unitye
 
 ### lengthScale
 
-lengthScale stretches particles along their direction of travel by a fixed amount. A slider makes the rain streaks longer for a heavier storm. (prop script)
+Stretches particles along their direction of travel by a fixed amount. A slider makes the rain streaks longer for a heavier storm. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -430,7 +440,7 @@ Combine with [`ParticleSystem`](/wasm/api/types/unityengine/particlesystem), [`P
 
 ### maskInteraction
 
-maskInteraction makes particles respect a SpriteMask, so magic sparkles only show inside a portal window shape. (prop script)
+Makes particles respect a SpriteMask. Magic sparkles only show inside the shape of a portal window. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -456,7 +466,7 @@ Combine with [`ParticleSystem`](/wasm/api/types/unityengine/particlesystem), [`P
 
 ### maxParticleSize
 
-maxParticleSize caps how much of the screen one particle can cover, as a fraction of the view. Capping it stops smoke from filling a VR headset when a player walks into it. (prop script)
+Caps how much of the screen a single particle can cover, as a fraction of the view. Without a cap, smoke can fill a VR headset when a player walks into it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -482,7 +492,7 @@ Combine with [`ParticleSystemRenderer.minParticleSize`](/wasm/api/types/unityeng
 
 ### mesh
 
-mesh is the single mesh used in Mesh render mode. A button cycles a fountain between droplet, coin and petal meshes. (prop script)
+The single mesh used in Mesh render mode. A button cycles the fountain between droplet, coin and petal meshes. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -516,7 +526,7 @@ Combine with [`ParticleSystem`](/wasm/api/types/unityengine/particlesystem), [`P
 
 ### meshCount
 
-meshCount is how many meshes the renderer has to choose from. Checking it at start catches a mesh mode system with nothing assigned. (prop script)
+How many meshes the renderer can choose from. Checking at start catches a mesh mode system that has nothing assigned. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -543,7 +553,7 @@ Combine with [`ParticleSystemRenderer.SetMeshes`](/wasm/api/types/unityengine/pa
 
 ### meshDistribution
 
-meshDistribution decides how a particle picks one of several meshes: evenly at random, or by the weights from SetMeshWeightings. (prop script)
+How a particle picks one of several meshes: evenly at random, or using the weights from SetMeshWeightings. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -571,7 +581,7 @@ Combine with [`ParticleSystemRenderer.SetMeshWeightings`](/wasm/api/types/unitye
 
 ### minParticleSize
 
-minParticleSize keeps particles at least this fraction of the screen, so distant stars in a skybox effect never shrink to nothing. (prop script)
+Keeps particles at no less than this fraction of the screen. Distant stars in a skybox effect never shrink to nothing. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -597,7 +607,7 @@ Combine with [`ParticleSystemRenderer.maxParticleSize`](/wasm/api/types/unityeng
 
 ### normalDirection
 
-normalDirection bends billboard normals between flat (1) and spherical (0). A middle value makes lit smoke look rounder under world lights. (prop script)
+Bends billboard normals between flat (1) and spherical (0). Somewhere in the middle, lit smoke looks rounder under world lights. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -623,7 +633,7 @@ Combine with [`ParticleSystem`](/wasm/api/types/unityengine/particlesystem), [`P
 
 ### pivot
 
-pivot offsets the point particles scale and rotate around, in particle size units. Moving it up half a unit makes grass tufts grow up from the ground instead of from their middle. (prop script)
+Offsets the point particles scale and rotate around, in particle size units. Move it up half a unit and grass tufts grow up from the ground instead of from their middle. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -649,7 +659,7 @@ Combine with [`ParticleSystem`](/wasm/api/types/unityengine/particlesystem), [`P
 
 ### renderMode
 
-renderMode chooses billboards, stretched particles, flat horizontal or vertical quads, or meshes. The toggle switches a jet between round puffs and stretched streaks. (prop script)
+Billboards, stretched particles, flat horizontal or vertical quads, or meshes. The toggle switches a jet between round puffs and stretched streaks. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -682,7 +692,7 @@ Combine with [`ParticleSystemRenderer.velocityScale`](/wasm/api/types/unityengin
 
 ### rotateWithStretchDirection
 
-rotateWithStretchDirection turns stretched particles to point along their travel direction, so arrow sprites fly tip first. (prop script)
+Turns stretched particles to point the way they travel. Arrow sprites fly tip first. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -709,7 +719,7 @@ Combine with [`ParticleSystem`](/wasm/api/types/unityengine/particlesystem), [`P
 
 ### SetActiveTrailVertexStreams
 
-SetActiveTrailVertexStreams chooses which per vertex data the trail mesh sends to its shader. Only send what your custom trail shader reads. (prop script)
+Chooses which per vertex data the trail mesh passes to its shader. Send only what your custom trail shader actually reads. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -741,7 +751,7 @@ Combine with [`ParticleSystemRenderer.activeTrailVertexStreamsCount`](/wasm/api/
 
 ### SetActiveVertexStreams
 
-SetActiveVertexStreams picks the vertex streams the particle shader receives. Adding AgePercent lets a custom shader fade particles by age without a color over lifetime module. (prop script)
+Picks the vertex streams the particle shader receives. Add AgePercent and a custom shader can fade particles by age without a color over lifetime module. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -773,7 +783,7 @@ Combine with [`ParticleSystemRenderer.activeVertexStreamsCount`](/wasm/api/types
 
 ### SetMeshes
 
-SetMeshes gives the renderer several meshes to pick from per particle. Confetti then spawns as a random mix of stars, hearts and circles. (prop script)
+Gives the renderer several meshes to pick from for each particle. Confetti spawns as a random mix of stars, hearts and circles. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -803,7 +813,7 @@ Combine with [`ParticleSystemRenderer.meshDistribution`](/wasm/api/types/unityen
 
 ### SetMeshWeightings
 
-SetMeshWeightings sets how likely each mesh is when meshDistribution is NonUniformRandom. A mining prop shows a gem in roughly one of twenty debris pieces. (prop script)
+How likely each mesh is when meshDistribution is NonUniformRandom. The mining prop shows a gem in roughly one debris piece out of twenty. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -833,7 +843,7 @@ Combine with [`ParticleSystemRenderer.GetMeshWeightings`](/wasm/api/types/unitye
 
 ### shadowBias
 
-shadowBias pushes particle shadows away from the light to hide acne caused by camera facing quads. It only matters when the particles cast shadows. (prop script)
+Pushes particle shadows away from the light to hide the acne that camera facing quads cause. It only matters if the particles cast shadows. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -860,7 +870,7 @@ Combine with [`ParticleSystem`](/wasm/api/types/unityengine/particlesystem), [`P
 
 ### sortingFudge
 
-sortingFudge biases sorting against other transparent objects. A negative value draws the smoke in front of a glass window it would otherwise hide behind. (prop script)
+Biases sorting against other transparent objects. With a negative value the smoke draws in front of a glass window it would otherwise hide behind. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -886,7 +896,7 @@ Combine with [`ParticleSystemRenderer.sortMode`](/wasm/api/types/unityengine/par
 
 ### sortMode
 
-sortMode orders particles inside one system. YoungestInFront keeps fresh sparks drawn over older fading ones. (prop script)
+The order particles draw in within one system. YoungestInFront keeps fresh sparks on top of older, fading ones. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -912,7 +922,7 @@ Combine with [`ParticleSystemRenderer.sortingFudge`](/wasm/api/types/unityengine
 
 ### trailMaterial
 
-trailMaterial is the material for the trail module's ribbons. A team switch swaps the comet trail between red and blue materials. (prop script)
+Material for the trail module's ribbons. A team switch swaps the comet trail between a red and a blue material. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -945,7 +955,7 @@ Combine with [`ParticleSystem.TrailModule`](/wasm/api/types/unityengine/particle
 
 ### velocityScale
 
-velocityScale stretches particles in proportion to their speed. The script stretches dust more the faster the vehicle prop moves. (prop script)
+Stretches particles in proportion to their speed. The faster the vehicle prop moves, the more the dust stretches. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -976,8 +986,8 @@ Combine with [`Rigidbody.GetPointVelocity`](/wasm/api/types/unityengine/rigidbod
 
 ## Combine with
 
-These are often used together with this type: [`ParticleSystem`](/wasm/api/types/unityengine/particlesystem), [`Renderer.material`](/wasm/api/types/unityengine/renderer#material), [`ParticleSystem.TrailModule`](/wasm/api/types/unityengine/particlesystem-trailmodule).
+You will often use this type together with [`ParticleSystem`](/wasm/api/types/unityengine/particlesystem), [`Renderer.material`](/wasm/api/types/unityengine/renderer#material) and [`ParticleSystem.TrailModule`](/wasm/api/types/unityengine/particlesystem-trailmodule).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

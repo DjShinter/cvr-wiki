@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.ParticleSystem.LimitVelocityOverLifetimeModule",
-  "summary": "Caps or damps particle speed over their lifetime and can add drag. Get it from `particleSystem.limitVelocityOverLifetime`.",
+  "summary": "Caps or damps particle speed across their lifetime, and can add drag on top. You get it from `particleSystem.limitVelocityOverLifetime`.",
   "example": {
     "title": "Slow a firework burst after the pop",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FireworkDrag : WasmBehaviour\n{\n    public ParticleSystem burst;\n\n    void Start()\n    {\n        ParticleSystem.LimitVelocityOverLifetimeModule limit = burst.limitVelocityOverLifetime;\n        limit.enabled = true;\n        limit.limit = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 10f, 1f, 1f));\n        limit.dampen = 0.3f;\n        limit.drag = new ParticleSystem.MinMaxCurve(0.5f);\n        limit.multiplyDragByParticleSize = true;\n    }\n}\n",
-    "explanation": "The speed cap falls from 10 to 1 over each lifetime and particles above it lose 30 percent of the excess per frame, which gives the hanging look of a real firework."
+    "explanation": "Over each lifetime the speed cap falls from 10 to 1, and any particle above it loses 30 percent of the excess per frame. That gives the hanging look of a real firework."
   },
   "combine": [
     "UnityEngine.ParticleSystem.MinMaxCurve",
@@ -15,7 +15,7 @@
     "dampen": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SoftLimit : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void SetDampen(float strength)\n    {\n        ParticleSystem.LimitVelocityOverLifetimeModule limit = effect.limitVelocityOverLifetime;\n        limit.enabled = true;\n        limit.limit = new ParticleSystem.MinMaxCurve(2f);\n        limit.dampen = Mathf.Clamp01(strength);\n    }\n}\n",
-      "explanation": "dampen is how much of the speed above the limit is removed each frame, from 0 (none) to 1 (all of it at once). Low values slow sparks gradually to the limit.",
+      "explanation": "How much of the speed above the limit gets removed each frame, from 0 (none) to 1 (all of it at once). With low values, sparks slow down to the limit gradually.",
       "combine": [
         "UnityEngine.ParticleSystem.LimitVelocityOverLifetimeModule.limit"
       ]
@@ -23,7 +23,7 @@
     "drag": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AirDrag : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        ParticleSystem.LimitVelocityOverLifetimeModule limit = effect.limitVelocityOverLifetime;\n        limit.enabled = true;\n        limit.drag = new ParticleSystem.MinMaxCurve(0.5f, AnimationCurve.Linear(0f, 0f, 1f, 2f));\n    }\n}\n",
-      "explanation": "drag applies linear drag to the particles. A curve that rises over the lifetime makes particles fly freely first and then slow down, like confetti.",
+      "explanation": "Linear drag on the particles. Make it a curve that rises over the lifetime and particles fly freely at first, then slow down like confetti.",
       "combine": [
         "UnityEngine.ParticleSystem.LimitVelocityOverLifetimeModule.dragMultiplier",
         "UnityEngine.ParticleSystem.LimitVelocityOverLifetimeModule.multiplyDragByParticleSize"
@@ -32,7 +32,7 @@
     "dragMultiplier": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class UnderwaterBubbles : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void SetUnderwater(bool underwater)\n    {\n        ParticleSystem.LimitVelocityOverLifetimeModule limit = effect.limitVelocityOverLifetime;\n        limit.enabled = true;\n        limit.dragMultiplier = underwater ? 4f : 0.2f;\n    }\n}\n",
-      "explanation": "dragMultiplier scales the drag curve. Bubbles get heavy drag when the prop is underwater and light drag in air.",
+      "explanation": "Scales the drag curve. Bubbles get heavy drag while the prop is underwater and light drag in air.",
       "combine": [
         "UnityEngine.ParticleSystem.LimitVelocityOverLifetimeModule.drag"
       ]
@@ -40,7 +40,7 @@
     "enabled": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpeedLimitToggle : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void SetLimited(bool on)\n    {\n        ParticleSystem.LimitVelocityOverLifetimeModule limit = effect.limitVelocityOverLifetime;\n        limit.enabled = true;\n        limit.enabled = on;\n    }\n}\n",
-      "explanation": "enabled turns the whole limit velocity module on or off. Turning it off lets particles keep all their speed.",
+      "explanation": "Turns the whole limit velocity module on or off. With it off, particles keep all of their speed.",
       "combine": [
         "UnityEngine.ParticleSystem.LimitVelocityOverLifetimeModule.limit"
       ]
@@ -48,7 +48,7 @@
     "limit": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ExplosionSlowdown : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        ParticleSystem.LimitVelocityOverLifetimeModule limit = effect.limitVelocityOverLifetime;\n        limit.enabled = true;\n        limit.limit = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 20f, 1f, 1f));\n        limit.dampen = 0.2f;\n    }\n}\n",
-      "explanation": "limit is the maximum speed over the particle's lifetime when separateAxes is off. A falling curve lets an explosion start fast and settle into slow drifting debris.",
+      "explanation": "When separateAxes is off, this is the maximum speed across the particle's lifetime. Give it a falling curve and an explosion starts fast, then settles into slowly drifting debris.",
       "combine": [
         "UnityEngine.ParticleSystem.LimitVelocityOverLifetimeModule.limitMultiplier",
         "UnityEngine.ParticleSystem.LimitVelocityOverLifetimeModule.dampen"
@@ -57,7 +57,7 @@
     "limitMultiplier": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LimitSlider : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void SetLimit(float amount)\n    {\n        ParticleSystem.LimitVelocityOverLifetimeModule limit = effect.limitVelocityOverLifetime;\n        limit.enabled = true;\n        limit.limitMultiplier = Mathf.Lerp(0.5f, 10f, amount);\n    }\n}\n",
-      "explanation": "limitMultiplier scales the limit curve as one number, easy to drive from a slider on the prop.",
+      "explanation": "Scales the limit curve as a single number, easy to drive from a slider on the prop.",
       "combine": [
         "UnityEngine.ParticleSystem.LimitVelocityOverLifetimeModule.limit"
       ]
@@ -65,7 +65,7 @@
     "limitX": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LimitXAxis : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        ParticleSystem.LimitVelocityOverLifetimeModule limit = effect.limitVelocityOverLifetime;\n        limit.enabled = true;\n        limit.separateAxes = true;\n        limit.limitX = new ParticleSystem.MinMaxCurve(1f);\n    }\n}\n",
-      "explanation": "limitX is the speed limit along the X axis, used only when separateAxes is on. Limiting a single axis keeps particles moving freely in the other directions.",
+      "explanation": "Speed limit along the X axis, only used while separateAxes is on. Limit just one axis and particles still move freely in the other directions.",
       "combine": [
         "UnityEngine.ParticleSystem.LimitVelocityOverLifetimeModule.separateAxes",
         "UnityEngine.ParticleSystem.LimitVelocityOverLifetimeModule.limitXMultiplier"
@@ -74,7 +74,7 @@
     "limitXMultiplier": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LimitXSlider : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void SetMax(float maxSpeed)\n    {\n        ParticleSystem.LimitVelocityOverLifetimeModule limit = effect.limitVelocityOverLifetime;\n        limit.enabled = true;\n        limit.separateAxes = true;\n        limit.limitXMultiplier = Mathf.Max(0f, maxSpeed);\n    }\n}\n",
-      "explanation": "limitXMultiplier scales the X axis limit curve. A slider sets the maximum X speed directly.",
+      "explanation": "Scales the X axis limit curve, letting a slider set the maximum X speed directly.",
       "combine": [
         "UnityEngine.ParticleSystem.LimitVelocityOverLifetimeModule.limitX"
       ]
@@ -82,7 +82,7 @@
     "limitY": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LimitYAxis : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        ParticleSystem.LimitVelocityOverLifetimeModule limit = effect.limitVelocityOverLifetime;\n        limit.enabled = true;\n        limit.separateAxes = true;\n        limit.limitY = new ParticleSystem.MinMaxCurve(1f);\n    }\n}\n",
-      "explanation": "limitY is the speed limit along the Y axis, used only when separateAxes is on. Limiting a single axis keeps particles moving freely in the other directions.",
+      "explanation": "Speed limit along the Y axis, only used while separateAxes is on. Limit just one axis and particles still move freely in the other directions.",
       "combine": [
         "UnityEngine.ParticleSystem.LimitVelocityOverLifetimeModule.separateAxes",
         "UnityEngine.ParticleSystem.LimitVelocityOverLifetimeModule.limitYMultiplier"
@@ -91,7 +91,7 @@
     "limitYMultiplier": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LimitYSlider : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void SetMax(float maxSpeed)\n    {\n        ParticleSystem.LimitVelocityOverLifetimeModule limit = effect.limitVelocityOverLifetime;\n        limit.enabled = true;\n        limit.separateAxes = true;\n        limit.limitYMultiplier = Mathf.Max(0f, maxSpeed);\n    }\n}\n",
-      "explanation": "limitYMultiplier scales the Y axis limit curve. A slider sets the maximum Y speed directly.",
+      "explanation": "Scales the Y axis limit curve, letting a slider set the maximum Y speed directly.",
       "combine": [
         "UnityEngine.ParticleSystem.LimitVelocityOverLifetimeModule.limitY"
       ]
@@ -99,7 +99,7 @@
     "limitZ": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LimitZAxis : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        ParticleSystem.LimitVelocityOverLifetimeModule limit = effect.limitVelocityOverLifetime;\n        limit.enabled = true;\n        limit.separateAxes = true;\n        limit.limitZ = new ParticleSystem.MinMaxCurve(1f);\n    }\n}\n",
-      "explanation": "limitZ is the speed limit along the Z axis, used only when separateAxes is on. Limiting a single axis keeps particles moving freely in the other directions.",
+      "explanation": "Speed limit along the Z axis, only used while separateAxes is on. Limit just one axis and particles still move freely in the other directions.",
       "combine": [
         "UnityEngine.ParticleSystem.LimitVelocityOverLifetimeModule.separateAxes",
         "UnityEngine.ParticleSystem.LimitVelocityOverLifetimeModule.limitZMultiplier"
@@ -108,7 +108,7 @@
     "limitZMultiplier": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LimitZSlider : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void SetMax(float maxSpeed)\n    {\n        ParticleSystem.LimitVelocityOverLifetimeModule limit = effect.limitVelocityOverLifetime;\n        limit.enabled = true;\n        limit.separateAxes = true;\n        limit.limitZMultiplier = Mathf.Max(0f, maxSpeed);\n    }\n}\n",
-      "explanation": "limitZMultiplier scales the Z axis limit curve. A slider sets the maximum Z speed directly.",
+      "explanation": "Scales the Z axis limit curve, letting a slider set the maximum Z speed directly.",
       "combine": [
         "UnityEngine.ParticleSystem.LimitVelocityOverLifetimeModule.limitZ"
       ]
@@ -116,7 +116,7 @@
     "multiplyDragByParticleSize": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SizeDrag : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void SetSizeDrag(bool bigSlowDown)\n    {\n        ParticleSystem.LimitVelocityOverLifetimeModule limit = effect.limitVelocityOverLifetime;\n        limit.enabled = true;\n        limit.drag = new ParticleSystem.MinMaxCurve(1f);\n        limit.multiplyDragByParticleSize = bigSlowDown;\n    }\n}\n",
-      "explanation": "multiplyDragByParticleSize makes larger particles feel more drag, so big leaves drift while small seeds keep flying.",
+      "explanation": "Larger particles feel more drag with this on. Big leaves drift while small seeds keep flying.",
       "combine": [
         "UnityEngine.ParticleSystem.LimitVelocityOverLifetimeModule.multiplyDragByParticleVelocity",
         "UnityEngine.ParticleSystem.LimitVelocityOverLifetimeModule.drag"
@@ -125,7 +125,7 @@
     "multiplyDragByParticleVelocity": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class QuadraticDrag : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        ParticleSystem.LimitVelocityOverLifetimeModule limit = effect.limitVelocityOverLifetime;\n        limit.enabled = true;\n        limit.drag = new ParticleSystem.MinMaxCurve(0.2f);\n        limit.multiplyDragByParticleVelocity = true;\n    }\n}\n",
-      "explanation": "multiplyDragByParticleVelocity scales drag with speed, which is closer to real air resistance: fast particles slow down sharply, slow ones barely at all.",
+      "explanation": "Drag scales with speed, closer to how real air resistance behaves: fast particles slow down sharply and slow ones barely at all.",
       "combine": [
         "UnityEngine.ParticleSystem.LimitVelocityOverLifetimeModule.multiplyDragByParticleSize"
       ]
@@ -133,7 +133,7 @@
     "separateAxes": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WaterfallLimit : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        ParticleSystem.LimitVelocityOverLifetimeModule limit = effect.limitVelocityOverLifetime;\n        limit.enabled = true;\n        limit.separateAxes = true;\n        limit.limitX = new ParticleSystem.MinMaxCurve(0.5f);\n        limit.limitY = new ParticleSystem.MinMaxCurve(8f);\n        limit.limitZ = new ParticleSystem.MinMaxCurve(0.5f);\n    }\n}\n",
-      "explanation": "separateAxes switches from one overall limit to a limit per axis. A waterfall can then fall quickly while barely spreading sideways.",
+      "explanation": "Swaps one overall limit for a limit per axis. A waterfall can then fall quickly while hardly spreading sideways.",
       "combine": [
         "UnityEngine.ParticleSystem.LimitVelocityOverLifetimeModule.limitX",
         "UnityEngine.ParticleSystem.LimitVelocityOverLifetimeModule.space"
@@ -142,7 +142,7 @@
     "space": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LocalSpaceLimit : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        ParticleSystem.LimitVelocityOverLifetimeModule limit = effect.limitVelocityOverLifetime;\n        limit.enabled = true;\n        limit.separateAxes = true;\n        limit.space = ParticleSystemSimulationSpace.Local;\n        limit.limitY = new ParticleSystem.MinMaxCurve(1f);\n    }\n}\n",
-      "explanation": "space picks whether the per axis limits are measured in local or world axes. In local space, tilting the emitter tilts the limited axis with it.",
+      "explanation": "Picks whether the per axis limits are measured along local or world axes. In local space the limited axis tilts along with the emitter.",
       "combine": [
         "UnityEngine.ParticleSystem.LimitVelocityOverLifetimeModule.separateAxes"
       ]

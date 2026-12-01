@@ -1,16 +1,16 @@
 ---
 title: API Conventions
-description: Naming and call-style conventions across the CVR WASM script surface, including known in-flight refactors.
+description: Why CVR types use Get and Set methods while Unity types keep properties, and which parts of the WASM API have moved.
 tags: [wasm, api, conventions]
 ---
 
-TL;DR: **CVR-provided APIs use explicit `Get*()` / `Set*()` methods** (signalling the interop marshalling cost); **UnityEngine and library APIs keep idiomatic property access**. The surface is still shifting, so expect periodic breaking changes during closed testing, and read this page when an API that used to be a property is now a method.
+The APIs CVR provides use explicit `Get*()` and `Set*()` methods, as a hint that every call pays an interop marshalling cost, while UnityEngine and library APIs keep their usual property access. The surface still shifts during closed testing and breaking changes come along every so often. If an API you used as a property is suddenly a method, this page is where to check.
 
 ## Author-facing surface as of CCK 4.0.2 Preview.3-Wasm.44
 
 ### Methods, not properties, on CVR types
 
-Anything that returns a wrapped host object or crosses the VM boundary is a method:
+Anything that returns a wrapped host object or crosses the VM boundary is a method.
 
 ```csharp
 // Player
@@ -47,11 +47,11 @@ string wName = world.Name;          // one of the few remaining property accesso
 string wId   = world.ContentId;
 ```
 
-Why methods? Each call marshals across the host-guest boundary. Using methods rather than properties signals that work is being done, and prevents the common pitfall of reading `player.Username` in a tight loop without realising it's a host round-trip.
+The reason is that each call marshals across the host-guest boundary. A method call looks like work in a way a property read does not, which keeps people from reading `player.Username` in a tight loop without realising every read is a host round-trip.
 
 ### Legacy properties that remain
 
-Not every CVR type has been migrated yet. `CVR.Portal` still exposes a few properties:
+Not every CVR type has been migrated yet, and `CVR.Portal` still exposes a few properties.
 
 ```csharp
 Player   pSpawner = portal.Spawner;       // still a property
@@ -62,11 +62,11 @@ portal.SetPosition(newPos);               // method
 bool     anchored = portal.IsAnchored();  // method
 ```
 
-`CVR.World` also still exposes `Name` and `ContentId` as properties. These may move to `Get*()` methods in a future preview. In game build public-scripting 2026-11-28 (build 27001621) all three `World` host functions throw `NotImplementedException`.
+`CVR.World` also still has `Name` and `ContentId` as properties, and they may become `Get*()` methods in a future preview. In game build public-scripting 2026-11-28 (build 27001621) all three `World` host functions throw `NotImplementedException` anyway.
 
 ### UnityEngine / TMPro: unchanged
 
-Properties are idiomatic Unity. These stay:
+Unity code uses properties, and the bindings keep them as they are.
 
 ```csharp
 transform.position        // property
@@ -75,11 +75,11 @@ rigidbody.velocity        // property
 display.text              // property on TextMeshProUGUI
 ```
 
-Setters on scope-sensitive Unity properties are scope-gated by the binder (writes typically require `CVRScriptScopeContext.Self`). See [Permissions → Rules of thumb](permissions.md#rules-of-thumb).
+The binder gates setters on scope-sensitive Unity properties, and a write usually needs `CVRScriptScopeContext.Self`. The [rules of thumb in Permissions](permissions.md#rules-of-thumb) explain the details.
 
 ## Static types in `WasmScripting`
 
-Helper subsystems are static classes in the `WasmScripting` namespace (the CCK stubs, compiled into `Assembly-CSharp.dll`):
+The helper subsystems are static classes in the `WasmScripting` namespace. They are CCK stubs and compile into `Assembly-CSharp.dll`.
 
 | Type | Members |
 | --- | --- |
@@ -89,7 +89,7 @@ Helper subsystems are static classes in the `WasmScripting` namespace (the CCK s
 | `WasmScripting.WasmUtils` | `GetObjectContext()` (no host import; answered inside the guest module), `GetScopeContext(UnityEngine.Object)` and `GetOwnerContext()` (both cross to the host). |
 | `WasmScripting.BufferWriter`, `WasmScripting.BufferReader` | Binary packing for network messages. See [BufferReader and BufferWriter](api/buffer-reader-writer.md). |
 
-Static types in the `CVR` namespace:
+The `CVR` namespace has its own static types.
 
 | Type | Members |
 | --- | --- |
@@ -100,24 +100,22 @@ Static types in the `CVR` namespace:
 
 ## Lists and arrays are copies
 
-A bound property or method that returns a list or an array, such as `Dropdown.options`, `Mesh.vertices` or `Renderer.materials`, hands your script a new copy every time. Changing that copy (`dropdown.options.Add(...)`, `mesh.vertices[0] = ...`) changes nothing in the game. Read the value into a variable, change it, then assign it back (`renderer.materials = mats;`), or use the type's own method for the change (`dropdown.AddOptions(...)`, `mesh.SetVertices(...)`). Objects inside the list, such as one `Dropdown.OptionData`, are live handles, so editing one of those in place does work.
+A bound property or method that returns a list or an array, such as `Dropdown.options`, `Mesh.vertices` or `Renderer.materials`, hands your script a new copy every time. Changing that copy (`dropdown.options.Add(...)`, `mesh.vertices[0] = ...`) changes nothing in the game, and this catches a lot of people coming from normal Unity code. Read the value into a variable, change it and assign it back (`renderer.materials = mats;`), or use the type's own method for the change (`dropdown.AddOptions(...)`, `mesh.SetVertices(...)`). The objects inside the list are a different story: one `Dropdown.OptionData` is a live handle, so editing it in place does work.
 
 ## Known removed surface
 
-**`Username` is not gated by `AccessUserIdentity`.** Only `GetUserId()` requires that world permission.
+`BufferReaderWriter` is gone. Use `BufferWriter` to write and `BufferReader` to read. `LocalPlayer.SetPosition`, `SetVelocity`, `SetRotation` and the similar movement calls moved to `LocalPlayer.CharacterController`.
 
-**`BufferReaderWriter` is gone.** Use `BufferWriter` to write and `BufferReader` to read.
-
-**`LocalPlayer.SetPosition`, `SetVelocity`, `SetRotation` and similar** moved to `LocalPlayer.CharacterController`.
+The username is not gated by `AccessUserIdentity`. Only `GetUserId()` needs that world permission.
 
 ## How to tell if a surface has moved
 
-If a call that used to compile now fails with `error CS1061: 'Player' does not contain a definition for 'Username'`:
+When a call that used to compile now fails with `error CS1061: 'Player' does not contain a definition for 'Username'`, work through these in order.
 
 1. Check this page for the migrated name (`GetUsername()`).
-2. Check the CCK stubs (`CVR.Player`, `WasmScripting.Networking` and the other stub classes in `Assembly-CSharp.dll`). They are the source of truth for what the guest sees.
-3. If still unclear, look up the host import in the game's CVR binder classes (`PlayerBindings`, `PropBindings`, ...). Import names follow the guest API: `player.GetUsername()` is `Player_fn_GetUsername_1`.
+2. Check the CCK stubs (`CVR.Player`, `WasmScripting.Networking` and the other stub classes in `Assembly-CSharp.dll`), which are the source of truth for what the guest sees.
+3. If it is still unclear, look up the host import in the game's CVR binder classes (`PlayerBindings`, `PropBindings`, ...). Import names follow the guest API, so `player.GetUsername()` is `Player_fn_GetUsername_1`.
 
 ## Related
 
-[CVR Host Functions](api/cvr-bindings.md) lists the raw binder names (what the WASM module imports). [Authoring](authoring.md) covers the general workflow, and [Permissions](permissions.md) explains why a property read might throw.
+[CVR Host Functions](api/cvr-bindings.md) lists the raw binder names that the WASM module imports, [Authoring](authoring.md) walks through the general workflow, and [Permissions](permissions.md) explains why a property read might throw.

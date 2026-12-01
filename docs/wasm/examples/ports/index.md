@@ -1,14 +1,14 @@
 ---
 title: UdonSharp Ports
-description: Worked ports of five community VRChat UdonSharp packages to CVR WASM scripting, with per-package notes on what translates and what doesn't.
+description: Five community VRChat UdonSharp packages ported to CVR WASM scripting, with notes on what carried over and what had to change in each.
 tags: [wasm, ports, udonsharp, examples]
 ---
 
-TL;DR: Five VRChat UdonSharp community packages ported to CVR WASM, each with source + notes on what survived the translation and what had to change. If you're coming from UdonSharp, start with [UdonSharp ↔ CVR WASM Mapping](/wasm/udonsharp-mapping/) for the API-level reference, then read these for how the patterns look in practice.
+These are five community UdonSharp packages from VRChat ported to CVR WASM, each with its source and notes on what survived the translation and what had to change. If you're coming from UdonSharp, read [UdonSharp ↔ CVR WASM Mapping](/wasm/udonsharp-mapping/) first for the API-level reference, then use these pages to see how the patterns look in practice.
 
 ## Snippets
 
-If you're looking for quick pattern conversions rather than whole packages, see [UdonSharp snippet ports](/wasm/examples/ports/snippets/): six short VRChat docs snippets (spinning cube, teleport, get players, cross-behaviour comms, ...) side-by-side with their CVR WASM versions.
+For quick pattern conversions rather than whole packages, [UdonSharp snippet ports](/wasm/examples/ports/snippets/) puts six short VRChat docs snippets (spinning cube, teleport, get players, cross-behaviour comms, ...) side by side with their CVR WASM versions.
 
 ## The packages
 
@@ -22,7 +22,7 @@ If you're looking for quick pattern conversions rather than whole packages, see 
 
 ## What doesn't translate, regardless of package
 
-These Udon concepts have no direct CVR WASM equivalent, so any package that leans on them needs surgery:
+Some Udon concepts have no direct CVR WASM equivalent, and any package that leans on them needs real changes, not just a find and replace.
 
 | Udon concept | What to do in CVR WASM |
 | --- | --- |
@@ -33,8 +33,8 @@ These Udon concepts have no direct CVR WASM equivalent, so any package that lean
 | `OnDeserialization` / `RequestSerialization` | No equivalent. Re-broadcast on state change. |
 | VRChat download helpers | CVR world permissions have an HTTP flag (`HttpApiAllowed` with `HttpAllowedDomains`) that the user must approve; there is no string or image downloader component. |
 
-See [UdonSharp ↔ CVR WASM Mapping](/wasm/udonsharp-mapping/) for the full matrix.
+The full matrix is on the mapping page.
 
 ## Running the ports
 
-All port sources are served under `/assets/examples/ports/<package>/`. Drop the relevant `.cs` files into your CVR WASM Unity project's `Assets/` folder and wire the GameObject fields the page describes.
+The port sources are all served under `/assets/examples/ports/<package>/`. Drop the relevant `.cs` files into your CVR WASM Unity project's `Assets/` folder and wire the GameObject fields described on the package's page.

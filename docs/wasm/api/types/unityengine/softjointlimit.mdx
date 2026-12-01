@@ -4,15 +4,17 @@ description: "UnityEngine.SoftJointLimit for ChilloutVR WASM scripts: 3 bound me
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: An angle or distance limit for character and configurable joints, with bounciness. It is a struct: copy it from the joint, change it and assign it back. It has 3 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and none run.
+An angle or distance limit with bounciness, used by character and configurable joints. Being a struct, it has to be copied from the joint, changed and assigned back. Scripts in worlds and props can use 3 bound members. Avatar scripts are a different story in the current game build: 3 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.SoftJointLimit](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/softjointlimit) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/softjointlimit); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Loosen a ragdoll joint** (world script). A world ragdoll limb gets a wider swing range on both axes with a small bounce at the limit. `contactDistance` starts the limit a little early to reduce jitter.
+### Loosen a ragdoll joint
+
+Widens a world ragdoll limb's swing range on both axes and adds a small bounce at the limit. `contactDistance` makes the limit kick in a little early, which cuts down jitter. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -38,7 +40,15 @@ public partial class LooseLimb : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -50,7 +60,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### bounciness
 
-bounciness is how much the joint bounces back when it hits the limit, from 0 to 1. A ragdoll arm on a prop rebounds a little from its swing limit. (prop script)
+How much the joint bounces back on hitting the limit, from 0 to 1. A ragdoll arm on a prop rebounds a little from its swing limit. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -77,7 +87,7 @@ Combine with [`SoftJointLimit.limit`](/wasm/api/types/unityengine/softjointlimit
 
 ### contactDistance
 
-contactDistance is how far before the limit the solver starts enforcing it, which reduces jitter on fast moving joints. (prop script)
+How far before the limit the solver starts enforcing it. On fast moving joints a bit of distance here reduces jitter. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -104,7 +114,7 @@ Combine with [`SoftJointLimit.limit`](/wasm/api/types/unityengine/softjointlimit
 
 ### limit
 
-limit is the limit angle in degrees for angular limits (or a distance for linear ones). A slider sets how far the tail of a prop may swing. (prop script)
+The limit angle in degrees for angular limits, or a distance for linear ones. In the example a slider sets how far a prop's tail may swing. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -131,8 +141,8 @@ Combine with [`SoftJointLimit.bounciness`](/wasm/api/types/unityengine/softjoint
 
 ## Combine with
 
-These are often used together with this type: [`SoftJointLimitSpring`](/wasm/api/types/unityengine/softjointlimitspring), [`CharacterJoint`](/wasm/api/types/unityengine/characterjoint), [`ConfigurableJoint`](/wasm/api/types/unityengine/configurablejoint).
+You will often use this type together with [`SoftJointLimitSpring`](/wasm/api/types/unityengine/softjointlimitspring), [`CharacterJoint`](/wasm/api/types/unityengine/characterjoint) and [`ConfigurableJoint`](/wasm/api/types/unityengine/configurablejoint).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

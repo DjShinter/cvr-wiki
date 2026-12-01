@@ -4,15 +4,17 @@ description: "UnityEngine.CombineInstance for ChilloutVR WASM scripts: 5 bound m
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: One mesh plus its transform matrix and submesh index, used as input to `Mesh.CombineMeshes` to merge several meshes into one draw call. It has 5 bound members and works in worlds and props. In avatars, 5 members throw in the current game build and none run.
+One mesh plus its transform matrix and submesh index. You pass an array of these to `Mesh.CombineMeshes` to merge several meshes into one draw call. Scripts in worlds and props can use 5 bound members. Avatar scripts are a different story in the current game build: 5 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.CombineInstance](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/combineinstance) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/combineinstance); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Merge a stack of blocks into one mesh** (prop script). Builds one `CombineInstance` per block with its mesh and its transform relative to the merged object, then merges them into the target mesh and hides the originals. All blocks should share one material.
+### Merge a stack of blocks into one mesh
+
+Builds one `CombineInstance` per block with its mesh and its transform relative to the merged object, merges them into the target mesh and hides the originals. All blocks should share one material. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -42,7 +44,15 @@ public partial class BlockMerger : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -56,7 +66,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### lightmapScaleOffset
 
-The baked lightmap scale and offset for this part. Copying it from each renderer and passing true for lightmap data keeps baked lighting when merging static pieces. (prop script)
+The baked lightmap scale and offset for this part. When merging static pieces, copy it from each renderer and pass true for lightmap data to keep the baked lighting. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -90,7 +100,7 @@ Combine with [`Renderer.lightmapScaleOffset`](/wasm/api/types/unityengine/render
 
 ### mesh
 
-The mesh to add. Use `sharedMesh` so reading it doesn't create a copy of each block's mesh. (prop script)
+The mesh to add. Read `sharedMesh` from the source, otherwise each block's mesh gets copied. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
 
@@ -123,7 +133,7 @@ Combine with [`CombineInstance.transform`](/wasm/api/types/unityengine/combinein
 
 ### realtimeLightmapScaleOffset
 
-The realtime GI lightmap scale and offset for this part, copied from the source renderer. (prop script)
+The realtime GI lightmap scale and offset for this part, copied from the source renderer. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -157,7 +167,7 @@ Combine with [`CombineInstance.lightmapScaleOffset`](/wasm/api/types/unityengine
 
 ### subMeshIndex
 
-Which submesh of the source mesh to take. Each CombineInstance takes one submesh, so add one per submesh to merge multi material meshes. (prop script)
+Picks which submesh of the source mesh to take. A CombineInstance only carries one submesh, so a multi material mesh needs one entry per submesh. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -191,7 +201,7 @@ Combine with [`CombineInstance.mesh`](/wasm/api/types/unityengine/combineinstanc
 
 ### transform
 
-The matrix applied to the part's vertices. Multiplying the target's world to local matrix by each block's local to world matrix keeps every piece where it was. (prop script)
+The matrix applied to the part's vertices. Multiply the target's world to local matrix by each block's local to world matrix and every piece stays where it was. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -224,8 +234,8 @@ Combine with [`Transform.worldToLocalMatrix`](/wasm/api/types/unityengine/transf
 
 ## Combine with
 
-These are often used together with this type: [`Mesh.CombineMeshes`](/wasm/api/types/unityengine/mesh#combinemeshes), [`MeshFilter`](/wasm/api/types/unityengine/meshfilter), [`Transform.localToWorldMatrix`](/wasm/api/types/unityengine/transform#localtoworldmatrix).
+You will often use this type together with [`Mesh.CombineMeshes`](/wasm/api/types/unityengine/mesh#combinemeshes), [`MeshFilter`](/wasm/api/types/unityengine/meshfilter) and [`Transform.localToWorldMatrix`](/wasm/api/types/unityengine/transform#localtoworldmatrix).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

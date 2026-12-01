@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.JointLimits",
-  "summary": "The min and max angle, bounciness and contact distance of a `HingeJoint`'s limits. It is a struct: copy `limits`, change it and assign it back.",
+  "summary": "The min and max angle, bounciness and contact distance of a `HingeJoint`'s limits. It is a struct, so copy `limits`, change it and assign it back.",
   "example": {
     "title": "Lid that opens further after unlocking",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ChestLid : WasmBehaviour\n{\n    public HingeJoint lid;\n    public float lockedAngle = 5f;\n    public float openAngle = 100f;\n\n    void Start() { Apply(lockedAngle); }\n\n    [ExternallyVisible]\n    public void Unlock() { Apply(openAngle); }\n\n    private void Apply(float maxAngle)\n    {\n        JointLimits limits = lid.limits;\n        limits.min = 0f;\n        limits.max = maxAngle;\n        limits.bounciness = 0.2f;\n        limits.bounceMinVelocity = 0.5f;\n        lid.limits = limits;\n        lid.useLimits = true;\n    }\n}\n",
-    "explanation": "Keeps a chest lid rattling within five degrees until a key unlocks it, then lets it swing open to a hundred degrees with a small bounce at the stop."
+    "explanation": "A chest lid rattles within five degrees until a key unlocks it. After that it can swing open to a hundred degrees, with a small bounce at the stop."
   },
   "combine": [
     "UnityEngine.HingeJoint",
@@ -16,7 +16,7 @@
     "bounceMinVelocity": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class QuietStop : WasmBehaviour\n{\n    public HingeJoint hinge;\n\n    void Start()\n    {\n        JointLimits limits = hinge.limits;\n        limits.bounciness = 0.5f;\n        limits.bounceMinVelocity = 1f;\n        hinge.limits = limits;\n        hinge.useLimits = true;\n    }\n}\n",
-      "explanation": "`bounceMinVelocity` is the speed below which the hinge does not bounce off its limit. Slow swings stop quietly, hard slams bounce.",
+      "explanation": "Below `bounceMinVelocity` the hinge does not bounce off its limit. Slow swings stop quietly and hard slams bounce.",
       "combine": [
         "UnityEngine.JointLimits.bounciness",
         "UnityEngine.HingeJoint.limits"
@@ -25,7 +25,7 @@
     "bounciness": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpringyGate : WasmBehaviour\n{\n    public HingeJoint hinge;\n\n    void Start()\n    {\n        JointLimits limits = hinge.limits;\n        limits.bounciness = 0.6f;\n        hinge.limits = limits;\n        hinge.useLimits = true;\n    }\n}\n",
-      "explanation": "`bounciness` (0 to 1) is how much the hinge rebounds when it reaches a limit. A garden gate bounces back off its stop.",
+      "explanation": "`bounciness` is how much the hinge rebounds at a limit, from 0 to 1. A garden gate bounces back off its stop.",
       "combine": [
         "UnityEngine.JointLimits.bounceMinVelocity",
         "UnityEngine.JointLimits.max"
@@ -34,7 +34,7 @@
     "contactDistance": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class EarlyContact : WasmBehaviour\n{\n    public HingeJoint hinge;\n\n    void Start()\n    {\n        JointLimits limits = hinge.limits;\n        limits.contactDistance = 5f;\n        hinge.limits = limits;\n        hinge.useLimits = true;\n    }\n}\n",
-      "explanation": "`contactDistance` is how many degrees before the limit the joint starts enforcing it, which reduces jitter at the stop.",
+      "explanation": "`contactDistance` is how many degrees before the limit the joint starts enforcing it. A bit of distance reduces jitter at the stop.",
       "combine": [
         "UnityEngine.JointLimits.min",
         "UnityEngine.JointLimits.max"
@@ -52,7 +52,7 @@
     "min": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SaloonDoor : WasmBehaviour\n{\n    public HingeJoint hinge;\n\n    void Start()\n    {\n        JointLimits limits = hinge.limits;\n        limits.min = -90f;\n        limits.max = 90f;\n        hinge.limits = limits;\n        hinge.useLimits = true;\n    }\n}\n",
-      "explanation": "`min` is the lower hinge angle. A saloon door swings both ways with symmetric limits.",
+      "explanation": "`min` is the lower hinge angle. With symmetric limits, a saloon door swings both ways.",
       "combine": [
         "UnityEngine.JointLimits.max",
         "UnityEngine.HingeJoint"

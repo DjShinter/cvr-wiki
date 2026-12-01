@@ -4,15 +4,17 @@ description: "UnityEngine.UI.MaskUtilities for ChilloutVR WASM scripts: 6 bound 
 tags: [wasm, api, "UnityEngine.UI"]
 ---
 
-TL;DR: Static helpers used by masks: stencil depth, root sort canvas and descendant checks. Rarely needed, but useful when debugging nested masks. It has 6 bound members and works in worlds and props. In avatars, 6 members throw in the current game build and none run.
+Static helpers that masks use for stencil depth, the root sort canvas and descendant checks. You rarely need them outside debugging nested masks. Scripts in worlds and props can use 6 bound members. Avatar scripts are a different story in the current game build: 6 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.UI.MaskUtilities](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.MaskUtilities.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.MaskUtilities.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Debug nested UI masks** (world script). The script logs how many masks stack above an element and whether it sits inside a scroll view. More than eight nested stencil masks break masking.
+### Debug nested UI masks
+
+The script logs how many masks stack above an element and whether it sits inside a scroll view. Masking breaks with more than eight nested stencil masks. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -38,7 +40,15 @@ public partial class MaskDebug : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -53,7 +63,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### FindRootSortOverrideCanvas
 
-`FindRootSortOverrideCanvas` walks up to the nearest canvas that overrides sorting, or the root canvas. That canvas decides draw order for the item. (prop script)
+`FindRootSortOverrideCanvas` walks up to the nearest canvas that overrides sorting, or else the root canvas. Draw order for the item comes from that canvas. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -79,7 +89,7 @@ Combine with [`MaskUtilities.GetStencilDepth`](/wasm/api/types/unityengine-ui/ma
 
 ### GetStencilDepth
 
-`GetStencilDepth` counts the stencil masks between an element and a stop transform. Above eight nested masks the stencil buffer runs out. (prop script)
+`GetStencilDepth` counts the stencil masks between an element and a stop transform. Keep an eye on it, since the stencil buffer runs out above eight nested masks. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -107,7 +117,7 @@ Combine with [`MaskUtilities.FindRootSortOverrideCanvas`](/wasm/api/types/unitye
 
 ### IsDescendantOrSelf
 
-`IsDescendantOrSelf` returns true when the child is the father transform or somewhere below it. The script finds menu items that were placed outside the masked scroll view. (prop script)
+`IsDescendantOrSelf` returns true when the child is the father transform or anywhere below it. The script uses it to find menu items placed outside the masked scroll view. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -134,7 +144,7 @@ Combine with [`MaskUtilities.GetStencilDepth`](/wasm/api/types/unityengine-ui/ma
 
 ### Notify2DMaskStateChanged
 
-`Notify2DMaskStateChanged` tells children of a RectMask2D that clipping changed so they recalculate. Pass a mask that belongs to your own content. (prop script)
+After clipping changes, `Notify2DMaskStateChanged` tells the children of a RectMask2D to recalculate. Pass a mask that belongs to your own content. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -160,7 +170,7 @@ Combine with [`MaskUtilities.NotifyStencilStateChanged`](/wasm/api/types/unityen
 
 ### NotifyStencilStateChanged
 
-`NotifyStencilStateChanged` makes the graphics under a stencil Mask rebuild their materials after the mask changes. The mask must belong to your own content. (prop script)
+When a stencil Mask changes, `NotifyStencilStateChanged` makes the graphics under it rebuild their materials. The mask must belong to your own content. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -186,8 +196,8 @@ Combine with [`MaskUtilities.Notify2DMaskStateChanged`](/wasm/api/types/unityeng
 
 ## Combine with
 
-These are often used together with this type: [`Mask`](/wasm/api/types/unityengine-ui/mask), [`RectMask2D`](/wasm/api/types/unityengine-ui/rectmask2d).
+You will often use this type together with [`Mask`](/wasm/api/types/unityengine-ui/mask) and [`RectMask2D`](/wasm/api/types/unityengine-ui/rectmask2d).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.AnimationEvent",
-  "summary": "An event marker stored on an `AnimationClip`, with the time it fires and the function name and parameters it carries. Read a clip's `events` to time script reactions such as footstep sounds to the animation.",
+  "summary": "An event marker stored on an `AnimationClip`, holding the time it fires plus the function name and parameters it carries. Read a clip's `events` to time script reactions, like footstep sounds, to the animation.",
   "example": {
     "title": "Footsteps timed from a clip's events",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FootstepSync : WasmBehaviour\n{\n    public Animator robot;\n    public AnimationClip walkClip;\n    public AudioSource stepAudio;\n    private float[] stepTimes;\n    private float lastCycleTime;\n\n    void Start()\n    {\n        AnimationEvent[] events = walkClip.events;\n        stepTimes = new float[events.Length];\n        for (int i = 0; i < events.Length; i++)\n            stepTimes[i] = events[i].functionName == \"Step\" ? events[i].time / walkClip.length : -1f;\n    }\n\n    void Update()\n    {\n        AnimatorStateInfo state = robot.GetCurrentAnimatorStateInfo(0);\n        if (!state.IsName(\"Walk\")) return;\n        float cycle = state.normalizedTime % 1f;\n        foreach (float t in stepTimes)\n            if (t >= 0f && ((lastCycleTime < t && cycle >= t) || (cycle < lastCycleTime && t <= cycle)))\n                stepAudio.Play();\n        lastCycleTime = cycle;\n    }\n}\n",
-    "explanation": "Reads the `Step` events baked into the walk clip once and plays a footstep sound whenever the Animator's normalized time passes one of them. This keeps the timing in the clip without relying on the event calling into the script."
+    "explanation": "The script reads the `Step` events baked into the walk clip once, then plays a footstep sound each time the Animator's normalized time passes one. The timing stays in the clip, and nothing depends on the event calling into the script."
   },
   "combine": [
     "UnityEngine.AnimationClip.events",
@@ -16,7 +16,7 @@
     "functionName": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DoorCreak : WasmBehaviour\n{\n    public AnimationClip clip;\n    public AudioSource creak;\n\n    void Start()\n    {\n        AnimationEvent evt = new AnimationEvent();\n        evt.functionName = \"PlayCreak\";\n        evt.time = clip.length * 0.5f;\n        clip.AddEvent(evt);\n    }\n\n    [ExternallyVisible]\n    public void PlayCreak() { creak.Play(); }\n}\n",
-      "explanation": "`functionName` is the method the event calls when the animation reaches `time`. The target must be a public `[ExternallyVisible]` method, here halfway through the door animation.",
+      "explanation": "The method the event calls when the animation reaches `time`. It has to be a public `[ExternallyVisible]` method; this one runs halfway through the door animation.",
       "combine": [
         "UnityEngine.AnimationEvent.time",
         "UnityEngine.AnimationClip.AddEvent"
@@ -25,7 +25,7 @@
     "time": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class EventTimeline : WasmBehaviour\n{\n    public AnimationClip clip;\n\n    void Start()\n    {\n        foreach (AnimationEvent evt in clip.events)\n        {\n            Debug.Log($\"{evt.functionName} fires at {evt.time:F2} s of {clip.length:F2} s\");\n        }\n    }\n}\n",
-      "explanation": "`time` is when the event fires, in seconds from the start of the clip. Dividing by `clip.length` gives a normalised time you can compare with `AnimatorStateInfo.normalizedTime`.",
+      "explanation": "When the event fires, in seconds from the start of the clip. Divide by `clip.length` for a normalised time you can compare with `AnimatorStateInfo.normalizedTime`.",
       "combine": [
         "UnityEngine.AnimationEvent.functionName",
         "UnityEngine.AnimationClip.length"
@@ -34,7 +34,7 @@
     "floatParameter": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class VolumeCue : WasmBehaviour\n{\n    public AnimationClip clip;\n    public AudioSource music;\n\n    void Start()\n    {\n        AnimationEvent evt = new AnimationEvent();\n        evt.functionName = \"SetVolume\";\n        evt.floatParameter = 0.3f;\n        evt.time = 1f;\n        clip.AddEvent(evt);\n    }\n\n    [ExternallyVisible]\n    public void SetVolume(float volume) { music.volume = volume; }\n}\n",
-      "explanation": "`floatParameter` is passed to a target method that takes one float. One second into the cutscene the music drops to 30 percent.",
+      "explanation": "Passed to a target method that takes one float. One second into the cutscene, the music drops to 30 percent.",
       "combine": [
         "UnityEngine.AnimationEvent.intParameter",
         "UnityEngine.AudioSource.volume"
@@ -43,7 +43,7 @@
     "intParameter": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LightCue : WasmBehaviour\n{\n    public AnimationClip clip;\n    public Light[] lamps;\n\n    void Start()\n    {\n        AnimationEvent evt = new AnimationEvent();\n        evt.functionName = \"TurnOn\";\n        evt.intParameter = 2;\n        evt.time = 0.5f;\n        clip.AddEvent(evt);\n    }\n\n    [ExternallyVisible]\n    public void TurnOn(int index) { if (index < lamps.Length) lamps[index].enabled = true; }\n}\n",
-      "explanation": "`intParameter` is passed to a target method that takes one int, here which lamp of a light show to switch on.",
+      "explanation": "`intParameter` goes to a target method that takes one int. The light show uses it to pick which lamp to switch on.",
       "combine": [
         "UnityEngine.AnimationEvent.floatParameter",
         "UnityEngine.AnimationEvent.stringParameter"
@@ -52,7 +52,7 @@
     "stringParameter": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SubtitleCue : WasmBehaviour\n{\n    public AnimationClip clip;\n    public TMPro.TMP_Text subtitle;\n\n    void Start()\n    {\n        AnimationEvent evt = new AnimationEvent();\n        evt.functionName = \"Say\";\n        evt.stringParameter = \"Welcome aboard!\";\n        evt.time = 0.2f;\n        clip.AddEvent(evt);\n    }\n\n    [ExternallyVisible]\n    public void Say(string line) { subtitle.text = line; }\n}\n",
-      "explanation": "`stringParameter` is passed to a target method that takes a string. The cutscene writes its subtitle at the right moment.",
+      "explanation": "Passed to a target method that takes a string. The cutscene writes its subtitle at the right moment.",
       "combine": [
         "UnityEngine.AnimationEvent.functionName",
         "TMPro.TMP_Text.text"
@@ -61,7 +61,7 @@
     "objectReferenceParameter": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ObjectParamReader : WasmBehaviour\n{\n    public AnimationClip clip;\n\n    void Start()\n    {\n        foreach (AnimationEvent evt in clip.events)\n        {\n            UnityEngine.Object obj = evt.objectReferenceParameter;\n            if (obj != null) Debug.Log($\"{evt.functionName} carries {obj.name}\");\n        }\n    }\n}\n",
-      "explanation": "`objectReferenceParameter` holds an asset reference set on the event in the editor, such as an AudioClip. Reading it from `clip.events` lets a script use that asset itself.",
+      "explanation": "An asset reference set on the event in the editor, such as an AudioClip. Read it from `clip.events` and a script can use that asset itself.",
       "combine": [
         "UnityEngine.AnimationEvent.stringParameter",
         "UnityEngine.AnimationClip.events"
@@ -70,7 +70,7 @@
     "messageOptions": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class OptionalReceiver : WasmBehaviour\n{\n    public AnimationClip clip;\n\n    void Start()\n    {\n        AnimationEvent evt = new AnimationEvent();\n        evt.functionName = \"Ping\";\n        evt.messageOptions = SendMessageOptions.DontRequireReceiver;\n        evt.time = 0f;\n        clip.AddEvent(evt);\n    }\n\n    [ExternallyVisible]\n    public void Ping() { Debug.Log(\"Clip started\"); }\n}\n",
-      "explanation": "`messageOptions` set to `DontRequireReceiver` stops Unity from logging an error when no component on the animated object has the target method.",
+      "explanation": "Set to `DontRequireReceiver`, it stops Unity logging an error when no component on the animated object has the target method.",
       "combine": [
         "UnityEngine.AnimationEvent.functionName",
         "UnityEngine.SendMessageOptions"
@@ -79,7 +79,7 @@
     "isFiredByAnimator": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FiredByCheck : WasmBehaviour\n{\n    public AnimationClip clip;\n\n    void Start()\n    {\n        foreach (AnimationEvent evt in clip.events)\n        {\n            Debug.Log($\"{evt.functionName}: by animator {evt.isFiredByAnimator}, by legacy {evt.isFiredByLegacy}\");\n        }\n    }\n}\n",
-      "explanation": "`isFiredByAnimator` is only true on an event Unity is firing from an Animator. Events read from `clip.events` were not fired, so it is false there; it mainly matters inside Unity's own event dispatch.",
+      "explanation": "Only true on an event that Unity is firing from an Animator. Events read from `clip.events` were never fired, so it is false on those, and it mostly matters inside Unity's own event dispatch.",
       "combine": [
         "UnityEngine.AnimationEvent.isFiredByLegacy",
         "UnityEngine.AnimationEvent.animatorStateInfo"
@@ -88,7 +88,7 @@
     "isFiredByLegacy": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LegacyCheck : WasmBehaviour\n{\n    public AnimationClip clip;\n\n    void Start()\n    {\n        foreach (AnimationEvent evt in clip.events)\n        {\n            if (!evt.isFiredByLegacy)\n                Debug.Log(evt.functionName + \" is not being fired by a legacy Animation right now\");\n        }\n    }\n}\n",
-      "explanation": "`isFiredByLegacy` is true only while a legacy Animation component fires the event. Read from the clip outside of dispatch it is false.",
+      "explanation": "`isFiredByLegacy` is true only while a legacy Animation component is firing the event. Read from the clip outside of dispatch, it is false.",
       "combine": [
         "UnityEngine.AnimationEvent.isFiredByAnimator",
         "UnityEngine.Animation"
@@ -97,7 +97,7 @@
     "animationState": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LegacyStateReader : WasmBehaviour\n{\n    public AnimationClip clip;\n\n    void Start()\n    {\n        foreach (AnimationEvent evt in clip.events)\n        {\n            if (evt.isFiredByLegacy)\n                Debug.Log(\"Fired from state \" + evt.animationState.name);\n        }\n    }\n}\n",
-      "explanation": "`animationState` is the legacy AnimationState that fired the event, and is only valid when `isFiredByLegacy` is true. Events read from the clip have no state, so always check the flag first.",
+      "explanation": "The legacy AnimationState that fired the event, valid only when `isFiredByLegacy` is true. Events read from the clip have no state, so always check the flag first.",
       "combine": [
         "UnityEngine.AnimationEvent.isFiredByLegacy",
         "UnityEngine.AnimationState"
@@ -106,7 +106,7 @@
     "animatorClipInfo": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ClipInfoReader : WasmBehaviour\n{\n    public AnimationClip clip;\n\n    void Start()\n    {\n        foreach (AnimationEvent evt in clip.events)\n        {\n            if (evt.isFiredByAnimator)\n                Debug.Log(\"Clip weight \" + evt.animatorClipInfo.weight);\n        }\n    }\n}\n",
-      "explanation": "`animatorClipInfo` describes the clip and blend weight that fired the event, and is only valid when `isFiredByAnimator` is true. Read from `clip.events` the flag is false, so guard the access.",
+      "explanation": "The clip and blend weight that fired the event, valid only when `isFiredByAnimator` is true. When read from `clip.events` the flag is false, so guard the access.",
       "combine": [
         "UnityEngine.AnimationEvent.animatorStateInfo",
         "UnityEngine.AnimatorClipInfo"
@@ -115,7 +115,7 @@
     "animatorStateInfo": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StateInfoReader : WasmBehaviour\n{\n    public AnimationClip clip;\n\n    void Start()\n    {\n        foreach (AnimationEvent evt in clip.events)\n        {\n            if (evt.isFiredByAnimator)\n                Debug.Log(\"Fired at normalized time \" + evt.animatorStateInfo.normalizedTime);\n        }\n    }\n}\n",
-      "explanation": "`animatorStateInfo` is the Animator state that fired the event and is only valid when `isFiredByAnimator` is true. For polling outside of an event, use `Animator.GetCurrentAnimatorStateInfo` instead.",
+      "explanation": "The Animator state that fired the event, only valid when `isFiredByAnimator` is true. If you are polling outside an event, use `Animator.GetCurrentAnimatorStateInfo`.",
       "combine": [
         "UnityEngine.AnimationEvent.animatorClipInfo",
         "UnityEngine.Animator.GetCurrentAnimatorStateInfo"

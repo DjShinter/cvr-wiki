@@ -1,14 +1,12 @@
 ---
 title: "CVR Audio Driver"
-description: "Switches between multiple audio clips on a single AudioSource and can play on switch."
+description: "Switches one AudioSource between several audio clips and can play the new clip on each switch."
 source: "ABI.CCK.Components.CVRAudioDriver (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Lets one [AudioSource](https://docs.unity3d.com/ScriptReference/AudioSource.html) switch between a list of clips. You can select a clip by animating an index or by calling methods from animation events, interactables or Lua.
+The Audio Driver lets a single [AudioSource](https://docs.unity3d.com/ScriptReference/AudioSource.html) switch between a list of clips. Use it when you need many clips played from the same spot with the same audio settings. You pick a clip either by animating an index or by calling its methods from animation events, interactables or Lua.
 
 <Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
-
-Use it when you need many clips at the same location with the same audio settings.
 
 ## Fields
 
@@ -21,7 +19,7 @@ Use it when you need many clips at the same location with the same audio setting
 
 ## Methods
 
-`PlaySound`, `PlayNext`, `PlayPrev` and `SelectRandomSound` are exposed to Lua under the `CVR.CCK` module.
+Lua can call `PlaySound`, `PlayNext`, `PlayPrev` and `SelectRandomSound` through the `CVR.CCK` module.
 
 | Method | Description |
 |--------|-------------|
@@ -34,7 +32,7 @@ Use it when you need many clips at the same location with the same audio setting
 
 ## Animation events
 
-`AnimEventPlaySound`, `AnimEventPlayNext`, `AnimEventPlayPrev` and `AnimEventSelectRandomSound` can be used as [AnimationEvent](https://docs.unity3d.com/ScriptReference/AnimationEvent.html) targets. The game still has `AnimEventSetAudioClip`, but it is marked `[Obsolete]` and is "no longer exposed on the CCK". It exists only for older content.
+For [AnimationEvent](https://docs.unity3d.com/ScriptReference/AnimationEvent.html) targets, use `AnimEventPlaySound`, `AnimEventPlayNext`, `AnimEventPlayPrev` and `AnimEventSelectRandomSound`. The game also still has `AnimEventSetAudioClip`, but it is marked `[Obsolete]`, is "no longer exposed on the CCK", and only exists for older content.
 
 ## Related
 

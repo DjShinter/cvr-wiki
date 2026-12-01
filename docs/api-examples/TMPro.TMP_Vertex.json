@@ -1,11 +1,11 @@
 {
   "type": "TMPro.TMP_Vertex",
-  "summary": "One vertex of a TextMeshPro character quad: position, UVs and color. Each `TMP_CharacterInfo` has four of them (`vertex_BL`, `vertex_TL`, `vertex_TR`, `vertex_BR`).",
+  "summary": "One vertex of a TextMeshPro character quad, with position, UVs and color. Every `TMP_CharacterInfo` has four of them: `vertex_BL`, `vertex_TL`, `vertex_TR` and `vertex_BR`.",
   "example": {
     "title": "Underline the first letter with a marker",
     "target": "prop",
     "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class FirstLetterMarker : WasmBehaviour\n{\n    public TextMeshPro label;\n    public Transform marker;\n\n    [ExternallyVisible]\n    public void PlaceMarker()\n    {\n        label.ForceMeshUpdate(false, false);\n        if (label.textInfo.characterCount == 0) return;\n\n        TMP_CharacterInfo first = label.textInfo.characterInfo[0];\n        TMP_Vertex left = first.vertex_BL;\n        TMP_Vertex right = first.vertex_BR;\n        if (left.position == TMP_Vertex.zero.position) return;\n\n        Vector3 middle = (left.position + right.position) * 0.5f;\n        marker.position = label.transform.TransformPoint(middle);\n        marker.localScale = new Vector3(right.position.x - left.position.x, 0.01f, 0.01f);\n    }\n}\n",
-    "explanation": "Reads the bottom left and bottom right `TMP_Vertex` of the first character and stretches a thin marker under it. A vertex equal to `TMP_Vertex.zero` means the character was not drawn."
+    "explanation": "Reads the bottom left and bottom right `TMP_Vertex` of the first character and stretches a thin marker underneath. If a vertex equals `TMP_Vertex.zero`, the character was not drawn."
   },
   "combine": [
     "TMPro.TMP_CharacterInfo",
@@ -16,7 +16,7 @@
     "zero": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class EmptyGlyphCheck : WasmBehaviour\n{\n    public TextMeshPro label;\n\n    void Start()\n    {\n        label.ForceMeshUpdate(false, false);\n        int empty = 0;\n        for (int i = 0; i < label.textInfo.characterCount; i++)\n            if (label.textInfo.characterInfo[i].vertex_TL.position == TMP_Vertex.zero.position) empty++;\n        Debug.Log($\"{empty} characters have no geometry\");\n    }\n}\n",
-      "explanation": "The static `zero` is a vertex with every field zeroed. Comparing against it finds characters such as spaces that produced no geometry.",
+      "explanation": "A static vertex with every field zeroed. Compare against it to find characters, such as spaces, that produced no geometry.",
       "combine": [
         "TMPro.TMP_CharacterInfo",
         "TMPro.TMP_Text.ForceMeshUpdate"

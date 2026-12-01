@@ -4,17 +4,19 @@ description: "UnityEngine.Canvas for ChilloutVR WASM scripts: 23 bound members, 
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: The root component of any Unity UI in your content. In ChilloutVR almost every canvas is world space: menus on a prop, scoreboards and control panels in a world. Scripts mostly use it to toggle a panel, adjust sorting so one panel draws over another, or read its size. It has 23 bound members and works in worlds and props. Of these, 1 member is world-only, so props and avatars get a stub that does nothing. In avatars, 22 members throw in the current game build and none run.
+The root component of any Unity UI in your content. Almost every canvas in ChilloutVR is world space, from prop menus to scoreboards and control panels in worlds. Scripts mostly use it to show or hide a panel, change sorting so one panel draws over another, or read its size. Scripts in worlds and props can use 23 bound members, although 1 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 22 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="limited" avatar="limited" />
 
-The game keeps this component on props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on props and worlds and strips it from other content when it loads.
 
-Unity reference: [UnityEngine.Canvas](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvas) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvas); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Toggle a prop menu and keep it on top** (prop script). A button or CVR Interactable on the prop calls ToggleMenu, which shows or hides the world space canvas by enabling the component. Disabling the Canvas component hides the UI without deactivating the GameObject, so scripts on it keep running.
+### Toggle a prop menu and keep it on top
+
+A button or CVR Interactable on the prop calls ToggleMenu, which shows or hides the world space canvas by enabling the component. Disabling the Canvas component hides the UI but leaves the GameObject active, and scripts on it keep running. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -43,7 +45,15 @@ public partial class PropMenuToggle : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -75,7 +85,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### additionalShaderChannels
 
-additionalShaderChannels controls which extra vertex data the canvas passes to UI shaders. TextMeshPro effects need TexCoord1, Normal and Tangent, so this script turns them on when the canvas was set up without them. (prop script)
+Controls which extra vertex data the canvas passes to UI shaders. TextMeshPro effects need TexCoord1, Normal and Tangent, and the script turns them on if the canvas was set up without them. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -106,7 +116,7 @@ Combine with [`TextMeshProUGUI`](/wasm/api/types/tmpro/textmeshprougui). [Unity 
 
 ### cachedSortingLayerValue
 
-cachedSortingLayerValue is the numeric position of the canvas sorting layer in the layer list, which is what Unity actually compares when it sorts. Logging it next to the layer name and order helps you work out why one panel draws over another. (prop script)
+The numeric position of the canvas sorting layer in the layer list, which is the number Unity actually compares when it sorts. Log it next to the layer name and order when you are trying to work out why one panel draws over another. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -133,7 +143,7 @@ Combine with [`Canvas.sortingLayerName`](/wasm/api/types/unityengine/canvas#sort
 
 ### ForceUpdateCanvases
 
-Canvas.ForceUpdateCanvases is static and world only. It flushes pending layout and graphic rebuilds so a rect you read right after changing text is already up to date, which matters when you size a background to fit a label in the same frame. (world script)
+Canvas.ForceUpdateCanvases is static and world only. It flushes pending layout and graphic rebuilds, so a rect you read right after changing text is already current. That matters when you size a background to fit a label in the same frame. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -163,7 +173,7 @@ Combine with [`RectTransform.rect`](/wasm/api/types/unityengine/recttransform#re
 
 ### isRootCanvas
 
-isRootCanvas is false for a canvas nested inside another canvas. A nested popup inherits sorting from its root unless overrideSorting is set, so the script lifts it one step above the root when needed. (prop script)
+False for a canvas nested inside another canvas. A nested popup inherits sorting from its root unless overrideSorting is set, so when needed the script lifts it one step above the root. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -193,7 +203,7 @@ Combine with [`Canvas.rootCanvas`](/wasm/api/types/unityengine/canvas#rootcanvas
 
 ### normalizedSortingGridSize
 
-normalizedSortingGridSize sets the grid the canvas uses when it decides which UI elements overlap for batching. It is a rare tweak for long scrolling lists, such as a player list in a world, where draw calls climb. (prop script)
+Sets the grid the canvas uses to decide which UI elements overlap for batching. You would only touch it for long scrolling lists, such as a player list in a world, where draw calls start climbing. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -219,7 +229,7 @@ Combine with [`Canvas.renderOrder`](/wasm/api/types/unityengine/canvas#renderord
 
 ### overridePixelPerfect
 
-overridePixelPerfect lets a nested canvas use its own pixelPerfect value instead of the root's. Pixel snapping only applies to screen space canvases, so on a world space prop menu this is mostly kept for parity with desktop UI. (prop script)
+Lets a nested canvas use its own pixelPerfect value instead of the root's. Pixel snapping only applies to screen space canvases, so on a world space prop menu this mostly stays for parity with desktop UI. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -248,7 +258,7 @@ Combine with [`Canvas.pixelPerfect`](/wasm/api/types/unityengine/canvas#pixelper
 
 ### overrideSorting
 
-overrideSorting makes a nested canvas sort independently of its parent so its sortingOrder takes effect. Hook ShowTooltip and HideTooltip to pointer enter and exit events on a button to draw a tooltip above the rest of the menu. (prop script)
+Makes a nested canvas sort independently of its parent, so its own sortingOrder takes effect. Hook ShowTooltip and HideTooltip to the pointer enter and exit events of a button to draw a tooltip above the rest of the menu. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -281,7 +291,7 @@ Combine with [`Canvas.sortingOrder`](/wasm/api/types/unityengine/canvas#sortingo
 
 ### pixelPerfect
 
-pixelPerfect snaps UI elements to whole pixels on screen space canvases for sharper sprites. World space canvases ignore it, which is why most ChilloutVR menus never change it. (prop script)
+Snaps UI elements to whole pixels on screen space canvases for sharper sprites. World space canvases ignore it, which is why most ChilloutVR menus never change it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -306,7 +316,7 @@ Combine with [`Canvas.overridePixelPerfect`](/wasm/api/types/unityengine/canvas#
 
 ### pixelRect
 
-pixelRect is the area of the canvas in pixels. It is meaningful for screen space canvases; for a world space canvas it reflects the canvas rect, so use it mainly for debugging layouts. (prop script)
+The area of the canvas in pixels. It means something for screen space canvases; on a world space canvas it reflects the canvas rect, so treat it mainly as a layout debugging aid. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -330,7 +340,7 @@ Combine with [`Canvas.renderingDisplaySize`](/wasm/api/types/unityengine/canvas#
 
 ### planeDistance
 
-planeDistance is how far in front of worldCamera a Screen Space Camera canvas is placed. This world script sets up an overlay canvas for a camera the world owns, such as a security monitor camera that renders to a texture. (world script)
+How far in front of worldCamera a Screen Space Camera canvas is placed. The world script sets up an overlay canvas for a camera the world owns, such as a security monitor camera that renders to a texture. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -357,7 +367,7 @@ Combine with [`Canvas.renderMode`](/wasm/api/types/unityengine/canvas#rendermode
 
 ### referencePixelsPerUnit
 
-referencePixelsPerUnit is the sprite density the canvas treats as one unit. Matching it to your sprites' Pixels Per Unit keeps sliced button borders the size you designed. (prop script)
+The sprite density the canvas treats as one unit. Match it to your sprites' Pixels Per Unit and sliced button borders stay the size you designed. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -383,7 +393,7 @@ Combine with [`Canvas.scaleFactor`](/wasm/api/types/unityengine/canvas#scalefact
 
 ### renderingDisplaySize
 
-renderingDisplaySize is the size of the display the canvas renders to. It is read only and mostly useful for logging when you need to understand how a screen space canvas scales on a given desktop. (prop script)
+The size of the display the canvas renders to. It is read only, and mostly worth logging when you need to understand how a screen space canvas scales on a particular desktop. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -407,7 +417,7 @@ Combine with [`Canvas.targetDisplay`](/wasm/api/types/unityengine/canvas#targetd
 
 ### renderMode
 
-renderMode chooses between overlay, camera and world space rendering. In VR only a world space canvas is visible as an object in the scene, so this script makes sure a prop menu is world space and scaled to a sensible size. (prop script)
+Chooses between overlay, camera and world space rendering. In VR only a world space canvas shows up as an object in the scene, so the script makes sure a prop menu is world space and scaled to a sensible size. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -436,7 +446,7 @@ Combine with [`Transform.localScale`](/wasm/api/types/unityengine/transform#loca
 
 ### renderOrder
 
-renderOrder is the order in which the canvas was rendered relative to others, read only. Compare it with sortingOrder when a panel on your prop flickers behind another one. (prop script)
+The order in which the canvas was rendered relative to others, read only. When a panel on your prop flickers behind another one, compare it with sortingOrder. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -461,7 +471,7 @@ Combine with [`Canvas.sortingOrder`](/wasm/api/types/unityengine/canvas#sortingo
 
 ### rootCanvas
 
-rootCanvas returns the top canvas in the hierarchy, or the canvas itself when it is already the root. A close button on a nested panel can use it to hide the whole menu without a separate reference. (prop script)
+Returns the top canvas in the hierarchy, or the canvas itself if it is already the root. A close button on a nested panel can hide the whole menu through it without needing a separate reference. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -488,7 +498,7 @@ Combine with [`Canvas.isRootCanvas`](/wasm/api/types/unityengine/canvas#isrootca
 
 ### scaleFactor
 
-scaleFactor scales every element on a screen space canvas. On world space canvases resize with the transform instead, since the factor only changes the internal UI scale there. (prop script)
+Scales every element on a screen space canvas. On a world space canvas the factor only changes the internal UI scale, so resize it with the transform instead. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -513,7 +523,7 @@ Combine with [`Canvas.referencePixelsPerUnit`](/wasm/api/types/unityengine/canva
 
 ### sortingLayerID
 
-sortingLayerID is the unique id of the canvas sorting layer. Copying the id from one canvas to others is safer than typing layer names, and puts the followers just above the source. (prop script)
+The unique id of the canvas sorting layer. Copying the id from one canvas to others is safer than typing layer names, and the script places the followers just above the source. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -542,7 +552,7 @@ Combine with [`Canvas.sortingLayerName`](/wasm/api/types/unityengine/canvas#sort
 
 ### sortingLayerName
 
-sortingLayerName gets or sets the sorting layer by name. Sorting layers come from the project settings of whoever built the content, so prefer Default unless you know the layer exists in the game. (prop script)
+Gets or sets the sorting layer by name. Sorting layers come from the project settings of whoever built the content, so stick with Default unless you know the layer exists in the game. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -568,7 +578,7 @@ Combine with [`Canvas.sortingLayerID`](/wasm/api/types/unityengine/canvas#sortin
 
 ### sortingOrder
 
-sortingOrder decides which canvas draws on top within a sorting layer, higher values in front. Bind each tab button to BringToFront with its index as the int argument. (prop script)
+Decides which canvas draws on top within a sorting layer, with higher values in front. Bind each tab button to BringToFront and pass its index as the int argument. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -596,7 +606,7 @@ Combine with [`Canvas.overrideSorting`](/wasm/api/types/unityengine/canvas#overr
 
 ### targetDisplay
 
-targetDisplay picks which monitor an overlay canvas draws on. ChilloutVR renders to the primary display, so a canvas set to another index would be invisible; this resets it. (prop script)
+Picks which monitor an overlay canvas draws on. ChilloutVR renders to the primary display, so a canvas set to any other index would be invisible; the script resets it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -623,7 +633,7 @@ Combine with [`Canvas.renderMode`](/wasm/api/types/unityengine/canvas#rendermode
 
 ### updateRectTransformForStandalone
 
-updateRectTransformForStandalone controls whether a screen space canvas rewrites its RectTransform to match the screen. Setting it to Disabled keeps a size you set from script; it is rarely needed on world space menus. (prop script)
+Controls whether a screen space canvas rewrites its RectTransform to match the screen. Set it to Disabled to keep a size you assigned from script. World space menus rarely need it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -648,7 +658,7 @@ Combine with [`RectTransform.sizeDelta`](/wasm/api/types/unityengine/recttransfo
 
 ### vertexColorAlwaysGammaSpace
 
-vertexColorAlwaysGammaSpace makes the canvas pass UI vertex colors in gamma space. ChilloutVR renders in linear space, so turning this on keeps button tints matching the colors you picked in the editor. (prop script)
+Makes the canvas pass UI vertex colors in gamma space. ChilloutVR renders in linear space, and turning this on keeps button tints matching the colors you picked in the editor. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -674,7 +684,7 @@ Combine with [`Canvas.additionalShaderChannels`](/wasm/api/types/unityengine/can
 
 ### worldCamera
 
-worldCamera is the camera a Screen Space Camera canvas renders through, and the event camera for a world space canvas. Assign a camera from your own content, such as one on the prop that renders a screen texture. (prop script)
+The camera a Screen Space Camera canvas renders through, and the event camera for a world space canvas. Assign a camera from your own content, for example one on the prop that renders a screen texture. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -702,8 +712,8 @@ Combine with [`Canvas.renderMode`](/wasm/api/types/unityengine/canvas#rendermode
 
 ## Combine with
 
-These are often used together with this type: [`RectTransform`](/wasm/api/types/unityengine/recttransform), [`CanvasGroup`](/wasm/api/types/unityengine/canvasgroup), [`TextMeshProUGUI`](/wasm/api/types/tmpro/textmeshprougui), [`Behaviour.enabled`](/wasm/api/types/unityengine/behaviour#enabled).
+You will often use this type together with [`RectTransform`](/wasm/api/types/unityengine/recttransform), [`CanvasGroup`](/wasm/api/types/unityengine/canvasgroup), [`TextMeshProUGUI`](/wasm/api/types/tmpro/textmeshprougui) and [`Behaviour.enabled`](/wasm/api/types/unityengine/behaviour#enabled).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

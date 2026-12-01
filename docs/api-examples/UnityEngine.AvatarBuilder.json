@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.AvatarBuilder",
-  "summary": "Builds a Unity `Avatar` rig at runtime from a GameObject hierarchy. World only; useful for rigs you assemble in script.",
+  "summary": "Builds a Unity `Avatar` rig at runtime from a GameObject hierarchy. It is world only and meant for rigs you assemble in script.",
   "example": {
     "title": "Give a runtime assembled creature a rig",
     "target": "world",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CreatureRig : WasmBehaviour\n{\n    public GameObject creatureRoot;\n    public Animator animator;\n\n    void Start()\n    {\n        Avatar rig = AvatarBuilder.BuildGenericAvatar(creatureRoot, \"\");\n        if (!rig.isValid)\n        {\n            Debug.Log(\"Could not build a rig for \" + creatureRoot.name);\n            return;\n        }\n        rig.name = creatureRoot.name + \" Rig\";\n        animator.avatar = rig;\n        animator.Rebind();\n    }\n}\n",
-    "explanation": "Builds a generic rig from the creature's hierarchy, assigns it to the Animator and rebinds so generic clips can drive its bones. Pass the name of a transform as the second argument to use it for root motion."
+    "explanation": "Builds a generic rig from the creature's hierarchy, assigns it to the Animator and rebinds, after which generic clips can drive its bones. To use a transform for root motion, pass its name as the second argument."
   },
   "combine": [
     "UnityEngine.Avatar",
@@ -16,7 +16,7 @@
     "BuildGenericAvatar": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GenericRig : WasmBehaviour\n{\n    public GameObject model;\n    public Animator animator;\n\n    void Start()\n    {\n        Avatar rig = AvatarBuilder.BuildGenericAvatar(model, \"Root\");\n        if (!rig.isValid) return;\n        animator.avatar = rig;\n        animator.Rebind();\n    }\n}\n",
-      "explanation": "`BuildGenericAvatar` builds a non humanoid Avatar for a hierarchy, with the named child as the root motion bone. Assign it to an Animator and rebind.",
+      "explanation": "`BuildGenericAvatar` builds a non humanoid Avatar for a hierarchy, with the named child as the root motion bone. Assign the result to an Animator and rebind.",
       "combine": [
         "UnityEngine.Animator.avatar",
         "UnityEngine.Avatar.isValid"
@@ -25,7 +25,7 @@
     "BuildHumanAvatar": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HumanRig : WasmBehaviour\n{\n    public GameObject model;\n    public Animator source;\n    public Animator target;\n\n    void Start()\n    {\n        HumanDescription desc = source.avatar.humanDescription;\n        Avatar rig = AvatarBuilder.BuildHumanAvatar(model, desc);\n        Debug.Log($\"Human rig valid {rig.isValid}, human {rig.isHuman}\");\n        if (rig.isValid) target.avatar = rig;\n    }\n}\n",
-      "explanation": "`BuildHumanAvatar` builds a humanoid Avatar from a HumanDescription. Building one from scratch needs `HumanBone` and `SkeletonBone` arrays, so here the description is borrowed from an existing rig with the same bone names.",
+      "explanation": "`BuildHumanAvatar` builds a humanoid Avatar from a HumanDescription. Building a description from scratch needs `HumanBone` and `SkeletonBone` arrays, so the script borrows one from an existing rig with the same bone names.",
       "combine": [
         "UnityEngine.HumanDescription",
         "UnityEngine.Avatar.isHuman"

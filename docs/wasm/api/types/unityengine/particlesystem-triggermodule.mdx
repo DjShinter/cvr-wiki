@@ -4,15 +4,17 @@ description: "UnityEngine.ParticleSystem.TriggerModule for ChilloutVR WASM scrip
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Reacts when particles enter, exit or stay inside a list of colliders, and can kill them there. Get it from `particleSystem.trigger` and handle `OnParticleTrigger`. It has 12 bound members and works in worlds and props. In avatars, 12 members throw in the current game build and none run.
+Reacts when particles enter, exit or stay inside a list of colliders, and can kill them there. You get it from `particleSystem.trigger` and handle the events in `OnParticleTrigger`. Scripts in worlds and props can use 12 bound members. Avatar scripts are a different story in the current game build: 12 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.ParticleSystem.TriggerModule](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Rain that stops under a roof** (world script). Raindrops that enter the roof volume fire `OnParticleTrigger` and particles inside it are killed, so nobody gets wet under the shelter.
+### Rain that stops under a roof
+
+Raindrops entering the roof volume fire `OnParticleTrigger`, and any particle inside the volume is killed. Nobody gets wet under the shelter. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -42,7 +44,15 @@ public partial class RoofShelter : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -63,7 +73,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### AddCollider
 
-Adds a collider the particles are tested against. Here snow that drifts into a campfire volume melts away. (prop script)
+Adds a collider for the particles to be tested against. Snow drifting into the campfire volume melts away. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -90,7 +100,7 @@ Combine with [`ParticleSystem.TriggerModule.inside`](/wasm/api/types/unityengine
 
 ### colliderCount
 
-How many collider slots the module has. Loop up to it with `GetCollider`. (prop script)
+Number of collider slots on the module. Loop up to it with `GetCollider`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -116,7 +126,7 @@ Combine with [`ParticleSystem.TriggerModule.GetCollider`](/wasm/api/types/unitye
 
 ### colliderQueryMode
 
-Controls whether trigger callbacks record which collider a particle touched. `One` or `All` costs a little more but tells you the zone, `Disabled` is cheapest. (prop script)
+Whether trigger callbacks record which collider a particle touched. `One` or `All` costs a little more but tells you the zone; `Disabled` is the cheapest. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -143,7 +153,7 @@ Combine with [`ParticleSystem.TriggerModule.enter`](/wasm/api/types/unityengine/
 
 ### enabled
 
-Turns the trigger module on or off. Here rain is only blocked by the roof while a cover is deployed. (prop script)
+Turns the trigger module on or off. The roof only blocks rain while a cover is deployed. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -170,7 +180,7 @@ Combine with [`ParticleSystem.TriggerModule.AddCollider`](/wasm/api/types/unitye
 
 ### enter
 
-Chooses what happens the frame a particle enters a collider. With `Callback` the system calls `OnParticleTrigger` on scripts on the same object. (prop script)
+What happens on the frame a particle enters a collider. `Callback` makes the system call `OnParticleTrigger` on scripts on the same object. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -202,7 +212,7 @@ Combine with [`ParticleSystem.TriggerModule.exit`](/wasm/api/types/unityengine/p
 
 ### exit
 
-Chooses what happens when a particle leaves a collider. Killing on exit keeps fog particles inside their volume. (prop script)
+What happens when a particle leaves a collider. Killing particles on exit keeps fog inside its volume. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -228,7 +238,7 @@ Combine with [`ParticleSystem.TriggerModule.enter`](/wasm/api/types/unityengine/
 
 ### GetCollider
 
-Returns the collider in a slot, which may be empty. The result is a Component because both Collider and Collider2D are accepted. (prop script)
+The collider in a slot, which may be empty. It comes back as a Component because both Collider and Collider2D are accepted. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -256,7 +266,7 @@ Combine with [`ParticleSystem.TriggerModule.colliderCount`](/wasm/api/types/unit
 
 ### inside
 
-Chooses what happens every frame a particle is inside a collider. Killing inside a water volume stops bubbles or rain from going below the surface. (prop script)
+What happens on every frame a particle spends inside a collider. Kill them inside a water volume and bubbles or rain never go below the surface. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -283,7 +293,7 @@ Combine with [`ParticleSystem.TriggerModule.outside`](/wasm/api/types/unityengin
 
 ### outside
 
-Chooses what happens to particles outside every collider, here killing dust that drifts out of the room volume. (prop script)
+What happens to particles outside every collider. Dust that drifts out of the room volume gets killed. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -309,7 +319,7 @@ Combine with [`ParticleSystem.TriggerModule.inside`](/wasm/api/types/unityengine
 
 ### radiusScale
 
-Scales the particle radius used for trigger tests. A larger value makes particles register a little before they visibly touch the zone. (prop script)
+Scales the particle radius used in trigger tests. With a larger value, particles register a little before they visibly touch the zone. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -333,7 +343,7 @@ Combine with [`ParticleSystem.TriggerModule.inside`](/wasm/api/types/unityengine
 
 ### RemoveCollider
 
-Removes a collider by reference or index, here letting fog flow through a doorway once it opens. (prop script)
+Takes a collider out by reference or index. Once the doorway opens, fog flows through it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target and own content only" />
 
@@ -359,7 +369,7 @@ Combine with [`ParticleSystem.TriggerModule.AddCollider`](/wasm/api/types/unitye
 
 ### SetCollider
 
-Replaces the collider in a slot, so one trigger slot can be pointed at whichever zone is active. (prop script)
+Replaces the collider in a slot. One trigger slot can follow whichever zone is active. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -387,8 +397,8 @@ Combine with [`ParticleSystem.TriggerModule.AddCollider`](/wasm/api/types/unitye
 
 ## Combine with
 
-These are often used together with this type: [`ParticlePhysicsExtensions`](/wasm/api/types/unityengine/particlephysicsextensions), [`ParticleSystem.CollisionModule`](/wasm/api/types/unityengine/particlesystem-collisionmodule).
+You will often use this type together with [`ParticlePhysicsExtensions`](/wasm/api/types/unityengine/particlephysicsextensions) and [`ParticleSystem.CollisionModule`](/wasm/api/types/unityengine/particlesystem-collisionmodule).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

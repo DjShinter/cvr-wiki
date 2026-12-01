@@ -4,17 +4,19 @@ description: "UnityEngine.AudioChorusFilter for ChilloutVR WASM scripts: 7 bound
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: An audio filter that thickens a sound by mixing in delayed, modulated copies of it. Put it on an object with an `AudioSource`. It has 7 bound members and works in worlds and props. In avatars, 7 members throw in the current game build and none run.
+An audio filter that thickens a sound by mixing in delayed, modulated copies of it. Put it on an object that has an `AudioSource`. Scripts in worlds and props can use 7 bound members. Avatar scripts are a different story in the current game build: 7 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on avatars, props and worlds.
 
-Unity reference: [UnityEngine.AudioChorusFilter](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiochorusfilter) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiochorusfilter); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Underwater warble on a radio** (prop script). Fades in a heavy, fast chorus when the radio prop sinks below a water level so the music warbles underwater, and back out when it surfaces.
+### Underwater warble on a radio
+
+When the radio prop sinks below a water level, a heavy, fast chorus fades in and the music warbles. It fades back out when the radio surfaces. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -40,7 +42,15 @@ public partial class WarbleRadio : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -56,7 +66,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### delay
 
-`delay` is the chorus delay in milliseconds (0.1 to 100). Short delays thicken a voice, longer ones sound like doubled tracks. (prop script)
+The chorus delay in milliseconds (0.1 to 100). Short delays thicken a voice; longer ones sound like doubled tracks. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -80,7 +90,7 @@ Combine with [`AudioChorusFilter.rate`](/wasm/api/types/unityengine/audiochorusf
 
 ### depth
 
-`depth` (0 to 1) is how far the delay is modulated. Slowly swinging it makes a radio prop sound seasick. (prop script)
+How far the delay is modulated, from 0 to 1. Swing it slowly and a radio prop sounds seasick. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -103,7 +113,7 @@ Combine with [`AudioChorusFilter.rate`](/wasm/api/types/unityengine/audiochorusf
 
 ### dryMix
 
-`dryMix` is the level of the unprocessed signal. A single knob trades dry for wet. (prop script)
+The level of the unprocessed signal. One knob trades dry for wet. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -128,7 +138,7 @@ Combine with [`AudioChorusFilter.wetMix1`](/wasm/api/types/unityengine/audiochor
 
 ### rate
 
-`rate` is the modulation speed in hertz. Fast rates turn chorus into vibrato. (prop script)
+The modulation speed in hertz. At fast rates the chorus turns into vibrato. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -152,7 +162,7 @@ Combine with [`AudioChorusFilter.depth`](/wasm/api/types/unityengine/audiochorus
 
 ### wetMix1
 
-`wetMix1` is the level of the first chorus tap. Mixing in more taps makes a fuller ensemble sound. (prop script)
+Level of the first chorus tap. The more taps you mix in, the fuller the ensemble sounds. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -177,7 +187,7 @@ Combine with [`AudioChorusFilter.dryMix`](/wasm/api/types/unityengine/audiochoru
 
 ### wetMix2
 
-`wetMix2` is the level of the second, 90 degree phase shifted chorus tap. Mixing in more taps makes a fuller ensemble sound. (prop script)
+Level of the second chorus tap, phase shifted by 90 degrees. The more taps you mix in, the fuller the ensemble sounds. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -202,7 +212,7 @@ Combine with [`AudioChorusFilter.dryMix`](/wasm/api/types/unityengine/audiochoru
 
 ### wetMix3
 
-`wetMix3` is the level of the third, 180 degree phase shifted chorus tap. Mixing in more taps makes a fuller ensemble sound. (prop script)
+Level of the third chorus tap, phase shifted by 180 degrees. The more taps you mix in, the fuller the ensemble sounds. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -227,8 +237,8 @@ Combine with [`AudioChorusFilter.dryMix`](/wasm/api/types/unityengine/audiochoru
 
 ## Combine with
 
-These are often used together with this type: [`AudioSource`](/wasm/api/types/unityengine/audiosource), [`AudioLowPassFilter`](/wasm/api/types/unityengine/audiolowpassfilter), [`AudioEchoFilter`](/wasm/api/types/unityengine/audioechofilter).
+You will often use this type together with [`AudioSource`](/wasm/api/types/unityengine/audiosource), [`AudioLowPassFilter`](/wasm/api/types/unityengine/audiolowpassfilter) and [`AudioEchoFilter`](/wasm/api/types/unityengine/audioechofilter).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

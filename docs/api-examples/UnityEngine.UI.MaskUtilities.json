@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.UI.MaskUtilities",
-  "summary": "Static helpers used by masks: stencil depth, root sort canvas and descendant checks. Rarely needed, but useful when debugging nested masks.",
+  "summary": "Static helpers that masks use for stencil depth, the root sort canvas and descendant checks. You rarely need them outside debugging nested masks.",
   "example": {
     "title": "Debug nested UI masks",
     "target": "world",
     "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class MaskDebug : WasmBehaviour\n{\n    public Transform element;\n    public Transform scrollView;\n    public Mask mask;\n\n    void Start()\n    {\n        Transform root = MaskUtilities.FindRootSortOverrideCanvas(element);\n        int depth = MaskUtilities.GetStencilDepth(element, root);\n        bool inside = MaskUtilities.IsDescendantOrSelf(scrollView, element);\n        Debug.Log($\"Stencil depth {depth}, inside scroll view {inside}\");\n        MaskUtilities.NotifyStencilStateChanged(mask);\n    }\n}\n",
-    "explanation": "The script logs how many masks stack above an element and whether it sits inside a scroll view. More than eight nested stencil masks break masking."
+    "explanation": "The script logs how many masks stack above an element and whether it sits inside a scroll view. Masking breaks with more than eight nested stencil masks."
   },
   "combine": [
     "UnityEngine.UI.Mask",
@@ -15,7 +15,7 @@
     "FindRootSortOverrideCanvas": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class SortingRoot : WasmBehaviour\n{\n    public Transform item;\n\n    void Start()\n    {\n        Transform root = MaskUtilities.FindRootSortOverrideCanvas(item);\n        Canvas canvas = root.GetComponent<Canvas>();\n        Debug.Log(item.name + \" sorts with \" + root.name + (canvas != null ? \" (order \" + canvas.sortingOrder + \")\" : \"\"));\n    }\n}\n",
-      "explanation": "`FindRootSortOverrideCanvas` walks up to the nearest canvas that overrides sorting, or the root canvas. That canvas decides draw order for the item.",
+      "explanation": "`FindRootSortOverrideCanvas` walks up to the nearest canvas that overrides sorting, or else the root canvas. Draw order for the item comes from that canvas.",
       "combine": [
         "UnityEngine.UI.MaskUtilities.GetStencilDepth",
         "UnityEngine.Canvas.sortingOrder"
@@ -24,7 +24,7 @@
     "GetStencilDepth": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class MaskDepthWarning : WasmBehaviour\n{\n    public Transform[] elements;\n\n    void Start()\n    {\n        foreach (Transform e in elements)\n        {\n            int depth = MaskUtilities.GetStencilDepth(e, MaskUtilities.FindRootSortOverrideCanvas(e));\n            if (depth >= 8) Debug.LogWarning(e.name + \" is under \" + depth + \" masks; masking will break\");\n        }\n    }\n}\n",
-      "explanation": "`GetStencilDepth` counts the stencil masks between an element and a stop transform. Above eight nested masks the stencil buffer runs out.",
+      "explanation": "`GetStencilDepth` counts the stencil masks between an element and a stop transform. Keep an eye on it, since the stencil buffer runs out above eight nested masks.",
       "combine": [
         "UnityEngine.UI.MaskUtilities.FindRootSortOverrideCanvas",
         "UnityEngine.UI.Mask"
@@ -33,7 +33,7 @@
     "IsDescendantOrSelf": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ScrollContentCheck : WasmBehaviour\n{\n    public Transform scrollContent;\n    public Transform[] items;\n\n    void Start()\n    {\n        foreach (Transform item in items)\n            if (!MaskUtilities.IsDescendantOrSelf(scrollContent, item))\n                Debug.LogWarning(item.name + \" is outside the scroll view and will not be clipped\");\n    }\n}\n",
-      "explanation": "`IsDescendantOrSelf` returns true when the child is the father transform or somewhere below it. The script finds menu items that were placed outside the masked scroll view.",
+      "explanation": "`IsDescendantOrSelf` returns true when the child is the father transform or anywhere below it. The script uses it to find menu items placed outside the masked scroll view.",
       "combine": [
         "UnityEngine.UI.MaskUtilities.GetStencilDepth",
         "UnityEngine.Transform.IsChildOf"
@@ -42,7 +42,7 @@
     "Notify2DMaskStateChanged": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class RectMaskToggle : WasmBehaviour\n{\n    public RectMask2D clip;\n\n    [ExternallyVisible]\n    public void SetClipping(bool on)\n    {\n        clip.enabled = on;\n        MaskUtilities.Notify2DMaskStateChanged(clip);\n    }\n}\n",
-      "explanation": "`Notify2DMaskStateChanged` tells children of a RectMask2D that clipping changed so they recalculate. Pass a mask that belongs to your own content.",
+      "explanation": "After clipping changes, `Notify2DMaskStateChanged` tells the children of a RectMask2D to recalculate. Pass a mask that belongs to your own content.",
       "combine": [
         "UnityEngine.UI.MaskUtilities.NotifyStencilStateChanged",
         "UnityEngine.UI.RectMask2D"
@@ -51,7 +51,7 @@
     "NotifyStencilStateChanged": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class StencilMaskToggle : WasmBehaviour\n{\n    public Mask mask;\n\n    [ExternallyVisible]\n    public void SetMasked(bool on)\n    {\n        mask.enabled = on;\n        MaskUtilities.NotifyStencilStateChanged(mask);\n    }\n}\n",
-      "explanation": "`NotifyStencilStateChanged` makes the graphics under a stencil Mask rebuild their materials after the mask changes. The mask must belong to your own content.",
+      "explanation": "When a stencil Mask changes, `NotifyStencilStateChanged` makes the graphics under it rebuild their materials. The mask must belong to your own content.",
       "combine": [
         "UnityEngine.UI.MaskUtilities.Notify2DMaskStateChanged",
         "UnityEngine.UI.Mask"

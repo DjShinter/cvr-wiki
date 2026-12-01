@@ -5,7 +5,7 @@ tags: [cck, components, rendering, materials]
 source: "ABI.CCK.Components.CVRGlobalMaterialPropertyUpdater (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Writes one shader property on a material asset (not a per-renderer instance), so every Renderer sharing that material sees the new value. Drive it from an animation or from a [CVR Interactable](cvr-interactable) Set Property action.
+This component writes one shader property on a material asset rather than on a per-renderer instance, so every Renderer that shares the material sees the new value. You drive it from an animation or from a [CVR Interactable](cvr-interactable) Set Property action.
 
 <Badge text="Whitelisted: Props, Worlds" variant="success" />
 
@@ -21,10 +21,10 @@ TL;DR: Writes one shader property on a material asset (not a per-renderer instan
 | `vector4ValueAnimatable` | `Vector4` | | Animated value for `paramVector4`. |
 | `integerValueAnimatable` | `int`     | | Animated value for `paramInteger`. |
 
-In the editor, `OnValidate` copies the material's current value of the property into the matching animatable field (outside animation recording mode), so the inspector starts from the material's value.
+Outside animation recording mode, `OnValidate` copies the material's current value of the property into the matching animatable field in the editor, so the inspector starts out at whatever the material already has.
 
 :::tip[Finding the property name]
-Open the shader source or select the shader asset in Unity. Property declarations sit at the top of most shaders, in the `Properties` block.
+Open the shader source or select the shader asset in Unity. In most shaders the property declarations are at the top, in the `Properties` block.
 :::
 
 ### PropertyType
@@ -38,11 +38,11 @@ Open the shader source or select the shader asset in Unity. Property declaration
 
 ## Behaviour
 
-On `Start` the property ID is resolved and the material's current value is pushed once. When an animation updates the component (`OnDidApplyAnimationProperties`), the animatable field that matches `propertyType` is written to the material.
+On `Start` the property ID is resolved and the material's current value is pushed once. After that, whenever an animation updates the component (`OnDidApplyAnimationProperties`), the animatable field that matches `propertyType` is written to the material.
 
-A [CVR Interactable](cvr-interactable) Set Property action writes through the non-serialized `intValue`, `floatValue`, `vector4Value` or `integerValue` setters. Only the setter matching `propertyType` has an effect. The `*Animatable` fields are hidden from that action.
+A [CVR Interactable](cvr-interactable) Set Property action goes through the non-serialized `intValue`, `floatValue`, `vector4Value` or `integerValue` setters instead, and only the one matching `propertyType` has any effect. The `*Animatable` fields are hidden from that action.
 
-A write only happens when the value differs from the last value written (floats compare with `Mathf.Approximately`). The write goes to the `material` asset itself. Renderers that hold their own material instance (for example after something accessed `Renderer.material`) don't share it and won't change.
+Nothing is written unless the value differs from the last one written (floats are compared with `Mathf.Approximately`). The write goes to the `material` asset itself, so a Renderer that holds its own material instance, for example because something accessed `Renderer.material`, doesn't share it and won't change.
 
 ## Related
 
@@ -50,4 +50,4 @@ See [CVR Global Shader Updater](cvr-global-shader-updater), [CVR Material Driver
 
 ## Source
 
-The component is `ABI.CCK.Components.CVRGlobalMaterialPropertyUpdater` in `Assembly-CSharp.dll`.
+`ABI.CCK.Components.CVRGlobalMaterialPropertyUpdater` in `Assembly-CSharp.dll`.

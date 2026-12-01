@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.Collider",
-  "summary": "The base class of every 3D collider. Use it to switch triggers and collision on and off, read bounds, find the nearest surface point and tune per collider layer overrides on your prop or world.",
+  "summary": "The base class of every 3D collider. On a prop or in a world you use it to switch triggers and collision on and off, read bounds, find the nearest surface point, and tune per collider layer overrides.",
   "example": {
     "title": "Toggle a sliding door's blocker with a button",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DoorBlocker : WasmBehaviour\n{\n    public Collider blocker;\n    public GameObject doorVisual;\n\n    [WasmSerialized] private bool open;\n\n    [ExternallyVisible]\n    public void Toggle()\n    {\n        open = !open;\n        blocker.isTrigger = open;\n        doorVisual.SetActive(!open);\n        Debug.Log($\"Door is now {(open ? \"open\" : \"closed\")}\");\n    }\n}\n",
-    "explanation": "A button on the prop calls Toggle, which turns the blocking collider into a trigger so players and objects can pass while the door mesh is hidden. Drag the door collider and its renderer object into the inspector fields."
+    "explanation": "A button on the prop calls Toggle, which hides the door mesh and turns the blocking collider into a trigger so players and objects can pass. Drag the door collider and its renderer object into the inspector fields."
   },
   "combine": [
     "UnityEngine.BoxCollider",
@@ -17,7 +17,7 @@
     "ClosestPoint": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing CVR;\n\npublic partial class HazardProximity : WasmBehaviour\n{\n    public Collider hazard;\n    public GameObject warningLight;\n    public float warnDistance = 1f;\n\n    void Update()\n    {\n        Player me = LocalPlayer.PlayerObject;\n        if (me == null) return;\n        Vector3 playerPos = me.GetGameObject().transform.position;\n        Vector3 nearest = hazard.ClosestPoint(playerPos);\n        bool close = Vector3.Distance(nearest, playerPos) < warnDistance;\n        if (warningLight.activeSelf != close) warningLight.SetActive(close);\n    }\n}\n",
-      "explanation": "ClosestPoint returns the point on the collider surface nearest to a world position, which gives an exact distance to irregular shapes. This prop measures how close the local player is to a hazard and raises a warning light inside one meter.",
+      "explanation": "ClosestPoint returns the point on the collider surface nearest to a world position, giving you an exact distance even to irregular shapes. The prop measures how close the local player is to a hazard and turns on a warning light inside one meter.",
       "combine": [
         "UnityEngine.Collider.ClosestPointOnBounds",
         "UnityEngine.Vector3.Distance",
@@ -27,7 +27,7 @@
     "ClosestPointOnBounds": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing CVR;\n\npublic partial class WaterfallAmbience : WasmBehaviour\n{\n    public Collider waterfallVolume;\n    public AudioSource roar;\n    public float fadeDistance = 15f;\n\n    void Update()\n    {\n        Player me = LocalPlayer.PlayerObject;\n        if (me == null) return;\n        Vector3 pos = me.GetGameObject().transform.position;\n        float d = Vector3.Distance(waterfallVolume.ClosestPointOnBounds(pos), pos);\n        roar.volume = Mathf.Clamp01(1f - d / fadeDistance);\n    }\n}\n",
-      "explanation": "ClosestPointOnBounds clamps a position to the collider's axis aligned box, which is cheaper than ClosestPoint and good enough for fading ambience. This world fades a waterfall sound by how far the local player is from the waterfall's bounding box.",
+      "explanation": "ClosestPointOnBounds clamps a position to the collider's axis aligned box. It is cheaper than ClosestPoint and good enough for fading ambience, as in this world, where a waterfall sound fades with the local player's distance from the waterfall's bounding box.",
       "combine": [
         "UnityEngine.Collider.ClosestPoint",
         "UnityEngine.Collider.bounds",
@@ -37,7 +37,7 @@
     "Raycast": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TargetBoardPointer : WasmBehaviour\n{\n    public Transform muzzle;\n    public Collider targetBoard;\n    public Transform hitMarker;\n\n    void Update()\n    {\n        Ray ray = new Ray(muzzle.position, muzzle.forward);\n        RaycastHit hit;\n        if (targetBoard.Raycast(ray, out hit, 20f))\n        {\n            hitMarker.gameObject.SetActive(true);\n            hitMarker.position = hit.point;\n        }\n        else\n        {\n            hitMarker.gameObject.SetActive(false);\n        }\n    }\n}\n",
-      "explanation": "Collider.Raycast tests a ray against this one collider only and ignores everything else in the scene. A laser pointer prop uses it to find where it hits its own target board and moves a marker there.",
+      "explanation": "Collider.Raycast tests a ray against this one collider and ignores everything else in the scene. A laser pointer prop finds where it hits its own target board and moves a marker there.",
       "combine": [
         "UnityEngine.Ray",
         "UnityEngine.RaycastHit.point",
@@ -47,7 +47,7 @@
     "attachedArticulationBody": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ArmTouchWake : WasmBehaviour\n{\n    public Collider[] segments;\n\n    void Start()\n    {\n        foreach (Collider c in segments)\n        {\n            if (c.attachedArticulationBody == null)\n                Debug.LogWarning($\"{c.gameObject.name} is not part of the arm\");\n        }\n    }\n\n    void OnCollisionEnter(Collision collision)\n    {\n        foreach (Collider c in segments)\n        {\n            ArticulationBody body = c.attachedArticulationBody;\n            if (body != null && body.IsSleeping()) body.WakeUp();\n        }\n    }\n}\n",
-      "explanation": "attachedArticulationBody returns the ArticulationBody the collider belongs to, or null. This world machine uses it to wake the whole robot arm when something touches one of its segments.",
+      "explanation": "Returns the ArticulationBody the collider belongs to, or null. When something touches one of its segments, the world machine wakes the whole robot arm.",
       "combine": [
         "UnityEngine.ArticulationBody",
         "UnityEngine.Collider.attachedRigidbody"
@@ -56,7 +56,7 @@
     "attachedRigidbody": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FanZone : WasmBehaviour\n{\n    public float strength = 12f;\n\n    void OnTriggerStay(Collider other)\n    {\n        Rigidbody body = other.attachedRigidbody;\n        if (body == null || body.isKinematic) return;\n        body.AddForce(transform.forward * strength, ForceMode.Acceleration);\n    }\n}\n",
-      "explanation": "attachedRigidbody returns the Rigidbody a collider is part of, which is how a trigger finds the body to push. This prop fan blows every non kinematic body that enters its trigger.",
+      "explanation": "Returns the Rigidbody a collider is part of, which is how a trigger finds the body to push. The prop fan blows every non kinematic body that enters its trigger.",
       "combine": [
         "UnityEngine.Rigidbody.AddForce",
         "UnityEngine.Rigidbody.isKinematic",
@@ -66,7 +66,7 @@
     "bounds": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CrateCounter : WasmBehaviour\n{\n    public Collider crateVolume;\n    public Transform[] balls;\n\n    [ExternallyVisible]\n    public void CountStored()\n    {\n        Bounds box = crateVolume.bounds;\n        int stored = 0;\n        foreach (Transform ball in balls)\n        {\n            Vector3 p = ball.position;\n            if (p.x >= box.min.x && p.y >= box.min.y && p.z >= box.min.z &&\n                p.x <= box.max.x && p.y <= box.max.y && p.z <= box.max.z) stored++;\n        }\n        Debug.Log($\"{stored} of {balls.Length} balls are in the crate ({box.size.x:F1} m wide)\");\n    }\n}\n",
-      "explanation": "bounds is the collider's world space axis aligned box. A storage crate prop compares each ball's position with the min and max corners of the crate's bounds to count it as stored.",
+      "explanation": "The collider's axis aligned box in world space. A storage crate prop counts a ball as stored when its position falls between the min and max corners of the crate's bounds.",
       "combine": [
         "UnityEngine.Bounds.min",
         "UnityEngine.Bounds.max",
@@ -76,7 +76,7 @@
     "contactOffset": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ThinPieceSetup : WasmBehaviour\n{\n    public Collider[] cards;\n    public float offset = 0.002f;\n\n    void Start()\n    {\n        foreach (Collider card in cards)\n        {\n            float before = card.contactOffset;\n            card.contactOffset = Mathf.Max(0.0001f, offset);\n            Debug.Log($\"{card.gameObject.name}: {before} to {card.contactOffset}\");\n        }\n    }\n}\n",
-      "explanation": "contactOffset is the distance at which the solver starts generating contacts. Thin, fast pieces such as cards or coins jitter less with a smaller value, so this prop shrinks it on all of its piece colliders.",
+      "explanation": "The distance at which the solver starts generating contacts. Thin, fast pieces such as cards or coins jitter less with a smaller value, and the prop shrinks it on all its piece colliders.",
       "combine": [
         "UnityEngine.Physics.defaultContactOffset",
         "UnityEngine.Rigidbody.collisionDetectionMode"
@@ -85,7 +85,7 @@
     "enabled": {
       "target": "world",
       "code": "using System;\nusing UnityEngine;\nusing WasmScripting;\nusing CVR;\n\npublic partial class SharedGate : WasmBehaviour\n{\n    public Collider gateCollider;\n\n    void Start() { Networking.OnReceiveMessage += OnMessage; }\n    void OnDestroy() { Networking.OnReceiveMessage -= OnMessage; }\n\n    [ExternallyVisible]\n    public void ToggleGate()\n    {\n        if (Networking.GetInstanceOwner() != LocalPlayer.PlayerObject) return;\n        gateCollider.enabled = !gateCollider.enabled;\n        using var w = new BufferWriter(1);\n        w.Write(gateCollider.enabled);\n        Networking.SendMessage(w, null, SendType.Reliable);\n    }\n\n    private void OnMessage(Player sender, Span<byte> data)\n    {\n        if (sender != Networking.GetInstanceOwner()) return;\n        var r = new BufferReader(data);\n        r.Read(out bool on);\n        gateCollider.enabled = on;\n    }\n}\n",
-      "explanation": "Setting enabled to false removes the collider from physics without hiding the object. This world opens a gate for everyone: the instance owner flips the collider and broadcasts the state so all clients match.",
+      "explanation": "Set enabled to false and the collider leaves physics while the object stays visible. The world opens a gate for everyone this way: the instance owner flips the collider and broadcasts the state so all clients match.",
       "combine": [
         "UnityEngine.Collider.isTrigger",
         "CVR.Networking.SendMessage",
@@ -95,7 +95,7 @@
     "excludeLayers": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing CVR;\n\npublic partial class GhostBlock : WasmBehaviour\n{\n    public Collider block;\n\n    [ExternallyVisible]\n    public void SetGhost(bool ghost)\n    {\n        int playerLayers = (1 << CVRLayers.PlayerLocal) | (1 << CVRLayers.PlayerNetwork);\n        LayerMask mask = block.excludeLayers;\n        mask.value = ghost ? (mask.value | playerLayers) : (mask.value & ~playerLayers);\n        block.excludeLayers = mask;\n    }\n}\n",
-      "explanation": "excludeLayers lists layers this collider ignores on top of the project collision matrix. A ghost mode button makes a prop block pass through players by excluding the player layers while the prop still rests on the floor.",
+      "explanation": "excludeLayers lists layers this collider ignores, on top of the project collision matrix. A ghost mode button lets a prop block pass through players by excluding the player layers, while the prop still rests on the floor.",
       "combine": [
         "UnityEngine.Collider.includeLayers",
         "UnityEngine.LayerMask",
@@ -105,7 +105,7 @@
     "hasModifiableContacts": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ContactFlagAudit : WasmBehaviour\n{\n    public Collider[] worldColliders;\n\n    void Start()\n    {\n        int cleared = 0;\n        foreach (Collider c in worldColliders)\n        {\n            if (!c.hasModifiableContacts) continue;\n            c.hasModifiableContacts = false;\n            cleared++;\n        }\n        Debug.Log($\"Cleared modifiable contacts on {cleared} colliders\");\n    }\n}\n",
-      "explanation": "hasModifiableContacts flags a collider for Unity's contact modification callbacks. Those callbacks are not part of the bound scripting surface, so in a ChilloutVR script the flag is only worth reading back or turning off to skip the extra cost.",
+      "explanation": "Flags a collider for Unity's contact modification callbacks. Those callbacks are not part of the bound scripting surface, so in a ChilloutVR script the flag is only worth reading back, or turning off to skip the extra cost.",
       "combine": [
         "UnityEngine.Collider.providesContacts",
         "UnityEngine.Collider.enabled"
@@ -114,7 +114,7 @@
     "includeLayers": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing CVR;\n\npublic partial class ShieldLayers : WasmBehaviour\n{\n    public Collider shield;\n\n    void Start()\n    {\n        LayerMask mask = shield.includeLayers;\n        mask.value |= 1 << CVRLayers.PassPlayer;\n        shield.includeLayers = mask;\n        shield.layerOverridePriority = 10;\n        Debug.Log($\"Shield include mask: {shield.includeLayers.value}\");\n    }\n}\n",
-      "explanation": "includeLayers forces collisions with layers that the collision matrix would otherwise skip. This prop shield also collides with the PassPlayer layer, so it can stop objects that normally go through barriers.",
+      "explanation": "includeLayers forces collisions with layers the collision matrix would otherwise skip. The prop shield also collides with the PassPlayer layer and can stop objects that normally go through barriers.",
       "combine": [
         "UnityEngine.Collider.excludeLayers",
         "UnityEngine.Collider.layerOverridePriority",
@@ -124,7 +124,7 @@
     "isTrigger": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing CVR;\n\npublic partial class FinishLine : WasmBehaviour\n{\n    public Collider line;\n\n    void Start()\n    {\n        line.isTrigger = true;\n    }\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        Debug.Log($\"{player.GetUsername()} crossed the finish line at {Time.time:F2}\");\n    }\n}\n",
-      "explanation": "isTrigger turns a solid collider into a volume that reports players instead of blocking them. This finish line prop makes its collider a trigger at start and logs who crosses it.",
+      "explanation": "isTrigger turns a solid collider into a volume that reports players instead of blocking them. The finish line prop makes its collider a trigger at start and logs who crosses it.",
       "combine": [
         "UnityEngine.Collider.enabled",
         "CVR.Player.GetUsername"
@@ -133,7 +133,7 @@
     "layerOverridePriority": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing CVR;\n\npublic partial class BumperPriority : WasmBehaviour\n{\n    public Collider bumper;\n    public int priority = 100;\n\n    void Start()\n    {\n        LayerMask mask = bumper.excludeLayers;\n        mask.value |= 1 << CVRLayers.PlayerNetwork;\n        bumper.excludeLayers = mask;\n        bumper.layerOverridePriority = priority;\n        Debug.Log($\"Bumper override priority is {bumper.layerOverridePriority}\");\n    }\n}\n",
-      "explanation": "When two colliders disagree about including or excluding each other, the one with the higher layerOverridePriority wins. This prop sets a high priority on its bumper so its exclude list always applies.",
+      "explanation": "When two colliders disagree about including or excluding each other, the one with the higher layerOverridePriority wins. Giving its bumper a high priority makes sure the prop's exclude list always applies.",
       "combine": [
         "UnityEngine.Collider.includeLayers",
         "UnityEngine.Collider.excludeLayers"
@@ -142,7 +142,7 @@
     "material": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing CVR;\n\npublic partial class FreezingPuddle : WasmBehaviour\n{\n    public Collider puddle;\n    public Collider iceTemplate;\n    public Renderer puddleRenderer;\n    public Color iceColor = new Color(0.7f, 0.9f, 1f);\n    private bool frozen;\n\n    void OnPlayerCollisionEnter(Player player)\n    {\n        if (frozen) return;\n        frozen = true;\n        puddle.material = iceTemplate.sharedMaterial;\n        puddleRenderer.material.color = iceColor;\n        Debug.Log($\"{player.GetUsername()} froze the puddle\");\n    }\n}\n",
-      "explanation": "`material` sets the physic material of this collider alone. The friction values on a physic material are not bound in the current game build, so make a low friction ice material in the editor, put it on a disabled template collider and copy it over when a player steps on the world's puddle.",
+      "explanation": "`material` sets the physic material of this collider alone. The friction values on a physic material are not bound in the current game build, so build a low friction ice material in the editor, put it on a disabled template collider, and copy it over when a player steps on the world's puddle.",
       "combine": [
         "UnityEngine.Collider.sharedMaterial",
         "CVR.Player.GetUsername"
@@ -151,7 +151,7 @@
     "providesContacts": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DecorationContacts : WasmBehaviour\n{\n    public Collider[] decorations;\n\n    void Start()\n    {\n        foreach (Collider c in decorations)\n        {\n            if (c.providesContacts)\n            {\n                Debug.Log($\"{c.gameObject.name} provided contacts, turning off\");\n                c.providesContacts = false;\n            }\n        }\n    }\n}\n",
-      "explanation": "providesContacts makes Unity report contact pairs for the collider even when no collision callback needs them. Normal OnCollisionEnter already gets contacts, so this script reads the flag and switches it off on decoration colliders to save work.",
+      "explanation": "Makes Unity report contact pairs for the collider even when no collision callback needs them. OnCollisionEnter already gets contacts without it, so the script reads the flag and switches it off on decoration colliders to save work.",
       "combine": [
         "UnityEngine.Collider.hasModifiableContacts",
         "UnityEngine.Collision.contactCount"
@@ -160,7 +160,7 @@
     "sharedMaterial": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BallBounceMode : WasmBehaviour\n{\n    public Collider ball;\n    public Collider bouncyTemplate;\n    public Collider deadTemplate;\n    private bool bouncy;\n\n    [ExternallyVisible]\n    public void ToggleBounce()\n    {\n        bouncy = !bouncy;\n        ball.sharedMaterial = bouncy ? bouncyTemplate.sharedMaterial : deadTemplate.sharedMaterial;\n        Debug.Log(bouncy ? \"Ball is bouncy\" : \"Ball is dead\");\n    }\n}\n",
-      "explanation": "sharedMaterial swaps the physic material asset without making a copy. Physic material fields and the physic material type itself cannot be used from scripts in the current game build, so the bouncy and dead materials sit on two disabled template colliders assigned in the inspector, and the ball prop copies one of them from a button.",
+      "explanation": "sharedMaterial swaps the physic material asset without making a copy. In the current game build scripts cannot use physic material fields or the physic material type itself, so the bouncy and dead materials sit on two disabled template colliders assigned in the inspector, and a button on the ball prop copies one of them over.",
       "combine": [
         "UnityEngine.Collider.material"
       ]

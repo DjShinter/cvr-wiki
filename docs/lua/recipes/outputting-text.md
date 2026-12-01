@@ -4,7 +4,7 @@ description: "Set text on TextMeshPro, TextMeshProUGUI or legacy UI Text compone
 tags: [lua, recipes]
 ---
 
-TL;DR: Bind the text GameObject, get its `TMPro.TextMeshPro`, `TMPro.TextMeshProUGUI` or `UnityEngine.UI.Text` component by name, and set `text`. The text object has to be inside your own content.
+To show text from a script, bind the text GameObject as `textGameObject`, get its `TMPro.TextMeshPro`, `TMPro.TextMeshProUGUI` or `UnityEngine.UI.Text` component by name, and set `text`. The text object has to be inside your own content, because writes to anything outside it are refused.
 
 ## TextMeshPro (version without canvas)
 

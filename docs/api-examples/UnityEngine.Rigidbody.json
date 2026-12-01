@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.Rigidbody",
-  "summary": "Rigidbody puts a GameObject under the physics engine so it falls, collides and reacts to forces. In ChilloutVR scripts you use it to push props, launch balls, build doors and vehicles, and read how fast something is moving; the target body must belong to your own prop or world.",
+  "summary": "A Rigidbody hands a GameObject to the physics engine: it falls, collides and reacts to forces. ChilloutVR scripts use it to push props, launch balls, build doors and vehicles, and read how fast something is moving. The body you change must belong to your own prop or world.",
   "example": {
     "title": "Kick a ball prop when it is hit",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class KickableBall : WasmBehaviour\n{\n    public float kickStrength = 4f;\n    public float minImpactSpeed = 1.5f;\n    private Rigidbody body;\n\n    void Start()\n    {\n        body = GetComponent<Rigidbody>();\n    }\n\n    void OnCollisionEnter(Collision collision)\n    {\n        Vector3 relative = collision.relativeVelocity;\n        if (relative.magnitude < minImpactSpeed) return;\n\n        Vector3 direction = relative.normalized;\n        body.AddForce(direction * kickStrength, ForceMode.Impulse);\n        body.AddTorque(UnityEngine.Random.insideUnitSphere * kickStrength * 0.2f, ForceMode.Impulse);\n    }\n}\n",
-    "explanation": "Put this on a ball prop that has a Rigidbody and a SphereCollider. When something hits it hard enough, the ball gets an extra impulse along the hit direction and a little spin, so it flies off like a kicked football."
+    "explanation": "Put this on a ball prop that has a Rigidbody and a SphereCollider. A hard enough hit gives the ball an extra impulse along the hit direction plus a little spin, and it flies off like a kicked football."
   },
   "combine": [
     "UnityEngine.Collider",
@@ -18,7 +18,7 @@
     "SetDensity": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MaterialCrate : WasmBehaviour\n{\n    public Rigidbody body;\n    public float woodDensity = 600f;\n    public float steelDensity = 7800f;\n    private bool isSteel;\n\n    [ExternallyVisible]\n    public void ToggleMaterial()\n    {\n        isSteel = !isSteel;\n        Vector3 size = body.GetComponent<Collider>().bounds.size;\n        float volume = size.x * size.y * size.z;\n        body.mass = volume * (isSteel ? steelDensity : woodDensity);\n        body.WakeUp();\n        Debug.Log($\"Crate now weighs {body.mass:F1} kg\");\n    }\n}\n",
-      "explanation": "`SetDensity` is not bound in the current game build, so the call does nothing and returns a default value. Work out the mass yourself and set `mass`, as this example does from the volume of the collider's bounds, which is exact for a box shaped crate. The button switches a crate prop between wood and steel and logs the resulting mass.",
+      "explanation": "The current game build does not bind `SetDensity`, so calling it does nothing and returns a default value. Work out the mass yourself and set `mass` instead; here it comes from the volume of the collider's bounds, exact for a box shaped crate. The button switches a crate prop between wood and steel and logs the resulting mass.",
       "combine": [
         "UnityEngine.Rigidbody.mass",
         "UnityEngine.Collider.bounds"
@@ -27,7 +27,7 @@
     "angularDrag": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FidgetSpinner : WasmBehaviour\n{\n    public Rigidbody body;\n    public float brakeFactor = 0.9f;\n    private bool braking;\n\n    [ExternallyVisible]\n    public void Flick()\n    {\n        body.AddRelativeTorque(Vector3.up * 2f, ForceMode.Impulse);\n    }\n\n    [ExternallyVisible]\n    public void ToggleBrake()\n    {\n        braking = !braking;\n    }\n\n    void FixedUpdate()\n    {\n        if (braking) body.angularVelocity *= brakeFactor;\n    }\n}\n",
-      "explanation": "`angularDrag` is not bound in the current game build, so the call does nothing and returns a default value. Set the free spin angular drag on the Rigidbody in the editor, and slow the spin from a script by scaling `angularVelocity`, which is still bound. This fidget spinner prop spins freely and brakes hard while the brake is on.",
+      "explanation": "`angularDrag` is not bound in the current game build. The call does nothing and returns a default value. Set the free spin angular drag on the Rigidbody in the editor instead, and slow a spin from script by scaling `angularVelocity`, which is still bound. The fidget spinner prop here spins freely and brakes hard while the brake is on.",
       "combine": [
         "UnityEngine.Rigidbody.angularVelocity",
         "UnityEngine.Rigidbody.AddRelativeTorque"
@@ -36,7 +36,7 @@
     "drag": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WaterVolume : WasmBehaviour\n{\n    public float waterDrag = 4f;\n\n    void OnTriggerStay(Collider other)\n    {\n        Rigidbody body = other.attachedRigidbody;\n        if (body == null) return;\n        Vector3 v = body.GetPointVelocity(body.worldCenterOfMass);\n        body.AddForce(-v * waterDrag, ForceMode.Acceleration);\n    }\n}\n",
-      "explanation": "`drag` is not bound in the current game build, so the call does nothing and returns a default value. Set the drag on the Rigidbody in the editor, or damp movement from a script with a force against the velocity. This trigger volume of water slows any of your own props inside it every physics step, so they sink gently, and stops as soon as they leave.",
+      "explanation": "Setting `drag` from a script has no effect: it is not bound in the current game build, does nothing and returns a default value. Put the drag on the Rigidbody in the editor, or damp movement with a force against the velocity. A water trigger volume does that every physics step for any of your own props inside it, letting them sink gently, and stops once they leave.",
       "combine": [
         "UnityEngine.Rigidbody.GetPointVelocity",
         "UnityEngine.Collider.isTrigger"
@@ -45,7 +45,7 @@
     "velocity": {
       "target": "prop",
       "code": "using UnityEngine;\nusing TMPro;\nusing WasmScripting;\n\npublic partial class Speedometer : WasmBehaviour\n{\n    public Rigidbody car;\n    public TextMeshProUGUI label;\n\n    void Update()\n    {\n        Vector3 velocity = car.GetPointVelocity(car.worldCenterOfMass);\n        label.text = $\"{velocity.magnitude * 3.6f:F0} km/h\";\n    }\n\n    [ExternallyVisible]\n    public void StopCar()\n    {\n        Vector3 current = car.GetPointVelocity(car.worldCenterOfMass);\n        car.AddForce(Vector3.zero - current, ForceMode.VelocityChange);\n        car.angularVelocity = Vector3.zero;\n    }\n}\n",
-      "explanation": "`velocity` is not bound in the current game build, so the call does nothing and returns a default value. Read the velocity with `GetPointVelocity` at the `worldCenterOfMass`, and change it with `AddForce(target - current, ForceMode.VelocityChange)`. A toy car prop reads it each frame to drive a speedometer label, and the reset button brings it to a stop. `angularVelocity` is still bound and can be set directly.",
+      "explanation": "`velocity` is not bound in the current game build; the call does nothing and returns a default value. To read velocity, call `GetPointVelocity` at the `worldCenterOfMass`, and to change it use `AddForce(target - current, ForceMode.VelocityChange)`. A toy car prop drives a speedometer label from that reading each frame, and its reset button brings it to a stop. `angularVelocity` is still bound and can be set directly.",
       "combine": [
         "UnityEngine.Rigidbody.GetPointVelocity",
         "UnityEngine.Rigidbody.AddForce",
@@ -55,7 +55,7 @@
     "AddExplosionForce": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BarrelBomb : WasmBehaviour\n{\n    public float power = 800f;\n    public float radius = 6f;\n    public float upwardsLift = 1.5f;\n\n    [ExternallyVisible]\n    public void Detonate()\n    {\n        Vector3 center = transform.position;\n        Collider[] hits = Physics.OverlapSphere(center, radius);\n        foreach (Collider hit in hits)\n        {\n            Rigidbody body = hit.attachedRigidbody;\n            if (body == null) continue;\n            body.AddExplosionForce(power, center, radius, upwardsLift, ForceMode.Force);\n        }\n    }\n}\n",
-      "explanation": "AddExplosionForce pushes a body away from a point with a falloff over the radius. The world bomb button finds every Rigidbody near the bomb with OverlapSphere and blasts them upward and outward.",
+      "explanation": "Pushes a body away from a point, with the force falling off over the radius. The world bomb button finds every Rigidbody near the bomb with OverlapSphere and blasts them upward and outward.",
       "combine": [
         "UnityEngine.Physics.OverlapSphere",
         "UnityEngine.Collider.attachedRigidbody"
@@ -64,7 +64,7 @@
     "AddForce": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Balloon : WasmBehaviour\n{\n    public Rigidbody body;\n    public float lift = 10.5f;\n    public float gust = 0.6f;\n\n    void FixedUpdate()\n    {\n        body.AddForce(Vector3.up * lift);\n    }\n\n    [ExternallyVisible]\n    public void Gust()\n    {\n        Vector3 side = new Vector3(UnityEngine.Random.Range(-1f, 1f), 0f, UnityEngine.Random.Range(-1f, 1f)).normalized;\n        body.AddForce(side * gust, ForceMode.Impulse);\n    }\n}\n",
-      "explanation": "AddForce pushes the body in world space. This balloon prop applies a constant upward force in FixedUpdate so it floats, and a button gives it a one time Impulse sideways like a gust of wind.",
+      "explanation": "AddForce pushes the body in world space. A balloon prop applies a constant upward force in FixedUpdate to float, and a button gives it a one time Impulse sideways like a gust of wind.",
       "combine": [
         "UnityEngine.ForceMode",
         "UnityEngine.Rigidbody.GetPointVelocity",
@@ -74,7 +74,7 @@
     "AddForceAtPosition": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HoverBoard : WasmBehaviour\n{\n    public Rigidbody body;\n    public Transform[] corners;\n    public float hoverHeight = 0.5f;\n    public float strength = 30f;\n\n    void FixedUpdate()\n    {\n        foreach (Transform corner in corners)\n        {\n            RaycastHit hit;\n            if (!Physics.Raycast(corner.position, Vector3.down, out hit, hoverHeight * 2f)) continue;\n            float squeeze = 1f - hit.distance / (hoverHeight * 2f);\n            body.AddForceAtPosition(Vector3.up * strength * squeeze, corner.position);\n        }\n    }\n}\n",
-      "explanation": "AddForceAtPosition applies force at a world point, so off center hits also make the body spin. This hover board prop raycasts down from each corner and pushes up at that corner, which keeps it level over bumpy ground.",
+      "explanation": "Force applied at a world point rather than the center, which means off center hits also make the body spin. A hover board prop raycasts down from each corner and pushes up at that corner to stay level over bumpy ground.",
       "combine": [
         "UnityEngine.Physics.Raycast",
         "UnityEngine.RaycastHit.point"
@@ -83,7 +83,7 @@
     "AddRelativeForce": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ToyRocket : WasmBehaviour\n{\n    public Rigidbody body;\n    public float thrust = 15f;\n    public float burnTime = 3f;\n    private float fuelLeft;\n\n    [ExternallyVisible]\n    public void Launch()\n    {\n        fuelLeft = burnTime;\n        body.WakeUp();\n    }\n\n    void FixedUpdate()\n    {\n        if (fuelLeft <= 0f) return;\n        fuelLeft -= Time.fixedDeltaTime;\n        body.AddRelativeForce(Vector3.forward * thrust, ForceMode.Force);\n    }\n}\n",
-      "explanation": "AddRelativeForce pushes along the body's own axes, so forward always means the nose of the object. This toy rocket prop thrusts along its local forward axis while the fuel lasts, whichever way it points.",
+      "explanation": "Unlike AddForce, this pushes along the body's own axes, and forward always means the nose of the object. A toy rocket prop thrusts along its local forward axis for as long as the fuel lasts, whichever way it points.",
       "combine": [
         "UnityEngine.Rigidbody.AddRelativeTorque",
         "CVR.CVRInput"
@@ -92,7 +92,7 @@
     "AddRelativeTorque": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DroneYaw : WasmBehaviour\n{\n    public Rigidbody body;\n    public float yawTorque = 0.8f;\n    private float steer;\n\n    [ExternallyVisible]\n    public void SteerLeft() { steer = -1f; }\n\n    [ExternallyVisible]\n    public void SteerRight() { steer = 1f; }\n\n    [ExternallyVisible]\n    public void SteerStop() { steer = 0f; }\n\n    void FixedUpdate()\n    {\n        if (steer == 0f) return;\n        body.AddRelativeTorque(0f, steer * yawTorque, 0f, ForceMode.Acceleration);\n    }\n}\n",
-      "explanation": "AddRelativeTorque spins the body around its own local axes. A drone prop uses it to yaw left and right around its own up axis when the steering buttons are pressed, no matter how it is tilted.",
+      "explanation": "Spins the body around its own local axes. A drone prop yaws left and right around its own up axis when the steering buttons are pressed, however it happens to be tilted.",
       "combine": [
         "UnityEngine.Rigidbody.AddRelativeForce",
         "UnityEngine.Rigidbody.maxAngularVelocity"
@@ -101,7 +101,7 @@
     "AddTorque": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PrizeWheel : WasmBehaviour\n{\n    public Rigidbody wheel;\n    public float minSpin = 20f;\n    public float maxSpin = 40f;\n\n    void Start()\n    {\n        wheel.maxAngularVelocity = 30f;\n    }\n\n    [ExternallyVisible]\n    public void Spin()\n    {\n        float amount = UnityEngine.Random.Range(minSpin, maxSpin);\n        wheel.AddTorque(Vector3.up * amount, ForceMode.VelocityChange);\n    }\n}\n",
-      "explanation": "AddTorque spins the body around world axes. A carnival wheel in a world gets a random strong spin around world up when a player presses the spin button, and the angular drag set on its Rigidbody in the editor lets it coast to a stop.",
+      "explanation": "AddTorque spins the body around world axes. Pressing the spin button on a carnival wheel in a world gives it a random strong spin around world up, and the angular drag set on its Rigidbody in the editor lets it coast to a stop.",
       "combine": [
         "UnityEngine.Rigidbody.angularVelocity",
         "UnityEngine.Rigidbody.maxAngularVelocity"
@@ -110,7 +110,7 @@
     "ClosestPointOnBounds": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing CVR;\n\npublic partial class BoulderProximity : WasmBehaviour\n{\n    public Rigidbody boulder;\n    public float warnDistance = 2f;\n    private bool warned;\n\n    void Update()\n    {\n        Player me = LocalPlayer.PlayerObject;\n        if (me == null) return;\n        Vector3 feet = me.GetGameObject().transform.position;\n        Vector3 nearest = boulder.ClosestPointOnBounds(feet);\n        bool close = Vector3.Distance(nearest, feet) < warnDistance;\n        if (close && !warned) Debug.Log(\"Watch out, the boulder is right next to you\");\n        warned = close;\n    }\n}\n",
-      "explanation": "ClosestPointOnBounds returns the nearest point on the body's bounding box, which is a cheap distance test for large objects. A boulder in a world logs a warning when the local player stands within two meters of its bounds.",
+      "explanation": "Returns the nearest point on the body's bounding box, a cheap distance test for large objects. A boulder in a world logs a warning when the local player stands within two meters of its bounds.",
       "combine": [
         "CVR.Player.GetGameObject",
         "UnityEngine.Vector3.Distance"
@@ -119,7 +119,7 @@
     "GetAccumulatedForce": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SailDebug : WasmBehaviour\n{\n    public Rigidbody boat;\n    public Vector3 wind = new Vector3(2f, 0f, 0f);\n    public float engine = 5f;\n\n    void FixedUpdate()\n    {\n        boat.AddForce(wind);\n        boat.AddRelativeForce(Vector3.forward * engine);\n\n        Vector3 total = boat.GetAccumulatedForce();\n        if (Time.frameCount % 60 == 0)\n            Debug.Log($\"Net push this step {total.magnitude:F2} N, accel {total.magnitude / boat.mass:F2}\");\n    }\n}\n",
-      "explanation": "GetAccumulatedForce returns the force added so far this physics step, before the solver applies it. A sail prop adds wind and thrust from separate sources and logs the combined push for debugging before the step runs.",
+      "explanation": "The force added so far this physics step, before the solver applies it. A sail prop adds wind and thrust from separate sources and logs the combined push for debugging before the step runs.",
       "combine": [
         "UnityEngine.Rigidbody.AddForce",
         "UnityEngine.Rigidbody.mass"
@@ -128,7 +128,7 @@
     "GetAccumulatedTorque": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GyroLimiter : WasmBehaviour\n{\n    public Rigidbody body;\n    public float steerTorque = 3f;\n    public float maxTorque = 2f;\n\n    void FixedUpdate()\n    {\n        body.AddTorque(Vector3.up * steerTorque);\n        body.AddTorque(UnityEngine.Random.insideUnitSphere);\n\n        Vector3 queued = body.GetAccumulatedTorque();\n        if (queued.magnitude > maxTorque)\n        {\n            Vector3 excess = queued - queued.normalized * maxTorque;\n            body.AddTorque(-excess);\n        }\n    }\n}\n",
-      "explanation": "GetAccumulatedTorque returns the torque queued for this physics step. A gyro toy clamps its own steering so that the sum of every torque source never goes past a limit, by checking the accumulated value and adding an opposing torque.",
+      "explanation": "GetAccumulatedTorque returns the torque queued for this physics step. A gyro toy checks it to clamp its own steering, adding an opposing torque whenever the sum of every torque source would go past a limit.",
       "combine": [
         "UnityEngine.Rigidbody.AddTorque",
         "UnityEngine.Rigidbody.AddRelativeTorque"
@@ -137,7 +137,7 @@
     "GetPointVelocity": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SwordStrike : WasmBehaviour\n{\n    public Rigidbody blade;\n    public float strikeSpeed = 4f;\n    public AudioSource hitSound;\n\n    void OnCollisionEnter(Collision collision)\n    {\n        Vector3 contact = collision.GetContact(0).point;\n        float speed = blade.GetPointVelocity(contact).magnitude;\n        if (speed < strikeSpeed) return;\n\n        hitSound.transform.position = contact;\n        hitSound.Play();\n        Debug.Log($\"Strike at {speed:F1} m/s\");\n    }\n}\n",
-      "explanation": "GetPointVelocity gives the speed of a point on the body, including rotation. A spinning sword prop measures how fast the exact contact point was moving when it hit something and only counts fast swings as a strike.",
+      "explanation": "Gives the speed of a point on the body, rotation included. A spinning sword prop measures how fast the exact contact point was moving when it hit something and only counts fast swings as a strike.",
       "combine": [
         "UnityEngine.Collision.GetContact",
         "UnityEngine.ContactPoint.point"
@@ -146,7 +146,7 @@
     "GetRelativePointVelocity": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BatSweetSpot : WasmBehaviour\n{\n    public Rigidbody bat;\n    public Vector3 sweetSpotLocal = new Vector3(0f, 0.7f, 0f);\n    public float boost = 1.5f;\n\n    void OnCollisionEnter(Collision collision)\n    {\n        Rigidbody ball = collision.rigidbody;\n        if (ball == null) return;\n\n        Vector3 tipVelocity = bat.GetRelativePointVelocity(sweetSpotLocal);\n        ball.AddForce(tipVelocity * boost, ForceMode.VelocityChange);\n    }\n}\n",
-      "explanation": "GetRelativePointVelocity is like GetPointVelocity but takes a point in the body's local space. A baseball bat prop checks the speed of its sweet spot, defined as a local offset along the bat, to decide how hard to send the ball.",
+      "explanation": "Same as GetPointVelocity, but the point is given in the body's local space. A baseball bat prop checks the speed of its sweet spot, defined as a local offset along the bat, to decide how hard to send the ball.",
       "combine": [
         "UnityEngine.Rigidbody.GetPointVelocity",
         "UnityEngine.Transform.InverseTransformPoint"
@@ -155,7 +155,7 @@
     "IsSleeping": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DiceReader : WasmBehaviour\n{\n    public Rigidbody die;\n    private bool rolling;\n\n    [ExternallyVisible]\n    public void Roll()\n    {\n        die.AddForce(Vector3.up * 3f, ForceMode.Impulse);\n        die.AddTorque(UnityEngine.Random.insideUnitSphere * 5f, ForceMode.Impulse);\n        rolling = true;\n    }\n\n    void Update()\n    {\n        if (!rolling || !die.IsSleeping()) return;\n        rolling = false;\n        Vector3 up = die.transform.InverseTransformDirection(Vector3.up);\n        Debug.Log($\"Die settled, local up axis is {up}\");\n    }\n}\n",
-      "explanation": "IsSleeping tells you the physics engine has stopped simulating a body because it came to rest. A world dice table waits until the thrown die is asleep and then reads which face points up.",
+      "explanation": "Once a body comes to rest the physics engine stops simulating it, and IsSleeping tells you when that has happened. A world dice table waits until the thrown die is asleep and then reads which face points up.",
       "combine": [
         "UnityEngine.Rigidbody.Sleep",
         "UnityEngine.Rigidbody.sleepThreshold"
@@ -164,7 +164,7 @@
     "Move": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpinningLift : WasmBehaviour\n{\n    public Rigidbody platform;\n    public float height = 2f;\n    public float period = 6f;\n    private Vector3 start;\n\n    void Start()\n    {\n        platform.isKinematic = true;\n        platform.interpolation = RigidbodyInterpolation.Interpolate;\n        start = platform.position;\n    }\n\n    void FixedUpdate()\n    {\n        float t = Time.time / period * Mathf.PI * 2f;\n        Vector3 target = start + Vector3.up * (Mathf.Sin(t) * 0.5f + 0.5f) * height;\n        Quaternion turn = Quaternion.Euler(0f, Time.time * 10f, 0f);\n        platform.Move(target, turn);\n    }\n}\n",
-      "explanation": "Move sets position and rotation together for the next physics step, which is the cleanest way to drive a kinematic body along a path. This elevator platform prop bobs up and down and slowly turns, carrying anything standing on it.",
+      "explanation": "Sets position and rotation together for the next physics step, the tidiest way to drive a kinematic body along a path. An elevator platform prop bobs up and down and slowly turns, carrying anything standing on it.",
       "combine": [
         "UnityEngine.Rigidbody.isKinematic",
         "UnityEngine.Rigidbody.interpolation"
@@ -173,7 +173,7 @@
     "MovePosition": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SlidingDoor : WasmBehaviour\n{\n    public Rigidbody door;\n    public Transform closedPoint;\n    public Transform openPoint;\n    public float speed = 1.5f;\n    private bool open;\n\n    [ExternallyVisible]\n    public void Toggle()\n    {\n        open = !open;\n    }\n\n    void FixedUpdate()\n    {\n        Vector3 goal = open ? openPoint.position : closedPoint.position;\n        Vector3 next = Vector3.MoveTowards(door.position, goal, speed * Time.fixedDeltaTime);\n        door.MovePosition(next);\n    }\n}\n",
-      "explanation": "MovePosition moves a kinematic body smoothly so physics objects on top are pushed along instead of teleported. A world sliding door opens and closes between two points when a player presses its button.",
+      "explanation": "Moving a kinematic body with MovePosition pushes physics objects on top along smoothly instead of teleporting it under them. A world sliding door opens and closes between two points when a player presses its button.",
       "combine": [
         "UnityEngine.Rigidbody.isKinematic",
         "UnityEngine.Vector3.MoveTowards"
@@ -182,7 +182,7 @@
     "MoveRotation": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Drawbridge : WasmBehaviour\n{\n    public Rigidbody bridge;\n    public float lowerAngle = 0f;\n    public float raiseAngle = 80f;\n    public float degreesPerSecond = 30f;\n    private bool raised = true;\n\n    [ExternallyVisible]\n    public void Toggle() { raised = !raised; }\n\n    void FixedUpdate()\n    {\n        Quaternion goal = Quaternion.Euler(raised ? raiseAngle : lowerAngle, 0f, 0f);\n        if (bridge.transform.parent != null) goal = bridge.transform.parent.rotation * goal;\n        Quaternion next = Quaternion.RotateTowards(bridge.rotation, goal, degreesPerSecond * Time.fixedDeltaTime);\n        bridge.MoveRotation(next);\n    }\n}\n",
-      "explanation": "MoveRotation rotates a kinematic body in a physics friendly way. A drawbridge prop lowers and raises by rotating its kinematic Rigidbody toward a target angle, so balls rolling on it react correctly.",
+      "explanation": "Rotates a kinematic body in a physics friendly way. A drawbridge prop lowers and raises by rotating its kinematic Rigidbody toward a target angle, and balls rolling on it react correctly.",
       "combine": [
         "UnityEngine.Rigidbody.MovePosition",
         "UnityEngine.Quaternion.RotateTowards"
@@ -191,7 +191,7 @@
     "ResetCenterOfMass": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RolyPoly : WasmBehaviour\n{\n    public Rigidbody body;\n    public Vector3 weightedCenter = new Vector3(0f, -0.3f, 0f);\n\n    [ExternallyVisible]\n    public void AddWeight()\n    {\n        body.centerOfMass = weightedCenter;\n        body.WakeUp();\n    }\n\n    [ExternallyVisible]\n    public void RemoveWeight()\n    {\n        body.ResetCenterOfMass();\n        body.WakeUp();\n        Debug.Log($\"Center of mass back to {body.centerOfMass}\");\n    }\n}\n",
-      "explanation": "ResetCenterOfMass puts the center of mass back to the value Unity computes from the colliders. A weighted toy uses a lowered center of mass so it always stands back up, and the reset button returns it to normal behaviour.",
+      "explanation": "Puts the center of mass back to the value Unity computes from the colliders. A weighted toy uses a lowered center of mass to always stand back up, and the reset button returns it to normal behaviour.",
       "combine": [
         "UnityEngine.Rigidbody.centerOfMass",
         "UnityEngine.Rigidbody.automaticCenterOfMass"
@@ -200,7 +200,7 @@
     "ResetInertiaTensor": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GrowingBlock : WasmBehaviour\n{\n    public Rigidbody body;\n    public BoxCollider box;\n    public float growStep = 0.25f;\n\n    [ExternallyVisible]\n    public void Grow()\n    {\n        box.size += Vector3.one * growStep;\n\n        body.ResetCenterOfMass();\n        body.ResetInertiaTensor();\n        body.WakeUp();\n    }\n}\n",
-      "explanation": "ResetInertiaTensor restores the rotational inertia computed from the colliders. After growing a prop's BoxCollider at runtime, calling it (with ResetCenterOfMass) makes the body spin like its new shape instead of its old one.",
+      "explanation": "Restores the rotational inertia computed from the colliders. After growing a prop's BoxCollider at runtime, call it (with ResetCenterOfMass) and the body spins like its new shape instead of its old one.",
       "combine": [
         "UnityEngine.Rigidbody.inertiaTensor",
         "UnityEngine.Rigidbody.automaticInertiaTensor"
@@ -209,7 +209,7 @@
     "Sleep": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PinReset : WasmBehaviour\n{\n    public Rigidbody[] pins;\n    private Vector3[] startPositions;\n    private Quaternion[] startRotations;\n\n    void Start()\n    {\n        startPositions = new Vector3[pins.Length];\n        startRotations = new Quaternion[pins.Length];\n        for (int i = 0; i < pins.Length; i++)\n        {\n            startPositions[i] = pins[i].position;\n            startRotations[i] = pins[i].rotation;\n        }\n    }\n\n    [ExternallyVisible]\n    public void ResetPins()\n    {\n        for (int i = 0; i < pins.Length; i++)\n        {\n            pins[i].AddForce(-pins[i].GetPointVelocity(pins[i].worldCenterOfMass), ForceMode.VelocityChange);\n            pins[i].angularVelocity = Vector3.zero;\n            pins[i].position = startPositions[i];\n            pins[i].rotation = startRotations[i];\n            pins[i].Sleep();\n        }\n    }\n}\n",
-      "explanation": "Sleep forces a body to stop simulating until something touches it. A world bowling lane resets its pins to their starting spots and puts each one to sleep so they do not wobble or tip before the next throw.",
+      "explanation": "Forces a body to stop simulating until something touches it. A world bowling lane resets its pins to their starting spots and puts each one to sleep, keeping them from wobbling or tipping before the next throw.",
       "combine": [
         "UnityEngine.Rigidbody.IsSleeping",
         "UnityEngine.Rigidbody.WakeUp"
@@ -218,7 +218,7 @@
     "SweepTest": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SafeSlider : WasmBehaviour\n{\n    public Rigidbody block;\n    public Vector3 direction = Vector3.forward;\n    public float speed = 1f;\n    public float gap = 0.02f;\n\n    void FixedUpdate()\n    {\n        float step = speed * Time.fixedDeltaTime;\n        Vector3 dir = transform.TransformDirection(direction).normalized;\n\n        RaycastHit hit;\n        if (block.SweepTest(dir, out hit, step + gap, QueryTriggerInteraction.Ignore))\n            step = Mathf.Max(0f, hit.distance - gap);\n\n        block.MovePosition(block.position + dir * step);\n    }\n}\n",
-      "explanation": "SweepTest moves the body's own colliders along a direction and reports the first thing they would hit. A kinematic sliding block prop uses it to stop just before a wall instead of passing through it.",
+      "explanation": "Moves the body's own colliders along a direction and reports the first thing they would hit. A kinematic sliding block prop uses it to stop just before a wall instead of passing through it.",
       "combine": [
         "UnityEngine.RaycastHit.distance",
         "UnityEngine.Rigidbody.MovePosition"
@@ -227,7 +227,7 @@
     "SweepTestAll": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PuckPreview : WasmBehaviour\n{\n    public Rigidbody puck;\n    public float range = 5f;\n\n    [ExternallyVisible]\n    public void Preview()\n    {\n        Vector3 dir = puck.transform.forward;\n        RaycastHit[] hits = puck.SweepTestAll(dir, range, QueryTriggerInteraction.Ignore);\n        Debug.Log($\"{hits.Length} objects between the puck and the end of the board\");\n        foreach (RaycastHit hit in hits)\n            Debug.Log($\"{hit.collider.name} at {hit.distance:F2} m\");\n    }\n\n    [ExternallyVisible]\n    public void Shoot()\n    {\n        puck.AddForce(puck.transform.forward * 3f, ForceMode.VelocityChange);\n    }\n}\n",
-      "explanation": "SweepTestAll returns every collider the body would pass through along a direction. A shuffleboard puck prop previews its path before a shot and logs how many objects are in the way.",
+      "explanation": "Where SweepTest stops at the first hit, SweepTestAll returns every collider the body would pass through along a direction. A shuffleboard puck prop previews its path before a shot and logs how many objects are in the way.",
       "combine": [
         "UnityEngine.Rigidbody.SweepTest",
         "UnityEngine.RaycastHit.collider"
@@ -236,7 +236,7 @@
     "WakeUp": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GravityFlip : WasmBehaviour\n{\n    public Rigidbody[] looseObjects;\n    private bool flipped;\n\n    [ExternallyVisible]\n    public void Flip()\n    {\n        flipped = !flipped;\n        foreach (Rigidbody body in looseObjects)\n        {\n            body.useGravity = true;\n            body.WakeUp();\n            if (flipped) body.AddForce(Vector3.up * 20f, ForceMode.Acceleration);\n        }\n    }\n\n    void FixedUpdate()\n    {\n        if (!flipped) return;\n        foreach (Rigidbody body in looseObjects)\n            body.AddForce(-Physics.gravity * 2f, ForceMode.Acceleration);\n    }\n}\n",
-      "explanation": "WakeUp makes a sleeping body simulate again. Sleeping bodies do not notice changes like a new gravity value, so a world gravity switch wakes every loose object after flipping gravity.",
+      "explanation": "Makes a sleeping body simulate again. Sleeping bodies do not notice changes like a new gravity value, and a world gravity switch has to wake every loose object after flipping gravity.",
       "combine": [
         "UnityEngine.Rigidbody.IsSleeping",
         "UnityEngine.Physics.gravity"
@@ -245,7 +245,7 @@
     "angularVelocity": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HummingTop : WasmBehaviour\n{\n    public Rigidbody top;\n    public AudioSource hum;\n    public float maxSpin = 40f;\n\n    [ExternallyVisible]\n    public void Spin()\n    {\n        top.maxAngularVelocity = maxSpin;\n        top.angularVelocity = top.transform.up * maxSpin;\n    }\n\n    void Update()\n    {\n        float spin = top.angularVelocity.magnitude / maxSpin;\n        hum.volume = spin;\n        hum.pitch = Mathf.Lerp(0.5f, 1.5f, spin);\n    }\n}\n",
-      "explanation": "angularVelocity is the spin of the body in radians per second around each world axis. A spinning top prop maps how fast it spins to the pitch of a humming sound and a button gives it a fresh spin.",
+      "explanation": "The spin of the body in radians per second around each world axis. A spinning top prop maps its spin speed to the pitch of a humming sound, and a button gives it a fresh spin.",
       "combine": [
         "UnityEngine.Rigidbody.AddTorque",
         "UnityEngine.AudioSource.pitch"
@@ -254,7 +254,7 @@
     "automaticCenterOfMass": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LowCenterCar : WasmBehaviour\n{\n    public Rigidbody car;\n    public float dropBelow = 0.2f;\n\n    void Start()\n    {\n        Vector3 computed = car.centerOfMass;\n        car.automaticCenterOfMass = false;\n        car.centerOfMass = computed + Vector3.down * dropBelow;\n    }\n\n    [ExternallyVisible]\n    public void UseAutomatic()\n    {\n        car.automaticCenterOfMass = true;\n        Debug.Log($\"Automatic center of mass: {car.centerOfMass}\");\n    }\n}\n",
-      "explanation": "automaticCenterOfMass decides whether Unity keeps computing the center of mass from the colliders. A toy car prop turns it off and sets a low center of mass so the car does not roll over in tight turns.",
+      "explanation": "Decides whether Unity keeps computing the center of mass from the colliders. Turn it off and set a low center of mass, as a toy car prop does here, and the car stops rolling over in tight turns.",
       "combine": [
         "UnityEngine.Rigidbody.centerOfMass",
         "UnityEngine.Rigidbody.ResetCenterOfMass"
@@ -263,7 +263,7 @@
     "automaticInertiaTensor": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StableDrone : WasmBehaviour\n{\n    public Rigidbody drone;\n    public float stiffness = 4f;\n\n    void Start()\n    {\n        Vector3 computed = drone.inertiaTensor;\n        drone.automaticInertiaTensor = false;\n        drone.inertiaTensor = computed * stiffness;\n    }\n\n    [ExternallyVisible]\n    public void Agile()\n    {\n        drone.automaticInertiaTensor = true;\n        drone.ResetInertiaTensor();\n    }\n}\n",
-      "explanation": "automaticInertiaTensor controls whether Unity derives rotational inertia from the colliders. A stable hover drone turns it off and uses a larger inertia so it resists being spun around by small bumps.",
+      "explanation": "Controls whether Unity derives rotational inertia from the colliders. A stable hover drone turns it off and uses a larger inertia to resist being spun around by small bumps.",
       "combine": [
         "UnityEngine.Rigidbody.inertiaTensor",
         "UnityEngine.Rigidbody.ResetInertiaTensor"
@@ -272,7 +272,7 @@
     "centerOfMass": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BoatBalance : WasmBehaviour\n{\n    public Rigidbody boat;\n    public Transform marker;\n    public Vector3 balancePoint = new Vector3(0f, -0.4f, -0.2f);\n\n    void Start()\n    {\n        boat.automaticCenterOfMass = false;\n        boat.centerOfMass = balancePoint;\n    }\n\n    void Update()\n    {\n        if (marker != null) marker.localPosition = boat.centerOfMass;\n    }\n}\n",
-      "explanation": "centerOfMass is the balance point in the body's local space. A boat prop places it low and slightly back so it floats upright, and a gizmo marker object is moved to show where it is.",
+      "explanation": "The balance point in the body's local space. A boat prop places it low and slightly back to float upright, and moves a gizmo marker object to show where it is.",
       "combine": [
         "UnityEngine.Rigidbody.worldCenterOfMass",
         "UnityEngine.Rigidbody.automaticCenterOfMass"
@@ -281,7 +281,7 @@
     "collisionDetectionMode": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DartCcd : WasmBehaviour\n{\n    public Rigidbody dart;\n    public float fastSpeed = 6f;\n\n    void FixedUpdate()\n    {\n        bool fast = dart.GetPointVelocity(dart.worldCenterOfMass).sqrMagnitude > fastSpeed * fastSpeed;\n        CollisionDetectionMode wanted = fast\n            ? CollisionDetectionMode.ContinuousDynamic\n            : CollisionDetectionMode.Discrete;\n        if (dart.collisionDetectionMode != wanted)\n            dart.collisionDetectionMode = wanted;\n    }\n\n    void OnCollisionEnter(Collision collision)\n    {\n        dart.isKinematic = true;\n    }\n}\n",
-      "explanation": "collisionDetectionMode chooses between cheap discrete checks and continuous checks that catch fast objects. A thrown dart prop switches to continuous detection only while it flies fast, so it never tunnels through a board but costs little at rest.",
+      "explanation": "Discrete checks are cheap, continuous checks catch fast objects. A thrown dart prop switches to continuous detection only while it flies fast: it never tunnels through a board, yet costs little at rest.",
       "combine": [
         "UnityEngine.CollisionDetectionMode",
         "UnityEngine.Rigidbody.GetPointVelocity"
@@ -290,7 +290,7 @@
     "constraints": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AirHockeyPuck : WasmBehaviour\n{\n    public Rigidbody puck;\n    private bool onTable = true;\n\n    void Start()\n    {\n        ApplyLock();\n    }\n\n    [ExternallyVisible]\n    public void ToggleTableLock()\n    {\n        onTable = !onTable;\n        ApplyLock();\n    }\n\n    private void ApplyLock()\n    {\n        puck.constraints = onTable\n            ? RigidbodyConstraints.FreezePositionY | RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ\n            : RigidbodyConstraints.None;\n    }\n}\n",
-      "explanation": "constraints freezes movement or rotation on chosen axes. An air hockey puck prop is locked to the table plane by freezing Y position and X and Z rotation, and a button unlocks it so it can be picked up and thrown.",
+      "explanation": "Freezes movement or rotation on chosen axes. An air hockey puck prop stays on the table plane with Y position and X and Z rotation frozen, and a button unlocks it for picking up and throwing.",
       "combine": [
         "UnityEngine.RigidbodyConstraints",
         "UnityEngine.Rigidbody.freezeRotation"
@@ -299,7 +299,7 @@
     "detectCollisions": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GhostCrate : WasmBehaviour\n{\n    public Rigidbody crate;\n    public float ghostSeconds = 3f;\n    private float ghostUntil;\n\n    [ExternallyVisible]\n    public void GoGhost()\n    {\n        crate.detectCollisions = false;\n        crate.useGravity = false;\n        ghostUntil = Time.time + ghostSeconds;\n    }\n\n    void Update()\n    {\n        if (crate.detectCollisions || Time.time < ghostUntil) return;\n        crate.detectCollisions = true;\n        crate.useGravity = true;\n    }\n}\n",
-      "explanation": "detectCollisions turns collision for the whole body on or off without disabling its colliders. A world ghost crate passes through walls for a few seconds after a button press and then turns solid again.",
+      "explanation": "Turns collision for the whole body on or off without disabling its colliders. A world ghost crate passes through walls for a few seconds after a button press and then turns solid again.",
       "combine": [
         "UnityEngine.Rigidbody.isKinematic",
         "UnityEngine.Collider.enabled"
@@ -308,7 +308,7 @@
     "excludeLayers": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing CVR;\n\npublic partial class PlayerSafeBall : WasmBehaviour\n{\n    public Rigidbody ball;\n\n    void Start()\n    {\n        int mask = (1 << CVRLayers.PlayerLocal) | (1 << CVRLayers.PlayerNetwork);\n        ball.excludeLayers = mask;\n    }\n\n    [ExternallyVisible]\n    public void AllowPlayers()\n    {\n        ball.excludeLayers = 0;\n        ball.WakeUp();\n    }\n}\n",
-      "explanation": "excludeLayers lists layers this body's colliders ignore. A soft ball prop ignores player colliders so it never shoves people around, while still bouncing off the world.",
+      "explanation": "Layers listed here are ignored by this body's colliders. A soft ball prop ignores player colliders and never shoves people around, while still bouncing off the world.",
       "combine": [
         "UnityEngine.LayerMask",
         "CVR.CVRLayers",
@@ -318,7 +318,7 @@
     "freezeRotation": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class UprightLantern : WasmBehaviour\n{\n    public Rigidbody lantern;\n\n    void Start()\n    {\n        lantern.freezeRotation = true;\n    }\n\n    [ExternallyVisible]\n    public void ToggleTumble()\n    {\n        lantern.freezeRotation = !lantern.freezeRotation;\n        if (lantern.freezeRotation)\n            lantern.MoveRotation(Quaternion.Euler(0f, lantern.rotation.eulerAngles.y, 0f));\n        lantern.WakeUp();\n    }\n}\n",
-      "explanation": "freezeRotation stops physics from rotating the body at all. A lantern prop keeps its upright orientation while physics moves it around, and a button lets it tumble freely.",
+      "explanation": "Stops physics from rotating the body at all. A lantern prop stays upright while physics moves it around, and a button lets it tumble freely.",
       "combine": [
         "UnityEngine.Rigidbody.constraints",
         "UnityEngine.Rigidbody.MoveRotation"
@@ -327,7 +327,7 @@
     "includeLayers": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing CVR;\n\npublic partial class RampCart : WasmBehaviour\n{\n    public Rigidbody cart;\n    public int rampLayer = CVRLayers.CVRContent1;\n\n    void Start()\n    {\n        cart.includeLayers = 1 << rampLayer;\n        Debug.Log($\"Cart includes layer mask {cart.includeLayers.value}\");\n    }\n\n    [ExternallyVisible]\n    public void ClearOverrides()\n    {\n        cart.includeLayers = 0;\n        cart.excludeLayers = 0;\n    }\n}\n",
-      "explanation": "includeLayers forces collisions with given layers even when the project collision matrix would skip them. A prop cart includes a content layer so it always collides with ramps on that layer.",
+      "explanation": "Forces collisions with given layers even when the project collision matrix would skip them. A prop cart includes a content layer to always collide with ramps on that layer.",
       "combine": [
         "UnityEngine.Rigidbody.excludeLayers",
         "UnityEngine.LayerMask"
@@ -336,7 +336,7 @@
     "inertiaTensor": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FlyingDisc : WasmBehaviour\n{\n    public Rigidbody disc;\n    public float spinInertia = 0.02f;\n    public float wobbleInertia = 0.01f;\n\n    void Start()\n    {\n        disc.automaticInertiaTensor = false;\n        disc.inertiaTensor = new Vector3(wobbleInertia, spinInertia, wobbleInertia);\n    }\n\n    [ExternallyVisible]\n    public void Throw()\n    {\n        disc.AddRelativeForce(Vector3.forward * 4f, ForceMode.VelocityChange);\n        disc.AddRelativeTorque(Vector3.up * 0.1f, ForceMode.Impulse);\n    }\n}\n",
-      "explanation": "inertiaTensor is how hard it is to spin the body around each local axis. A flying disc prop gets a large inertia around its up axis so it keeps a steady spin and resists wobbling in flight.",
+      "explanation": "How hard it is to spin the body around each local axis. Give a flying disc prop a large inertia around its up axis and it keeps a steady spin and resists wobbling in flight.",
       "combine": [
         "UnityEngine.Rigidbody.automaticInertiaTensor",
         "UnityEngine.Rigidbody.inertiaTensorRotation"
@@ -345,7 +345,7 @@
     "inertiaTensorRotation": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DiagonalPlank : WasmBehaviour\n{\n    public Rigidbody plank;\n    public float tiltDegrees = 45f;\n\n    void Start()\n    {\n        Debug.Log($\"Computed inertia rotation {plank.inertiaTensorRotation.eulerAngles}\");\n        plank.automaticInertiaTensor = false;\n        plank.inertiaTensorRotation = Quaternion.Euler(0f, 0f, tiltDegrees);\n    }\n\n    [ExternallyVisible]\n    public void Restore()\n    {\n        plank.automaticInertiaTensor = true;\n        plank.ResetInertiaTensor();\n    }\n}\n",
-      "explanation": "inertiaTensorRotation orients the principal axes of the inertia tensor. For a diagonal plank prop, it is set so the heavy axis runs along the plank, which makes spins look right; most content can leave it automatic.",
+      "explanation": "Orients the principal axes of the inertia tensor. For a diagonal plank prop it is set to run the heavy axis along the plank, and spins look right; most content can leave it automatic.",
       "combine": [
         "UnityEngine.Rigidbody.inertiaTensor",
         "UnityEngine.Rigidbody.ResetInertiaTensor"
@@ -354,7 +354,7 @@
     "interpolation": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SmoothCameraProp : WasmBehaviour\n{\n    public Rigidbody body;\n    public float movingSpeed = 0.5f;\n\n    void FixedUpdate()\n    {\n        bool moving = body.GetPointVelocity(body.worldCenterOfMass).magnitude > movingSpeed;\n        RigidbodyInterpolation wanted = moving\n            ? RigidbodyInterpolation.Interpolate\n            : RigidbodyInterpolation.None;\n        if (body.interpolation != wanted) body.interpolation = wanted;\n    }\n}\n",
-      "explanation": "interpolation smooths how a body is drawn between physics steps. CVR runs physics at a rate tied to the display, so a held camera prop turns on interpolation while it moves fast and back off when it rests to avoid stutter.",
+      "explanation": "Smooths how a body is drawn between physics steps. CVR runs physics at a rate tied to the display, and a held camera prop avoids stutter by turning interpolation on while it moves fast and back off when it rests.",
       "combine": [
         "UnityEngine.RigidbodyInterpolation",
         "UnityEngine.Rigidbody.MovePosition"
@@ -363,7 +363,7 @@
     "isKinematic": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MagnetHold : WasmBehaviour\n{\n    public Rigidbody ball;\n    public Transform holdPoint;\n    private Vector3 savedVelocity;\n\n    [ExternallyVisible]\n    public void ToggleMagnet()\n    {\n        if (!ball.isKinematic)\n        {\n            savedVelocity = ball.GetPointVelocity(ball.worldCenterOfMass);\n            ball.isKinematic = true;\n        }\n        else\n        {\n            ball.isKinematic = false;\n            ball.AddForce(savedVelocity, ForceMode.VelocityChange);\n        }\n    }\n\n    void FixedUpdate()\n    {\n        if (ball.isKinematic) ball.MovePosition(holdPoint.position);\n    }\n}\n",
-      "explanation": "isKinematic takes the body out of physics simulation so only scripts move it. A magnet prop freezes a ball in place while the magnet is on and releases it with its previous velocity when switched off, reading that velocity with `GetPointVelocity` and giving it back with `AddForce` in `VelocityChange` mode.",
+      "explanation": "A kinematic body is out of the physics simulation and only scripts move it. A magnet prop freezes a ball in place while the magnet is on and releases it with its previous velocity when switched off, reading that velocity with `GetPointVelocity` and giving it back with `AddForce` in `VelocityChange` mode.",
       "combine": [
         "UnityEngine.Rigidbody.MovePosition",
         "UnityEngine.Rigidbody.GetPointVelocity"
@@ -372,7 +372,7 @@
     "mass": {
       "target": "world",
       "code": "using UnityEngine;\nusing TMPro;\nusing WasmScripting;\n\npublic partial class WeighingScale : WasmBehaviour\n{\n    public TextMeshProUGUI readout;\n    private float total;\n\n    void OnCollisionEnter(Collision collision)\n    {\n        if (collision.rigidbody == null) return;\n        total += collision.rigidbody.mass;\n        readout.text = $\"{total:F1} kg\";\n    }\n\n    void OnCollisionExit(Collision collision)\n    {\n        if (collision.rigidbody == null) return;\n        total = Mathf.Max(0f, total - collision.rigidbody.mass);\n        readout.text = $\"{total:F1} kg\";\n    }\n}\n",
-      "explanation": "mass is the weight of the body in kilograms. A world scale plate adds up the mass of everything resting on it and shows the total on a label.",
+      "explanation": "The weight of the body in kilograms. A world scale plate adds up the mass of everything resting on it and shows the total on a label.",
       "combine": [
         "UnityEngine.Collision.rigidbody"
       ]
@@ -380,7 +380,7 @@
     "maxAngularVelocity": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MotorWheel : WasmBehaviour\n{\n    public Rigidbody wheel;\n    public float motorTorque = 2f;\n    public float spinCap = 100f;\n\n    void Start()\n    {\n        wheel.maxAngularVelocity = spinCap;\n    }\n\n    void FixedUpdate()\n    {\n        wheel.AddRelativeTorque(Vector3.right * motorTorque);\n    }\n}\n",
-      "explanation": "maxAngularVelocity caps the spin speed, which Unity defaults to a fairly low value. A car wheel prop raises the cap so the wheel can spin as fast as the motor torque drives it.",
+      "explanation": "Unity caps spin speed at a fairly low value by default. A car wheel prop raises the cap to let the wheel spin as fast as the motor torque drives it.",
       "combine": [
         "UnityEngine.Rigidbody.angularVelocity",
         "UnityEngine.Rigidbody.AddTorque"
@@ -389,7 +389,7 @@
     "maxDepenetrationVelocity": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GentleSpawner : WasmBehaviour\n{\n    public Rigidbody[] items;\n    public Transform spawnPoint;\n\n    [ExternallyVisible]\n    public void DropAll()\n    {\n        foreach (Rigidbody item in items)\n        {\n            item.maxDepenetrationVelocity = 0.5f;\n            item.AddForce(-item.GetPointVelocity(item.worldCenterOfMass), ForceMode.VelocityChange);\n            item.position = spawnPoint.position + UnityEngine.Random.insideUnitSphere * 0.2f;\n            item.WakeUp();\n        }\n    }\n}\n",
-      "explanation": "maxDepenetrationVelocity limits how fast the solver pushes overlapping bodies apart. A world item spawner lowers it so items spawned slightly inside each other separate gently instead of exploding outward.",
+      "explanation": "Limits how fast the solver pushes overlapping bodies apart. A world item spawner lowers it, and items spawned slightly inside each other separate gently instead of exploding outward.",
       "combine": [
         "UnityEngine.Rigidbody.position",
         "UnityEngine.Physics.OverlapSphere"
@@ -398,7 +398,7 @@
     "maxLinearVelocity": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class KartSpeedCap : WasmBehaviour\n{\n    public Rigidbody kart;\n    public float normalCap = 8f;\n    public float boostCap = 14f;\n    private float boostUntil;\n\n    [ExternallyVisible]\n    public void Boost() { boostUntil = Time.time + 3f; }\n\n    void FixedUpdate()\n    {\n        kart.maxLinearVelocity = Time.time < boostUntil ? boostCap : normalCap;\n        kart.AddRelativeForce(Vector3.forward * 20f, ForceMode.Acceleration);\n    }\n}\n",
-      "explanation": "maxLinearVelocity is a hard speed cap enforced by the physics engine. A go kart prop pushes forward every step but never goes faster than the cap, and a boost button raises it for a few seconds.",
+      "explanation": "A hard speed cap enforced by the physics engine. A go kart prop pushes forward every step but never goes faster than the cap, and a boost button raises it for a few seconds.",
       "combine": [
         "UnityEngine.Rigidbody.GetPointVelocity",
         "UnityEngine.Rigidbody.AddForce"
@@ -407,7 +407,7 @@
     "position": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BallReturn : WasmBehaviour\n{\n    public Rigidbody[] balls;\n    public Transform respawn;\n    public float killHeight = -10f;\n\n    void FixedUpdate()\n    {\n        foreach (Rigidbody ball in balls)\n        {\n            if (ball.position.y > killHeight) continue;\n            ball.AddForce(-ball.GetPointVelocity(ball.worldCenterOfMass), ForceMode.VelocityChange);\n            ball.angularVelocity = Vector3.zero;\n            ball.position = respawn.position;\n        }\n    }\n}\n",
-      "explanation": "position reads or teleports the body in world space, bypassing interpolation. A world ball pit returns any ball that falls below the floor to the respawn point and cancels its velocity with an opposite `VelocityChange` force.",
+      "explanation": "Reads or teleports the body in world space, bypassing interpolation. A world ball pit returns any ball that falls below the floor to the respawn point and cancels its velocity with an opposite `VelocityChange` force.",
       "combine": [
         "UnityEngine.Rigidbody.rotation",
         "UnityEngine.Rigidbody.GetPointVelocity"
@@ -416,7 +416,7 @@
     "rotation": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ChairUpright : WasmBehaviour\n{\n    public Rigidbody chair;\n\n    [ExternallyVisible]\n    public void StandUp()\n    {\n        float yaw = chair.rotation.eulerAngles.y;\n        chair.angularVelocity = Vector3.zero;\n        chair.position += Vector3.up * 0.1f;\n        chair.rotation = Quaternion.Euler(0f, yaw, 0f);\n    }\n\n    void Update()\n    {\n        float tilt = Vector3.Angle(chair.rotation * Vector3.up, Vector3.up);\n        if (tilt > 60f && Time.frameCount % 120 == 0) Debug.Log(\"The chair fell over\");\n    }\n}\n",
-      "explanation": "rotation reads or sets the body's world rotation directly. A chair prop that tipped over is snapped upright again by keeping only its yaw when the player presses the reset button.",
+      "explanation": "Reads or sets the body's world rotation directly. When a chair prop has tipped over, the reset button snaps it upright again by keeping only its yaw.",
       "combine": [
         "UnityEngine.Rigidbody.position",
         "UnityEngine.Rigidbody.MoveRotation"
@@ -425,7 +425,7 @@
     "sleepThreshold": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DominoSetup : WasmBehaviour\n{\n    public Rigidbody[] dominoes;\n    public float lowThreshold = 0.001f;\n\n    void Start()\n    {\n        foreach (Rigidbody d in dominoes)\n            d.sleepThreshold = lowThreshold;\n    }\n\n    [ExternallyVisible]\n    public void Push()\n    {\n        if (dominoes.Length == 0) return;\n        Rigidbody first = dominoes[0];\n        first.AddForceAtPosition(first.transform.forward * 0.5f, first.worldCenterOfMass + Vector3.up * 0.1f, ForceMode.Impulse);\n    }\n}\n",
-      "explanation": "sleepThreshold is the energy level below which a body goes to sleep. A world domino chain lowers it so slowly toppling dominoes stay awake and keep falling instead of freezing halfway.",
+      "explanation": "Below this energy level a body goes to sleep. A world domino chain lowers it to keep slowly toppling dominoes awake and falling instead of freezing halfway.",
       "combine": [
         "UnityEngine.Rigidbody.IsSleeping",
         "UnityEngine.Rigidbody.Sleep"
@@ -434,7 +434,7 @@
     "solverIterations": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StiffChain : WasmBehaviour\n{\n    public Rigidbody[] links;\n    public int iterations = 12;\n\n    void Start()\n    {\n        foreach (Rigidbody link in links)\n        {\n            link.solverIterations = iterations;\n            link.solverVelocityIterations = 4;\n        }\n        Debug.Log($\"Chain uses {iterations} solver iterations per link\");\n    }\n}\n",
-      "explanation": "solverIterations sets how many position passes the solver runs for this body, which makes joints and stacks stiffer at a CPU cost. A chain of hinge linked lamp props raises it only on the links.",
+      "explanation": "How many position passes the solver runs for this body. More passes make joints and stacks stiffer at a CPU cost, and a chain of hinge linked lamp props raises it only on the links.",
       "combine": [
         "UnityEngine.Rigidbody.solverVelocityIterations",
         "UnityEngine.HingeJoint"
@@ -443,7 +443,7 @@
     "solverVelocityIterations": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BouncyBall : WasmBehaviour\n{\n    public Rigidbody ball;\n\n    void Start()\n    {\n        ball.solverVelocityIterations = 8;\n    }\n\n    void OnCollisionEnter(Collision collision)\n    {\n        float hitSpeed = collision.relativeVelocity.magnitude;\n        if (hitSpeed > 5f) Debug.Log($\"Big bounce at {hitSpeed:F1} m/s\");\n    }\n}\n",
-      "explanation": "solverVelocityIterations controls how accurately bounce velocities are resolved. A bouncy ball prop raises it so bounces off other bodies keep more of their energy and look less mushy.",
+      "explanation": "Controls how accurately bounce velocities are resolved. Raise it on a bouncy ball prop and bounces off other bodies keep more of their energy and look less mushy.",
       "combine": [
         "UnityEngine.Rigidbody.solverIterations",
         "UnityEngine.Collision.relativeVelocity"
@@ -452,7 +452,7 @@
     "useGravity": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ZeroGRoom : WasmBehaviour\n{\n    void OnTriggerEnter(Collider other)\n    {\n        Rigidbody body = other.attachedRigidbody;\n        if (body == null) return;\n        body.useGravity = false;\n        body.AddForce(UnityEngine.Random.insideUnitSphere * 0.3f, ForceMode.VelocityChange);\n    }\n\n    void OnTriggerExit(Collider other)\n    {\n        Rigidbody body = other.attachedRigidbody;\n        if (body == null) return;\n        body.useGravity = true;\n        body.WakeUp();\n    }\n}\n",
-      "explanation": "useGravity turns gravity on or off for one body. A world zero gravity room disables gravity for objects entering the room trigger and gives them a little drift, then turns gravity back on when they leave.",
+      "explanation": "Turns gravity on or off for one body. A world zero gravity room disables gravity for objects entering the room trigger and gives them a little drift, then turns gravity back on when they leave.",
       "combine": [
         "UnityEngine.Rigidbody.AddForce",
         "UnityEngine.Rigidbody.WakeUp"
@@ -461,7 +461,7 @@
     "worldCenterOfMass": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Buoy : WasmBehaviour\n{\n    public Rigidbody buoy;\n    public float waterHeight = 0f;\n    public float buoyancy = 15f;\n\n    void FixedUpdate()\n    {\n        Vector3 center = buoy.worldCenterOfMass;\n        float depth = waterHeight - center.y;\n        if (depth <= 0f) return;\n        buoy.AddForceAtPosition(Vector3.up * buoyancy * Mathf.Clamp01(depth), center, ForceMode.Acceleration);\n        buoy.AddForce(-buoy.GetPointVelocity(center) * 0.5f, ForceMode.Acceleration);\n    }\n}\n",
-      "explanation": "worldCenterOfMass is the balance point in world space, read only. A floating buoy prop pushes up at its world center of mass while under the water line, so it bobs without tipping.",
+      "explanation": "The balance point in world space, read only. A floating buoy prop pushes up at its world center of mass while under the water line and bobs without tipping.",
       "combine": [
         "UnityEngine.Rigidbody.centerOfMass",
         "UnityEngine.Rigidbody.AddForceAtPosition"

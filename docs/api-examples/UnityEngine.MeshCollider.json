@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.MeshCollider",
-  "summary": "A collider built from a mesh. Scripts swap its mesh, switch it between convex and concave and pick cooking options, for breakable props and level geometry that changes shape.",
+  "summary": "A collider built from a mesh. From a script you swap its mesh, switch it between convex and concave and pick cooking options, for breakable props or level geometry that changes shape.",
   "example": {
     "title": "Breakable wall that swaps to a damaged collision mesh",
     "target": "world",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BreakableWall : WasmBehaviour\n{\n    public MeshCollider wallCollider;\n    public MeshFilter wallFilter;\n    public Mesh damagedMesh;\n    public float breakSpeed = 6f;\n\n    [WasmSerialized] private bool broken;\n\n    void OnCollisionEnter(Collision collision)\n    {\n        if (broken || collision.relativeVelocity.magnitude < breakSpeed) return;\n        broken = true;\n        wallFilter.sharedMesh = damagedMesh;\n        wallCollider.sharedMesh = damagedMesh;\n    }\n}\n",
-    "explanation": "When something hits the wall hard enough, the script swaps both the visible mesh and the MeshCollider mesh to a damaged version with holes players can climb through. Assign the intact and damaged meshes in the inspector."
+    "explanation": "Hit the wall hard enough and the script swaps both the visible mesh and the MeshCollider mesh for a damaged version, with holes players can climb through. Assign the intact and damaged meshes in the inspector."
   },
   "combine": [
     "UnityEngine.Mesh",
@@ -17,7 +17,7 @@
     "convex": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StatueRelease : WasmBehaviour\n{\n    public MeshCollider statueCollider;\n    public Rigidbody body;\n\n    void Start()\n    {\n        body.isKinematic = true;\n        statueCollider.convex = false;\n    }\n\n    [ExternallyVisible]\n    public void Release()\n    {\n        statueCollider.convex = true;\n        body.isKinematic = false;\n        body.WakeUp();\n        Debug.Log($\"Statue released, convex = {statueCollider.convex}\");\n    }\n}\n",
-      "explanation": "A MeshCollider on a moving, non kinematic Rigidbody must be convex. This prop is placed as solid scenery and switches to convex just before it is released as a physics object.",
+      "explanation": "On a moving, non kinematic Rigidbody a MeshCollider has to be convex. The prop sits as solid scenery at first and switches to convex just before it is released as a physics object.",
       "combine": [
         "UnityEngine.Rigidbody.isKinematic",
         "UnityEngine.MeshCollider.sharedMesh"
@@ -26,7 +26,7 @@
     "cookingOptions": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DiggableGround : WasmBehaviour\n{\n    public MeshCollider ground;\n    public Mesh groundMesh;\n\n    void Start()\n    {\n        ground.cookingOptions = MeshColliderCookingOptions.CookForFasterSimulation\n            | MeshColliderCookingOptions.UseFastMidphase;\n    }\n\n    [ExternallyVisible]\n    public void Dig()\n    {\n        Vector3[] verts = groundMesh.vertices;\n        for (int i = 0; i < verts.Length; i++)\n        {\n            if (verts[i].sqrMagnitude < 4f) verts[i].y -= 0.1f;\n        }\n        groundMesh.vertices = verts;\n        groundMesh.RecalculateBounds();\n        ground.sharedMesh = groundMesh;\n    }\n}\n",
-      "explanation": "cookingOptions controls how Unity prepares the mesh for physics and takes effect the next time the mesh is assigned. A world terrain patch that is rebuilt at runtime uses fast cooking and reassigns sharedMesh after editing vertices.",
+      "explanation": "Controls how Unity prepares the mesh for physics, and takes effect the next time the mesh is assigned. A world terrain patch rebuilt at runtime uses fast cooking and reassigns sharedMesh after its vertices are edited.",
       "combine": [
         "UnityEngine.MeshColliderCookingOptions",
         "UnityEngine.MeshCollider.sharedMesh",
@@ -36,7 +36,7 @@
     "sharedMesh": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ShapeShifter : WasmBehaviour\n{\n    public MeshFilter filter;\n    public MeshCollider shapeCollider;\n    public Mesh[] shapes;\n\n    [WasmSerialized] private int index;\n\n    [ExternallyVisible]\n    public void NextShape()\n    {\n        if (shapes.Length == 0) return;\n        index = (index + 1) % shapes.Length;\n        filter.sharedMesh = shapes[index];\n        shapeCollider.sharedMesh = shapes[index];\n        Debug.Log($\"Shape {index}: {shapeCollider.sharedMesh.name}\");\n    }\n}\n",
-      "explanation": "sharedMesh is the mesh the collider is built from. A shape shifting block prop cycles through several meshes from a button and keeps the collider matched to the visible shape.",
+      "explanation": "The mesh the collider is built from. A shape shifting block prop cycles through several meshes from a button and keeps the collider matching the visible shape.",
       "combine": [
         "UnityEngine.MeshFilter.sharedMesh",
         "UnityEngine.MeshCollider.convex",

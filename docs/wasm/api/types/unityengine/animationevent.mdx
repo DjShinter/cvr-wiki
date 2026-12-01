@@ -4,15 +4,17 @@ description: "UnityEngine.AnimationEvent for ChilloutVR WASM scripts: 13 bound m
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: An event marker stored on an `AnimationClip`, with the time it fires and the function name and parameters it carries. Read a clip's `events` to time script reactions such as footstep sounds to the animation. It has 13 bound members and works in worlds and props. In avatars, 13 members throw in the current game build and none run.
+An event marker stored on an `AnimationClip`, holding the time it fires plus the function name and parameters it carries. Read a clip's `events` to time script reactions, like footstep sounds, to the animation. Scripts in worlds and props can use 13 bound members. Avatar scripts are a different story in the current game build: 13 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.AnimationEvent](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationevent) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationevent); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Footsteps timed from a clip's events** (prop script). Reads the `Step` events baked into the walk clip once and plays a footstep sound whenever the Animator's normalized time passes one of them. This keeps the timing in the clip without relying on the event calling into the script.
+### Footsteps timed from a clip's events
+
+The script reads the `Step` events baked into the walk clip once, then plays a footstep sound each time the Animator's normalized time passes one. The timing stays in the clip, and nothing depends on the event calling into the script. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -49,7 +51,15 @@ public partial class FootstepSync : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -71,7 +81,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### animationState
 
-`animationState` is the legacy AnimationState that fired the event, and is only valid when `isFiredByLegacy` is true. Events read from the clip have no state, so always check the flag first. (prop script)
+The legacy AnimationState that fired the event, valid only when `isFiredByLegacy` is true. Events read from the clip have no state, so always check the flag first. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -98,7 +108,7 @@ Combine with [`AnimationEvent.isFiredByLegacy`](/wasm/api/types/unityengine/anim
 
 ### animatorClipInfo
 
-`animatorClipInfo` describes the clip and blend weight that fired the event, and is only valid when `isFiredByAnimator` is true. Read from `clip.events` the flag is false, so guard the access. (prop script)
+The clip and blend weight that fired the event, valid only when `isFiredByAnimator` is true. When read from `clip.events` the flag is false, so guard the access. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -125,7 +135,7 @@ Combine with [`AnimationEvent.animatorStateInfo`](/wasm/api/types/unityengine/an
 
 ### animatorStateInfo
 
-`animatorStateInfo` is the Animator state that fired the event and is only valid when `isFiredByAnimator` is true. For polling outside of an event, use `Animator.GetCurrentAnimatorStateInfo` instead. (prop script)
+The Animator state that fired the event, only valid when `isFiredByAnimator` is true. If you are polling outside an event, use `Animator.GetCurrentAnimatorStateInfo`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -152,7 +162,7 @@ Combine with [`AnimationEvent.animatorClipInfo`](/wasm/api/types/unityengine/ani
 
 ### floatParameter
 
-`floatParameter` is passed to a target method that takes one float. One second into the cutscene the music drops to 30 percent. (prop script)
+Passed to a target method that takes one float. One second into the cutscene, the music drops to 30 percent. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -183,7 +193,7 @@ Combine with [`AnimationEvent.intParameter`](/wasm/api/types/unityengine/animati
 
 ### functionName
 
-`functionName` is the method the event calls when the animation reaches `time`. The target must be a public `[ExternallyVisible]` method, here halfway through the door animation. (prop script)
+The method the event calls when the animation reaches `time`. It has to be a public `[ExternallyVisible]` method; this one runs halfway through the door animation. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -213,7 +223,7 @@ Combine with [`AnimationEvent.time`](/wasm/api/types/unityengine/animationevent#
 
 ### intParameter
 
-`intParameter` is passed to a target method that takes one int, here which lamp of a light show to switch on. (prop script)
+`intParameter` goes to a target method that takes one int. The light show uses it to pick which lamp to switch on. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -244,7 +254,7 @@ Combine with [`AnimationEvent.floatParameter`](/wasm/api/types/unityengine/anima
 
 ### isFiredByAnimator
 
-`isFiredByAnimator` is only true on an event Unity is firing from an Animator. Events read from `clip.events` were not fired, so it is false there; it mainly matters inside Unity's own event dispatch. (prop script)
+Only true on an event that Unity is firing from an Animator. Events read from `clip.events` were never fired, so it is false on those, and it mostly matters inside Unity's own event dispatch. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -270,7 +280,7 @@ Combine with [`AnimationEvent.isFiredByLegacy`](/wasm/api/types/unityengine/anim
 
 ### isFiredByLegacy
 
-`isFiredByLegacy` is true only while a legacy Animation component fires the event. Read from the clip outside of dispatch it is false. (prop script)
+`isFiredByLegacy` is true only while a legacy Animation component is firing the event. Read from the clip outside of dispatch, it is false. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -297,7 +307,7 @@ Combine with [`AnimationEvent.isFiredByAnimator`](/wasm/api/types/unityengine/an
 
 ### messageOptions
 
-`messageOptions` set to `DontRequireReceiver` stops Unity from logging an error when no component on the animated object has the target method. (prop script)
+Set to `DontRequireReceiver`, it stops Unity logging an error when no component on the animated object has the target method. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -327,7 +337,7 @@ Combine with [`AnimationEvent.functionName`](/wasm/api/types/unityengine/animati
 
 ### objectReferenceParameter
 
-`objectReferenceParameter` holds an asset reference set on the event in the editor, such as an AudioClip. Reading it from `clip.events` lets a script use that asset itself. (prop script)
+An asset reference set on the event in the editor, such as an AudioClip. Read it from `clip.events` and a script can use that asset itself. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -354,7 +364,7 @@ Combine with [`AnimationEvent.stringParameter`](/wasm/api/types/unityengine/anim
 
 ### stringParameter
 
-`stringParameter` is passed to a target method that takes a string. The cutscene writes its subtitle at the right moment. (prop script)
+Passed to a target method that takes a string. The cutscene writes its subtitle at the right moment. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -385,7 +395,7 @@ Combine with [`AnimationEvent.functionName`](/wasm/api/types/unityengine/animati
 
 ### time
 
-`time` is when the event fires, in seconds from the start of the clip. Dividing by `clip.length` gives a normalised time you can compare with `AnimatorStateInfo.normalizedTime`. (prop script)
+When the event fires, in seconds from the start of the clip. Divide by `clip.length` for a normalised time you can compare with `AnimatorStateInfo.normalizedTime`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -411,8 +421,8 @@ Combine with [`AnimationEvent.functionName`](/wasm/api/types/unityengine/animati
 
 ## Combine with
 
-These are often used together with this type: [`AnimationClip.events`](/wasm/api/types/unityengine/animationclip#events), [`AnimatorStateInfo`](/wasm/api/types/unityengine/animatorstateinfo), [`AudioSource.Play`](/wasm/api/types/unityengine/audiosource#play).
+You will often use this type together with [`AnimationClip.events`](/wasm/api/types/unityengine/animationclip#events), [`AnimatorStateInfo`](/wasm/api/types/unityengine/animatorstateinfo) and [`AudioSource.Play`](/wasm/api/types/unityengine/audiosource#play).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

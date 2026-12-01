@@ -4,15 +4,17 @@ description: "UnityEngine.Gradient for ChilloutVR WASM scripts: 9 bound members,
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A color and alpha ramp you evaluate by a value from 0 to 1. Gradient fields are not serialized on a `WasmBehaviour`, so build one in code with `SetKeys`. It has 9 bound members and works in worlds and props. In avatars, 9 members throw in the current game build and none run.
+A color and alpha ramp that you sample with a value from 0 to 1. Gradient fields are not serialized on a `WasmBehaviour`, so you have to build one in code with `SetKeys`. Scripts in worlds and props can use 9 bound members. Avatar scripts are a different story in the current game build: 9 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.Gradient](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gradient) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gradient); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Health bar that shifts from green to red** (prop script). Creates a red, yellow and green gradient at start and colors a filled health bar image by evaluating it at the current health fraction.
+### Health bar that shifts from green to red
+
+Builds a red, yellow and green gradient at start, then colors a filled health bar image by sampling it at the current health fraction. This one is a prop script.
 
 ```csharp
 using UnityEngine.UI;
@@ -53,7 +55,15 @@ public partial class HealthBarColor : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -71,7 +81,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### alphaKeys
 
-alphaKeys gets or sets the alpha keys alone, here fading the ramp to transparent. (prop script)
+alphaKeys reads or replaces only the alpha keys. The ramp in the example fades out to transparent. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -101,7 +111,7 @@ Combine with [`GradientAlphaKey`](/wasm/api/types/unityengine/gradientalphakey).
 
 ### colorKeys
 
-colorKeys gets or sets the color keys alone without touching alpha. A traffic light ramp gets a yellow middle stop. (prop script)
+Use colorKeys to read or replace the color keys without touching alpha. The traffic light ramp gets a yellow stop in the middle. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -131,7 +141,7 @@ Combine with [`GradientColorKey`](/wasm/api/types/unityengine/gradientcolorkey).
 
 ### colorSpace
 
-colorSpace sets whether keys blend in gamma or linear space, which changes how the midpoint looks. (prop script)
+colorSpace picks whether keys blend in gamma or linear space, and that changes how the midpoint looks. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -161,7 +171,7 @@ Combine with [`Gradient.mode`](/wasm/api/types/unityengine/gradient#mode). [Unit
 
 ### Equals
 
-Equals compares two gradients by keys and mode, useful before rebuilding materials from a gradient. (prop script)
+Equals compares two gradients by their keys and mode. Check it before rebuilding materials from a gradient that may not have changed. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -192,7 +202,7 @@ Combine with [`Gradient.GetHashCode`](/wasm/api/types/unityengine/gradient#getha
 
 ### Evaluate
 
-Evaluate returns the color at a point from 0 to 1. A thermometer lamp goes from blue when cold to red when hot. (prop script)
+Evaluate returns the color at a point between 0 and 1. The thermometer lamp goes from blue when cold to red when hot. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -227,7 +237,7 @@ Combine with [`GradientColorKey`](/wasm/api/types/unityengine/gradientcolorkey),
 
 ### GetHashCode
 
-GetHashCode returns a hash of the gradient's keys, usable as a cache key for baked ramp textures. (prop script)
+GetHashCode hashes the gradient's keys. You can use the result as a cache key for baked ramp textures. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -256,7 +266,7 @@ Combine with [`Gradient.Equals`](/wasm/api/types/unityengine/gradient#equals). [
 
 ### mode
 
-mode switches between blended keys and fixed steps. Fixed gives hard bands, good for a health bar that jumps between colors. (prop script)
+mode switches between blended keys and fixed steps. Fixed gives hard bands, a good fit for a health bar that jumps between colors. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -286,7 +296,7 @@ public partial class SteppedRamp : WasmBehaviour
 
 ### SetKeys
 
-SetKeys sets the color and alpha keys at once. Gradient fields are not serialized on a WasmBehaviour, so build them in Start. (prop script)
+SetKeys sets the color and alpha keys in one call. Since Gradient fields are not serialized on a WasmBehaviour, build them in Start. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -319,8 +329,8 @@ Combine with [`GradientColorKey`](/wasm/api/types/unityengine/gradientcolorkey),
 
 ## Combine with
 
-These are often used together with this type: [`Image`](/wasm/api/types/unityengine-ui/image), [`Image.fillAmount`](/wasm/api/types/unityengine-ui/image#fillamount), [`LineRenderer.colorGradient`](/wasm/api/types/unityengine/linerenderer#colorgradient).
+You will often use this type together with [`Image`](/wasm/api/types/unityengine-ui/image), [`Image.fillAmount`](/wasm/api/types/unityengine-ui/image#fillamount) and [`LineRenderer.colorGradient`](/wasm/api/types/unityengine/linerenderer#colorgradient).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

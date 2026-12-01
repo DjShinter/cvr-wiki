@@ -4,15 +4,17 @@ description: "UnityEngine.Font for ChilloutVR WASM scripts: 11 bound members, us
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A legacy font asset used by `UnityEngine.UI.Text`. You can check characters, request glyphs and read metrics; TextMeshPro text uses `TMP_FontAsset` instead. It has 11 bound members and works in worlds and props. Of these, 1 member is world-only, so props and avatars get a stub that does nothing. In avatars, 10 members throw in the current game build and none run.
+A legacy font asset used by `UnityEngine.UI.Text`. You can check characters, request glyphs and read metrics; TextMeshPro text uses `TMP_FontAsset` instead. Scripts in worlds and props can use 11 bound members, although 1 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 10 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="limited" avatar="limited" />
 
-Unity reference: [UnityEngine.Font](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/font) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/font); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Fallback for legacy UI text** (prop script). Checks every character of a message against the label's legacy font and switches to a fallback font if one is missing, then asks the font to rasterise the glyphs before showing the text.
+### Fallback for legacy UI text
+
+Checks every character of a message against the label's legacy font, switches to a fallback font if any is missing, then asks the font to rasterise the glyphs before the text is shown. This one is a prop script.
 
 ```csharp
 using UnityEngine.UI;
@@ -42,7 +44,15 @@ public partial class LegacyFontFallback : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -62,7 +72,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### ascent
 
-`ascent` is the distance from the baseline to the top of the line in font units. Combined with `lineHeight` it places an underline just below the text. (prop script)
+The distance from the baseline to the top of the line, in font units. Together with `lineHeight`, `ascent` places an underline just below the text. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -89,7 +99,7 @@ Combine with [`Font.lineHeight`](/wasm/api/types/unityengine/font#lineheight), [
 
 ### characterInfo
 
-`characterInfo` lists the glyphs currently in the atlas. CharacterInfo has no members bound in scripts, so the array length is the useful part. (prop script)
+Lists the glyphs currently in the atlas. CharacterInfo has no members bound in scripts, so the length of the `characterInfo` array is the part you can work with. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -114,7 +124,7 @@ Combine with [`Font.RequestCharactersInTexture`](/wasm/api/types/unityengine/fon
 
 ### dynamic
 
-`dynamic` is true when the font renders glyphs on demand. A static font can only show the characters it was imported with. (prop script)
+`dynamic` is true when the font renders glyphs on demand. A static font can only show the characters it was imported with. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -139,7 +149,7 @@ Combine with [`Font.HasCharacter`](/wasm/api/types/unityengine/font#hascharacter
 
 ### fontSize
 
-`fontSize` is the size the font asset was imported at. Using it for the label avoids scaling the atlas glyphs. Dynamic fonts report 0. (prop script)
+The size the font asset was imported at. Give the label the same `fontSize` and the atlas glyphs are not scaled. Dynamic fonts report 0. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -163,7 +173,7 @@ Combine with [`Text.fontSize`](/wasm/api/types/unityengine-ui/text#fontsize), [`
 
 ### GetCharacterInfo
 
-`GetCharacterInfo` returns true when the glyph is in the atlas at that size. Its CharacterInfo result has no members bound in scripts, so only the return value is useful. (prop script)
+`GetCharacterInfo` returns true when the glyph is in the atlas at that size. The CharacterInfo it hands back has no members bound in scripts, so the return value is all you can use. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -192,7 +202,7 @@ Combine with [`Font.RequestCharactersInTexture`](/wasm/api/types/unityengine/fon
 
 ### GetMaxVertsForString
 
-The static `GetMaxVertsForString` is the worst case vertex count for a string (four per character). It caps very long messages on a world sign. (prop script)
+The static `GetMaxVertsForString` gives the worst case vertex count for a string, four per character. A world sign uses it to cap very long messages. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -219,7 +229,7 @@ Combine with [`Text.text`](/wasm/api/types/unityengine-ui/text#text). [Unity ref
 
 ### HasCharacter
 
-`HasCharacter` is true when the font contains the glyph. Missing characters are replaced so a sign never shows empty boxes. (prop script)
+`HasCharacter` is true when the font contains the glyph. Replace missing characters and a sign never shows empty boxes. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -246,7 +256,7 @@ Combine with [`Font.GetCharacterInfo`](/wasm/api/types/unityengine/font#getchara
 
 ### lineHeight
 
-`lineHeight` is the height of one line in font units. Scaling it to the label size sizes a log box to exactly six rows. (prop script)
+The height of one line in font units. Scaled to the label size, `lineHeight` lets a log box fit exactly six rows. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -273,7 +283,7 @@ Combine with [`Font.ascent`](/wasm/api/types/unityengine/font#ascent), [`Text.li
 
 ### material
 
-`material` is the font's default material, which samples its atlas. Assigning another material to the Text instead changes only that label. (prop script)
+The font's default material, which samples its atlas. To change a single label, assign another material to that Text instead of touching `material`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -300,7 +310,7 @@ Combine with [`Text.mainTexture`](/wasm/api/types/unityengine-ui/text#maintextur
 
 ### RequestCharactersInTexture
 
-A dynamic font renders glyphs into its atlas on demand. Requesting the digits up front avoids a hitch the first time a timer shows them. (prop script)
+A dynamic font renders glyphs into its atlas on demand. Request the digits up front and a timer does not hitch the first time it shows them. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -325,8 +335,8 @@ Combine with [`Font.GetCharacterInfo`](/wasm/api/types/unityengine/font#getchara
 
 ## Combine with
 
-These are often used together with this type: [`Text`](/wasm/api/types/unityengine-ui/text), [`TMP_FontAsset`](/wasm/api/types/tmpro/tmp-fontasset), [`Font.HasCharacter`](/wasm/api/types/unityengine/font#hascharacter).
+You will often use this type together with [`Text`](/wasm/api/types/unityengine-ui/text), [`TMP_FontAsset`](/wasm/api/types/tmpro/tmp-fontasset) and [`Font.HasCharacter`](/wasm/api/types/unityengine/font#hascharacter).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

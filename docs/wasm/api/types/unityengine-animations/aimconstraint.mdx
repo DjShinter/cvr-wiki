@@ -4,17 +4,19 @@ description: "UnityEngine.Animations.AimConstraint for ChilloutVR WASM scripts: 
 tags: [wasm, api, "UnityEngine.Animations"]
 ---
 
-TL;DR: A constraint that rotates its object so one axis points at a weighted set of source transforms. Good for turrets, spotlights and eyes that follow a target. It has 17 bound members and works in worlds and props. In avatars, 17 members throw in the current game build and none run.
+Rotates its object so one axis points at a weighted set of source transforms. Turrets, spotlights and eyes that follow a target are the usual uses. Scripts in worlds and props can use 17 bound members. Avatar scripts are a different story in the current game build: 17 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on avatars, props and worlds.
 
-Unity reference: [UnityEngine.Animations.AimConstraint](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/aimconstraint) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/aimconstraint); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Spotlight that aims at the nearest player** (world script). Points the spotlight's forward axis at a proxy transform with one constraint source, and moves that proxy to the chest height of the closest player every frame. The constraint does the rotation, so the script only moves one point.
+### Spotlight that aims at the nearest player
+
+The spotlight's forward axis aims at a proxy transform that is the constraint's one source, and every frame the script moves that proxy to the chest height of the closest player. The constraint handles the rotation, so the script only has to move a single point. This one is a world script.
 
 ```csharp
 using CVR;
@@ -55,7 +57,15 @@ public partial class FollowSpot : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -81,7 +91,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### AddSource
 
-`AddSource` appends a source and returns its index. The new target takes part in the aim with full weight as soon as the constraint is active. (prop script)
+Appends a source and returns its index. As soon as the constraint is active, the new target joins the aim at full weight. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -111,7 +121,7 @@ Combine with [`AimConstraint.RemoveSource`](/wasm/api/types/unityengine-animatio
 
 ### aimVector
 
-`aimVector` is the local axis that points at the target. Models whose barrel points up need Vector3.up instead of the default forward axis. (prop script)
+The local axis that points at the target. A model whose barrel points up needs `Vector3.up` here instead of the default forward axis. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -136,7 +146,7 @@ Combine with [`AimConstraint.upVector`](/wasm/api/types/unityengine-animations/a
 
 ### constraintActive
 
-`constraintActive` switches the constraint on and off. While off, the object keeps whatever transform it had, and animations or scripts can move it freely. (prop script)
+Turns the constraint on and off. While it is off, the object keeps whatever transform it had, and animations or scripts can move it freely. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -161,7 +171,7 @@ Combine with [`AimConstraint.weight`](/wasm/api/types/unityengine-animations/aim
 
 ### GetSource
 
-`GetSource` returns a copy of one source. Change the copy and pass it to `SetSource` to apply it. (prop script)
+Returns a copy of one source. Change the copy, then pass it to `SetSource` to apply it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -190,7 +200,7 @@ Combine with [`AimConstraint.SetSource`](/wasm/api/types/unityengine-animations/
 
 ### locked
 
-Activating while unlocked lets Unity compute the offset from the current pose; locking afterwards keeps that offset fixed and stops the at rest values being edited. (prop script)
+Activate while unlocked and Unity computes the offset from the current pose. Locking afterwards keeps that offset fixed and stops the at rest values from being edited. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -217,7 +227,7 @@ Combine with [`AimConstraint.constraintActive`](/wasm/api/types/unityengine-anim
 
 ### RemoveSource
 
-`RemoveSource` deletes the source at an index. When the last one is gone the constraint is switched off so the object keeps its own transform. (prop script)
+`RemoveSource` deletes the source at an index. Once the last one is gone, the script switches the constraint off so the object keeps its own transform. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -244,7 +254,7 @@ Combine with [`AimConstraint.AddSource`](/wasm/api/types/unityengine-animations/
 
 ### rotationAtRest
 
-`rotationAtRest` is the rotation used while the constraint is inactive or has zero weight. The head tilts down when tracking stops. (prop script)
+Rotation used while the constraint is inactive or at zero weight. When tracking stops, the head tilts down. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -270,7 +280,7 @@ Combine with [`AimConstraint.constraintActive`](/wasm/api/types/unityengine-anim
 
 ### rotationAxis
 
-`rotationAxis` limits which axes the constraint may turn. Y only keeps a statue upright while it turns to follow you. (prop script)
+Limits which axes the constraint is allowed to turn. Restrict it to Y and a statue stays upright while turning to follow you. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -294,7 +304,7 @@ Combine with [`AimConstraint.worldUpType`](/wasm/api/types/unityengine-animation
 
 ### rotationOffset
 
-`rotationOffset` is added after aiming. A slight tilt makes a spotlight aim a little ahead of its target. (prop script)
+`rotationOffset` is added after aiming. A slight tilt makes the spotlight aim a little ahead of its target. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -319,7 +329,7 @@ Combine with [`AimConstraint.locked`](/wasm/api/types/unityengine-animations/aim
 
 ### SetSource
 
-Sources are copies, so weights only change after `SetSource` writes them back. Blending the two weights cross fades between two sources. (prop script)
+Sources are copies, so changed weights only take effect once `SetSource` writes them back. Blending the two weights cross fades between the two sources. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -350,7 +360,7 @@ Combine with [`AimConstraint.GetSource`](/wasm/api/types/unityengine-animations/
 
 ### SetSources
 
-`SetSources` replaces every source at once. Equal weights make the result the average of all targets. (prop script)
+Replaces every source at once. With equal weights, the result is the average of all targets. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -384,7 +394,7 @@ Combine with [`AimConstraint.AddSource`](/wasm/api/types/unityengine-animations/
 
 ### sourceCount
 
-`sourceCount` is the number of sources. Loop up to it when reading or changing sources by index. (prop script)
+`sourceCount` is how many sources there are. Loop up to it when reading or changing sources by index. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -409,7 +419,7 @@ Combine with [`AimConstraint.GetSource`](/wasm/api/types/unityengine-animations/
 
 ### upVector
 
-`upVector` is the local axis kept aligned with the world up direction, which stops the aimed object from rolling. (prop script)
+The local axis kept lined up with the world up direction, which stops the aimed object from rolling. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -434,7 +444,7 @@ Combine with [`AimConstraint.worldUpType`](/wasm/api/types/unityengine-animation
 
 ### weight
 
-`weight` blends the whole constraint with the object's own transform. Easing it avoids a sudden snap when the constraint turns on. (prop script)
+Blends the whole constraint with the object's own transform. Ease it in to avoid a sudden snap when the constraint turns on. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -463,7 +473,7 @@ Combine with [`AimConstraint.constraintActive`](/wasm/api/types/unityengine-anim
 
 ### worldUpObject
 
-With ObjectUp, `worldUpObject` defines the up direction. A pointer on a tilting ship stays upright relative to the deck. (prop script)
+In ObjectUp mode, this object defines the up direction. A pointer on a tilting ship stays upright relative to the deck. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -489,7 +499,7 @@ Combine with [`AimConstraint.worldUpType`](/wasm/api/types/unityengine-animation
 
 ### worldUpType
 
-`worldUpType` picks how the up direction is computed: scene up, an object, a vector, or None for free rolling. (prop script)
+How the up direction is worked out: scene up, an object, a vector, or None to let it roll freely. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -514,7 +524,7 @@ Combine with [`AimConstraint.worldUpObject`](/wasm/api/types/unityengine-animati
 
 ### worldUpVector
 
-With the Vector up type, `worldUpVector` is the world space up direction. A slight tilt gives a compass arrow a banking look. (prop script)
+With the Vector up type, this is the world space up direction. Tilt it slightly and a compass arrow looks like it banks. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -539,8 +549,8 @@ Combine with [`AimConstraint.worldUpType`](/wasm/api/types/unityengine-animation
 
 ## Combine with
 
-These are often used together with this type: [`ConstraintSource`](/wasm/api/types/unityengine-animations/constraintsource), [`Player.GetAllPlayers`](/wasm/api/types/cvr/player#getallplayers), [`LookAtConstraint`](/wasm/api/types/unityengine-animations/lookatconstraint).
+You will often use this type together with [`ConstraintSource`](/wasm/api/types/unityengine-animations/constraintsource), [`Player.GetAllPlayers`](/wasm/api/types/cvr/player#getallplayers) and [`LookAtConstraint`](/wasm/api/types/unityengine-animations/lookatconstraint).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.HumanPose",
-  "summary": "A humanoid pose as body position, body rotation and one value per muscle. Unity fills it through `HumanPoseHandler`, which is not bound in the WASM surface, so scripts can only pass these values around.",
+  "summary": "A humanoid pose stored as body position, body rotation and one value per muscle. Unity fills it through `HumanPoseHandler`, which is not bound in the WASM surface, so scripts can only pass these values around.",
   "example": {
     "title": "Blend two poses",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PoseMath : WasmBehaviour\n{\n    // HumanPoseHandler is not bound, so nothing hands a script a filled\n    // HumanPose. This helper shows the data it carries.\n    public static void Blend(HumanPose target, HumanPose a, HumanPose b, float t)\n    {\n        target.bodyPosition = Vector3.Lerp(a.bodyPosition, b.bodyPosition, t);\n        target.bodyRotation = Quaternion.Slerp(a.bodyRotation, b.bodyRotation, t);\n\n        float[] ma = a.muscles, mb = b.muscles;\n        float[] result = new float[ma.Length];\n        for (int i = 0; i < ma.Length; i++)\n            result[i] = Mathf.Lerp(ma[i], mb[i], t);\n        target.muscles = result;\n    }\n}\n",
-    "explanation": "A helper that blends two poses muscle by muscle. To pose a humanoid from a script today, drive Animator parameters or set bone rotations from `Animator.GetBoneTransform` instead."
+    "explanation": "A helper that blends two poses muscle by muscle. If you need to pose a humanoid from a script today, drive Animator parameters or set bone rotations from `Animator.GetBoneTransform` instead."
   },
   "combine": [
     "UnityEngine.HumanTrait",
@@ -15,7 +15,7 @@
     "bodyPosition": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PoseHeight : WasmBehaviour\n{\n    // HumanPoseHandler is not bound, so a script cannot read or apply a pose\n    // to an animator; these helpers only work on the data.\n    public static float HipHeight(HumanPose pose)\n    {\n        return pose.bodyPosition.y;\n    }\n}\n",
-      "explanation": "bodyPosition is the body center relative to the avatar root, normalized by the avatar's scale. Nothing in the current game build hands a script a filled HumanPose, so this only shows reading the field.",
+      "explanation": "bodyPosition is the body center relative to the avatar root, normalized by the avatar's scale. Nothing in the current game build gives a script a filled HumanPose, so the example only reads the field.",
       "combine": [
         "UnityEngine.HumanPose.bodyRotation"
       ]
@@ -23,7 +23,7 @@
     "bodyRotation": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PoseFacing : WasmBehaviour\n{\n    // HumanPoseHandler is not bound, so a script cannot read or apply a pose\n    // to an animator; these helpers only work on the data.\n    public static float Yaw(HumanPose pose)\n    {\n        return pose.bodyRotation.eulerAngles.y;\n    }\n}\n",
-      "explanation": "bodyRotation is the body orientation relative to the avatar root. No bound API fills a HumanPose in the current game build, so the helper is data only.",
+      "explanation": "bodyRotation is the body orientation relative to the avatar root. In the current game build no bound API fills a HumanPose, so the helper only works on data.",
       "combine": [
         "UnityEngine.HumanPose.bodyPosition"
       ]
@@ -31,7 +31,7 @@
     "muscles": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PoseMirror : WasmBehaviour\n{\n    // HumanPoseHandler is not bound, so a script cannot read or apply a pose\n    // to an animator; these helpers only work on the data.\n    public static float[] Scaled(HumanPose pose, float amount)\n    {\n        float[] m = pose.muscles;\n        float[] result = new float[m.Length];\n        for (int i = 0; i < m.Length; i++) result[i] = Mathf.Clamp(m[i] * amount, -1f, 1f);\n        return result;\n    }\n}\n",
-      "explanation": "muscles holds normalized muscle values from -1 to 1 for every humanoid muscle. The helper scales a pose, but nothing bound applies a HumanPose in the current game build.",
+      "explanation": "muscles holds a normalized value from -1 to 1 for every humanoid muscle. The helper scales a pose, but in the current game build nothing bound applies a HumanPose.",
       "combine": [
         "UnityEngine.HumanPose.bodyPosition"
       ]

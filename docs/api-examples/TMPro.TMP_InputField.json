@@ -1,10 +1,10 @@
 {
   "type": "TMPro.TMP_InputField",
-  "summary": "The TextMeshPro text entry field for uGUI canvases. Wire its On End Edit or On Value Changed UnityEvent to an `[ExternallyVisible]` method that takes a string, then show, check or network what the player typed.",
+  "summary": "TextMeshPro's text entry field for uGUI canvases. Wire its On End Edit or On Value Changed UnityEvent to an `[ExternallyVisible]` method that takes a string, and from there you can show, check or network whatever the player typed.",
   "example": {
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\nusing CVR;\n\npublic partial class SignBoard : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        input.characterLimit = 40;\n        sign.text = \"Write something\";\n        Networking.OnReceiveMessage += (sender, message) =>\n        {\n            new BufferReader(message).Read(out string text);\n            sign.text = text;\n        };\n    }\n\n    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.\n    [ExternallyVisible]\n    public void OnSubmit(string value)\n    {\n        sign.text = value;\n        submitSound.Play();\n        var writer = new BufferWriter();\n        writer.Write(value);\n        Networking.SendMessage(writer, null, SendType.Reliable);\n    }\n}\n",
-    "explanation": "A prop sign with a TMP input field on a canvas. When a player finishes typing, the text is shown on a 3D TextMeshPro sign and sent reliably to everyone else. Wire the input field's On End Edit event to `OnSubmit` with the dynamic string option; the method must be public and carry `[ExternallyVisible]`.",
+    "explanation": "A prop sign with a TMP input field on a canvas. Once a player finishes typing, the text appears on a 3D TextMeshPro sign and goes out reliably to everyone else. Wire On End Edit to `OnSubmit` with the dynamic string option; the method has to be public and carry `[ExternallyVisible]`.",
     "title": "Networked sign board"
   },
   "combine": [
@@ -17,7 +17,7 @@
     "text": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class ClearAfterSubmit : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        input.text = \"\";\n    }\n\n    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.\n    [ExternallyVisible]\n    public void OnSubmit(string value)\n    {\n        sign.text = input.text;\n        input.text = \"\";\n        submitSound.Play();\n    }\n}\n",
-      "explanation": "`text` gets or sets the field's contents and fires On Value Changed when set. This example shows the submitted value on the sign and empties the field ready for the next message.",
+      "explanation": "Gets or sets the field's contents, and setting it fires On Value Changed. The submitted value goes onto the sign and the field is emptied for the next message.",
       "combine": [
         "TMPro.TMP_InputField.SetTextWithoutNotify",
         "TMPro.TMP_Text.text"
@@ -26,7 +26,7 @@
     "SetTextWithoutNotify": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class PrefillField : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        input.SetTextWithoutNotify(sign.text);\n    }\n\n    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.\n    [ExternallyVisible]\n    public void OnSubmit(string value)\n    {\n        sign.text = value;\n        submitSound.Play();\n    }\n}\n",
-      "explanation": "`SetTextWithoutNotify` fills the field without invoking its change events. `Start` pre fills it with the current sign text so editing starts from what is there.",
+      "explanation": "Fills the field without invoking its change events. `Start` pre fills it with the current sign text, so editing starts from what is already there.",
       "combine": [
         "TMPro.TMP_InputField.text",
         "CVR.Networking"
@@ -35,7 +35,7 @@
     "ActivateInputField": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class FocusOnOpen : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        input.text = \"\";\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void BeginEdit()\n    {\n        input.ActivateInputField();\n    }\n}\n",
-      "explanation": "`ActivateInputField` focuses the field so typing goes into it straight away. An Edit button calls it, which on desktop opens text entry and in VR opens the keyboard.",
+      "explanation": "Focuses the field so typing goes straight into it. The Edit button calls it, which opens text entry on desktop and the keyboard in VR.",
       "combine": [
         "TMPro.TMP_InputField.DeactivateInputField",
         "TMPro.TMP_InputField.isFocused"
@@ -44,7 +44,7 @@
     "DeactivateInputField": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class CancelEdit : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        input.text = \"\";\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void Cancel()\n    {\n        input.DeactivateInputField(true);\n        input.text = sign.text;\n    }\n}\n",
-      "explanation": "`DeactivateInputField` takes focus away from the field; pass true to also clear the selection. A Cancel button uses it to stop editing.",
+      "explanation": "`DeactivateInputField` takes focus away from the field, and passing true clears the selection as well. A Cancel button uses it to stop editing.",
       "combine": [
         "TMPro.TMP_InputField.ActivateInputField",
         "TMPro.TMP_InputField.ReleaseSelection"
@@ -53,7 +53,7 @@
     "ForceLabelUpdate": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class RefreshLabel : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        input.text = \"Hello\";\n        // Rebuild the visible label now instead of next frame.\n        input.ForceLabelUpdate();\n    }\n\n    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.\n    [ExternallyVisible]\n    public void OnSubmit(string value)\n    {\n        sign.text = value;\n        submitSound.Play();\n    }\n}\n",
-      "explanation": "`ForceLabelUpdate` redraws the field's text component right away after you change settings from code, such as text or content type.",
+      "explanation": "Redraws the field's text component immediately. Call it after changing settings such as the text or content type from code.",
       "combine": [
         "TMPro.TMP_InputField.textComponent"
       ]
@@ -61,7 +61,7 @@
     "MoveTextEnd": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class CaretToEnd : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        input.text = sign.text;\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void ContinueEditing()\n    {\n        input.ActivateInputField();\n        input.MoveTextEnd(false);\n    }\n}\n",
-      "explanation": "`MoveTextEnd` puts the caret after the last character; pass true to select while moving. Here an Edit button focuses the field and jumps to the end to keep typing.",
+      "explanation": "Puts the caret after the last character, selecting along the way if you pass true. The Edit button focuses the field and jumps to the end so the player can keep typing.",
       "combine": [
         "TMPro.TMP_InputField.MoveTextStart",
         "TMPro.TMP_InputField.ActivateInputField"
@@ -70,7 +70,7 @@
     "MoveTextStart": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class SelectAllFromEnd : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        input.text = sign.text;\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void SelectAll()\n    {\n        input.ActivateInputField();\n        input.MoveTextEnd(false);\n        input.MoveTextStart(true);\n    }\n}\n",
-      "explanation": "`MoveTextStart` moves the caret to the start. With `shift` set to true it extends the selection, so after `MoveTextEnd` it selects everything.",
+      "explanation": "Moves the caret to the start. With `shift` set to true it extends the selection instead, so calling it after `MoveTextEnd` selects everything.",
       "combine": [
         "TMPro.TMP_InputField.MoveTextEnd"
       ]
@@ -78,7 +78,7 @@
     "MoveToEndOfLine": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class LineEnd : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        input.lineType = TMP_InputField.LineType.MultiLineNewline;\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void EndOfLine()\n    {\n        input.MoveToEndOfLine(false, false);\n    }\n}\n",
-      "explanation": "`MoveToEndOfLine` moves the caret to the end of the current line in a multi line field. The flags work like holding Shift or Ctrl.",
+      "explanation": "Moves the caret to the end of the current line in a multi line field. The flags behave like holding Shift or Ctrl.",
       "combine": [
         "TMPro.TMP_InputField.MoveToStartOfLine",
         "TMPro.TMP_InputField.lineType"
@@ -87,7 +87,7 @@
     "MoveToStartOfLine": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class LineStart : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        input.lineType = TMP_InputField.LineType.MultiLineNewline;\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void StartOfLine()\n    {\n        input.MoveToStartOfLine(false, false);\n    }\n}\n",
-      "explanation": "`MoveToStartOfLine` moves the caret to the start of the current line. A Home button on a VR friendly keypad can use it.",
+      "explanation": "`MoveToStartOfLine` takes the caret to the start of the current line, which is what a Home button on a VR friendly keypad needs.",
       "combine": [
         "TMPro.TMP_InputField.MoveToEndOfLine"
       ]
@@ -95,7 +95,7 @@
     "ReleaseSelection": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class DropSelection : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        input.onFocusSelectAll = true;\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void Deselect()\n    {\n        input.ReleaseSelection();\n    }\n}\n",
-      "explanation": "`ReleaseSelection` clears the highlighted selection without moving focus, so the next keypress does not replace the selected text.",
+      "explanation": "Clears the highlighted selection without moving focus, so the next keypress no longer replaces the selected text.",
       "combine": [
         "TMPro.TMP_InputField.onFocusSelectAll",
         "TMPro.TMP_InputField.selectionAnchorPosition"
@@ -104,7 +104,7 @@
     "asteriskChar": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class PinPad : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    public GameObject door;\n    public string code = \"1234\";\n\n    void Start()\n    {\n        input.contentType = TMP_InputField.ContentType.Pin;\n        input.asteriskChar = '#';\n    }\n\n    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.\n    [ExternallyVisible]\n    public void OnSubmit(string value)\n    {\n        door.SetActive(value != code);\n        input.text = \"\";\n    }\n}\n",
-      "explanation": "`asteriskChar` is the character shown for each hidden digit in Password and Pin fields. A world door keypad hides the code with hashes and checks it on submit.",
+      "explanation": "The character shown for each hidden digit in Password and Pin fields. On the world door keypad, the code is hidden behind hashes and checked on submit.",
       "combine": [
         "TMPro.TMP_InputField.contentType",
         "TMPro.TMP_InputField.inputType"
@@ -113,7 +113,7 @@
     "caretBlinkRate": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class SlowCaret : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        input.caretBlinkRate = 0.5f;\n    }\n\n    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.\n    [ExternallyVisible]\n    public void OnSubmit(string value)\n    {\n        sign.text = value;\n        submitSound.Play();\n    }\n}\n",
-      "explanation": "`caretBlinkRate` is blinks per second; 0 keeps the caret solid, which reads better in VR.",
+      "explanation": "Blinks per second. At 0 the caret stays solid, which is easier to read in VR.",
       "combine": [
         "TMPro.TMP_InputField.caretWidth",
         "TMPro.TMP_InputField.caretColor"
@@ -122,7 +122,7 @@
     "caretColor": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class RedCaret : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        input.customCaretColor = true;\n        input.caretColor = Color.red;\n    }\n\n    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.\n    [ExternallyVisible]\n    public void OnSubmit(string value)\n    {\n        sign.text = value;\n        submitSound.Play();\n    }\n}\n",
-      "explanation": "`caretColor` tints the caret, but only when `customCaretColor` is true; otherwise it follows the text color.",
+      "explanation": "Tints the caret, but only while `customCaretColor` is true. Otherwise the caret follows the text color.",
       "combine": [
         "TMPro.TMP_InputField.customCaretColor",
         "TMPro.TMP_InputField.selectionColor"
@@ -131,7 +131,7 @@
     "customCaretColor": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class CaretFollowsText : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        input.customCaretColor = false;\n    }\n\n    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.\n    [ExternallyVisible]\n    public void OnSubmit(string value)\n    {\n        sign.text = value;\n        submitSound.Play();\n    }\n}\n",
-      "explanation": "`customCaretColor` decides whether `caretColor` is used. Turned off, the caret matches the text color automatically.",
+      "explanation": "Decides whether `caretColor` is used at all. Turn it off and the caret matches the text color automatically.",
       "combine": [
         "TMPro.TMP_InputField.caretColor"
       ]
@@ -139,7 +139,7 @@
     "caretWidth": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class WideCaret : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        input.caretWidth = 4;\n    }\n\n    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.\n    [ExternallyVisible]\n    public void OnSubmit(string value)\n    {\n        sign.text = value;\n        submitSound.Play();\n    }\n}\n",
-      "explanation": "`caretWidth` is the caret thickness in pixels. A wider caret is easier to see on a distant world space canvas.",
+      "explanation": "`caretWidth` is the caret's thickness in pixels. On a distant world space canvas, a wider caret is much easier to spot.",
       "combine": [
         "TMPro.TMP_InputField.caretBlinkRate"
       ]
@@ -147,7 +147,7 @@
     "caretPosition": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class InsertEmoji : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        input.text = sign.text;\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void InsertSmiley()\n    {\n        int at = Mathf.Clamp(input.caretPosition, 0, input.text.Length);\n        input.text = input.text.Insert(at, \":)\");\n        input.caretPosition = at + 2;\n    }\n}\n",
-      "explanation": "`caretPosition` is where typing goes. An insert button splices text in at the caret and moves the caret past it.",
+      "explanation": "Where typed text goes. The insert button splices text in at the caret and moves the caret past it.",
       "combine": [
         "TMPro.TMP_InputField.stringPosition",
         "TMPro.TMP_InputField.text"
@@ -156,7 +156,7 @@
     "stringPosition": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class InsertAtString : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        input.richText = true;\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void InsertBang()\n    {\n        int at = Mathf.Clamp(input.stringPosition, 0, input.text.Length);\n        input.text = input.text.Insert(at, \"<b>!</b>\");\n    }\n}\n",
-      "explanation": "`stringPosition` is the caret index in the raw string including rich text tags, while `caretPosition` counts visible characters. Use it when inserting into rich text.",
+      "explanation": "The caret index in the raw string, rich text tags included, whereas `caretPosition` counts visible characters. Use this one when inserting into rich text.",
       "combine": [
         "TMPro.TMP_InputField.caretPosition"
       ]
@@ -164,7 +164,7 @@
     "selectionAnchorPosition": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class SelectWord : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        input.text = \"Hello world\";\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void SelectFirstWord()\n    {\n        input.ActivateInputField();\n        input.selectionAnchorPosition = 0;\n        input.selectionFocusPosition = 5;\n    }\n}\n",
-      "explanation": "`selectionAnchorPosition` is where the selection starts and `selectionFocusPosition` where it ends, in visible characters. Setting both selects the first word.",
+      "explanation": "Start of the selection in visible characters, with `selectionFocusPosition` as the end. Set both and the first word is selected.",
       "combine": [
         "TMPro.TMP_InputField.selectionFocusPosition"
       ]
@@ -172,7 +172,7 @@
     "selectionFocusPosition": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class SelectedLength : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        input.text = \"Hello world\";\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void ShowSelection()\n    {\n        int n = Mathf.Abs(input.selectionFocusPosition - input.selectionAnchorPosition);\n        sign.text = n + \" characters selected\";\n    }\n}\n",
-      "explanation": "`selectionFocusPosition` is the moving end of the selection. Comparing it with the anchor gives how many characters are selected.",
+      "explanation": "The moving end of the selection. Compare it with the anchor to find out how many characters are selected.",
       "combine": [
         "TMPro.TMP_InputField.selectionAnchorPosition"
       ]
@@ -180,7 +180,7 @@
     "selectionStringAnchorPosition": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class CutSelection : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        input.richText = false;\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void Cut()\n    {\n        int a = Mathf.Min(input.selectionStringAnchorPosition, input.selectionStringFocusPosition);\n        int b = Mathf.Max(input.selectionStringAnchorPosition, input.selectionStringFocusPosition);\n        sign.text = input.text.Substring(a, b - a);\n        input.text = input.text.Remove(a, b - a);\n    }\n}\n",
-      "explanation": "`selectionStringAnchorPosition` and `selectionStringFocusPosition` are the selection ends as indices into the raw string, which you need for `Substring` and `Remove`.",
+      "explanation": "Together with `selectionStringFocusPosition`, this gives the selection ends as indices into the raw string, which is what `Substring` and `Remove` need.",
       "combine": [
         "TMPro.TMP_InputField.selectionStringFocusPosition"
       ]
@@ -188,7 +188,7 @@
     "selectionStringFocusPosition": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class CopySelection : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        input.richText = false;\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void Copy()\n    {\n        int a = Mathf.Min(input.selectionStringAnchorPosition, input.selectionStringFocusPosition);\n        int len = Mathf.Abs(input.selectionStringFocusPosition - input.selectionStringAnchorPosition);\n        sign.text = input.text.Substring(a, len);\n    }\n}\n",
-      "explanation": "`selectionStringFocusPosition` is the string index of the moving selection end. This button copies the selected text onto the sign.",
+      "explanation": "String index of the moving selection end. Pressing the button copies the selected text onto the sign.",
       "combine": [
         "TMPro.TMP_InputField.selectionStringAnchorPosition"
       ]
@@ -196,7 +196,7 @@
     "selectionColor": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class SelectionTint : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        input.selectionColor = new Color(1f, 0.8f, 0f, 0.5f);\n    }\n\n    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.\n    [ExternallyVisible]\n    public void OnSubmit(string value)\n    {\n        sign.text = value;\n        submitSound.Play();\n    }\n}\n",
-      "explanation": "`selectionColor` is the highlight behind selected text. Keep some transparency so the text stays readable.",
+      "explanation": "`selectionColor` is the highlight behind selected text. Leave it partly transparent so the text stays readable.",
       "combine": [
         "TMPro.TMP_InputField.caretColor"
       ]
@@ -204,7 +204,7 @@
     "characterLimit": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class CountdownLimit : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        input.characterLimit = 32;\n    }\n\n    // Wire TMP_InputField.onValueChanged (dynamic string) to this method.\n    [ExternallyVisible]\n    public void OnTyping(string value)\n    {\n        sign.text = (input.characterLimit - value.Length) + \" left\";\n    }\n}\n",
-      "explanation": "`characterLimit` caps how many characters can be typed (0 means no limit). On Value Changed shows how many are left on the sign.",
+      "explanation": "Caps how many characters can be typed, with 0 meaning no limit. The On Value Changed handler shows how many are left on the sign.",
       "combine": [
         "TMPro.TMP_InputField.text",
         "TMPro.TMP_InputField.lineLimit"
@@ -213,7 +213,7 @@
     "characterValidation": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class LettersOnly : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        input.characterValidation = TMP_InputField.CharacterValidation.Alphanumeric;\n    }\n\n    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.\n    [ExternallyVisible]\n    public void OnSubmit(string value)\n    {\n        sign.text = value;\n        submitSound.Play();\n    }\n}\n",
-      "explanation": "`characterValidation` filters each typed character, for example `Digit`, `Integer`, `Decimal`, `Alphanumeric` or `Name`. Alphanumeric keeps a sign free of symbols.",
+      "explanation": "Filters each character as it is typed, with modes such as `Digit`, `Integer`, `Decimal`, `Alphanumeric` and `Name`. Alphanumeric keeps symbols off the sign.",
       "combine": [
         "TMPro.TMP_InputField.contentType",
         "TMPro.TMP_InputField.inputValidator"
@@ -222,7 +222,7 @@
     "contentType": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class NumberEntry : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        input.contentType = TMP_InputField.ContentType.IntegerNumber;\n    }\n\n    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.\n    [ExternallyVisible]\n    public void OnSubmit(string value)\n    {\n        if (int.TryParse(value, out int laps)) sign.text = laps + \" laps\";\n        submitSound.Play();\n    }\n}\n",
-      "explanation": "`contentType` sets validation, keyboard and line type in one go. `IntegerNumber` makes the field accept whole numbers, which the handler parses into a lap target.",
+      "explanation": "Sets validation, keyboard and line type in one go. With `IntegerNumber` the field only accepts whole numbers, which the handler parses into a lap target.",
       "combine": [
         "TMPro.TMP_InputField.characterValidation",
         "TMPro.TMP_InputField.inputType"
@@ -231,7 +231,7 @@
     "inputType": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class HiddenAnswer : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    public string answer = \"penguin\";\n\n    void Start()\n    {\n        input.inputType = TMP_InputField.InputType.Password;\n    }\n\n    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.\n    [ExternallyVisible]\n    public void OnSubmit(string value)\n    {\n        sign.text = value.ToLower() == answer ? \"Correct!\" : \"Try again\";\n        input.text = \"\";\n    }\n}\n",
-      "explanation": "`inputType` set to `Password` hides what is typed behind asterisks, useful for a quiz answer box on a prop that should not spoil the answer.",
+      "explanation": "Set to `Password`, it hides typed text behind asterisks. A quiz answer box on a prop uses that to avoid spoiling the answer.",
       "combine": [
         "TMPro.TMP_InputField.asteriskChar",
         "TMPro.TMP_InputField.contentType"
@@ -240,7 +240,7 @@
     "inputValidator": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class CustomValidator : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    public TMP_InputValidator validator;\n\n    void Start()\n    {\n        if (validator != null)\n        {\n            input.characterValidation = TMP_InputField.CharacterValidation.CustomValidator;\n            input.inputValidator = validator;\n        }\n    }\n\n    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.\n    [ExternallyVisible]\n    public void OnSubmit(string value)\n    {\n        sign.text = value;\n        submitSound.Play();\n    }\n}\n",
-      "explanation": "`inputValidator` plugs in a TMP_InputValidator asset when `characterValidation` is `CustomValidator`. The validator asset itself is authored in the editor.",
+      "explanation": "Plugs in a `TMP_InputValidator` asset when `characterValidation` is `CustomValidator`. You author the validator asset itself in the editor.",
       "combine": [
         "TMPro.TMP_InputField.characterValidation"
       ]
@@ -248,7 +248,7 @@
     "lineType": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class MultiLineNote : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        input.lineType = TMP_InputField.LineType.MultiLineNewline;\n    }\n\n    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.\n    [ExternallyVisible]\n    public void OnSubmit(string value)\n    {\n        sign.text = value;\n        submitSound.Play();\n    }\n}\n",
-      "explanation": "`lineType` decides what Enter does: submit a single line, submit a multi line field, or insert a newline. `MultiLineNewline` suits a note board.",
+      "explanation": "`lineType` decides what Enter does: submit a single line, submit a multi line field, or insert a newline. A note board wants `MultiLineNewline`.",
       "combine": [
         "TMPro.TMP_InputField.multiLine",
         "TMPro.TMP_InputField.lineLimit"
@@ -257,7 +257,7 @@
     "multiLine": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class LineModeLabel : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        sign.text = input.multiLine ? \"Notes\" : \"Title\";\n    }\n\n    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.\n    [ExternallyVisible]\n    public void OnSubmit(string value)\n    {\n        sign.text = value;\n        submitSound.Play();\n    }\n}\n",
-      "explanation": "`multiLine` is read only and true when `lineType` is not `SingleLine`. Use it to adapt labels or layout to the field's mode.",
+      "explanation": "Read only, and true whenever `lineType` is not `SingleLine`. Check it to adapt labels or layout to the field's mode.",
       "combine": [
         "TMPro.TMP_InputField.lineType"
       ]
@@ -265,7 +265,7 @@
     "lineLimit": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class ThreeLines : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        input.lineType = TMP_InputField.LineType.MultiLineNewline;\n        input.lineLimit = 3;\n    }\n\n    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.\n    [ExternallyVisible]\n    public void OnSubmit(string value)\n    {\n        sign.text = value;\n        submitSound.Play();\n    }\n}\n",
-      "explanation": "`lineLimit` caps the number of lines in a multi line field, so a sign cannot overflow its frame.",
+      "explanation": "Caps the number of lines in a multi line field so a sign cannot overflow its frame.",
       "combine": [
         "TMPro.TMP_InputField.lineType",
         "TMPro.TMP_InputField.characterLimit"
@@ -274,7 +274,7 @@
     "onFocusSelectAll": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class SelectOnFocus : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        input.onFocusSelectAll = true;\n    }\n\n    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.\n    [ExternallyVisible]\n    public void OnSubmit(string value)\n    {\n        sign.text = value;\n        submitSound.Play();\n    }\n}\n",
-      "explanation": "With `onFocusSelectAll` on, focusing the field selects all text, so typing replaces the previous message instead of appending.",
+      "explanation": "When this is on, focusing the field selects all of its text, and typing replaces the previous message instead of adding to it.",
       "combine": [
         "TMPro.TMP_InputField.ReleaseSelection"
       ]
@@ -282,7 +282,7 @@
     "readOnly": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class LockSign : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        input.readOnly = false;\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void ToggleLock()\n    {\n        input.readOnly = !input.readOnly;\n        sign.color = input.readOnly ? Color.gray : Color.white;\n    }\n}\n",
-      "explanation": "`readOnly` keeps text selectable but stops editing. A Lock button freezes the sign once it is done.",
+      "explanation": "The text stays selectable, but editing stops. A Lock button freezes the sign once it is finished.",
       "combine": [
         "TMPro.TMP_InputField.interactable",
         "TMPro.TMP_InputField.text"
@@ -291,7 +291,7 @@
     "resetOnDeActivation": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class KeepCaret : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        input.resetOnDeActivation = false;\n    }\n\n    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.\n    [ExternallyVisible]\n    public void OnSubmit(string value)\n    {\n        sign.text = value;\n        submitSound.Play();\n    }\n}\n",
-      "explanation": "`resetOnDeActivation` controls whether caret and selection reset when the field loses focus. Off keeps the caret where it was for the next edit.",
+      "explanation": "Controls whether the caret and selection reset when the field loses focus. Turned off, the caret stays where it was for the next edit.",
       "combine": [
         "TMPro.TMP_InputField.caretPosition"
       ]
@@ -299,7 +299,7 @@
     "restoreOriginalTextOnEscape": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class EscapeRestores : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        input.restoreOriginalTextOnEscape = true;\n    }\n\n    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.\n    [ExternallyVisible]\n    public void OnSubmit(string value)\n    {\n        sign.text = value;\n        submitSound.Play();\n    }\n}\n",
-      "explanation": "With `restoreOriginalTextOnEscape` on, pressing Escape undoes the edit; `wasCanceled` then tells the handler to ignore it.",
+      "explanation": "With this on, pressing Escape undoes the edit, and `wasCanceled` then tells the handler to ignore it.",
       "combine": [
         "TMPro.TMP_InputField.wasCanceled"
       ]
@@ -307,7 +307,7 @@
     "wasCanceled": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class IgnoreCancel : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        input.restoreOriginalTextOnEscape = true;\n    }\n\n    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.\n    [ExternallyVisible]\n    public void OnSubmit(string value)\n    {\n        if (input.wasCanceled) return;\n        sign.text = value;\n        submitSound.Play();\n    }\n}\n",
-      "explanation": "`wasCanceled` is true when editing ended with Escape. Check it in the On End Edit handler so a cancelled edit does not update the sign.",
+      "explanation": "`wasCanceled` is true when editing ended with Escape. Check it in the On End Edit handler, otherwise a cancelled edit still updates the sign.",
       "combine": [
         "TMPro.TMP_InputField.restoreOriginalTextOnEscape"
       ]
@@ -315,7 +315,7 @@
     "isFocused": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class TypingIndicator : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        sign.text = \"\";\n    }\n\n    void Update()\n    {\n        if (input.isFocused) sign.text = \"typing...\";\n    }\n\n    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.\n    [ExternallyVisible]\n    public void OnSubmit(string value)\n    {\n        sign.text = value;\n        submitSound.Play();\n    }\n}\n",
-      "explanation": "`isFocused` is true while the field is being edited. `Update` shows a typing indicator on the 3D sign while someone writes.",
+      "explanation": "True while someone is editing the field. In `Update` the 3D sign shows a typing indicator during that time.",
       "combine": [
         "TMPro.TMP_InputField.ActivateInputField"
       ]
@@ -323,7 +323,7 @@
     "isRichTextEditingAllowed": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class AllowTags : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        input.richText = true;\n        input.isRichTextEditingAllowed = true;\n    }\n\n    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.\n    [ExternallyVisible]\n    public void OnSubmit(string value)\n    {\n        sign.text = value;\n        submitSound.Play();\n    }\n}\n",
-      "explanation": "`isRichTextEditingAllowed` lets players type rich text tags such as `<b>` and see them applied. Leave it off on public signs to keep tags out.",
+      "explanation": "Lets players type rich text tags like `<b>` and see them take effect. On public signs, leave it off to keep tags out.",
       "combine": [
         "TMPro.TMP_InputField.richText"
       ]
@@ -331,7 +331,7 @@
     "richText": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class PlainSign : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        input.richText = false;\n        sign.richText = false;\n    }\n\n    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.\n    [ExternallyVisible]\n    public void OnSubmit(string value)\n    {\n        sign.text = value;\n        submitSound.Play();\n    }\n}\n",
-      "explanation": "`richText` decides whether the field renders tags. Turning it off here and on the sign shows typed tags as plain text, so nobody can make huge text.",
+      "explanation": "Whether the field renders tags. Turning it off on both the field and the sign shows typed tags as plain text, so nobody can make huge text.",
       "combine": [
         "TMPro.TMP_Text.richText",
         "TMPro.TMP_InputField.isRichTextEditingAllowed"
@@ -340,7 +340,7 @@
     "fontAsset": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class MatchFont : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        input.fontAsset = sign.font;\n    }\n\n    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.\n    [ExternallyVisible]\n    public void OnSubmit(string value)\n    {\n        sign.text = value;\n        submitSound.Play();\n    }\n}\n",
-      "explanation": "`fontAsset` sets the font of the field's text and placeholder. Copying it from the sign keeps both in the same style.",
+      "explanation": "Font of the field's text and placeholder. Copy it from the sign and both use the same style.",
       "combine": [
         "TMPro.TMP_Text.font",
         "TMPro.TMP_InputField.pointSize"
@@ -349,7 +349,7 @@
     "pointSize": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class BigInput : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        input.pointSize = 48f;\n    }\n\n    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.\n    [ExternallyVisible]\n    public void OnSubmit(string value)\n    {\n        sign.text = value;\n        submitSound.Play();\n    }\n}\n",
-      "explanation": "`pointSize` sets the font size of the field's text and placeholder together.",
+      "explanation": "Sets the font size of the field's text and its placeholder together.",
       "combine": [
         "TMPro.TMP_InputField.fontAsset"
       ]
@@ -357,7 +357,7 @@
     "placeholder": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class PlaceholderPrompt : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        var hint = (TMP_Text)input.placeholder;\n        hint.text = \"Sign the guestbook\";\n    }\n\n    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.\n    [ExternallyVisible]\n    public void OnSubmit(string value)\n    {\n        sign.text = value;\n        submitSound.Play();\n    }\n}\n",
-      "explanation": "`placeholder` is the Graphic shown while the field is empty. Cast it to TMP_Text to change the hint text.",
+      "explanation": "The Graphic shown while the field is empty. Cast it to `TMP_Text` to change the hint.",
       "combine": [
         "TMPro.TMP_Text.text",
         "TMPro.TMP_InputField.textComponent"
@@ -366,7 +366,7 @@
     "textComponent": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class InputTextColor : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        input.textComponent.color = Color.cyan;\n    }\n\n    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.\n    [ExternallyVisible]\n    public void OnSubmit(string value)\n    {\n        sign.text = value;\n        submitSound.Play();\n    }\n}\n",
-      "explanation": "`textComponent` is the TMP_Text that shows what was typed. Style it directly, here with a cyan color.",
+      "explanation": "`textComponent` is the `TMP_Text` that displays what was typed. You can style it directly, here with a cyan color.",
       "combine": [
         "TMPro.TMP_InputField.placeholder",
         "TMPro.TMP_Text.color"
@@ -375,7 +375,7 @@
     "textViewport": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class ViewportWidth : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        Debug.Log(\"Visible width \" + input.textViewport.rect.width);\n    }\n\n    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.\n    [ExternallyVisible]\n    public void OnSubmit(string value)\n    {\n        sign.text = value;\n        submitSound.Play();\n    }\n}\n",
-      "explanation": "`textViewport` is the RectTransform that clips the text while it scrolls. Read its rect to size the field around it.",
+      "explanation": "The RectTransform that clips the text while it scrolls. Read its rect if you want to size the field around it.",
       "combine": [
         "TMPro.TMP_InputField.textComponent"
       ]
@@ -383,7 +383,7 @@
     "verticalScrollbar": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class NoteScrollbar : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        input.lineType = TMP_InputField.LineType.MultiLineNewline;\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void ScrollToTop()\n    {\n        if (input.verticalScrollbar != null) input.verticalScrollbar.value = 0f;\n    }\n}\n",
-      "explanation": "`verticalScrollbar` links a Scrollbar to a multi line field. A Top button sets its value to scroll back up.",
+      "explanation": "Links a Scrollbar to a multi line field. The Top button sets the scrollbar's value to scroll back up.",
       "combine": [
         "UnityEngine.UI.Scrollbar",
         "TMPro.TMP_InputField.scrollSensitivity"
@@ -392,7 +392,7 @@
     "scrollSensitivity": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class FastScroll : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        input.scrollSensitivity = 3f;\n    }\n\n    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.\n    [ExternallyVisible]\n    public void OnSubmit(string value)\n    {\n        sign.text = value;\n        submitSound.Play();\n    }\n}\n",
-      "explanation": "`scrollSensitivity` scales mouse wheel scrolling inside a multi line field.",
+      "explanation": "Scales mouse wheel scrolling inside a multi line field.",
       "combine": [
         "TMPro.TMP_InputField.verticalScrollbar"
       ]
@@ -400,7 +400,7 @@
     "preferredWidth": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class InPrefW : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        Debug.Log(\"preferredWidth \" + input.preferredWidth);\n    }\n\n    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.\n    [ExternallyVisible]\n    public void OnSubmit(string value)\n    {\n        sign.text = value;\n        submitSound.Play();\n    }\n}\n",
-      "explanation": "`preferredWidth` is the width the field asks a layout group for, based on its text. Read it when building auto sizing forms.",
+      "explanation": "The width the field asks a layout group for, based on its text. Read it when building forms that size themselves.",
       "combine": [
         "TMPro.TMP_InputField.preferredHeight"
       ]
@@ -408,7 +408,7 @@
     "preferredHeight": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class InPrefH : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        Debug.Log(\"preferredHeight \" + input.preferredHeight);\n    }\n\n    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.\n    [ExternallyVisible]\n    public void OnSubmit(string value)\n    {\n        sign.text = value;\n        submitSound.Play();\n    }\n}\n",
-      "explanation": "`preferredHeight` is the height the field asks a layout group for, which grows with multi line text.",
+      "explanation": "Height the field requests from a layout group. It grows along with multi line text.",
       "combine": [
         "TMPro.TMP_InputField.preferredWidth"
       ]
@@ -416,7 +416,7 @@
     "minWidth": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class InMinW : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        Debug.Log(\"minWidth \" + input.minWidth);\n    }\n\n    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.\n    [ExternallyVisible]\n    public void OnSubmit(string value)\n    {\n        sign.text = value;\n        submitSound.Play();\n    }\n}\n",
-      "explanation": "`minWidth` is the minimum width reported to a layout group. It is read only and mostly useful for debugging layouts.",
+      "explanation": "`minWidth` is the minimum width reported to a layout group. It is read only, and mostly something you look at when debugging layouts.",
       "combine": [
         "TMPro.TMP_InputField.preferredWidth"
       ]
@@ -424,7 +424,7 @@
     "minHeight": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class InMinH : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        Debug.Log(\"minHeight \" + input.minHeight);\n    }\n\n    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.\n    [ExternallyVisible]\n    public void OnSubmit(string value)\n    {\n        sign.text = value;\n        submitSound.Play();\n    }\n}\n",
-      "explanation": "`minHeight` is the minimum height reported to a layout group, read only.",
+      "explanation": "Read only minimum height reported to a layout group.",
       "combine": [
         "TMPro.TMP_InputField.preferredHeight"
       ]
@@ -432,7 +432,7 @@
     "flexibleWidth": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class InFlexW : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        Debug.Log(\"flexibleWidth \" + input.flexibleWidth);\n    }\n\n    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.\n    [ExternallyVisible]\n    public void OnSubmit(string value)\n    {\n        sign.text = value;\n        submitSound.Play();\n    }\n}\n",
-      "explanation": "`flexibleWidth` is how much spare width the field asks a layout group for. Use a LayoutElement to change it.",
+      "explanation": "How much spare width the field asks a layout group for. To change it, add a LayoutElement.",
       "combine": [
         "UnityEngine.UI.LayoutElement"
       ]
@@ -440,7 +440,7 @@
     "flexibleHeight": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class InFlexH : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        Debug.Log(\"flexibleHeight \" + input.flexibleHeight);\n    }\n\n    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.\n    [ExternallyVisible]\n    public void OnSubmit(string value)\n    {\n        sign.text = value;\n        submitSound.Play();\n    }\n}\n",
-      "explanation": "`flexibleHeight` is how much spare height the field asks a layout group for.",
+      "explanation": "How much spare height the field asks a layout group for.",
       "combine": [
         "UnityEngine.UI.LayoutElement"
       ]
@@ -448,7 +448,7 @@
     "layoutPriority": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class InLayoutPrio : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    void Start()\n    {\n        Debug.Log(\"layoutPriority \" + input.layoutPriority);\n    }\n\n    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.\n    [ExternallyVisible]\n    public void OnSubmit(string value)\n    {\n        sign.text = value;\n        submitSound.Play();\n    }\n}\n",
-      "explanation": "`layoutPriority` decides which layout source wins when several components on the object report sizes.",
+      "explanation": "When several components on the object report sizes, this decides which layout source wins.",
       "combine": [
         "UnityEngine.UI.LayoutElement"
       ]

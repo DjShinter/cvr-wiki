@@ -4,15 +4,17 @@ description: "UnityEngine.RenderTargetSetup for ChilloutVR WASM scripts: 10 boun
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Describes color and depth buffers, mip level and cube face to render into. Built from a RenderTexture `colorBuffer` and `depthBuffer`, it is mainly passed to a RenderTargetBinding. It has 10 bound members and works in worlds and props. In avatars, 10 members throw in the current game build and none run.
+Describes what to render into: color and depth buffers, a mip level and a cube face. You build it from a RenderTexture's `colorBuffer` and `depthBuffer`, and mostly pass it on to a RenderTargetBinding. Scripts in worlds and props can use 10 bound members. Avatar scripts are a different story in the current game build: 10 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.RenderTargetSetup](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertargetsetup) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertargetsetup); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Bind a render texture through a setup** (world script). The setup wraps the render texture buffers at mip 0 and a RenderTargetBinding turns it into something a command buffer can target. Here the buffer simply clears the texture each frame before the camera renders.
+### Bind a render texture through a setup
+
+The setup wraps the render texture's buffers at mip 0, and a RenderTargetBinding turns that into a target a command buffer can use. Here the command buffer just clears the texture each frame before the camera renders. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -38,7 +40,15 @@ public partial class SetupTarget : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -57,7 +67,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### color
 
-The color buffers to render into. It is an array because a setup can target several buffers at once. (world script)
+The color buffers to render into. A setup can target several buffers at once, hence the array. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -94,7 +104,7 @@ Combine with [`RenderTargetSetup.depth`](/wasm/api/types/unityengine/rendertarge
 
 ### colorLoad
 
-What happens to each color buffer's old contents when it is bound. DontCare skips loading because the buffer is cleared right after anyway. (world script)
+What happens to each color buffer's old contents on binding. DontCare skips the load, since the buffer gets cleared right after anyway. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -131,7 +141,7 @@ Combine with [`RenderTargetSetup.colorStore`](/wasm/api/types/unityengine/render
 
 ### colorStore
 
-Whether each color buffer's result is kept after rendering. Store is needed for a texture another material samples later. (world script)
+Whether each color buffer keeps its result after rendering. Use Store when another material samples the texture later. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -168,7 +178,7 @@ Combine with [`RenderTargetSetup.colorLoad`](/wasm/api/types/unityengine/rendert
 
 ### cubemapFace
 
-The cubemap face to render into, or Unknown for a normal texture. Pass it to the constructor that takes a face when the target is a cubemap render texture. (world script)
+The cubemap face to render into, or Unknown for a normal texture. When the target is a cubemap render texture, pass the face to the constructor that takes one. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -205,7 +215,7 @@ Combine with [`RenderTargetSetup.mipLevel`](/wasm/api/types/unityengine/renderta
 
 ### depth
 
-The depth buffer to use with the color buffers. (world script)
+The depth buffer used alongside the color buffers. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -242,7 +252,7 @@ Combine with [`RenderTargetSetup.color`](/wasm/api/types/unityengine/rendertarge
 
 ### depthLoad
 
-What happens to the old depth when bound. Clear resets it without a separate clear call. (world script)
+What happens to the old depth on binding. Clear resets it without a separate clear call. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -279,7 +289,7 @@ Combine with [`RenderTargetSetup.depthStore`](/wasm/api/types/unityengine/render
 
 ### depthSlice
 
-The slice of a texture array or 3D texture to render into. For an ordinary render texture leave it at 0. (world script)
+The slice of a texture array or 3D texture to render into. Leave it at 0 for an ordinary render texture. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -317,7 +327,7 @@ Combine with [`RenderTargetSetup.mipLevel`](/wasm/api/types/unityengine/renderta
 
 ### depthStore
 
-Whether depth is kept after rendering. Discarding it saves bandwidth when nothing reads the depth later. (world script)
+Whether depth survives after rendering. If nothing reads the depth later, discarding it saves bandwidth. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -354,7 +364,7 @@ Combine with [`RenderTargetSetup.depthLoad`](/wasm/api/types/unityengine/rendert
 
 ### mipLevel
 
-The mip level to render into. The constructor sets it; here mip 0 is the full size level. (world script)
+The mip level to render into, set by the constructor. Mip 0, used here, is the full size level. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -391,8 +401,8 @@ Combine with [`RenderTargetSetup.cubemapFace`](/wasm/api/types/unityengine/rende
 
 ## Combine with
 
-These are often used together with this type: [`RenderTargetBinding`](/wasm/api/types/unityengine-rendering/rendertargetbinding), [`CommandBuffer`](/wasm/api/types/unityengine-rendering/commandbuffer), [`RenderTexture`](/wasm/api/types/unityengine/rendertexture).
+You will often use this type together with [`RenderTargetBinding`](/wasm/api/types/unityengine-rendering/rendertargetbinding), [`CommandBuffer`](/wasm/api/types/unityengine-rendering/commandbuffer) and [`RenderTexture`](/wasm/api/types/unityengine/rendertexture).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

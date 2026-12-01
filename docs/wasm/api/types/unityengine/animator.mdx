@@ -4,17 +4,19 @@ description: "UnityEngine.Animator for ChilloutVR WASM scripts: 99 bound members
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Plays an Animator Controller on a GameObject. Scripts set parameters, jump between states, read state progress and drive humanoid IK; every write requires the Animator to be inside the script's own content. It has 99 bound members and works in worlds and props. In avatars, 99 members throw in the current game build and none run.
+Plays an Animator Controller on a GameObject. From a script you set parameters, jump between states, read how far a state has played and drive humanoid IK. Every write requires the Animator to be inside the script's own content. Scripts in worlds and props can use 99 bound members. Avatar scripts are a different story in the current game build: 99 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on avatars, props and worlds.
 
-Unity reference: [UnityEngine.Animator](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Open and close a chest prop** (prop script). A treasure chest prop whose lid is driven by an Animator Controller with a bool parameter `Open`. Point a CVR Interactable or a uGUI Button at `ToggleLid`; it flips the parameter, plays a sound and updates a TextMeshPro label. Writing to the Animator only works on animators inside the prop itself.
+### Open and close a chest prop
+
+A treasure chest prop with a lid driven by an Animator Controller that has a bool parameter `Open`. Point a CVR Interactable or a uGUI Button at `ToggleLid`, which flips the parameter, plays a sound and updates a TextMeshPro label. Writes to the Animator only work on animators inside the prop itself. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -45,7 +47,15 @@ public partial class AnimatedChest : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -153,7 +163,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### angularVelocity
 
-`angularVelocity` is the root motion angular velocity in radians per second. (prop script)
+Root motion angular velocity, in radians per second. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -179,7 +189,7 @@ Combine with [`Animator.velocity`](/wasm/api/types/unityengine/animator#velocity
 
 ### ApplyBuiltinRootMotion
 
-Defining `OnAnimatorMove` turns off automatic root motion. `ApplyBuiltinRootMotion` applies the default behaviour again when you want it. (prop script)
+Defining `OnAnimatorMove` switches automatic root motion off. Call `ApplyBuiltinRootMotion` when you want the default behaviour back. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -207,7 +217,7 @@ Combine with [`Animator.deltaPosition`](/wasm/api/types/unityengine/animator#del
 
 ### applyRootMotion
 
-`applyRootMotion` decides whether clip root motion moves the object. Turn it off when a script or physics moves the prop instead. (prop script)
+Whether root motion in the clips moves the object. Turn it off when a script or physics moves the prop instead. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -235,7 +245,7 @@ Combine with [`Animator.hasRootMotion`](/wasm/api/types/unityengine/animator#has
 
 ### avatar
 
-`avatar` is the Avatar asset that maps the rig to humanoid bones. Assign a different one and call `Rebind` when you swap the model under a humanoid prop. (prop script)
+The Avatar asset mapping the rig to humanoid bones. When you swap the model under a humanoid prop, assign the matching one and call `Rebind`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -264,7 +274,7 @@ Combine with [`Animator.isHuman`](/wasm/api/types/unityengine/animator#ishuman),
 
 ### avatarRoot
 
-`avatarRoot` is the transform the Avatar's hierarchy is measured from, usually the Animator's own object. (prop script)
+The transform the Avatar's hierarchy is measured from, which is usually the Animator's own object. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -290,7 +300,7 @@ Combine with [`Animator.avatar`](/wasm/api/types/unityengine/animator#avatar), [
 
 ### bodyPosition
 
-`bodyPosition` is the humanoid's center of mass in world space. Setting it from `OnAnimatorIK` shifts the body. (prop script)
+The humanoid's center of mass in world space. Set it from `OnAnimatorIK` to shift the body. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -317,7 +327,7 @@ Combine with [`Animator.bodyRotation`](/wasm/api/types/unityengine/animator#body
 
 ### bodyRotation
 
-`bodyRotation` is the humanoid body's rotation in world space, independent of the root transform. (prop script)
+World space rotation of the humanoid body, independent of the root transform. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -344,7 +354,7 @@ Combine with [`Animator.bodyPosition`](/wasm/api/types/unityengine/animator#body
 
 ### CrossFade
 
-`CrossFade` blends into a state over a normalized duration, so pose changes look smooth without drawing transitions in the controller. (prop script)
+Blends into a state over a normalized duration. Pose changes look smooth without you drawing transitions in the controller. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -374,7 +384,7 @@ Combine with [`Animator.CrossFadeInFixedTime`](/wasm/api/types/unityengine/anima
 
 ### CrossFadeInFixedTime
 
-`CrossFadeInFixedTime` blends over a duration in seconds, which keeps the blend time the same for short and long clips. (prop script)
+Blends over a duration given in seconds, so the blend time stays the same for short and long clips. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -402,7 +412,7 @@ Combine with [`Animator.CrossFade`](/wasm/api/types/unityengine/animator#crossfa
 
 ### cullingMode
 
-`cullingMode` decides whether the Animator keeps running off screen. `CullCompletely` saves CPU on decorative props; keep `AlwaysAnimate` when a script reads the animation. (prop script)
+`cullingMode` decides whether the Animator keeps running off screen. `CullCompletely` saves CPU on decorative props, but keep `AlwaysAnimate` when a script reads the animation. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -431,7 +441,7 @@ Combine with [`Animator.updateMode`](/wasm/api/types/unityengine/animator#update
 
 ### deltaPosition
 
-`deltaPosition` is the root motion of the last evaluated frame. Feeding it to `Rigidbody.MovePosition` lets a walking NPC collide properly. (prop script)
+`deltaPosition` is the root motion from the last evaluated frame. Feed it to `Rigidbody.MovePosition` and a walking NPC collides properly. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -457,7 +467,7 @@ Combine with [`Animator.deltaRotation`](/wasm/api/types/unityengine/animator#del
 
 ### deltaRotation
 
-`deltaRotation` is the root rotation change of the last frame, applied here to a rigidbody together with `deltaPosition`. (prop script)
+Root rotation change over the last frame. It is applied to a rigidbody here along with `deltaPosition`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -483,7 +493,7 @@ Combine with [`Animator.deltaPosition`](/wasm/api/types/unityengine/animator#del
 
 ### feetPivotActive
 
-`feetPivotActive` blends the pivot between the body center (0) and the feet (1); 1 keeps feet from sliding on a standing NPC. (prop script)
+Blends the pivot between the body center (0) and the feet (1). A standing NPC at 1 does not slide its feet. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -513,7 +523,7 @@ Combine with [`Animator.pivotWeight`](/wasm/api/types/unityengine/animator#pivot
 
 ### fireEvents
 
-`fireEvents` turns Animation Events on or off. Methods those events call on a WasmBehaviour still need `[ExternallyVisible]`. (prop script)
+Turns Animation Events on or off. Any method those events call on a WasmBehaviour still needs `[ExternallyVisible]`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -542,7 +552,7 @@ Combine with [`Animator.speed`](/wasm/api/types/unityengine/animator#speed). [Un
 
 ### GetAnimatorTransitionInfo
 
-`GetAnimatorTransitionInfo` returns the transition a layer is running: its progress, duration and whether it came from Any State. (prop script)
+The transition a layer is running: its progress, its duration, and whether it came from Any State. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -569,7 +579,7 @@ Combine with [`Animator.IsInTransition`](/wasm/api/types/unityengine/animator#is
 
 ### GetBoneTransform
 
-`GetBoneTransform` returns the transform mapped to a humanoid bone. This keeps a name tag floating above an NPC prop's head. (prop script)
+The transform mapped to a humanoid bone. Here it keeps a name tag floating above the NPC prop's head. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -597,7 +607,7 @@ Combine with [`Animator.isHuman`](/wasm/api/types/unityengine/animator#ishuman),
 
 ### GetBool
 
-`GetBool` reads a bool parameter so a single interactable can toggle state instead of needing two buttons. (prop script)
+Reads a bool parameter back, so a single interactable can toggle the state instead of needing two buttons. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -627,7 +637,7 @@ Combine with [`Animator.SetBool`](/wasm/api/types/unityengine/animator#setbool),
 
 ### GetCurrentAnimatorClipInfo
 
-`GetCurrentAnimatorClipInfo` lists the clips playing in a layer's current state with their blend weights; the first entry is usually the dominant one. (prop script)
+Lists the clips playing in a layer's current state along with their blend weights. The first entry is usually the dominant one. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -654,7 +664,7 @@ Combine with [`Animator.GetCurrentAnimatorClipInfoCount`](/wasm/api/types/unitye
 
 ### GetCurrentAnimatorClipInfoCount
 
-`GetCurrentAnimatorClipInfoCount` tells you how many clips contribute to the current state, for example inside a blend tree, without allocating an array. (prop script)
+How many clips contribute to the current state, inside a blend tree for example, without allocating an array. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -680,7 +690,7 @@ Combine with [`Animator.GetCurrentAnimatorClipInfo`](/wasm/api/types/unityengine
 
 ### GetCurrentAnimatorStateInfo
 
-`GetCurrentAnimatorStateInfo` returns the active state of a layer; `IsName` and `normalizedTime` give you which state it is and how far it has played. (prop script)
+The active state of a layer. `IsName` tells you which state it is and `normalizedTime` how far it has played. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -707,7 +717,7 @@ Combine with [`Animator.GetNextAnimatorStateInfo`](/wasm/api/types/unityengine/a
 
 ### GetFloat
 
-`GetFloat` reads a float parameter, including one driven by an animation curve, and shows it on a label. (prop script)
+`GetFloat` reads a float parameter, including one an animation curve drives, and here puts it on a label. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -734,7 +744,7 @@ Combine with [`Animator.SetFloat`](/wasm/api/types/unityengine/animator#setfloat
 
 ### GetIKHintPosition
 
-`GetIKHintPosition` reads a hint's current position, handy for visualizing it while you tune an NPC pose. (prop script)
+A hint's current position. Visualizing it helps while you tune an NPC pose. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -759,7 +769,7 @@ Combine with [`Animator.SetIKHintPosition`](/wasm/api/types/unityengine/animator
 
 ### GetIKHintPositionWeight
 
-`GetIKHintPositionWeight` reads the hint weight so you can enforce a minimum. (prop script)
+Reads the hint weight, for example to enforce a minimum. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -785,7 +795,7 @@ Combine with [`Animator.SetIKHintPositionWeight`](/wasm/api/types/unityengine/an
 
 ### GetIKPosition
 
-`GetIKPosition` returns a goal's current position, the animated one when the weight is zero, so you can offset from it. (prop script)
+A goal's current position, which is the animated one when the weight is zero. Offset from it as you need. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -810,7 +820,7 @@ Combine with [`Animator.SetIKPosition`](/wasm/api/types/unityengine/animator#set
 
 ### GetIKPositionWeight
 
-`GetIKPositionWeight` reads the weight set earlier this frame, which lets you fade it out gradually. (prop script)
+The weight set earlier this frame, read back so you can fade it out gradually. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -836,7 +846,7 @@ Combine with [`Animator.SetIKPositionWeight`](/wasm/api/types/unityengine/animat
 
 ### GetIKRotation
 
-`GetIKRotation` returns the goal's rotation; multiplying it adds a twist on top of the animation. (prop script)
+The goal's rotation. Multiply it to add a twist on top of the animation. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -863,7 +873,7 @@ Combine with [`Animator.SetIKRotation`](/wasm/api/types/unityengine/animator#set
 
 ### GetIKRotationWeight
 
-`GetIKRotationWeight` reads the rotation weight of a goal so other code can tell whether IK owns it. (prop script)
+`GetIKRotationWeight` reads a goal's rotation weight, so other code can tell whether IK owns it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -889,7 +899,7 @@ Combine with [`Animator.SetIKRotationWeight`](/wasm/api/types/unityengine/animat
 
 ### GetInteger
 
-`GetInteger` reads an int parameter back, so the Animator can be the single place a small prop keeps its stage counter. (prop script)
+Reads an int parameter back, which lets the Animator be the one place a small prop keeps its stage counter. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -918,7 +928,7 @@ Combine with [`Animator.SetInteger`](/wasm/api/types/unityengine/animator#setint
 
 ### GetLayerIndex
 
-`GetLayerIndex` finds a layer by name; look it up once in `Start` and reuse the index. (prop script)
+`GetLayerIndex` finds a layer by name. Look it up once in `Start` and reuse the index. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -950,7 +960,7 @@ Combine with [`Animator.GetLayerName`](/wasm/api/types/unityengine/animator#getl
 
 ### GetLayerName
 
-`GetLayerName` returns a layer's name by index; together with `layerCount` it builds a small layer debug view. (prop script)
+A layer's name by index. Together with `layerCount` it is enough for a small layer debug view. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -978,7 +988,7 @@ Combine with [`Animator.layerCount`](/wasm/api/types/unityengine/animator#layerc
 
 ### GetLayerWeight
 
-`GetLayerWeight` reads a layer's current weight so you can ease it toward a target over time. (prop script)
+A layer's current weight. Read it when you want to ease the weight toward a target over time. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1006,7 +1016,7 @@ Combine with [`Animator.SetLayerWeight`](/wasm/api/types/unityengine/animator#se
 
 ### GetNextAnimatorClipInfo
 
-`GetNextAnimatorClipInfo` lists the clips of the state the layer is transitioning into, and is empty when no transition runs. (prop script)
+`GetNextAnimatorClipInfo` lists the clips of the state the layer is moving into. When no transition is running, the list is empty. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1032,7 +1042,7 @@ Combine with [`Animator.GetNextAnimatorClipInfoCount`](/wasm/api/types/unityengi
 
 ### GetNextAnimatorClipInfoCount
 
-`GetNextAnimatorClipInfoCount` counts the clips in the next state; zero means the layer is not transitioning. (prop script)
+Counts the clips in the next state. Zero means the layer is not transitioning. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1058,7 +1068,7 @@ Combine with [`Animator.GetNextAnimatorClipInfo`](/wasm/api/types/unityengine/an
 
 ### GetNextAnimatorStateInfo
 
-`GetNextAnimatorStateInfo` describes the state a layer is transitioning into, which is only meaningful while `IsInTransition` is true. (prop script)
+`GetNextAnimatorStateInfo` describes the state a layer is transitioning into. It only means something while `IsInTransition` is true. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1087,7 +1097,7 @@ Combine with [`Animator.IsInTransition`](/wasm/api/types/unityengine/animator#is
 
 ### GetParameter
 
-`GetParameter` returns one parameter by index with its name, hash, type and default values. This reset button restores all bools to their defaults. (prop script)
+One parameter by index, with its name, hash, type and default values. The reset button uses it to put every bool back to its default. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1120,7 +1130,7 @@ Combine with [`Animator.parameterCount`](/wasm/api/types/unityengine/animator#pa
 
 ### gravityWeight
 
-`gravityWeight` is the gravity weight of the current animation, driven by the clips' gravity weight curves. It is read only. (prop script)
+Read only gravity weight of the current animation, driven by the clips' gravity weight curves. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1145,7 +1155,7 @@ Combine with [`Animator.applyRootMotion`](/wasm/api/types/unityengine/animator#a
 
 ### hasBoundPlayables
 
-`hasBoundPlayables` is true when a playable graph, such as a Timeline track, drives the Animator. (prop script)
+True when a playable graph, a Timeline track for example, is driving the Animator. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1170,7 +1180,7 @@ Combine with [`PlayableDirector`](/wasm/api/types/unityengine-playables/playable
 
 ### hasRootMotion
 
-`hasRootMotion` is true when the current clips contain root motion curves. (prop script)
+True when the current clips contain root motion curves. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1195,7 +1205,7 @@ Combine with [`Animator.applyRootMotion`](/wasm/api/types/unityengine/animator#a
 
 ### HasState
 
-`HasState` checks whether a layer contains a state hash, which avoids a warning when a swapped controller lacks the state. (prop script)
+Checks whether a layer contains a given state hash. If a swapped controller lacks the state, this saves you a warning. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1227,7 +1237,7 @@ Combine with [`Animator.Play`](/wasm/api/types/unityengine/animator#play), [`Ani
 
 ### hasTransformHierarchy
 
-`hasTransformHierarchy` is false when Optimize Game Objects stripped the bone transforms, in which case `GetBoneTransform` cannot return them. (prop script)
+False when Optimize Game Objects stripped the bone transforms, and then `GetBoneTransform` cannot return them. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1252,7 +1262,7 @@ Combine with [`Animator.isOptimizable`](/wasm/api/types/unityengine/animator#iso
 
 ### humanScale
 
-`humanScale` is the humanoid rig's scale relative to Unity's reference humanoid, useful for scaling IK offsets. (prop script)
+Scale of the humanoid rig relative to Unity's reference humanoid. Use it to scale IK offsets. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1278,7 +1288,7 @@ Combine with [`Animator.isHuman`](/wasm/api/types/unityengine/animator#ishuman).
 
 ### InterruptMatchTarget
 
-`InterruptMatchTarget` stops an active match. Pass `true` to snap to the target first, `false` to leave the body where it is. (prop script)
+Stops an active match. Pass `true` to snap to the target first, or `false` to leave the body where it is. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1307,7 +1317,7 @@ Combine with [`Animator.MatchTarget`](/wasm/api/types/unityengine/animator#match
 
 ### isHuman
 
-`isHuman` tells you whether the rig is humanoid. Guard bone, IK and look at calls with it. (prop script)
+Whether the rig is humanoid. Guard bone, IK and look at calls with it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1332,7 +1342,7 @@ Combine with [`Animator.humanScale`](/wasm/api/types/unityengine/animator#humans
 
 ### isInitialized
 
-`isInitialized` is false until the Animator has a controller and has been enabled; checking it avoids warnings on early calls. (prop script)
+False until the Animator has a controller and has been enabled. Check it to avoid warnings from calls made too early. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1362,7 +1372,7 @@ Combine with [`Animator.runtimeAnimatorController`](/wasm/api/types/unityengine/
 
 ### IsInTransition
 
-`IsInTransition` reports whether a layer is blending between states; ignoring presses until it finishes prevents double triggers. (prop script)
+Whether a layer is blending between states. Ignore presses until the transition finishes and you avoid double triggers. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1395,7 +1405,7 @@ Combine with [`Animator.GetAnimatorTransitionInfo`](/wasm/api/types/unityengine/
 
 ### isMatchingTarget
 
-`isMatchingTarget` is true while a `MatchTarget` call is still adjusting root motion. (prop script)
+True while a `MatchTarget` call is still adjusting root motion. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1420,7 +1430,7 @@ Combine with [`Animator.MatchTarget`](/wasm/api/types/unityengine/animator#match
 
 ### isOptimizable
 
-`isOptimizable` reports whether the rig can have its transform hierarchy optimized away. (prop script)
+`isOptimizable` reports whether the rig's transform hierarchy can be optimized away. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1445,7 +1455,7 @@ Combine with [`Animator.hasTransformHierarchy`](/wasm/api/types/unityengine/anim
 
 ### IsParameterControlledByCurve
 
-`IsParameterControlledByCurve` tells you whether a clip curve owns the parameter, in which case your own writes are overwritten every frame. (prop script)
+Tells you whether a clip curve owns the parameter. If it does, anything you write gets overwritten every frame. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1473,7 +1483,7 @@ Combine with [`Animator.GetFloat`](/wasm/api/types/unityengine/animator#getfloat
 
 ### keepAnimatorStateOnDisable
 
-`keepAnimatorStateOnDisable` keeps the Animator's state when its object is disabled, so a hidden and re-shown prop resumes instead of starting over. (prop script)
+Keeps the Animator's state when its object is disabled. Hide a prop and show it again, and it carries on rather than starting over. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1502,7 +1512,7 @@ Combine with [`Animator.writeDefaultValuesOnDisable`](/wasm/api/types/unityengin
 
 ### layerCount
 
-`layerCount` is the number of layers in the controller, the upper bound for every layer index. (prop script)
+How many layers the controller has, which is the upper bound for any layer index. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1527,7 +1537,7 @@ Combine with [`Animator.GetLayerName`](/wasm/api/types/unityengine/animator#getl
 
 ### layersAffectMassCenter
 
-`layersAffectMassCenter` decides whether additive and override layers move the center of mass; turn it on when a layer leans the whole body. (prop script)
+Decides whether additive and override layers move the center of mass. Turn it on when a layer leans the whole body. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1557,7 +1567,7 @@ Combine with [`Animator.bodyPosition`](/wasm/api/types/unityengine/animator#body
 
 ### leftFeetBottomHeight
 
-`leftFeetBottomHeight` is the distance from the left ankle to the sole, the offset to add when placing a foot on the ground with IK. (prop script)
+`leftFeetBottomHeight` is the distance from the left ankle to the sole, which is the offset to add when you plant that foot on the ground with IK. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1582,7 +1592,7 @@ Combine with [`Animator.rightFeetBottomHeight`](/wasm/api/types/unityengine/anim
 
 ### logWarnings
 
-`logWarnings` silences the Animator's warnings, for example about parameters that a swapped controller does not have. (prop script)
+`logWarnings` silences the Animator's warnings, such as the ones about parameters a swapped controller does not have. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1610,7 +1620,7 @@ Combine with [`Animator.SetFloat`](/wasm/api/types/unityengine/animator#setfloat
 
 ### MatchTarget
 
-`MatchTarget` adjusts root motion so a body part lands on a point during a window of the clip, the classic way to make a climb animation fit any ledge. (prop script)
+Adjusts root motion so a body part lands on a point during a window of the clip. It is the classic way to make one climb animation fit any ledge. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1640,7 +1650,7 @@ Combine with [`Animator.isMatchingTarget`](/wasm/api/types/unityengine/animator#
 
 ### parameterCount
 
-`parameterCount` is the number of parameters on the current controller; pair it with `GetParameter` to walk them without allocating the whole array. (prop script)
+The number of parameters on the current controller. Pair it with `GetParameter` to walk them without allocating the whole array. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1665,7 +1675,7 @@ Combine with [`Animator.GetParameter`](/wasm/api/types/unityengine/animator#getp
 
 ### parameters
 
-`parameters` returns every parameter of the controller, which is useful for a debug panel on a prop you are building. (prop script)
+Every parameter in the controller. A debug panel on a prop you are building is the typical use. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1693,7 +1703,7 @@ Combine with [`Animator.parameterCount`](/wasm/api/types/unityengine/animator#pa
 
 ### pivotPosition
 
-`pivotPosition` is the world position the humanoid currently pivots around, here shown with a marker. (prop script)
+`pivotPosition` is the world position the humanoid is pivoting around right now, shown here with a marker. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1719,7 +1729,7 @@ Combine with [`Animator.pivotWeight`](/wasm/api/types/unityengine/animator#pivot
 
 ### pivotWeight
 
-`pivotWeight` tells you which foot currently carries the weight, which you can use to time footstep sounds. (prop script)
+Which foot is carrying the weight at the moment. Use it to time footstep sounds. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1745,7 +1755,7 @@ Combine with [`Animator.pivotPosition`](/wasm/api/types/unityengine/animator#piv
 
 ### Play
 
-`Play` jumps to a state without a transition. Passing a layer and `normalizedTime` 0 restarts it from the beginning even if it is already playing. (prop script)
+`Play` jumps straight to a state with no transition. Pass a layer and a `normalizedTime` of 0 to restart the state from the beginning even when it is already playing. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1774,7 +1784,7 @@ Combine with [`Animator.CrossFade`](/wasm/api/types/unityengine/animator#crossfa
 
 ### playbackTime
 
-`playbackTime` is the position in the recording during playback; advancing and wrapping it loops an instant replay. (prop script)
+The position in the recording during playback. Advance it and wrap it around to loop an instant replay. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1803,7 +1813,7 @@ Combine with [`Animator.StartPlayback`](/wasm/api/types/unityengine/animator#sta
 
 ### PlayInFixedTime
 
-`PlayInFixedTime` is `Play` with the offset in seconds instead of normalized time, useful for skipping a fixed length intro. (prop script)
+The same as `Play`, except the offset is in seconds rather than normalized time. Skipping a fixed length intro is the obvious use. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1831,7 +1841,7 @@ Combine with [`Animator.Play`](/wasm/api/types/unityengine/animator#play), [`Ani
 
 ### Rebind
 
-`Rebind` rebuilds the Animator's bindings and resets it to the default state, useful after enabling children or swapping meshes on a prop. (prop script)
+`Rebind` rebuilds the Animator's bindings and resets it to the default state. Call it after enabling children or swapping meshes on a prop. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1860,7 +1870,7 @@ Combine with [`Animator.Update`](/wasm/api/types/unityengine/animator#update), [
 
 ### recorderMode
 
-`recorderMode` is `Offline`, `Record` or `Playback`, and shows what the recorder is doing. (prop script)
+`Offline`, `Record` or `Playback`, showing what the recorder is doing. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1885,7 +1895,7 @@ Combine with [`Animator.StartRecording`](/wasm/api/types/unityengine/animator#st
 
 ### recorderStartTime
 
-`recorderStartTime` is the start of the recorded buffer; you can raise it to trim the beginning of a replay. (prop script)
+`recorderStartTime` marks the start of the recorded buffer. Raise it to trim the beginning of a replay. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1910,7 +1920,7 @@ Combine with [`Animator.recorderStopTime`](/wasm/api/types/unityengine/animator#
 
 ### recorderStopTime
 
-`recorderStopTime` is the end of the recorded buffer; with `recorderStartTime` it gives the replay length. (prop script)
+End of the recorded buffer. Subtract `recorderStartTime` and you have the replay length. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1936,7 +1946,7 @@ Combine with [`Animator.recorderStartTime`](/wasm/api/types/unityengine/animator
 
 ### ResetTrigger
 
-`ResetTrigger` clears a trigger that has not been consumed yet, which stops a queued action from firing after the player changed their mind. (prop script)
+`ResetTrigger` clears a trigger that has not been consumed yet. If the player changes their mind, the queued action never fires. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1966,7 +1976,7 @@ Combine with [`Animator.SetTrigger`](/wasm/api/types/unityengine/animator#settri
 
 ### rightFeetBottomHeight
 
-`rightFeetBottomHeight` is the ankle to sole height of the right foot. Adding it to the floor height keeps the sole, not the ankle, on the ground. (prop script)
+Ankle to sole height of the right foot. Add it to the floor height so the sole, not the ankle, ends up on the ground. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1995,7 +2005,7 @@ Combine with [`Animator.leftFeetBottomHeight`](/wasm/api/types/unityengine/anima
 
 ### rootPosition
 
-`rootPosition` is the animated root position; a blob shadow follows it here. (prop script)
+The animated root position. A blob shadow follows it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2022,7 +2032,7 @@ Combine with [`Animator.rootRotation`](/wasm/api/types/unityengine/animator#root
 
 ### rootRotation
 
-`rootRotation` is the animated root rotation, which can differ from the transform while root motion is handled by a script. (prop script)
+`rootRotation` is the animated root rotation. It can differ from the transform while a script is handling root motion. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2048,7 +2058,7 @@ Combine with [`Animator.rootPosition`](/wasm/api/types/unityengine/animator#root
 
 ### runtimeAnimatorController
 
-`runtimeAnimatorController` swaps the whole controller at runtime, giving an NPC prop a different set of behaviours with one assignment. (prop script)
+Swaps the whole controller at runtime. One assignment gives an NPC prop a completely different set of behaviours. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2077,7 +2087,7 @@ Combine with [`Animator.Rebind`](/wasm/api/types/unityengine/animator#rebind), [
 
 ### SetBoneLocalRotation
 
-`SetBoneLocalRotation` overrides a humanoid bone's local rotation. Call it from `OnAnimatorIK`, with IK Pass enabled on the layer. (prop script)
+`SetBoneLocalRotation` overrides a humanoid bone's local rotation. Call it from `OnAnimatorIK`, with IK Pass enabled on the layer. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2103,7 +2113,7 @@ Combine with [`Animator.GetBoneTransform`](/wasm/api/types/unityengine/animator#
 
 ### SetBool
 
-`SetBool` writes a bool parameter by name or by hash; the controller's transitions do the rest. Here an interactable flips a door between its open and closed states. (prop script)
+Writes a bool parameter, by name or by hash, and the controller's transitions take it from there. An interactable flips a door between its open and closed states. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2132,7 +2142,7 @@ Combine with [`Animator.GetBool`](/wasm/api/types/unityengine/animator#getbool),
 
 ### SetFloat
 
-`SetFloat` feeds a blend tree. The damped overload with `dampTime` and `deltaTime` eases toward the target so a physics prop's walk cycle does not jitter. The speed is read with `GetPointVelocity` at the body's `worldCenterOfMass`, because `Rigidbody.velocity` is not bound in the current game build. (prop script)
+Feeds a blend tree. The damped overload with `dampTime` and `deltaTime` eases toward the target, so a physics prop's walk cycle does not jitter. The speed comes from `GetPointVelocity` at the body's `worldCenterOfMass`, because `Rigidbody.velocity` is not bound in the current game build. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2161,7 +2171,7 @@ Combine with [`Animator.GetFloat`](/wasm/api/types/unityengine/animator#getfloat
 
 ### SetIKHintPosition
 
-`SetIKHintPosition` tells the solver which way an elbow or knee should bend, preventing odd arm poses when the hand goal moves. (prop script)
+Tells the solver which way an elbow or knee should bend, which prevents odd arm poses as the hand goal moves. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2187,7 +2197,7 @@ Combine with [`Animator.SetIKHintPositionWeight`](/wasm/api/types/unityengine/an
 
 ### SetIKHintPositionWeight
 
-`SetIKHintPositionWeight` sets how strongly a hint pulls the joint. (prop script)
+How strongly a hint pulls the joint. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2213,7 +2223,7 @@ Combine with [`Animator.SetIKHintPosition`](/wasm/api/types/unityengine/animator
 
 ### SetIKPosition
 
-`SetIKPosition` places an IK goal, here an NPC's right hand on a button. It needs a weight above zero and must run in `OnAnimatorIK`. (prop script)
+Places an IK goal, here an NPC's right hand on a button. The goal needs a weight above zero, and the call has to run in `OnAnimatorIK`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2239,7 +2249,7 @@ Combine with [`Animator.SetIKPositionWeight`](/wasm/api/types/unityengine/animat
 
 ### SetIKPositionWeight
 
-`SetIKPositionWeight` blends between the animated hand and the IK goal; scaling it by distance makes the NPC reach only when the target is close. (prop script)
+Blends between the animated hand and the IK goal. Scale it by distance and the NPC only reaches out when the target is close. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2267,7 +2277,7 @@ Combine with [`Animator.SetIKPosition`](/wasm/api/types/unityengine/animator#set
 
 ### SetIKRotation
 
-`SetIKRotation` orients an IK goal, so the hand matches the held cup's rotation as well as its position. (prop script)
+`SetIKRotation` orients an IK goal, so the hand matches the held cup's rotation and not just its position. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2295,7 +2305,7 @@ Combine with [`Animator.SetIKRotationWeight`](/wasm/api/types/unityengine/animat
 
 ### SetIKRotationWeight
 
-`SetIKRotationWeight` blends the goal's rotation in; a partial weight keeps some of the animated wrist motion. (prop script)
+Blends in the goal's rotation. A partial weight keeps some of the animated wrist motion. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2322,7 +2332,7 @@ Combine with [`Animator.SetIKRotation`](/wasm/api/types/unityengine/animator#set
 
 ### SetInteger
 
-`SetInteger` is handy for selecting one of several states, here cycling the outfit of a mannequin prop on each press. (prop script)
+Good for picking one of several states. Each press cycles the mannequin prop to its next outfit. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2352,7 +2362,7 @@ Combine with [`Animator.GetInteger`](/wasm/api/types/unityengine/animator#getint
 
 ### SetLayerWeight
 
-`SetLayerWeight` fades an override layer in or out; here a hold pose layer turns on while the NPC carries something. (prop script)
+Fades an override layer in or out. While the NPC carries something, its hold pose layer is turned on. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2381,7 +2391,7 @@ Combine with [`Animator.GetLayerIndex`](/wasm/api/types/unityengine/animator#get
 
 ### SetLookAtPosition
 
-`SetLookAtPosition` turns the humanoid's head and eyes toward a point, for example a shopkeeper NPC watching whatever you assign as the target. (prop script)
+`SetLookAtPosition` turns the humanoid's head and eyes toward a point. A shopkeeper NPC watches whatever you assign as the target. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2407,7 +2417,7 @@ Combine with [`Animator.SetLookAtWeight`](/wasm/api/types/unityengine/animator#s
 
 ### SetLookAtWeight
 
-`SetLookAtWeight` sets the overall look at weight and how much body, head and eyes take part; the clamp weight limits how far they turn. (prop script)
+Sets the overall look at weight and how much the body, head and eyes take part. The clamp weight limits how far they turn. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2436,7 +2446,7 @@ Combine with [`Animator.SetLookAtPosition`](/wasm/api/types/unityengine/animator
 
 ### SetTarget
 
-`SetTarget` asks the Animator where a body part will be at a normalized time of the current state; read the answer from `targetPosition` and `targetRotation`. (prop script)
+`SetTarget` asks the Animator where a body part will be at a normalized time in the current state. The answer is in `targetPosition` and `targetRotation`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2466,7 +2476,7 @@ Combine with [`Animator.targetPosition`](/wasm/api/types/unityengine/animator#ta
 
 ### SetTrigger
 
-`SetTrigger` fires a one shot transition, such as a wave or a jump, and the controller consumes it on the next transition. (prop script)
+Fires a one shot transition, such as a wave or a jump. The controller consumes the trigger on the next transition. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2494,7 +2504,7 @@ Combine with [`Animator.ResetTrigger`](/wasm/api/types/unityengine/animator#rese
 
 ### speed
 
-`speed` scales playback of the whole Animator. Setting it to 0 freezes the prop, and matching an AudioSource pitch keeps music in step. (prop script)
+Scales playback of the whole Animator. At 0 the prop freezes, and matching an AudioSource's pitch to it keeps the music in step. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2524,7 +2534,7 @@ Combine with [`AudioSource.pitch`](/wasm/api/types/unityengine/audiosource#pitch
 
 ### stabilizeFeet
 
-`stabilizeFeet` reduces foot sliding during transitions on humanoids. (prop script)
+Cuts down foot sliding during transitions on humanoids. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2554,7 +2564,7 @@ Combine with [`Animator.feetPivotActive`](/wasm/api/types/unityengine/animator#f
 
 ### StartPlayback
 
-`StartPlayback` switches the Animator to playing back its recording; set `playbackTime` to scrub through it. (prop script)
+Switches the Animator to playing back its recording. Set `playbackTime` to scrub through it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2584,7 +2594,7 @@ Combine with [`Animator.playbackTime`](/wasm/api/types/unityengine/animator#play
 
 ### StartRecording
 
-`StartRecording` records the Animator's state into a buffer of the given number of frames, so you can replay the last few seconds of an NPC. (prop script)
+Records the Animator's state into a buffer of the given number of frames, so you can replay the last few seconds of an NPC. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2613,7 +2623,7 @@ Combine with [`Animator.StopRecording`](/wasm/api/types/unityengine/animator#sto
 
 ### StopPlayback
 
-`StopPlayback` returns the Animator from replaying its recording to normal live control. (prop script)
+Takes the Animator out of replaying its recording and back to normal live control. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2641,7 +2651,7 @@ Combine with [`Animator.StartPlayback`](/wasm/api/types/unityengine/animator#sta
 
 ### StopRecording
 
-`StopRecording` ends recording; `recorderStartTime` and `recorderStopTime` then describe the recorded range. (prop script)
+`StopRecording` ends the recording, after which `recorderStartTime` and `recorderStopTime` describe the recorded range. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2669,7 +2679,7 @@ Combine with [`Animator.StartRecording`](/wasm/api/types/unityengine/animator#st
 
 ### StringToHash
 
-`StringToHash` turns a parameter or state name into the int id once, so frequent calls skip the string lookup. (prop script)
+Converts a parameter or state name to its int id. Do it once, and frequent calls skip the string lookup. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -2698,7 +2708,7 @@ Combine with [`Animator.SetTrigger`](/wasm/api/types/unityengine/animator#settri
 
 ### targetPosition
 
-`targetPosition` is the position computed for the body part chosen with `SetTarget`. (prop script)
+Position computed for the body part you chose with `SetTarget`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -2729,7 +2739,7 @@ Combine with [`Animator.SetTarget`](/wasm/api/types/unityengine/animator#settarg
 
 ### targetRotation
 
-`targetRotation` is the rotation computed for the body part chosen with `SetTarget`. (prop script)
+Rotation computed for the body part chosen with `SetTarget`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -2760,7 +2770,7 @@ Combine with [`Animator.SetTarget`](/wasm/api/types/unityengine/animator#settarg
 
 ### Update
 
-`Update` advances a disabled Animator by a time step you choose, for example to run a prop's animation at a custom rate or in fixed steps. (prop script)
+Advances a disabled Animator by a time step you choose, for example to run a prop's animation at a custom rate or in fixed steps. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2787,7 +2797,7 @@ Combine with [`Animator.speed`](/wasm/api/types/unityengine/animator#speed), [`A
 
 ### updateMode
 
-`updateMode` picks when the Animator updates. `AnimatePhysics` keeps animated colliders in step with physics, which matters for moving platforms. (prop script)
+When the Animator updates. `AnimatePhysics` keeps animated colliders in step with physics, which matters for moving platforms. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2816,7 +2826,7 @@ Combine with [`Animator.cullingMode`](/wasm/api/types/unityengine/animator#culli
 
 ### velocity
 
-`velocity` is the root motion velocity of the last frame, a quick way to show how fast an animated NPC is walking. (prop script)
+Root motion velocity from the last frame, a quick way to show how fast an animated NPC is walking. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -2841,7 +2851,7 @@ Combine with [`Animator.angularVelocity`](/wasm/api/types/unityengine/animator#a
 
 ### WriteDefaultValues
 
-`WriteDefaultValues` captures the current animated values as the defaults used when Write Defaults restores properties. (prop script)
+Captures the current animated values as the defaults that Write Defaults restores properties to. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2870,7 +2880,7 @@ Combine with [`Animator.Rebind`](/wasm/api/types/unityengine/animator#rebind), [
 
 ### writeDefaultValuesOnDisable
 
-`writeDefaultValuesOnDisable` restores animated properties to their defaults when the Animator is disabled. (prop script)
+Restores animated properties to their defaults when the Animator is disabled. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -2899,8 +2909,8 @@ Combine with [`Animator.keepAnimatorStateOnDisable`](/wasm/api/types/unityengine
 
 ## Combine with
 
-These are often used together with this type: [`AudioSource`](/wasm/api/types/unityengine/audiosource), [`TextMeshProUGUI`](/wasm/api/types/tmpro/textmeshprougui), [`AnimatorStateInfo`](/wasm/api/types/unityengine/animatorstateinfo), [`Networking`](/wasm/api/types/cvr/networking).
+You will often use this type together with [`AudioSource`](/wasm/api/types/unityengine/audiosource), [`TextMeshProUGUI`](/wasm/api/types/tmpro/textmeshprougui), [`AnimatorStateInfo`](/wasm/api/types/unityengine/animatorstateinfo) and [`Networking`](/wasm/api/types/cvr/networking).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

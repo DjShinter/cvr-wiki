@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.AnimationState",
-  "summary": "Playback state of one clip inside a legacy `Animation` component: speed, time, weight and blend mode. You only get one from an `Animation`, which the current game build strips from all content, so in practice you control the same things on an `Animator`.",
+  "summary": "Playback state for one clip inside a legacy `Animation` component, covering speed, time, weight and blend mode. You can only get one from an `Animation`, which the current game build strips from all content, so in practice you control the same things on an `Animator`.",
   "example": {
     "title": "Speed and time control without AnimationState",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TurntableSpeed : WasmBehaviour\n{\n    // AnimationState.speed and .normalizedTime belong to the legacy\n    // Animation component, which is stripped on load. The Animator equivalents:\n    public Animator turntable;\n    public float speedStep = 0.25f;\n\n    [ExternallyVisible]\n    public void Faster()\n    {\n        turntable.speed = Mathf.Min(3f, turntable.speed + speedStep);\n    }\n\n    [ExternallyVisible]\n    public void Slower()\n    {\n        turntable.speed = Mathf.Max(0f, turntable.speed - speedStep);\n    }\n\n    [ExternallyVisible]\n    public void Restart()\n    {\n        AnimatorStateInfo state = turntable.GetCurrentAnimatorStateInfo(0);\n        turntable.Play(state.shortNameHash, 0, 0f);\n    }\n}\n",
-    "explanation": "Where legacy code would change an `AnimationState`'s speed or rewind it, this uses `Animator.speed` and `Animator.Play` with a normalized time of zero on the current state."
+    "explanation": "Where legacy code would change an `AnimationState`'s speed or rewind it, this script uses `Animator.speed`, and `Animator.Play` on the current state with a normalized time of zero."
   },
   "combine": [
     "UnityEngine.Animator",
@@ -16,7 +16,7 @@
     "AddMixingTransform": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WaveUpperBody : WasmBehaviour\n{\n    // Legacy: state.AddMixingTransform(shoulder) masks a clip to a bone.\n    public Animator animator;\n\n    [ExternallyVisible]\n    public void SetWaving(bool on)\n    {\n        animator.SetLayerWeight(1, on ? 1f : 0f);\n    }\n}\n",
-      "explanation": "`AddMixingTransform` limits a clip to part of the body. In an Animator, put the wave on a layer with an arm Avatar Mask and fade that layer in. An `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent.",
+      "explanation": "Limits a clip to part of the body. In an Animator, put the wave on a layer with an arm Avatar Mask and fade that layer in. An `AnimationState` only ever comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent.",
       "combine": [
         "UnityEngine.AnimationState.RemoveMixingTransform",
         "UnityEngine.Animator.SetLayerWeight"
@@ -25,7 +25,7 @@
     "RemoveMixingTransform": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FullBodyWave : WasmBehaviour\n{\n    // Legacy: state.RemoveMixingTransform(shoulder) unmasks a bone.\n    public Animator animator;\n\n    [ExternallyVisible]\n    public void UseFullBody()\n    {\n        animator.SetLayerWeight(1, 0f);\n        animator.Play(\"Wave\", 0, 0f);\n    }\n}\n",
-      "explanation": "`RemoveMixingTransform` takes a bone out of the mask. With an Animator, stop the masked layer and play the full body version on the base layer. An `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent.",
+      "explanation": "`RemoveMixingTransform` takes a bone back out of the mask. With an Animator, stop the masked layer and play the full body version on the base layer instead. Since `AnimationState` only comes from the legacy Animation component, and the game strips that from loaded content, the code uses the Animator.",
       "combine": [
         "UnityEngine.AnimationState.AddMixingTransform",
         "UnityEngine.Animator.Play"
@@ -34,7 +34,7 @@
     "blendMode": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AdditiveNod : WasmBehaviour\n{\n    // Legacy: state.blendMode = AnimationBlendMode.Additive.\n    public Animator animator;\n\n    [ExternallyVisible]\n    public void Nod()\n    {\n        animator.SetLayerWeight(2, 1f);\n        animator.Play(\"Nod\", 2, 0f);\n    }\n}\n",
-      "explanation": "`blendMode` Additive adds a clip on top of others. Set the Animator layer's blending to Additive in the controller and play the clip on it. An `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent.",
+      "explanation": "In Additive mode a clip is added on top of the others. The Animator version is a layer whose blending is set to Additive in the controller, with the clip played on it. The legacy Animation component that `AnimationState` comes from is stripped from loaded content, so the code shows that Animator equivalent.",
       "combine": [
         "UnityEngine.AnimationState.weight",
         "UnityEngine.Animator.SetLayerWeight"
@@ -43,7 +43,7 @@
     "clip": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StateClipName : WasmBehaviour\n{\n    // Legacy: state.clip is the clip a state plays.\n    public Animator animator;\n\n    void Start()\n    {\n        AnimatorClipInfo[] clips = animator.GetCurrentAnimatorClipInfo(0);\n        if (clips.Length > 0) Debug.Log(\"Playing \" + clips[0].clip.name);\n    }\n}\n",
-      "explanation": "`clip` is the clip the state plays. `GetCurrentAnimatorClipInfo` gives the clips of the current Animator state. An `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent.",
+      "explanation": "The clip the state plays. `GetCurrentAnimatorClipInfo` gives you the clips of the current Animator state. The code shows the Animator side because `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content.",
       "combine": [
         "UnityEngine.AnimationState.length",
         "UnityEngine.AnimatorClipInfo.clip"
@@ -52,7 +52,7 @@
     "enabled": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PauseDance : WasmBehaviour\n{\n    // Legacy: state.enabled = false pauses a clip.\n    public Animator animator;\n\n    [ExternallyVisible]\n    public void SetPaused(bool paused)\n    {\n        animator.speed = paused ? 0f : 1f;\n    }\n}\n",
-      "explanation": "`enabled` on a state pauses it. Setting `Animator.speed` to zero freezes the Animator in place. An `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent.",
+      "explanation": "Disabling a state pauses it. On an Animator, setting `speed` to zero freezes it in place. You will never hold an `AnimationState` in practice, since its legacy Animation component is stripped from loaded content, so the code shows the Animator equivalent.",
       "combine": [
         "UnityEngine.AnimationState.speed",
         "UnityEngine.Animator.speed"
@@ -61,7 +61,7 @@
     "layer": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LayerIndex : WasmBehaviour\n{\n    // Legacy: state.layer = 1 puts a clip on a layer.\n    public Animator animator;\n\n    void Start()\n    {\n        int layer = animator.GetLayerIndex(\"Arms\");\n        Debug.Log(\"Arms layer is \" + layer + \" of \" + animator.layerCount);\n    }\n}\n",
-      "explanation": "`layer` picks which layer a state lives on. Animator layers are set in the controller, and `GetLayerIndex` finds one by name. An `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent.",
+      "explanation": "Which layer a state lives on. Animator layers are set up in the controller, and `GetLayerIndex` finds one by name. An `AnimationState` only comes from the legacy Animation component, which is stripped from loaded content, so the code goes the Animator way.",
       "combine": [
         "UnityEngine.AnimationState.weight",
         "UnityEngine.Animator.GetLayerIndex"
@@ -70,7 +70,7 @@
     "length": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StateDuration : WasmBehaviour\n{\n    // Legacy: state.length is the clip length.\n    public Animator animator;\n\n    void Start()\n    {\n        AnimatorStateInfo info = animator.GetCurrentAnimatorStateInfo(0);\n        Debug.Log(\"Current state lasts \" + info.length + \"s\");\n    }\n}\n",
-      "explanation": "`length` is the clip length in seconds. `AnimatorStateInfo.length` gives it for the current state. An `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent.",
+      "explanation": "`length` is the clip length in seconds. For the current Animator state, `AnimatorStateInfo.length` gives the same number. The legacy Animation component, the only source of an `AnimationState`, is stripped from loaded content, so the code shows the Animator equivalent.",
       "combine": [
         "UnityEngine.AnimationState.time",
         "UnityEngine.AnimatorStateInfo.length"
@@ -79,7 +79,7 @@
     "name": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StateNameCheck : WasmBehaviour\n{\n    // Legacy: state.name is the registered clip name.\n    public Animator animator;\n\n    void Update()\n    {\n        if (animator.GetCurrentAnimatorStateInfo(0).IsName(\"Dance\")) Debug.Log(\"Dancing\");\n    }\n}\n",
-      "explanation": "`name` is the state's name. Animator states are compared by name with `AnimatorStateInfo.IsName`. An `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent.",
+      "explanation": "The state's name. Animator states are compared by name with `AnimatorStateInfo.IsName`. Because the game strips the legacy Animation component (the only place an `AnimationState` comes from) from loaded content, the code shows the Animator equivalent.",
       "combine": [
         "UnityEngine.AnimationState.clip",
         "UnityEngine.AnimatorStateInfo.IsName"
@@ -88,7 +88,7 @@
     "normalizedSpeed": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FitToDuration : WasmBehaviour\n{\n    // Legacy: state.normalizedSpeed = 1f / 3f plays a clip in three seconds.\n    public Animator animator;\n\n    void Start()\n    {\n        float len = animator.GetCurrentAnimatorStateInfo(0).length;\n        animator.speed = len / 3f;\n    }\n}\n",
-      "explanation": "`normalizedSpeed` sets playback in clip lengths per second. With an Animator, scale `speed` by the state length to fit it into three seconds. An `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent.",
+      "explanation": "Playback speed in clip lengths per second. With an Animator, scale `speed` by the state length, which here fits the state into three seconds. An `AnimationState` only comes from the legacy Animation component, and the game strips that from loaded content, so the code uses the Animator.",
       "combine": [
         "UnityEngine.AnimationState.speed",
         "UnityEngine.Animator.speed"
@@ -97,7 +97,7 @@
     "normalizedTime": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ScrubDoor : WasmBehaviour\n{\n    // Legacy: state.normalizedTime scrubs a clip from 0 to 1.\n    public Animator animator;\n\n    [ExternallyVisible]\n    public void Scrub(float t)\n    {\n        animator.speed = 0f;\n        animator.Play(\"Door\", 0, Mathf.Clamp01(t));\n    }\n}\n",
-      "explanation": "`normalizedTime` is the position in the clip from 0 to 1. `Animator.Play` with a normalized time and zero speed scrubs a state from a slider. An `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent.",
+      "explanation": "Position in the clip, from 0 to 1. `Animator.Play` with a normalized time and zero speed lets a slider scrub a state. The code sticks to the Animator, since `AnimationState` only comes from the legacy Animation component that the game strips from loaded content.",
       "combine": [
         "UnityEngine.AnimationState.time",
         "UnityEngine.Animator.Play"
@@ -106,7 +106,7 @@
     "speed": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SlowDance : WasmBehaviour\n{\n    // Legacy: state.speed scales one clip's playback.\n    public Animator animator;\n\n    [ExternallyVisible]\n    public void SetSpeed(float v)\n    {\n        animator.SetFloat(\"DanceSpeed\", Mathf.Lerp(0.25f, 2f, v));\n    }\n}\n",
-      "explanation": "`speed` changes how fast one clip plays. In an Animator, use a float parameter as the state's speed multiplier. An `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent.",
+      "explanation": "`speed` changes how fast one clip plays. In an Animator, use a float parameter as the state's speed multiplier. An `AnimationState` only comes from the legacy Animation component, which is stripped from loaded content, so the code shows the Animator equivalent.",
       "combine": [
         "UnityEngine.AnimationState.normalizedSpeed",
         "UnityEngine.Animator.SetFloat"
@@ -115,7 +115,7 @@
     "time": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SkipIntro : WasmBehaviour\n{\n    // Legacy: state.time = 1.5f skips into a clip.\n    public Animator animator;\n\n    void Start()\n    {\n        float len = animator.GetCurrentAnimatorStateInfo(0).length;\n        animator.Play(\"Intro\", 0, 1.5f / Mathf.Max(len, 0.01f));\n    }\n}\n",
-      "explanation": "`time` is the position in seconds. `Animator.Play` takes a normalized time, so divide by the state length to start 1.5 seconds in. An `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent.",
+      "explanation": "Position in seconds. `Animator.Play` takes a normalized time, so divide by the state length to start 1.5 seconds in. The code shows the Animator call because the legacy Animation component that `AnimationState` belongs to is stripped from loaded content.",
       "combine": [
         "UnityEngine.AnimationState.normalizedTime",
         "UnityEngine.AnimatorStateInfo.length"
@@ -124,7 +124,7 @@
     "weight": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LayerWeight : WasmBehaviour\n{\n    // Legacy: state.weight sets a clip's blend weight.\n    public Animator animator;\n\n    [ExternallyVisible]\n    public void SetWeight(float w)\n    {\n        animator.SetLayerWeight(1, Mathf.Clamp01(w));\n    }\n}\n",
-      "explanation": "`weight` is how much a state contributes. For an Animator, weight is per layer through `SetLayerWeight`, or per motion inside a blend tree. An `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent.",
+      "explanation": "How much a state contributes. On an Animator, weight is per layer through `SetLayerWeight`, or per motion inside a blend tree. As `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, the code shows the Animator equivalent.",
       "combine": [
         "UnityEngine.AnimationState.layer",
         "UnityEngine.Animator.SetLayerWeight"
@@ -133,7 +133,7 @@
     "wrapMode": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HoldLastFrame : WasmBehaviour\n{\n    // Legacy: state.wrapMode = WrapMode.ClampForever holds the last frame.\n    public Animator animator;\n\n    void Update()\n    {\n        AnimatorStateInfo info = animator.GetCurrentAnimatorStateInfo(0);\n        if (!info.loop && info.normalizedTime >= 1f) Debug.Log(\"Holding last frame\");\n    }\n}\n",
-      "explanation": "`wrapMode` controls what a clip does at its end. Animator states without Loop Time hold their last frame, and `AnimatorStateInfo.loop` tells which kind is playing. An `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent.",
+      "explanation": "What a clip does when it reaches the end. Animator states without Loop Time hold their last frame, and `AnimatorStateInfo.loop` tells you which kind is playing. An `AnimationState` only comes from the legacy Animation component, stripped from loaded content by the game, so the code uses the Animator.",
       "combine": [
         "UnityEngine.Animation.wrapMode",
         "UnityEngine.AnimatorStateInfo.loop"

@@ -1,14 +1,14 @@
 ---
 title: "CVR Particle Sound"
-description: "Plays audio clips on particle birth or death at the particle's location."
+description: "Plays a random audio clip at a particle's position when the particle is born or dies."
 source: "ABI.CCK.Components.CVRParticleSound (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Plays a random [Audio Clip](https://docs.unity3d.com/ScriptReference/AudioClip.html) at a particle's position each time a particle of the assigned Particle System is born or dies.
+CVR Particle Sound watches a Particle System and plays a random [Audio Clip](https://docs.unity3d.com/ScriptReference/AudioClip.html) at a particle's position each time one is born or dies. Use it when the particles themselves should make the sound, such as sparks or impacts, rather than the object that emits them.
 
 <Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
 
-A viewer's content filter can remove this component when audio is filtered (it's tagged with the `Audio` removable category).
+The component is tagged with the `Audio` removable category, so a viewer whose content filter removes audio won't hear it at all.
 
 ## Fields
 
@@ -26,22 +26,16 @@ A viewer's content filter can remove this component when audio is filtered (it's
 | `minDieAudioPitch`           | `float`          | `1`     | Lower bound of the random pitch for death sounds. |
 | `maxDieAudioPitch`           | `float`          | `1`     | Upper bound of the random pitch for death sounds. |
 
-The game-side class also has a `simulateSpeedOfSound` bool that delays playback by distance. The CCK doesn't serialize it, so it stays `false` on uploaded content.
+The game-side class also has a `simulateSpeedOfSound` bool that delays playback by distance, but the CCK doesn't serialize it, so it stays `false` on anything you upload.
 
 ## Behaviour
 
-On `Start` the game picks the audio routing type: `Avatar` under a [CVR Avatar](cvr-avatar), `Spawnable` under a [CVR Spawnable](cvr-spawnable) (spawnable wins if both are present), otherwise `World`. This decides which volume category and audio filters apply.
+On `Start` the game decides how the audio is routed. Under a [CVR Avatar](cvr-avatar) it uses `Avatar`, under a [CVR Spawnable](cvr-spawnable) it uses `Spawnable` (spawnable wins if both are present), and anywhere else it uses `World`. That choice decides which volume category and audio filters apply. The component then destroys itself if `particleSystem` is unset, or if the particle system uses `Custom` simulation space without a custom simulation space transform.
 
-It then destroys the component if `particleSystem` is unset, or if the particle system uses `Custom` simulation space without a custom simulation space transform.
+Every `Update` it compares the current particles with the previous frame's by their random seed. A new particle plays a spawn sound and a missing one plays a death sound, each through the game's one-shot audio manager at a random pitch between the min and max values. If the particle system simulates in `Local` or `Custom` space, the sound is parented to that transform and follows the particles; in `World` space it plays at a fixed world position.
 
-Each `Update` it compares the current particles with the previous frame by their random seed. Every new particle triggers a spawn sound and every missing one a death sound, each through the game's one-shot audio manager with a random pitch between the min and max values. When the particle system simulates in `Local` or `Custom` space, the sound is parented to that transform so it follows the particles; in `World` space it plays at a fixed world position.
-
-The CCK's editor-side `Update` uses `AudioSource.PlayClipAtPoint`, so you can preview the sounds in play mode, but pitch and reference sources only apply in game.
+You can preview the sounds in play mode, because the CCK's editor-side `Update` uses `AudioSource.PlayClipAtPoint`. Pitch and the reference sources only take effect in game, though, so a preview won't sound exactly like the uploaded result.
 
 ## Related
 
-See [CVR Audio Driver](cvr-audio-driver) and [CVR Audio Material Parser](cvr-audio-material-parser).
-
-## Source
-
-`ABI.CCK.Components.CVRParticleSound` in `Assembly-CSharp.dll`.
+The component is `ABI.CCK.Components.CVRParticleSound` in `Assembly-CSharp.dll`. For other ways to drive audio from content, see [CVR Audio Driver](cvr-audio-driver) and [CVR Audio Material Parser](cvr-audio-material-parser).

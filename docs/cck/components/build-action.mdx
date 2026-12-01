@@ -1,21 +1,21 @@
 ---
 title: "CCK Build Action"
-description: "Editor-only component that toggles, edits, destroys, or instantiates objects during a CCK build, per target platform."
+description: "Editor-only component that toggles, edits, destroys or instantiates objects while the CCK builds your content, with a separate setup per target platform."
 tags: [cck, components, editor, build]
 source: "CCK.CE.Runtime.BuildActions.CCKBuildAction (Assembly-CSharp.dll)"
 ---
 
-TL;DR: `CCKBuildAction` runs a list of edits on your scene or prefab while the CCK builds it, so you can ship different setups for Windows and Android from one project. It is removed before upload.
+`CCKBuildAction` runs a list of edits on your scene or prefab while the CCK builds it. Use it when you want to ship different setups for Windows and Android from the same project. The component itself is removed before upload.
 
 <Badge text="Editor only" variant="note" />
 
-Add it from **Add Component > ChilloutVR Editor > CCK Build Action**. The changes happen on the build copy, so your working scene stays as it is.
+Add it from **Add Component > ChilloutVR Editor > CCK Build Action**. All changes are made to the build copy, so the scene you work in stays as it is.
 
 ## Fields
 
 | Name           | Type             | Default             | Description                                                  |
 |----------------|------------------|---------------------|--------------------------------------------------------------|
-| `platformType` | `PlatformType`   | `Windows, Android`  | Flags: which build targets run the actions.                  |
+| `platformType` | `PlatformType`   | `Windows, Android`  | Flags for the build targets that run the actions.            |
 | `buildActions` | `BuildAction[]`  | empty               | Actions to run, in order.                                    |
 
 ### PlatformType (flags)
@@ -27,7 +27,7 @@ Add it from **Add Component > ChilloutVR Editor > CCK Build Action**. The change
 
 ## BuildAction
 
-Each entry has an `actionType` and a `targetObject`. The other fields are only used by some action types; the inspector shows just the ones that apply.
+Every entry has an `actionType` and a `targetObject`. The remaining fields only matter for some action types, and the inspector shows only the ones that apply to the type you picked.
 
 | Action type                     | Target                           | Uses                                          | Effect                                                                 |
 |---------------------------------|----------------------------------|-----------------------------------------------|------------------------------------------------------------------------|
@@ -35,23 +35,19 @@ Each entry has an `actionType` and a `targetObject`. The other fields are only u
 | `SetPropertyValue`              | any object                       | `propertyName` and one value field            | Sets a public writable property or public field by name.              |
 | `DestroyObject`                 | scene `GameObject` or `Component`| none                                          | Destroys the target. Assets outside the scene are rejected.            |
 | `InstantiateObject`             | prefab `GameObject`              | none                                          | Instantiates the prefab, then runs the build actions on the new copy's root. |
-| `SetGameObjectLayer`            | `GameObject`                     | `layerValue` (Layer), `boolValue` (Include Children) | Sets the layer; with Include Children it also sets direct children. |
+| `SetGameObjectLayer`            | `GameObject`                     | `layerValue` (Layer), `boolValue` (Include Children) | Sets the layer. With Include Children on, it also sets direct children. |
 
-For `SetPropertyValue`, the value comes from the field that matches the property's type: `intValue`, `floatValue`, `stringValue`, `boolPropertyValue`, `vector3Value`, or `colorValue`. Other property types aren't supported and the inspector says so.
+`SetPropertyValue` reads its value from whichever field matches the property's type: `intValue`, `floatValue`, `stringValue`, `boolPropertyValue`, `vector3Value` or `colorValue`. Properties of any other type aren't supported, and the inspector tells you so.
 
 ## Behaviour
 
-The build runs every `CCKBuildAction` in the content during pre-processing of avatars, spawnables, and worlds.
+During pre-processing of avatars, spawnables and worlds, the build runs every `CCKBuildAction` in the content. Actions only run when the active build target matches `platformType`. If you uncheck the component in the inspector it is skipped, and its fields are greyed out while it stays disabled.
 
-A disabled component (unchecked in the inspector) is skipped. The inspector greys out its fields while it's disabled.
+`InstantiateObject` chains can nest, but they stop with an error at a depth of 10. Only the actions on the instantiated root run, not the ones on its children.
 
-Actions run only when the active build target matches `platformType`.
+An exception is logged and stops the rest of that component's list.
 
-Nested `InstantiateObject` chains stop at a depth of 10 with an error. Only actions on the instantiated root are run, not on its children.
-
-Exceptions are logged and stop the rest of that component's list.
-
-The component implements the CCK's editor-only marker interface (`ICCKEditorOnly`), so the build strips it before upload.
+Because the component implements the CCK's editor-only marker interface (`ICCKEditorOnly`), the build strips it before upload.
 
 ## Related
 
@@ -59,4 +55,4 @@ See [CVR Description](cvr-description).
 
 ## Source
 
-The code behind this page is `CCK.CE.Runtime.BuildActions.CCKBuildAction` in `Assembly-CSharp.dll`, and `CVR.CCKEditor.ContentBuilder.Processors.CCKBuildActionProcessor` in `Assembly-CSharp-Editor.dll`.
+`CCK.CE.Runtime.BuildActions.CCKBuildAction` in `Assembly-CSharp.dll`, and `CVR.CCKEditor.ContentBuilder.Processors.CCKBuildActionProcessor` in `Assembly-CSharp-Editor.dll`.

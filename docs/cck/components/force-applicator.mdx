@@ -5,7 +5,7 @@ tags: [cck, components, physics]
 source: "ABI.CCK.Components.ForceApplicator (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Pushes a rigidbody along a local direction every physics step. Use it for thrusters, jets, or propellers, and tick **Only While Submerged** to make it work only inside a [Fluid Volume](fluid-volume).
+A Force Applicator pushes a rigidbody along a local direction on every physics step. It is the component for thrusters, jets and propellers, and if you tick Only While Submerged it only pushes while it is inside a [Fluid Volume](fluid-volume).
 
 <Badge text="Whitelisted: Props, Worlds" variant="success" />
 
@@ -20,22 +20,16 @@ TL;DR: Pushes a rigidbody along a local direction every physics step. Use it for
 
 ## Behaviour
 
-Every `FixedUpdate`, if `target` is set and the submerged check passes (or `onlyWhenSubmerged` is off), the component calls `target.AddForceAtPosition(transform.TransformDirection(forceVector) * strength, transform.position)`. Because the force is applied at this GameObject's position rather than the target's center of mass, an off-center applicator also adds torque.
+Every `FixedUpdate`, if `target` is set and the submerged check passes (or `onlyWhenSubmerged` is off), the component calls `target.AddForceAtPosition(transform.TransformDirection(forceVector) * strength, transform.position)`. The force is applied at this GameObject's position, not at the target's center of mass, so an applicator placed off center also spins the target. Put it on the center line if you only want a straight push.
 
-With `onlyWhenSubmerged` on and no Collider on the GameObject, `Start` adds a trigger `SphereCollider` with radius `0.0125` so trigger events can fire.
+For the submerged check, trigger enter and exit events track which Fluid Volumes the object is in. Only a volume's main trigger counts (`FluidVolume.IsMainTrigger`), and destroyed volumes are pruned each step. If `onlyWhenSubmerged` is on and the GameObject has no Collider, `Start` adds a trigger `SphereCollider` with radius `0.0125` so those trigger events can fire.
 
-Trigger enter and exit track which Fluid Volumes the object is in. Only a volume's main trigger counts (`FluidVolume.IsMainTrigger`). Destroyed volumes are pruned each step.
-
-The applicator does not add buoyancy. Use [Physics Influencer](physics-influencer) for that.
+The applicator only pushes; it does not add buoyancy. For floating, use [Physics Influencer](physics-influencer).
 
 ## Gizmos
 
-In the editor, a yellow line shows `forceVector` scaled by `max(strength * 0.001, 0.25)`. In game, a yellow runtime gizmo arrow points along the force direction, flipped when `strength` is negative.
+In the editor, a yellow line shows `forceVector` scaled by `max(strength * 0.001, 0.25)`. In game, a yellow runtime gizmo arrow points along the force direction and flips when `strength` is negative.
 
 ## Related
 
-See [Physics Influencer](physics-influencer), [Fluid Volume](fluid-volume) and [Gravity Zone](gravity-zone).
-
-## Source
-
-The component is `ABI.CCK.Components.ForceApplicator` in `Assembly-CSharp.dll`.
+To change gravity for everything inside an area, see [Gravity Zone](gravity-zone). The code is `ABI.CCK.Components.ForceApplicator` in `Assembly-CSharp.dll`.

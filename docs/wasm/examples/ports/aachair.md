@@ -1,17 +1,17 @@
 ---
 title: AAChair port
-description: Porting Kamishiro's AAChair (VRChat Udon) to CVR WASM, replacing stations and bone-based chair fitting with CCK seats and avatar-height scaling.
+description: A port of Kamishiro's AAChair (VRChat Udon) to CVR WASM that swaps stations and bone-based seat fitting for CCK seats and avatar-height scaling.
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/AAChair/AutoAdjustSeat.cs
 ---
 
-TL;DR: The VRChat original builds a station whose seat height auto-fits the avatar by sampling leg-bone positions (foot, lower leg, upper leg). CVR WASM has no station API and no remote-bone access, so the port swaps the station for a CCK `CVRSeat` (wired via its UnityEvents) and swaps the bone math for a linear offset derived from the local player's `Player.GetCurrentHeight()`.
+AAChair is a VRChat chair whose seat height fits itself to the avatar by sampling leg-bone positions (foot, lower leg, upper leg). CVR WASM has no station API and no remote-bone access, so the port replaces the station with a CCK `CVRSeat` wired through its UnityEvents, and replaces the bone math with a linear offset based on the local player's `Player.GetCurrentHeight()`.
 
 ## What the original does
 
-1. Player clicks the chair: `Interact()` triggers `UseAttachedStation()`.
-2. `OnStationEntered` takes ownership, broadcasts "disable collider", turns on an `Animator` bool.
-3. On every `LateUpdate` while seated, computes the minimum `y` over four lower-leg bones and the minimum `z` over four foot bones, translates that into a seat-position offset, and sets the station's enter point.
+1. The player clicks the chair, and `Interact()` triggers `UseAttachedStation()`.
+2. `OnStationEntered` takes ownership, broadcasts "disable collider" and turns on an `Animator` bool.
+3. On every `LateUpdate` while seated, it computes the minimum `y` over four lower-leg bones and the minimum `z` over four foot bones, turns that into a seat-position offset and sets the station's enter point.
 4. `[UdonSynced]` pushes the offset to remote viewers so they see the same seat position.
 
 ## Port strategy
@@ -27,10 +27,10 @@ TL;DR: The VRChat original builds a station whose seat height auto-fits the avat
 ## Wiring
 
 1. Put `AutoAdjustSeat` on the chair root.
-2. Add a CCK `CVRSeat` to the same GameObject; wire its **On Enter Seat** UnityEvent to `AutoAdjustSeat.OnSitClicked` and **On Exit Seat** to `OnStandClicked`. `CVRSeat` invokes these only on the client of the player who sits down or stands up, so that client computes the offset and broadcasts it.
+2. Add a CCK `CVRSeat` to the same GameObject, then wire its **On Enter Seat** UnityEvent to `AutoAdjustSeat.OnSitClicked` and **On Exit Seat** to `OnStandClicked`. `CVRSeat` invokes these only on the client of the player who sits down or stands up, so that client is the one that computes the offset and broadcasts it.
 3. Assign the `Animator` and the `enterPoint` transform (the child the seat uses as its anchor).
-4. Set `referenceHeight` to your "ideal" seated avatar height. `verticalGain` controls how aggressively the seat drops for short avatars.
+4. Set `referenceHeight` to your "ideal" seated avatar height. `verticalGain` controls how far the seat drops for short avatars.
 
 ## Source
 
-See [`examples/ports/AAChair/AutoAdjustSeat.cs`](/assets/examples/ports/AAChair/AutoAdjustSeat.cs). The instance owner re-broadcasts the current seat state in `OnPlayerJoined` so late joiners match.
+The script is [`examples/ports/AAChair/AutoAdjustSeat.cs`](/assets/examples/ports/AAChair/AutoAdjustSeat.cs). In it, the instance owner re-broadcasts the current seat state in `OnPlayerJoined` so late joiners match.

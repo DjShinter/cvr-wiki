@@ -4,17 +4,19 @@ description: "UnityEngine.SurfaceEffector2D for ChilloutVR WASM scripts: 6 bound
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Moves 2D bodies along the surface of a collider, like a conveyor belt. Scripts change its speed and direction. It has 6 bound members and works in worlds and props. In avatars, 6 members throw in the current game build and none run.
+Moves 2D bodies along the surface of a collider, like a conveyor belt. Scripts change its speed and direction. Scripts in worlds and props can use 6 bound members. Avatar scripts are a different story in the current game build: 6 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on worlds; on other content it is stripped when the content loads.
+The game keeps this component on worlds and strips it from other content when it loads.
 
-Unity reference: [UnityEngine.SurfaceEffector2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/surfaceeffector2d) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/surfaceeffector2d); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**A reversible 2D conveyor** (world script). A button flips the belt direction by negating `speed`. The collider needs Used By Effector enabled.
+### A reversible 2D conveyor
+
+A button flips the belt direction by negating `speed`. Remember to enable Used By Effector on the collider. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -40,7 +42,15 @@ public partial class Conveyor2D : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -55,7 +65,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### forceScale
 
-`forceScale` (0 to 1) is how much of the speed difference is corrected each step. Low values let heavy crates slip. (world script)
+`forceScale` (0 to 1) is how much of the speed difference is corrected each step. At low values heavy crates slip. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -79,7 +89,7 @@ Combine with [`SurfaceEffector2D.speed`](/wasm/api/types/unityengine/surfaceeffe
 
 ### speed
 
-`speed` is the tangent speed along the surface; negative runs it backward. A lever sets the conveyor's speed. (world script)
+A lever sets the conveyor's `speed`, the tangent speed along the surface. A negative value runs it backward. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -103,7 +113,7 @@ Combine with [`SurfaceEffector2D.speedVariation`](/wasm/api/types/unityengine/su
 
 ### speedVariation
 
-`speedVariation` adds a random amount up to this value to the speed each step, so items jostle along a rough belt. (world script)
+Each step adds a random amount up to `speedVariation` to the speed, and items jostle along like on a rough belt. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -127,7 +137,7 @@ Combine with [`SurfaceEffector2D.speed`](/wasm/api/types/unityengine/surfaceeffe
 
 ### useBounce
 
-With `useBounce` on, bounce material on the contact still applies; off, the effector removes bounce. (world script)
+With `useBounce` on, bounce material on the contact still applies. Turn it off and the effector removes bounce. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -150,7 +160,7 @@ Combine with [`SurfaceEffector2D.useFriction`](/wasm/api/types/unityengine/surfa
 
 ### useContactForce
 
-`useContactForce` applies the force at the contact point instead of the center of mass, so items can tip over as the belt pushes their bottom. (world script)
+`useContactForce` applies the force at the contact point instead of the center of mass. Items can then tip over as the belt pushes their bottom. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -173,7 +183,7 @@ Combine with [`SurfaceEffector2D.forceScale`](/wasm/api/types/unityengine/surfac
 
 ### useFriction
 
-`useFriction` keeps the contact friction while moving items; with it off, the belt feels like ice. (world script)
+`useFriction` keeps the contact friction while moving items. Turn it off and the belt feels like ice. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -197,8 +207,8 @@ Combine with [`SurfaceEffector2D.useBounce`](/wasm/api/types/unityengine/surface
 
 ## Combine with
 
-These are often used together with this type: [`PlatformEffector2D`](/wasm/api/types/unityengine/platformeffector2d), [`Collider2D`](/wasm/api/types/unityengine/collider2d).
+You will often use this type together with [`PlatformEffector2D`](/wasm/api/types/unityengine/platformeffector2d) and [`Collider2D`](/wasm/api/types/unityengine/collider2d).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

@@ -4,15 +4,17 @@ description: "UnityEngine.ParticleSystem.VelocityOverLifetimeModule for Chillout
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Adds linear, orbital and radial velocity to particles over their lifetime. Get it from `particleSystem.velocityOverLifetime`. It has 24 bound members and works in worlds and props. In avatars, 24 members throw in the current game build and none run.
+Adds linear, orbital and radial velocity to particles over their lifetime. You get it from `particleSystem.velocityOverLifetime`. Scripts in worlds and props can use 24 bound members. Avatar scripts are a different story in the current game build: 24 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.ParticleSystem.VelocityOverLifetimeModule](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**A portal swirl that speeds up** (prop script). Particles orbit the Z axis faster as the portal opens and a growing negative `radial` value pulls them toward the center.
+### A portal swirl that speeds up
+
+As the portal opens, particles orbit the Z axis faster, and a `radial` value that grows more negative pulls them toward the center. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -44,7 +46,15 @@ public partial class PortalSwirl : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -77,7 +87,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### enabled
 
-`enabled` turns the velocity over lifetime module on or off. An updraft switch lifts embers above a fire. (prop script)
+Turns the velocity over lifetime module on or off. Flip the updraft switch and embers lift above the fire. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -104,7 +114,7 @@ Combine with [`ParticleSystem.VelocityOverLifetimeModule.y`](/wasm/api/types/uni
 
 ### orbitalOffsetX
 
-`orbitalOffsetX` moves the center particles orbit around along X, so a ring of motes can circle a point beside the emitter rather than the emitter itself. (prop script)
+Shifts the orbit center along X. A ring of motes can then circle a point beside the emitter instead of the emitter itself. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -132,7 +142,7 @@ Combine with [`ParticleSystem.VelocityOverLifetimeModule.orbitalY`](/wasm/api/ty
 
 ### orbitalOffsetXMultiplier
 
-`orbitalOffsetXMultiplier` scales the X orbit offset curve, so a slider can slide the orbit center along X without rebuilding the curve. (prop script)
+Scales the X orbit offset curve. A slider slides the orbit center along X without the curve being rebuilt. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -158,7 +168,7 @@ Combine with [`ParticleSystem.VelocityOverLifetimeModule.orbitalOffsetX`](/wasm/
 
 ### orbitalOffsetY
 
-`orbitalOffsetY` moves the center particles orbit around along Y, so a ring of motes can circle a point beside the emitter rather than the emitter itself. (prop script)
+Shifts the orbit center along Y. A ring of motes can then circle a point beside the emitter instead of the emitter itself. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -186,7 +196,7 @@ Combine with [`ParticleSystem.VelocityOverLifetimeModule.orbitalY`](/wasm/api/ty
 
 ### orbitalOffsetYMultiplier
 
-`orbitalOffsetYMultiplier` scales the Y orbit offset curve, so a slider can slide the orbit center along Y without rebuilding the curve. (prop script)
+Scales the Y orbit offset curve. A slider slides the orbit center along Y without the curve being rebuilt. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -212,7 +222,7 @@ Combine with [`ParticleSystem.VelocityOverLifetimeModule.orbitalOffsetY`](/wasm/
 
 ### orbitalOffsetZ
 
-`orbitalOffsetZ` moves the center particles orbit around along Z, so a ring of motes can circle a point beside the emitter rather than the emitter itself. (prop script)
+Shifts the orbit center along Z. A ring of motes can then circle a point beside the emitter instead of the emitter itself. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -240,7 +250,7 @@ Combine with [`ParticleSystem.VelocityOverLifetimeModule.orbitalY`](/wasm/api/ty
 
 ### orbitalOffsetZMultiplier
 
-`orbitalOffsetZMultiplier` scales the Z orbit offset curve, so a slider can slide the orbit center along Z without rebuilding the curve. (prop script)
+Scales the Z orbit offset curve. A slider slides the orbit center along Z without the curve being rebuilt. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -266,7 +276,7 @@ Combine with [`ParticleSystem.VelocityOverLifetimeModule.orbitalOffsetZ`](/wasm/
 
 ### orbitalX
 
-`orbitalX` spins particles around the X axis of the system in radians per second. It makes particles circle the emitter like electrons around a nucleus. (prop script)
+Spins particles around the system's X axis, in radians per second. They circle the emitter like electrons around a nucleus. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -294,7 +304,7 @@ Combine with [`ParticleSystem.VelocityOverLifetimeModule.orbitalXMultiplier`](/w
 
 ### orbitalXMultiplier
 
-`orbitalXMultiplier` scales the orbital speed around X. Charging a magic orb spins its particles faster, and they slow down again over time. (prop script)
+Scales the orbital speed around X. Charging the magic orb spins its particles faster, and they slow down again over time. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -327,7 +337,7 @@ Combine with [`ParticleSystem.VelocityOverLifetimeModule.orbitalX`](/wasm/api/ty
 
 ### orbitalY
 
-`orbitalY` spins particles around the Y axis of the system in radians per second. A tornado prop uses Y so dust spirals around it. (prop script)
+Spins particles around the system's Y axis, in radians per second. The tornado prop uses Y to make dust spiral around it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -355,7 +365,7 @@ Combine with [`ParticleSystem.VelocityOverLifetimeModule.orbitalYMultiplier`](/w
 
 ### orbitalYMultiplier
 
-`orbitalYMultiplier` scales the orbital speed around Y. Charging a magic orb spins its particles faster, and they slow down again over time. (prop script)
+Scales the orbital speed around Y. Charging the magic orb spins its particles faster, and they slow down again over time. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -388,7 +398,7 @@ Combine with [`ParticleSystem.VelocityOverLifetimeModule.orbitalY`](/wasm/api/ty
 
 ### orbitalZ
 
-`orbitalZ` spins particles around the Z axis of the system in radians per second. It makes particles circle the emitter like electrons around a nucleus. (prop script)
+Spins particles around the system's Z axis, in radians per second. They circle the emitter like electrons around a nucleus. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -416,7 +426,7 @@ Combine with [`ParticleSystem.VelocityOverLifetimeModule.orbitalZMultiplier`](/w
 
 ### orbitalZMultiplier
 
-`orbitalZMultiplier` scales the orbital speed around Z. Charging a magic orb spins its particles faster, and they slow down again over time. (prop script)
+Scales the orbital speed around Z. Charging the magic orb spins its particles faster, and they slow down again over time. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -449,7 +459,7 @@ Combine with [`ParticleSystem.VelocityOverLifetimeModule.orbitalZ`](/wasm/api/ty
 
 ### radial
 
-`radial` pushes particles directly away from the system's center, or toward it with a negative value. A blast button sends a ring of dust outward. (prop script)
+Pushes particles straight away from the system's center, or toward it when negative. A blast button sends a ring of dust outward. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -477,7 +487,7 @@ Combine with [`ParticleSystem.VelocityOverLifetimeModule.radialMultiplier`](/was
 
 ### radialMultiplier
 
-`radialMultiplier` scales the radial curve. Negative values pull particles in, and as the black hole core grows the pull gets stronger. (prop script)
+Scales the radial curve. Negative values pull particles inward, and the pull grows stronger as the black hole core grows. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -504,7 +514,7 @@ Combine with [`ParticleSystem.VelocityOverLifetimeModule.radial`](/wasm/api/type
 
 ### space
 
-`space` decides whether the x, y and z velocities follow the system's rotation (Local) or the world axes (World). Rising smoke usually wants World so it goes up when the prop is tilted. (prop script)
+Whether the x, y and z velocities follow the system's rotation (Local) or the world axes (World). Rising smoke usually wants World, so it keeps going up when the prop is tilted. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -531,7 +541,7 @@ Combine with [`ParticleSystem.VelocityOverLifetimeModule.y`](/wasm/api/types/uni
 
 ### speedModifier
 
-`speedModifier` multiplies each particle's speed along its current direction. A slow motion button makes sparks crawl while keeping their paths. (prop script)
+Multiplies each particle's speed along whatever direction it is already moving. A slow motion button makes sparks crawl along the same paths. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -558,7 +568,7 @@ Combine with [`ParticleSystem.VelocityOverLifetimeModule.speedModifierMultiplier
 
 ### speedModifierMultiplier
 
-`speedModifierMultiplier` scales the speed modifier curve. Sparks from a cart's brakes fly faster when the cart is moving fast. (prop script)
+Scales the speed modifier curve. When the cart is moving fast, sparks from its brakes fly faster too. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -585,7 +595,7 @@ Combine with [`ParticleSystem.VelocityOverLifetimeModule.speedModifier`](/wasm/a
 
 ### x
 
-`x` adds velocity along X over each particle's life. In world space the push stays aligned to the world even when the prop is turned. The x, y and z curves must use the same curve mode. (prop script)
+Adds velocity along X over each particle's life. In world space the push stays lined up with the world even when the prop is turned. The x, y and z curves have to use the same curve mode. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -613,7 +623,7 @@ Combine with [`ParticleSystem.VelocityOverLifetimeModule.space`](/wasm/api/types
 
 ### xMultiplier
 
-`xMultiplier` scales the x curve, so a slider can push particles either way along X cheaply. (prop script)
+Scales the x curve. A slider pushes particles either way along X at very little cost. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -640,7 +650,7 @@ Combine with [`ParticleSystem.VelocityOverLifetimeModule.x`](/wasm/api/types/uni
 
 ### y
 
-`y` adds velocity along Y over each particle's life. In world space the push stays aligned to the world even when the prop is turned. The x, y and z curves must use the same curve mode. (prop script)
+Adds velocity along Y over each particle's life. In world space the push stays lined up with the world even when the prop is turned. The x, y and z curves have to use the same curve mode. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -668,7 +678,7 @@ Combine with [`ParticleSystem.VelocityOverLifetimeModule.space`](/wasm/api/types
 
 ### yMultiplier
 
-`yMultiplier` scales the y curve, so a slider can push particles either way along Y cheaply. (prop script)
+Scales the y curve. A slider pushes particles either way along Y at very little cost. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -695,7 +705,7 @@ Combine with [`ParticleSystem.VelocityOverLifetimeModule.y`](/wasm/api/types/uni
 
 ### z
 
-`z` adds velocity along Z over each particle's life. In world space the push stays aligned to the world even when the prop is turned. The x, y and z curves must use the same curve mode. (prop script)
+Adds velocity along Z over each particle's life. In world space the push stays lined up with the world even when the prop is turned. The x, y and z curves have to use the same curve mode. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -723,7 +733,7 @@ Combine with [`ParticleSystem.VelocityOverLifetimeModule.space`](/wasm/api/types
 
 ### zMultiplier
 
-`zMultiplier` scales the z curve, so a slider can push particles either way along Z cheaply. (prop script)
+Scales the z curve. A slider pushes particles either way along Z at very little cost. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -750,8 +760,8 @@ Combine with [`ParticleSystem.VelocityOverLifetimeModule.z`](/wasm/api/types/uni
 
 ## Combine with
 
-These are often used together with this type: [`ParticleSystem.NoiseModule`](/wasm/api/types/unityengine/particlesystem-noisemodule), [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve).
+You will often use this type together with [`ParticleSystem.NoiseModule`](/wasm/api/types/unityengine/particlesystem-noisemodule) and [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

@@ -5,7 +5,7 @@ tags: [cck, components, rendering, shaders]
 source: "ABI.CCK.Components.CVRRenderController (Assembly-CSharp.dll)"
 ---
 
-TL;DR: `CVRRenderController` drives render components (`CVRBlitter`, `CVRMaterialDataProvider`) from one place, in the order you list them, once per frame. Use it whenever you chain blits or feed buffers to shaders on an avatar or prop.
+`CVRRenderController` runs your render components (`CVRBlitter` and `CVRMaterialDataProvider`) from one place, once per frame, in the order you list them. Use it whenever an avatar or prop chains blits together or feeds buffers to shaders, since that is where the order starts to matter.
 
 <Badge text="Whitelisted: Avatars, Props" variant="success" />
 
@@ -18,24 +18,20 @@ TL;DR: `CVRRenderController` drives render components (`CVRBlitter`, `CVRMateria
 
 ## Behaviour
 
-On start (and again each time it's enabled), the controller copies the shared mesh of every renderer in `renderersToInstantiate`, so buffer changes don't leak into other users of the same mesh asset. Renderers that share a mesh share one copy. The copies are destroyed with the controller.
+On start, and again each time it's enabled, the controller copies the shared mesh of every renderer in `renderersToInstantiate`. That way buffer changes don't leak into anything else using the same mesh asset. Renderers that share a mesh also share one copy, and the copies are destroyed along with the controller.
 
-Every listed `CVRBlitter` is switched to external control, so it stops running on its own camera pre-render hook and only runs when the controller calls it. In the game, every listed `CVRMaterialDataProvider` is validated at the same time.
+During the same setup every listed `CVRBlitter` is switched to external control: it stops running on its own camera pre-render hook and only runs when the controller calls it. In the game, every listed `CVRMaterialDataProvider` is validated at this point too, and null entries are removed from `cvrRenderComponents`.
 
-Null entries are removed from `cvrRenderComponents`.
-
-Each frame, the game ticks all active controllers. A controller calls `Execute` on each listed component in order, then clears random write targets (UAVs) and disposes any temporary graphics buffers the components released.
-
-Disabling the controller stops the loop. Re-enabling runs the setup again.
+Each frame the game ticks all active controllers. A controller calls `Execute` on each listed component in order, then clears random write targets (UAVs) and disposes any temporary graphics buffers the components released. Disabling the controller stops this loop, and re-enabling it runs the setup again.
 
 ## UAV slot check
 
-The inspector checks for a binding conflict. If a `CVRBlitter` in multi-target mode writes to more render targets than the lowest UAV slot used by a read-write `CVRMaterialDataProvider`, it shows an error: the lowest UAV binding index must be higher than the number of render targets. Pick a higher **UAV Register** on the data provider, or use fewer destination textures.
+The inspector also checks for one binding conflict. If a `CVRBlitter` in multi-target mode writes to more render targets than the lowest UAV slot used by a read-write `CVRMaterialDataProvider`, it shows an error, because the lowest UAV binding index must be higher than the number of render targets. To fix it, pick a higher UAV Register on the data provider or use fewer destination textures.
 
 ## Related
 
-See [CVR Blitter](cvr-blitter), [CVR Blitter Controller](cvr-blitter-controller) and [CVR Material Data Provider](cvr-material-data-provider).
+The controller works with [CVR Blitter](cvr-blitter), [CVR Blitter Controller](cvr-blitter-controller) and [CVR Material Data Provider](cvr-material-data-provider).
 
 ## Source
 
-`ABI.CCK.Components.CVRRenderController` in `Assembly-CSharp.dll`, `ABI.CCK.Components.CVRRenderComponent` in `Assembly-CSharp.dll`, `ABI.CCK.Components.CCK_CVRRenderController` in `Assembly-CSharp-Editor.dll` and `ABI.CCK.Components.CVRRenderController` in `Assembly-CSharp.dll`.
+The code is `ABI.CCK.Components.CVRRenderController` and `ABI.CCK.Components.CVRRenderComponent` in `Assembly-CSharp.dll`, with the inspector in `ABI.CCK.Components.CCK_CVRRenderController` in `Assembly-CSharp-Editor.dll`.

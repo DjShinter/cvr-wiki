@@ -5,20 +5,18 @@ tags: [lua, api, avatar]
 source: "ABI_RC.API.Avatar (Assembly-CSharp.dll)"
 ---
 
-TL;DR: `AvatarAPI.LocalAvatar` is the local player's avatar and `AvatarAPI.CurrentAvatar` is the avatar the script runs on. An [Avatar](#avatar) exposes its ID, height, humanoid bones and animator parameters, and can request its picture.
+`AvatarAPI` gives you two avatars: `AvatarAPI.LocalAvatar` is the local player's avatar, and `AvatarAPI.CurrentAvatar` is the avatar the script runs on. From an [Avatar](#avatar) you can read its ID, height, humanoid bones and animator parameters, and request its picture. The load and clear callbacks are documented under [Avatar Events](./events#avatar-events).
 
-See [Avatar Events](./events#avatar-events) for load and clear callbacks.
-
-## Static Properties
+## Static properties
 
 | Name | Description |
 | --- | --- |
 | `LocalAvatar : Avatar` | The local player's avatar. |
-| `CurrentAvatar : Avatar` | The avatar this script runs on. Only available in avatar scripts; other scripts get an access error. |
+| `CurrentAvatar : Avatar` | The avatar this script runs on. Only available in avatar scripts. Other scripts get an access error. |
 
 ## Avatar
 
-You get an `Avatar` from `AvatarAPI` or from `Player.Avatar` (see [Player](./player-api#player)).
+You get an `Avatar` either from `AvatarAPI` or from `Player.Avatar` on a [Player](./player-api#player).
 
 ### Properties
 
@@ -47,7 +45,7 @@ You get an `Avatar` from `AvatarAPI` or from `Player.Avatar` (see [Player](./pla
 
 `HumanBodyBones` comes from the `UnityEngine` module, for example `UnityEngine.HumanBodyBones.Head`.
 
-### Animator Parameters
+### Animator parameters
 
 | Method | Description |
 | --- | --- |
@@ -57,13 +55,13 @@ You get an `Avatar` from `AvatarAPI` or from `Player.Avatar` (see [Player](./pla
 | `GetParameterAsFloat(string parameterName) : float` | The parameter as a float, or `nil` if it does not exist. |
 | `SetParameter(string parameterName, bool/int/float value) : void` | Sets a parameter. The value is converted to the parameter's actual type. |
 
-`SetParameter` follows the same rules as every other parameter setter (see [Parameter Setters](/avatars/parameter-setters/)). [Core parameters](/avatars/animator-parameters/) such as `MovementX` or `GestureLeft` are read-only and silently ignored. On the local player's avatar the call goes through `PlayerSetup.ChangeAnimatorParam`, so synced parameters reach other players and the AAS menu updates. On a remote player's avatar the value only changes on your client.
+`SetParameter` follows the same rules as every other [parameter setter](/avatars/parameter-setters/), so [core parameters](/avatars/animator-parameters/) such as `MovementX` or `GestureLeft` are read-only and silently ignored. On the local player's avatar the call goes through `PlayerSetup.ChangeAnimatorParam`, which means synced parameters reach other players and the AAS menu updates. On a remote player's avatar the value only changes on your client.
 
-The permission check allows any script type and any owner, so a world or prop script can also set parameters on the local avatar.
+The permission check allows any script type and any owner, so a world or prop script can set parameters on the local avatar too.
 
-### Avatar Picture
+### Avatar picture
 
-The picture is downloaded first, so `RequestImage` returns nothing and calls your function when the request finishes. See the [Player Profile and Avatar Picture example](../examples/player-profile-picture).
+The picture has to be downloaded first, so `RequestImage` returns nothing and calls your function once the request finishes. The [Player Profile and Avatar Picture example](../examples/player-profile-picture) shows it in use.
 
 | Method | Description |
 | --- | --- |

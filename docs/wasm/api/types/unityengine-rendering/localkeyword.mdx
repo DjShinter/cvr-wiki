@@ -4,15 +4,17 @@ description: "UnityEngine.Rendering.LocalKeyword for ChilloutVR WASM scripts: 9 
 tags: [wasm, api, "UnityEngine.Rendering"]
 ---
 
-TL;DR: A keyword that belongs to one shader, created with `new LocalKeyword(shader, name)` and toggled on a material with `SetKeyword`. Faster and safer than string keywords. It has 9 bound members and works in worlds and props. In avatars, 9 members throw in the current game build and none run.
+A keyword that belongs to a single shader. Create it with `new LocalKeyword(shader, name)` and toggle it on a material with `SetKeyword`; it is faster and safer than string keywords. Scripts in worlds and props can use 9 bound members. Avatar scripts are a different story in the current game build: 9 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.Rendering.LocalKeyword](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/localkeyword) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/localkeyword); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Switch a material variant** (prop script). The keyword is looked up once against the material shader. `isValid` is false when the shader has no such keyword, so the toggle safely does nothing.
+### Switch a material variant
+
+The script looks the keyword up once against the material's shader. If the shader has no such keyword, `isValid` is false and the toggle does nothing. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -42,7 +44,15 @@ public partial class GlowVariant : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -60,7 +70,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### Equals
 
-Two LocalKeywords are equal only when they have the same name in the same shader. Keywords from different shaders are never equal even with matching names. (prop script)
+Two LocalKeywords are equal only with the same name in the same shader. Matching names from different shaders never compare equal. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -87,7 +97,7 @@ Combine with [`LocalKeyword.name`](/wasm/api/types/unityengine-rendering/localke
 
 ### GetHashCode
 
-`GetHashCode` together with `Equals` lets keywords be stored in a HashSet or used as dictionary keys. (prop script)
+Along with `Equals`, `GetHashCode` lets you keep keywords in a HashSet or use them as dictionary keys. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -113,7 +123,7 @@ Combine with [`LocalKeyword.Equals`](/wasm/api/types/unityengine-rendering/local
 
 ### isDynamic
 
-`isDynamic` is true for keywords declared as dynamic branches. Non dynamic keywords switch to another compiled variant, which can be missing if it was stripped. (prop script)
+`isDynamic` is true for keywords declared as dynamic branches. A non dynamic keyword switches to a different compiled variant, and that variant can be missing if it was stripped. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -139,7 +149,7 @@ Combine with [`LocalKeyword.type`](/wasm/api/types/unityengine-rendering/localke
 
 ### isOverridable
 
-`isOverridable` is true when a global keyword with the same name can override this one, as with Unity's built in fog keywords. (prop script)
+True when a global keyword with the same name can override this one, as happens with Unity's built in fog keywords. Read it from `isOverridable`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -164,7 +174,7 @@ Combine with [`GlobalKeyword`](/wasm/api/types/unityengine-rendering/globalkeywo
 
 ### isValid
 
-`isValid` is false when the shader does not declare the keyword. Checking it first avoids silently doing nothing with a typo. (prop script)
+`isValid` is false when the shader does not declare the keyword. Check it first and a typo will not quietly do nothing. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -193,7 +203,7 @@ Combine with [`Material.SetKeyword`](/wasm/api/types/unityengine/material#setkey
 
 ### name
 
-`name` is the keyword string. Walking the shader's keyword space lists every keyword the shader declares. (prop script)
+`name` is the keyword string. Walking the shader's keyword space and reading it lists everything the shader declares. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -218,7 +228,7 @@ Combine with [`LocalKeywordSpace`](/wasm/api/types/unityengine-rendering/localke
 
 ### ToString
 
-`ToString` returns the keyword name, so it can be printed directly. The label lists every keyword enabled on the material. (prop script)
+`ToString` gives the keyword name, ready to print. Here the label lists every keyword enabled on the material. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -245,7 +255,7 @@ Combine with [`Material.enabledKeywords`](/wasm/api/types/unityengine/material#e
 
 ### type
 
-`type` tells user defined keywords from ones Unity sets itself, such as lighting or fog keywords, which scripts should usually leave alone. (prop script)
+`type` separates user defined keywords from the ones Unity sets itself, like lighting or fog keywords. Scripts should usually leave the latter alone. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -270,8 +280,8 @@ Combine with [`LocalKeyword.isOverridable`](/wasm/api/types/unityengine-renderin
 
 ## Combine with
 
-These are often used together with this type: [`Material.SetKeyword`](/wasm/api/types/unityengine/material#setkeyword), [`LocalKeywordSpace`](/wasm/api/types/unityengine-rendering/localkeywordspace), [`Shader`](/wasm/api/types/unityengine/shader).
+You will often use this type together with [`Material.SetKeyword`](/wasm/api/types/unityengine/material#setkeyword), [`LocalKeywordSpace`](/wasm/api/types/unityengine-rendering/localkeywordspace) and [`Shader`](/wasm/api/types/unityengine/shader).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

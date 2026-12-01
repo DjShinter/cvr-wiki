@@ -4,15 +4,17 @@ description: "UnityEngine.ParticleSystem.NoiseModule for ChilloutVR WASM scripts
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Adds turbulence to particle movement. Get it from `particleSystem.noise`; strength, frequency and scroll speed shape the motion. It has 30 bound members and works in worlds and props. In avatars, 30 members throw in the current game build and none run.
+Adds turbulence to how particles move, shaped mainly by strength, frequency and scroll speed. You get it from `particleSystem.noise`. Scripts in worlds and props can use 30 bound members. Avatar scripts are a different story in the current game build: 30 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.ParticleSystem.NoiseModule](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Magic dust that swirls harder when used** (prop script). `Cast` kicks the noise `strength` and scroll speed up, and `Update` eases them back over two seconds so the swirl settles again.
+### Magic dust that swirls harder when used
+
+`Cast` kicks the noise `strength` and scroll speed up, then `Update` eases them back down over two seconds until the swirl settles. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -43,7 +45,15 @@ public partial class SwirlDust : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -82,7 +92,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### damping
 
-With `damping` on, noise strength scales with frequency, so raising the frequency on a dial makes the motion finer without making it violently stronger. (prop script)
+Ties noise strength to frequency. Turn the frequency up on a dial and the motion gets finer without also getting violently stronger. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -110,7 +120,7 @@ Combine with [`ParticleSystem.NoiseModule.frequency`](/wasm/api/types/unityengin
 
 ### enabled
 
-`enabled` switches the whole noise module. A wind switch on a weather prop makes falling leaves flutter and starts a wind sound. (prop script)
+Switches the whole noise module. On the weather prop, the wind switch makes falling leaves flutter and starts a wind sound. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -138,7 +148,7 @@ Combine with [`ParticleSystem.NoiseModule.strength`](/wasm/api/types/unityengine
 
 ### frequency
 
-`frequency` sets how fine the noise pattern is: low values give slow, broad swirls and high values give fast jitter. The shimmer above a heater gets busier as its light brightens. (prop script)
+How fine the noise pattern is. Low values give slow, broad swirls and high values give fast jitter. Above the heater, the shimmer gets busier as the heater's light brightens. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -165,7 +175,7 @@ Combine with [`ParticleSystem.NoiseModule.damping`](/wasm/api/types/unityengine/
 
 ### octaveCount
 
-`octaveCount` layers up to four noise passes for more detail at a higher cost. A settings panel on the prop lets players pick how detailed the smoke looks. (prop script)
+Layers up to four noise passes, adding detail at a higher cost. A settings panel on the prop lets players choose how detailed the smoke looks. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -192,7 +202,7 @@ Combine with [`ParticleSystem.NoiseModule.octaveMultiplier`](/wasm/api/types/uni
 
 ### octaveMultiplier
 
-`octaveMultiplier` is how strong each extra octave is compared to the one before. 0.4 keeps the extra layers subtle so the cloud mostly moves in broad shapes with a little fine detail. (prop script)
+How strong each extra octave is compared to the one before. At 0.4 the extra layers stay subtle, and the cloud mostly moves in broad shapes with a little fine detail. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -219,7 +229,7 @@ Combine with [`ParticleSystem.NoiseModule.octaveScale`](/wasm/api/types/unityeng
 
 ### octaveScale
 
-`octaveScale` multiplies the frequency for each extra octave. A value of 3 makes the second layer three times finer, which suits fizzing foam. (prop script)
+Multiplies the frequency for each extra octave. At 3 the second layer is three times finer, a good match for fizzing foam. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -247,7 +257,7 @@ Combine with [`ParticleSystem.NoiseModule.octaveMultiplier`](/wasm/api/types/uni
 
 ### positionAmount
 
-`positionAmount` sets how much the noise moves particles. Zero keeps leaves on their path while `rotationAmount` still makes them tumble. (prop script)
+How much the noise moves particles. Set it to zero and leaves stay on their path while `rotationAmount` still makes them tumble. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -274,7 +284,7 @@ Combine with [`ParticleSystem.NoiseModule.rotationAmount`](/wasm/api/types/unity
 
 ### quality
 
-`quality` picks 1D, 2D or 3D noise (Low, Medium, High). Low is much cheaper, so a world with many smoke columns drops them all to it. (world script)
+Picks 1D, 2D or 3D noise (Low, Medium, High). Low is much cheaper, and a world full of smoke columns drops all of them to it. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -301,7 +311,7 @@ Combine with [`ParticleSystem.NoiseModule.octaveCount`](/wasm/api/types/unityeng
 
 ### remap
 
-`remap` reshapes the raw noise value through a curve. This curve flattens the middle so particles drift calmly and only jolt at the peaks. Build the curve in code, since curve fields are not serialized. (prop script)
+Runs the raw noise value through a curve. This curve flattens the middle: particles drift calmly and only jolt at the peaks. Curve fields are not serialized, so build the curve in code. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -331,7 +341,7 @@ Combine with [`ParticleSystem.NoiseModule.remapEnabled`](/wasm/api/types/unityen
 
 ### remapEnabled
 
-`remapEnabled` turns the remap curve on or off without rebuilding it, which lets a button switch the effect between smooth drift and the sharper remapped motion. (prop script)
+Toggles the remap curve without rebuilding it. A button switches the effect between smooth drift and the sharper remapped motion. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -358,7 +368,7 @@ Combine with [`ParticleSystem.NoiseModule.remap`](/wasm/api/types/unityengine/pa
 
 ### remapMultiplier
 
-`remapMultiplier` scales the remap curve's output, a cheap way to strengthen or weaken the remapped motion from a slider. (prop script)
+Scales what the remap curve outputs. A slider can strengthen or weaken the remapped motion cheaply this way. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -385,7 +395,7 @@ Combine with [`ParticleSystem.NoiseModule.remap`](/wasm/api/types/unityengine/pa
 
 ### remapX
 
-`remapX` is the remap curve for the X axis when `separateAxes` is on. This one maps the noise to 0 to 1, so the sideways push only ever goes in the positive direction. (prop script)
+The X axis remap curve, used when `separateAxes` is on. Mapping the noise to 0 to 1 means the sideways push only ever goes in the positive direction. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -413,7 +423,7 @@ Combine with [`ParticleSystem.NoiseModule.separateAxes`](/wasm/api/types/unityen
 
 ### remapXMultiplier
 
-`remapXMultiplier` scales the X remap curve on its own, which keeps the sideways part of the motion weaker than the others. (prop script)
+Scales the X remap curve by itself, keeping the sideways part of the motion weaker than the rest. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -441,7 +451,7 @@ Combine with [`ParticleSystem.NoiseModule.remapX`](/wasm/api/types/unityengine/p
 
 ### remapY
 
-`remapY` is the remap curve for the Y axis when `separateAxes` is on. This one maps the noise to 0 to 1, so the vertical push only ever goes in the positive direction. (prop script)
+The Y axis remap curve, used when `separateAxes` is on. Mapping the noise to 0 to 1 means the vertical push only ever goes in the positive direction. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -469,7 +479,7 @@ Combine with [`ParticleSystem.NoiseModule.separateAxes`](/wasm/api/types/unityen
 
 ### remapYMultiplier
 
-`remapYMultiplier` scales the Y remap curve on its own, which keeps the vertical part of the motion weaker than the others. (prop script)
+Scales the Y remap curve by itself, keeping the vertical part of the motion weaker than the rest. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -497,7 +507,7 @@ Combine with [`ParticleSystem.NoiseModule.remapY`](/wasm/api/types/unityengine/p
 
 ### remapZ
 
-`remapZ` is the remap curve for the Z axis when `separateAxes` is on. This one maps the noise to 0 to 1, so the forward push only ever goes in the positive direction. (prop script)
+The Z axis remap curve, used when `separateAxes` is on. Mapping the noise to 0 to 1 means the forward push only ever goes in the positive direction. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -525,7 +535,7 @@ Combine with [`ParticleSystem.NoiseModule.separateAxes`](/wasm/api/types/unityen
 
 ### remapZMultiplier
 
-`remapZMultiplier` scales the Z remap curve on its own, which keeps the forward part of the motion weaker than the others. (prop script)
+Scales the Z remap curve by itself, keeping the forward part of the motion weaker than the rest. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -553,7 +563,7 @@ Combine with [`ParticleSystem.NoiseModule.remapZ`](/wasm/api/types/unityengine/p
 
 ### rotationAmount
 
-`rotationAmount` is how much the noise spins particles, in degrees per second scaled by strength. Debris from an explosion tumbles randomly as it flies. (prop script)
+How much the noise spins particles, in degrees per second scaled by strength. Explosion debris tumbles randomly as it flies. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -581,7 +591,7 @@ Combine with [`ParticleSystem.NoiseModule.positionAmount`](/wasm/api/types/unity
 
 ### scrollSpeed
 
-`scrollSpeed` moves the noise field over time, so the turbulence keeps changing even when particles stand still. It keeps fog slowly churning. (prop script)
+Moves the noise field over time. The turbulence keeps changing even when particles stand still, and fog keeps slowly churning. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -607,7 +617,7 @@ Combine with [`ParticleSystem.NoiseModule.scrollSpeedMultiplier`](/wasm/api/type
 
 ### scrollSpeedMultiplier
 
-`scrollSpeedMultiplier` scales how fast the noise field changes. A storm slider makes clouds churn faster, push harder and the rain louder. (prop script)
+Scales how fast the noise field changes. Turn the storm slider up and the clouds churn faster and push harder while the rain gets louder. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -636,7 +646,7 @@ Combine with [`ParticleSystem.NoiseModule.scrollSpeed`](/wasm/api/types/unityeng
 
 ### separateAxes
 
-With `separateAxes` on, each axis gets its own strength and remap. Steam is pushed around mostly sideways while barely moving vertically. (prop script)
+Gives each axis its own strength and remap. Steam gets pushed around mostly sideways and hardly moves vertically. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -664,7 +674,7 @@ Combine with [`ParticleSystem.NoiseModule.strengthX`](/wasm/api/types/unityengin
 
 ### sizeAmount
 
-`sizeAmount` lets the noise scale particles up and down, so bubbles appear to wobble and breathe as they drift. (prop script)
+Lets the noise scale particles up and down. Drifting bubbles seem to wobble and breathe. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -690,7 +700,7 @@ Combine with [`ParticleSystem.NoiseModule.positionAmount`](/wasm/api/types/unity
 
 ### strength
 
-`strength` is how far the noise displaces particles. When the snow globe prop is knocked, the flakes swirl harder for a moment and then calm down. (prop script)
+How far the noise displaces particles. Knock the snow globe prop and the flakes swirl harder for a moment before calming down. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -722,7 +732,7 @@ Combine with [`ParticleSystem.NoiseModule.strengthMultiplier`](/wasm/api/types/u
 
 ### strengthMultiplier
 
-`strengthMultiplier` scales the strength curve, the cheap way to change it often. A fan prop spins its blades and stirs the dust harder as the speed goes up. (prop script)
+Scales the strength curve, the cheap way to change strength often. As the fan prop's blades speed up, it stirs the dust harder. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -755,7 +765,7 @@ Combine with [`ParticleSystem.NoiseModule.strength`](/wasm/api/types/unityengine
 
 ### strengthX
 
-`strengthX` is the noise strength on the X axis when `separateAxes` is on. A random range between zero and the slider value makes particles drift sideways by different amounts. (prop script)
+Noise strength on the X axis while `separateAxes` is on. A random range from zero to the slider value makes particles drift sideways by different amounts. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -782,7 +792,7 @@ Combine with [`ParticleSystem.NoiseModule.separateAxes`](/wasm/api/types/unityen
 
 ### strengthXMultiplier
 
-`strengthXMultiplier` scales the X strength curve alone. A gust button kicks the X axis motion up and it settles back over a few seconds. (prop script)
+Scales the X strength curve alone. A gust button kicks up the X axis motion, which settles back over a few seconds. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -816,7 +826,7 @@ Combine with [`ParticleSystem.NoiseModule.strengthX`](/wasm/api/types/unityengin
 
 ### strengthY
 
-`strengthY` is the noise strength on the Y axis when `separateAxes` is on. A random range between zero and the slider value makes particles drift up and down by different amounts. (prop script)
+Noise strength on the Y axis while `separateAxes` is on. A random range from zero to the slider value makes particles drift up and down by different amounts. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -843,7 +853,7 @@ Combine with [`ParticleSystem.NoiseModule.separateAxes`](/wasm/api/types/unityen
 
 ### strengthYMultiplier
 
-`strengthYMultiplier` scales the Y strength curve alone. A gust button kicks the Y axis motion up and it settles back over a few seconds. (prop script)
+Scales the Y strength curve alone. A gust button kicks up the Y axis motion, which settles back over a few seconds. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -877,7 +887,7 @@ Combine with [`ParticleSystem.NoiseModule.strengthY`](/wasm/api/types/unityengin
 
 ### strengthZ
 
-`strengthZ` is the noise strength on the Z axis when `separateAxes` is on. A random range between zero and the slider value makes particles drift front to back by different amounts. (prop script)
+Noise strength on the Z axis while `separateAxes` is on. A random range from zero to the slider value makes particles drift front to back by different amounts. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -904,7 +914,7 @@ Combine with [`ParticleSystem.NoiseModule.separateAxes`](/wasm/api/types/unityen
 
 ### strengthZMultiplier
 
-`strengthZMultiplier` scales the Z strength curve alone. A gust button kicks the Z axis motion up and it settles back over a few seconds. (prop script)
+Scales the Z strength curve alone. A gust button kicks up the Z axis motion, which settles back over a few seconds. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -938,8 +948,8 @@ Combine with [`ParticleSystem.NoiseModule.strengthZ`](/wasm/api/types/unityengin
 
 ## Combine with
 
-These are often used together with this type: [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve), [`ParticleSystem.VelocityOverLifetimeModule`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule).
+You will often use this type together with [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve) and [`ParticleSystem.VelocityOverLifetimeModule`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

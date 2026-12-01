@@ -4,15 +4,17 @@ description: "TMPro.TMP_WordInfo for ChilloutVR WASM scripts: 5 bound members, u
 tags: [wasm, api, "TMPro"]
 ---
 
-TL;DR: One word of a laid out TextMeshPro text with its first and last character index and length. Read the array from `textInfo.wordInfo` and call `GetWord` for the string. It has 5 bound members and works in worlds and props. In avatars, 5 members throw in the current game build and none run.
+One word of laid out TextMeshPro text, with the index of its first and last character and its length. The array is in `textInfo.wordInfo`, and `GetWord` gives you the string. Scripts in worlds and props can use 5 bound members. Avatar scripts are a different story in the current game build: 5 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [TMPro.TMP_WordInfo](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_WordInfo.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_WordInfo.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Find the longest word on a sign** (prop script). Walks every `TMP_WordInfo` on the sign, keeps the one with the most characters and prints it with `GetWord`. Call `Analyse` from a button.
+### Find the longest word on a sign
+
+Checks every `TMP_WordInfo` on the sign, keeps the one with the most characters and prints it with `GetWord`. Call `Analyse` from a button. This one is a prop script.
 
 ```csharp
 using TMPro;
@@ -45,7 +47,15 @@ public partial class LongestWord : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -59,7 +69,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### characterCount
 
-characterCount is the number of characters in the word. A spelling game shows how long the first word is. (prop script)
+How many characters the word has. The spelling game shows the length of the first word. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -89,7 +99,7 @@ Combine with [`TMP_WordInfo.GetWord`](/wasm/api/types/tmpro/tmp-wordinfo#getword
 
 ### firstCharacterIndex
 
-firstCharacterIndex is the index into characterInfo of the word's first letter. The script tints the first letter like a drop cap. (prop script)
+Index into `characterInfo` of the word's first letter. The script tints that letter like a drop cap. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -123,7 +133,7 @@ Combine with [`TMP_CharacterInfo.vertexIndex`](/wasm/api/types/tmpro/tmp-charact
 
 ### GetWord
 
-GetWord returns the word's text as a string. A notice board shows its first word as the topic. (prop script)
+Returns the word as a string. The notice board shows its first word as the topic. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -153,7 +163,7 @@ Combine with [`TMP_WordInfo.characterCount`](/wasm/api/types/tmpro/tmp-wordinfo#
 
 ### lastCharacterIndex
 
-lastCharacterIndex is the index of the word's last letter. A marker sits right after the first word. (prop script)
+`lastCharacterIndex` points at the word's last letter. A marker sits just after the first word. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -184,7 +194,7 @@ Combine with [`TMP_CharacterInfo.bottomRight`](/wasm/api/types/tmpro/tmp-charact
 
 ### textComponent
 
-textComponent points back to the TMP text the word came from, useful when a helper only receives the word. (prop script)
+The TMP text the word came from, for when a helper only gets the word passed in. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own or other content" />
 
@@ -214,8 +224,8 @@ Combine with [`TMP_Text`](/wasm/api/types/tmpro/tmp-text). [Unity reference](htt
 
 ## Combine with
 
-These are often used together with this type: [`TMP_TextInfo.wordInfo`](/wasm/api/types/tmpro/tmp-textinfo#wordinfo), [`TMP_TextInfo.wordCount`](/wasm/api/types/tmpro/tmp-textinfo#wordcount), [`TMP_TextUtilities.FindNearestWord`](/wasm/api/types/tmpro/tmp-textutilities#findnearestword).
+You will often use this type together with [`TMP_TextInfo.wordInfo`](/wasm/api/types/tmpro/tmp-textinfo#wordinfo), [`TMP_TextInfo.wordCount`](/wasm/api/types/tmpro/tmp-textinfo#wordcount) and [`TMP_TextUtilities.FindNearestWord`](/wasm/api/types/tmpro/tmp-textutilities#findnearestword).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

@@ -4,15 +4,17 @@ description: "UnityEngine.Joint2D for ChilloutVR WASM scripts: 10 bound members,
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: The base class of every 2D joint, with the connected body, break thresholds and the reaction force and torque the joint applies. World content only, like all 2D physics. It has 10 bound members and works in worlds and props. In avatars, 10 members throw in the current game build and none run.
+The base class of every 2D joint. It holds the connected body, the break thresholds, and the reaction force and torque the joint applies. World content only, like all 2D physics. Scripts in worlds and props can use 10 bound members. Avatar scripts are a different story in the current game build: 10 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.Joint2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/joint2d) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/joint2d); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Weight sensor on a 2D crane** (world script). Shows the pulling force on a crane's hook joint and lets the joint disable itself when the load goes over the limit, instead of being destroyed.
+### Weight sensor on a 2D crane
+
+Shows the pull on a crane's hook joint and has the joint disable itself, not get destroyed, when the load goes over the limit. This one is a world script.
 
 ```csharp
 using TMPro;
@@ -46,7 +48,15 @@ public partial class CraneScale : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -65,7 +75,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### attachedRigidbody
 
-The Rigidbody2D on the same object as the joint, here making a hanging sign float a little. (world script)
+The Rigidbody2D on the same object as the joint. The example uses it to make a hanging sign float a little. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -89,7 +99,7 @@ Combine with [`Joint2D.connectedBody`](/wasm/api/types/unityengine/joint2d#conne
 
 ### breakAction
 
-What happens when a 2D joint breaks. Disable keeps the component so a repair button can turn it back on, unlike Destroy. (world script)
+Decides what happens when a 2D joint breaks. Unlike Destroy, Disable keeps the component, so a repair button can turn it back on. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -119,7 +129,7 @@ Combine with [`Joint2D.breakForce`](/wasm/api/types/unityengine/joint2d#breakfor
 
 ### breakForce
 
-The force that breaks the joint. `OnJointBreak2D` tells you which joint broke. (world script)
+The force that breaks the joint. `OnJointBreak2D` tells you which joint broke. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -147,7 +157,7 @@ Combine with [`Joint2D.breakAction`](/wasm/api/types/unityengine/joint2d#breakac
 
 ### breakTorque
 
-The torque that breaks the joint. (world script)
+The torque that breaks the joint. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -170,7 +180,7 @@ Combine with [`Joint2D.breakForce`](/wasm/api/types/unityengine/joint2d#breakfor
 
 ### connectedBody
 
-The other Rigidbody2D, or null to attach to a fixed point in the world. (world script)
+The other Rigidbody2D, or null to attach to a fixed point in the world. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -201,7 +211,7 @@ Combine with [`Joint2D.attachedRigidbody`](/wasm/api/types/unityengine/joint2d#a
 
 ### enableCollision
 
-Lets the two connected bodies collide with each other. (world script)
+Lets the two connected bodies collide with each other. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -224,7 +234,7 @@ Combine with [`Joint2D.connectedBody`](/wasm/api/types/unityengine/joint2d#conne
 
 ### GetReactionForce
 
-The force the joint applied in the last step, computed for the time step you pass. Coloring a chain link by it shows where the strain is. (world script)
+Returns the force the joint applied in the last step, computed for the time step you pass in. Color a chain link by it to see where the strain is. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -249,7 +259,7 @@ Combine with [`Joint2D.reactionForce`](/wasm/api/types/unityengine/joint2d#react
 
 ### GetReactionTorque
 
-The torque the joint applied in the last step for a given time step. (world script)
+Returns the torque the joint applied in the last step for a given time step. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -273,7 +283,7 @@ Combine with [`Joint2D.reactionTorque`](/wasm/api/types/unityengine/joint2d#reac
 
 ### reactionForce
 
-The reaction force for the last fixed time step, the same as `GetReactionForce(Time.fixedDeltaTime)`. (world script)
+The reaction force for the last fixed time step. It equals `GetReactionForce(Time.fixedDeltaTime)`. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -298,7 +308,7 @@ Combine with [`Joint2D.GetReactionForce`](/wasm/api/types/unityengine/joint2d#ge
 
 ### reactionTorque
 
-The reaction torque for the last fixed time step. (world script)
+The reaction torque for the last fixed time step. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -323,8 +333,8 @@ Combine with [`Joint2D.GetReactionTorque`](/wasm/api/types/unityengine/joint2d#g
 
 ## Combine with
 
-These are often used together with this type: [`DistanceJoint2D`](/wasm/api/types/unityengine/distancejoint2d), [`HingeJoint2D`](/wasm/api/types/unityengine/hingejoint2d), [`Rigidbody2D`](/wasm/api/types/unityengine/rigidbody2d).
+You will often use this type together with [`DistanceJoint2D`](/wasm/api/types/unityengine/distancejoint2d), [`HingeJoint2D`](/wasm/api/types/unityengine/hingejoint2d) and [`Rigidbody2D`](/wasm/api/types/unityengine/rigidbody2d).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

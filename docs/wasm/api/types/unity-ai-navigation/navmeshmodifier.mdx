@@ -4,17 +4,19 @@ description: "Unity.AI.Navigation.NavMeshModifier for ChilloutVR WASM scripts: 6
 tags: [wasm, api, "Unity.AI.Navigation"]
 ---
 
-TL;DR: A component that changes how its object (and optionally its children) is treated when a `NavMeshSurface` is baked: ignore it, or give it a different area type. Changes take effect on the next bake. It has 6 bound members and works in worlds and props. In avatars, 6 members throw in the current game build and none run.
+Changes how its object, and optionally its children, is treated when a `NavMeshSurface` bakes: left out, or given a different area type. Changes apply on the next bake. Scripts in worlds and props can use 6 bound members. Avatar scripts are a different story in the current game build: 6 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on worlds; on other content it is stripped when the content loads.
+The game keeps this component on worlds and strips it from other content when it loads.
 
-Unity reference: [Unity.AI.Navigation.NavMeshModifier](https://docs.unity3d.com/Packages/com.unity.ai.navigation@2.0/api/Unity.AI.Navigation.NavMeshModifier.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ai.navigation@2.0/api/Unity.AI.Navigation.NavMeshModifier.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Garden bed that becomes walkable when covered** (world script). Switches the bed's area override between Walkable (area 0) and Not Walkable, then rebakes the surface so NPCs path over it only while the cover is on. `BuildNavMesh` only runs in worlds and a bake is expensive, so trigger it from rare events.
+### Garden bed that becomes walkable when covered
+
+Switches the bed's area override between Walkable (area 0) and Not Walkable and rebakes the surface, so NPCs path over the bed only while the cover is on. `BuildNavMesh` only runs in worlds and a bake is expensive, so trigger it from rare events. This one is a world script.
 
 ```csharp
 using Unity.AI.Navigation;
@@ -45,7 +47,15 @@ public partial class CoverableGardenBed : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -60,7 +70,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### applyToChildren
 
-`applyToChildren` spreads the modifier's settings to every child object, so one modifier on a house root marks all its floors as Indoor. (world script)
+Passes the modifier's settings down to every child object. One modifier on a house root is enough to mark all its floors as Indoor. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -89,7 +99,7 @@ Combine with [`NavMeshModifier.overrideArea`](/wasm/api/types/unity-ai-navigatio
 
 ### area
 
-`area` is the NavMesh area index applied when `overrideArea` is on. A rain event turns a field into a costly Mud area so NPCs prefer the path. Add the Mud area in the Navigation settings. (world script)
+The NavMesh area index used while `overrideArea` is on. When it rains, a field becomes a costly Mud area and NPCs prefer the path. You need to add the Mud area in the Navigation settings first. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -118,7 +128,7 @@ Combine with [`NavMeshModifier.overrideArea`](/wasm/api/types/unity-ai-navigatio
 
 ### generateLinks
 
-`generateLinks` lets the bake create off mesh links from this object when `overrideGenerateLinks` is on, so agents can drop off a ledge. (world script)
+While `overrideGenerateLinks` is on, `generateLinks` lets the bake create off mesh links from this object, so agents can drop off a ledge. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -146,7 +156,7 @@ Combine with [`NavMeshModifier.overrideGenerateLinks`](/wasm/api/types/unity-ai-
 
 ### ignoreFromBuild
 
-`ignoreFromBuild` leaves the object out of the bake entirely, as if it was not there. A removable bridge stops being walkable once ignored and rebaked. (world script)
+Leaves the object out of the bake entirely, as if it were not there. Ignore a removable bridge and rebake, and it is no longer walkable. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -174,7 +184,7 @@ Combine with [`NavMeshModifier.overrideArea`](/wasm/api/types/unity-ai-navigatio
 
 ### overrideArea
 
-`overrideArea` decides whether `area` replaces the area the surface would assign by default. (world script)
+Whether `area` replaces the area the surface would assign by default. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -202,7 +212,7 @@ Combine with [`NavMeshModifier.area`](/wasm/api/types/unity-ai-navigation/navmes
 
 ### overrideGenerateLinks
 
-`overrideGenerateLinks` makes `generateLinks` take effect for this object. Here it prevents link generation from a dangerous cliff edge. (world script)
+`overrideGenerateLinks` makes `generateLinks` apply to this object. The example uses it to stop links being generated from a dangerous cliff edge. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -230,8 +240,8 @@ Combine with [`NavMeshModifier.generateLinks`](/wasm/api/types/unity-ai-navigati
 
 ## Combine with
 
-These are often used together with this type: [`NavMeshSurface.BuildNavMesh`](/wasm/api/types/unity-ai-navigation/navmeshsurface#buildnavmesh), [`NavMesh.GetAreaFromName`](/wasm/api/types/unityengine-ai/navmesh#getareafromname), [`NavMeshModifierVolume`](/wasm/api/types/unity-ai-navigation/navmeshmodifiervolume).
+You will often use this type together with [`NavMeshSurface.BuildNavMesh`](/wasm/api/types/unity-ai-navigation/navmeshsurface#buildnavmesh), [`NavMesh.GetAreaFromName`](/wasm/api/types/unityengine-ai/navmesh#getareafromname) and [`NavMeshModifierVolume`](/wasm/api/types/unity-ai-navigation/navmeshmodifiervolume).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

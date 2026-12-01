@@ -4,17 +4,19 @@ description: "UnityEngine.RelativeJoint2D for ChilloutVR WASM scripts: 7 bound m
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Keeps a 2D body at an offset and angle relative to another body, using limited force and torque. Useful for 2D followers and grabbed objects. It has 7 bound members and works in worlds and props. In avatars, 7 members throw in the current game build and none run.
+Holds a 2D body at an offset and angle relative to another body, using limited force and torque. A good fit for 2D followers and grabbed objects. Scripts in worlds and props can use 7 bound members. Avatar scripts are a different story in the current game build: 7 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on worlds; on other content it is stripped when the content loads.
+The game keeps this component on worlds and strips it from other content when it loads.
 
-Unity reference: [UnityEngine.RelativeJoint2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/relativejoint2d) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/relativejoint2d); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**A 2D drone that follows a player piece** (world script). The drone keeps hovering above its connected body but with limited `maxForce`, so it lags a little and feels floaty. `correctionScale` softens how hard it corrects.
+### A 2D drone that follows a player piece
+
+The drone keeps hovering above its connected body, but `maxForce` is limited and it lags a little, which makes it feel floaty. `correctionScale` softens how hard it corrects. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -45,7 +47,15 @@ public partial class FollowerDrone2D : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -61,7 +71,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### angularOffset
 
-`angularOffset` is the target rotation difference to the connected body in degrees. Increasing it makes a satellite rotate while it stays attached. (world script)
+The rotation difference to the connected body the joint aims for, in degrees. Increase it and a satellite rotates while staying attached. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -84,7 +94,7 @@ Combine with [`RelativeJoint2D.maxTorque`](/wasm/api/types/unityengine/relativej
 
 ### autoConfigureOffset
 
-With `autoConfigureOffset` on, the joint keeps the offsets the bodies had when it was enabled, so grabbing something holds it where it is. (world script)
+When on, the joint keeps whatever offsets the bodies had when it was enabled. Grab something and it stays where it was. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -109,7 +119,7 @@ Combine with [`RelativeJoint2D.linearOffset`](/wasm/api/types/unityengine/relati
 
 ### correctionScale
 
-`correctionScale` (0 to 1) is how much of the error is corrected each step. Lower values feel springy. (world script)
+How much of the error gets corrected each step, from 0 to 1. Lower values feel springy. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -133,7 +143,7 @@ Combine with [`RelativeJoint2D.maxForce`](/wasm/api/types/unityengine/relativejo
 
 ### linearOffset
 
-`linearOffset` is the target position relative to the connected body. Moving it in a circle makes a buddy orbit the player sprite. (world script)
+The position the joint aims for relative to the connected body. Move it in a circle and a buddy orbits the player sprite. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -157,7 +167,7 @@ Combine with [`RelativeJoint2D.autoConfigureOffset`](/wasm/api/types/unityengine
 
 ### maxForce
 
-`maxForce` caps the force used to reach the linear offset. Weak tethers lag and get dragged by collisions. (world script)
+Caps the force used to reach the linear offset. A weak tether lags behind and gets dragged around by collisions. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -181,7 +191,7 @@ Combine with [`RelativeJoint2D.maxTorque`](/wasm/api/types/unityengine/relativej
 
 ### maxTorque
 
-`maxTorque` caps the torque used to reach the angular offset, so the body turns slowly. (world script)
+Caps the torque used to reach the angular offset, and the body turns slowly. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -204,7 +214,7 @@ Combine with [`RelativeJoint2D.maxForce`](/wasm/api/types/unityengine/relativejo
 
 ### target
 
-`target` is the world position the joint is trying to reach, read only. Drawing it helps tune the offset. (world script)
+The world position the joint is trying to reach, read only. Draw it while you tune the offset. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -228,8 +238,8 @@ Combine with [`RelativeJoint2D.linearOffset`](/wasm/api/types/unityengine/relati
 
 ## Combine with
 
-These are often used together with this type: [`Rigidbody2D`](/wasm/api/types/unityengine/rigidbody2d), [`TargetJoint2D`](/wasm/api/types/unityengine/targetjoint2d).
+You will often use this type together with [`Rigidbody2D`](/wasm/api/types/unityengine/rigidbody2d) and [`TargetJoint2D`](/wasm/api/types/unityengine/targetjoint2d).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

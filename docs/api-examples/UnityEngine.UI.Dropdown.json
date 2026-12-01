@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.UI.Dropdown",
-  "summary": "The legacy UI dropdown. Scripts fill its options, read `value`, and set it without firing the change event.",
+  "summary": "The legacy UI dropdown. Scripts fill its options, read `value`, and can set it without firing the change event.",
   "example": {
     "title": "A music track picker",
     "target": "world",
     "code": "using System.Collections.Generic;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class TrackPicker : WasmBehaviour\n{\n    public Dropdown dropdown;\n    public AudioSource player;\n    public AudioClip[] tracks;\n\n    void Start()\n    {\n        dropdown.ClearOptions();\n        List<Dropdown.OptionData> options = new List<Dropdown.OptionData>();\n        foreach (AudioClip clip in tracks) options.Add(new Dropdown.OptionData(clip.name));\n        dropdown.AddOptions(options);\n        dropdown.SetValueWithoutNotify(0);\n    }\n\n    [ExternallyVisible]\n    public void OnTrackChanged(int index)\n    {\n        player.clip = tracks[index];\n        player.Play();\n    }\n}\n",
-    "explanation": "Options are built from the clip names. Wire the dropdown onValueChanged to `OnTrackChanged`, which receives the selected index."
+    "explanation": "The options come from the clip names. Wire the dropdown's onValueChanged to `OnTrackChanged`, which receives the selected index."
   },
   "combine": [
     "UnityEngine.UI.Dropdown.OptionData",
@@ -16,7 +16,7 @@
     "AddOptions": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class SongPicker : WasmBehaviour\n{\n    public Dropdown picker;\n    public AudioSource speaker;\n    public AudioClip[] songs;\n\n    void Start()\n    {\n        var options = new System.Collections.Generic.List<Dropdown.OptionData>();\n        foreach (AudioClip song in songs) options.Add(new Dropdown.OptionData(song.name));\n        picker.ClearOptions();\n        picker.AddOptions(options);\n    }\n\n    [ExternallyVisible]\n    public void OnPicked()\n    {\n        speaker.clip = songs[picker.value];\n        speaker.Play();\n    }\n}\n",
-      "explanation": "`AddOptions` appends entries built from the clip names; a second overload takes a list of sprites. Wire On Value Changed to `OnPicked` to play the chosen song.",
+      "explanation": "Appends entries built from the clip names; a second overload of `AddOptions` takes a list of sprites. Wire On Value Changed to `OnPicked` to play the chosen song.",
       "combine": [
         "UnityEngine.UI.Dropdown.ClearOptions",
         "UnityEngine.AudioSource"
@@ -25,7 +25,7 @@
     "ClearOptions": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class RebuildList : WasmBehaviour\n{\n    public Dropdown list;\n    public string[] entries = { \"Easy\", \"Normal\", \"Hard\" };\n\n    [ExternallyVisible]\n    public void Rebuild()\n    {\n        list.ClearOptions();\n        var options = new System.Collections.Generic.List<Dropdown.OptionData>();\n        foreach (string entry in entries) options.Add(new Dropdown.OptionData(entry));\n        list.AddOptions(options);\n        list.SetValueWithoutNotify(0);\n    }\n}\n",
-      "explanation": "`ClearOptions` removes every entry before the list is rebuilt from the array, so calling `Rebuild` twice never duplicates entries.",
+      "explanation": "`ClearOptions` empties the list before it is rebuilt from the array, and calling `Rebuild` twice never duplicates entries.",
       "combine": [
         "UnityEngine.UI.Dropdown.AddOptions",
         "UnityEngine.UI.Dropdown.SetValueWithoutNotify"
@@ -34,7 +34,7 @@
     "Hide": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class AutoCloseDropdown : WasmBehaviour\n{\n    public Dropdown menu;\n    public float closeAfter = 5f;\n    private float openedAt = -1f;\n\n    [ExternallyVisible]\n    public void Open()\n    {\n        menu.Show();\n        openedAt = Time.time;\n    }\n\n    void Update()\n    {\n        if (openedAt >= 0f && Time.time - openedAt > closeAfter)\n        {\n            menu.Hide();\n            openedAt = -1f;\n        }\n    }\n}\n",
-      "explanation": "`Hide` closes the open list. The menu closes itself after five seconds so it does not stay open when a player walks away.",
+      "explanation": "Closes the open list. The menu calls `Hide` on itself after five seconds and does not stay open when a player walks away.",
       "combine": [
         "UnityEngine.UI.Dropdown.Show"
       ]
@@ -42,7 +42,7 @@
     "RefreshShownValue": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class RenameOption : WasmBehaviour\n{\n    public Dropdown teams;\n\n    [ExternallyVisible]\n    public void RenameCurrent(string newName)\n    {\n        teams.options[teams.value].text = newName;\n        teams.RefreshShownValue();\n    }\n}\n",
-      "explanation": "Editing an option's text does not update the caption on its own. `RefreshShownValue` redraws the caption with the new name.",
+      "explanation": "Editing an option's text does not update the caption by itself. Call `RefreshShownValue` to redraw the caption with the new name.",
       "combine": [
         "UnityEngine.UI.Dropdown.options",
         "UnityEngine.UI.Dropdown.captionText"
@@ -51,7 +51,7 @@
     "SetValueWithoutNotify": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class SyncedDifficulty : WasmBehaviour\n{\n    public Dropdown difficulty;\n    public TMP_Text status;\n\n    [ExternallyVisible]\n    public void ApplyRemote(int index)\n    {\n        difficulty.SetValueWithoutNotify(index);\n        status.text = \"Difficulty \" + difficulty.options[index].text;\n    }\n}\n",
-      "explanation": "When a value arrives from another player, `SetValueWithoutNotify` updates the dropdown without firing On Value Changed, so the change is not sent back out again.",
+      "explanation": "When a value comes in from another player, `SetValueWithoutNotify` updates the dropdown without firing On Value Changed, and the change does not get sent back out again.",
       "combine": [
         "UnityEngine.UI.Dropdown.value",
         "CVR.Networking"
@@ -60,7 +60,7 @@
     "Show": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class OpenOnApproach : WasmBehaviour\n{\n    public Dropdown menu;\n\n    void OnTriggerEnter(Collider other)\n    {\n        menu.Show();\n    }\n\n    void OnTriggerExit(Collider other)\n    {\n        menu.Hide();\n    }\n}\n",
-      "explanation": "`Show` opens the option list. A trigger in front of a kiosk opens it when something enters and closes it again on exit.",
+      "explanation": "Opens the option list. A trigger in front of a kiosk calls `Show` when something enters and closes the list again on exit.",
       "combine": [
         "UnityEngine.UI.Dropdown.Hide",
         "UnityEngine.Collider"
@@ -69,7 +69,7 @@
     "alphaFadeSpeed": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class InstantDropdown : WasmBehaviour\n{\n    public Dropdown menu;\n\n    void Start()\n    {\n        menu.alphaFadeSpeed = 0f;\n    }\n}\n",
-      "explanation": "`alphaFadeSpeed` is how long the list takes to fade in and out, in seconds. Zero makes it appear instantly, which feels snappier in VR.",
+      "explanation": "How long the list takes to fade in and out, in seconds. Set `alphaFadeSpeed` to zero and it appears instantly, which feels snappier in VR.",
       "combine": [
         "UnityEngine.UI.Dropdown.Show"
       ]
@@ -77,7 +77,7 @@
     "captionImage": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class CaptionIcon : WasmBehaviour\n{\n    public Dropdown flags;\n\n    [ExternallyVisible]\n    public void OnChanged()\n    {\n        flags.captionImage.color = flags.value == 0 ? Color.white : new Color(1f, 1f, 1f, 0.8f);\n    }\n}\n",
-      "explanation": "`captionImage` is the Image that shows the selected option's sprite. Here it is dimmed for every option except the first.",
+      "explanation": "The Image showing the selected option's sprite. Here `captionImage` is dimmed for every option except the first.",
       "combine": [
         "UnityEngine.UI.Dropdown.itemImage",
         "UnityEngine.UI.Image"
@@ -86,7 +86,7 @@
     "captionText": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class CaptionStyle : WasmBehaviour\n{\n    public Dropdown menu;\n\n    [ExternallyVisible]\n    public void OnChanged()\n    {\n        menu.captionText.fontStyle = menu.value == 0 ? FontStyle.Italic : FontStyle.Normal;\n    }\n}\n",
-      "explanation": "`captionText` is the Text that shows the selected option. The first entry, a placeholder such as Pick one, is shown in italics.",
+      "explanation": "`captionText` is the Text that shows the selected option. The first entry is a placeholder such as Pick one, shown in italics.",
       "combine": [
         "UnityEngine.UI.Text",
         "UnityEngine.UI.Dropdown.itemText"
@@ -95,7 +95,7 @@
     "itemImage": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ItemIconTint : WasmBehaviour\n{\n    public Dropdown menu;\n    public Color iconTint = new Color(0.8f, 0.9f, 1f);\n\n    void Start()\n    {\n        menu.itemImage.color = iconTint;\n    }\n}\n",
-      "explanation": "`itemImage` is the Image in the list item template. Changing it before the list opens tints the icon of every entry.",
+      "explanation": "The Image in the list item template. Change `itemImage` before the list opens and the icon of every entry gets tinted.",
       "combine": [
         "UnityEngine.UI.Dropdown.captionImage",
         "UnityEngine.UI.Dropdown.template"
@@ -104,7 +104,7 @@
     "itemText": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ItemTextSize : WasmBehaviour\n{\n    public Dropdown menu;\n    public int size = 24;\n\n    void Start()\n    {\n        menu.itemText.fontSize = size;\n    }\n}\n",
-      "explanation": "`itemText` is the Text in the item template, so larger text there makes every entry easier to read in VR.",
+      "explanation": "The Text in the item template. Larger text in `itemText` makes every entry easier to read in VR.",
       "combine": [
         "UnityEngine.UI.Dropdown.captionText",
         "UnityEngine.UI.Text.fontSize"
@@ -113,7 +113,7 @@
     "options": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class OptionNames : WasmBehaviour\n{\n    public Dropdown menu;\n    public TMP_Text info;\n\n    [ExternallyVisible]\n    public void OnChanged()\n    {\n        Dropdown.OptionData picked = menu.options[menu.value];\n        info.text = $\"Picked {picked.text} ({menu.value + 1} of {menu.options.Count})\";\n    }\n}\n",
-      "explanation": "`options` is the list of entries. Each OptionData has `text` and `image`, and the current entry is `options[value]`.",
+      "explanation": "The list of entries. Each OptionData in `options` has `text` and `image`, and the current entry is `options[value]`.",
       "combine": [
         "UnityEngine.UI.Dropdown.value",
         "UnityEngine.UI.Dropdown.AddOptions"
@@ -122,7 +122,7 @@
     "template": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class TallTemplate : WasmBehaviour\n{\n    public Dropdown menu;\n    public float height = 300f;\n\n    void Start()\n    {\n        menu.template.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);\n    }\n}\n",
-      "explanation": "`template` is the RectTransform the list is cloned from when it opens. Making it taller shows more entries before scrolling.",
+      "explanation": "When the list opens, it is cloned from the RectTransform in `template`. A taller template shows more entries before scrolling.",
       "combine": [
         "UnityEngine.RectTransform.SetSizeWithCurrentAnchors",
         "UnityEngine.UI.Dropdown.itemText"
@@ -131,7 +131,7 @@
     "value": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class LightPreset : WasmBehaviour\n{\n    public Dropdown preset;\n    public Light lamp;\n    public Color[] colors = { Color.white, new Color(1f, 0.6f, 0.3f), new Color(0.4f, 0.6f, 1f) };\n\n    [ExternallyVisible]\n    public void OnChanged()\n    {\n        lamp.color = colors[Mathf.Clamp(preset.value, 0, colors.Length - 1)];\n    }\n}\n",
-      "explanation": "`value` is the index of the selected option. Setting it from code also fires On Value Changed; use `SetValueWithoutNotify` to avoid that.",
+      "explanation": "Index of the selected option. Setting `value` from code also fires On Value Changed; use `SetValueWithoutNotify` when you don't want that.",
       "combine": [
         "UnityEngine.UI.Dropdown.SetValueWithoutNotify",
         "UnityEngine.Light"

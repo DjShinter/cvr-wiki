@@ -4,15 +4,17 @@ description: "UnityEngine.ParticleSystem.MinMaxCurve for ChilloutVR WASM scripts
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A particle value that can be a constant, a random range, a curve or a pair of curves. Most module fields such as start size and emission rate take one. It has 10 bound members and works in worlds and props. In avatars, 10 members throw in the current game build and none run.
+A particle value that is a constant, a random range, a curve or a pair of curves. Most module fields, start size and emission rate among them, take one. Scripts in worlds and props can use 10 bound members. Avatar scripts are a different story in the current game build: 10 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.ParticleSystem.MinMaxCurve](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Random sizes and an evaluated curve** (prop script). The two float constructor gives random start sizes, and the curve constructor makes bubbles grow with an ease. `Evaluate` samples the curve, which is useful to sync other effects to the particles.
+### Random sizes and an evaluated curve
+
+The two float constructor gives random start sizes, and the curve constructor makes the bubbles grow with an ease. `Evaluate` samples the curve, and you can use it to keep other effects in sync with the particles. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -38,7 +40,15 @@ public partial class SizeCurveDemo : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -57,7 +67,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### constant
 
-constant is the single value used in Constant mode. A slider grows a campfire's flames. (prop script)
+The single value used in Constant mode. A slider makes a campfire's flames grow. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -85,7 +95,7 @@ Combine with [`ParticleSystem.MainModule.startSize`](/wasm/api/types/unityengine
 
 ### constantMax
 
-constantMax is the upper bound in TwoConstants mode. A fountain's power knob raises the top speed while keeping slow droplets. (prop script)
+Upper bound in TwoConstants mode. A fountain's power knob raises the top speed and still keeps some slow droplets. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -115,7 +125,7 @@ Combine with [`ParticleSystem.MinMaxCurve.constantMin`](/wasm/api/types/unityeng
 
 ### constantMin
 
-constantMin is the lower bound in TwoConstants mode. Particles get a random lifetime between the two. (prop script)
+Lower bound in TwoConstants mode. Particles get a random lifetime somewhere between the two. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -144,7 +154,7 @@ Combine with [`ParticleSystem.MinMaxCurve.constantMax`](/wasm/api/types/unityeng
 
 ### curve
 
-curve is the AnimationCurve used in Curve mode. Replacing it makes bubbles shrink smoothly before they pop. (prop script)
+The AnimationCurve used in Curve mode. Replace it and the bubbles shrink smoothly before they pop. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
 
@@ -173,7 +183,7 @@ Combine with [`AnimationCurve.EaseInOut`](/wasm/api/types/unityengine/animationc
 
 ### curveMax
 
-curveMax is the upper curve in TwoCurves mode; each particle picks a random value between the two curves. (prop script)
+Upper curve in TwoCurves mode. Each particle picks a random value between the two curves. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
 
@@ -200,7 +210,7 @@ Combine with [`ParticleSystem.MinMaxCurve.curveMin`](/wasm/api/types/unityengine
 
 ### curveMin
 
-curveMin is the lower curve in TwoCurves mode. Raising it narrows the random range. (prop script)
+Lower curve in TwoCurves mode. Raising it narrows the random range. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
 
@@ -227,7 +237,7 @@ Combine with [`ParticleSystem.MinMaxCurve.curveMax`](/wasm/api/types/unityengine
 
 ### curveMultiplier
 
-curveMultiplier scales the curve values, so one curve shape can be reused at different strengths. (prop script)
+Scales the curve values, letting one curve shape be reused at different strengths. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -254,7 +264,7 @@ Combine with [`ParticleSystem.MinMaxCurve.curve`](/wasm/api/types/unityengine/pa
 
 ### Evaluate
 
-Evaluate samples the curve at a time, and the lerpFactor picks between min and max for two value modes. (prop script)
+Samples the curve at a given time. In the two value modes, lerpFactor picks a point between min and max. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -281,7 +291,7 @@ Combine with [`ParticleSystem.MinMaxCurve.mode`](/wasm/api/types/unityengine/par
 
 ### mode
 
-mode tells you which fields of the curve are used: constant, two constants, a curve or two curves. Check it before reading values. (prop script)
+Tells you which fields are in use: a constant, two constants, a curve or two curves. Check it before reading values. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -308,8 +318,8 @@ public partial class ModeReport : WasmBehaviour
 
 ## Combine with
 
-These are often used together with this type: [`ParticleSystem.MainModule`](/wasm/api/types/unityengine/particlesystem-mainmodule), [`ParticleSystem.SizeOverLifetimeModule`](/wasm/api/types/unityengine/particlesystem-sizeoverlifetimemodule), [`AnimationCurve`](/wasm/api/types/unityengine/animationcurve).
+You will often use this type together with [`ParticleSystem.MainModule`](/wasm/api/types/unityengine/particlesystem-mainmodule), [`ParticleSystem.SizeOverLifetimeModule`](/wasm/api/types/unityengine/particlesystem-sizeoverlifetimemodule) and [`AnimationCurve`](/wasm/api/types/unityengine/animationcurve).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

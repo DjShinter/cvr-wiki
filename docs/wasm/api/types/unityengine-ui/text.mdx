@@ -4,17 +4,19 @@ description: "UnityEngine.UI.Text for ChilloutVR WASM scripts: 26 bound members,
 tags: [wasm, api, "UnityEngine.UI"]
 ---
 
-TL;DR: The legacy UI text component. Prefer TextMeshPro for new content, but many existing worlds and props still use it. It has 26 bound members and works in worlds and props. In avatars, 26 members throw in the current game build and none run.
+The legacy UI text component. TextMeshPro is the better choice for new content, but plenty of existing worlds and props still use this one. Scripts in worlds and props can use 26 bound members. Avatar scripts are a different story in the current game build: 26 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on props and worlds and strips it from other content when it loads.
 
-Unity reference: [UnityEngine.UI.Text](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Text.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Text.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**A countdown label** (prop script). The label shows minutes and seconds left and turns red and bold for the last ten seconds.
+### A countdown label
+
+Minutes and seconds left are shown on the label, which turns red and bold for the last ten seconds. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -45,7 +47,15 @@ public partial class CountdownLabel : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -80,7 +90,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### alignByGeometry
 
-`alignByGeometry` aligns by the drawn glyph bounds instead of the font metrics, so a large countdown number sits exactly centred on its panel. (prop script)
+Aligns by the drawn glyph bounds rather than the font metrics. With `alignByGeometry` on, a large countdown number sits exactly centred on its panel. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -105,7 +115,7 @@ Combine with [`Text.alignment`](/wasm/api/types/unityengine-ui/text#alignment). 
 
 ### alignment
 
-`alignment` sets where the text sits inside its rectangle. A button on a sign cycles through three layouts. (prop script)
+Where the text sits inside its rectangle. A button on a sign cycles `alignment` through three layouts. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -133,7 +143,7 @@ Combine with [`Text.GetTextAnchorPivot`](/wasm/api/types/unityengine-ui/text#get
 
 ### cachedTextGenerator
 
-`cachedTextGenerator` holds the result of the last draw of the label, so it reports how many lines and visible characters ended up on screen. (prop script)
+Holds the result of the label's last draw. Ask `cachedTextGenerator` how many lines and visible characters actually ended up on screen. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -160,7 +170,7 @@ Combine with [`TextGenerator`](/wasm/api/types/unityengine/textgenerator), [`Tex
 
 ### cachedTextGeneratorForLayout
 
-`cachedTextGeneratorForLayout` is the generator used for measuring rather than drawing. The panel is sized to the measured text width plus padding. (prop script)
+`cachedTextGeneratorForLayout` measures instead of drawing. The panel is sized to the measured text width plus padding. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -189,7 +199,7 @@ Combine with [`Text.GetGenerationSettings`](/wasm/api/types/unityengine-ui/text#
 
 ### flexibleHeight
 
-Text reports -1 for `flexibleHeight` and `flexibleWidth`, so it never asks a layout group for spare space by itself. (prop script)
+Text reports -1 for `flexibleHeight` and `flexibleWidth`, and on its own never asks a layout group for spare space. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -213,7 +223,7 @@ Combine with [`LayoutElement`](/wasm/api/types/unityengine-ui/layoutelement), [`
 
 ### flexibleWidth
 
-When the label itself does not stretch (`flexibleWidth` below zero), a LayoutElement on the same object is told to take spare width instead. (prop script)
+If the label does not stretch by itself (`flexibleWidth` below zero), the script tells a LayoutElement on the same object to take the spare width. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -238,7 +248,7 @@ Combine with [`LayoutElement`](/wasm/api/types/unityengine-ui/layoutelement), [`
 
 ### font
 
-`font` swaps the Font asset used to draw the label. Both fonts are assigned in the inspector. (prop script)
+Swap the Font asset the label draws with by setting `font`. Both fonts are assigned in the inspector. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -265,7 +275,7 @@ Combine with [`Font`](/wasm/api/types/unityengine/font), [`Text.fontStyle`](/was
 
 ### fontSize
 
-`fontSize` is an integer point size. Pulsing it slightly draws attention to a sale sign or a countdown. (prop script)
+`fontSize` is an integer point size. A slight pulse in size draws the eye to a sale sign or a countdown. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -290,7 +300,7 @@ Combine with [`Text.resizeTextForBestFit`](/wasm/api/types/unityengine-ui/text#r
 
 ### fontStyle
 
-`fontStyle` switches a label between normal, bold and italic. The winner's name on a scoreboard is shown in bold. (prop script)
+Switches a label between normal, bold and italic. On the scoreboard, `fontStyle` puts the winner's name in bold. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -316,7 +326,7 @@ Combine with [`Graphic.color`](/wasm/api/types/unityengine-ui/graphic#color), [`
 
 ### GetGenerationSettings
 
-`GetGenerationSettings` returns the font, size and wrap settings the label would use for a box of the given size. Feeding them to a TextGenerator measures a string before showing it. (prop script)
+`GetGenerationSettings` returns the font, size and wrap settings the label would use for a box of the given size. Hand them to a TextGenerator to measure a string before you show it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -345,7 +355,7 @@ Combine with [`Text.cachedTextGeneratorForLayout`](/wasm/api/types/unityengine-u
 
 ### GetTextAnchorPivot
 
-The static `GetTextAnchorPivot` turns a TextAnchor into a normalized pivot, here (1, 0). It lines up a badge's pivot with the label's alignment. (prop script)
+A static helper, `GetTextAnchorPivot` turns a TextAnchor into a normalized pivot, here (1, 0). The badge uses it to line up its pivot with the label's alignment. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -371,7 +381,7 @@ Combine with [`Text.alignment`](/wasm/api/types/unityengine-ui/text#alignment), 
 
 ### horizontalOverflow
 
-With Overflow the line never wraps, so a news ticker can scroll one long line sideways across a masked panel. (prop script)
+Set to Overflow, the line never wraps. A news ticker relies on that to scroll one long line sideways across a masked panel. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -405,7 +415,7 @@ Combine with [`Text.verticalOverflow`](/wasm/api/types/unityengine-ui/text#verti
 
 ### layoutPriority
 
-Text reports a `layoutPriority` of 0. Any LayoutElement with priority 1 on the same object overrides the sizes the Text reports. (prop script)
+Text reports a `layoutPriority` of 0, and any LayoutElement with priority 1 on the same object overrides the sizes it reports. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -429,7 +439,7 @@ Combine with [`LayoutElement`](/wasm/api/types/unityengine-ui/layoutelement). [U
 
 ### lineSpacing
 
-`lineSpacing` multiplies the distance between lines. A credits board reads better with a little extra space. (prop script)
+`lineSpacing` multiplies the distance between lines. A credits board reads better with a little extra. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -455,7 +465,7 @@ Combine with [`Text.alignment`](/wasm/api/types/unityengine-ui/text#alignment), 
 
 ### mainTexture
 
-`mainTexture` is the font atlas the label draws from. Showing it on a RawImage is a quick way to check which glyphs a dynamic font has rendered. (prop script)
+The font atlas the label draws from. Put `mainTexture` on a RawImage for a quick look at which glyphs a dynamic font has rendered. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -480,7 +490,7 @@ Combine with [`RawImage`](/wasm/api/types/unityengine-ui/rawimage), [`Font.Reque
 
 ### minHeight
 
-Text reports zero for `minHeight` and `minWidth`; layout groups size it from the preferred values instead. (prop script)
+`minHeight` and `minWidth` are both zero for Text. Layout groups size it from the preferred values instead. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -506,7 +516,7 @@ Combine with [`Text.preferredHeight`](/wasm/api/types/unityengine-ui/text#prefer
 
 ### minWidth
 
-Because Text has no minimum width of its own, the script gives the LayoutElement a 100 unit floor so the label never collapses. (prop script)
+Text has no minimum width of its own, and the script gives the LayoutElement a 100 unit floor to stop the label from collapsing. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -531,7 +541,7 @@ Combine with [`LayoutElement`](/wasm/api/types/unityengine-ui/layoutelement). [U
 
 ### pixelsPerUnit
 
-`pixelsPerUnit` comes from the canvas scaler and the font. Divide generator sizes by it to convert them to rect units. (prop script)
+Comes from the canvas scaler and the font. Divide generator sizes by `pixelsPerUnit` to convert them to rect units. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -555,7 +565,7 @@ Combine with [`Text.cachedTextGeneratorForLayout`](/wasm/api/types/unityengine-u
 
 ### preferredHeight
 
-`preferredHeight` is the height the text needs at the current width. The note box grows to fit whatever is written. (prop script)
+The height the text needs at the current width. The note box grows to `preferredHeight` to fit whatever is written. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -582,7 +592,7 @@ Combine with [`Text.preferredWidth`](/wasm/api/types/unityengine-ui/text#preferr
 
 ### preferredWidth
 
-`preferredWidth` is the width of the text on one line. The badge background is sized to the text plus a margin. (prop script)
+`preferredWidth` is the width of the text laid out on one line. The badge background is sized to it plus a margin. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -607,7 +617,7 @@ Combine with [`Text.preferredHeight`](/wasm/api/types/unityengine-ui/text#prefer
 
 ### resizeTextForBestFit
 
-Best fit shrinks or grows the font between the min and max sizes until the text fits its rectangle, so long world names still fit the title plate. (prop script)
+Best fit grows or shrinks the font between the min and max sizes until the text fits its rectangle. Long world names still fit the title plate this way. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -633,7 +643,7 @@ Combine with [`Text.resizeTextMinSize`](/wasm/api/types/unityengine-ui/text#resi
 
 ### resizeTextMaxSize
 
-`resizeTextMaxSize` caps how large best fit may make the text, so a one word label does not fill the whole panel. (prop script)
+Caps how large best fit may make the text. Without `resizeTextMaxSize`, a one word label would fill the whole panel. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -659,7 +669,7 @@ Combine with [`Text.resizeTextForBestFit`](/wasm/api/types/unityengine-ui/text#r
 
 ### resizeTextMinSize
 
-`resizeTextMinSize` is the smallest size best fit may pick, which keeps text readable in VR. The generator reports the size it actually used. (prop script)
+The smallest size best fit may pick. Keep `resizeTextMinSize` high enough for text to stay readable in VR; the generator reports the size it actually used. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -691,7 +701,7 @@ Combine with [`Text.resizeTextMaxSize`](/wasm/api/types/unityengine-ui/text#resi
 
 ### supportRichText
 
-With `supportRichText` on, tags such as `<b>` and `<color>` are rendered instead of shown literally. Turn it off when displaying text players typed. (prop script)
+With `supportRichText` on, tags such as `<b>` and `<color>` are rendered instead of shown literally. Turn it off for text that players typed. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -723,7 +733,7 @@ Combine with [`Text.text`](/wasm/api/types/unityengine-ui/text#text), [`Text.fon
 
 ### text
 
-`text` is the string the label shows. A wall clock in the world shows each player's local time. (prop script)
+The string the label shows. A wall clock in the world sets `text` to each player's local time. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -747,7 +757,7 @@ Combine with [`Text.fontSize`](/wasm/api/types/unityengine-ui/text#fontsize), [`
 
 ### verticalOverflow
 
-Truncate cuts off lines that do not fit, while Overflow lets them spill outside the box. The log also keeps only the last eight lines. (prop script)
+Truncate cuts off lines that do not fit, and Overflow lets them spill outside the box. On top of that, the log keeps only the last eight lines. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -781,8 +791,8 @@ Combine with [`Text.horizontalOverflow`](/wasm/api/types/unityengine-ui/text#hor
 
 ## Combine with
 
-These are often used together with this type: [`TextMeshProUGUI`](/wasm/api/types/tmpro/textmeshprougui), [`Graphic`](/wasm/api/types/unityengine-ui/graphic).
+You will often use this type together with [`TextMeshProUGUI`](/wasm/api/types/tmpro/textmeshprougui) and [`Graphic`](/wasm/api/types/unityengine-ui/graphic).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

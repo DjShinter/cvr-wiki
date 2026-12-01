@@ -1,6 +1,6 @@
 {
   "type": "UnityEngine.HumanTrait",
-  "summary": "Static facts about Unity's humanoid model: bone and muscle counts, which bones are required, the parent of each bone and each muscle's default range.",
+  "summary": "Static facts about Unity's humanoid model: bone and muscle counts, which bones are required, each bone's parent and each muscle's default range.",
   "example": {
     "title": "Muscle name free range table",
     "target": "prop",
@@ -16,7 +16,7 @@
     "BoneFromMuscle": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MuscleOwner : WasmBehaviour\n{\n    public TMPro.TMP_Text readout;\n\n    [ExternallyVisible]\n    public void Show(int muscle)\n    {\n        if (muscle < 0 || muscle >= HumanTrait.MuscleCount) return;\n        HumanBodyBones bone = (HumanBodyBones)HumanTrait.BoneFromMuscle(muscle);\n        readout.text = $\"Muscle {muscle} moves {bone}\";\n    }\n}\n",
-      "explanation": "`BoneFromMuscle` maps a muscle index (0 to `MuscleCount` minus one) to the humanoid bone it moves, cast to `HumanBodyBones` for a readable name.",
+      "explanation": "`BoneFromMuscle` maps a muscle index (0 to `MuscleCount` minus one) to the humanoid bone it moves. Cast the result to `HumanBodyBones` to get a readable name.",
       "combine": [
         "UnityEngine.HumanTrait.MuscleFromBone",
         "UnityEngine.HumanTrait.MuscleCount"
@@ -25,7 +25,7 @@
     "GetBoneDefaultHierarchyMass": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MassTable : WasmBehaviour\n{\n    void Start()\n    {\n        float total = 0f;\n        for (int i = 0; i < HumanTrait.BoneCount; i++) total += HumanTrait.GetBoneDefaultHierarchyMass(i);\n        float head = HumanTrait.GetBoneDefaultHierarchyMass((int)HumanBodyBones.Head);\n        Debug.Log($\"Head share of the default mass {head / total:P1}\");\n    }\n}\n",
-      "explanation": "`GetBoneDefaultHierarchyMass` returns the default mass Unity assigns to a humanoid bone, useful to distribute ragdoll Rigidbody masses in realistic proportions.",
+      "explanation": "`GetBoneDefaultHierarchyMass` returns the default mass Unity gives a humanoid bone. Use it to split ragdoll Rigidbody masses in realistic proportions.",
       "combine": [
         "UnityEngine.HumanTrait.BoneCount",
         "UnityEngine.Rigidbody.mass"
@@ -34,7 +34,7 @@
     "GetMuscleDefaultMax": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MaxRange : WasmBehaviour\n{\n    void Start()\n    {\n        int muscle = HumanTrait.MuscleFromBone((int)HumanBodyBones.LeftUpperArm, 2);\n        if (muscle >= 0)\n            Debug.Log($\"Left upper arm swing reaches {HumanTrait.GetMuscleDefaultMax(muscle)} degrees\");\n    }\n}\n",
-      "explanation": "`GetMuscleDefaultMax` is the default upper limit of a muscle in degrees, before any avatar specific limits.",
+      "explanation": "`GetMuscleDefaultMax` is a muscle's default upper limit in degrees, before any avatar specific limits.",
       "combine": [
         "UnityEngine.HumanTrait.GetMuscleDefaultMin",
         "UnityEngine.HumanLimit.max"
@@ -43,7 +43,7 @@
     "GetMuscleDefaultMin": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MinRange : WasmBehaviour\n{\n    void Start()\n    {\n        int muscle = HumanTrait.MuscleFromBone((int)HumanBodyBones.Spine, 0);\n        if (muscle >= 0)\n            Debug.Log($\"Spine bends back to {HumanTrait.GetMuscleDefaultMin(muscle)} degrees\");\n    }\n}\n",
-      "explanation": "`GetMuscleDefaultMin` is the default lower limit of a muscle in degrees.",
+      "explanation": "`GetMuscleDefaultMin` is a muscle's default lower limit in degrees.",
       "combine": [
         "UnityEngine.HumanTrait.GetMuscleDefaultMax",
         "UnityEngine.HumanLimit.min"
@@ -52,7 +52,7 @@
     "GetParentBone": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BoneChain : WasmBehaviour\n{\n    void Start()\n    {\n        int bone = (int)HumanBodyBones.LeftHand;\n        string chain = ((HumanBodyBones)bone).ToString();\n        while ((bone = HumanTrait.GetParentBone(bone)) >= 0)\n            chain = (HumanBodyBones)bone + \" > \" + chain;\n        Debug.Log(chain);\n    }\n}\n",
-      "explanation": "`GetParentBone` returns the parent of a humanoid bone, or -1 at the root. Walking it from the hand prints the whole arm chain up to the hips.",
+      "explanation": "`GetParentBone` returns the parent of a humanoid bone, or -1 at the root. Follow it up from the hand and you get the whole arm chain to the hips.",
       "combine": [
         "UnityEngine.HumanTrait.BoneCount",
         "UnityEngine.Animator.GetBoneTransform"
@@ -61,7 +61,7 @@
     "MuscleFromBone": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BoneMuscles : WasmBehaviour\n{\n    public HumanBodyBones bone = HumanBodyBones.Head;\n\n    void Start()\n    {\n        for (int dof = 0; dof < 3; dof++)\n        {\n            int muscle = HumanTrait.MuscleFromBone((int)bone, dof);\n            Debug.Log(muscle < 0 ? $\"{bone} axis {dof}: none\" : $\"{bone} axis {dof}: muscle {muscle}\");\n        }\n    }\n}\n",
-      "explanation": "`MuscleFromBone` maps a bone and one of its three degrees of freedom to a muscle index, or -1 when the bone cannot rotate on that axis.",
+      "explanation": "`MuscleFromBone` maps a bone and one of its three degrees of freedom to a muscle index. It returns -1 when the bone cannot rotate on that axis.",
       "combine": [
         "UnityEngine.HumanTrait.BoneFromMuscle",
         "UnityEngine.HumanPose.muscles"
@@ -70,7 +70,7 @@
     "RequiredBone": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RigChecklist : WasmBehaviour\n{\n    public Animator puppet;\n\n    void Start()\n    {\n        for (int i = 0; i < HumanTrait.BoneCount; i++)\n        {\n            if (!HumanTrait.RequiredBone(i)) continue;\n            if (puppet.GetBoneTransform((HumanBodyBones)i) == null)\n                Debug.Log(\"Missing required bone \" + (HumanBodyBones)i);\n        }\n    }\n}\n",
-      "explanation": "`RequiredBone` says whether a bone is mandatory for a valid humanoid. The checklist reports required bones the puppet's Animator cannot find.",
+      "explanation": "`RequiredBone` says whether a valid humanoid must have this bone. The checklist reports required bones that the puppet's Animator cannot find.",
       "combine": [
         "UnityEngine.HumanTrait.RequiredBoneCount",
         "UnityEngine.Animator.GetBoneTransform"
@@ -79,7 +79,7 @@
     "BoneCount": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BoneLister : WasmBehaviour\n{\n    void Start()\n    {\n        for (int i = 0; i < HumanTrait.BoneCount; i++)\n            Debug.Log(i + \": \" + (HumanBodyBones)i);\n    }\n}\n",
-      "explanation": "`BoneCount` is the number of humanoid bones Unity knows, which is the range of valid `HumanBodyBones` indices for the other HumanTrait functions.",
+      "explanation": "`BoneCount` is the number of humanoid bones Unity knows. It is also the range of valid `HumanBodyBones` indices for the other HumanTrait functions.",
       "combine": [
         "UnityEngine.HumanTrait.MuscleCount",
         "UnityEngine.HumanBodyBones"
@@ -88,7 +88,7 @@
     "MuscleCount": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PoseBuffer : WasmBehaviour\n{\n    private float[] muscles;\n\n    void Start()\n    {\n        muscles = new float[HumanTrait.MuscleCount];\n        Debug.Log($\"Allocated {muscles.Length} muscle values for a HumanPose\");\n    }\n}\n",
-      "explanation": "`MuscleCount` is the number of humanoid muscles, the length a `HumanPose.muscles` array must have.",
+      "explanation": "`MuscleCount` is the number of humanoid muscles, and the length a `HumanPose.muscles` array must have.",
       "combine": [
         "UnityEngine.HumanPose",
         "UnityEngine.HumanTrait.BoneFromMuscle"
@@ -97,7 +97,7 @@
     "RequiredBoneCount": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RequiredSummary : WasmBehaviour\n{\n    void Start()\n    {\n        Debug.Log($\"{HumanTrait.RequiredBoneCount} of {HumanTrait.BoneCount} humanoid bones are required\");\n    }\n}\n",
-      "explanation": "`RequiredBoneCount` is how many of the humanoid bones must be mapped for a valid human rig.",
+      "explanation": "`RequiredBoneCount` is how many humanoid bones must be mapped for a valid human rig.",
       "combine": [
         "UnityEngine.HumanTrait.RequiredBone",
         "UnityEngine.HumanTrait.BoneCount"

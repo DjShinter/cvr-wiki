@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.QualitySettings",
-  "summary": "The local player graphics quality. Scripts can read every setting, and worlds can change the shadow distance and cascade splits.",
+  "summary": "The local player's graphics quality. Scripts can read every setting, and worlds can change the shadow distance and cascade splits.",
   "example": {
     "title": "Tighter shadows in a small room",
     "target": "world",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RoomShadows : WasmBehaviour\n{\n    public float roomShadowDistance = 25f;\n    private float originalDistance;\n\n    void Start()\n    {\n        originalDistance = QualitySettings.shadowDistance;\n        Debug.Log($\"Quality level {QualitySettings.GetQualityLevel()}, AA {QualitySettings.antiAliasing}x, cascades {QualitySettings.shadowCascades}\");\n    }\n\n    [ExternallyVisible]\n    public void EnterRoom()\n    {\n        QualitySettings.shadowDistance = roomShadowDistance;\n    }\n\n    [ExternallyVisible]\n    public void LeaveRoom()\n    {\n        QualitySettings.shadowDistance = originalDistance;\n    }\n}\n",
-    "explanation": "Trigger events at the room entrance shorten `shadowDistance` so shadow maps spend their resolution nearby, and restore the player value on the way out. Only the shadow distance and cascade split setters work, and only in worlds."
+    "explanation": "Trigger events at the room's entrance shorten `shadowDistance`, putting the shadow map resolution to work close by, and put the player's value back on the way out. Only the shadow distance and cascade split setters work, and only in worlds."
   },
   "combine": [
     "UnityEngine.RenderSettings",
@@ -15,7 +15,7 @@
     "GetQualityLevel": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class QualityBadge : WasmBehaviour\n{\n    public TMP_Text label;\n    public GameObject fancyEffects;\n\n    void Start()\n    {\n        int level = QualitySettings.GetQualityLevel();\n        label.text = level < 2 ? \"Low graphics: effects reduced\" : \"Graphics level \" + level;\n        fancyEffects.SetActive(level >= 2);\n    }\n}\n",
-      "explanation": "`GetQualityLevel` returns the index of the player's quality preset. The prop hides expensive effects on low presets.",
+      "explanation": "The index of the player's quality preset. On low presets the prop hides its expensive effects.",
       "combine": [
         "UnityEngine.QualitySettings.shadows",
         "UnityEngine.GameObject.SetActive"
@@ -24,7 +24,7 @@
     "antiAliasing": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AAWarning : WasmBehaviour\n{\n    public GameObject thinLines;\n\n    void Start()\n    {\n        int msaa = QualitySettings.antiAliasing;\n        thinLines.SetActive(msaa >= 4);\n    }\n}\n",
-      "explanation": "`antiAliasing` is the MSAA sample count (0, 2, 4 or 8). Very thin geometry shimmers without it, so the prop only shows its fine wire detail at 4x or more.",
+      "explanation": "The MSAA sample count: 0, 2, 4 or 8. Very thin geometry shimmers without it, and the prop only shows its fine wire detail at 4x or above.",
       "combine": [
         "UnityEngine.QualitySettings.GetQualityLevel",
         "UnityEngine.GameObject.SetActive"
@@ -33,7 +33,7 @@
     "lodBias": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LODAwareDetail : WasmBehaviour\n{\n    public ParticleSystem detailParticles;\n\n    void Start()\n    {\n        Debug.Log(\"LOD bias \" + QualitySettings.lodBias);\n        if (QualitySettings.lodBias < 1f) detailParticles.Stop();\n    }\n}\n",
-      "explanation": "`lodBias` scales LOD switching distances. Below one, players see lower LODs sooner, so the prop also drops its detail particles.",
+      "explanation": "Scales LOD switching distances. Below one players see lower LODs sooner, and the prop drops its detail particles as well.",
       "combine": [
         "UnityEngine.QualitySettings.maximumLODLevel",
         "UnityEngine.LODGroup"
@@ -42,7 +42,7 @@
     "maximumLODLevel": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LowestLODCheck : WasmBehaviour\n{\n    void Start()\n    {\n        int maxLod = QualitySettings.maximumLODLevel;\n        if (maxLod > 0) Debug.Log(\"LOD0 is skipped on this preset; LOD\" + maxLod + \" is the best shown\");\n    }\n}\n",
-      "explanation": "`maximumLODLevel` is the highest detail LOD the player allows; a value above zero means LOD0 never shows.",
+      "explanation": "The highest detail LOD the player allows. Anything above zero means LOD0 never shows.",
       "combine": [
         "UnityEngine.QualitySettings.lodBias",
         "UnityEngine.LODGroup"
@@ -51,7 +51,7 @@
     "pixelLightCount": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LightBudget : WasmBehaviour\n{\n    public Light[] lamps;\n\n    void Start()\n    {\n        int budget = QualitySettings.pixelLightCount;\n        for (int i = 0; i < lamps.Length; i++)\n            lamps[i].renderMode = i < budget ? LightRenderMode.ForcePixel : LightRenderMode.ForceVertex;\n    }\n}\n",
-      "explanation": "`pixelLightCount` is how many per pixel lights the player's settings allow on an object. The prop marks only that many of its lamps as pixel lights.",
+      "explanation": "How many per pixel lights the player's settings allow on an object. The prop marks only that many of its lamps as pixel lights.",
       "combine": [
         "UnityEngine.QualitySettings.shadows",
         "UnityEngine.Light.renderMode"
@@ -60,7 +60,7 @@
     "shadowCascade2Split": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TwoCascadeSplit : WasmBehaviour\n{\n    void Start()\n    {\n        if (QualitySettings.shadowCascades == 2)\n            QualitySettings.shadowCascade2Split = 0.2f;\n    }\n}\n",
-      "explanation": "`shadowCascade2Split` is where the first of two cascades ends, as a fraction of the shadow distance. A lower split sharpens nearby shadows. Setting it works only in worlds.",
+      "explanation": "Where the first of two cascades ends, as a fraction of the shadow distance. A lower split sharpens nearby shadows. Only worlds can set it.",
       "combine": [
         "UnityEngine.QualitySettings.shadowCascades",
         "UnityEngine.QualitySettings.shadowDistance"
@@ -69,7 +69,7 @@
     "shadowCascade4Split": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FourCascadeSplit : WasmBehaviour\n{\n    void Start()\n    {\n        if (QualitySettings.shadowCascades == 4)\n            QualitySettings.shadowCascade4Split = new Vector3(0.05f, 0.15f, 0.4f);\n    }\n}\n",
-      "explanation": "`shadowCascade4Split` holds the three split points for four cascades. Tight first splits suit an indoor world. Setting it works only in worlds.",
+      "explanation": "The three split points for four cascades. Tight first splits suit an indoor world. Only worlds can set it.",
       "combine": [
         "UnityEngine.QualitySettings.shadowCascades",
         "UnityEngine.QualitySettings.shadowCascade2Split"
@@ -78,7 +78,7 @@
     "shadowCascades": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class CascadeInfo : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.text = \"Shadow cascades: \" + QualitySettings.shadowCascades;\n    }\n}\n",
-      "explanation": "`shadowCascades` is how many cascades the player's preset uses (1, 2 or 4). It is read only for scripts.",
+      "explanation": "How many cascades the player's preset uses: 1, 2 or 4. Scripts can only read it.",
       "combine": [
         "UnityEngine.QualitySettings.shadowCascade4Split",
         "UnityEngine.QualitySettings.shadowDistance"
@@ -87,7 +87,7 @@
     "shadowDistance": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ShadowDistanceZone : WasmBehaviour\n{\n    private float original;\n\n    void Start()\n    {\n        original = QualitySettings.shadowDistance;\n    }\n\n    void OnTriggerEnter(Collider other)\n    {\n        QualitySettings.shadowDistance = 20f;\n    }\n\n    void OnTriggerExit(Collider other)\n    {\n        QualitySettings.shadowDistance = original;\n    }\n}\n",
-      "explanation": "`shadowDistance` is how far shadows render. A tight interior zone shortens it for sharper shadows and restores the original on exit. Setting it works only in worlds.",
+      "explanation": "How far out shadows render. A tight interior zone shortens it for sharper shadows and restores the original on exit. Only worlds can set it.",
       "combine": [
         "UnityEngine.QualitySettings.shadowCascades",
         "UnityEngine.Collider"
@@ -96,7 +96,7 @@
     "shadowResolution": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class ShadowResLabel : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.text = \"Shadow map: \" + QualitySettings.shadowResolution;\n    }\n}\n",
-      "explanation": "`shadowResolution` is the player's shadow map resolution setting (Low to VeryHigh), read only.",
+      "explanation": "The player's shadow map resolution setting, from Low to VeryHigh. Read only.",
       "combine": [
         "UnityEngine.QualitySettings.shadows",
         "UnityEngine.Light.shadowResolution"
@@ -105,7 +105,7 @@
     "shadows": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FakeShadowFallback : WasmBehaviour\n{\n    public GameObject blobShadow;\n\n    void Start()\n    {\n        blobShadow.SetActive(QualitySettings.shadows == ShadowQuality.Disable);\n    }\n}\n",
-      "explanation": "`shadows` tells whether the player has shadows off, hard only or all. When they are off, the prop shows a simple blob shadow instead.",
+      "explanation": "Whether the player has shadows off, hard only, or all. With shadows off, the prop shows a simple blob shadow instead.",
       "combine": [
         "UnityEngine.QualitySettings.shadowDistance",
         "UnityEngine.ShadowQuality"
@@ -114,7 +114,7 @@
     "vSyncCount": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class VSyncInfo : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.text = QualitySettings.vSyncCount > 0 ? \"VSync on\" : \"VSync off\";\n    }\n}\n",
-      "explanation": "`vSyncCount` is 0 when vertical sync is off and 1 or more when frames wait for the display. It is read only for scripts.",
+      "explanation": "0 with vertical sync off, 1 or more when frames wait for the display. Read only for scripts.",
       "combine": [
         "UnityEngine.QualitySettings.GetQualityLevel",
         "UnityEngine.Time.deltaTime"

@@ -5,7 +5,7 @@
     "title": "Laser pointer that stops at the first hit",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LaserPointer : WasmBehaviour\n{\n    public LineRenderer beam;\n    public Transform muzzle;\n    public float maxDistance = 25f;\n\n    void Start()\n    {\n        beam.positionCount = 2;\n        beam.useWorldSpace = true;\n    }\n\n    void Update()\n    {\n        Vector3 start = muzzle.position;\n        Vector3 end = start + muzzle.forward * maxDistance;\n        if (Physics.Raycast(start, muzzle.forward, out RaycastHit hit, maxDistance))\n            end = hit.point;\n        beam.SetPosition(0, start);\n        beam.SetPosition(1, end);\n    }\n}\n",
-    "explanation": "Every frame the pointer casts a ray from the muzzle and draws a two point line that ends where the ray hits. Put the script on a prop with a LineRenderer and an empty child at the tip for the muzzle."
+    "explanation": "Every frame the pointer casts a ray from the muzzle and draws a two point line that ends where the ray hits. Put the script on a prop with a LineRenderer, plus an empty child at the tip for the muzzle."
   },
   "combine": [
     "UnityEngine.Physics.Raycast",
@@ -16,7 +16,7 @@
     "SetPosition": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RopeBetween : WasmBehaviour\n{\n    public LineRenderer rope;\n    public Transform anchorA;\n    public Transform anchorB;\n    public int segments = 12;\n    public float sag = 0.5f;\n\n    void Start()\n    {\n        rope.positionCount = segments + 1;\n    }\n\n    void Update()\n    {\n        for (int i = 0; i <= segments; i++)\n        {\n            float t = i / (float)segments;\n            Vector3 p = Vector3.Lerp(anchorA.position, anchorB.position, t);\n            p.y -= Mathf.Sin(t * Mathf.PI) * sag;\n            rope.SetPosition(i, p);\n        }\n    }\n}\n",
-      "explanation": "SetPosition moves one point of the line. The rope fills its points along a sagging curve between two anchors each frame, which works well for cables and swinging lamps.",
+      "explanation": "SetPosition moves one point of the line. Each frame the rope fills its points along a sagging curve between two anchors, and the same approach works for cables and swinging lamps.",
       "combine": [
         "UnityEngine.LineRenderer.positionCount"
       ]
@@ -24,7 +24,7 @@
     "SetPositions": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CirclePad : WasmBehaviour\n{\n    public LineRenderer ring;\n    public float radius = 1f;\n    public int points = 48;\n\n    private Vector3[] buffer;\n\n    void Start()\n    {\n        buffer = new Vector3[points];\n        ring.loop = true;\n        ring.useWorldSpace = false;\n        ring.positionCount = points;\n    }\n\n    void Update()\n    {\n        float r = radius * (1f + Mathf.Sin(Time.time * 2f) * 0.1f);\n        for (int i = 0; i < points; i++)\n        {\n            float a = i * Mathf.PI * 2f / points;\n            buffer[i] = new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r);\n        }\n        ring.SetPositions(buffer);\n    }\n}\n",
-      "explanation": "SetPositions uploads the whole array in one host call, which is much cheaper than one SetPosition per point. The pulsing ring marks a teleport pad or spawn point.",
+      "explanation": "SetPositions uploads the whole array in one host call, much cheaper than calling SetPosition once per point. The pulsing ring marks a teleport pad or spawn point.",
       "combine": [
         "UnityEngine.LineRenderer.loop",
         "UnityEngine.LineRenderer.useWorldSpace",
@@ -34,7 +34,7 @@
     "GetPosition": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class LineLength : WasmBehaviour\n{\n    public LineRenderer line;\n    public TMP_Text label;\n\n    void Update()\n    {\n        float length = 0f;\n        for (int i = 1; i < line.positionCount; i++)\n            length += Vector3.Distance(line.GetPosition(i - 1), line.GetPosition(i));\n        label.text = $\"{length:0.00} m\";\n    }\n}\n",
-      "explanation": "GetPosition reads one point back. A tape measure prop sums the distance between points and shows the total on a label.",
+      "explanation": "GetPosition reads one point back. A tape measure prop adds up the distance between points and shows the total on a label.",
       "combine": [
         "UnityEngine.LineRenderer.positionCount",
         "TMPro.TMP_Text.text"
@@ -43,7 +43,7 @@
     "GetPositions": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PathFollower : WasmBehaviour\n{\n    public LineRenderer path;\n    public Transform rider;\n    public float speed = 2f;\n\n    private Vector3[] points;\n    private int target;\n\n    void Start()\n    {\n        points = new Vector3[path.positionCount];\n        path.GetPositions(points);\n    }\n\n    void Update()\n    {\n        if (points.Length == 0) return;\n        Vector3 goal = points[target];\n        rider.position = Vector3.MoveTowards(rider.position, goal, speed * Time.deltaTime);\n        if ((rider.position - goal).sqrMagnitude < 0.0001f)\n            target = (target + 1) % points.Length;\n    }\n}\n",
-      "explanation": "GetPositions copies all points into an array you allocate, and returns how many it wrote. Here a LineRenderer authored in the editor doubles as a path that a small cart follows. Turn on useWorldSpace or the points are local to the line.",
+      "explanation": "GetPositions copies every point into an array you allocate and returns how many it wrote. A LineRenderer authored in the editor doubles as a path for a small cart to follow. Turn on useWorldSpace, otherwise the points are local to the line.",
       "combine": [
         "UnityEngine.LineRenderer.useWorldSpace"
       ]
@@ -51,7 +51,7 @@
     "positionCount": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DrawingPen : WasmBehaviour\n{\n    public LineRenderer ink;\n    public Transform tip;\n    public float minStep = 0.01f;\n    public int maxPoints = 500;\n\n    [ExternallyVisible]\n    public void ClearDrawing()\n    {\n        ink.positionCount = 0;\n    }\n\n    void Update()\n    {\n        int count = ink.positionCount;\n        if (count >= maxPoints) return;\n        if (count > 0 && Vector3.Distance(ink.GetPosition(count - 1), tip.position) < minStep) return;\n        ink.positionCount = count + 1;\n        ink.SetPosition(count, tip.position);\n    }\n}\n",
-      "explanation": "positionCount is how many points the line has; raising it adds points and setting it to zero erases the line. The pen adds a point whenever the tip moves far enough and stops at a cap so the line stays cheap.",
+      "explanation": "How many points the line has. Raising it adds points, and zero erases the line. The pen adds a point whenever the tip moves far enough and stops at a cap to keep the line cheap.",
       "combine": [
         "UnityEngine.LineRenderer.SetPosition",
         "UnityEngine.LineRenderer.GetPosition",
@@ -61,7 +61,7 @@
     "Simplify": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PenSimplify : WasmBehaviour\n{\n    public LineRenderer ink;\n    public float tolerance = 0.005f;\n\n    [ExternallyVisible]\n    public void FinishStroke()\n    {\n        int before = ink.positionCount;\n        ink.Simplify(tolerance);\n        Debug.Log($\"Stroke reduced from {before} to {ink.positionCount} points\");\n    }\n}\n",
-      "explanation": "Simplify removes points that don't change the shape by more than the tolerance (in world units). Call it when a drawing stroke ends to keep the line light.",
+      "explanation": "Simplify drops points that change the shape by no more than the tolerance (in world units). Call it when a drawing stroke ends to keep the line light.",
       "combine": [
         "UnityEngine.LineRenderer.positionCount",
         "UnityEngine.LineRenderer.BakeMesh"
@@ -70,7 +70,7 @@
     "BakeMesh": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BakeDrawing : WasmBehaviour\n{\n    public LineRenderer ink;\n    public MeshFilter output;\n\n    [ExternallyVisible]\n    public void Freeze()\n    {\n        Mesh mesh = new Mesh();\n        ink.BakeMesh(mesh, true);\n        output.sharedMesh = mesh;\n        ink.positionCount = 0;\n    }\n}\n",
-      "explanation": "BakeMesh writes the current line geometry into a mesh. With useTransform true the mesh is in the line's world position, so put the output MeshFilter at the origin. The world freezes a drawing into a static mesh and clears the pen. Creating the mesh with new Mesh is world only; the overload with a Camera bakes a camera facing line.",
+      "explanation": "BakeMesh writes the current line geometry into a mesh. With useTransform true the mesh is in the line's world position, so put the output MeshFilter at the origin. The world freezes a drawing into a static mesh and clears the pen. Creating the mesh with new Mesh is world only, and the overload with a Camera bakes a camera facing line.",
       "combine": [
         "UnityEngine.Mesh",
         "UnityEngine.MeshFilter.sharedMesh",
@@ -80,7 +80,7 @@
     "startWidth": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ChargeBeam : WasmBehaviour\n{\n    public LineRenderer beam;\n    public float maxWidth = 0.2f;\n\n    [WasmSerialized] private float charge;\n\n    void Update()\n    {\n        charge = Mathf.Clamp01(charge + Time.deltaTime * 0.5f);\n        beam.startWidth = maxWidth * charge;\n        beam.endWidth = maxWidth * charge * 0.3f;\n    }\n\n    [ExternallyVisible]\n    public void Fire()\n    {\n        charge = 0f;\n    }\n}\n",
-      "explanation": "startWidth is the width at the first point. The beam thickens as it charges and resets when Fire is called, tapering to a narrower endWidth.",
+      "explanation": "The width at the first point. The beam thickens as it charges, tapers to a narrower endWidth, and resets when Fire is called.",
       "combine": [
         "UnityEngine.LineRenderer.endWidth",
         "UnityEngine.LineRenderer.widthMultiplier"
@@ -89,7 +89,7 @@
     "endWidth": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TaperedPointer : WasmBehaviour\n{\n    public LineRenderer pointer;\n\n    void Start()\n    {\n        pointer.startWidth = 0.02f;\n        pointer.endWidth = 0.002f;\n        Debug.Log($\"Pointer tapers from {pointer.startWidth} to {pointer.endWidth}\");\n    }\n}\n",
-      "explanation": "endWidth is the width at the last point. A thin tip makes a pointer look like it fades into the distance.",
+      "explanation": "The width at the last point. Give a pointer a thin tip and it looks like it fades into the distance.",
       "combine": [
         "UnityEngine.LineRenderer.startWidth",
         "UnityEngine.LineRenderer.widthCurve"
@@ -98,7 +98,7 @@
     "widthMultiplier": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class ScaleWithAvatar : WasmBehaviour\n{\n    public LineRenderer beam;\n    public float baseWidth = 1f;\n\n    void Update()\n    {\n        float scale = LocalPlayer.GetPlaySpaceScale();\n        beam.widthMultiplier = baseWidth * scale;\n    }\n}\n",
-      "explanation": "widthMultiplier scales the whole width curve at once. This keeps a pointer beam the same apparent thickness for players who are scaled up or down.",
+      "explanation": "widthMultiplier scales the whole width curve at once. The example uses it to keep a pointer beam the same apparent thickness for players who are scaled up or down.",
       "combine": [
         "CVR.LocalPlayer.GetPlaySpaceScale",
         "UnityEngine.LineRenderer.widthCurve"
@@ -117,7 +117,7 @@
     "startColor": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HealthTether : WasmBehaviour\n{\n    public LineRenderer tether;\n    public Transform a;\n    public Transform b;\n    public float maxLength = 5f;\n\n    void Update()\n    {\n        tether.SetPosition(0, a.position);\n        tether.SetPosition(1, b.position);\n        float stretch = Vector3.Distance(a.position, b.position) / maxLength;\n        Color c = Color.Lerp(Color.green, Color.red, stretch);\n        tether.startColor = c;\n        tether.endColor = c;\n    }\n}\n",
-      "explanation": "startColor tints the first point. The tether goes from green to red as the two ends move apart, warning that it is about to break. The material must use vertex colors for this to show.",
+      "explanation": "startColor tints the first point. As the two ends of the tether move apart it goes from green to red, warning that it is about to break. The material has to use vertex colors for this to show.",
       "combine": [
         "UnityEngine.LineRenderer.endColor",
         "UnityEngine.LineRenderer.colorGradient"
@@ -126,7 +126,7 @@
     "endColor": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FadingRay : WasmBehaviour\n{\n    public LineRenderer ray;\n    public Color color = Color.cyan;\n\n    void Start()\n    {\n        ray.startColor = color;\n        Color faded = color;\n        faded.a = 0f;\n        ray.endColor = faded;\n    }\n}\n",
-      "explanation": "endColor tints the last point. Fading the alpha to zero makes a ray dissolve at its far end, if the material is transparent and uses vertex colors.",
+      "explanation": "endColor tints the last point. Fade its alpha to zero and the ray dissolves at its far end, provided the material is transparent and uses vertex colors.",
       "combine": [
         "UnityEngine.LineRenderer.startColor",
         "UnityEngine.LineRenderer.colorGradient"
@@ -135,7 +135,7 @@
     "colorGradient": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RainbowLine : WasmBehaviour\n{\n    public LineRenderer line;\n\n    void Update()\n    {\n        float h = Time.time * 0.2f % 1f;\n        Gradient g = new Gradient();\n        g.SetKeys(\n            new GradientColorKey[] {\n                new GradientColorKey(Color.HSVToRGB(h, 1f, 1f), 0f),\n                new GradientColorKey(Color.HSVToRGB((h + 0.5f) % 1f, 1f, 1f), 1f) },\n            new GradientAlphaKey[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });\n        line.colorGradient = g;\n    }\n}\n",
-      "explanation": "colorGradient sets colors along the whole line. Reading it returns a copy, so build a Gradient and assign it back. The line cycles through hues every few seconds.",
+      "explanation": "Sets colors along the whole line. Reading colorGradient returns a copy, so build a Gradient and assign it back. The line cycles through hues every few seconds.",
       "combine": [
         "UnityEngine.Gradient.SetKeys"
       ]
@@ -143,7 +143,7 @@
     "loop": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AreaOutline : WasmBehaviour\n{\n    public LineRenderer outline;\n    public Transform[] corners;\n\n    void Start()\n    {\n        outline.loop = true;\n        outline.positionCount = corners.Length;\n        for (int i = 0; i < corners.Length; i++)\n            outline.SetPosition(i, corners[i].position);\n    }\n}\n",
-      "explanation": "loop connects the last point back to the first. The script outlines a play area through a set of corner markers without repeating the first corner.",
+      "explanation": "loop joins the last point back to the first. The script outlines a play area through a set of corner markers without repeating the first corner.",
       "combine": [
         "UnityEngine.LineRenderer.SetPosition",
         "UnityEngine.LineRenderer.positionCount"
@@ -152,7 +152,7 @@
     "useWorldSpace": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LocalSpaceLine : WasmBehaviour\n{\n    public LineRenderer gauge;\n\n    void Start()\n    {\n        gauge.useWorldSpace = false;\n        gauge.positionCount = 2;\n        gauge.SetPosition(0, Vector3.zero);\n        gauge.SetPosition(1, Vector3.up * 0.3f);\n    }\n\n    void Update()\n    {\n        gauge.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time) * 60f);\n    }\n}\n",
-      "explanation": "useWorldSpace false makes points relative to the line's transform, so the line moves, rotates and scales with the object. The gauge needle is drawn once and then only the transform rotates.",
+      "explanation": "With useWorldSpace false, points are relative to the line's transform and the line moves, rotates and scales with the object. The gauge needle is drawn once, and after that only the transform rotates.",
       "combine": [
         "UnityEngine.Transform.localRotation",
         "UnityEngine.LineRenderer.SetPosition"
@@ -161,7 +161,7 @@
     "alignment": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FlatMarking : WasmBehaviour\n{\n    public LineRenderer marking;\n\n    void Start()\n    {\n        marking.alignment = LineAlignment.TransformZ;\n        marking.transform.rotation = Quaternion.Euler(90f, 0f, 0f);\n    }\n}\n",
-      "explanation": "alignment chooses whether the line faces the camera (View) or lies flat along its transform's Z axis (TransformZ). Rotating the transform to face down lays a race track line flat on the ground.",
+      "explanation": "alignment chooses whether the line faces the camera (View) or lies flat along its transform's Z axis (TransformZ). Rotate the transform to face down and a race track line lies flat on the ground.",
       "combine": [
         "UnityEngine.Transform.rotation"
       ]
@@ -169,7 +169,7 @@
     "textureMode": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DashedLine : WasmBehaviour\n{\n    public LineRenderer dashes;\n    public float dashesPerMeter = 4f;\n\n    void Start()\n    {\n        dashes.textureMode = LineTextureMode.Tile;\n        dashes.textureScale = new Vector2(dashesPerMeter, 1f);\n    }\n}\n",
-      "explanation": "textureMode controls how the texture runs along the line. Tile repeats it per world unit, which together with a dash texture and textureScale gives a dashed guide line.",
+      "explanation": "textureMode controls how the texture runs along the line. Tile repeats it per world unit; combine that with a dash texture and textureScale for a dashed guide line.",
       "combine": [
         "UnityEngine.LineRenderer.textureScale"
       ]
@@ -177,7 +177,7 @@
     "textureScale": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ScrollingConveyor : WasmBehaviour\n{\n    public LineRenderer belt;\n    public float density = 2f;\n\n    void Update()\n    {\n        belt.textureScale = new Vector2(density + Mathf.PingPong(Time.time, 1f), 1f);\n    }\n}\n",
-      "explanation": "textureScale multiplies the texture coordinates along and across the line. Changing it over time stretches the pattern, which is handy for pulsing energy lines.",
+      "explanation": "textureScale multiplies the texture coordinates along and across the line. Animate it to stretch the pattern for pulsing energy lines.",
       "combine": [
         "UnityEngine.LineRenderer.textureMode",
         "UnityEngine.Material.mainTextureOffset"
@@ -186,7 +186,7 @@
     "numCapVertices": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RoundedLine : WasmBehaviour\n{\n    public LineRenderer line;\n\n    void Start()\n    {\n        line.numCapVertices = 6;\n        line.numCornerVertices = 4;\n    }\n}\n",
-      "explanation": "numCapVertices adds rounded caps at both ends of the line. Combined with numCornerVertices it turns a thick pen stroke from blocky to smooth.",
+      "explanation": "numCapVertices adds rounded caps at both ends of the line. Together with numCornerVertices it takes a thick pen stroke from blocky to smooth.",
       "combine": [
         "UnityEngine.LineRenderer.numCornerVertices",
         "UnityEngine.LineRenderer.startWidth"
@@ -195,7 +195,7 @@
     "numCornerVertices": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CornerQuality : WasmBehaviour\n{\n    public LineRenderer line;\n\n    [ExternallyVisible]\n    public void SetSmooth(bool smooth)\n    {\n        line.numCornerVertices = smooth ? 6 : 0;\n        Debug.Log($\"Corner vertices: {line.numCornerVertices}\");\n    }\n}\n",
-      "explanation": "numCornerVertices rounds each bend of the line with extra vertices. Zero gives sharp, cheap corners; a few vertices hide the gaps on thick lines.",
+      "explanation": "Rounds each bend of the line with extra vertices. Zero gives sharp, cheap corners, and a few vertices hide the gaps on thick lines.",
       "combine": [
         "UnityEngine.LineRenderer.numCapVertices"
       ]
@@ -212,7 +212,7 @@
     "shadowBias": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LineShadowBias : WasmBehaviour\n{\n    public LineRenderer cable;\n\n    void Start()\n    {\n        cable.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;\n        cable.shadowBias = 0.5f;\n    }\n}\n",
-      "explanation": "shadowBias moves the line's shadow along the light direction, as a fraction of the line width, so a camera facing line doesn't shadow itself. It matters only when the line casts shadows.",
+      "explanation": "Moves the line's shadow along the light direction, as a fraction of the line width, so a camera facing line does not shadow itself. It only matters when the line casts shadows.",
       "combine": [
         "UnityEngine.Renderer.shadowCastingMode"
       ]
@@ -220,7 +220,7 @@
     "maskInteraction": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MaskedLine : WasmBehaviour\n{\n    public LineRenderer line;\n\n    [ExternallyVisible]\n    public void ShowInsideMask()\n    {\n        line.maskInteraction = SpriteMaskInteraction.VisibleInsideMask;\n    }\n}\n",
-      "explanation": "maskInteraction makes the line respect a SpriteMask, drawing only inside or only outside it. Useful for lines drawn on a 2D board that should be clipped to the board area.",
+      "explanation": "maskInteraction makes the line respect a SpriteMask and draw only inside or only outside it. Lines drawn on a 2D board can be clipped to the board area this way.",
       "combine": [
         "UnityEngine.SpriteRenderer"
       ]

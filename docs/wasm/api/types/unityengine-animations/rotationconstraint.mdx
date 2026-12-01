@@ -4,17 +4,19 @@ description: "UnityEngine.Animations.RotationConstraint for ChilloutVR WASM scri
 tags: [wasm, api, "UnityEngine.Animations"]
 ---
 
-TL;DR: A constraint that copies the weighted rotation of its sources onto its object, optionally only on some axes. It has 12 bound members and works in worlds and props. In avatars, 12 members throw in the current game build and none run.
+Copies the weighted rotation of its sources onto its object, optionally on only some axes. Scripts in worlds and props can use 12 bound members. Avatar scripts are a different story in the current game build: 12 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on avatars, props and worlds.
 
-Unity reference: [UnityEngine.Animations.RotationConstraint](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/rotationconstraint) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/rotationconstraint); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Compass needle that copies only yaw** (prop script). Copies only the Y rotation of the vehicle onto a dashboard needle, flipped by 180 degrees, so tilting the vehicle never tips the needle. Lower `followStrength` to let the needle lag behind.
+### Compass needle that copies only yaw
+
+Only the vehicle's Y rotation is copied onto a dashboard needle, flipped by 180 degrees, so tilting the vehicle never tips the needle. Lower `followStrength` if you want the needle to lag behind. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -47,7 +49,15 @@ public partial class YawFollower : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -68,7 +78,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### AddSource
 
-AddSource adds a transform whose rotation is copied and returns its index. A security camera prop copies the rotation of a target head transform. (prop script)
+Adds a transform whose rotation gets copied, and returns its index. A security camera prop copies the rotation of a target head transform. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -97,7 +107,7 @@ Combine with [`RotationConstraint.weight`](/wasm/api/types/unityengine-animation
 
 ### constraintActive
 
-constraintActive switches the constraint on or off. A spotlight follows the performer only while tracking is enabled. (prop script)
+Switches the constraint on or off. The spotlight follows the performer only while tracking is enabled. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -123,7 +133,7 @@ Combine with [`RotationConstraint.locked`](/wasm/api/types/unityengine-animation
 
 ### GetSource
 
-GetSource returns a source's transform and weight by index. (prop script)
+A source's transform and weight, by index. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -152,7 +162,7 @@ Combine with [`RotationConstraint.sourceCount`](/wasm/api/types/unityengine-anim
 
 ### locked
 
-locked freezes the rotation offset. Unlocking then locking after activation keeps the object's current angle relative to the source. (prop script)
+Freezes the rotation offset. Unlock and then lock again after activating, and the object keeps its current angle relative to the source. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -180,7 +190,7 @@ Combine with [`RotationConstraint.rotationOffset`](/wasm/api/types/unityengine-a
 
 ### RemoveSource
 
-RemoveSource deletes a source by index. The button stops a turret from tracking its last target. (prop script)
+`RemoveSource` deletes a source by index. The button stops a turret tracking its last target. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -207,7 +217,7 @@ Combine with [`RotationConstraint.AddSource`](/wasm/api/types/unityengine-animat
 
 ### rotationAtRest
 
-rotationAtRest is the local rotation used when weight is zero. Parking the camera turns it sideways to its rest angle. (prop script)
+`rotationAtRest` is the local rotation used at zero weight. Parking the camera turns it sideways to its rest angle. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -234,7 +244,7 @@ Combine with [`RotationConstraint.weight`](/wasm/api/types/unityengine-animation
 
 ### rotationAxis
 
-rotationAxis picks which axes are copied. A compass needle copies only yaw so it stays flat. (prop script)
+Which axes get copied. A compass needle copies only yaw, so it stays flat. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -259,7 +269,7 @@ public partial class CompassNeedle : WasmBehaviour
 
 ### rotationOffset
 
-rotationOffset is added on top of the source rotation, in degrees. The button turns a mirrored statue around. (prop script)
+Added on top of the source rotation, in degrees. The button turns a mirrored statue around. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -285,7 +295,7 @@ Combine with [`RotationConstraint.locked`](/wasm/api/types/unityengine-animation
 
 ### SetSource
 
-SetSource replaces one source, here to change weights so only the selected target drives the rotation. (prop script)
+Replaces one source. Here it adjusts weights so that only the selected target drives the rotation. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -316,7 +326,7 @@ Combine with [`RotationConstraint.GetSource`](/wasm/api/types/unityengine-animat
 
 ### SetSources
 
-SetSources sets the whole source list. With equal weights the object faces the average rotation of all dancers. (prop script)
+Sets the whole source list. With equal weights, the object faces the average rotation of all the dancers. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -351,7 +361,7 @@ Combine with [`RotationConstraint.SetSource`](/wasm/api/types/unityengine-animat
 
 ### sourceCount
 
-sourceCount is the number of sources. Checking it catches a constraint left without targets. (prop script)
+Number of sources. Checking it catches a constraint that has been left with no targets. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -376,7 +386,7 @@ Combine with [`RotationConstraint.AddSource`](/wasm/api/types/unityengine-animat
 
 ### weight
 
-weight blends from the rest rotation to the constrained rotation. Easing it lets a head turn toward a player smoothly. (prop script)
+Blends from the rest rotation to the constrained one. Easing it lets a head turn smoothly toward a player. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -404,8 +414,8 @@ Combine with [`RotationConstraint.rotationAtRest`](/wasm/api/types/unityengine-a
 
 ## Combine with
 
-These are often used together with this type: [`PositionConstraint`](/wasm/api/types/unityengine-animations/positionconstraint), [`ParentConstraint`](/wasm/api/types/unityengine-animations/parentconstraint), [`ConstraintSource`](/wasm/api/types/unityengine-animations/constraintsource).
+You will often use this type together with [`PositionConstraint`](/wasm/api/types/unityengine-animations/positionconstraint), [`ParentConstraint`](/wasm/api/types/unityengine-animations/parentconstraint) and [`ConstraintSource`](/wasm/api/types/unityengine-animations/constraintsource).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

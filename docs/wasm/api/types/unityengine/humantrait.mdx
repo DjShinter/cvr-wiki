@@ -4,15 +4,17 @@ description: "UnityEngine.HumanTrait for ChilloutVR WASM scripts: 10 bound membe
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Static facts about Unity's humanoid model: bone and muscle counts, which bones are required, the parent of each bone and each muscle's default range. It has 10 bound members and works in worlds and props. In avatars, 10 members throw in the current game build and none run.
+Static facts about Unity's humanoid model: bone and muscle counts, which bones are required, each bone's parent and each muscle's default range. Scripts in worlds and props can use 10 bound members. Avatar scripts are a different story in the current game build: 10 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.HumanTrait](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/humantrait) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/humantrait); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Muscle name free range table** (prop script). Prints the humanoid totals, the head's parent bone and the default range of each head muscle. Bone indices match `HumanBodyBones`.
+### Muscle name free range table
+
+Prints the humanoid totals, the head's parent bone and the default range of each head muscle. Bone indices match `HumanBodyBones`. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -40,7 +42,15 @@ public partial class MuscleRanges : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -59,7 +69,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### BoneCount
 
-`BoneCount` is the number of humanoid bones Unity knows, which is the range of valid `HumanBodyBones` indices for the other HumanTrait functions. (prop script)
+`BoneCount` is the number of humanoid bones Unity knows. It is also the range of valid `HumanBodyBones` indices for the other HumanTrait functions. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -81,7 +91,7 @@ Combine with [`HumanTrait.MuscleCount`](/wasm/api/types/unityengine/humantrait#m
 
 ### BoneFromMuscle
 
-`BoneFromMuscle` maps a muscle index (0 to `MuscleCount` minus one) to the humanoid bone it moves, cast to `HumanBodyBones` for a readable name. (prop script)
+`BoneFromMuscle` maps a muscle index (0 to `MuscleCount` minus one) to the humanoid bone it moves. Cast the result to `HumanBodyBones` to get a readable name. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -107,7 +117,7 @@ Combine with [`HumanTrait.MuscleFromBone`](/wasm/api/types/unityengine/humantrai
 
 ### GetBoneDefaultHierarchyMass
 
-`GetBoneDefaultHierarchyMass` returns the default mass Unity assigns to a humanoid bone, useful to distribute ragdoll Rigidbody masses in realistic proportions. (prop script)
+`GetBoneDefaultHierarchyMass` returns the default mass Unity gives a humanoid bone. Use it to split ragdoll Rigidbody masses in realistic proportions. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -131,7 +141,7 @@ Combine with [`HumanTrait.BoneCount`](/wasm/api/types/unityengine/humantrait#bon
 
 ### GetMuscleDefaultMax
 
-`GetMuscleDefaultMax` is the default upper limit of a muscle in degrees, before any avatar specific limits. (prop script)
+`GetMuscleDefaultMax` is a muscle's default upper limit in degrees, before any avatar specific limits. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -154,7 +164,7 @@ Combine with [`HumanTrait.GetMuscleDefaultMin`](/wasm/api/types/unityengine/huma
 
 ### GetMuscleDefaultMin
 
-`GetMuscleDefaultMin` is the default lower limit of a muscle in degrees. (prop script)
+`GetMuscleDefaultMin` is a muscle's default lower limit in degrees. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -177,7 +187,7 @@ Combine with [`HumanTrait.GetMuscleDefaultMax`](/wasm/api/types/unityengine/huma
 
 ### GetParentBone
 
-`GetParentBone` returns the parent of a humanoid bone, or -1 at the root. Walking it from the hand prints the whole arm chain up to the hips. (prop script)
+`GetParentBone` returns the parent of a humanoid bone, or -1 at the root. Follow it up from the hand and you get the whole arm chain to the hips. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -202,7 +212,7 @@ Combine with [`HumanTrait.BoneCount`](/wasm/api/types/unityengine/humantrait#bon
 
 ### MuscleCount
 
-`MuscleCount` is the number of humanoid muscles, the length a `HumanPose.muscles` array must have. (prop script)
+`MuscleCount` is the number of humanoid muscles, and the length a `HumanPose.muscles` array must have. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -226,7 +236,7 @@ Combine with [`HumanPose`](/wasm/api/types/unityengine/humanpose), [`HumanTrait.
 
 ### MuscleFromBone
 
-`MuscleFromBone` maps a bone and one of its three degrees of freedom to a muscle index, or -1 when the bone cannot rotate on that axis. (prop script)
+`MuscleFromBone` maps a bone and one of its three degrees of freedom to a muscle index. It returns -1 when the bone cannot rotate on that axis. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -253,7 +263,7 @@ Combine with [`HumanTrait.BoneFromMuscle`](/wasm/api/types/unityengine/humantrai
 
 ### RequiredBone
 
-`RequiredBone` says whether a bone is mandatory for a valid humanoid. The checklist reports required bones the puppet's Animator cannot find. (prop script)
+`RequiredBone` says whether a valid humanoid must have this bone. The checklist reports required bones that the puppet's Animator cannot find. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -281,7 +291,7 @@ Combine with [`HumanTrait.RequiredBoneCount`](/wasm/api/types/unityengine/humant
 
 ### RequiredBoneCount
 
-`RequiredBoneCount` is how many of the humanoid bones must be mapped for a valid human rig. (prop script)
+`RequiredBoneCount` is how many humanoid bones must be mapped for a valid human rig. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -302,8 +312,8 @@ Combine with [`HumanTrait.RequiredBone`](/wasm/api/types/unityengine/humantrait#
 
 ## Combine with
 
-These are often used together with this type: [`Avatar`](/wasm/api/types/unityengine/avatar), [`HumanLimit`](/wasm/api/types/unityengine/humanlimit), [`HumanBone`](/wasm/api/types/unityengine/humanbone).
+You will often use this type together with [`Avatar`](/wasm/api/types/unityengine/avatar), [`HumanLimit`](/wasm/api/types/unityengine/humanlimit) and [`HumanBone`](/wasm/api/types/unityengine/humanbone).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

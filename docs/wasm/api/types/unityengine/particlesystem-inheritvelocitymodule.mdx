@@ -4,15 +4,17 @@ description: "UnityEngine.ParticleSystem.InheritVelocityModule for ChilloutVR WA
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Makes new particles take on some of the emitter velocity, so exhaust and trails follow a moving prop. Get it from `particleSystem.inheritVelocity`. It has 4 bound members and works in worlds and props. In avatars, 4 members throw in the current game build and none run.
+Gives new particles part of the emitter's velocity, and exhaust or trails follow a moving prop. You get it from `particleSystem.inheritVelocity`. Scripts in worlds and props can use 4 bound members. Avatar scripts are a different story in the current game build: 4 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.ParticleSystem.InheritVelocityModule](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Exhaust that drags behind a thrown prop** (prop script). In world space, particles from a fast moving prop would otherwise stay put. `Initial` mode gives each particle 40 percent of the emitter speed at the moment it is born.
+### Exhaust that drags behind a thrown prop
+
+In world space the particles of a fast moving prop would otherwise stay where they spawned. `Initial` mode hands each particle 40 percent of the emitter's speed at the moment it is born. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -38,7 +40,15 @@ public partial class ExhaustInherit : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -51,7 +61,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### curve
 
-curve is how much of the emitter's velocity particles take on, here a random amount between 20 and 60 percent. (prop script)
+How much of the emitter's velocity particles take on; here a random amount between 20 and 60 percent. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -77,7 +87,7 @@ Combine with [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particle
 
 ### curveMultiplier
 
-curveMultiplier scales the curve. A slider sets how strongly exhaust follows the moving vehicle. (prop script)
+Scales the curve. A slider controls how closely the exhaust follows the moving vehicle. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -103,7 +113,7 @@ Combine with [`ParticleSystem.InheritVelocityModule.curve`](/wasm/api/types/unit
 
 ### enabled
 
-enabled turns the module on or off. Particles only inherit velocity in world simulation space. (prop script)
+Turns the module on or off. Keep in mind particles only inherit velocity in world simulation space. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -129,7 +139,7 @@ Combine with [`ParticleSystem.inheritVelocity`](/wasm/api/types/unityengine/part
 
 ### mode
 
-mode chooses Initial, which applies the emitter velocity once at birth, or Current, which keeps applying it so particles stick to a moving emitter. (prop script)
+Initial applies the emitter's velocity once at birth. Current keeps applying it, and particles stay stuck to a moving emitter. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -155,8 +165,8 @@ public partial class CurrentMode : WasmBehaviour
 
 ## Combine with
 
-These are often used together with this type: [`ParticleSystem.MainModule`](/wasm/api/types/unityengine/particlesystem-mainmodule), [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve).
+You will often use this type together with [`ParticleSystem.MainModule`](/wasm/api/types/unityengine/particlesystem-mainmodule) and [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

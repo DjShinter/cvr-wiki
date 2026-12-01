@@ -5,11 +5,11 @@ tags: [cck, components, gameplay, combat]
 source: "ABI.CCK.Components.ObjectHealth (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Makes any object damageable, for targets, crates, or destructible props. It takes damage from [Damage](damage) components, regenerates, and goes down at zero health, then is destroyed or respawns depending on **Down Behavior**.
+Object Health makes any object damageable, whether it is a shooting target, a crate or a destructible prop. It takes damage from [Damage](damage) components, can regenerate, and goes down when its health reaches zero. What happens after that (destroyed, respawned on a timer, respawned with the round) is set by Down Behavior.
 
 <Badge text="Whitelisted: Props, Worlds" variant="success" />
 
-`ObjectHealth` extends the CCK base class `Health` (`ABI.CCK.Scripts.Health`), which the [Combat System](combat-system) also uses. The pool, regeneration, and UI fields below come from `Health`.
+`ObjectHealth` extends the CCK base class `Health` (`ABI.CCK.Scripts.Health`), the same class the [Combat System](combat-system) uses for players. The pool, regeneration and UI fields below all come from `Health`.
 
 ## Health, armor, and shield
 
@@ -26,7 +26,7 @@ TL;DR: Makes any object damageable, for targets, crates, or destructible props. 
 | `shieldBaseAmount`, `shieldMaxAmount` | `0` | Same as health, for shield.                 |
 | `shieldRegenerationDelay`, `shieldRegenerationRate`, `shieldRegenerationCap` | `0` | Shield regeneration. |
 
-All values are `float`. Regeneration only runs while the object is not down.
+All of these values are `float`. Regeneration only runs while the object is not down.
 
 ## Damage numbers (UI)
 
@@ -60,7 +60,7 @@ Added in CCK 4.0.2.
 | `Manual` (6)               | Only respawns when you call `Respawn()`.                         |
 
 :::note
-In the game, going down only sets the down state and fires `downEvent`. `Respawn()` resets health, armor, and shield to their base values, then destroys the GameObject for `Destroy`, moves it to `respawnPoint` for the timed and round or game options, or does neither for `Manual`, and fires `respawnEvent`.
+Going down on its own only sets the down state and fires `downEvent`. Everything else happens in `Respawn()`: it resets health, armor and shield to their base values, then destroys the GameObject for `Destroy`, moves it to `respawnPoint` for the timed and round or game options, or does neither for `Manual`, and finally fires `respawnEvent`.
 :::
 
 ## Events
@@ -70,7 +70,7 @@ In the game, going down only sets the down state and fires `downEvent`. `Respawn
 | `downEvent`    | Health reached zero.                   |
 | `respawnEvent` | The object respawned.                  |
 
-`damageReceivedEvent` exists on `Health` but is hidden in the inspector. The game invokes it whenever positive damage lands. All three events go through the content filter's UnityEvent checks.
+There is also `damageReceivedEvent` on `Health`, hidden in the inspector, which the game invokes whenever positive damage lands. All three events go through the content filter's UnityEvent checks.
 
 ## Methods
 
@@ -80,14 +80,10 @@ In the game, going down only sets the down state and fires `downEvent`. `Respawn
 
 ## Notes
 
-The object needs a collider (trigger contact or particle collision) for `Damage` to reach it. The game indexes the object's own `Collider` so raycast hits from a [CVR Damage Raycaster](cvr-damage-raycaster) can find it.
+`Damage` can only reach the object through a collider, by trigger contact or particle collision, so make sure it has one. The game also indexes the object's own `Collider` so raycast hits from a [CVR Damage Raycaster](cvr-damage-raycaster) can find it.
 
 Damage is applied locally on each client.
 
 ## Related
 
-See [Combat System](combat-system), [Damage](damage) and [Game Instance Controller](game-instance-controller).
-
-## Source
-
-The code behind this page is `ABI.CCK.Components.ObjectHealth` and `ABI.CCK.Scripts.Health` in `Assembly-CSharp.dll`.
+The round and game based respawn options need a [Game Instance Controller](game-instance-controller). The code is `ABI.CCK.Components.ObjectHealth` and `ABI.CCK.Scripts.Health` in `Assembly-CSharp.dll`.

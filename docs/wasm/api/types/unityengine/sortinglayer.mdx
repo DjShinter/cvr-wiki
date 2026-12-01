@@ -4,15 +4,17 @@ description: "UnityEngine.SortingLayer for ChilloutVR WASM scripts: 9 bound memb
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: The 2D sorting layers defined in the project. Static helpers turn names into ids and values, and `layers` lists them all. It has 9 bound members and works in worlds and props. In avatars, 9 members throw in the current game build and none run.
+The 2D sorting layers defined in the project. Static helpers convert names to ids and values, and `layers` lists them all. Scripts in worlds and props can use 9 bound members. Avatar scripts are a different story in the current game build: 9 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.SortingLayer](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/sortinglayer) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/sortinglayer); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Move a sprite to a named layer** (world script). The script lists the sorting layers and moves the sprite onto the named one if it exists. SpriteRenderer is not allowed in props, so this is a world script. Layers come from the content project, so check with `IsValid` before using an id.
+### Move a sprite to a named layer
+
+After listing the sorting layers, the script moves the sprite onto the named layer if it exists. It has to be a world script, because SpriteRenderer is not allowed in props. Layers come from the content project, so check an id with `IsValid` before you use it. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -37,7 +39,15 @@ public partial class LayerPicker : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -55,7 +65,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### GetLayerValueFromID
 
-`GetLayerValueFromID` returns the layer's position in the sorting order; higher values draw on top. Comparing values tells you which sprite's layer wins. (world script)
+Higher values draw on top, and `GetLayerValueFromID` returns a layer's position in that order. Compare two values to see whose layer wins. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -81,7 +91,7 @@ Combine with [`SortingLayer.GetLayerValueFromName`](/wasm/api/types/unityengine/
 
 ### GetLayerValueFromName
 
-`GetLayerValueFromName` gives the sort position of a layer by name, without first looking up its id. (world script)
+With `GetLayerValueFromName` you get a layer's sort position straight from its name, no id lookup first. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -106,7 +116,7 @@ Combine with [`SortingLayer.GetLayerValueFromID`](/wasm/api/types/unityengine/so
 
 ### id
 
-`id` is the unique id of a layer from `SortingLayer.layers`. Assigning the last layer's id puts the sprite on the topmost sorting layer. (world script)
+Each layer from `SortingLayer.layers` has a unique `id`. Give a sprite the last layer's id and it sits on the topmost sorting layer. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -130,7 +140,7 @@ Combine with [`SortingLayer.layers`](/wasm/api/types/unityengine/sortinglayer#la
 
 ### IDToName
 
-`IDToName` turns a sorting layer id from a renderer into its readable name for a debug label. (world script)
+A renderer stores its sorting layer as an id, and `IDToName` turns it into a readable name for a debug label. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -154,7 +164,7 @@ Combine with [`SortingLayer.NameToID`](/wasm/api/types/unityengine/sortinglayer#
 
 ### IsValid
 
-`IsValid` checks that a sorting layer id exists before assigning it, since worlds are built in different projects with different layer lists. (world script)
+Worlds are built in different projects with different layer lists. Check a sorting layer id with `IsValid` before assigning it. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -179,7 +189,7 @@ Combine with [`SortingLayer.NameToID`](/wasm/api/types/unityengine/sortinglayer#
 
 ### layers
 
-`layers` returns every sorting layer in order from back to front, here written to a debug panel. (world script)
+Every sorting layer, ordered from back to front. The example writes `layers` to a debug panel. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -204,7 +214,7 @@ Combine with [`SortingLayer.name`](/wasm/api/types/unityengine/sortinglayer#name
 
 ### name
 
-`name` is the layer's name as set in the Tags and Layers settings. (world script)
+Whatever the layer is called in the Tags and Layers settings is its `name`. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -228,7 +238,7 @@ Combine with [`SortingLayer.layers`](/wasm/api/types/unityengine/sortinglayer#la
 
 ### NameToID
 
-`NameToID` looks up a sorting layer id by name, which renderers take through `sortingLayerID`. (world script)
+Renderers take a sorting layer id through `sortingLayerID`, and `NameToID` looks that id up by name. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -253,7 +263,7 @@ Combine with [`SortingLayer.IsValid`](/wasm/api/types/unityengine/sortinglayer#i
 
 ### value
 
-`value` is the layer's rank in the sorting order, the same number `GetLayerValueFromID` returns. (world script)
+The layer's rank in the sorting order. `value` is the same number `GetLayerValueFromID` returns. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -275,8 +285,8 @@ Combine with [`SortingLayer.GetLayerValueFromID`](/wasm/api/types/unityengine/so
 
 ## Combine with
 
-These are often used together with this type: [`Renderer.sortingLayerID`](/wasm/api/types/unityengine/renderer#sortinglayerid), [`SortingGroup`](/wasm/api/types/unityengine-rendering/sortinggroup).
+You will often use this type together with [`Renderer.sortingLayerID`](/wasm/api/types/unityengine/renderer#sortinglayerid) and [`SortingGroup`](/wasm/api/types/unityengine-rendering/sortinggroup).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

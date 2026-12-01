@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.Texture2D",
-  "summary": "A 2D texture. Props read readable textures and switch between them; worlds can also create textures and draw pixels into them, within the game's size guards.",
+  "summary": "A 2D texture. Props can read readable textures and switch between them, and worlds can also create textures and draw pixels into them within the game's size guards.",
   "example": {
     "title": "Paint on a pixel board",
     "target": "world",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PixelCanvas : WasmBehaviour\n{\n    public Renderer board;\n    public int size = 64;\n\n    private Texture2D canvas;\n\n    void Start()\n    {\n        // Dimensions up to 16384 and at most 1 GiB; never createUninitialized.\n        canvas = new Texture2D(size, size, TextureFormat.RGBA32, false);\n        canvas.filterMode = FilterMode.Point;\n        var white = new Color32[size * size];\n        for (int i = 0; i < white.Length; i++) white[i] = new Color32(255, 255, 255, 255);\n        canvas.SetPixels32(white);\n        canvas.Apply();\n        board.material.mainTexture = canvas;\n    }\n\n    [ExternallyVisible]\n    public void PaintRandom()\n    {\n        int x = UnityEngine.Random.Range(0, size);\n        int y = UnityEngine.Random.Range(0, size);\n        canvas.SetPixel(x, y, Color.HSVToRGB(UnityEngine.Random.value, 1f, 1f));\n        canvas.Apply(false);\n    }\n}\n",
-    "explanation": "A world creates a 64 by 64 texture, fills it white and shows it on a board; each button press paints one random pixel. Texture creation is world only, and the game refuses textures over 16384 pixels per side or 1 GiB and any uninitialized creation."
+    "explanation": "The world creates a 64 by 64 texture, fills it white and puts it on a board, and every button press paints one random pixel. Only worlds can create textures, and the game refuses anything over 16384 pixels per side or 1 GiB as well as any uninitialized creation."
   },
   "combine": [
     "UnityEngine.Material",
@@ -16,7 +16,7 @@
     "Apply": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GradientBaker : WasmBehaviour\n{\n    public Renderer sky;\n    public Gradient gradient;\n\n    void Start()\n    {\n        var tex = new Texture2D(1, 128, TextureFormat.RGBA32, false);\n        for (int y = 0; y < 128; y++)\n            tex.SetPixel(0, y, gradient.Evaluate(y / 127f));\n        // Upload once; makeNoLongerReadable frees the CPU copy.\n        tex.Apply(false, true);\n        tex.wrapMode = TextureWrapMode.Clamp;\n        sky.material.mainTexture = tex;\n    }\n}\n",
-      "explanation": "`Apply` uploads pixel changes to the GPU. The overloads choose whether to rebuild mipmaps and whether to drop the CPU copy; after `makeNoLongerReadable` you can no longer read or write pixels. Creating textures is world only; sizes above 16384 per side or 1 GiB are refused, and so is `createUninitialized: true`.",
+      "explanation": "Pixel changes reach the GPU only when you call `Apply`. Its overloads decide whether mipmaps are rebuilt and whether the CPU copy is dropped, and after `makeNoLongerReadable` you can no longer read or write pixels. Texture creation is limited to worlds, and the game rejects sizes above 16384 per side or 1 GiB along with `createUninitialized: true`.",
       "combine": [
         "UnityEngine.Texture2D.SetPixel",
         "UnityEngine.Material.mainTexture"
@@ -25,7 +25,7 @@
     "ClearMinimumMipmapLevel": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SharpWhileHeld : WasmBehaviour\n{\n    public Texture2D detailTexture;\n\n    void OnTriggerEnter(Collider other)\n    {\n        // Keep at least mip 0 (full resolution) loaded while someone is close.\n        detailTexture.minimumMipmapLevel = 0;\n    }\n\n    void OnTriggerExit(Collider other)\n    {\n        detailTexture.ClearMinimumMipmapLevel();\n    }\n}\n",
-      "explanation": "`ClearMinimumMipmapLevel` removes a `minimumMipmapLevel` override so texture streaming decides again. It only matters for textures imported with streaming mipmaps enabled.",
+      "explanation": "After `ClearMinimumMipmapLevel` the `minimumMipmapLevel` override is gone and texture streaming decides again. It only matters for textures imported with streaming mipmaps enabled.",
       "combine": [
         "UnityEngine.Texture2D.minimumMipmapLevel",
         "UnityEngine.Texture2D.streamingMipmaps"
@@ -34,7 +34,7 @@
     "ClearRequestedMipmapLevel": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class InspectPainting : WasmBehaviour\n{\n    public Texture2D painting;\n\n    [ExternallyVisible]\n    public void LookClose()\n    {\n        if (painting.streamingMipmaps) painting.requestedMipmapLevel = 0;\n    }\n\n    [ExternallyVisible]\n    public void LookAway()\n    {\n        painting.ClearRequestedMipmapLevel();\n    }\n}\n",
-      "explanation": "`ClearRequestedMipmapLevel` drops a manual `requestedMipmapLevel` so the streaming system picks the mip level from camera distance again.",
+      "explanation": "Drops a manual `requestedMipmapLevel`. Once `ClearRequestedMipmapLevel` runs, the streaming system goes back to choosing the mip level from camera distance.",
       "combine": [
         "UnityEngine.Texture2D.requestedMipmapLevel",
         "UnityEngine.Texture2D.streamingMipmaps"
@@ -43,7 +43,7 @@
     "Compress": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class NoiseTextureCompress : WasmBehaviour\n{\n    public Renderer ground;\n    public int size = 256;\n\n    void Start()\n    {\n        var tex = new Texture2D(size, size, TextureFormat.RGBA32, true);\n        var pixels = new Color[size * size];\n        for (int y = 0; y < size; y++)\n            for (int x = 0; x < size; x++)\n                pixels[y * size + x] = Color.white * Mathf.PerlinNoise(x * 0.05f, y * 0.05f);\n        tex.SetPixels(pixels);\n        // Compress to a GPU format to use a quarter of the memory.\n        tex.Compress(false);\n        tex.Apply(true, true);\n        ground.material.mainTexture = tex;\n    }\n}\n",
-      "explanation": "`Compress` converts a generated texture to a GPU compressed format such as DXT, which saves video memory. Pass `true` for slower, higher quality compression. Sizes should be multiples of 4. Creating textures is world only; sizes above 16384 per side or 1 GiB are refused, and so is `createUninitialized: true`.",
+      "explanation": "To save video memory, `Compress` converts a generated texture to a GPU compressed format such as DXT. Pass `true` for slower compression with better quality, and keep sizes at multiples of 4. Worlds are the only place you can create textures, and anything over 16384 per side or 1 GiB is refused, as is `createUninitialized: true`.",
       "combine": [
         "UnityEngine.Texture2D.Apply",
         "UnityEngine.Texture2D.format"
@@ -52,7 +52,7 @@
     "GenerateAtlas": {
       "target": "prop",
       "code": "using System.Collections.Generic;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class AtlasLayout : WasmBehaviour\n{\n    public Vector2[] stickerSizes = { new Vector2(64, 64), new Vector2(128, 32), new Vector2(32, 32) };\n    public int atlasSize = 256;\n\n    void Start()\n    {\n        var rects = new List<Rect>();\n        if (!Texture2D.GenerateAtlas(stickerSizes, 2, atlasSize, rects))\n        {\n            Debug.LogWarning(\"Stickers do not fit in the atlas\");\n            return;\n        }\n        for (int i = 0; i < rects.Count; i++)\n            Debug.Log($\"Sticker {i} at {rects[i].x},{rects[i].y}\");\n    }\n}\n",
-      "explanation": "`GenerateAtlas` only computes where rectangles of the given sizes would go in an atlas, with padding; it creates no texture. It returns false when they do not fit.",
+      "explanation": "Despite the name, `GenerateAtlas` creates no texture. It only works out where rectangles of the given sizes would sit in an atlas, with padding, and returns false when they do not fit.",
       "combine": [
         "UnityEngine.Texture2D.PackTextures",
         "UnityEngine.Rect"
@@ -61,7 +61,7 @@
     "GetPixel": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ColorPickerPad : WasmBehaviour\n{\n    public Texture2D palette;\n    public Renderer brushTip;\n\n    [ExternallyVisible]\n    public void PickAt(int x, int y)\n    {\n        // The palette texture must have Read/Write enabled in its import settings.\n        if (!palette.isReadable) return;\n        Color c = palette.GetPixel(x, y);\n        brushTip.material.color = c;\n    }\n}\n",
-      "explanation": "`GetPixel` reads one pixel by integer coordinates; an overload takes a mip level. The texture must be imported with Read/Write enabled, otherwise reading fails.",
+      "explanation": "Reads one pixel by integer coordinates, and one overload of `GetPixel` takes a mip level. Reading fails unless the texture was imported with Read/Write enabled.",
       "combine": [
         "UnityEngine.Texture2D.isReadable",
         "UnityEngine.Texture2D.GetPixelBilinear"
@@ -70,7 +70,7 @@
     "GetPixelBilinear": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HeightmapFollower : WasmBehaviour\n{\n    public Texture2D heightmap;\n    public Transform rider;\n    public Vector2 areaSize = new Vector2(10f, 10f);\n    public float maxHeight = 2f;\n\n    void Update()\n    {\n        Vector3 local = transform.InverseTransformPoint(rider.position);\n        float u = local.x / areaSize.x + 0.5f;\n        float v = local.z / areaSize.y + 0.5f;\n        float h = heightmap.GetPixelBilinear(u, v).r * maxHeight;\n        rider.position = transform.TransformPoint(new Vector3(local.x, h, local.z));\n    }\n}\n",
-      "explanation": "`GetPixelBilinear` samples with 0 to 1 UV coordinates and blends neighbouring pixels, which gives smooth values from a heightmap. The texture must be readable.",
+      "explanation": "For smooth values from a heightmap, `GetPixelBilinear` samples with 0 to 1 UV coordinates and blends neighbouring pixels. The texture must be readable.",
       "combine": [
         "UnityEngine.Texture2D.GetPixel",
         "UnityEngine.Transform.InverseTransformPoint"
@@ -79,7 +79,7 @@
     "GetPixels": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class NegativeFilter : WasmBehaviour\n{\n    public Texture2D photo;\n    public Renderer frame;\n\n    void Start()\n    {\n        Color[] pixels = photo.GetPixels();\n        for (int i = 0; i < pixels.Length; i++)\n            pixels[i] = new Color(1f - pixels[i].r, 1f - pixels[i].g, 1f - pixels[i].b, pixels[i].a);\n\n        var negative = new Texture2D(photo.width, photo.height, TextureFormat.RGBA32, false);\n        negative.SetPixels(pixels);\n        negative.Apply();\n        frame.material.mainTexture = negative;\n    }\n}\n",
-      "explanation": "`GetPixels` reads a whole mip level, or a block with the overloads that take a rectangle, into a `Color` array. The world shows an inverted copy of a readable photo. Creating textures is world only; sizes above 16384 per side or 1 GiB are refused, and so is `createUninitialized: true`.",
+      "explanation": "`GetPixels` reads a whole mip level into a `Color` array, or just a block through the overloads that take a rectangle. Here the world shows an inverted copy of a readable photo. Remember that creating textures is world only, and the game turns down sizes over 16384 per side or 1 GiB and `createUninitialized: true`.",
       "combine": [
         "UnityEngine.Texture2D.SetPixels",
         "UnityEngine.Texture2D.GetPixels32"
@@ -88,7 +88,7 @@
     "GetPixels32": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PaintCoverage : WasmBehaviour\n{\n    public Texture2D paintLayer;\n\n    [ExternallyVisible]\n    public void Score()\n    {\n        Color32[] pixels = paintLayer.GetPixels32();\n        int painted = 0;\n        foreach (Color32 p in pixels)\n            if (p.a > 127) painted++;\n        float percent = 100f * painted / pixels.Length;\n        Debug.Log($\"{percent:F1}% of the wall is painted\");\n    }\n}\n",
-      "explanation": "`GetPixels32` reads pixels as `Color32`, using bytes instead of floats, which is faster and lighter on memory. The wall counts how much of a paint layer is covered.",
+      "explanation": "Pixels come back as `Color32`, bytes instead of floats, making `GetPixels32` faster and lighter on memory. The wall uses it to count how much of a paint layer is covered.",
       "combine": [
         "UnityEngine.Texture2D.GetPixels",
         "UnityEngine.Color32"
@@ -97,7 +97,7 @@
     "GetRawTextureData": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SharedDoodle : WasmBehaviour\n{\n    public Renderer board;\n\n    private Texture2D doodle;\n\n    void Start()\n    {\n        doodle = new Texture2D(16, 16, TextureFormat.RGBA32, false);\n        doodle.filterMode = FilterMode.Point;\n        board.material.mainTexture = doodle;\n    }\n\n    [ExternallyVisible]\n    public void ShareDoodle()\n    {\n        // 16 x 16 RGBA32 is 1024 bytes, well inside one network message.\n        byte[] raw = doodle.GetRawTextureData();\n        Networking.SendMessage(raw, null, SendType.Reliable);\n    }\n}\n",
-      "explanation": "`GetRawTextureData` returns the texture's bytes exactly as stored in its format, without conversion. A small doodle fits into one network message for other players to load. Creating textures is world only; sizes above 16384 per side or 1 GiB are refused, and so is `createUninitialized: true`.",
+      "explanation": "No conversion happens in `GetRawTextureData`: you get the texture's bytes exactly as stored in its format. A small doodle fits into one network message that other players can load. Only worlds may create textures, and sizes above 16384 per side or 1 GiB are refused, together with `createUninitialized: true`.",
       "combine": [
         "UnityEngine.Texture2D.LoadRawTextureData",
         "CVR.Networking.SendMessage"
@@ -106,7 +106,7 @@
     "LoadRawTextureData": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class DoodleReceiver : WasmBehaviour\n{\n    public Renderer board;\n\n    private Texture2D doodle;\n\n    void Start()\n    {\n        doodle = new Texture2D(16, 16, TextureFormat.RGBA32, false);\n        board.material.mainTexture = doodle;\n        Networking.OnReceiveMessage += (sender, message) =>\n        {\n            if (message.Length != 16 * 16 * 4) return;\n            doodle.LoadRawTextureData(message.ToArray());\n            doodle.Apply(false);\n            Debug.Log($\"Doodle from {sender.GetUsername()}\");\n        };\n    }\n}\n",
-      "explanation": "`LoadRawTextureData` fills the texture from raw bytes in its own format; the length must match exactly. The world checks the size before loading a doodle another player sent, then calls `Apply`. Creating textures is world only; sizes above 16384 per side or 1 GiB are refused, and so is `createUninitialized: true`.",
+      "explanation": "Fills the texture from raw bytes in its own format, and the length passed to `LoadRawTextureData` has to match exactly. Before loading a doodle another player sent, the world checks the size, then calls `Apply`. Texture creation is world only, with sizes above 16384 per side or 1 GiB and `createUninitialized: true` refused.",
       "combine": [
         "UnityEngine.Texture2D.GetRawTextureData",
         "CVR.Networking.OnReceiveMessage"
@@ -115,7 +115,7 @@
     "PackTextures": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StickerAtlas : WasmBehaviour\n{\n    public Texture2D[] stickers;\n    public Renderer[] targets;\n\n    void Start()\n    {\n        var atlas = new Texture2D(8, 8);\n        // Grows the atlas as needed, up to 1024, with 2 px padding.\n        Rect[] uvs = atlas.PackTextures(stickers, 2, 1024);\n        var block = new MaterialPropertyBlock();\n        for (int i = 0; i < targets.Length && i < uvs.Length; i++)\n        {\n            block.SetTexture(\"_MainTex\", atlas);\n            block.SetVector(\"_MainTex_ST\", new Vector4(uvs[i].width, uvs[i].height, uvs[i].x, uvs[i].y));\n            targets[i].SetPropertyBlock(block);\n        }\n    }\n}\n",
-      "explanation": "`PackTextures` copies readable textures into this one as an atlas and returns each one's UV rectangle. The result lets every sticker share one material. Packing is world only. Creating textures is world only; sizes above 16384 per side or 1 GiB are refused, and so is `createUninitialized: true`.",
+      "explanation": "Readable textures are copied into this one as an atlas, and `PackTextures` returns the UV rectangle of each. After packing, every sticker can share one material. Packing is world only, and so is creating textures, which the game also refuses above 16384 per side or 1 GiB or with `createUninitialized: true`.",
       "combine": [
         "UnityEngine.Texture2D.GenerateAtlas",
         "UnityEngine.MaterialPropertyBlock.SetVector"
@@ -124,7 +124,7 @@
     "ReadPixels": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SnapshotCamera : WasmBehaviour\n{\n    public Renderer printout;\n\n    private Texture2D photo;\n    private bool capture;\n\n    void Start()\n    {\n        photo = new Texture2D(256, 256, TextureFormat.RGB24, false);\n        printout.material.mainTexture = photo;\n    }\n\n    [ExternallyVisible]\n    public void TakePhoto() => capture = true;\n\n    // This script sits on a camera whose targetTexture is 256 x 256.\n    void OnPostRender()\n    {\n        if (!capture) return;\n        capture = false;\n        photo.ReadPixels(new Rect(0, 0, 256, 256), 0, 0, false);\n        photo.Apply();\n    }\n}\n",
-      "explanation": "`ReadPixels` copies pixels from the active render target into the texture. Inside `OnPostRender` that is the camera's own target, so the world prints a photo of what the camera sees. It is world only. Creating textures is world only; sizes above 16384 per side or 1 GiB are refused, and so is `createUninitialized: true`.",
+      "explanation": "Copies pixels from the active render target into the texture. Inside `OnPostRender` the active target is the camera's own, and the world calls `ReadPixels` there to print a photo of what the camera sees. It is world only. Creating textures is world only too, and the game refuses sizes above 16384 per side or 1 GiB and `createUninitialized: true`.",
       "combine": [
         "UnityEngine.Camera.targetTexture",
         "UnityEngine.Texture2D.Apply"
@@ -133,7 +133,7 @@
     "Reinitialize": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ResizableCanvas : WasmBehaviour\n{\n    public Renderer board;\n\n    private Texture2D canvas;\n\n    void Start()\n    {\n        canvas = new Texture2D(32, 32, TextureFormat.RGBA32, false);\n        board.material.mainTexture = canvas;\n    }\n\n    [ExternallyVisible]\n    public void SetResolution(int size)\n    {\n        size = Mathf.Clamp(size, 8, 512);\n        // Resizes in place; the old pixels are discarded.\n        if (canvas.Reinitialize(size, size, TextureFormat.RGBA32, false))\n            canvas.Apply();\n    }\n}\n",
-      "explanation": "`Reinitialize` changes the size and optionally the format of an existing texture without making a new object. Materials that reference it keep working. The usual size guard still applies.",
+      "explanation": "`Reinitialize` changes the size, and optionally the format, of an existing texture without making a new object, and materials that reference the texture keep working. The usual size guard still applies.",
       "combine": [
         "UnityEngine.Texture2D.Apply",
         "UnityEngine.Texture2D.SetPixels32"
@@ -142,7 +142,7 @@
     "SetPixel": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TouchPaint : WasmBehaviour\n{\n    public Renderer canvasRenderer;\n    public int size = 128;\n    public Color brush = Color.black;\n\n    private Texture2D canvas;\n\n    void Start()\n    {\n        canvas = new Texture2D(size, size, TextureFormat.RGBA32, false);\n        canvasRenderer.material.mainTexture = canvas;\n    }\n\n    void OnCollisionStay(Collision c)\n    {\n        Vector3 local = canvasRenderer.transform.InverseTransformPoint(c.GetContact(0).point);\n        int x = (int)((local.x + 0.5f) * size);\n        int y = (int)((local.y + 0.5f) * size);\n        if (x < 0 || y < 0 || x >= size || y >= size) return;\n        canvas.SetPixel(x, y, brush);\n        canvas.Apply(false);\n    }\n}\n",
-      "explanation": "`SetPixel` writes one pixel; call `Apply` afterwards to upload it. A brush touching a one unit wide quad paints where it makes contact. Creating textures is world only; sizes above 16384 per side or 1 GiB are refused, and so is `createUninitialized: true`.",
+      "explanation": "`SetPixel` writes one pixel, which only shows up after you call `Apply`. A brush touching a one unit wide quad paints at the contact point. Keep in mind that only worlds can create textures, and sizes above 16384 per side or 1 GiB, or `createUninitialized: true`, are refused.",
       "combine": [
         "UnityEngine.Texture2D.Apply",
         "UnityEngine.Texture2D.SetPixels"
@@ -151,7 +151,7 @@
     "SetPixels": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StampTool : WasmBehaviour\n{\n    public Renderer canvasRenderer;\n    public int stampSize = 8;\n\n    private Texture2D canvas;\n    private Color[] stamp;\n\n    void Start()\n    {\n        canvas = new Texture2D(128, 128, TextureFormat.RGBA32, false);\n        canvasRenderer.material.mainTexture = canvas;\n        stamp = new Color[stampSize * stampSize];\n        for (int i = 0; i < stamp.Length; i++) stamp[i] = Color.red;\n    }\n\n    [ExternallyVisible]\n    public void Stamp(int x, int y)\n    {\n        x = Mathf.Clamp(x, 0, 128 - stampSize);\n        y = Mathf.Clamp(y, 0, 128 - stampSize);\n        canvas.SetPixels(x, y, stampSize, stampSize, stamp);\n        canvas.Apply(false);\n    }\n}\n",
-      "explanation": "`SetPixels` writes a whole mip level or, with the block overloads, a rectangle. Writing a block in one call is far faster than many `SetPixel` calls. Creating textures is world only; sizes above 16384 per side or 1 GiB are refused, and so is `createUninitialized: true`.",
+      "explanation": "Writes a whole mip level, or a rectangle with the block overloads. One `SetPixels` block write is far faster than many `SetPixel` calls. Creating textures is world only, and the game rejects sizes above 16384 per side or 1 GiB as well as `createUninitialized: true`.",
       "combine": [
         "UnityEngine.Texture2D.SetPixel",
         "UnityEngine.Texture2D.SetPixels32"
@@ -160,7 +160,7 @@
     "SetPixels32": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ClearBoard : WasmBehaviour\n{\n    public Renderer board;\n    public Color32 background = new Color32(30, 30, 40, 255);\n\n    private Texture2D canvas;\n    private Color32[] blank;\n\n    void Start()\n    {\n        canvas = new Texture2D(256, 256, TextureFormat.RGBA32, false);\n        board.material.mainTexture = canvas;\n        blank = new Color32[256 * 256];\n        for (int i = 0; i < blank.Length; i++) blank[i] = background;\n        Clear();\n    }\n\n    [ExternallyVisible]\n    public void Clear()\n    {\n        canvas.SetPixels32(blank);\n        canvas.Apply(false);\n    }\n}\n",
-      "explanation": "`SetPixels32` writes `Color32` bytes, the cheapest way to fill a texture. The board keeps a prepared blank array and resets to it on a button press. Creating textures is world only; sizes above 16384 per side or 1 GiB are refused, and so is `createUninitialized: true`.",
+      "explanation": "The cheapest way to fill a texture is `SetPixels32` with `Color32` bytes. The board keeps a blank array ready and resets to it when the button is pressed. As with every texture here, creation is world only, and anything above 16384 per side or 1 GiB, or `createUninitialized: true`, is refused.",
       "combine": [
         "UnityEngine.Texture2D.GetPixels32",
         "UnityEngine.Texture2D.Apply"
@@ -169,7 +169,7 @@
     "activeMipmapLimit": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MipLimitReport : WasmBehaviour\n{\n    public Texture2D[] textures;\n\n    void Start()\n    {\n        foreach (Texture2D t in textures)\n            Debug.Log($\"{t.name}: {t.activeMipmapLimit} mip levels skipped by quality settings\");\n    }\n}\n",
-      "explanation": "`activeMipmapLimit` is how many top mip levels the user's texture quality setting removes from this texture. A value above 0 means they see a lower resolution version.",
+      "explanation": "How many top mip levels the user's texture quality setting strips from this texture. When `activeMipmapLimit` is above 0, they are looking at a lower resolution version.",
       "combine": [
         "UnityEngine.Texture2D.ignoreMipmapLimit",
         "UnityEngine.Texture2D.mipmapLimitGroup"
@@ -178,7 +178,7 @@
     "blackTexture": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ScreenOff : WasmBehaviour\n{\n    public Renderer screen;\n    public Texture onImage;\n\n    private MaterialPropertyBlock block;\n\n    void Start() => block = new MaterialPropertyBlock();\n\n    [ExternallyVisible]\n    public void SetPower(bool on)\n    {\n        block.SetTexture(\"_MainTex\", on ? onImage : Texture2D.blackTexture);\n        screen.SetPropertyBlock(block);\n    }\n}\n",
-      "explanation": "`blackTexture` is a small built in black texture. Assigning it turns a screen off without a separate image asset.",
+      "explanation": "Assign the built in `blackTexture`, a small solid black texture, to turn a screen off without shipping a separate image asset.",
       "combine": [
         "UnityEngine.Texture2D.whiteTexture",
         "UnityEngine.MaterialPropertyBlock.SetTexture"
@@ -187,7 +187,7 @@
     "calculatedMipmapLevel": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StreamingDebug : WasmBehaviour\n{\n    public Texture2D watched;\n\n    private float nextLog;\n\n    void Update()\n    {\n        if (!watched.streamingMipmaps || Time.time < nextLog) return;\n        nextLog = Time.time + 2f;\n        Debug.Log($\"{watched.name}: wanted mip {watched.calculatedMipmapLevel}, loaded {watched.loadedMipmapLevel}\");\n    }\n}\n",
-      "explanation": "`calculatedMipmapLevel` is the mip level texture streaming computed from camera distance, before memory budget limits. Comparing it with `loadedMipmapLevel` shows whether streaming is holding back detail.",
+      "explanation": "Texture streaming works out `calculatedMipmapLevel` from camera distance, before memory budget limits apply. Compare it with `loadedMipmapLevel` to see whether streaming is holding back detail.",
       "combine": [
         "UnityEngine.Texture2D.loadedMipmapLevel",
         "UnityEngine.Texture2D.desiredMipmapLevel"
@@ -196,7 +196,7 @@
     "desiredMipmapLevel": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DesiredMipCheck : WasmBehaviour\n{\n    public Texture2D poster;\n\n    [ExternallyVisible]\n    public void Report()\n    {\n        if (!poster.streamingMipmaps) return;\n        // Desired takes the memory budget into account; calculated does not.\n        Debug.Log($\"calculated {poster.calculatedMipmapLevel}, desired {poster.desiredMipmapLevel}\");\n    }\n}\n",
-      "explanation": "`desiredMipmapLevel` is the mip level the streaming system wants to load once the memory budget is taken into account.",
+      "explanation": "Once the memory budget is taken into account, `desiredMipmapLevel` is the mip level the streaming system wants to load.",
       "combine": [
         "UnityEngine.Texture2D.calculatedMipmapLevel",
         "UnityEngine.Texture2D.loadingMipmapLevel"
@@ -205,7 +205,7 @@
     "format": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FormatCheck : WasmBehaviour\n{\n    public Texture2D source;\n\n    void Start()\n    {\n        if (source.format != TextureFormat.RGBA32)\n            Debug.LogWarning($\"{source.name} is {source.format}; raw byte code expects RGBA32\");\n        else\n            Debug.Log($\"{source.name} raw size {source.GetRawTextureData().Length} bytes\");\n    }\n}\n",
-      "explanation": "`format` is the pixel format of the texture data. Code that works with raw bytes must know it, because the byte layout differs per format.",
+      "explanation": "Byte layout differs per pixel format, so any code that works with raw bytes needs to check `format` first.",
       "combine": [
         "UnityEngine.Texture2D.GetRawTextureData",
         "UnityEngine.TextureFormat"
@@ -214,7 +214,7 @@
     "grayTexture": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class NeutralDetail : WasmBehaviour\n{\n    public Renderer[] parts;\n\n    [ExternallyVisible]\n    public void ClearDetail()\n    {\n        var block = new MaterialPropertyBlock();\n        // Mid gray is neutral for detail textures that multiply by 2.\n        block.SetTexture(\"_DetailAlbedoMap\", Texture2D.grayTexture);\n        foreach (Renderer r in parts)\n            r.SetPropertyBlock(block);\n    }\n}\n",
-      "explanation": "`grayTexture` is a built in mid gray texture in sRGB space. For detail maps that multiply by two it is the neutral value, so it removes the detail.",
+      "explanation": "A built in mid gray texture in sRGB space. Detail maps that multiply by two treat `grayTexture` as neutral, and assigning it removes the detail.",
       "combine": [
         "UnityEngine.Texture2D.linearGrayTexture",
         "UnityEngine.MaterialPropertyBlock.SetTexture"
@@ -223,7 +223,7 @@
     "ignoreMipmapLimit": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CrispSignText : WasmBehaviour\n{\n    public Texture2D signText;\n\n    void Start()\n    {\n        // Keep text readable even when players use low texture quality.\n        if (!signText.ignoreMipmapLimit) signText.ignoreMipmapLimit = true;\n    }\n}\n",
-      "explanation": "`ignoreMipmapLimit` makes a texture keep full resolution regardless of the user's texture quality setting. Use it sparingly, for things like text that become unreadable when blurred.",
+      "explanation": "Keeps a texture at full resolution whatever the user's texture quality setting is. Save `ignoreMipmapLimit` for things like text that become unreadable when blurred.",
       "combine": [
         "UnityEngine.Texture2D.activeMipmapLimit",
         "UnityEngine.Texture2D.mipmapLimitGroup"
@@ -232,7 +232,7 @@
     "isReadable": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SafeColorSample : WasmBehaviour\n{\n    public Texture2D[] swatches;\n    public Renderer preview;\n\n    [ExternallyVisible]\n    public void Preview(int index)\n    {\n        if (index < 0 || index >= swatches.Length) return;\n        Texture2D swatch = swatches[index];\n        if (!swatch.isReadable)\n        {\n            Debug.LogWarning($\"Enable Read/Write on {swatch.name}\");\n            return;\n        }\n        preview.material.color = swatch.GetPixelBilinear(0.5f, 0.5f);\n    }\n}\n",
-      "explanation": "`isReadable` is true when the CPU copy of the pixels exists, which needs Read/Write enabled on import. Check it before `GetPixel`, `GetPixels` or `SetPixel`.",
+      "explanation": "The CPU copy of the pixels exists only with Read/Write enabled on import, and `isReadable` tells you whether it does. Check it before calling `GetPixel`, `GetPixels` or `SetPixel`.",
       "combine": [
         "UnityEngine.Texture2D.GetPixelBilinear",
         "UnityEngine.Texture2D.Apply"
@@ -241,7 +241,7 @@
     "linearGrayTexture": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class NeutralMask : WasmBehaviour\n{\n    public Renderer target;\n\n    void Start()\n    {\n        var block = new MaterialPropertyBlock();\n        // A mask sampled as linear data needs linear 0.5, not sRGB gray.\n        block.SetTexture(\"_MaskTex\", Texture2D.linearGrayTexture);\n        target.SetPropertyBlock(block);\n    }\n}\n",
-      "explanation": "`linearGrayTexture` is a built in gray texture whose value is 0.5 in linear space. Use it for data textures such as masks, where `grayTexture` would read darker.",
+      "explanation": "Gray with a value of 0.5 in linear space. Data textures such as masks want `linearGrayTexture`, because `grayTexture` would read darker.",
       "combine": [
         "UnityEngine.Texture2D.grayTexture",
         "UnityEngine.MaterialPropertyBlock.SetTexture"
@@ -250,7 +250,7 @@
     "loadedMipmapLevel": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WaitForSharpTexture : WasmBehaviour\n{\n    public Texture2D painting;\n    public GameObject loadingHint;\n\n    void Start()\n    {\n        if (painting.streamingMipmaps) painting.requestedMipmapLevel = 0;\n    }\n\n    void Update()\n    {\n        // Hide the hint once the full resolution mip has streamed in.\n        loadingHint.SetActive(painting.streamingMipmaps && painting.loadedMipmapLevel > 0);\n    }\n}\n",
-      "explanation": "`loadedMipmapLevel` is the highest resolution mip currently in memory; 0 means full resolution. The script shows a hint until the painting has fully streamed in.",
+      "explanation": "`loadedMipmapLevel` is the highest resolution mip currently in memory, and 0 means full resolution. Until the painting has fully streamed in, the script shows a hint.",
       "combine": [
         "UnityEngine.Texture2D.requestedMipmapLevel",
         "UnityEngine.Texture2D.loadingMipmapLevel"
@@ -259,7 +259,7 @@
     "loadingMipmapLevel": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StreamingProgress : WasmBehaviour\n{\n    public Texture2D poster;\n\n    [ExternallyVisible]\n    public void Report()\n    {\n        if (!poster.streamingMipmaps) return;\n        bool busy = poster.loadingMipmapLevel != poster.loadedMipmapLevel;\n        Debug.Log(busy\n            ? $\"Loading mip {poster.loadingMipmapLevel}, have {poster.loadedMipmapLevel}\"\n            : $\"Idle at mip {poster.loadedMipmapLevel}\");\n    }\n}\n",
-      "explanation": "`loadingMipmapLevel` is the mip level the streaming system is loading right now. When it differs from `loadedMipmapLevel`, a load is in progress.",
+      "explanation": "The mip level being loaded right now. If `loadingMipmapLevel` differs from `loadedMipmapLevel`, a load is in progress.",
       "combine": [
         "UnityEngine.Texture2D.loadedMipmapLevel",
         "UnityEngine.Texture2D.desiredMipmapLevel"
@@ -268,7 +268,7 @@
     "minimumMipmapLevel": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class KeepLowResLoaded : WasmBehaviour\n{\n    public Texture2D[] backdrops;\n    public int lowestMip = 2;\n\n    void Start()\n    {\n        foreach (Texture2D t in backdrops)\n        {\n            if (!t.streamingMipmaps) continue;\n            // Never stream these below mip 2 so they never look blurry up close.\n            t.minimumMipmapLevel = lowestMip;\n        }\n    }\n}\n",
-      "explanation": "`minimumMipmapLevel` sets the lowest resolution mip that streaming must keep loaded, overriding the memory budget. `ClearMinimumMipmapLevel` removes the override.",
+      "explanation": "Overrides the memory budget by setting the lowest resolution mip that streaming has to keep loaded. `ClearMinimumMipmapLevel` removes the `minimumMipmapLevel` override again.",
       "combine": [
         "UnityEngine.Texture2D.ClearMinimumMipmapLevel",
         "UnityEngine.Texture2D.streamingMipmaps"
@@ -277,7 +277,7 @@
     "mipmapLimitGroup": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MipGroupReport : WasmBehaviour\n{\n    public Texture2D[] textures;\n\n    void Start()\n    {\n        foreach (Texture2D t in textures)\n        {\n            string group = string.IsNullOrEmpty(t.mipmapLimitGroup) ? \"global\" : t.mipmapLimitGroup;\n            Debug.Log($\"{t.name} follows the {group} mipmap limit\");\n        }\n    }\n}\n",
-      "explanation": "`mipmapLimitGroup` is the name of the texture mipmap limit group set on import, or empty when the texture follows the global texture quality setting.",
+      "explanation": "Name of the texture mipmap limit group set on import. `mipmapLimitGroup` is empty when the texture follows the global texture quality setting.",
       "combine": [
         "UnityEngine.Texture2D.activeMipmapLimit",
         "UnityEngine.Texture2D.ignoreMipmapLimit"
@@ -286,7 +286,7 @@
     "normalTexture": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FlatNormals : WasmBehaviour\n{\n    public Renderer[] tiles;\n\n    [WasmSerialized] private bool flat;\n\n    [ExternallyVisible]\n    public void ToggleBumps()\n    {\n        flat = !flat;\n        var block = new MaterialPropertyBlock();\n        // The built in flat normal map removes all bump detail.\n        if (flat) block.SetTexture(\"_BumpMap\", Texture2D.normalTexture);\n        foreach (Renderer r in tiles)\n            r.SetPropertyBlock(block);\n    }\n}\n",
-      "explanation": "`normalTexture` is a built in flat normal map. Putting it into `_BumpMap` turns off bump detail, and an empty block brings the material's own normal map back.",
+      "explanation": "Put the built in flat `normalTexture` into `_BumpMap` to switch bump detail off, and clear the block to bring the material's own normal map back.",
       "combine": [
         "UnityEngine.MaterialPropertyBlock.SetTexture",
         "UnityEngine.Texture2D.grayTexture"
@@ -295,7 +295,7 @@
     "redTexture": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MissingTextureMarker : WasmBehaviour\n{\n    public Renderer[] parts;\n\n    private static readonly int MainTexId = Shader.PropertyToID(\"_MainTex\");\n\n    void Start()\n    {\n        var block = new MaterialPropertyBlock();\n        foreach (Renderer r in parts)\n        {\n            if (r.sharedMaterial.GetTexture(MainTexId) != null) continue;\n            // Make untextured parts obvious while testing.\n            block.SetTexture(MainTexId, Texture2D.redTexture);\n            r.SetPropertyBlock(block);\n        }\n    }\n}\n",
-      "explanation": "`redTexture` is a built in solid red texture. Marking parts that have no main texture makes setup mistakes easy to spot while testing a prop.",
+      "explanation": "While testing a prop, paint parts that have no main texture with the built in solid red `redTexture`, and setup mistakes stand out at a glance.",
       "combine": [
         "UnityEngine.Material.GetTexture",
         "UnityEngine.Texture2D.whiteTexture"
@@ -304,7 +304,7 @@
     "requestedMipmapLevel": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ZoomedPainting : WasmBehaviour\n{\n    public Texture2D painting;\n    public float closeDistance = 2f;\n    public Transform viewer;\n\n    void Update()\n    {\n        if (!painting.streamingMipmaps) return;\n        float d = Vector3.Distance(viewer.position, transform.position);\n        if (d < closeDistance) painting.requestedMipmapLevel = 0;\n        else painting.ClearRequestedMipmapLevel();\n    }\n}\n",
-      "explanation": "`requestedMipmapLevel` asks texture streaming to load a specific mip level, here full resolution while a viewer is close. Clearing the request returns control to the streaming system.",
+      "explanation": "Asks texture streaming for a specific mip level, in this case full resolution while a viewer is close. Clear `requestedMipmapLevel` to give control back to the streaming system.",
       "combine": [
         "UnityEngine.Texture2D.ClearRequestedMipmapLevel",
         "UnityEngine.Texture2D.loadedMipmapLevel"
@@ -313,7 +313,7 @@
     "streamingMipmaps": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StreamingAudit : WasmBehaviour\n{\n    public Texture2D[] textures;\n\n    void Start()\n    {\n        int streamed = 0;\n        foreach (Texture2D t in textures)\n            if (t.streamingMipmaps) streamed++;\n        Debug.Log($\"{streamed} of {textures.Length} textures use mipmap streaming\");\n    }\n}\n",
-      "explanation": "`streamingMipmaps` is true when the texture was imported with mipmap streaming. All the `*MipmapLevel` members only do something for these textures.",
+      "explanation": "True when the texture was imported with mipmap streaming. Without `streamingMipmaps`, none of the `*MipmapLevel` members do anything.",
       "combine": [
         "UnityEngine.Texture2D.requestedMipmapLevel",
         "UnityEngine.Texture2D.streamingMipmapsPriority"
@@ -322,7 +322,7 @@
     "streamingMipmapsPriority": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StreamingPriorityList : WasmBehaviour\n{\n    public Texture2D[] textures;\n\n    void Start()\n    {\n        foreach (Texture2D t in textures)\n        {\n            if (t.streamingMipmaps)\n                Debug.Log($\"{t.name}: streaming priority {t.streamingMipmapsPriority}\");\n        }\n    }\n}\n",
-      "explanation": "`streamingMipmapsPriority` is the import time priority that decides which textures keep detail first when the streaming budget is tight. It is read only at runtime.",
+      "explanation": "When the streaming budget is tight, `streamingMipmapsPriority` decides which textures keep their detail first. It is set at import, and at runtime you can only read it.",
       "combine": [
         "UnityEngine.Texture2D.streamingMipmaps",
         "UnityEngine.Texture2D.desiredMipmapLevel"
@@ -340,7 +340,7 @@
     "whiteTexture": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ResetMask : WasmBehaviour\n{\n    public Renderer[] parts;\n\n    [ExternallyVisible]\n    public void ShowEverything()\n    {\n        var block = new MaterialPropertyBlock();\n        // A white mask keeps every pixel of the effect visible.\n        block.SetTexture(\"_EffectMask\", Texture2D.whiteTexture);\n        foreach (Renderer r in parts)\n            r.SetPropertyBlock(block);\n    }\n}\n",
-      "explanation": "`whiteTexture` is a built in solid white texture. As a mask or tint it means no change, so it is a handy reset value.",
+      "explanation": "As a mask or tint, the built in solid white `whiteTexture` changes nothing, making it a good value to reset to.",
       "combine": [
         "UnityEngine.Texture2D.blackTexture",
         "UnityEngine.MaterialPropertyBlock.SetTexture"

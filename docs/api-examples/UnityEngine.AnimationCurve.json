@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.AnimationCurve",
-  "summary": "A curve of keyframes you evaluate by time. Build one in code (inspector curves on a `WasmBehaviour` are not serialized) for easing, falloff and timing.",
+  "summary": "A curve of keyframes you evaluate by time, for easing, falloff and timing. Build it in code, because inspector curves on a `WasmBehaviour` are not serialized.",
   "example": {
     "title": "Eased elevator",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class EasedElevator : WasmBehaviour\n{\n    public Transform platform;\n    public float height = 4f;\n    public float duration = 3f;\n    private AnimationCurve ease;\n    private float t = 1f;\n    private bool goingUp;\n\n    void Start()\n    {\n        ease = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);\n        ease.AddKey(0.5f, 0.55f);\n    }\n\n    [ExternallyVisible]\n    public void Call()\n    {\n        goingUp = !goingUp;\n        t = 0f;\n    }\n\n    void Update()\n    {\n        if (t >= 1f) return;\n        t = Mathf.Min(1f, t + Time.deltaTime / duration);\n        float k = ease.Evaluate(goingUp ? t : 1f - t);\n        platform.localPosition = new Vector3(0f, k * height, 0f);\n    }\n}\n",
-    "explanation": "Creates an ease in and out curve at start, adds a middle key for a slight overshoot and evaluates it each frame to move the platform. Wire the call buttons to `Call`."
+    "explanation": "At start the script creates an ease in and out curve and adds a middle key for a slight overshoot, then evaluates it every frame to move the platform. Wire the call buttons to `Call`."
   },
   "combine": [
     "UnityEngine.Keyframe",
@@ -16,7 +16,7 @@
     "AddKey": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BounceCurve : WasmBehaviour\n{\n    public Transform target;\n    private AnimationCurve curve;\n\n\n    void Start()\n    {\n        curve = new AnimationCurve();\n        curve.AddKey(0f, 0f);\n        curve.AddKey(0.3f, 1f);\n        curve.AddKey(new Keyframe(1f, 0f, -2f, 0f));\n        curve.postWrapMode = WrapMode.Loop;\n    }\n\n    void Update()\n    {\n        target.localPosition = new Vector3(0f, curve.Evaluate(Time.time), 0f);\n    }\n}\n",
-      "explanation": "AddKey inserts a key by time and value or as a full Keyframe with tangents, and returns its index. The curve drives a looping bounce.",
+      "explanation": "Inserts a key, either by time and value or as a full Keyframe with tangents, and returns its index. The curve here drives a looping bounce.",
       "combine": [
         "UnityEngine.Keyframe",
         "UnityEngine.AnimationCurve.postWrapMode"
@@ -25,7 +25,7 @@
     "ClearKeys": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ResetCurve : WasmBehaviour\n{\n    public Transform target;\n    private AnimationCurve curve;\n\n\n    void Start()\n    {\n        curve = AnimationCurve.Linear(0f, 0f, 1f, 1f);\n    }\n\n    [ExternallyVisible]\n    public void Flatten()\n    {\n        curve.ClearKeys();\n        curve.AddKey(0f, 0f);\n        curve.AddKey(1f, 0f);\n    }\n\n    void Update() { target.localPosition = new Vector3(0f, curve.Evaluate(Mathf.PingPong(Time.time, 1f)), 0f); }\n}\n",
-      "explanation": "ClearKeys removes every key so you can rebuild the curve. The button flattens a motion curve so the platform stops moving.",
+      "explanation": "Removes every key so you can rebuild the curve. The button flattens a motion curve and the platform stops moving.",
       "combine": [
         "UnityEngine.AnimationCurve.AddKey"
       ]
@@ -33,7 +33,7 @@
     "Constant": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HoldCurve : WasmBehaviour\n{\n    public Transform target;\n    private AnimationCurve curve;\n\n\n    void Start()\n    {\n        curve = AnimationCurve.Constant(0f, 1f, 0.5f);\n    }\n\n    void Update()\n    {\n        target.localPosition = new Vector3(0f, curve.Evaluate(Time.time), 0f);\n    }\n}\n",
-      "explanation": "Constant makes a flat curve with one value between two times. It is a safe default before you add keys.",
+      "explanation": "A flat curve holding one value between two times. It makes a safe default before you add keys.",
       "combine": [
         "UnityEngine.AnimationCurve.Linear"
       ]
@@ -41,7 +41,7 @@
     "CopyFrom": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CurvePresets : WasmBehaviour\n{\n    public Transform target;\n    private AnimationCurve curve;\n    private AnimationCurve smooth;\n    private AnimationCurve snappy;\n\n    void Start()\n    {\n        smooth = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);\n        snappy = AnimationCurve.Linear(0f, 0f, 1f, 1f);\n        curve = new AnimationCurve();\n        curve.CopyFrom(smooth);\n    }\n\n    [ExternallyVisible]\n    public void SetStyle(bool useSnappy)\n    {\n        curve.CopyFrom(useSnappy ? snappy : smooth);\n    }\n}\n",
-      "explanation": "CopyFrom overwrites this curve's keys and wrap modes with another curve's, so code that holds the curve sees the new shape without swapping references.",
+      "explanation": "`CopyFrom` overwrites this curve's keys and wrap modes with another curve's. Code that holds on to the curve sees the new shape without any reference swapping.",
       "combine": [
         "UnityEngine.AnimationCurve.EaseInOut"
       ]
@@ -49,7 +49,7 @@
     "EaseInOut": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SmoothDoor : WasmBehaviour\n{\n    public Transform target;\n    private AnimationCurve curve;\n\n\n    void Start()\n    {\n        curve = AnimationCurve.EaseInOut(0f, 0f, 2f, 90f);\n    }\n\n    void Update()\n    {\n        target.localRotation = Quaternion.Euler(0f, curve.Evaluate(Mathf.PingPong(Time.time, 2f)), 0f);\n    }\n}\n",
-      "explanation": "EaseInOut builds a curve that starts and ends with zero slope. A door swings 90 degrees over two seconds with a soft start and stop.",
+      "explanation": "Builds a curve that starts and ends with zero slope. The door swings 90 degrees over two seconds, starting and stopping softly.",
       "combine": [
         "UnityEngine.AnimationCurve.Linear"
       ]
@@ -57,7 +57,7 @@
     "Equals": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CurveCompare : WasmBehaviour\n{\n    public Transform target;\n    private AnimationCurve curve;\n    private AnimationCurve last;\n\n    void Start()\n    {\n        curve = AnimationCurve.Linear(0f, 0f, 1f, 1f);\n        last = AnimationCurve.Linear(0f, 0f, 1f, 1f);\n        Debug.Log(\"Same shape: \" + curve.Equals(last));\n    }\n}\n",
-      "explanation": "Equals compares two curves by their keys and wrap modes. It tells you whether a rebuilt curve actually changed before you resend it.",
+      "explanation": "Compares two curves by their keys and wrap modes. Use it to find out whether a rebuilt curve actually changed before you resend it.",
       "combine": [
         "UnityEngine.AnimationCurve.GetHashCode"
       ]
@@ -65,7 +65,7 @@
     "Evaluate": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Heartbeat : WasmBehaviour\n{\n    public Transform target;\n    private AnimationCurve curve;\n    public float bpm = 70f;\n\n    void Start()\n    {\n        curve = new AnimationCurve(new Keyframe[] { new Keyframe(0f, 1f), new Keyframe(0.1f, 1.25f), new Keyframe(0.3f, 1f), new Keyframe(1f, 1f) });\n    }\n\n    void Update()\n    {\n        target.localScale = Vector3.one * curve.Evaluate(Mathf.Repeat(Time.time * bpm / 60f, 1f));\n    }\n}\n",
-      "explanation": "Evaluate samples the curve at a time. A heart prop pulses its scale on each beat.",
+      "explanation": "Samples the curve at a time. The heart prop pulses its scale on every beat.",
       "combine": [
         "UnityEngine.AnimationCurve.AddKey"
       ]
@@ -73,7 +73,7 @@
     "GetHashCode": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CurveCache : WasmBehaviour\n{\n    public Transform target;\n    private AnimationCurve curve;\n    private int lastHash;\n\n    void Start()\n    {\n        curve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);\n    }\n\n    void Update()\n    {\n        int hash = curve.GetHashCode();\n        if (hash == lastHash) return;\n        lastHash = hash;\n        Debug.Log(\"Curve changed, rebaking lookup\");\n    }\n}\n",
-      "explanation": "GetHashCode gives a hash of the curve's keys. Comparing it each frame is a cheap way to notice that a curve was edited.",
+      "explanation": "A hash of the curve's keys. Comparing it every frame is a cheap way to notice that someone edited the curve.",
       "combine": [
         "UnityEngine.AnimationCurve.Equals"
       ]
@@ -81,7 +81,7 @@
     "Linear": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LinearSlide : WasmBehaviour\n{\n    public Transform target;\n    private AnimationCurve curve;\n\n\n    void Start()\n    {\n        curve = AnimationCurve.Linear(0f, -1f, 1f, 1f);\n    }\n\n    void Update()\n    {\n        target.localPosition = new Vector3(curve.Evaluate(Mathf.PingPong(Time.time * 0.5f, 1f)), 0f, 0f);\n    }\n}\n",
-      "explanation": "Linear builds a straight line between two points. A slider knob moves back and forth at constant speed.",
+      "explanation": "`Linear` builds a straight line between two points. The slider knob moves back and forth at a constant speed.",
       "combine": [
         "UnityEngine.AnimationCurve.EaseInOut"
       ]
@@ -89,7 +89,7 @@
     "MoveKey": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PeakAdjust : WasmBehaviour\n{\n    public Transform target;\n    private AnimationCurve curve;\n\n\n    void Start()\n    {\n        curve = new AnimationCurve(new Keyframe[] { new Keyframe(0f, 0f), new Keyframe(0.5f, 1f), new Keyframe(1f, 0f) });\n    }\n\n    [ExternallyVisible]\n    public void SetPeak(float height)\n    {\n        curve.MoveKey(1, new Keyframe(0.5f, height));\n    }\n\n    void Update() { target.localPosition = new Vector3(0f, curve.Evaluate(Mathf.PingPong(Time.time, 1f)), 0f); }\n}\n",
-      "explanation": "MoveKey replaces a key with a new one and returns its new index. A slider raises or lowers the peak of a jump curve.",
+      "explanation": "Replaces a key with a new one and returns the new index. A slider raises or lowers the peak of a jump curve.",
       "combine": [
         "UnityEngine.AnimationCurve.keys"
       ]
@@ -97,7 +97,7 @@
     "RemoveKey": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TrimCurve : WasmBehaviour\n{\n    public Transform target;\n    private AnimationCurve curve;\n\n\n    void Start()\n    {\n        curve = new AnimationCurve(new Keyframe[] { new Keyframe(0f, 0f), new Keyframe(0.5f, 2f), new Keyframe(1f, 0f) });\n    }\n\n    [ExternallyVisible]\n    public void RemoveBump()\n    {\n        if (curve.length > 2) curve.RemoveKey(1);\n    }\n\n    void Update() { target.localPosition = new Vector3(0f, curve.Evaluate(Mathf.PingPong(Time.time, 1f)), 0f); }\n}\n",
-      "explanation": "RemoveKey deletes the key at an index. The button removes the bump from a path so the object moves straight.",
+      "explanation": "Deletes the key at an index. Press the button and the bump in the path disappears, so the object moves straight.",
       "combine": [
         "UnityEngine.AnimationCurve.length"
       ]
@@ -105,7 +105,7 @@
     "SmoothTangents": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SoftWave : WasmBehaviour\n{\n    public Transform target;\n    private AnimationCurve curve;\n\n\n    void Start()\n    {\n        curve = new AnimationCurve(new Keyframe[] { new Keyframe(0f, 0f), new Keyframe(0.5f, 1f), new Keyframe(1f, 0f) });\n        for (int i = 0; i < curve.length; i++) curve.SmoothTangents(i, 0f);\n        curve.postWrapMode = WrapMode.Loop;\n    }\n\n    void Update()\n    {\n        target.localPosition = new Vector3(0f, curve.Evaluate(Time.time), 0f);\n    }\n}\n",
-      "explanation": "SmoothTangents makes the in and out tangents of a key match, removing corners. Keys built in code start with flat tangents otherwise.",
+      "explanation": "Makes a key's in and out tangents match, which removes corners. Keys built in code otherwise start out with flat tangents.",
       "combine": [
         "UnityEngine.Keyframe.inTangent"
       ]
@@ -113,7 +113,7 @@
     "keys": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CurveDump : WasmBehaviour\n{\n    public Transform target;\n    private AnimationCurve curve;\n\n\n    void Start()\n    {\n        curve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);\n        Keyframe[] ks = curve.keys;\n        for (int i = 0; i < ks.Length; i++) ks[i].value *= 2f;\n        curve.keys = ks;\n    }\n\n    void Update()\n    {\n        target.localPosition = new Vector3(0f, curve.Evaluate(Time.time), 0f);\n    }\n}\n",
-      "explanation": "keys returns a copy of all keyframes. Edit the array and assign it back to change the curve, here doubling every value.",
+      "explanation": "A copy of all the keyframes. Edit the array and assign it back to change the curve; here every value gets doubled.",
       "combine": [
         "UnityEngine.Keyframe.value"
       ]
@@ -121,7 +121,7 @@
     "length": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class KeyCount : WasmBehaviour\n{\n    public Transform target;\n    private AnimationCurve curve;\n\n\n    void Start()\n    {\n        curve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);\n        curve.AddKey(0.5f, 0.8f);\n        Debug.Log(\"Curve has \" + curve.length + \" keys, last at \" + curve[curve.length - 1].time);\n    }\n}\n",
-      "explanation": "length is the number of keys. Use it with the indexer to read the last key's time, which is the curve's duration.",
+      "explanation": "`length` is the number of keys. With the indexer, it gets you the last key's time, which is the curve's duration.",
       "combine": [
         "UnityEngine.AnimationCurve.Item"
       ]
@@ -129,7 +129,7 @@
     "postWrapMode": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PingPongCurve : WasmBehaviour\n{\n    public Transform target;\n    private AnimationCurve curve;\n\n\n    void Start()\n    {\n        curve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);\n        curve.postWrapMode = WrapMode.PingPong;\n    }\n\n    void Update()\n    {\n        target.localPosition = new Vector3(0f, curve.Evaluate(Time.time), 0f);\n    }\n}\n",
-      "explanation": "postWrapMode sets what Evaluate returns after the last key: clamp, loop or ping pong. With PingPong the object bobs forever from plain Time.time.",
+      "explanation": "What `Evaluate` returns after the last key: clamp, loop or ping pong. With PingPong, the object bobs forever off plain `Time.time`.",
       "combine": [
         "UnityEngine.AnimationCurve.preWrapMode"
       ]
@@ -137,7 +137,7 @@
     "preWrapMode": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LoopBefore : WasmBehaviour\n{\n    public Transform target;\n    private AnimationCurve curve;\n\n\n    void Start()\n    {\n        curve = AnimationCurve.Linear(0f, 0f, 1f, 1f);\n        curve.preWrapMode = WrapMode.Loop;\n    }\n\n    void Update()\n    {\n        target.localPosition = new Vector3(0f, curve.Evaluate(-Time.time), 0f);\n    }\n}\n",
-      "explanation": "preWrapMode sets what Evaluate returns before the first key. Looping it lets negative times repeat the curve, here running it backwards.",
+      "explanation": "What `Evaluate` returns before the first key. Set it to loop and negative times repeat the curve, which here runs it backwards.",
       "combine": [
         "UnityEngine.AnimationCurve.postWrapMode"
       ]
@@ -145,7 +145,7 @@
     "Item": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FirstAndLast : WasmBehaviour\n{\n    public Transform target;\n    private AnimationCurve curve;\n\n\n    void Start()\n    {\n        curve = AnimationCurve.EaseInOut(0f, 2f, 3f, 5f);\n        // The Item indexer reads one key: curve[i]\n        Keyframe first = curve[0];\n        Keyframe last = curve[curve.length - 1];\n        Debug.Log(\"Runs from \" + first.value + \" to \" + last.value + \" over \" + (last.time - first.time) + \" s\");\n    }\n}\n",
-      "explanation": "The Item indexer (curve[i]) returns a copy of one key. Read the first and last keys to get a curve's range and duration.",
+      "explanation": "The `Item` indexer (`curve[i]`) returns a copy of one key. Read the first and last keys to get the curve's range and duration.",
       "combine": [
         "UnityEngine.AnimationCurve.length",
         "UnityEngine.AnimationCurve.keys"

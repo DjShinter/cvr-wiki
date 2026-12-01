@@ -16,7 +16,7 @@
     "GetFlexibleHeight": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class FlexHeightCheck : WasmBehaviour\n{\n    public RectTransform panel;\n    public RectTransform content;\n\n    [ExternallyVisible]\n    public void Fit()\n    {\n        float flex = LayoutUtility.GetFlexibleHeight(content);\n        Debug.Log(flex > 0f ? \"Content grows to fill height\" : \"Content keeps its height\");\n    }\n}\n",
-      "explanation": "GetFlexibleHeight returns how much extra vertical space the element wants to take, from its layout components. Zero means it does not stretch.",
+      "explanation": "How much extra vertical space the element wants to take, according to its layout components. Zero means it does not stretch.",
       "combine": [
         "UnityEngine.UI.LayoutUtility.GetFlexibleWidth"
       ]
@@ -24,7 +24,7 @@
     "GetFlexibleSize": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class FlexAxisCheck : WasmBehaviour\n{\n    public RectTransform panel;\n    public RectTransform content;\n\n    [ExternallyVisible]\n    public void Fit()\n    {\n        for (int axis = 0; axis < 2; axis++)\n            Debug.Log($\"Axis {axis} flexible {LayoutUtility.GetFlexibleSize(content, axis)}\");\n    }\n}\n",
-      "explanation": "GetFlexibleSize is the axis based form: 0 for horizontal and 1 for vertical.",
+      "explanation": "The axis based form of the flexible size: 0 for horizontal, 1 for vertical.",
       "combine": [
         "UnityEngine.UI.LayoutUtility.GetFlexibleWidth",
         "UnityEngine.UI.LayoutUtility.GetFlexibleHeight"
@@ -33,7 +33,7 @@
     "GetFlexibleWidth": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class FlexWidthCheck : WasmBehaviour\n{\n    public RectTransform panel;\n    public RectTransform content;\n\n    [ExternallyVisible]\n    public void Fit()\n    {\n        if (LayoutUtility.GetFlexibleWidth(content) <= 0f) panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, LayoutUtility.GetPreferredWidth(content));\n    }\n}\n",
-      "explanation": "GetFlexibleWidth tells whether the element wants extra horizontal space. If not, the panel is set to the content's preferred width.",
+      "explanation": "Tells whether the element wants extra horizontal space. If it does not, the panel is set to the content's preferred width.",
       "combine": [
         "UnityEngine.UI.LayoutUtility.GetPreferredWidth"
       ]
@@ -41,7 +41,7 @@
     "GetMinHeight": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class MinHeightPanel : WasmBehaviour\n{\n    public RectTransform panel;\n    public RectTransform content;\n\n    [ExternallyVisible]\n    public void Fit()\n    {\n        float h = Mathf.Max(LayoutUtility.GetMinHeight(content), 40f);\n        panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, h);\n    }\n}\n",
-      "explanation": "GetMinHeight is the smallest height the element can have. The panel never shrinks below it or below 40 units.",
+      "explanation": "The smallest height the element can have. The panel never shrinks below it or below 40 units.",
       "combine": [
         "UnityEngine.UI.LayoutUtility.GetPreferredHeight"
       ]
@@ -49,7 +49,7 @@
     "GetMinSize": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class MinSizePanel : WasmBehaviour\n{\n    public RectTransform panel;\n    public RectTransform content;\n\n    [ExternallyVisible]\n    public void Fit()\n    {\n        panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, LayoutUtility.GetMinSize(content, 0));\n        panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, LayoutUtility.GetMinSize(content, 1));\n    }\n}\n",
-      "explanation": "GetMinSize returns the minimum size along an axis (0 horizontal, 1 vertical). The panel shrinks to the smallest size its content allows.",
+      "explanation": "Minimum size along an axis (0 horizontal, 1 vertical). Here the panel shrinks to the smallest size its content allows.",
       "combine": [
         "UnityEngine.UI.LayoutUtility.GetMinWidth",
         "UnityEngine.UI.LayoutUtility.GetMinHeight"
@@ -58,7 +58,7 @@
     "GetMinWidth": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class MinWidthButton : WasmBehaviour\n{\n    public RectTransform panel;\n    public RectTransform content;\n\n    [ExternallyVisible]\n    public void Fit()\n    {\n        panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, LayoutUtility.GetMinWidth(content) + 16f);\n    }\n}\n",
-      "explanation": "GetMinWidth is the smallest width the element can have. A button gets that width plus padding.",
+      "explanation": "The smallest width the element can have. A button gets that width plus padding.",
       "combine": [
         "UnityEngine.UI.LayoutUtility.GetMinHeight"
       ]
@@ -66,7 +66,7 @@
     "GetPreferredHeight": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class AutoHeightPanel : WasmBehaviour\n{\n    public RectTransform panel;\n    public RectTransform content;\n\n    [ExternallyVisible]\n    public void Fit()\n    {\n        panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, LayoutUtility.GetPreferredHeight(content) + 20f);\n    }\n}\n",
-      "explanation": "GetPreferredHeight is the height the element would like, such as the height a text block needs for all its lines. The panel grows to fit the text.",
+      "explanation": "The height the element would like, such as what a text block needs for all its lines. The panel grows to fit the text.",
       "combine": [
         "UnityEngine.UI.LayoutUtility.GetPreferredWidth",
         "UnityEngine.RectTransform.SetSizeWithCurrentAnchors"
@@ -75,7 +75,7 @@
     "GetPreferredSize": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class AutoSizePanel : WasmBehaviour\n{\n    public RectTransform panel;\n    public RectTransform content;\n\n    [ExternallyVisible]\n    public void Fit()\n    {\n        float w = LayoutUtility.GetPreferredSize(content, 0);\n        float h = LayoutUtility.GetPreferredSize(content, 1);\n        panel.sizeDelta = new Vector2(w + 20f, h + 20f);\n    }\n}\n",
-      "explanation": "GetPreferredSize is the axis based form of the preferred width and height.",
+      "explanation": "The axis based form of the preferred width and height.",
       "combine": [
         "UnityEngine.UI.LayoutUtility.GetPreferredWidth",
         "UnityEngine.UI.LayoutUtility.GetPreferredHeight"
@@ -84,7 +84,7 @@
     "GetPreferredWidth": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class TooltipWidth : WasmBehaviour\n{\n    public RectTransform panel;\n    public RectTransform content;\n\n    [ExternallyVisible]\n    public void Fit()\n    {\n        float w = Mathf.Min(LayoutUtility.GetPreferredWidth(content), 300f);\n        panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, w + 12f);\n    }\n}\n",
-      "explanation": "GetPreferredWidth is the width the content would like. A tooltip grows with its text up to 300 units.",
+      "explanation": "The width the content would like. A tooltip grows with its text up to 300 units.",
       "combine": [
         "UnityEngine.UI.LayoutUtility.GetPreferredHeight"
       ]

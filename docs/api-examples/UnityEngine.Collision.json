@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.Collision",
-  "summary": "Details of a 3D physics contact passed to `OnCollisionEnter`, `OnCollisionStay` and `OnCollisionExit`: the other collider and body, relative velocity, impulse and contact points.",
+  "summary": "The details of a 3D physics contact passed to `OnCollisionEnter`, `OnCollisionStay` and `OnCollisionExit`: the other collider and body, relative velocity, impulse and contact points.",
   "example": {
     "title": "Breakable vase",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BreakableVase : WasmBehaviour\n{\n    public GameObject intact;\n    public GameObject shards;\n    public AudioSource smash;\n    public float breakSpeed = 3f;\n\n    void OnCollisionEnter(Collision collision)\n    {\n        if (!intact.activeSelf) return;\n        float speed = collision.relativeVelocity.magnitude;\n        if (speed < breakSpeed) return;\n\n        ContactPoint contact = collision.GetContact(0);\n        smash.transform.position = contact.point;\n        smash.Play();\n        intact.SetActive(false);\n        shards.SetActive(true);\n        Debug.Log(\"Broken by \" + collision.gameObject.name + \" at \" + speed.ToString(\"F1\") + \" m/s\");\n    }\n}\n",
-    "explanation": "Breaks the vase when it hits something faster than three meters per second, plays the smash sound at the first contact point and swaps the model for shards. The prop needs a `Rigidbody` and collider on the same object as the script."
+    "explanation": "If the vase hits something faster than three meters per second it breaks: the smash sound plays at the first contact point and the model is swapped for shards. The prop needs a `Rigidbody` and a collider on the same object as the script."
   },
   "combine": [
     "UnityEngine.ContactPoint",
@@ -16,7 +16,7 @@
     "GetContact": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SparkAtHit : WasmBehaviour\n{\n    public ParticleSystem sparks;\n\n    void OnCollisionEnter(Collision collision)\n    {\n        ContactPoint contact = collision.GetContact(0);\n        sparks.transform.position = contact.point;\n        sparks.transform.rotation = Quaternion.LookRotation(contact.normal);\n        sparks.Play();\n    }\n}\n",
-      "explanation": "Returns one contact point without allocating an array. The first contact is enough to place an impact effect facing out of the surface.",
+      "explanation": "Returns one contact point without allocating an array. For placing an impact effect facing out of the surface, the first contact is enough.",
       "combine": [
         "UnityEngine.Collision.contactCount",
         "UnityEngine.ContactPoint.normal"
@@ -25,7 +25,7 @@
     "GetContacts": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FootprintMarks : WasmBehaviour\n{\n    public Transform marker;\n    private ContactPoint[] buffer = new ContactPoint[8];\n\n    void OnCollisionEnter(Collision collision)\n    {\n        int n = collision.GetContacts(buffer);\n        Vector3 sum = Vector3.zero;\n        for (int i = 0; i < n; i++) sum += buffer[i].point;\n        if (n > 0) marker.position = sum / n;\n    }\n}\n",
-      "explanation": "Fills a reusable array with the contacts and returns how many were written, so collisions don't allocate every frame. Averaging them gives the middle of the contact patch.",
+      "explanation": "Fills a reusable array with the contacts and returns how many were written, so collisions don't allocate every frame. Averaging the points gives you the middle of the contact patch.",
       "combine": [
         "UnityEngine.Collision.GetContact",
         "UnityEngine.Collision.contactCount"
@@ -34,7 +34,7 @@
     "articulationBody": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ArmHit : WasmBehaviour\n{\n    void OnCollisionEnter(Collision collision)\n    {\n        if (collision.articulationBody != null) Debug.Log($\"Hit robot arm link {collision.articulationBody.name}\");\n    }\n}\n",
-      "explanation": "The ArticulationBody of the object hit, or null. Articulation bodies only exist in worlds, so this is a world example.",
+      "explanation": "The ArticulationBody of the object that was hit, or null. Articulation bodies only exist in worlds, so the script targets a world.",
       "combine": [
         "UnityEngine.Collision.body",
         "UnityEngine.ArticulationBody"
@@ -43,7 +43,7 @@
     "body": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AnyBodyHit : WasmBehaviour\n{\n    void OnCollisionEnter(Collision collision)\n    {\n        Component other = collision.body;\n        Debug.Log(other != null ? $\"Hit body {other.name}\" : \"Hit static geometry\");\n    }\n}\n",
-      "explanation": "The Rigidbody or ArticulationBody of the other object as a Component, or null for static colliders. Use it when you handle both kinds.",
+      "explanation": "The other object's Rigidbody or ArticulationBody as a Component, or null for static colliders. Reach for it when you handle both kinds.",
       "combine": [
         "UnityEngine.Collision.rigidbody",
         "UnityEngine.Collision.articulationBody"
@@ -52,7 +52,7 @@
     "collider": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TagByCollider : WasmBehaviour\n{\n    public AudioSource metal;\n    public AudioSource wood;\n\n    void OnCollisionEnter(Collision collision)\n    {\n        if (collision.collider.sharedMaterial != null && collision.collider.sharedMaterial.name.Contains(\"Metal\")) metal.Play();\n        else wood.Play();\n    }\n}\n",
-      "explanation": "The specific collider that was hit, which can be a child of the object. Its physics material makes a good key for impact sounds.",
+      "explanation": "The specific collider that was hit, possibly on a child of the object. Its physics material works well as a key for picking impact sounds.",
       "combine": [
         "UnityEngine.Collider.sharedMaterial",
         "UnityEngine.Collision.gameObject"
@@ -61,7 +61,7 @@
     "contactCount": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GroundedCheck : WasmBehaviour\n{\n    private bool grounded;\n\n    void OnCollisionEnter(Collision collision)\n    {\n        grounded = collision.contactCount > 0 && collision.GetContact(0).normal.y > 0.7f;\n    }\n}\n",
-      "explanation": "The number of contacts in this collision. Check it before calling `GetContact`, here to decide whether a ball has landed on a floor.",
+      "explanation": "How many contacts this collision has. Check it before calling `GetContact`; the example uses it to decide whether a ball has landed on a floor.",
       "combine": [
         "UnityEngine.Collision.GetContact"
       ]
@@ -69,7 +69,7 @@
     "contacts": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AllContacts : WasmBehaviour\n{\n    void OnCollisionEnter(Collision collision)\n    {\n        foreach (ContactPoint c in collision.contacts)\n            Debug.DrawRay(c.point, c.normal * 0.2f, Color.red, 1f);\n    }\n}\n",
-      "explanation": "Every contact as a new array. It allocates each call, so prefer `GetContacts` in collisions that happen often.",
+      "explanation": "Every contact, as a new array. Since it allocates on each call, prefer `GetContacts` for collisions that happen often.",
       "combine": [
         "UnityEngine.Collision.GetContacts"
       ]
@@ -77,7 +77,7 @@
     "gameObject": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class BallInHoop : WasmBehaviour\n{\n    public TMP_Text score;\n    private int points;\n\n    void OnCollisionEnter(Collision collision)\n    {\n        if (collision.gameObject.name.StartsWith(\"Ball\"))\n        {\n            points++;\n            score.text = points.ToString();\n        }\n    }\n}\n",
-      "explanation": "The GameObject that was hit, the usual way to identify what the object touched.",
+      "explanation": "The GameObject that was hit, and the usual way to tell what the object touched.",
       "combine": [
         "UnityEngine.Collision.transform"
       ]
@@ -85,7 +85,7 @@
     "impulse": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ImpactDamage : WasmBehaviour\n{\n    public float health = 100f;\n\n    void OnCollisionEnter(Collision collision)\n    {\n        float hit = collision.impulse.magnitude;\n        health -= hit * 2f;\n        if (health <= 0f) gameObject.SetActive(false);\n    }\n}\n",
-      "explanation": "The total impulse applied to resolve the collision. Unlike speed it accounts for mass, so a heavy crate does more damage than a light ball at the same speed.",
+      "explanation": "The total impulse applied to resolve the collision. Unlike speed it takes mass into account, so a heavy crate does more damage than a light ball moving just as fast.",
       "combine": [
         "UnityEngine.Collision.relativeVelocity"
       ]
@@ -93,7 +93,7 @@
     "relativeVelocity": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ThudVolume : WasmBehaviour\n{\n    public AudioSource thud;\n\n    void OnCollisionEnter(Collision collision)\n    {\n        thud.volume = Mathf.Clamp01(collision.relativeVelocity.magnitude / 10f);\n        thud.Play();\n    }\n}\n",
-      "explanation": "The relative speed of the two objects at impact. Scaling a sound's volume with it makes soft bumps quiet and hard hits loud.",
+      "explanation": "How fast the two objects were moving relative to each other at impact. Scale a sound's volume with it and soft bumps stay quiet while hard hits are loud.",
       "combine": [
         "UnityEngine.Collision.impulse",
         "UnityEngine.AudioSource.volume"
@@ -102,7 +102,7 @@
     "rigidbody": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class KnockBack : WasmBehaviour\n{\n    public float push = 3f;\n\n    void OnCollisionEnter(Collision collision)\n    {\n        if (collision.rigidbody != null)\n            collision.rigidbody.AddForce(-collision.GetContact(0).normal * push, ForceMode.Impulse);\n    }\n}\n",
-      "explanation": "The Rigidbody of the other object, or null if it has none. Here a bumper pushes whatever hits it away from the surface.",
+      "explanation": "The other object's Rigidbody, or null if it has none. The bumper uses it to push whatever hits it away from the surface.",
       "combine": [
         "UnityEngine.Rigidbody.AddForce",
         "UnityEngine.Collision.body"
@@ -111,7 +111,7 @@
     "transform": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StickOnHit : WasmBehaviour\n{\n    void OnCollisionEnter(Collision collision)\n    {\n        if (collision.rigidbody == null) transform.SetParent(collision.transform, true);\n    }\n}\n",
-      "explanation": "The transform of the object hit. Parenting to it makes a dart stick to static targets.",
+      "explanation": "The transform of the object that was hit. Parent a dart to it and the dart sticks to static targets.",
       "combine": [
         "UnityEngine.Collision.gameObject",
         "UnityEngine.Transform.SetParent"

@@ -1,11 +1,11 @@
 {
   "type": "TMPro.TMP_LinkInfo",
-  "summary": "Describes one `<link=\"id\">` tag in a laid out TextMeshPro text: where its text starts, how long it is and the id string. Read the array from `textInfo.linkInfo`.",
+  "summary": "One `<link=\"id\">` tag in laid out TextMeshPro text: where the link text starts, how long it is, and the id string. The full array is in `textInfo.linkInfo`.",
   "example": {
     "title": "Show details for a link on a rules board",
     "target": "prop",
     "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class LinkDirectory : WasmBehaviour\n{\n    public TextMeshPro board;\n    public TextMeshPro detail;\n    private int current;\n\n    [ExternallyVisible]\n    public void NextLink()\n    {\n        board.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = board.textInfo;\n        if (info.linkCount == 0) return;\n\n        current = (current + 1) % info.linkCount;\n        TMP_LinkInfo link = info.linkInfo[current];\n        detail.text = link.GetLinkText() + \"\\n<size=60%>\" + link.GetLinkID() + \"</size>\";\n        Debug.Log(\"Link starts at character \" + link.linkTextfirstCharacterIndex);\n    }\n}\n",
-    "explanation": "Cycles through the `<link>` tags on a board each time a button is pressed and shows the link's text and id on a second label. Write board text such as `<link=\"discord\">Our Discord</link>` and wire a button to `NextLink`."
+    "explanation": "Every press of the button moves on to the next `<link>` tag on the board and shows that link's text and id on a second label. Write board text such as `<link=\"discord\">Our Discord</link>` and wire a button to `NextLink`."
   },
   "combine": [
     "TMPro.TMP_TextInfo.linkInfo",
@@ -16,7 +16,7 @@
     "hashCode": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class LinkHash : WasmBehaviour\n{\n    public TextMeshPro board;\n\n    [ExternallyVisible]\n    public void Scan()\n    {\n        board.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = board.textInfo;\n        for (int i = 0; i < info.linkCount; i++)\n        {\n            TMP_LinkInfo link = info.linkInfo[i];\n            if (link.hashCode == TMP_TextUtilities.GetSimpleHashCode(\"rules\")) Debug.Log(\"Found the rules link\");\n        }\n    }\n}\n",
-      "explanation": "A hash of the link ID, cheaper to compare than the string.",
+      "explanation": "A hash of the link ID, and cheaper to compare than the string.",
       "combine": [
         "TMPro.TMP_LinkInfo.GetLinkID"
       ]
@@ -24,7 +24,7 @@
     "linkIdFirstCharacterIndex": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class IdPosition : WasmBehaviour\n{\n    public TextMeshPro board;\n\n    [ExternallyVisible]\n    public void Scan()\n    {\n        board.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = board.textInfo;\n        for (int i = 0; i < info.linkCount; i++)\n        {\n            TMP_LinkInfo link = info.linkInfo[i];\n            Debug.Log($\"Link {i} id starts at {link.linkIdFirstCharacterIndex} in the source text\");\n        }\n    }\n}\n",
-      "explanation": "Where the link ID starts inside the raw text, including the tag. Mostly useful for editing the source string.",
+      "explanation": "Where the link ID starts in the raw text, tag included. You mainly need it when editing the source string.",
       "combine": [
         "TMPro.TMP_LinkInfo.linkIdLength"
       ]
@@ -32,7 +32,7 @@
     "linkIdLength": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class IdLength : WasmBehaviour\n{\n    public TextMeshPro board;\n\n    [ExternallyVisible]\n    public void Scan()\n    {\n        board.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = board.textInfo;\n        for (int i = 0; i < info.linkCount; i++)\n        {\n            TMP_LinkInfo link = info.linkInfo[i];\n            if (link.linkIdLength > 32) Debug.Log($\"Link {i} has a very long id\");\n        }\n    }\n}\n",
-      "explanation": "The number of characters in the link ID.",
+      "explanation": "Character count of the link ID.",
       "combine": [
         "TMPro.TMP_LinkInfo.linkIdFirstCharacterIndex",
         "TMPro.TMP_LinkInfo.GetLinkID"
@@ -41,7 +41,7 @@
     "linkTextfirstCharacterIndex": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class HighlightLink : WasmBehaviour\n{\n    public TextMeshPro board;\n\n    [ExternallyVisible]\n    public void Scan()\n    {\n        board.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = board.textInfo;\n        for (int i = 0; i < info.linkCount; i++)\n        {\n            TMP_LinkInfo link = info.linkInfo[i];\n            TMP_CharacterInfo first = info.characterInfo[link.linkTextfirstCharacterIndex];\n            Debug.Log($\"Link {i} starts at {board.transform.TransformPoint(first.bottomLeft)}\");\n        }\n    }\n}\n",
-      "explanation": "The index of the first visible character of the link text in `textInfo.characterInfo`, which gives you its position for placing a highlight or hit box.",
+      "explanation": "Index of the link text's first visible character in `textInfo.characterInfo`. That character's position tells you where to put a highlight or hit box.",
       "combine": [
         "TMPro.TMP_LinkInfo.linkTextLength",
         "TMPro.TMP_CharacterInfo"
@@ -50,7 +50,7 @@
     "linkTextLength": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class LinkSpan : WasmBehaviour\n{\n    public TextMeshPro board;\n\n    [ExternallyVisible]\n    public void Scan()\n    {\n        board.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = board.textInfo;\n        for (int i = 0; i < info.linkCount; i++)\n        {\n            TMP_LinkInfo link = info.linkInfo[i];\n            Debug.Log($\"Link {i} covers {link.linkTextLength} characters\");\n        }\n    }\n}\n",
-      "explanation": "The number of visible characters in the link text.",
+      "explanation": "How many visible characters the link text has.",
       "combine": [
         "TMPro.TMP_LinkInfo.linkTextfirstCharacterIndex"
       ]
@@ -58,7 +58,7 @@
     "textComponent": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class OwnerText : WasmBehaviour\n{\n    public TextMeshPro board;\n\n    [ExternallyVisible]\n    public void Scan()\n    {\n        board.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = board.textInfo;\n        for (int i = 0; i < info.linkCount; i++)\n        {\n            TMP_LinkInfo link = info.linkInfo[i];\n            Debug.Log($\"Link {i} belongs to {link.textComponent.name}\");\n        }\n    }\n}\n",
-      "explanation": "The text component that owns the link.",
+      "explanation": "The text component the link belongs to.",
       "combine": [
         "TMPro.TMP_Text.textInfo"
       ]
@@ -66,7 +66,7 @@
     "GetLinkID": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class LinkActions : WasmBehaviour\n{\n    public TextMeshPro board;\n    public GameObject rulesPanel;\n\n    [ExternallyVisible]\n    public void Scan()\n    {\n        board.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = board.textInfo;\n        for (int i = 0; i < info.linkCount; i++)\n        {\n            TMP_LinkInfo link = info.linkInfo[i];\n            if (link.GetLinkID() == \"rules\") rulesPanel.SetActive(true);\n        }\n    }\n}\n",
-      "explanation": "The ID from `<link=\"id\">`, which is what scripts usually branch on.",
+      "explanation": "Returns the ID from `<link=\"id\">`, which is usually what a script branches on.",
       "combine": [
         "TMPro.TMP_LinkInfo.GetLinkText",
         "TMPro.TMP_TextInfo.linkInfo"
@@ -75,7 +75,7 @@
     "GetLinkText": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class LinkList : WasmBehaviour\n{\n    public TextMeshPro board;\n    public TextMeshPro index;\n\n    [ExternallyVisible]\n    public void Scan()\n    {\n        board.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = board.textInfo;\n        for (int i = 0; i < info.linkCount; i++)\n        {\n            TMP_LinkInfo link = info.linkInfo[i];\n            index.text += link.GetLinkText() + \"\\n\";\n        }\n    }\n}\n",
-      "explanation": "The visible text between the link tags, here collected into an index board.",
+      "explanation": "The visible text between the link tags. Here the texts are collected into an index board.",
       "combine": [
         "TMPro.TMP_LinkInfo.GetLinkID"
       ]

@@ -4,15 +4,17 @@ description: "UnityEngine.RenderTexture for ChilloutVR WASM scripts: 33 bound me
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A texture a camera or shader can render into. Props use render textures assigned in the inspector for camera screens and mirrors; worlds can also create them and borrow temporaries, within the game's size guards. It has 33 bound members and works in worlds and props. Of these, 3 members are world-only, so props and avatars get a stub that does nothing. In avatars, 30 members throw in the current game build and none run.
+A texture that a camera or shader renders into. Props use render textures assigned in the inspector for camera screens and mirrors, and worlds can also create their own or borrow temporaries, within the game's size guards. Scripts in worlds and props can use 33 bound members, although 3 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 30 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="limited" avatar="limited" />
 
-Unity reference: [UnityEngine.RenderTexture](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexture) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexture); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Show a security camera on a monitor** (world script). A world creates a render texture at load, points a camera at it and shows it on a monitor. Release the texture when the script goes away. Creating render textures is world only, and the game refuses sizes above 16384 per side or 1 GiB.
+### Show a security camera on a monitor
+
+At load the world creates a render texture, points a camera at it and shows the result on a monitor. Release the texture when the script goes away. Only worlds can create render textures, and the game refuses anything above 16384 per side or 1 GiB. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -45,7 +47,15 @@ public partial class SecurityCameraFeed : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -87,7 +97,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### antiAliasing
 
-`antiAliasing` is the number of MSAA samples: 1, 2, 4 or 8. It can only change while the texture is released, so the prop releases, changes and recreates it. (prop script)
+The number of MSAA samples: 1, 2, 4 or 8. `antiAliasing` can only change while the texture is released, so the prop releases it, changes the value and recreates it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -116,7 +126,7 @@ Combine with [`RenderTexture.Release`](/wasm/api/types/unityengine/rendertexture
 
 ### autoGenerateMips
 
-`autoGenerateMips` rebuilds the mip chain each time the texture is rendered to, which only applies when `useMipMap` is on. Turn it off and call `GenerateMips` yourself to control the cost. (prop script)
+With `autoGenerateMips` on, the mip chain is rebuilt every time something renders to the texture (only when `useMipMap` is on). Turn it off and call `GenerateMips` yourself if you want to control the cost. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -148,7 +158,7 @@ Combine with [`RenderTexture.GenerateMips`](/wasm/api/types/unityengine/renderte
 
 ### bindTextureMS
 
-`bindTextureMS` binds the multisampled texture directly instead of an automatically resolved copy, for shaders that read samples themselves. Set it before the texture is created. Creating render textures is world only, and the game refuses sizes above 16384 per side or 1 GiB. (world script)
+For shaders that read individual samples, `bindTextureMS` binds the multisampled texture directly instead of an automatically resolved copy. Set it before the texture is created. Render texture creation is world only and refuses sizes above 16384 per side or 1 GiB. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -178,7 +188,7 @@ Combine with [`RenderTexture.antiAliasing`](/wasm/api/types/unityengine/renderte
 
 ### colorBuffer
 
-`colorBuffer` is the color surface of a render texture as a `RenderBuffer`. With `Camera.SetTargetBuffers`, which is world only, a camera can draw color and depth into different textures. Creating render textures is world only, and the game refuses sizes above 16384 per side or 1 GiB. (world script)
+The color surface of a render texture as a `RenderBuffer`. Combined with `Camera.SetTargetBuffers` (world only), `colorBuffer` lets a camera draw color and depth into different textures. Creating render textures is also world only, with a cap of 16384 per side or 1 GiB. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -211,7 +221,7 @@ Combine with [`RenderTexture.depthBuffer`](/wasm/api/types/unityengine/rendertex
 
 ### ConvertToEquirect
 
-`ConvertToEquirect` unwraps a cube render texture into a 2:1 equirectangular image. The world captures a 360 degree panorama of the room and shows it on a screen. `RenderToCubemap` is world only too. Creating render textures is world only, and the game refuses sizes above 16384 per side or 1 GiB. (world script)
+`ConvertToEquirect` unwraps a cube render texture into a 2:1 equirectangular image, and here the world captures a 360 degree panorama of the room and puts it on a screen. `RenderToCubemap` is world only too, as is creating render textures, which the game caps at 16384 per side or 1 GiB. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -249,7 +259,7 @@ Combine with [`Camera.RenderToCubemap`](/wasm/api/types/unityengine/camera#rende
 
 ### Create
 
-`Create` allocates the GPU resource right away; otherwise Unity does it on first use. Settings like `antiAliasing` must be set before it is created. Creating render textures is world only, and the game refuses sizes above 16384 per side or 1 GiB. (world script)
+`Create` allocates the GPU resource right away; without it Unity allocates on first use. Settings such as `antiAliasing` have to be in place before creation. Render texture creation is world only, and sizes above 16384 per side or 1 GiB are refused. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -280,7 +290,7 @@ Combine with [`RenderTexture.IsCreated`](/wasm/api/types/unityengine/rendertextu
 
 ### depth
 
-`depth` is the depth buffer precision in bits: 0, 16, 24 or 32. A camera target without depth draws 3D scenes in the wrong order. Change it only while the texture is released. (prop script)
+Depth buffer precision in bits: 0, 16, 24 or 32. Without depth, a camera target draws 3D scenes in the wrong order. Only change `depth` while the texture is released. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -310,7 +320,7 @@ Combine with [`RenderTexture.depthStencilFormat`](/wasm/api/types/unityengine/re
 
 ### depthBuffer
 
-`depthBuffer` is the depth surface of a render texture. Passing it to another camera with `SetTargetBuffers` lets an overlay be hidden behind objects drawn by the first camera. Creating render textures is world only, and the game refuses sizes above 16384 per side or 1 GiB. (world script)
+The depth surface of a render texture. Give `depthBuffer` to a second camera through `SetTargetBuffers` and its overlay can be hidden behind objects the first camera drew. Creating render textures is world only, and the game refuses sizes above 16384 per side or 1 GiB. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -343,7 +353,7 @@ Combine with [`RenderTexture.colorBuffer`](/wasm/api/types/unityengine/rendertex
 
 ### depthStencilFormat
 
-`depthStencilFormat` picks the exact depth and stencil format. `D24_UNorm_S8_UInt` gives a stencil buffer for masking shaders. Change it only while released. (prop script)
+Picks the exact depth and stencil format; `D24_UNorm_S8_UInt` gives masking shaders a stencil buffer. Change `depthStencilFormat` only while the texture is released. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -373,7 +383,7 @@ Combine with [`RenderTexture.depth`](/wasm/api/types/unityengine/rendertexture#d
 
 ### descriptor
 
-`descriptor` packs every setting of a render texture into a `RenderTextureDescriptor`. Passing it to the constructor or `GetTemporary` makes a matching texture in one step. Creating render textures is world only, and the game refuses sizes above 16384 per side or 1 GiB. (world script)
+Every setting of a render texture packed into a `RenderTextureDescriptor`. Pass `descriptor` to the constructor or `GetTemporary` to make a matching texture in one step. Creating render textures is world only, up to 16384 per side or 1 GiB. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -406,7 +416,7 @@ Combine with [`RenderTextureDescriptor`](/wasm/api/types/unityengine/rendertextu
 
 ### dimension
 
-`dimension` decides whether the render texture is 2D, a cube, a 3D volume or an array. Set it before creating the texture. Here it holds a live reflection for a chrome ball. Creating render textures is world only, and the game refuses sizes above 16384 per side or 1 GiB. (world script)
+Whether the render texture is 2D, a cube, a 3D volume or an array. Set `dimension` before creating the texture; here it is a cube holding a live reflection for a chrome ball. Only worlds can create render textures, and sizes above 16384 per side or 1 GiB are refused. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -440,7 +450,7 @@ Combine with [`RenderTexture.ConvertToEquirect`](/wasm/api/types/unityengine/ren
 
 ### DiscardContents
 
-`DiscardContents` tells the GPU it does not need to keep the previous contents, which saves bandwidth on tiled GPUs. The overload chooses color and depth separately. Put the script on the camera so `OnPreRender` runs. (prop script)
+Tells the GPU it can drop the previous contents, saving bandwidth on tiled GPUs, and the overload lets you choose color and depth separately. `DiscardContents` is called from `OnPreRender` here, so the script has to sit on the camera. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -471,7 +481,7 @@ Combine with [`RenderTexture.memorylessMode`](/wasm/api/types/unityengine/render
 
 ### enableRandomWrite
 
-`enableRandomWrite` lets compute shaders write anywhere in the texture as a `RWTexture2D`. Set it before `Create`. Compute shaders are world only. Creating render textures is world only, and the game refuses sizes above 16384 per side or 1 GiB. (world script)
+Lets compute shaders write anywhere in the texture as a `RWTexture2D`. Set `enableRandomWrite` before `Create`. Compute shaders and render texture creation are both world only, and the game refuses sizes above 16384 per side or 1 GiB. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -504,7 +514,7 @@ Combine with [`ComputeShader`](/wasm/api/types/unityengine/computeshader), [`Ren
 
 ### format
 
-`format` is the color format as a `RenderTextureFormat`. Half float formats keep values above 1, which bloom and glow effects need. (prop script)
+The color format as a `RenderTextureFormat`. Bloom and glow effects need values above 1, and half float formats in `format` keep them. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -533,7 +543,7 @@ Combine with [`RenderTexture.graphicsFormat`](/wasm/api/types/unityengine/render
 
 ### GenerateMips
 
-`GenerateMips` builds the mip chain of a render texture on demand. The floor shader samples lower mips for a rough, blurred reflection. It needs `useMipMap` and works best with `autoGenerateMips` off. Creating render textures is world only, and the game refuses sizes above 16384 per side or 1 GiB. (world script)
+Builds the mip chain on demand. A floor shader samples the lower mips for a rough, blurred reflection. `GenerateMips` needs `useMipMap` and works best with `autoGenerateMips` off. Only worlds can create render textures, up to 16384 per side or 1 GiB. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -569,7 +579,7 @@ Combine with [`RenderTexture.useMipMap`](/wasm/api/types/unityengine/rendertextu
 
 ### GetTemporary
 
-`GetTemporary` borrows a render texture from Unity's pool, which avoids allocating every frame. The game tracks temporaries and releases any you leave behind when the world unloads, but release them yourself. World only, with the usual size guard. (world script)
+Borrows a render texture from Unity's pool instead of allocating one every frame. The game tracks temporaries and releases any you leave behind when the world unloads, but release them yourself anyway. `GetTemporary` is world only and has the usual size guard. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -598,7 +608,7 @@ Combine with [`RenderTexture.ReleaseTemporary`](/wasm/api/types/unityengine/rend
 
 ### graphicsFormat
 
-`graphicsFormat` is the exact color format, including whether it is sRGB. It gives more control than `format`, for example choosing a linear 8 bit format for data. (prop script)
+The exact color format, sRGB or not. `graphicsFormat` gives finer control than `format`, for example a linear 8 bit format for data. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -632,7 +642,7 @@ Combine with [`RenderTexture.format`](/wasm/api/types/unityengine/rendertexture#
 
 ### height
 
-`height` is the texture height in pixels. Size changes only take effect after a `Release`. The prop screen switches between 16:9 and 4:3 and scales its quad to match. (prop script)
+Texture height in pixels. A size change in `height` only takes effect after a `Release`. The prop screen switches between 16:9 and 4:3 and scales its quad to match. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -663,7 +673,7 @@ Combine with [`RenderTexture.width`](/wasm/api/types/unityengine/rendertexture#w
 
 ### IsCreated
 
-`IsCreated` tells you whether the GPU resource exists. Render textures can be lost when the graphics device resets, so a prop camera screen recreates its texture when needed. (prop script)
+Render textures can be lost when the graphics device resets. `IsCreated` tells you whether the GPU resource still exists, and the prop camera screen uses it to recreate its texture when needed. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -692,7 +702,7 @@ Combine with [`RenderTexture.Create`](/wasm/api/types/unityengine/rendertexture#
 
 ### isPowerOfTwo
 
-`isPowerOfTwo` reports whether the render texture is treated as power of two sized. Mipmapped render textures behave best with power of two sizes. (prop script)
+`isPowerOfTwo` reports whether the render texture is treated as power of two sized. Mipmapped render textures behave best at power of two sizes. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -719,7 +729,7 @@ Combine with [`RenderTexture.useMipMap`](/wasm/api/types/unityengine/rendertextu
 
 ### memorylessMode
 
-`memorylessMode` lets tiled GPUs keep parts of a render texture only in on chip memory. On desktop GPUs it has no effect, so treat it as an optimisation for standalone headsets. (prop script)
+On tiled GPUs, `memorylessMode` lets parts of a render texture live only in on chip memory. Desktop GPUs ignore it; think of it as an optimisation for standalone headsets. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -746,7 +756,7 @@ Combine with [`RenderTexture.DiscardContents`](/wasm/api/types/unityengine/rende
 
 ### Release
 
-`Release` frees the GPU memory of a render texture but keeps the object, so it is recreated on next use. A prop mirror frees its memory while switched off. (prop script)
+Frees the GPU memory but keeps the object, and the texture is recreated on next use. A prop mirror calls `Release` to give back its memory while switched off. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -779,7 +789,7 @@ Combine with [`RenderTexture.Create`](/wasm/api/types/unityengine/rendertexture#
 
 ### ReleaseTemporary
 
-`ReleaseTemporary` returns a texture from `GetTemporary` to the pool. A `finally` block makes sure it goes back even if something throws. Both are world only. (world script)
+Hands a texture from `GetTemporary` back to the pool. Wrapping the call in a `finally` block makes sure it goes back even if something throws. `ReleaseTemporary` and `GetTemporary` are both world only. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
 
@@ -813,7 +823,7 @@ Combine with [`RenderTexture.GetTemporary`](/wasm/api/types/unityengine/renderte
 
 ### ResolveAntiAliasedSurface
 
-`ResolveAntiAliasedSurface` averages the samples of a multisampled texture into a normal one. It is needed when `bindTextureMS` keeps the multisampled data for a shader. Creating render textures is world only, and the game refuses sizes above 16384 per side or 1 GiB. (world script)
+Averages the samples of a multisampled texture into a normal one. You need `ResolveAntiAliasedSurface` when `bindTextureMS` keeps the multisampled data around for a shader. Creating render textures is world only, capped at 16384 per side or 1 GiB. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -850,7 +860,7 @@ Combine with [`RenderTexture.antiAliasing`](/wasm/api/types/unityengine/renderte
 
 ### sRGB
 
-`sRGB` is true when the texture converts between linear and sRGB on read and write. Data such as masks or heights should use a linear format. (prop script)
+`sRGB` is true when reads and writes convert between linear and sRGB. Masks, heights and other data belong in a linear format. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -875,7 +885,7 @@ Combine with [`RenderTexture.graphicsFormat`](/wasm/api/types/unityengine/render
 
 ### stencilFormat
 
-`stencilFormat` is the format used when the stencil part of the texture is bound for sampling with `RenderTextureSubElement.Stencil`. It is mostly useful for diagnostics. (prop script)
+The format used when the stencil part of the texture is bound for sampling with `RenderTextureSubElement.Stencil`. In practice `stencilFormat` is mostly for diagnostics. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -899,7 +909,7 @@ Combine with [`RenderTexture.depthStencilFormat`](/wasm/api/types/unityengine/re
 
 ### SupportsStencil
 
-`SupportsStencil` checks whether a render texture has a stencil buffer, which needs a depth buffer of 24 bits or more. Stencil based portal and mask shaders depend on it. (prop script)
+Stencil based portal and mask shaders need a stencil buffer, which in turn needs a depth buffer of 24 bits or more. `SupportsStencil` checks whether a render texture has one. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -924,7 +934,7 @@ Combine with [`RenderTexture.depth`](/wasm/api/types/unityengine/rendertexture#d
 
 ### useDynamicScale
 
-`useDynamicScale` makes the texture follow Unity's dynamic resolution scaling. Most ChilloutVR content leaves it off. (prop script)
+`useDynamicScale` makes the texture follow Unity's dynamic resolution scaling. Most ChilloutVR content leaves it off. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -948,7 +958,7 @@ Combine with [`RenderTexture.width`](/wasm/api/types/unityengine/rendertexture#w
 
 ### useMipMap
 
-`useMipMap` gives the render texture a mip chain, so a camera feed on a distant screen does not shimmer. Set it before the texture is created. Creating render textures is world only, and the game refuses sizes above 16384 per side or 1 GiB. (world script)
+Gives the render texture a mip chain, and a camera feed on a distant screen stops shimmering. Set `useMipMap` before the texture is created. Render texture creation is world only, capped at 16384 per side or 1 GiB. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -980,7 +990,7 @@ Combine with [`RenderTexture.autoGenerateMips`](/wasm/api/types/unityengine/rend
 
 ### volumeDepth
 
-`volumeDepth` is the number of slices of a 3D or array render texture. Every slice adds memory, so keep it small. Creating render textures is world only, and the game refuses sizes above 16384 per side or 1 GiB. (world script)
+The number of slices in a 3D or array render texture. Every slice costs memory, so keep `volumeDepth` small. Only worlds can create render textures, and the game refuses sizes above 16384 per side or 1 GiB. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1011,7 +1021,7 @@ Combine with [`RenderTexture.dimension`](/wasm/api/types/unityengine/rendertextu
 
 ### vrUsage
 
-`vrUsage` says whether the texture is meant for one or both eyes of a VR display. Scripted camera screens normally use `None`. (prop script)
+`vrUsage` says whether the texture is meant for one or both eyes of a VR display. Scripted camera screens normally use `None`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1038,7 +1048,7 @@ Combine with [`RenderTexture.descriptor`](/wasm/api/types/unityengine/rendertext
 
 ### width
 
-`width` is the texture width in pixels. Release the texture before you resize it. The prop camera screen cycles through three resolutions to trade sharpness against cost. (prop script)
+Texture width in pixels; release the texture before resizing it. The prop camera screen cycles through three resolutions with `width` to trade sharpness against cost. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1071,8 +1081,8 @@ Combine with [`RenderTexture.height`](/wasm/api/types/unityengine/rendertexture#
 
 ## Combine with
 
-These are often used together with this type: [`Camera`](/wasm/api/types/unityengine/camera), [`Material`](/wasm/api/types/unityengine/material), [`Texture2D`](/wasm/api/types/unityengine/texture2d), [`Graphics`](/wasm/api/types/unityengine/graphics).
+You will often use this type together with [`Camera`](/wasm/api/types/unityengine/camera), [`Material`](/wasm/api/types/unityengine/material), [`Texture2D`](/wasm/api/types/unityengine/texture2d) and [`Graphics`](/wasm/api/types/unityengine/graphics).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

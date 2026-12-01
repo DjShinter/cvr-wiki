@@ -1,11 +1,11 @@
 ---
 title: "CVR Face Tracking"
-description: "Drives face, eye, and mouth blendshapes from face-tracking hardware using the legacy or Unified Expressions shape set."
+description: "Drives face, eye and mouth blendshapes from face-tracking hardware using the legacy or Unified Expressions shape set."
 tags: [cck, components, avatars, face-tracking]
 source: "ABI.CCK.Components.CVRFaceTracking (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Maps face-tracking data onto blendshapes of a `SkinnedMeshRenderer` on your avatar. Pick the legacy (SRanipal style, 37 shapes) or Unified Expressions shape set and assign a blendshape to each slot.
+CVR Face Tracking maps face-tracking data onto the blendshapes of a `SkinnedMeshRenderer` on your avatar. You choose either the legacy shape set (SRanipal style, 37 shapes) or Unified Expressions, then assign a blendshape to each slot.
 
 <Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
 
@@ -28,21 +28,21 @@ TL;DR: Maps face-tracking data onto blendshapes of a `SkinnedMeshRenderer` on yo
 
 ## Editor helpers
 
-**Auto select Blendshapes** fills each slot with the first mesh blendshape whose name contains the expected shape name (case-insensitive, underscores ignored as a fallback).
+The Auto select Blendshapes button fills each slot with the first blendshape on the mesh whose name contains the expected shape name. Matching is case-insensitive, and as a fallback it ignores underscores.
 
-**Open Blendshape Generator (Experimental)** opens the face-tracking utilities window, which can generate simple tracking shapes on a copy of the mesh. **Reset to original Mesh** restores the mesh you started from. In Unified Expressions mode the inspector links to the Unified Expressions documentation.
+Open Blendshape Generator (Experimental) opens the face-tracking utilities window, which can generate simple tracking shapes on a copy of the mesh, and Reset to original Mesh puts back the mesh you started from. In Unified Expressions mode the inspector also links to the Unified Expressions documentation.
 
 ## Runtime behaviour
 
-The game has moved ahead of the CCK's data layout. It keeps a `version` number and a list of `ExpressionEntries` (expression ID, blendshape name, optional animator parameter name). When it loads a component built with the current CCK (`version` 0), `Awake` converts `FaceBlendShapes` into entries once, remapping legacy and unified slot indices to its own expression IDs. You don't set these fields from the CCK.
+The game's data layout has moved ahead of the CCK's. It keeps a `version` number and a list of `ExpressionEntries`, each holding an expression ID, a blendshape name and an optional animator parameter name. When it loads a component built with the current CCK (`version` 0), `Awake` converts `FaceBlendShapes` into entries once, remapping the legacy and unified slot indices to its own expression IDs. None of these fields are set from the CCK.
 
-On `Start` each entry resolves its blendshape index on `FaceMesh`. Entries whose blendshape isn't found are skipped.
+On `Start` each entry looks up its blendshape index on `FaceMesh`, and entries whose blendshape isn't found are skipped.
 
-On the local player, eye shapes update only in Unified Expressions mode; mouth shapes update in both modes. Each value is the tracked weight times `BlendShapeStrength`. On remote players the values come from the network and are applied the same way.
+For the local player, mouth shapes update in both modes but eye shapes only update in Unified Expressions mode. Each value is the tracked weight times `BlendShapeStrength`. Remote players' values arrive over the network and are applied the same way.
 
-If an entry has an animator parameter name that exists on the avatar and is not synced, the game also writes the value (scaled to 0 to 1) to that parameter. Disabling the component or turning `UseFacialTracking` off resets mapped shapes and parameters to `0`.
+If an entry has an animator parameter name that exists on the avatar and isn't synced, the game also writes the value, scaled to 0 to 1, to that parameter. Disabling the component or turning `UseFacialTracking` off resets the mapped shapes and parameters to `0`.
 
-See the [VIVE Eye and Facial Tracking SDK](https://developer.vive.com/resources/vive-sense/sdk/vive-eye-and-facial-tracking-sdk/) and the Unified Expressions reference for what each shape means.
+For what each shape means, see the [VIVE Eye and Facial Tracking SDK](https://developer.vive.com/resources/vive-sense/sdk/vive-eye-and-facial-tracking-sdk/) and the Unified Expressions reference.
 
 ## Related
 
@@ -50,4 +50,4 @@ See [CVR Avatar](cvr-avatar) and [CVR Parameter Stream](cvr-parameter-stream).
 
 ## Source
 
-The component is `ABI.CCK.Components.CVRFaceTracking` in `Assembly-CSharp.dll`. Its inspector is `ABI.CCK.Components.CCK_CVRFaceTrackingEditor` in `Assembly-CSharp-Editor.dll`.
+`ABI.CCK.Components.CVRFaceTracking` in `Assembly-CSharp.dll`, with its inspector `ABI.CCK.Components.CCK_CVRFaceTrackingEditor` in `Assembly-CSharp-Editor.dll`.

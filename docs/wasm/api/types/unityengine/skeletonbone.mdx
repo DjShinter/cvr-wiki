@@ -4,15 +4,17 @@ description: "UnityEngine.SkeletonBone for ChilloutVR WASM scripts: 4 bound memb
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A bone of an avatar rig as stored in the HumanDescription: its name and rest pose. Reach it through `animator.avatar.humanDescription.skeleton`. It has 4 bound members and works in worlds and props. In avatars, 4 members throw in the current game build and none run.
+One bone of an avatar rig as stored in the HumanDescription, with its name and rest pose. You get to it through `animator.avatar.humanDescription.skeleton`. Scripts in worlds and props can use 4 bound members. Avatar scripts are a different story in the current game build: 4 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.SkeletonBone](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/skeletonbone) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/skeletonbone); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Log the rest pose of a rig** (prop script). The rig is written as `UnityEngine.Avatar` to avoid confusion with the CVR avatar type. The script finds the hips in the rest pose, for example to place a seat or prop relative to it.
+### Log the rest pose of a rig
+
+Note that the rig type is written out as `UnityEngine.Avatar` to keep it apart from the CVR avatar type. The script finds the hips in the rest pose, for example to place a seat or prop relative to them. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -38,7 +40,15 @@ public partial class RestPoseLogger : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -51,7 +61,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### name
 
-`name` is the transform name of the bone in the model. Matching by name finds bones in rigs with unusual naming. (prop script)
+The bone's transform name in the model. Matching on `name` finds bones even in rigs with unusual naming. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -78,7 +88,7 @@ Combine with [`SkeletonBone.position`](/wasm/api/types/unityengine/skeletonbone#
 
 ### position
 
-`position` is the bone's local position in the rest pose, relative to its parent. (prop script)
+In the rest pose, `position` is the bone's local position relative to its parent. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -106,7 +116,7 @@ Combine with [`SkeletonBone.rotation`](/wasm/api/types/unityengine/skeletonbone#
 
 ### rotation
 
-`rotation` is the bone's local rest rotation. Strongly rotated bones often explain odd poses on imported models. (prop script)
+The bone's local rest rotation. When an imported model poses oddly, a strongly rotated bone in `rotation` is often the reason. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -133,7 +143,7 @@ Combine with [`SkeletonBone.position`](/wasm/api/types/unityengine/skeletonbone#
 
 ### scale
 
-`scale` is the bone's local rest scale. Non unit scales in a rig can distort props attached to it. (prop script)
+Local rest scale of the bone. A rig with non unit values in `scale` can distort props you attach to it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -160,8 +170,8 @@ Combine with [`SkeletonBone.position`](/wasm/api/types/unityengine/skeletonbone#
 
 ## Combine with
 
-These are often used together with this type: [`HumanDescription`](/wasm/api/types/unityengine/humandescription), [`Avatar`](/wasm/api/types/unityengine/avatar), [`Animator.avatar`](/wasm/api/types/unityengine/animator#avatar).
+You will often use this type together with [`HumanDescription`](/wasm/api/types/unityengine/humandescription), [`Avatar`](/wasm/api/types/unityengine/avatar) and [`Animator.avatar`](/wasm/api/types/unityengine/animator#avatar).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

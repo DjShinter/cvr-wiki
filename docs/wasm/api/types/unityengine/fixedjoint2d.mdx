@@ -4,17 +4,19 @@ description: "UnityEngine.FixedJoint2D for ChilloutVR WASM scripts: 3 bound memb
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A 2D joint that holds two bodies at a fixed offset and angle, springy when `frequency` is above zero. Only kept on world content. It has 3 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and none run.
+A 2D joint that holds two bodies at a fixed offset and angle, and turns springy when `frequency` is above zero. Only kept on world content. Scripts in worlds and props can use 3 bound members. Avatar scripts are a different story in the current game build: 3 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on worlds; on other content it is stripped when the content loads.
+The game keeps this component on worlds and strips it from other content when it loads.
 
-Unity reference: [UnityEngine.FixedJoint2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/fixedjoint2d) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/fixedjoint2d); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Sticky block that welds on contact** (world script). Welds the block to the first moving body it touches with a slightly springy fixed joint, and lets go when `Release` is called.
+### Sticky block that welds on contact
+
+The block welds itself to the first moving body it touches with a slightly springy fixed joint, and lets go when `Release` is called. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -50,7 +52,15 @@ public partial class StickyBlock : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -62,7 +72,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### dampingRatio
 
-How quickly the springy weld settles, from 0 (no damping) to 1 (critical). It only matters when `frequency` is above zero. (world script)
+How quickly the springy weld settles, from 0 (no damping) to 1 (critical). Only matters when `frequency` is above zero. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -86,7 +96,7 @@ Combine with [`FixedJoint2D.frequency`](/wasm/api/types/unityengine/fixedjoint2d
 
 ### frequency
 
-The stiffness of the weld as an oscillation frequency. Zero makes it fully rigid, low values make stacked crates wobble. (world script)
+The stiffness of the weld, given as an oscillation frequency. Zero makes it fully rigid; low values make stacked crates wobble. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -110,7 +120,7 @@ Combine with [`FixedJoint2D.dampingRatio`](/wasm/api/types/unityengine/fixedjoin
 
 ### referenceAngle
 
-The relative angle the joint keeps between the two bodies, captured when the joint was created. It is read only. (world script)
+The relative angle the joint keeps between the two bodies, captured when the joint was created. Read only. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -133,8 +143,8 @@ Combine with [`FixedJoint2D.frequency`](/wasm/api/types/unityengine/fixedjoint2d
 
 ## Combine with
 
-These are often used together with this type: [`Joint2D`](/wasm/api/types/unityengine/joint2d), [`Collision2D`](/wasm/api/types/unityengine/collision2d), [`AnchoredJoint2D`](/wasm/api/types/unityengine/anchoredjoint2d).
+You will often use this type together with [`Joint2D`](/wasm/api/types/unityengine/joint2d), [`Collision2D`](/wasm/api/types/unityengine/collision2d) and [`AnchoredJoint2D`](/wasm/api/types/unityengine/anchoredjoint2d).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

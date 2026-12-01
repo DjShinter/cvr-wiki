@@ -4,13 +4,15 @@ description: "CVR.Avatar for ChilloutVR WASM scripts: 10 bound members, usable i
 tags: [wasm, api, "CVR"]
 ---
 
-TL;DR: A handle to a loaded avatar: its wearer, name, content ID, root object and collision exclude layers. Always write it as `CVR.Avatar` because `UnityEngine.Avatar` shares the short name. It has 10 bound members and works in worlds and props. In avatars, 2 members throw in the current game build and 8 members run.
+A loaded avatar: who wears it, its name and content ID, its root object and its collision exclude layers. Write it as `CVR.Avatar` every time, because `UnityEngine.Avatar` has the same short name. Scripts in worlds and props can use 10 bound members. Avatar scripts are a different story in the current game build: 2 of the members throw there and only 8 run.
 
 <ApiAvailability world="works" prop="works" avatar="limited" />
 
 ## Example
 
-**Greet players by their avatar** (prop script). Put this on a prop with a trigger collider and a TextMeshPro sign. When a player walks in, the sign names them and the avatar they wear.
+### Greet players by their avatar
+
+Put this on a prop with a trigger collider and a TextMeshPro sign. Anyone who walks into the trigger gets greeted by name, along with the name of the avatar they are wearing. This one is a prop script.
 
 ```csharp
 using CVR;
@@ -34,7 +36,15 @@ public partial class AvatarGreeter : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -53,7 +63,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### GetAllAvatars
 
-`Avatar.GetAllAvatars()` returns every loaded avatar in the instance. Write `CVR.Avatar` in full so it does not clash with `UnityEngine.Avatar`. (world script)
+Returns every avatar loaded in the instance. Spell out `CVR.Avatar` when you declare the array, otherwise it clashes with `UnityEngine.Avatar`. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -83,7 +93,7 @@ Combine with [`Avatar.GetWearer`](/wasm/api/types/cvr/avatar#getwearer), [`Playe
 
 ### GetCollisionExcludeLayers
 
-`GetCollisionExcludeLayers()` returns the last mask applied with `SetCollisionExcludeLayers`. This debug button lists avatars that currently ignore some layers. (prop script)
+Reads back the last mask applied with `SetCollisionExcludeLayers`. The debug button uses it to list avatars that are currently ignoring some layers. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -111,7 +121,7 @@ Combine with [`Avatar.SetCollisionExcludeLayers`](/wasm/api/types/cvr/avatar#set
 
 ### GetContentId
 
-`GetContentId()` returns the avatar's content ID, which stays the same across uploads. A world unlocks a prize for players wearing the featured avatar. (world script)
+Unlike the name, the content ID stays the same across uploads, which makes it the thing to compare against. Here a world unlocks a prize for anyone wearing the featured avatar. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -139,7 +149,7 @@ Combine with [`Avatar.GetName`](/wasm/api/types/cvr/avatar#getname), [`Player.Ge
 
 ### GetCurrentAvatar
 
-`Avatar.GetCurrentAvatar()` returns the avatar this script runs on, and null in worlds and props. It needs no access check, so it works in avatar scripts. (avatar script)
+Gives an avatar script a handle to the avatar it is running on. In worlds and props it returns null. There is no access check on it, so it is safe to call from avatar scripts. Written as a avatar script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -163,7 +173,7 @@ Combine with [`Avatar.GetWearer`](/wasm/api/types/cvr/avatar#getwearer), [`Avata
 
 ### GetName
 
-`GetName()` returns the avatar's published name. A dressing room sign shows the name of the avatar a player is wearing when they step in. (prop script)
+The avatar's published name. A dressing room sign reads it when a player steps in and shows what they are wearing. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -189,7 +199,7 @@ Combine with [`Player.GetWornAvatar`](/wasm/api/types/cvr/player#getwornavatar),
 
 ### GetRootObject
 
-`GetRootObject()` returns the avatar's root GameObject. From there you can read its `Animator` and bones, here to place a hat over the spawner's head. (prop script)
+`GetRootObject()` returns the avatar's root GameObject, and from there you can reach its `Animator` and bones. The script uses that to put a hat over the spawner's head. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -218,7 +228,7 @@ Combine with [`Avatar.GetRootTransform`](/wasm/api/types/cvr/avatar#getroottrans
 
 ### GetRootTransform
 
-`GetRootTransform()` returns the avatar root's `Transform`. The prop shows how far away the local player's avatar is. (prop script)
+Returns the `Transform` at the avatar root. The prop uses it to display how far away the local player's avatar is. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -247,7 +257,7 @@ Combine with [`Avatar.GetRootObject`](/wasm/api/types/cvr/avatar#getrootobject),
 
 ### GetWearer
 
-`GetWearer()` returns the `Player` wearing the avatar. The ball finds which avatar a collider belongs to and reports its wearer. (prop script)
+`GetWearer()` hands back the `Player` wearing the avatar. In the tag ball, a collider is matched to the avatar it belongs to and the wearer gets reported. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -275,7 +285,7 @@ Combine with [`Avatar.GetRootTransform`](/wasm/api/types/cvr/avatar#getroottrans
 
 ### ResetCollisionExcludeLayers
 
-`ResetCollisionExcludeLayers()` clears the exclude mask on every collider of the avatar. A world calls it on all avatars and props when a round that changed collisions ends. (world script)
+Clears the exclude mask on all of the avatar's colliders. When a round that changed collisions ends, the world calls it on every avatar and prop. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -301,7 +311,7 @@ Combine with [`Avatar.SetCollisionExcludeLayers`](/wasm/api/types/cvr/avatar#set
 
 ### SetCollisionExcludeLayers
 
-`SetCollisionExcludeLayers(LayerMask)` makes every collider on an avatar ignore the given layers. Inside a ghost zone, avatar colliders pass through walls on one layer, and the exit restores them. (world script)
+Every collider on the avatar starts ignoring the layers in the `LayerMask` you pass. In the ghost zone, avatars pass through walls on one layer, and leaving the zone puts things back. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -335,8 +345,8 @@ Combine with [`Avatar.GetCollisionExcludeLayers`](/wasm/api/types/cvr/avatar#get
 
 ## Combine with
 
-These are often used together with this type: [`Player.GetWornAvatar`](/wasm/api/types/cvr/player#getwornavatar), [`Player`](/wasm/api/types/cvr/player), [`Prop`](/wasm/api/types/cvr/prop).
+You will often use this type together with [`Player.GetWornAvatar`](/wasm/api/types/cvr/player#getwornavatar), [`Player`](/wasm/api/types/cvr/player) and [`Prop`](/wasm/api/types/cvr/prop).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

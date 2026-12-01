@@ -4,15 +4,17 @@ description: "TMPro.TMP_Offset for ChilloutVR WASM scripts: 10 bound members, us
 tags: [wasm, api, "TMPro"]
 ---
 
-TL;DR: A left, right, top and bottom padding struct from TextMeshPro. Texts take their margin as a `Vector4`, so you build a `TMP_Offset` for readable code and convert it when you assign the margin. It has 10 bound members and works in worlds and props. In avatars, 10 members throw in the current game build and none run.
+A padding struct from TextMeshPro with left, right, top and bottom. Texts take their margin as a `Vector4`, so you build a `TMP_Offset` to keep the code readable and convert it when you assign the margin. Scripts in worlds and props can use 10 bound members. Avatar scripts are a different story in the current game build: 10 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [TMPro.TMP_Offset](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Offset.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Offset.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Padding that grows with the font size** (prop script). Builds a `TMP_Offset` from a horizontal and vertical padding that scales with the font size and only writes the margin when it changed. The `margin` vector is ordered left, top, right, bottom.
+### Padding that grows with the font size
+
+Builds a `TMP_Offset` from horizontal and vertical padding that scales with the font size, and writes the margin only when it has changed. Note the order of the `margin` vector: left, top, right, bottom. This one is a prop script.
 
 ```csharp
 using TMPro;
@@ -47,7 +49,15 @@ public partial class AutoPadding : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -66,7 +76,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### bottom
 
-`bottom` is the bottom edge of the offset. The script sets only that side and copies the offset into the label's margin, which is ordered left, top, right, bottom. (prop script)
+The bottom side. As with the other sides, the script sets it alone and copies the offset into the label's margin (left, top, right, bottom). Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -95,7 +105,7 @@ Combine with [`TMP_Text.margin`](/wasm/api/types/tmpro/tmp-text#margin), [`TMP_O
 
 ### Equals
 
-`Equals` compares all four sides, so the script only writes the margin when the font size driven padding actually changes. (prop script)
+Compares all four sides. The script uses it to write the margin only when the padding driven by the font size actually changes. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -124,7 +134,7 @@ Combine with [`TMP_Offset.GetHashCode`](/wasm/api/types/tmpro/tmp-offset#gethash
 
 ### GetHashCode
 
-`GetHashCode` gives a number derived from the four sides, usable as a dictionary key when caching layouts per padding preset. (prop script)
+A number derived from the four sides. If you cache layouts per padding preset, it works as a dictionary key. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -150,7 +160,7 @@ Combine with [`TMP_Offset.Equals`](/wasm/api/types/tmpro/tmp-offset#equals), [`T
 
 ### horizontal
 
-`horizontal` sets the left and right sides to the same value in one go, a quick way to inset a sign's text from both edges. (prop script)
+Sets left and right to the same value in one go, a quick way to inset a sign's text from both edges. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -177,7 +187,7 @@ Combine with [`TMP_Offset.vertical`](/wasm/api/types/tmpro/tmp-offset#vertical),
 
 ### left
 
-`left` is the left edge of the offset. The script sets only that side and copies the offset into the label's margin, which is ordered left, top, right, bottom. (prop script)
+The left side of the offset. The script sets just that side and copies the offset into the label's margin, whose order is left, top, right, bottom. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -206,7 +216,7 @@ Combine with [`TMP_Text.margin`](/wasm/api/types/tmpro/tmp-text#margin), [`TMP_O
 
 ### right
 
-`right` is the right edge of the offset. The script sets only that side and copies the offset into the label's margin, which is ordered left, top, right, bottom. (prop script)
+`right` is the offset's right side. Only that side is set before the offset goes into the label's margin, which runs left, top, right, bottom. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -235,7 +245,7 @@ Combine with [`TMP_Text.margin`](/wasm/api/types/tmpro/tmp-text#margin), [`TMP_O
 
 ### top
 
-`top` is the top edge of the offset. The script sets only that side and copies the offset into the label's margin, which is ordered left, top, right, bottom. (prop script)
+Top side of the offset. The script changes only that one and then copies the offset into the margin, ordered left, top, right, bottom. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -264,7 +274,7 @@ Combine with [`TMP_Text.margin`](/wasm/api/types/tmpro/tmp-text#margin), [`TMP_O
 
 ### vertical
 
-`vertical` sets top and bottom together, keeping the text centred vertically while adding space above and below. (prop script)
+`vertical` sets top and bottom together. The text stays centred vertically while getting space above and below. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -291,7 +301,7 @@ Combine with [`TMP_Offset.horizontal`](/wasm/api/types/tmpro/tmp-offset#horizont
 
 ### zero
 
-`zero` is an offset with all four sides at zero, a readable way to clear padding. (prop script)
+An offset with all four sides at zero. Assigning it reads more clearly than a hand built empty padding. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -317,8 +327,8 @@ Combine with [`TMP_Offset.Equals`](/wasm/api/types/tmpro/tmp-offset#equals), [`T
 
 ## Combine with
 
-These are often used together with this type: [`TMP_Text.margin`](/wasm/api/types/tmpro/tmp-text#margin), [`TMP_Text.fontSize`](/wasm/api/types/tmpro/tmp-text#fontsize), [`TMP_Text.GetPreferredValues`](/wasm/api/types/tmpro/tmp-text#getpreferredvalues).
+You will often use this type together with [`TMP_Text.margin`](/wasm/api/types/tmpro/tmp-text#margin), [`TMP_Text.fontSize`](/wasm/api/types/tmpro/tmp-text#fontsize) and [`TMP_Text.GetPreferredValues`](/wasm/api/types/tmpro/tmp-text#getpreferredvalues).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

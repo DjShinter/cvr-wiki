@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.ContactPoint2D",
-  "summary": "One contact point of a 2D collision with point, normal, impulses and the bodies involved. Get them from `Collision2D.GetContact` or `Collider2D.GetContacts`; world content only.",
+  "summary": "One contact point of a 2D collision, with point, normal, impulses and the bodies involved. Get them from `Collision2D.GetContact` or `Collider2D.GetContacts`; world content only.",
   "example": {
     "title": "Stomp enemies from above",
     "target": "world",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StompEnemy : WasmBehaviour\n{\n    public float bounce = 8f;\n\n    void OnCollisionEnter2D(Collision2D collision)\n    {\n        for (int i = 0; i < collision.contactCount; i++)\n        {\n            ContactPoint2D contact = collision.GetContact(i);\n            if (contact.normal.y > -0.7f) continue;\n\n            Rigidbody2D player = contact.rigidbody;\n            if (player != null)\n            {\n                Vector2 v = player.GetPointVelocity(player.worldCenterOfMass);\n                player.AddForce(new Vector2(0f, bounce - v.y) * player.mass, ForceMode2D.Impulse);\n            }\n            gameObject.SetActive(false);\n            return;\n        }\n    }\n}\n",
-    "explanation": "Defeats the enemy only when a contact normal shows the player landed on top, then bounces the player upward. Contact normals point from the other body toward this one. Because `Rigidbody2D.velocity` is not bound in the current game build, the bounce sets the upward speed with an impulse of mass times the speed change, using the current speed from `GetPointVelocity`."
+    "explanation": "The enemy is only defeated when a contact normal shows the player landed on top, and then the player bounces upward. Contact normals point from the other body toward this one. `Rigidbody2D.velocity` is not bound in the current game build, so the bounce sets the upward speed with an impulse of mass times the speed change, taking the current speed from `GetPointVelocity`."
   },
   "combine": [
     "UnityEngine.Collision2D",
@@ -16,7 +16,7 @@
     "collider": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BreakableTile : WasmBehaviour\n{\n    public GameObject tile;\n\n    void OnCollisionEnter2D(Collision2D collision)\n    {\n        ContactPoint2D contact = collision.GetContact(0);\n        if (contact.collider.gameObject == tile && contact.normalImpulse > 5f)\n            tile.SetActive(false);\n    }\n}\n",
-      "explanation": "collider is this object's own Collider2D in the contact, which matters when an object has several colliders. Only a hard hit on the breakable tile collider removes it.",
+      "explanation": "This object's own Collider2D in the contact, which matters once an object has several colliders. A breakable tile is only removed by a hard hit on its breakable collider.",
       "combine": [
         "UnityEngine.ContactPoint2D.otherCollider",
         "UnityEngine.ContactPoint2D.normalImpulse"
@@ -25,7 +25,7 @@
     "enabled": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class OneWayContactCheck : WasmBehaviour\n{\n    void OnCollisionEnter2D(Collision2D collision)\n    {\n        ContactPoint2D contact = collision.GetContact(0);\n        if (!contact.enabled) return;\n        Debug.Log(\"Solid contact at \" + contact.point);\n    }\n}\n",
-      "explanation": "enabled is false when an effector such as a one way platform has disabled this contact, so the bodies pass through each other. Ignoring disabled contacts avoids reacting to collisions that had no effect.",
+      "explanation": "False when an effector such as a one way platform has disabled this contact and the bodies pass through each other. Skip disabled contacts to avoid reacting to collisions that had no effect.",
       "combine": [
         "UnityEngine.ContactPoint2D.point",
         "UnityEngine.PlatformEffector2D"
@@ -34,7 +34,7 @@
     "normal": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WallJumpDetect : WasmBehaviour\n{\n    public Rigidbody2D body;\n    public float wallJumpSpeed = 6f;\n\n    void OnCollisionEnter2D(Collision2D collision)\n    {\n        ContactPoint2D contact = collision.GetContact(0);\n        if (Mathf.Abs(contact.normal.x) > 0.9f)\n        {\n            Vector2 target = new Vector2(contact.normal.x * wallJumpSpeed, wallJumpSpeed);\n            Vector2 v = body.GetPointVelocity(body.worldCenterOfMass);\n            body.AddForce((target - v) * body.mass, ForceMode2D.Impulse);\n        }\n    }\n}\n",
-      "explanation": "normal is the surface direction at the contact, pointing away from the other collider. A mostly horizontal normal means a wall, so the player bounces off it. Because `Rigidbody2D.velocity` is not bound in the current game build, the new speed is applied as an impulse of mass times the speed change, using the current speed from `GetPointVelocity`.",
+      "explanation": "The surface direction at the contact, pointing away from the other collider. A mostly horizontal normal means a wall, and the player bounces off it. `Rigidbody2D.velocity` is not bound in the current game build, so the new speed is applied as an impulse of mass times the speed change, using the current speed from `GetPointVelocity`.",
       "combine": [
         "UnityEngine.ContactPoint2D.point",
         "UnityEngine.Rigidbody2D.AddForce"
@@ -43,7 +43,7 @@
     "normalImpulse": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ImpactSound : WasmBehaviour\n{\n    public AudioSource thud;\n\n    void OnCollisionEnter2D(Collision2D collision)\n    {\n        ContactPoint2D contact = collision.GetContact(0);\n        thud.volume = Mathf.Clamp01(contact.normalImpulse / 10f);\n        thud.Play();\n    }\n}\n",
-      "explanation": "normalImpulse is how hard the bodies pushed into each other at this contact. Louder thuds for harder hits make a 2D physics game feel weighty.",
+      "explanation": "How hard the bodies pushed into each other at this contact. Louder thuds for harder hits make a 2D physics game feel weighty.",
       "combine": [
         "UnityEngine.ContactPoint2D.tangentImpulse",
         "UnityEngine.ContactPoint2D.relativeVelocity"
@@ -52,7 +52,7 @@
     "otherCollider": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpikeHazard : WasmBehaviour\n{\n    public Collider2D spikes;\n\n    void OnCollisionEnter2D(Collision2D collision)\n    {\n        ContactPoint2D contact = collision.GetContact(0);\n        if (contact.otherCollider == spikes) Debug.Log(\"Ouch\");\n    }\n}\n",
-      "explanation": "otherCollider is the collider of the other object in the contact. Comparing it with a known collider tells you exactly what was touched.",
+      "explanation": "The collider of the other object in the contact. Compare it with a collider you know to find out exactly what was touched.",
       "combine": [
         "UnityEngine.ContactPoint2D.collider",
         "UnityEngine.ContactPoint2D.otherRigidbody"
@@ -61,7 +61,7 @@
     "otherRigidbody": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PushBack : WasmBehaviour\n{\n    public float force = 3f;\n\n    void OnCollisionEnter2D(Collision2D collision)\n    {\n        ContactPoint2D contact = collision.GetContact(0);\n        Rigidbody2D other = contact.otherRigidbody;\n        if (other != null) other.AddForce(-contact.normal * force, ForceMode2D.Impulse);\n    }\n}\n",
-      "explanation": "otherRigidbody is the other object's Rigidbody2D, or null for static colliders. A bumper pushes whatever hit it back along the contact normal.",
+      "explanation": "The other object's Rigidbody2D, or null for static colliders. A bumper pushes whatever hit it back along the contact normal.",
       "combine": [
         "UnityEngine.ContactPoint2D.rigidbody",
         "UnityEngine.ContactPoint2D.normal"
@@ -70,7 +70,7 @@
     "point": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SparkAtContact : WasmBehaviour\n{\n    public ParticleSystem sparks;\n\n    void OnCollisionEnter2D(Collision2D collision)\n    {\n        ContactPoint2D contact = collision.GetContact(0);\n        sparks.transform.position = contact.point;\n        sparks.Play();\n    }\n}\n",
-      "explanation": "point is the world position of the contact. Moving a spark effect there and playing it marks every impact.",
+      "explanation": "The world position of the contact. Move a spark effect there and play it to mark every impact.",
       "combine": [
         "UnityEngine.ContactPoint2D.normal",
         "UnityEngine.ParticleSystem.Play"
@@ -79,7 +79,7 @@
     "relativeVelocity": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FallDamage2D : WasmBehaviour\n{\n    public float hurtSpeed = 8f;\n\n    void OnCollisionEnter2D(Collision2D collision)\n    {\n        ContactPoint2D contact = collision.GetContact(0);\n        float speed = contact.relativeVelocity.magnitude;\n        if (speed > hurtSpeed) Debug.Log($\"Hard landing at {speed:F1} m/s\");\n    }\n}\n",
-      "explanation": "relativeVelocity is how fast the two bodies moved toward each other at the contact. A fast landing counts as fall damage.",
+      "explanation": "How fast the two bodies moved toward each other at the contact. A fast enough landing counts as fall damage.",
       "combine": [
         "UnityEngine.ContactPoint2D.normalImpulse"
       ]
@@ -87,7 +87,7 @@
     "rigidbody": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StickyGoo : WasmBehaviour\n{\n    void OnCollisionEnter2D(Collision2D collision)\n    {\n        ContactPoint2D contact = collision.GetContact(0);\n        Rigidbody2D self = contact.rigidbody;\n        if (self == null) return;\n        Vector2 v = self.GetPointVelocity(self.worldCenterOfMass);\n        self.AddForce(-v * self.mass, ForceMode2D.Impulse);\n        self.angularVelocity = 0f;\n    }\n}\n",
-      "explanation": "rigidbody is the Rigidbody2D on this object's side of the contact. Stopping it makes the goo ball stick where it lands. Because `Rigidbody2D.velocity` is not bound in the current game build, the body is stopped with an impulse that cancels the speed read from `GetPointVelocity`.",
+      "explanation": "The Rigidbody2D on this object's side of the contact. Stopping it makes the goo ball stick where it lands. `Rigidbody2D.velocity` is not bound in the current game build, so the body is stopped with an impulse that cancels the speed read from `GetPointVelocity`.",
       "combine": [
         "UnityEngine.ContactPoint2D.otherRigidbody"
       ]
@@ -95,7 +95,7 @@
     "separation": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PenetrationCheck : WasmBehaviour\n{\n    void OnCollisionStay2D(Collision2D collision)\n    {\n        ContactPoint2D contact = collision.GetContact(0);\n        if (contact.separation < -0.05f) Debug.Log(\"Bodies overlap by \" + (-contact.separation));\n    }\n}\n",
-      "explanation": "separation is the distance between the colliders at the contact; negative values mean they overlap. Large overlaps hint at objects moving too fast for discrete collision.",
+      "explanation": "The distance between the colliders at the contact; negative values mean they overlap. Large overlaps hint at objects moving too fast for discrete collision.",
       "combine": [
         "UnityEngine.ContactPoint2D.point"
       ]
@@ -103,7 +103,7 @@
     "tangentImpulse": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ScrapeSound : WasmBehaviour\n{\n    public AudioSource scrape;\n\n    void OnCollisionStay2D(Collision2D collision)\n    {\n        ContactPoint2D contact = collision.GetContact(0);\n        scrape.volume = Mathf.Clamp01(Mathf.Abs(contact.tangentImpulse) * 2f);\n        if (!scrape.isPlaying) scrape.Play();\n    }\n}\n",
-      "explanation": "tangentImpulse is the friction impulse along the surface. A crate sliding along the floor plays a scraping sound that follows how hard it grinds.",
+      "explanation": "The friction impulse along the surface. A crate sliding across the floor plays a scraping sound that follows how hard it grinds.",
       "combine": [
         "UnityEngine.ContactPoint2D.normalImpulse"
       ]

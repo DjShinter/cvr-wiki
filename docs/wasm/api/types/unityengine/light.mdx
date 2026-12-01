@@ -4,17 +4,19 @@ description: "UnityEngine.Light for ChilloutVR WASM scripts: 33 bound members, u
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A realtime light in your world or prop. Scripts switch lights on and off, change their color and brightness, and tune shadows, for example a lamp prop with a dimmer or club lighting that follows the music. It has 33 bound members and works in worlds and props. Of these, 2 members are world-only, so props and avatars get a stub that does nothing. In avatars, 31 members throw in the current game build and none run.
+A realtime light in your world or prop. Scripts can switch lights on and off, change their color and brightness and tune shadows, whether that is a lamp prop with a dimmer or club lighting that follows the music. Scripts in worlds and props can use 33 bound members, although 2 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 31 of the members throw there and none of them run.
 
 <ApiAvailability world="limited" prop="limited" avatar="limited" />
 
-The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on avatars, props and worlds.
 
-Unity reference: [UnityEngine.Light](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/light) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/light); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Lamp prop with a synced on and off switch** (prop script). Toggle flips the lamp and sends the new state to everyone else with the prop, so all players see the same thing. Wire Toggle to a CVR Interactable on the lamp and drag the Light into the inspector.
+### Lamp prop with a synced on and off switch
+
+Toggle flips the lamp and sends the new state to everyone else with the prop, and all players see the same thing. Wire Toggle to a CVR Interactable on the lamp and drag the Light into the inspector. This one is a prop script.
 
 ```csharp
 using CVR;
@@ -58,7 +60,15 @@ public partial class SyncedLamp : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -100,7 +110,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### bakingOutput
 
-bakingOutput reports how a light was baked. A baked light keeps lighting static geometry from the lightmap, so the script warns about lights that won't react to runtime changes. (world script)
+bakingOutput reports how a light was baked. A baked light keeps lighting static geometry from the lightmap, and the script warns about lights that will not react to runtime changes. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -127,7 +137,7 @@ Combine with [`Light.intensity`](/wasm/api/types/unityengine/light#intensity). [
 
 ### bounceIntensity
 
-bounceIntensity scales how much indirect light this light contributes. It mostly matters for baked or realtime global illumination, so in most worlds you set it before baking and only fine tune it at runtime. (world script)
+bounceIntensity scales how much indirect light this light adds. It mostly matters for baked or realtime global illumination, so in most worlds you set it before baking and only fine tune it at runtime. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -151,7 +161,7 @@ Combine with [`Light.bakingOutput`](/wasm/api/types/unityengine/light#bakingoutp
 
 ### boundingSphereOverride
 
-boundingSphereOverride gives the light a custom culling sphere (xyz centre, w radius), which takes effect once useBoundingSphereOverride is on. Render pipelines use it to decide where the light can be skipped. (world script)
+A custom culling sphere for the light (xyz centre, w radius) that takes effect once useBoundingSphereOverride is on. Render pipelines use it to decide where the light can be skipped. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -177,7 +187,7 @@ Combine with [`Light.useBoundingSphereOverride`](/wasm/api/types/unityengine/lig
 
 ### color
 
-Setting color tints the light. Each press of a button wired to NextColor moves the lamp to the next color in the palette you fill in the inspector. (prop script)
+color tints the light. Every press of a button wired to NextColor moves the lamp on to the next color in the palette you fill in the inspector. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -206,7 +216,7 @@ Combine with [`Light.intensity`](/wasm/api/types/unityengine/light#intensity), [
 
 ### colorTemperature
 
-colorTemperature sets the light color in Kelvin, from warm 2700 K bulbs to cool 6500 K daylight. It only applies while useColorTemperature is on, and it multiplies with color, so leave color white. (prop script)
+Sets the light color in Kelvin, from warm 2700 K bulbs to cool 6500 K daylight. colorTemperature only applies while useColorTemperature is on, and it multiplies with color, so leave color white. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -236,7 +246,7 @@ Combine with [`Light.useColorTemperature`](/wasm/api/types/unityengine/light#use
 
 ### commandBufferCount
 
-commandBufferCount reports how many command buffers are attached to the light. Scripts can't attach command buffers to lights, so this is mainly useful for debugging content. (prop script)
+commandBufferCount reports how many command buffers are attached to the light. Scripts cannot attach command buffers to lights, so you will mostly read it while debugging content. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -259,7 +269,7 @@ Combine with [`Camera.commandBufferCount`](/wasm/api/types/unityengine/camera#co
 
 ### cookie
 
-cookie is a texture that masks the light, like a gobo in a stage light. The slide projector swaps the cookie on a spot light to show the next image on the wall. (world script)
+cookie is a texture that masks the light, like a gobo in a stage light. The slide projector swaps the cookie on a spot light to put the next image on the wall. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -288,7 +298,7 @@ Combine with [`Light.spotAngle`](/wasm/api/types/unityengine/light#spotangle), [
 
 ### cookieSize
 
-`cookieSize` is not bound in the current game build, so the call does nothing and returns a default value. Set the cookie size on the Light in the editor instead. A script can still assign the `cookie` texture, so this world projects a window pane pattern across the floor and slowly turns the light so the pattern drifts. (world script)
+`cookieSize` is not bound in the current game build, so the call does nothing and returns a default value. Set the cookie size on the Light in the editor. Scripts can still assign the `cookie` texture, and this world uses that to project a window pane pattern across the floor, slowly turning the light so the pattern drifts. Written as a world script.
 
 <ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
 
@@ -318,7 +328,7 @@ Combine with [`Light.cookie`](/wasm/api/types/unityengine/light#cookie). [Unity 
 
 ### cullingMask
 
-cullingMask chooses which layers the light affects. In ChilloutVR a write always clears layers 13 to 15, so a script light can't be aimed at those reserved layers. (world script)
+cullingMask chooses which layers the light affects. In ChilloutVR every write clears layers 13 to 15, so you cannot aim a script light at those reserved layers. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -343,7 +353,7 @@ Combine with [`LayerMask`](/wasm/api/types/unityengine/layermask), [`Light.rende
 
 ### flare
 
-flare sets the legacy lens flare asset drawn for this light. It needs a Flare Layer on the camera, so it does little on the player camera; use it for cameras you own. (world script)
+flare sets the legacy lens flare asset drawn for this light. It needs a Flare Layer on the camera, so on the player camera it does little; keep it for cameras you own. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -370,7 +380,7 @@ Combine with [`Light.intensity`](/wasm/api/types/unityengine/light#intensity), [
 
 ### innerSpotAngle
 
-innerSpotAngle is the part of the cone that stays at full brightness, so the gap to spotAngle controls how soft the edge looks. A slider bound to SetSoftness goes from a hard stage spotlight to a soft glow. (prop script)
+The part of the cone that stays at full brightness. The gap between it and spotAngle controls how soft the edge looks, and a slider bound to SetSoftness goes from a hard stage spotlight to a soft glow. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -395,7 +405,7 @@ Combine with [`Light.spotAngle`](/wasm/api/types/unityengine/light#spotangle), [
 
 ### intensity
 
-intensity scales the brightness of the light. This world script runs a day and night cycle on a directional light, fading it out below the horizon and warming its color near sunrise and sunset. (world script)
+intensity scales the light's brightness. The world script runs a day and night cycle on a directional light: it fades out below the horizon and warms up near sunrise and sunset. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -424,7 +434,7 @@ Combine with [`Light.color`](/wasm/api/types/unityengine/light#color), [`Transfo
 
 ### layerShadowCullDistances
 
-layerShadowCullDistances sets a per layer distance after which objects stop casting shadows from this light (zero means use the default). The world stops small clutter far from the player from casting sun shadows. (world script)
+A per layer distance after which objects stop casting shadows from this light, where zero means the default. The world uses it to stop small clutter far from the player from casting sun shadows. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -451,7 +461,7 @@ Combine with [`Camera.layerCullDistances`](/wasm/api/types/unityengine/camera#la
 
 ### lightShadowCasterMode
 
-lightShadowCasterMode decides which objects cast realtime shadows from a mixed light. NonLightmappedOnly lets dynamic objects such as avatars and props cast shadows while baked scenery relies on its lightmap. (world script)
+Decides which objects cast realtime shadows from a mixed light. With NonLightmappedOnly, dynamic objects such as avatars and props cast shadows while baked scenery relies on its lightmap. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -475,7 +485,7 @@ Combine with [`Light.bakingOutput`](/wasm/api/types/unityengine/light#bakingoutp
 
 ### range
 
-range is how far a point or spot light reaches. The torch uses Perlin noise to make the range and brightness breathe like a real flame. (prop script)
+How far a point or spot light reaches. The torch drives range and brightness with Perlin noise so they breathe like a real flame. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -502,7 +512,7 @@ Combine with [`Light.intensity`](/wasm/api/types/unityengine/light#intensity), [
 
 ### renderingLayerMask
 
-renderingLayerMask limits a light to renderers whose rendering layer mask overlaps it, independent of GameObject layers. It only has an effect in render pipelines that use rendering layers. (world script)
+Limits the light to renderers whose rendering layer mask overlaps it, independent of GameObject layers. It has no effect outside render pipelines that use rendering layers. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -533,7 +543,7 @@ Combine with [`Renderer.renderingLayerMask`](/wasm/api/types/unityengine/rendere
 
 ### renderMode
 
-renderMode marks a light as Important (ForcePixel) or Not Important (ForceVertex) for the forward renderer. Forcing pixel lighting keeps a vehicle headlight sharp even when many other lights are near. (prop script)
+renderMode marks a light as Important (ForcePixel) or Not Important (ForceVertex) for the forward renderer. Force pixel lighting on a vehicle headlight and it stays sharp even with many other lights nearby. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -557,7 +567,7 @@ Combine with [`Light.intensity`](/wasm/api/types/unityengine/light#intensity). [
 
 ### Reset
 
-Reset puts every light setting back to Unity's defaults, the same as the Reset menu in the inspector. The script then reapplies the few values the prop relies on. (prop script)
+Reset puts every light setting back to Unity's defaults, like the Reset menu in the inspector. Afterwards the script reapplies the few values the prop depends on. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -583,7 +593,7 @@ Combine with [`Light.color`](/wasm/api/types/unityengine/light#color), [`Light.r
 
 ### shadowBias
 
-shadowBias pushes shadows away from surfaces to stop shadow acne. Setting it from a script lets you tune values per quality level without rebaking anything. (world script)
+shadowBias pushes shadows away from surfaces to stop shadow acne. Set it from a script and you can tune values per quality level without rebaking anything. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -610,7 +620,7 @@ Combine with [`Light.shadowNormalBias`](/wasm/api/types/unityengine/light#shadow
 
 ### shadowCustomResolution
 
-shadowCustomResolution sets an exact shadow map size and overrides shadowResolution when it is above zero. Keep it a power of two; this script rounds the inspector value to the nearest one. (world script)
+shadowCustomResolution sets an exact shadow map size and overrides shadowResolution when it is above zero. Keep it a power of two; the script rounds the inspector value to the nearest one. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -635,7 +645,7 @@ Combine with [`Light.shadowResolution`](/wasm/api/types/unityengine/light#shadow
 
 ### shadowMatrixOverride
 
-shadowMatrixOverride supplies the matrix used to render this light's shadows, here taken from a helper camera. Only custom render pipelines read it, so the built in renderer ignores it. (world script)
+shadowMatrixOverride supplies the matrix used to render this light's shadows; the example takes it from a helper camera. Only custom render pipelines read it, and the built in renderer ignores it. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -660,7 +670,7 @@ Combine with [`Light.useShadowMatrixOverride`](/wasm/api/types/unityengine/light
 
 ### shadowNearPlane
 
-shadowNearPlane is the distance from a point or spot light at which objects start casting shadows. Raising it stops the lantern's own glass and frame from throwing big shadows over the room. (prop script)
+The distance from a point or spot light at which objects start casting shadows. Raise it to stop the lantern's own glass and frame from throwing big shadows over the room. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -684,7 +694,7 @@ Combine with [`Light.shadows`](/wasm/api/types/unityengine/light#shadows), [`Lig
 
 ### shadowNormalBias
 
-shadowNormalBias shrinks shadow casters along their normals. Low resolution shadow maps need more of it to hide artifacts, so the two quality buttons change both values together. (world script)
+shadowNormalBias shrinks shadow casters along their normals. Low resolution shadow maps need more of it to hide artifacts, which is why the two quality buttons change both values together. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -716,7 +726,7 @@ Combine with [`Light.shadowResolution`](/wasm/api/types/unityengine/light#shadow
 
 ### shadowResolution
 
-shadowResolution picks the shadow map size for this light, from Low to VeryHigh, or FromQualitySettings (minus one) to follow the player's settings. A settings panel can pass the level from a dropdown. (world script)
+Picks this light's shadow map size, from Low to VeryHigh, or FromQualitySettings (minus one) to follow the player's settings. A settings panel can pass in the level from a dropdown. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -741,7 +751,7 @@ Combine with [`Light.shadowCustomResolution`](/wasm/api/types/unityengine/light#
 
 ### shadows
 
-shadows picks no shadows, hard shadows or soft shadows. A world performance button runs ToggleShadows to turn realtime shadows off on every listed light for players on slower machines. (world script)
+Picks no shadows, hard shadows or soft shadows. A performance button in the world runs ToggleShadows to turn off realtime shadows on every listed light for players on slower machines. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -769,7 +779,7 @@ Combine with [`Light.shadowStrength`](/wasm/api/types/unityengine/light#shadowst
 
 ### shadowStrength
 
-shadowStrength goes from 0 (invisible shadows) to 1 (fully dark shadows). The world fades both the sun and its shadows with slow noise to fake passing clouds. (world script)
+shadowStrength runs from 0 (invisible shadows) to 1 (fully dark shadows). To fake passing clouds, the world fades both the sun and its shadows with slow noise. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -794,7 +804,7 @@ Combine with [`Light.shadows`](/wasm/api/types/unityengine/light#shadows), [`Lig
 
 ### shape
 
-`shape` is not bound in the current game build, so the call does nothing and returns a default value. Pick cone, pyramid or box on the Light in the editor instead. To switch shapes at runtime, set up one light per shape and toggle `enabled`, as this example does. Box and pyramid shapes are only drawn by render pipelines that support them. (world script)
+`shape` is not bound in the current game build, so the call does nothing and returns a default value. Pick cone, pyramid or box on the Light in the editor. If you need to switch shapes at runtime, set up one light per shape and toggle `enabled` like the example does. Box and pyramid shapes are only drawn by render pipelines that support them. Written as a world script.
 
 <ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
 
@@ -827,7 +837,7 @@ Combine with [`Light.spotAngle`](/wasm/api/types/unityengine/light#spotangle), [
 
 ### spotAngle
 
-spotAngle is the full cone width of a spot light in degrees. A UI slider calls SetZoom to narrow the beam, and the script raises the intensity so a tight beam looks brighter. (prop script)
+The full cone width of a spot light in degrees. A UI slider calls SetZoom to narrow the beam, and the script raises the intensity to make a tight beam look brighter. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -858,7 +868,7 @@ Combine with [`Light.innerSpotAngle`](/wasm/api/types/unityengine/light#innerspo
 
 ### type
 
-type switches between spot, point and directional behaviour at runtime. The flashlight prop toggles between a long focused beam and a short lantern glow. (prop script)
+type switches between spot, point and directional behaviour at runtime. The flashlight prop toggles between a long focused beam and a short lantern glow. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -886,7 +896,7 @@ Combine with [`Light.spotAngle`](/wasm/api/types/unityengine/light#spotangle), [
 
 ### useBoundingSphereOverride
 
-useBoundingSphereOverride switches between the custom culling sphere and the one Unity computes from the light's range. Turn it off again after moving the light far from the stored centre. (world script)
+Switches between the custom culling sphere and the one Unity computes from the light's range. Turn it off again after moving the light far from the stored centre. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -911,7 +921,7 @@ Combine with [`Light.boundingSphereOverride`](/wasm/api/types/unityengine/light#
 
 ### useColorTemperature
 
-useColorTemperature turns the Kelvin based color on or off. The lamp uses its natural temperature normally and switches to a flat RGB color for party mode. (prop script)
+useColorTemperature turns the Kelvin based color on or off. Normally the lamp uses its natural temperature, and party mode switches it to a flat RGB color. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -937,7 +947,7 @@ Combine with [`Light.colorTemperature`](/wasm/api/types/unityengine/light#colort
 
 ### useShadowMatrixOverride
 
-useShadowMatrixOverride turns the custom shadow matrix on or off. Turn it off to return to the matrix Unity computes from the light. (world script)
+Turns the custom shadow matrix on or off. Turn it off to go back to the matrix Unity computes from the light. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -962,7 +972,7 @@ Combine with [`Light.shadowMatrixOverride`](/wasm/api/types/unityengine/light#sh
 
 ### useViewFrustumForShadowCasterCull
 
-useViewFrustumForShadowCasterCull lets the renderer skip shadow casters outside the camera view. Turn it off if tall objects behind the player lose shadows they should cast into view. (world script)
+Lets the renderer skip shadow casters outside the camera view. If tall objects behind the player lose shadows they should cast into view, turn it off. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -986,8 +996,8 @@ Combine with [`Light.shadows`](/wasm/api/types/unityengine/light#shadows), [`Lig
 
 ## Combine with
 
-These are often used together with this type: [`Behaviour.enabled`](/wasm/api/types/unityengine/behaviour#enabled), [`Networking`](/wasm/api/types/cvr/networking).
+You will often use this type together with [`Behaviour.enabled`](/wasm/api/types/unityengine/behaviour#enabled) and [`Networking`](/wasm/api/types/cvr/networking).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

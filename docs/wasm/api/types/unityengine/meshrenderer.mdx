@@ -4,17 +4,19 @@ description: "UnityEngine.MeshRenderer for ChilloutVR WASM scripts: 3 bound memb
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Renders the mesh from the `MeshFilter` on the same GameObject. Scripts mostly use the members it inherits from `Renderer`, plus vertex stream overrides. It has 3 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and none run.
+Draws the mesh from the `MeshFilter` on the same GameObject. Most of what scripts touch is inherited from `Renderer`; the extras are vertex stream overrides. Scripts in worlds and props can use 3 bound members. Avatar scripts are a different story in the current game build: 3 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on avatars, props and worlds.
 
-Unity reference: [UnityEngine.MeshRenderer](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/meshrenderer) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/meshrenderer); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Pulse the glow of a crystal prop** (prop script). Put this on a crystal prop that has a `MeshRenderer` and a material with emission enabled. It pulses the emission through a property block and skips the work while nobody can see the crystal.
+### Pulse the glow of a crystal prop
+
+Goes on a crystal prop with a `MeshRenderer` and a material that has emission enabled. The emission pulses through a property block, and the work is skipped while nobody can see the crystal. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -47,7 +49,15 @@ public partial class PulsingCrystal : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -59,7 +69,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### additionalVertexStreams
 
-`additionalVertexStreams` layers a second mesh with extra per vertex data, such as colors, over the mesh in the `MeshFilter`. The vertex count must match. Setting it to `null` removes the override. (prop script)
+Layers a second mesh with extra per vertex data, such as colors, over the mesh in the `MeshFilter`. Vertex counts have to match. Set it to `null` to remove the override. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -88,7 +98,7 @@ Combine with [`MeshFilter.sharedMesh`](/wasm/api/types/unityengine/meshfilter#sh
 
 ### enlightenVertexStream
 
-`enlightenVertexStream` holds the vertex data Unity generates for realtime global illumination on this renderer. You rarely need it; reading it is mostly a way to check whether realtime GI data exists. (world script)
+The vertex data Unity generates for realtime global illumination on this renderer. You rarely need it; reading it mostly tells you whether realtime GI data exists. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -116,7 +126,7 @@ Combine with [`Renderer.realtimeLightmapIndex`](/wasm/api/types/unityengine/rend
 
 ### subMeshStartIndex
 
-When static batching merges meshes, `subMeshStartIndex` tells you where this renderer's first submesh sits in the combined mesh. It is only meaningful together with `isPartOfStaticBatch`. (world script)
+After static batching merges meshes, this is where the renderer's first submesh sits in the combined mesh. It only means something together with `isPartOfStaticBatch`. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -143,8 +153,8 @@ Combine with [`Renderer.isPartOfStaticBatch`](/wasm/api/types/unityengine/render
 
 ## Combine with
 
-These are often used together with this type: [`Renderer`](/wasm/api/types/unityengine/renderer), [`MeshFilter`](/wasm/api/types/unityengine/meshfilter), [`MaterialPropertyBlock`](/wasm/api/types/unityengine/materialpropertyblock).
+You will often use this type together with [`Renderer`](/wasm/api/types/unityengine/renderer), [`MeshFilter`](/wasm/api/types/unityengine/meshfilter) and [`MaterialPropertyBlock`](/wasm/api/types/unityengine/materialpropertyblock).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

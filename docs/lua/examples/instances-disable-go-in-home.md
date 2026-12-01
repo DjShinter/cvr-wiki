@@ -1,10 +1,10 @@
 ---
 title: "Disable GO at Home"
-description: "Disable a GameObject if the current instance is the players home instance."
+description: "Disable a GameObject when the current instance is the player's home instance."
 tags: [lua, example]
 ---
 
-TL;DR: Disable a bound GameObject when `InstancesAPI.IsHomeInstance` is true.
+This script turns off a GameObject when you are in your home instance. Bind the object as `TargetGameObject` in the component's Bound Objects, and the script disables it on start when `InstancesAPI.IsHomeInstance` is true.
 
 ```lua
 

@@ -4,17 +4,19 @@ description: "UnityEngine.UI.Shadow for ChilloutVR WASM scripts: 3 bound members
 tags: [wasm, api, "UnityEngine.UI"]
 ---
 
-TL;DR: A UI mesh effect that draws a drop shadow behind text or images. Outline derives from it. It has 3 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and none run.
+A UI mesh effect that draws a drop shadow behind text or images. Outline derives from it. Scripts in worlds and props can use 3 bound members. Avatar scripts are a different story in the current game build: 3 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on worlds; on other content it is stripped when the content loads.
+The game keeps this component on worlds and strips it from other content when it loads.
 
-Unity reference: [UnityEngine.UI.Shadow](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Shadow.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Shadow.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Readable text on a bright background** (world script). When the background behind a label gets bright, the shadow becomes darker and offset further so the text stays readable.
+### Readable text on a bright background
+
+When the background behind a label gets bright, the shadow turns darker and moves further out to keep the text readable. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -37,7 +39,15 @@ public partial class ShadowStrength : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -49,7 +59,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### effectColor
 
-`effectColor` is the shadow's color and alpha. A cyan shadow turns a label's drop shadow into a glow. (world script)
+`effectColor` is the shadow's color and alpha. Make it cyan and a label's drop shadow becomes a glow. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -75,7 +85,7 @@ Combine with [`Shadow.effectDistance`](/wasm/api/types/unityengine-ui/shadow#eff
 
 ### effectDistance
 
-`effectDistance` is the shadow offset in canvas units. Shrinking it while pressed makes the button look pushed in. (world script)
+Shadow offset in canvas units. Shrink `effectDistance` while the button is pressed and it looks pushed in. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -100,7 +110,7 @@ Combine with [`Shadow.effectColor`](/wasm/api/types/unityengine-ui/shadow#effect
 
 ### useGraphicAlpha
 
-With `useGraphicAlpha` on, the shadow's alpha is multiplied by the graphic's alpha, so the shadow fades out together with the text. (world script)
+With `useGraphicAlpha` on, the shadow's alpha is multiplied by the graphic's alpha. The shadow then fades out together with the text. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -127,8 +137,8 @@ Combine with [`Graphic.CrossFadeAlpha`](/wasm/api/types/unityengine-ui/graphic#c
 
 ## Combine with
 
-These are often used together with this type: [`BaseMeshEffect`](/wasm/api/types/unityengine-ui/basemesheffect), [`Text`](/wasm/api/types/unityengine-ui/text).
+You will often use this type together with [`BaseMeshEffect`](/wasm/api/types/unityengine-ui/basemesheffect) and [`Text`](/wasm/api/types/unityengine-ui/text).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

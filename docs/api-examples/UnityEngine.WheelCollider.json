@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.WheelCollider",
-  "summary": "A physics wheel with suspension and tire friction for vehicles. Scripts apply motor and brake torque, steer, and read the wheel pose for the visual mesh.",
+  "summary": "A physics wheel with suspension and tire friction for vehicles. Scripts apply motor and brake torque, steer, and read back the wheel pose for the visible mesh.",
   "example": {
     "title": "Drive a go kart wheel",
     "target": "world",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class KartWheel : WasmBehaviour\n{\n    public WheelCollider wheel;\n    public Transform visual;\n    public float maxTorque = 300f;\n    public float maxSteer = 25f;\n    public bool steers;\n\n    [ExternallyVisible]\n    public void SetInput(float throttle)\n    {\n        wheel.motorTorque = throttle * maxTorque;\n        wheel.brakeTorque = throttle < -0.1f ? maxTorque : 0f;\n    }\n\n    void Update()\n    {\n        if (steers) wheel.steerAngle = Mathf.Sin(Time.time) * maxSteer;\n        wheel.GetWorldPose(out Vector3 pos, out Quaternion rot);\n        visual.SetPositionAndRotation(pos, rot);\n    }\n}\n",
-    "explanation": "Each wheel of a world kart takes motor or brake torque from the input, and `GetWorldPose` keeps the visible wheel mesh on the simulated position. Replace the sine steering with real input from CVRInput."
+    "explanation": "Each wheel of a world kart takes motor or brake torque from the input, and `GetWorldPose` keeps the visible wheel mesh on the simulated position. Swap the sine steering for real input from CVRInput."
   },
   "combine": [
     "UnityEngine.WheelHit",
@@ -16,7 +16,7 @@
     "ConfigureVehicleSubsteps": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class KartSubsteps : WasmBehaviour\n{\n    public WheelCollider wheel;\n\n    void Start()\n    {\n        wheel.ConfigureVehicleSubsteps(5f, 12, 15);\n    }\n}\n",
-      "explanation": "ConfigureVehicleSubsteps sets how many physics sub steps the vehicle's wheels use below and above a speed threshold. More sub steps below 5 m/s make a slow kart less jittery. It applies to every wheel on the same Rigidbody, so calling it on one wheel is enough.",
+      "explanation": "Sets how many physics sub steps the vehicle's wheels use below and above a speed threshold; more sub steps below 5 m/s make a slow kart less jittery. The setting applies to every wheel on the same Rigidbody, so one call on one wheel is enough.",
       "combine": [
         "UnityEngine.WheelCollider.motorTorque",
         "UnityEngine.Rigidbody"
@@ -25,7 +25,7 @@
     "GetGroundHit": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SkidMarks : WasmBehaviour\n{\n    public WheelCollider wheel;\n    public AudioSource screech;\n    public float slipThreshold = 0.4f;\n\n    void Update()\n    {\n        if (!wheel.GetGroundHit(out WheelHit hit)) { screech.volume = 0f; return; }\n        float slip = Mathf.Abs(hit.sidewaysSlip) + Mathf.Abs(hit.forwardSlip);\n        screech.volume = Mathf.InverseLerp(slipThreshold, 1f, slip);\n    }\n}\n",
-      "explanation": "GetGroundHit returns false when the wheel is in the air, otherwise it fills a WheelHit with the contact point, collider and slip values. The tire screech gets louder the more the wheel slides.",
+      "explanation": "Returns false while the wheel is in the air. Otherwise it fills a WheelHit with the contact point, collider and slip values, and here the tire screech gets louder the more the wheel slides.",
       "combine": [
         "UnityEngine.WheelCollider.isGrounded",
         "UnityEngine.WheelHit"
@@ -34,7 +34,7 @@
     "GetWorldPose": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WheelVisualSync : WasmBehaviour\n{\n    public WheelCollider wheel;\n    public Transform visual;\n\n    void Update()\n    {\n        wheel.GetWorldPose(out Vector3 pos, out Quaternion rot);\n        visual.SetPositionAndRotation(pos, rot);\n    }\n}\n",
-      "explanation": "GetWorldPose gives the position and rotation the wheel mesh should have, including suspension travel, steering and spin. Copy it to the visible wheel every frame because the WheelCollider itself has no mesh.",
+      "explanation": "The position and rotation the wheel mesh should have, including suspension travel, steering and spin. The WheelCollider itself has no mesh, so copy this to the visible wheel every frame.",
       "combine": [
         "UnityEngine.WheelCollider.steerAngle",
         "UnityEngine.Transform.SetPositionAndRotation"
@@ -43,7 +43,7 @@
     "ResetSprungMasses": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CargoSuspension : WasmBehaviour\n{\n    public WheelCollider wheel;\n    public Rigidbody body;\n\n    [ExternallyVisible]\n    public void LoadCargo()\n    {\n        body.mass += 50f;\n        wheel.ResetSprungMasses();\n    }\n}\n",
-      "explanation": "ResetSprungMasses recomputes how much of the car's mass rests on each wheel. Call it after changing the Rigidbody mass or center of mass, here when cargo is loaded.",
+      "explanation": "Recomputes how much of the car's mass rests on each wheel. Call it after changing the Rigidbody mass or center of mass; in the example that happens when cargo is loaded.",
       "combine": [
         "UnityEngine.WheelCollider.sprungMass",
         "UnityEngine.Rigidbody.mass"
@@ -52,7 +52,7 @@
     "brakeTorque": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HandBrake : WasmBehaviour\n{\n    public WheelCollider wheel;\n    public float brakeStrength = 1500f;\n\n    [ExternallyVisible]\n    public void SetHandbrake(bool pulled)\n    {\n        wheel.brakeTorque = pulled ? brakeStrength : 0f;\n    }\n}\n",
-      "explanation": "brakeTorque is the braking torque on the wheel in newton meters. A handbrake lever on the kart sets it on the rear wheels.",
+      "explanation": "Braking torque on the wheel in newton meters. The kart's handbrake lever sets it on the rear wheels.",
       "combine": [
         "UnityEngine.WheelCollider.motorTorque",
         "UnityEngine.WheelCollider.rpm"
@@ -61,7 +61,7 @@
     "center": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RideHeight : WasmBehaviour\n{\n    public WheelCollider wheel;\n\n    [ExternallyVisible]\n    public void SetRideHeight(float height)\n    {\n        wheel.center = new Vector3(0f, Mathf.Lerp(-0.1f, 0.2f, height), 0f);\n    }\n}\n",
-      "explanation": "center is the wheel's center in the local space of the collider's object. Raising it lowers the car body, so a slider sets the ride height.",
+      "explanation": "The wheel's center in the local space of the collider's object. Raising it lowers the car body, and a slider uses that to set the ride height.",
       "combine": [
         "UnityEngine.WheelCollider.suspensionDistance",
         "UnityEngine.WheelCollider.radius"
@@ -70,7 +70,7 @@
     "forceAppPointDistance": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AntiRollPoint : WasmBehaviour\n{\n    public WheelCollider wheel;\n\n    void Start()\n    {\n        wheel.forceAppPointDistance = 0.1f;\n    }\n}\n",
-      "explanation": "forceAppPointDistance is where the tire forces are applied, measured from the wheel's resting point. Moving it up towards the center of mass makes the car less likely to roll in turns.",
+      "explanation": "Where the tire forces are applied, measured from the wheel's resting point. Move it up towards the center of mass and the car is less likely to roll in turns.",
       "combine": [
         "UnityEngine.WheelCollider.center",
         "UnityEngine.Rigidbody.centerOfMass"
@@ -79,7 +79,7 @@
     "forwardFriction": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class IcyRoad : WasmBehaviour\n{\n    public WheelCollider wheel;\n\n    [ExternallyVisible]\n    public void SetIce(bool onIce)\n    {\n        WheelFrictionCurve f = wheel.forwardFriction;\n        f.stiffness = onIce ? 0.3f : 1f;\n        wheel.forwardFriction = f;\n    }\n}\n",
-      "explanation": "forwardFriction describes the tire grip in the rolling direction. It is a struct, so copy it, change stiffness and assign it back; low stiffness makes the wheels spin on ice.",
+      "explanation": "Tire grip in the rolling direction. Being a struct, it has to be copied, given a new stiffness and assigned back; low stiffness makes the wheels spin as if on ice.",
       "combine": [
         "UnityEngine.WheelCollider.sidewaysFriction",
         "UnityEngine.WheelFrictionCurve"
@@ -88,7 +88,7 @@
     "isGrounded": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AirTimeCounter : WasmBehaviour\n{\n    public WheelCollider wheel;\n    public TMPro.TMP_Text label;\n    private float airTime;\n\n    void Update()\n    {\n        if (wheel.isGrounded) airTime = 0f;\n        else airTime += Time.deltaTime;\n        label.text = airTime > 0.3f ? $\"Air {airTime:F1}s\" : \"\";\n    }\n}\n",
-      "explanation": "isGrounded is true while the wheel touches something. A stunt kart counts how long it has been in the air and shows it on a label.",
+      "explanation": "True while the wheel touches something. A stunt kart counts how long it has been in the air and shows the time on a label.",
       "combine": [
         "UnityEngine.WheelCollider.GetGroundHit"
       ]
@@ -96,7 +96,7 @@
     "mass": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HeavyWheels : WasmBehaviour\n{\n    public WheelCollider wheel;\n\n    [ExternallyVisible]\n    public void SetHeavy(bool heavy)\n    {\n        wheel.mass = heavy ? 40f : 20f;\n    }\n}\n",
-      "explanation": "mass is the wheel's own mass in kilograms, which affects how quickly it spins up and how it reacts to bumps.",
+      "explanation": "The wheel's own mass in kilograms. It affects how quickly the wheel spins up and how it reacts to bumps.",
       "combine": [
         "UnityEngine.WheelCollider.wheelDampingRate",
         "UnityEngine.WheelCollider.motorTorque"
@@ -105,7 +105,7 @@
     "motorTorque": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ThrottlePedal : WasmBehaviour\n{\n    public WheelCollider wheel;\n    public float maxTorque = 400f;\n\n    [ExternallyVisible]\n    public void SetThrottle(float throttle)\n    {\n        wheel.motorTorque = Mathf.Clamp(throttle, -1f, 1f) * maxTorque;\n    }\n}\n",
-      "explanation": "motorTorque drives the wheel; negative values reverse. A throttle input from -1 to 1 scales the kart's maximum torque.",
+      "explanation": "Drives the wheel, and negative values reverse. The kart scales its maximum torque by a throttle input from -1 to 1.",
       "combine": [
         "UnityEngine.WheelCollider.brakeTorque",
         "UnityEngine.WheelCollider.rpm"
@@ -114,7 +114,7 @@
     "radius": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BigWheelKit : WasmBehaviour\n{\n    public WheelCollider wheel;\n    public Transform visual;\n\n    [ExternallyVisible]\n    public void SetBig(bool big)\n    {\n        wheel.radius = big ? 0.6f : 0.35f;\n        visual.localScale = Vector3.one * (wheel.radius / 0.35f);\n    }\n}\n",
-      "explanation": "radius is the wheel size in meters. The monster wheel kit enlarges the collider and scales the wheel mesh to match.",
+      "explanation": "Wheel size in meters. The monster wheel kit enlarges the collider and scales the wheel mesh to match.",
       "combine": [
         "UnityEngine.WheelCollider.center",
         "UnityEngine.WheelCollider.GetWorldPose"
@@ -123,7 +123,7 @@
     "rotationSpeed": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WheelSpinSound : WasmBehaviour\n{\n    public WheelCollider wheel;\n    public AudioSource tireHum;\n\n    void Update()\n    {\n        float degPerSec = Mathf.Abs(wheel.rotationSpeed);\n        tireHum.pitch = Mathf.Lerp(0.6f, 2f, degPerSec / 3000f);\n    }\n}\n",
-      "explanation": "rotationSpeed is the wheel's spin in degrees per second, and it can also be set to spin a wheel directly. The tire hum pitch follows it.",
+      "explanation": "The wheel's spin in degrees per second. You can also set it to spin a wheel directly. The tire hum pitch follows this value.",
       "combine": [
         "UnityEngine.WheelCollider.rpm"
       ]
@@ -131,7 +131,7 @@
     "rpm": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Speedometer : WasmBehaviour\n{\n    public WheelCollider wheel;\n    public TMPro.TMP_Text label;\n\n    void Update()\n    {\n        float speed = wheel.rpm * 2f * Mathf.PI * wheel.radius / 60f;\n        label.text = $\"{speed * 3.6f:F0} km/h\";\n    }\n}\n",
-      "explanation": "rpm is the read only rotation speed in revolutions per minute. With the radius it converts to ground speed for a dashboard.",
+      "explanation": "Read only rotation speed in revolutions per minute. Combined with the radius it converts to ground speed for a dashboard.",
       "combine": [
         "UnityEngine.WheelCollider.radius",
         "UnityEngine.WheelCollider.rotationSpeed"
@@ -140,7 +140,7 @@
     "sidewaysFriction": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DriftMode : WasmBehaviour\n{\n    public WheelCollider wheel;\n\n    [ExternallyVisible]\n    public void SetDrift(bool drift)\n    {\n        WheelFrictionCurve f = wheel.sidewaysFriction;\n        f.stiffness = drift ? 0.5f : 1.5f;\n        wheel.sidewaysFriction = f;\n    }\n}\n",
-      "explanation": "sidewaysFriction is the grip against sliding sideways. Lowering its stiffness on the rear wheels lets the kart drift.",
+      "explanation": "Grip against sliding sideways. Lower its stiffness on the rear wheels and the kart can drift.",
       "combine": [
         "UnityEngine.WheelCollider.forwardFriction",
         "UnityEngine.WheelCollider.GetGroundHit"
@@ -149,7 +149,7 @@
     "sprungMass": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LoadIndicator : WasmBehaviour\n{\n    public WheelCollider wheel;\n    public TMPro.TMP_Text label;\n\n    void Update()\n    {\n        label.text = $\"{wheel.name}: {wheel.sprungMass:F0} kg\";\n    }\n}\n",
-      "explanation": "sprungMass is the part of the vehicle's mass this wheel carries. A garage display shows how the weight is spread over the wheels.",
+      "explanation": "The share of the vehicle's mass this wheel carries. A garage display shows how the weight is spread across the wheels.",
       "combine": [
         "UnityEngine.WheelCollider.ResetSprungMasses"
       ]
@@ -157,7 +157,7 @@
     "steerAngle": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SteeringWheelLink : WasmBehaviour\n{\n    public WheelCollider wheel;\n    public Transform steeringWheel;\n    public float maxSteer = 30f;\n\n    void Update()\n    {\n        float turn = Mathf.DeltaAngle(0f, steeringWheel.localEulerAngles.z) / 180f;\n        wheel.steerAngle = Mathf.Clamp(turn * maxSteer * 2f, -maxSteer, maxSteer);\n    }\n}\n",
-      "explanation": "steerAngle turns the wheel around its up axis in degrees. A grabbable steering wheel in the kart sets the front wheel angle.",
+      "explanation": "Turns the wheel around its up axis, in degrees. In the kart, a grabbable steering wheel sets the front wheel angle.",
       "combine": [
         "UnityEngine.WheelCollider.GetWorldPose",
         "UnityEngine.WheelCollider.motorTorque"
@@ -166,7 +166,7 @@
     "suspensionDistance": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class OffroadMode : WasmBehaviour\n{\n    public WheelCollider wheel;\n\n    [ExternallyVisible]\n    public void SetOffroad(bool offroad)\n    {\n        wheel.suspensionDistance = offroad ? 0.4f : 0.15f;\n    }\n}\n",
-      "explanation": "suspensionDistance is the maximum travel of the suspension in meters. Offroad mode gives the wheels more room to soak up bumps.",
+      "explanation": "Maximum suspension travel in meters. Offroad mode gives the wheels more room to soak up bumps.",
       "combine": [
         "UnityEngine.WheelCollider.suspensionSpring",
         "UnityEngine.WheelCollider.center"
@@ -175,7 +175,7 @@
     "suspensionExpansionLimited": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class NoBounceLanding : WasmBehaviour\n{\n    public WheelCollider wheel;\n\n    void Start()\n    {\n        wheel.suspensionExpansionLimited = true;\n    }\n}\n",
-      "explanation": "suspensionExpansionLimited stops the suspension from extending faster than the wheel can follow, which reduces the bounce when a light kart lands from a jump.",
+      "explanation": "Stops the suspension from extending faster than the wheel can follow. A light kart landing from a jump bounces less with it on.",
       "combine": [
         "UnityEngine.WheelCollider.suspensionSpring"
       ]
@@ -183,7 +183,7 @@
     "suspensionSpring": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SportSuspension : WasmBehaviour\n{\n    public WheelCollider wheel;\n\n    [ExternallyVisible]\n    public void SetSport(bool sport)\n    {\n        JointSpring s = wheel.suspensionSpring;\n        s.spring = sport ? 70000f : 35000f;\n        s.damper = sport ? 6000f : 4500f;\n        s.targetPosition = 0.5f;\n        wheel.suspensionSpring = s;\n    }\n}\n",
-      "explanation": "suspensionSpring holds spring, damper and target position of the suspension. Copy it, change the values and assign it back; a stiffer spring makes the car sit flatter in corners.",
+      "explanation": "Spring, damper and target position of the suspension. Copy it, change the values and assign it back. A stiffer spring makes the car sit flatter in corners.",
       "combine": [
         "UnityEngine.WheelCollider.suspensionDistance",
         "UnityEngine.JointSpring"
@@ -192,7 +192,7 @@
     "wheelDampingRate": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CoastingWheel : WasmBehaviour\n{\n    public WheelCollider wheel;\n\n    [ExternallyVisible]\n    public void SetCoast(bool coast)\n    {\n        wheel.wheelDampingRate = coast ? 0.05f : 1f;\n    }\n}\n",
-      "explanation": "wheelDampingRate slows the wheel's spin when no torque is applied. A low value lets the kart coast further after releasing the throttle.",
+      "explanation": "Slows the wheel's spin when no torque is applied. With a low value the kart coasts further after you let go of the throttle.",
       "combine": [
         "UnityEngine.WheelCollider.mass",
         "UnityEngine.WheelCollider.brakeTorque"

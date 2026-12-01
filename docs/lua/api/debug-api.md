@@ -5,13 +5,13 @@ tags: [lua, api, debug, gizmos]
 source: "ABI_RC.API.RuntimeGizmosAPI (Assembly-CSharp.dll)"
 ---
 
-TL;DR: `DebugAPI.RuntimeGizmos` draws debug shapes in the game. Call its draw methods only inside an `OnDrawRuntimeGizmos()` function, and turn on the game's experimental gizmo settings (gizmos enabled, plus the Lua gizmo type) to see them.
+`DebugAPI.RuntimeGizmos` draws debug shapes such as lines, spheres and text in the running game, which helps when you need to see what a script is doing. Call its draw methods only inside an `OnDrawRuntimeGizmos()` function, and turn on the game's experimental gizmo settings (gizmos enabled, plus the Lua gizmo type) to see them.
 
 ## When gizmos are drawn
 
-If your script defines a global `OnDrawRuntimeGizmos()` function, the behaviour registers a runtime gizmo while it is enabled. The game calls the function each time it draws gizmos, which only happens when the player has enabled experimental gizmos and the Lua gizmo category in their settings. Players who leave those settings off never see your gizmos, so don't use them for gameplay.
+If your script defines a global `OnDrawRuntimeGizmos()` function, the behaviour registers a runtime gizmo while it is enabled. The game calls that function each time it draws gizmos, and it only draws them when the player has enabled experimental gizmos and the Lua gizmo category in their settings. Players who leave those settings off never see your gizmos, so keep them out of anything gameplay depends on.
 
-Calling any draw method outside `OnDrawRuntimeGizmos()` raises an error.
+Calling a draw method anywhere outside `OnDrawRuntimeGizmos()` raises an error.
 
 ## DebugAPI
 
@@ -30,7 +30,7 @@ Calling any draw method outside `OnDrawRuntimeGizmos()` raises an error.
 
 ### Methods
 
-Every method also has overloads that take a `Color`, and a `Color` plus an `opacity`, as the last arguments.
+Each method also has two overloads that add a `Color`, or a `Color` and an `opacity`, as the last arguments.
 
 | Method | Description |
 | --- | --- |

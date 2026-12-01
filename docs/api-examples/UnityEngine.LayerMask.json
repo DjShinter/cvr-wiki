@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.LayerMask",
-  "summary": "A bit mask of physics layers, usually shown as a dropdown in the inspector and passed to raycasts and overlap queries. It also converts between layer names and layer numbers.",
+  "summary": "A bit mask of physics layers. In the inspector it usually shows as a dropdown, and you pass it to raycasts and overlap queries. It also converts between layer names and layer numbers.",
   "example": {
     "title": "Laser pointer that only hits chosen layers",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LaserPointer : WasmBehaviour\n{\n    public Transform tip;\n    public Transform dot;\n    public LayerMask hitLayers;\n    public float range = 20f;\n\n    void Update()\n    {\n        if (Physics.Raycast(tip.position, tip.forward, out RaycastHit hit, range, hitLayers))\n        {\n            dot.gameObject.SetActive(true);\n            dot.position = hit.point;\n        }\n        else\n        {\n            dot.gameObject.SetActive(false);\n        }\n    }\n}\n",
-    "explanation": "A public LayerMask field shows a layer dropdown in the inspector. Passing it to Physics.Raycast makes the laser ignore every layer you did not tick, such as players or the prop itself."
+    "explanation": "A public LayerMask field shows up as a layer dropdown in the inspector. Pass it to Physics.Raycast and the laser ignores every layer you did not tick, such as players or the prop itself."
   },
   "combine": [
     "UnityEngine.Physics.Raycast",
@@ -16,7 +16,7 @@
     "LayerToName": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LayerInspector : WasmBehaviour\n{\n    public Transform probe;\n\n    [ExternallyVisible]\n    public void Scan()\n    {\n        if (!Physics.Raycast(probe.position, probe.forward, out RaycastHit hit, 10f))\n        {\n            Debug.Log(\"Nothing in front of the probe\");\n            return;\n        }\n        int layer = hit.collider.gameObject.layer;\n        Debug.Log($\"{hit.collider.name} is on layer {layer} ({LayerMask.LayerToName(layer)})\");\n    }\n}\n",
-      "explanation": "LayerToName turns a layer number into the name set in the project, and returns an empty string for unused layers. This debugging prop reports which layer the thing in front of it is on, which helps when building layer masks.",
+      "explanation": "LayerToName turns a layer number into the name set in the project, or an empty string for unused layers. The debugging prop reports which layer the thing in front of it is on, and that helps when you build layer masks.",
       "combine": [
         "UnityEngine.LayerMask.NameToLayer",
         "UnityEngine.GameObject.layer"
@@ -25,7 +25,7 @@
     "NameToLayer": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GhostToggle : WasmBehaviour\n{\n    public GameObject[] parts;\n    private int solidLayer;\n    private int ghostLayer;\n\n    void Start()\n    {\n        solidLayer = parts[0].layer;\n        ghostLayer = LayerMask.NameToLayer(\"Ignore Raycast\");\n        if (ghostLayer < 0) Debug.LogWarning(\"Layer not found\");\n    }\n\n    [ExternallyVisible]\n    public void SetGhost(bool ghost)\n    {\n        foreach (GameObject part in parts)\n            part.layer = ghost ? ghostLayer : solidLayer;\n    }\n}\n",
-      "explanation": "NameToLayer looks up the number of a layer by its name and returns minus one when no layer has that name. Look it up once in Start, check the result, then assign it to GameObject.layer.",
+      "explanation": "NameToLayer looks up a layer's number by name and returns minus one when no layer has that name. Look it up once in Start, check the result, then assign it to GameObject.layer.",
       "combine": [
         "UnityEngine.GameObject.layer",
         "UnityEngine.LayerMask.LayerToName"
@@ -34,7 +34,7 @@
     "value": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LayerFilteredZone : WasmBehaviour\n{\n    public LayerMask acceptedLayers;\n    public AudioSource beep;\n\n    void Start()\n    {\n        if (acceptedLayers.value == 0)\n            acceptedLayers.value = 1 << LayerMask.NameToLayer(\"Default\");\n    }\n\n    void OnTriggerEnter(Collider other)\n    {\n        int bit = 1 << other.gameObject.layer;\n        if ((acceptedLayers.value & bit) == 0) return;\n        beep.Play();\n    }\n}\n",
-      "explanation": "value is the raw bit mask, with bit n set for layer n. The zone falls back to the Default layer when nothing was ticked in the inspector, then tests each entering collider's layer bit against the mask.",
+      "explanation": "The raw bit mask, with bit n set for layer n. If nothing was ticked in the inspector the zone falls back to the Default layer, then it tests each entering collider's layer bit against the mask.",
       "combine": [
         "UnityEngine.GameObject.layer",
         "UnityEngine.LayerMask.NameToLayer"

@@ -4,17 +4,19 @@ description: "Unity.AI.Navigation.NavMeshLink for ChilloutVR WASM scripts: 9 bou
 tags: [wasm, api, "Unity.AI.Navigation"]
 ---
 
-TL;DR: A component from the AI Navigation package that connects two points of the NavMesh so agents can cross a gap, climb a ledge or use a bridge. Move its end points and call `UpdateLink` when the geometry it spans moves. It has 9 bound members and works in worlds and props. In avatars, 9 members throw in the current game build and none run.
+An AI Navigation package component that joins two points of the NavMesh, so agents can cross a gap, climb a ledge or use a bridge. When the geometry it spans moves, move its end points and call `UpdateLink`. Scripts in worlds and props can use 9 bound members. Avatar scripts are a different story in the current game build: 9 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on worlds; on other content it is stripped when the content loads.
+The game keeps this component on worlds and strips it from other content when it loads.
 
-Unity reference: [Unity.AI.Navigation.NavMeshLink](https://docs.unity3d.com/Packages/com.unity.ai.navigation@2.0/api/Unity.AI.Navigation.NavMeshLink.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ai.navigation@2.0/api/Unity.AI.Navigation.NavMeshLink.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Plank bridge that NPCs can walk across** (world script). Keeps the link's local `startPoint` and `endPoint` on the two ends of a grabbable plank, makes long planks expensive for path finding and rebuilds the link with `UpdateLink`. Put a `NavMeshLink` in the world next to a pickup plank with two empty transforms at its ends. The component is stripped from props, so this only works in worlds.
+### Plank bridge that NPCs can walk across
+
+Holds the link's local `startPoint` and `endPoint` on the two ends of a grabbable plank, makes long planks expensive for path finding, and rebuilds the link with `UpdateLink`. Put a `NavMeshLink` in the world next to a pickup plank that has two empty transforms at its ends. The component is stripped from props, so this is a world only setup. This one is a world script.
 
 ```csharp
 using Unity.AI.Navigation;
@@ -45,7 +47,15 @@ public partial class PlankBridge : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -63,7 +73,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### agentTypeID
 
-The agent type that may use the link. It is read only from scripts, so compare it with an agent's type to know whether the agent can cross. (world script)
+Which agent type may use the link. Scripts can only read it, so compare it with an agent's type to find out whether that agent can cross. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -88,7 +98,7 @@ Combine with [`NavMeshAgent.agentTypeID`](/wasm/api/types/unityengine-ai/navmesh
 
 ### area
 
-The navmesh area the link belongs to, which sets its cost and lets agents filter it with an area mask. (world script)
+`area` is the navmesh area the link belongs to. It sets the link's cost and lets agents filter it out with an area mask. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -113,7 +123,7 @@ Combine with [`NavMeshLink.costModifier`](/wasm/api/types/unity-ai-navigation/na
 
 ### autoUpdate
 
-When on, the link updates itself whenever its transform moves, so a link on a moving drawbridge needs no `UpdateLink` calls. (world script)
+With this on, the link updates itself whenever its transform moves. A link on a moving drawbridge then needs no `UpdateLink` calls at all. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -137,7 +147,7 @@ Combine with [`NavMeshLink.UpdateLink`](/wasm/api/types/unity-ai-navigation/navm
 
 ### bidirectional
 
-Whether agents can cross both ways. A one way link fits a ledge agents can drop off but not climb. (world script)
+Whether agents can cross in both directions. A ledge agents can drop off but not climb is a one way link. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -162,7 +172,7 @@ Combine with [`NavMeshLink.startPoint`](/wasm/api/types/unity-ai-navigation/navm
 
 ### costModifier
 
-Multiplies the area cost for this link, and a negative value means use the area cost unchanged. A high cost makes agents avoid an elevator link while it is broken. (world script)
+Multiplies the area cost for this link; a negative value means the area cost is used unchanged. Give a broken elevator's link a high cost and agents avoid it. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -188,7 +198,7 @@ Combine with [`NavMeshLink.area`](/wasm/api/types/unity-ai-navigation/navmeshlin
 
 ### endPoint
 
-The end of the link in the link object's local space. Convert world positions with `InverseTransformPoint`. (world script)
+End of the link, in the link object's local space. Convert world positions with `InverseTransformPoint`. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -215,7 +225,7 @@ Combine with [`NavMeshLink.startPoint`](/wasm/api/types/unity-ai-navigation/navm
 
 ### startPoint
 
-The start of the link in local space. (world script)
+Where the link starts, in local space. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -241,7 +251,7 @@ Combine with [`NavMeshLink.endPoint`](/wasm/api/types/unity-ai-navigation/navmes
 
 ### UpdateLink
 
-Re-registers the link with the navmesh after you change its points or settings. Call it once after a batch of changes rather than per property. (world script)
+Re-registers the link with the navmesh after you change its points or settings. Make all your changes first, then call it once, rather than after every property. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -267,7 +277,7 @@ Combine with [`NavMeshLink.autoUpdate`](/wasm/api/types/unity-ai-navigation/navm
 
 ### width
 
-How wide the link is. A width above zero lets several agents cross side by side instead of queuing at one point. (world script)
+The link's width. Above zero, several agents can cross side by side instead of queuing at a single point. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -293,8 +303,8 @@ Combine with [`NavMeshLink.UpdateLink`](/wasm/api/types/unity-ai-navigation/navm
 
 ## Combine with
 
-These are often used together with this type: [`NavMeshAgent`](/wasm/api/types/unityengine-ai/navmeshagent), [`NavMeshSurface`](/wasm/api/types/unity-ai-navigation/navmeshsurface), [`Transform.InverseTransformPoint`](/wasm/api/types/unityengine/transform#inversetransformpoint).
+You will often use this type together with [`NavMeshAgent`](/wasm/api/types/unityengine-ai/navmeshagent), [`NavMeshSurface`](/wasm/api/types/unity-ai-navigation/navmeshsurface) and [`Transform.InverseTransformPoint`](/wasm/api/types/unityengine/transform#inversetransformpoint).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

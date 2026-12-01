@@ -1,11 +1,11 @@
 {
   "type": "TMPro.TMP_TextElement",
-  "summary": "The glyph or sprite entry a laid out character came from, with its unicode value, glyph index and element type. Read it from `TMP_CharacterInfo.textElement`.",
+  "summary": "The glyph or sprite entry that a laid out character came from, with its unicode value, glyph index and element type. You read it from `TMP_CharacterInfo.textElement`.",
   "example": {
     "title": "Count icons and letters in a label",
     "target": "prop",
     "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class ElementCounter : WasmBehaviour\n{\n    public TextMeshPro label;\n    public TextMeshPro readout;\n\n    [ExternallyVisible]\n    public void Count()\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        TMP_CharacterInfo[] chars = info.characterInfo;\n        int sprites = 0, letters = 0;\n        for (int i = 0; i < info.characterCount; i++)\n        {\n            TMP_TextElement element = chars[i].textElement;\n            if (element == null) continue;\n            if (element.elementType == TextElementType.Sprite) sprites++;\n            else if (element.unicode > 32) letters++;\n        }\n        readout.text = letters + \" letters, \" + sprites + \" icons\";\n    }\n}\n",
-    "explanation": "Walks the laid out characters and checks each one's `TMP_TextElement` to tell inline sprites from real letters, skipping spaces by unicode value."
+    "explanation": "Goes through the laid out characters and checks each one's `TMP_TextElement` to separate inline sprites from real letters. Spaces are skipped by their unicode value."
   },
   "combine": [
     "TMPro.TMP_CharacterInfo.textElement",
@@ -16,7 +16,7 @@
     "elementType": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class IconOrLetter : WasmBehaviour\n{\n    public TextMeshPro label;\n\n    [ExternallyVisible]\n    public void Inspect()\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (info.characterCount == 0) return;\n        TMP_TextElement element = info.characterInfo[0].textElement;\n        if (element == null) return;\n        Debug.Log(element.elementType == TextElementType.Sprite ? \"Starts with an icon\" : \"Starts with a letter\");\n    }\n}\n",
-      "explanation": "`elementType` is Character for glyphs and Sprite for inline sprite tags.",
+      "explanation": "Character for glyphs, Sprite for inline sprite tags.",
       "combine": [
         "TMPro.TMP_TextElement.unicode",
         "TMPro.TMP_SpriteAsset"
@@ -25,7 +25,7 @@
     "glyphIndex": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class GlyphLookup : WasmBehaviour\n{\n    public TextMeshPro label;\n\n    [ExternallyVisible]\n    public void Inspect()\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (info.characterCount == 0) return;\n        TMP_TextElement element = info.characterInfo[0].textElement;\n        if (element == null) return;\n        Debug.Log(\"First glyph index \" + element.glyphIndex);\n    }\n}\n",
-      "explanation": "`glyphIndex` is the glyph's index in its font or sprite asset, useful when matching characters to custom atlases.",
+      "explanation": "Index of the glyph in its font or sprite asset. You need it when matching characters to custom atlases.",
       "combine": [
         "TMPro.TMP_TextElement.textAsset",
         "TMPro.TMP_TextElement.unicode"
@@ -34,7 +34,7 @@
     "scale": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class ElementScale : WasmBehaviour\n{\n    public TextMeshPro label;\n\n    [ExternallyVisible]\n    public void Inspect()\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (info.characterCount == 0) return;\n        TMP_TextElement element = info.characterInfo[0].textElement;\n        if (element == null) return;\n        Debug.Log(\"First element scale \" + element.scale);\n    }\n}\n",
-      "explanation": "`scale` is the element's own scale factor from its asset, which sprites often use to fit the line.",
+      "explanation": "The element's own scale factor from its asset. Sprites often use it to fit the line.",
       "combine": [
         "TMPro.TMP_TextElement.elementType",
         "TMPro.TMP_Text.fontSize"
@@ -43,7 +43,7 @@
     "textAsset": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SourceAsset : WasmBehaviour\n{\n    public TextMeshPro label;\n\n    [ExternallyVisible]\n    public void Inspect()\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (info.characterCount == 0) return;\n        TMP_TextElement element = info.characterInfo[0].textElement;\n        if (element == null) return;\n        TMP_Asset asset = element.textAsset;\n        Debug.Log(\"Comes from \" + (asset != null ? asset.name : \"unknown\"));\n    }\n}\n",
-      "explanation": "`textAsset` is the font or sprite asset the element belongs to, which shows whether a fallback font was used.",
+      "explanation": "`textAsset` is the font or sprite asset the element belongs to, and it shows you whether a fallback font was used.",
       "combine": [
         "TMPro.TMP_TextElement.glyphIndex",
         "TMPro.TMP_FontAsset"
@@ -52,7 +52,7 @@
     "unicode": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class FirstCodepoint : WasmBehaviour\n{\n    public TextMeshPro label;\n\n    [ExternallyVisible]\n    public void Inspect()\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (info.characterCount == 0) return;\n        TMP_TextElement element = info.characterInfo[0].textElement;\n        if (element == null) return;\n        Debug.Log(\"First character U+\" + element.unicode.ToString(\"X4\"));\n    }\n}\n",
-      "explanation": "`unicode` is the code point of the character. Printing it in hex helps find which symbol a font is missing.",
+      "explanation": "The character's code point. Print it in hex to work out which symbol a font is missing.",
       "combine": [
         "TMPro.TMP_TextElement.elementType",
         "TMPro.TMP_CharacterInfo"

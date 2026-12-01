@@ -5,7 +5,7 @@ tags: [cck, components, gameplay, combat]
 source: "ABI.CCK.Components.Damage (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Put `Damage` on a trigger collider, a particle system with collisions, or next to a [CVR Damage Raycaster](cvr-damage-raycaster) (which requires it), and anything with health ([Combat System](combat-system) player or [Object Health](object-health)) that it touches takes damage.
+`Damage` is what makes something hurt. Put it on a trigger collider, on a particle system with collisions, or next to a [CVR Damage Raycaster](cvr-damage-raycaster) (which requires it), and anything with health that it touches takes damage, whether that is a player in the [Combat System](combat-system) or an object with [Object Health](object-health).
 
 <Badge text="Whitelisted: Props, Worlds" variant="success" />
 
@@ -37,7 +37,7 @@ TL;DR: Put `Damage` on a trigger collider, a particle system with collisions, or
 
 ## Behaviour
 
-Damage is applied by the receiving `Health` component (the Combat System or an Object Health), which looks up `Damage` with `GetComponentInParent` on the other collider or particle system.
+The `Damage` component doesn't apply anything itself. The receiving `Health` component (the Combat System or an Object Health) does the work: it looks up `Damage` with `GetComponentInParent` on the other collider or particle system and applies it.
 
 | Event | Effect |
 |-------|--------|
@@ -45,14 +45,10 @@ Damage is applied by the receiving `Health` component (the Combat System or an O
 | Trigger stay | With `damageOverTimeContact` on, deals `damageOverTimeAmount * deltaTime` every frame. |
 | Particle collision | Particles that collide with the receiver deal damage at the collision point. |
 
-Falloff measures the distance from the damage source to the receiver (the local player's position when the receiver is the Combat System), clamped to `falloffDistance`.
+For falloff, the distance is measured from the damage source to the receiver and clamped to `falloffDistance`. When the receiver is the Combat System, the local player's position is used.
 
-A downed receiver takes no damage. With the Combat System, damage from players on your own team is ignored unless friendly fire is on.
+A downed receiver takes no damage. In the Combat System, damage from players on your own team is ignored unless friendly fire is on.
 
 ## Related
 
-See [Combat System](combat-system), [Object Health](object-health), [CVR Damage Raycaster](cvr-damage-raycaster) and [Gun Controller](gun-controller).
-
-## Source
-
-`ABI.CCK.Components.Damage` in `Assembly-CSharp.dll` and `ABI.CCK.Scripts.Health` in `Assembly-CSharp.dll`.
+[Gun Controller](gun-controller) is the usual way to fire projectiles that carry this component. The code is `ABI.CCK.Components.Damage` and `ABI.CCK.Scripts.Health` in `Assembly-CSharp.dll`.

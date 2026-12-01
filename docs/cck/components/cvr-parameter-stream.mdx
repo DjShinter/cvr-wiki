@@ -4,11 +4,11 @@ description: "Streams game-state values such as time, input, eye tracking, rigid
 source: "ABI.CCK.Components.CVRParameterStream (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Each entry reads one live game value (time, input, eye tracking, rigidbody velocity, health and more), optionally combines it with a constant, and writes the result to an Animator parameter, a Variable Buffer, the local avatar's animator, or a spawnable sync value.
+A Parameter Stream feeds live game values into your content without any scripting. Each entry reads one value (time, input, eye tracking, rigidbody velocity, health and more), can combine it with a constant, and writes the result to an Animator parameter, a Variable Buffer, the local avatar's animator or a spawnable sync value.
 
 <Badge text="Whitelisted: Local avatar, Props, Worlds" variant="success" />
 
-Some stream types read from a component found on the same GameObject or a parent, so where you place the Parameter Stream matters. Each category below states its requirement.
+Where you put the Parameter Stream matters, because some stream types read from a component on the same GameObject or a parent. Each category below says what it needs.
 
 ## Fields
 
@@ -34,23 +34,21 @@ Some stream types read from a component found on the same GameObject or a parent
 
 ## Update rules
 
-The update gates only apply to `Spawnable` and `World` references, and only when at least one of held, attached or controlled is ticked. The stream then runs if any ticked condition is true; `onlyUpdateWhenOwner` counts as one more passing condition but doesn't enable gating on its own.
+The update gates only apply to `Spawnable` and `World` references, and only once at least one of held, attached or controlled is ticked. From then on the stream runs whenever any ticked condition is true. `onlyUpdateWhenOwner` counts as one more condition that can pass, but it doesn't turn gating on by itself.
 
-`CustomFloat` entries are skipped unless at least one update gate is ticked, so not every client writes the same sync value.
+`CustomFloat` entries are skipped unless at least one update gate is ticked, which stops every client from writing the same sync value. `VariableBuffer` entries are only written on the slow tick (roughly twice a second), while the other targets update every frame.
 
-`VariableBuffer` entries are written on the slow tick only (roughly twice a second); the other targets update every frame.
+A stream set to `Avatar` does nothing unless it sits under a `CVRAvatar`, and one set to `Spawnable` does nothing unless it sits under a `CVRSpawnable`. `AvatarAnimator` targets are only written for your own avatar.
 
-With `Avatar` the stream does nothing unless it sits under a `CVRAvatar`; with `Spawnable`, unless it sits under a `CVRSpawnable`. `AvatarAnimator` targets are only written for your own avatar.
+On `Animator` targets, Float and Int parameters are set directly, Bool parameters are set to `value >= 0.5`, and Trigger parameters aren't written at all. Parameters driven by an animation curve are skipped.
 
-For `Animator` targets, Float and Int parameters are set directly, Bool parameters are set to `value >= 0.5`, and Trigger parameters aren't written. Parameters driven by an animation curve are skipped.
-
-Streamed values overwrite manual changes each update.
+Streamed values overwrite any manual change on every update, so don't drive the same parameter from somewhere else.
 
 ## Stream types
 
 ### General
 
-No requirements.
+These don't need any other component.
 
 | Stream type | Param | Description |
 |---|---|---|
@@ -86,7 +84,7 @@ No requirements.
 
 ### Instance
 
-No requirements.
+These don't need any other component.
 
 | Stream type | Param | Description |
 |---|---|---|
@@ -97,7 +95,7 @@ No requirements.
 
 ### Eye tracking and lip sync
 
-No requirements.
+These don't need any other component.
 
 | Stream type | Param | Description |
 |---|---|---|
@@ -108,7 +106,7 @@ No requirements.
 
 ### Input
 
-No requirements.
+These don't need any other component.
 
 | Stream type | Param | Description |
 |---|---|---|
@@ -124,7 +122,7 @@ No requirements.
 
 ### Input car
 
-No requirements. Values are set even when you aren't in a vehicle.
+These don't need any other component, and the values are set even when you aren't in a vehicle.
 
 | Stream type | Param | Description |
 |---|---|---|
@@ -136,7 +134,7 @@ No requirements. Values are set even when you aren't in a vehicle.
 
 ### Avatar and menu
 
-No requirements.
+These don't need any other component.
 
 | Stream type | Param | Description |
 |---|---|---|
@@ -148,7 +146,7 @@ No requirements.
 
 ### Seed and user
 
-Avatars and props only.
+These only work on avatars and props.
 
 | Stream type | Param | Description |
 |---|---|---|
@@ -158,7 +156,7 @@ Avatars and props only.
 
 ### Transform
 
-Reads the transform the Parameter Stream is on.
+These read the transform the Parameter Stream is on.
 
 | Stream type | Param | Description |
 |---|---|---|
@@ -169,7 +167,7 @@ Reads the transform the Parameter Stream is on.
 
 ### Fluid volume
 
-With `Avatar` the values describe your player. Otherwise they come from a [Physics Influencer](physics-influencer) on the same or a parent GameObject.
+With `Avatar` the values describe your player. With any other reference they come from a [Physics Influencer](physics-influencer) on the same or a parent GameObject.
 
 | Stream type | Param | Description |
 |---|---|---|
@@ -180,7 +178,7 @@ With `Avatar` the values describe your player. Otherwise they come from a [Physi
 
 ### Rigidbody
 
-Reads the first Rigidbody on the same or a parent GameObject. Acceleration is computed in `FixedUpdate`.
+These read the first Rigidbody on the same or a parent GameObject. Acceleration is computed in `FixedUpdate`.
 
 | Stream type | Param | Description |
 |---|---|---|
@@ -193,7 +191,7 @@ Reads the first Rigidbody on the same or a parent GameObject. Acceleration is co
 
 ### Wheels
 
-Reads a [CVR Wheel Hub Controller](cvr-wheel-hub-controller) or [CVR Wheel Controller](cvr-wheel-controller) on the same or a parent GameObject.
+These read a [CVR Wheel Hub Controller](cvr-wheel-hub-controller) or [CVR Wheel Controller](cvr-wheel-controller) on the same or a parent GameObject.
 
 | Stream type | Param | Description |
 |---|---|---|
@@ -205,7 +203,7 @@ Reads a [CVR Wheel Hub Controller](cvr-wheel-hub-controller) or [CVR Wheel Contr
 
 ### Damage system
 
-Avatars and props. With `Avatar` the values are your player's [Combat System](combat-system) health; with `Spawnable` they come from an [Object Health](object-health) on the same or a parent GameObject. Maximums are set by the combat system or object health.
+These work on avatars and props. With `Avatar` the values are your player's [Combat System](combat-system) health, and with `Spawnable` they come from an [Object Health](object-health) on the same or a parent GameObject. The combat system or object health sets the maximums.
 
 | Stream type | Param | Description |
 |---|---|---|
@@ -215,7 +213,7 @@ Avatars and props. With `Avatar` the values are your player's [Combat System](co
 
 ### NavMeshAgent
 
-Reads a NavMeshAgent on the same or a parent GameObject.
+These read a NavMeshAgent on the same or a parent GameObject.
 
 | Stream type | Param | Description |
 |---|---|---|
@@ -227,7 +225,7 @@ Reads a NavMeshAgent on the same or a parent GameObject.
 
 ### Leg
 
-Reads a [CVR Leg](cvr-leg) on the same or a parent GameObject.
+This reads a [CVR Leg](cvr-leg) on the same or a parent GameObject.
 
 | Stream type | Param | Description |
 |---|---|---|
@@ -235,7 +233,7 @@ Reads a [CVR Leg](cvr-leg) on the same or a parent GameObject.
 
 ## Value application
 
-`value` is the streamed value, `current` the target's current value and `static` the entry's `staticValue`.
+In the table below, `value` is the streamed value, `current` is the target's current value and `static` is the entry's `staticValue`.
 
 | Application type | Result |
 |---|---|
@@ -253,10 +251,10 @@ Reads a [CVR Leg](cvr-leg) on the same or a parent GameObject.
 | Pow | `value ^ static` |
 
 :::caution[Current value on Animator targets]
-For `Animator` targets the game reads the parameter but discards the result, so the "Current" operations treat `current` as `0`. They work as expected with Variable Buffer, Avatar Animator and Custom Float targets.
+On `Animator` targets the game reads the parameter but throws the result away, so every "Current" operation treats `current` as `0`. They work as expected with Variable Buffer, Avatar Animator and Custom Float targets.
 :::
 
-The game-side entry also recognizes a `DateTimeSecondsUtc` stream type, `Clamp`, `Remap` and `ClampRemap` application types and extra `staticValue2` to `staticValue4` fields. CCK 4.0.2 doesn't serialize or expose any of these, so you can't use them from the CCK yet.
+The game-side entry also knows a `DateTimeSecondsUtc` stream type, the `Clamp`, `Remap` and `ClampRemap` application types, and extra `staticValue2` to `staticValue4` fields. CCK 4.0.2 doesn't serialize or expose any of them, so they can't be used from the CCK yet.
 
 ## Related
 
@@ -264,4 +262,4 @@ See [CVR Animator Driver](cvr-animator-driver), [CVR Variable Buffer](cvr-variab
 
 ## Source
 
-The code behind this page is `ABI.CCK.Components.CVRParameterStream` and `ABI.CCK.Components.CVRParameterStreamEntry` in `Assembly-CSharp.dll`, and `ABI.CCK.Components.CCK_CVRParameterStreamEditor` in `Assembly-CSharp-Editor.dll`.
+`ABI.CCK.Components.CVRParameterStream` and `ABI.CCK.Components.CVRParameterStreamEntry` in `Assembly-CSharp.dll`, and `ABI.CCK.Components.CCK_CVRParameterStreamEditor` in `Assembly-CSharp-Editor.dll`.

@@ -4,13 +4,15 @@ description: "CVR.World for ChilloutVR WASM scripts: 3 bound members, usable in 
 tags: [wasm, api, "CVR"]
 ---
 
-TL;DR: A handle to the loaded world with its name and content ID. World scripts only, and every member throws `NotImplementedException` in the current game build. It has 3 bound members and works in worlds only.
+The loaded world, with its name and content ID. It is for world scripts only, and in the current game build every member throws `NotImplementedException`. Scripts in worlds only can use 3 bound members.
 
 <ApiAvailability world="fails" prop="noop" avatar="noop" />
 
 ## Example
 
-**Read the world name with a fallback** (world script). Tries to show the world's name and ID on a banner and falls back to a plain greeting, which is what happens in the current game build.
+### Read the world name with a fallback
+
+Tries to put the world's name and ID on a banner. In the current game build that fails, and the banner falls back to a plain greeting. This one is a world script.
 
 ```csharp
 using CVR;
@@ -39,7 +41,15 @@ public partial class WorldBanner : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -51,7 +61,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### ContentId
 
-`ContentId` is the world's content ID. It throws `NotImplementedException` in the current game build; file storage is already per world, so a fixed key works in the meantime. (world script)
+The world's content ID, which throws `NotImplementedException` in the current game build. File storage is already per world anyway, so a fixed key does the job for now. Written as a world script.
 
 <ApiAvailability world="fails" prop="noop" avatar="noop" access="none" note="Bound, but the current game build throws NotImplementedException on every call." />
 
@@ -77,7 +87,7 @@ Combine with [`World.GetCurrentWorld`](/wasm/api/types/cvr/world#getcurrentworld
 
 ### GetCurrentWorld
 
-`World.GetCurrentWorld()` is meant to return a handle to the loaded world, but throws `NotImplementedException` in the current game build. Catch it so the rest of `Start` still runs. (world script)
+Should return a handle to the loaded world, but in the current game build it throws `NotImplementedException`. Catch the exception so the rest of `Start` still runs. Written as a world script.
 
 <ApiAvailability world="fails" prop="noop" avatar="noop" access="none" note="Bound, but the current game build throws NotImplementedException on every call." />
 
@@ -107,7 +117,7 @@ Combine with [`World.Name`](/wasm/api/types/cvr/world#name), [`World.ContentId`]
 
 ### Name
 
-`Name` is the world's published name. It throws `NotImplementedException` in the current game build, so keep a fallback string in the inspector. (world script)
+The world's published name. Because it throws `NotImplementedException` in the current game build, keep a fallback string in the inspector. Written as a world script.
 
 <ApiAvailability world="fails" prop="noop" avatar="noop" access="none" note="Bound, but the current game build throws NotImplementedException on every call." />
 
@@ -136,8 +146,8 @@ Combine with [`World.GetCurrentWorld`](/wasm/api/types/cvr/world#getcurrentworld
 
 ## Combine with
 
-These are often used together with this type: [`WorldSettings`](/wasm/api/types/cvr/worldsettings), [`WorldPermissions`](/wasm/api/types/cvr/worldpermissions).
+You will often use this type together with [`WorldSettings`](/wasm/api/types/cvr/worldsettings) and [`WorldPermissions`](/wasm/api/types/cvr/worldpermissions).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

@@ -5,13 +5,13 @@ tags: [cck, components, physics]
 source: "ABI.CCK.Components.GravityZone (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Defines a volume with its own gravity, along an axis or toward the center, in one of eleven shapes. Zones can override or add to each other by priority, affect players, objects, or both, and turn players to match the new "down".
+A Gravity Zone gives a volume its own gravity, pulling along an axis or toward the center, in any of eleven shapes. Overlapping zones either override each other by priority or add together, each zone can affect players, objects or both, and players inside can be turned so their feet point at the new "down".
 
 <Badge text="Whitelisted: Props, Worlds" variant="success" />
 
 On props, players can strip Gravity Zones with their prop content filter.
 
-Physics objects only follow Gravity Zones when they have a [Physics Influencer](physics-influencer) with local gravity enabled.
+Physics objects ignore Gravity Zones unless they have a [Physics Influencer](physics-influencer) with local gravity enabled. This is the usual reason a rigidbody doesn't react to a zone.
 
 ## Zone configuration
 
@@ -36,9 +36,9 @@ Physics objects only follow Gravity Zones when they have a [Physics Influencer](
 | `HalfCylinder` (9), `QuarterCylinder` (10) | Capsule plus a cutting `BoxCollider`.                               |
 | `Custom` (11)                      | Convex trigger `MeshCollider` from `customZoneShapeMesh`.                   |
 
-The colliders sit on a generated child named `trigger` on layer 2. An object counts as inside only when it touches every collider of the zone, which is how the masking boxes cut shapes in half or into quarters.
+The colliders sit on a generated child named `trigger` on layer 2. An object only counts as inside when it touches every collider of the zone, and that is how the masking boxes cut shapes into halves and quarters.
 
-For `Custom`, the inspector errors with "Custom Mesh cannot be null!" when the mesh is missing, and in game the zone logs a warning and destroys itself.
+If `Custom` has no mesh, the inspector shows the error "Custom Mesh cannot be null!", and in game the zone logs a warning and destroys itself.
 
 ## General configuration
 
@@ -46,15 +46,15 @@ For `Custom`, the inspector errors with "Custom Mesh cannot be null!" when the m
 |-------------------------------------|-----------------------|-------------------|---------------------------------------------------------------------|
 | `gravityMix`                        | `GravityMix`          | `Override`        | `Override` (1): replaces lower-priority zones. `Additive` (2): adds to the result of zones it doesn't override. |
 | `priority`                          | `int`                 | `0`               | Higher wins when override zones overlap. An override zone also removes additive zones of equal or lower priority. |
-| `useStrictMode`                     | `bool`                | `false`           | Inspector label **Strict Collision**. Uses a smaller detection shape for players. Helps on tight surface transitions such as a quarter cylinder between floor and wall; leave it off otherwise. |
+| `useStrictMode`                     | `bool`                | `false`           | Inspector label Strict Collision. Uses a smaller detection shape for players. Helps on tight surface transitions such as a quarter cylinder between floor and wall; leave it off otherwise. |
 | `gravityType`                       | `GravityType`         | `Absolute`        | `Absolute` (1): `strength` is the acceleration in m/s². `Relative` (2): `strength` multiplies the world gravity. |
 | `strength`                          | `float`               | `9.81`            | Acceleration. Negative values invert the direction. Clamped to plus or minus 10000. |
-| `gravityEffect`                     | `GravityEffect` flags | Objects, Players  | Inspector label **Effected Objects**. `Objects` (1), `Players` (2), both, or none. |
+| `gravityEffect`                     | `GravityEffect` flags | Objects, Players  | Inspector label Effected Objects. `Objects` (1), `Players` (2), both, or none. |
 | `gravityFalloff`                    | `AnimationCurve`      | flat 1            | Serialized but hidden in the inspector and not used by the game yet.|
 | `playerGravityAlignmentMode`        | `PlayerAlignmentMode` | `Auto`            | How players are turned to match gravity, see below.                 |
-| `playerGravityCustomAlignmentValue` | `float`               | `0`               | `Custom` mode only. Inspector label **Rotation Speed (Degrees/Second)**. Clamped to 0 to 3600. |
+| `playerGravityCustomAlignmentValue` | `float`               | `0`               | `Custom` mode only. Inspector label Rotation Speed (Degrees/Second). Clamped to 0 to 3600. |
 
-With `Relative`, the multiplier applies to the world's base gravity: the player gravity for players and the object gravity (9.81 by default) for objects. It does not multiply other zones.
+With `Relative`, the multiplier applies to the world's base gravity, meaning the player gravity for players and the object gravity (9.81 by default) for objects. It never multiplies the result of other zones.
 
 ### Player alignment modes
 
@@ -65,16 +65,12 @@ With `Relative`, the multiplier applies to the world's base gravity: the player 
 | `Instantly` (2)| Snaps to the gravity direction immediately.                                        |
 | `Custom` (3)   | Turns at `playerGravityCustomAlignmentValue` degrees per second.                   |
 
-Only `Auto` respects the player's own setting. The inspector shows a warning when you pick another mode, because forced alignment can cause motion sickness.
+`Auto` is the only mode that respects the player's own setting. Pick any other mode and the inspector warns you, because forced alignment can cause motion sickness.
 
 ## Editor gizmos
 
-The **Editor Gizmos** foldout has editor-only options shared by all zones: **Draw Gizmos** (on or off), **Gravity Visual Animation** (the flow animation; the border stays visible), and **Opacity** (0 to 1).
+The Editor Gizmos foldout holds editor-only options that apply to all zones at once. Draw Gizmos turns the gizmos on or off, Gravity Visual Animation toggles the flow animation (the border stays visible either way), and Opacity sets their opacity from 0 to 1.
 
 ## Related
 
-See [Physics Influencer](physics-influencer), [Fluid Volume](fluid-volume), [Force Applicator](force-applicator) and [CVR World](cvr-world).
-
-## Source
-
-The code behind this page is `ABI.CCK.Components.GravityZone` and `ABI_RC.Systems.Gravity.GravitySystem` in `Assembly-CSharp.dll`, and `ABI.CCK.Components.CCK_GravityZoneEditor` in `Assembly-CSharp-Editor.dll`.
+For water and buoyancy, see [Fluid Volume](fluid-volume). For a push on a single rigidbody, see [Force Applicator](force-applicator). The world's base gravity is set on [CVR World](cvr-world). The code is `ABI.CCK.Components.GravityZone` and `ABI_RC.Systems.Gravity.GravitySystem` in `Assembly-CSharp.dll`, and `ABI.CCK.Components.CCK_GravityZoneEditor` in `Assembly-CSharp-Editor.dll`.

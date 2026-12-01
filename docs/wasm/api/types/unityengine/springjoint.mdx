@@ -4,17 +4,19 @@ description: "UnityEngine.SpringJoint for ChilloutVR WASM scripts: 5 bound membe
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Connects two rigidbodies with a spring that keeps them within a distance range. Scripts change stiffness and damping. It has 5 bound members and works in worlds and props. In avatars, 5 members throw in the current game build and none run.
+Connects two rigidbodies with a spring that keeps them within a distance range. Scripts usually change its stiffness and damping. Scripts in worlds and props can use 5 bound members. Avatar scripts are a different story in the current game build: 5 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on avatars, props and worlds.
 
-Unity reference: [UnityEngine.SpringJoint](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/springjoint) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/springjoint); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**A stiffening bungee rope** (world script). The rope gets three times stiffer once it is stretched past its rest length, and a button shortens it in half metre steps.
+### A stiffening bungee rope
+
+Past its rest length the rope gets three times stiffer, and a button shortens it in half metre steps. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -42,7 +44,15 @@ public partial class Bungee : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -56,7 +66,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### damper
 
-How strongly the spring resists motion. A higher damper stops a punching bag from bouncing forever. (prop script)
+Resistance to motion. Raise it and a punching bag stops bouncing forever. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -79,7 +89,7 @@ Combine with [`SpringJoint.spring`](/wasm/api/types/unityengine/springjoint#spri
 
 ### maxDistance
 
-The distance beyond which the spring starts pulling. Lowering it step by step reels the load in like a winch. (prop script)
+Beyond this distance the spring starts pulling. Lower it step by step to reel a load in like a winch. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -104,7 +114,7 @@ Combine with [`SpringJoint.minDistance`](/wasm/api/types/unityengine/springjoint
 
 ### minDistance
 
-The distance below which the spring starts pushing apart. Between min and max the spring is slack. (prop script)
+Below this distance the spring pushes the bodies apart. Anywhere between min and max it is slack. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -128,7 +138,7 @@ Combine with [`SpringJoint.maxDistance`](/wasm/api/types/unityengine/springjoint
 
 ### spring
 
-The strength of the spring force. A slider lets players make a trampoline softer or stiffer. (prop script)
+Strength of the spring force. Here a slider lets players make a trampoline softer or stiffer. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -153,7 +163,7 @@ Combine with [`SpringJoint.damper`](/wasm/api/types/unityengine/springjoint#damp
 
 ### tolerance
 
-How far the length may drift from rest before the spring reacts, which keeps tiny jitters from waking it up. (prop script)
+How far the length may drift from rest before the spring reacts. It keeps tiny jitters from waking the spring up. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -176,8 +186,8 @@ Combine with [`SpringJoint.spring`](/wasm/api/types/unityengine/springjoint#spri
 
 ## Combine with
 
-These are often used together with this type: [`Joint.connectedBody`](/wasm/api/types/unityengine/joint#connectedbody), [`Rigidbody`](/wasm/api/types/unityengine/rigidbody), [`ConfigurableJoint`](/wasm/api/types/unityengine/configurablejoint).
+You will often use this type together with [`Joint.connectedBody`](/wasm/api/types/unityengine/joint#connectedbody), [`Rigidbody`](/wasm/api/types/unityengine/rigidbody) and [`ConfigurableJoint`](/wasm/api/types/unityengine/configurablejoint).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

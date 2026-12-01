@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.BoxCollider",
-  "summary": "A box shaped collider. Scripts change its center and size to grow trigger zones, resize platforms and fit the collider to a scaled or animated object on a prop or world.",
+  "summary": "A box shaped collider. On a prop or in a world, scripts change its center and size to grow trigger zones, resize platforms, or keep the collider fitted to an object that is scaled or animated.",
   "example": {
     "title": "Stretch a bridge and its collider together",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ExtendingBridge : WasmBehaviour\n{\n    public BoxCollider deck;\n    public Transform deckMesh;\n    public float width = 1.5f;\n\n    [ExternallyVisible]\n    public void SetLength(float length)\n    {\n        length = Mathf.Clamp(length, 1f, 12f);\n        deckMesh.localScale = new Vector3(width, 0.2f, length);\n        deck.size = new Vector3(width, 0.2f, length);\n        deck.center = new Vector3(0f, 0f, length * 0.5f);\n        deckMesh.localPosition = deck.center;\n    }\n}\n",
-    "explanation": "A slider or button calls SetLength, which scales the bridge mesh along z and resizes the BoxCollider to match so players can walk across the full length. Assign the bridge mesh transform and its BoxCollider."
+    "explanation": "A slider or button calls SetLength, which scales the bridge mesh along z and resizes the BoxCollider to match, so players can walk the whole length. Assign the bridge mesh transform and its BoxCollider in the inspector."
   },
   "combine": [
     "UnityEngine.Collider",
@@ -16,7 +16,7 @@
     "center": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BobbingPlatform : WasmBehaviour\n{\n    public BoxCollider platform;\n    public Transform visual;\n    public float amplitude = 0.3f;\n    public float speed = 1f;\n\n    private Vector3 baseCenter;\n\n    void Start()\n    {\n        baseCenter = platform.center;\n    }\n\n    void FixedUpdate()\n    {\n        Vector3 offset = Vector3.up * Mathf.Sin(Time.time * speed) * amplitude;\n        platform.center = baseCenter + offset;\n        visual.position = platform.transform.TransformPoint(platform.center);\n    }\n}\n",
-      "explanation": "center is the box's offset in the collider's local space. This world bobs a floating platform's collider up and down without moving the object, so the visual can be animated separately.",
+      "explanation": "center is the box's offset in the collider's local space. Moving it lets this world bob a floating platform's collider up and down without moving the object, leaving the visual free to be animated on its own.",
       "combine": [
         "UnityEngine.BoxCollider.size",
         "UnityEngine.Transform.TransformPoint",
@@ -26,7 +26,7 @@
     "size": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing CVR;\n\npublic partial class GrowingZone : WasmBehaviour\n{\n    public BoxCollider zone;\n    public Transform zoneVisual;\n    public float growStep = 0.5f;\n    public float maxSize = 10f;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        Vector3 s = zone.size;\n        float edge = Mathf.Min(s.x + growStep, maxSize);\n        zone.size = new Vector3(edge, s.y, edge);\n        zoneVisual.localScale = zone.size;\n        Debug.Log($\"{player.GetUsername()} grew the zone to {edge:F1} m\");\n    }\n}\n",
-      "explanation": "size sets the box dimensions in local space. A capture zone prop grows its trigger every time a player enters, making a slowly spreading area.",
+      "explanation": "size sets the box dimensions in local space. In the example a capture zone prop grows its trigger each time a player enters, so the area slowly spreads.",
       "combine": [
         "UnityEngine.BoxCollider.center",
         "UnityEngine.Collider.isTrigger",

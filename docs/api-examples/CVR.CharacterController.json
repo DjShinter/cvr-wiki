@@ -1,11 +1,11 @@
 {
   "type": "CVR.CharacterController",
-  "summary": "The local player's movement controller, reached as `LocalPlayer.CharacterController`. Read grounding, speed and jump state, tune walking, falling, flying, swimming and jumping, and move, launch or teleport the player.",
+  "summary": "Movement controller for the local player, reached through `LocalPlayer.CharacterController`. You can read grounding, speed and jump state, tune walking, falling, flying, swimming and jumping, and move, launch or teleport the player.",
   "example": {
     "title": "Low gravity zone",
     "target": "world",
     "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class LowGravityZone : WasmBehaviour\n{\n    public float jumpImpulse = 8f;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetJumpImpulse(jumpImpulse);\n        LocalPlayer.CharacterController.SetOverrideGravity(new Vector3(0f, -3f, 0f), 0, 0f);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.Reset();\n    }\n}\n",
-    "explanation": "Inside the trigger the local player jumps higher under weak gravity; leaving it resets the controller, which also clears the gravity override. The world script runs on every client, so the player check makes each client change only its own player."
+    "explanation": "While the local player is inside the trigger, gravity is weak and they jump higher. Leaving resets the controller, and that clears the gravity override as well. World scripts run on every client, so a player check makes sure each client only changes its own player."
   },
   "combine": [
     "CVR.LocalPlayer",
@@ -16,7 +16,7 @@
     "GetColliderCenterWorld": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class CapsuleGizmo : WasmBehaviour\n{\n    public Transform marker;\n\n    void Update()\n    {\n        marker.position = LocalPlayer.CharacterController.GetColliderCenterWorld();\n        float r = LocalPlayer.CharacterController.GetColliderRadius();\n        float h = LocalPlayer.CharacterController.GetColliderHeight();\n        marker.localScale = new Vector3(r * 2f, h * 0.5f, r * 2f);\n    }\n}\n",
-      "explanation": "`GetColliderCenterWorld()` is the center of the player's collision capsule in world space. A debug prop puts a capsule mesh there and sizes it to match.",
+      "explanation": "World space center of the player's collision capsule. The debug prop puts a capsule mesh at that point and sizes it to match.",
       "combine": [
         "CVR.CharacterController.GetColliderRadius",
         "CVR.CharacterController.GetColliderHeight"
@@ -25,7 +25,7 @@
     "GetColliderCenterLocal": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class CapsuleOffsetLog : WasmBehaviour\n{\n    [ExternallyVisible]\n    public void Log()\n    {\n        Vector3 local = LocalPlayer.CharacterController.GetColliderCenterLocal();\n        Vector3 world = LocalPlayer.CharacterController.GetColliderCenterWorld();\n        Debug.Log(\"Capsule center local \" + local + \", world \" + world);\n    }\n}\n",
-      "explanation": "`GetColliderCenterLocal()` is the capsule center relative to the player root, which tells you how high above the feet it sits. A debug button logs it next to the world value.",
+      "explanation": "Capsule center measured from the player root, which tells you how high above the feet it sits. A debug button logs it alongside the world value.",
       "combine": [
         "CVR.CharacterController.GetColliderCenterWorld"
       ]
@@ -33,7 +33,7 @@
     "GetColliderRadius": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class DoorwayCheck : WasmBehaviour\n{\n    public float doorWidth = 0.8f;\n    public GameObject sign;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        float width = LocalPlayer.CharacterController.GetColliderRadius() * 2f;\n        sign.SetActive(width > doorWidth);\n    }\n}\n",
-      "explanation": "`GetColliderRadius()` is the radius of the collision capsule. The world shows a warning sign when the player is too wide for the doorway ahead.",
+      "explanation": "Radius of the collision capsule. If the player is too wide for the doorway ahead, the world puts up a warning sign.",
       "combine": [
         "CVR.CharacterController.GetMovementRadius",
         "CVR.CharacterController.GetColliderHeight"
@@ -42,7 +42,7 @@
     "GetColliderHeight": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class LowCeiling : WasmBehaviour\n{\n    public float ceilingHeight = 1.6f;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        if (LocalPlayer.CharacterController.GetColliderHeight() <= ceilingHeight) return;\n        LocalPlayer.CharacterController.SetMovementHeight(ceilingHeight - 0.05f);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player == LocalPlayer.PlayerObject) LocalPlayer.CharacterController.Reset();\n    }\n}\n",
-      "explanation": "`GetColliderHeight()` is the current height of the collision capsule. Under a low ceiling the world shrinks the movement height only when the player would not fit.",
+      "explanation": "The collision capsule's current height. Under a low ceiling the world shrinks the movement height, but only when the player would not otherwise fit.",
       "combine": [
         "CVR.CharacterController.SetMovementHeight",
         "CVR.CharacterController.Reset"
@@ -51,7 +51,7 @@
     "GetWorldCenter": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class OrbitingDrone : WasmBehaviour\n{\n    public float radius = 1.2f;\n    public float speed = 1f;\n\n    void Update()\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        Vector3 center = LocalPlayer.CharacterController.GetWorldCenter();\n        float a = Time.time * speed;\n        transform.position = center + new Vector3(Mathf.Cos(a), 0.3f, Mathf.Sin(a)) * radius;\n    }\n}\n",
-      "explanation": "`GetWorldCenter()` is the player's center point in world space. The spawner's drone orbits around it.",
+      "explanation": "`GetWorldCenter()` gives the player's center point in world space. The spawner's drone circles around it.",
       "combine": [
         "CVR.CharacterController.GetPosition",
         "CVR.WasmUtils.GetOwnerContext"
@@ -60,7 +60,7 @@
     "GetSpeed": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class Speedometer : WasmBehaviour\n{\n    public TMP_Text label;\n    float top;\n\n    void Update()\n    {\n        float speed = LocalPlayer.CharacterController.GetSpeed();\n        top = Mathf.Max(top, speed);\n        label.text = (speed * 3.6f).ToString(\"0\") + \" km/h  (top \" + (top * 3.6f).ToString(\"0\") + \")\";\n    }\n}\n",
-      "explanation": "`GetSpeed()` returns the player's current speed in meters per second. A wrist speedometer shows it in km/h with a top speed.",
+      "explanation": "Current speed in meters per second. The wrist speedometer converts it to km/h and keeps a top speed.",
       "combine": [
         "CVR.CharacterController.GetForwardSpeed",
         "CVR.CharacterController.GetVelocity"
@@ -69,7 +69,7 @@
     "GetForwardSpeed": {
       "target": "world",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class TreadmillCounter : WasmBehaviour\n{\n    public TMP_Text label;\n    float distance;\n    bool onBelt;\n\n    void OnPlayerTriggerEnter(Player player) => onBelt |= player == LocalPlayer.PlayerObject;\n    void OnPlayerTriggerExit(Player player) { if (player == LocalPlayer.PlayerObject) onBelt = false; }\n\n    void Update()\n    {\n        if (!onBelt) return;\n        distance += Mathf.Max(0f, LocalPlayer.CharacterController.GetForwardSpeed()) * Time.deltaTime;\n        label.text = distance.ToString(\"0\") + \" m\";\n    }\n}\n",
-      "explanation": "`GetForwardSpeed()` is the speed along the player's facing direction, negative when walking backwards. A treadmill counts only forward distance.",
+      "explanation": "Speed along the direction the player faces, negative when they walk backwards. A treadmill uses it to count forward distance only.",
       "combine": [
         "CVR.CharacterController.GetSidewaysSpeed",
         "CVR.CharacterController.GetSpeed"
@@ -78,7 +78,7 @@
     "GetSidewaysSpeed": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class LeanCamera : WasmBehaviour\n{\n    public Transform rig;\n    public float maxLean = 8f;\n\n    void Update()\n    {\n        float side = LocalPlayer.CharacterController.GetSidewaysSpeed();\n        float walk = Mathf.Max(0.1f, LocalPlayer.CharacterController.GetMaxWalkSpeed());\n        float lean = -Mathf.Clamp(side / walk, -1f, 1f) * maxLean;\n        rig.localRotation = Quaternion.Slerp(rig.localRotation, Quaternion.Euler(0f, 0f, lean), 5f * Time.deltaTime);\n    }\n}\n",
-      "explanation": "`GetSidewaysSpeed()` is the strafing speed, positive to the right. A handheld camera prop leans into strafes.",
+      "explanation": "Strafing speed, with right being positive. A handheld camera prop leans into strafes.",
       "combine": [
         "CVR.CharacterController.GetForwardSpeed",
         "CVR.CharacterController.GetMaxWalkSpeed"
@@ -87,7 +87,7 @@
     "GetMovementRadius": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class RadiusTuner : WasmBehaviour\n{\n    public TMP_Text label;\n    public float step = 0.05f;\n\n    void Start() => Show();\n\n    [ExternallyVisible]\n    public void Increase() => Change(step);\n\n    [ExternallyVisible]\n    public void Decrease() => Change(-step);\n\n    void Change(float delta)\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        LocalPlayer.CharacterController.SetMovementRadius(Mathf.Clamp(LocalPlayer.CharacterController.GetMovementRadius() + delta, 0.05f, 1.0f));\n        Show();\n    }\n\n    void Show() => label.text = \"Capsule radius: \" + LocalPlayer.CharacterController.GetMovementRadius().ToString(\"0.00\");\n}\n",
-      "explanation": "`GetMovementRadius()` returns the radius of the movement capsule. A spawner's tuning tablet reads it to show and step the value. Only the spawner's copy changes anything, because prop scripts run on every client.",
+      "explanation": "Radius of the movement capsule. The spawner's tuning tablet reads it so it can show the value and step it. Prop scripts run on every client, so only the spawner's copy makes changes.",
       "combine": [
         "CVR.CharacterController.SetMovementRadius",
         "CVR.CharacterController.GetColliderRadius",
@@ -97,7 +97,7 @@
     "SetMovementRadius": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class NarrowTunnel : WasmBehaviour\n{\n    public float tunnelRadius = 0.15f;\n    float saved;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        saved = LocalPlayer.CharacterController.GetMovementRadius();\n        LocalPlayer.CharacterController.SetMovementRadius(tunnelRadius);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetMovementRadius(saved);\n    }\n}\n",
-      "explanation": "`SetMovementRadius` changes the local player's controller. Inside a narrow crawl tunnel the player's movement capsule gets thinner so it fits, and the old radius comes back on exit. The world script runs on every client, so the player check makes each client change only its own controller.",
+      "explanation": "Changes the movement capsule radius on the local player's controller. In a narrow crawl tunnel the capsule gets thinner so the player fits, and the old radius comes back on the way out. Because the world script runs on every client, the player check keeps each client to its own controller.",
       "combine": [
         "CVR.CharacterController.GetMovementRadius",
         "CVR.CharacterController.GetColliderRadius",
@@ -107,7 +107,7 @@
     "GetMovementHeight": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class HeightTuner : WasmBehaviour\n{\n    public TMP_Text label;\n    public float step = 0.1f;\n\n    void Start() => Show();\n\n    [ExternallyVisible]\n    public void Increase() => Change(step);\n\n    [ExternallyVisible]\n    public void Decrease() => Change(-step);\n\n    void Change(float delta)\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        LocalPlayer.CharacterController.SetMovementHeight(Mathf.Clamp(LocalPlayer.CharacterController.GetMovementHeight() + delta, 0.3f, 3.0f));\n        Show();\n    }\n\n    void Show() => label.text = \"Capsule height: \" + LocalPlayer.CharacterController.GetMovementHeight().ToString(\"0.00\");\n}\n",
-      "explanation": "`GetMovementHeight()` returns the height of the movement capsule. The tablet reads it before stepping it up or down. Only the spawner's copy changes anything, because prop scripts run on every client.",
+      "explanation": "`GetMovementHeight()` returns the movement capsule's height, which the tablet reads before stepping it up or down. Every client runs the prop script, but only the spawner's copy changes anything.",
       "combine": [
         "CVR.CharacterController.SetMovementHeight",
         "CVR.CharacterController.GetColliderHeight",
@@ -117,7 +117,7 @@
     "SetMovementHeight": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class CrawlSpace : WasmBehaviour\n{\n    public float crawlHeight = 0.8f;\n    float saved;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        saved = LocalPlayer.CharacterController.GetMovementHeight();\n        LocalPlayer.CharacterController.SetMovementHeight(crawlHeight);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetMovementHeight(saved);\n    }\n}\n",
-      "explanation": "`SetMovementHeight` changes the local player's controller. A low crawl space shortens the movement capsule so the player can pass under a low ceiling, then restores the height on exit. The world script runs on every client, so the player check makes each client change only its own controller.",
+      "explanation": "Sets the movement capsule height on the local player's controller. A low crawl space shortens it so the player can pass under the ceiling, then puts the height back on exit. Each client runs the world script, and the player check limits it to that client's own controller.",
       "combine": [
         "CVR.CharacterController.GetMovementHeight",
         "CVR.CharacterController.GetColliderHeight",
@@ -127,7 +127,7 @@
     "GetSlopeLimit": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SlopeTuner : WasmBehaviour\n{\n    public TMP_Text label;\n    public float step = 5.0f;\n\n    void Start() => Show();\n\n    [ExternallyVisible]\n    public void Increase() => Change(step);\n\n    [ExternallyVisible]\n    public void Decrease() => Change(-step);\n\n    void Change(float delta)\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        LocalPlayer.CharacterController.SetSlopeLimit(Mathf.Clamp(LocalPlayer.CharacterController.GetSlopeLimit() + delta, 0.0f, 89.0f));\n        Show();\n    }\n\n    void Show() => label.text = \"Slope limit: \" + LocalPlayer.CharacterController.GetSlopeLimit().ToString(\"0.00\");\n}\n",
-      "explanation": "`GetSlopeLimit()` returns the steepest walkable angle in degrees. The tablet shows it and steps it in 5 degree increments. Only the spawner's copy changes anything, because prop scripts run on every client.",
+      "explanation": "The steepest angle, in degrees, that still counts as walkable. The tablet displays it and steps it 5 degrees at a time. Since the prop script runs on every client, only the spawner's copy changes anything.",
       "combine": [
         "CVR.CharacterController.SetSlopeLimit",
         "CVR.CharacterController.SetSlopeLimitOverride",
@@ -137,7 +137,7 @@
     "SetSlopeLimit": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class IcyHill : WasmBehaviour\n{\n    public float icySlopeLimit = 25.0f;\n    float saved;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        saved = LocalPlayer.CharacterController.GetSlopeLimit();\n        LocalPlayer.CharacterController.SetSlopeLimit(icySlopeLimit);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetSlopeLimit(saved);\n    }\n}\n",
-      "explanation": "`SetSlopeLimit` changes the local player's controller. On an icy hill the walkable slope angle drops to 25 degrees so steep parts become slides; leaving restores the previous limit. `Reset()` restores 70. The world script runs on every client, so the player check makes each client change only its own controller.",
+      "explanation": "Changes the walkable slope angle on the local player's controller. On the icy hill it drops to 25 degrees, which turns the steep parts into slides, and leaving restores the previous limit. `Reset()` sets it back to 70. The world script runs on every client, so the player check makes each client change only its own controller.",
       "combine": [
         "CVR.CharacterController.GetSlopeLimit",
         "CVR.CharacterController.SetSlopeLimitOverride",
@@ -147,7 +147,7 @@
     "GetStepOffset": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class StepTuner : WasmBehaviour\n{\n    public TMP_Text label;\n    public float step = 0.05f;\n\n    void Start() => Show();\n\n    [ExternallyVisible]\n    public void Increase() => Change(step);\n\n    [ExternallyVisible]\n    public void Decrease() => Change(-step);\n\n    void Change(float delta)\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        LocalPlayer.CharacterController.SetStepOffset(Mathf.Clamp(LocalPlayer.CharacterController.GetStepOffset() + delta, 0.0f, 1.0f));\n        Show();\n    }\n\n    void Show() => label.text = \"Step offset: \" + LocalPlayer.CharacterController.GetStepOffset().ToString(\"0.00\");\n}\n",
-      "explanation": "`GetStepOffset()` returns how tall a step the player climbs without jumping. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client.",
+      "explanation": "How tall a step the player can climb without jumping. The tablet reads it and lets you adjust it. Only the spawner's copy acts, because prop scripts run on every client.",
       "combine": [
         "CVR.CharacterController.SetStepOffset",
         "CVR.CharacterController.SetPerchOffset",
@@ -157,7 +157,7 @@
     "SetStepOffset": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class NoStepsZone : WasmBehaviour\n{\n    public float stepHeight = 0.05f;\n    float saved;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        saved = LocalPlayer.CharacterController.GetStepOffset();\n        LocalPlayer.CharacterController.SetStepOffset(stepHeight);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetStepOffset(saved);\n    }\n}\n",
-      "explanation": "`SetStepOffset` changes the local player's controller. In a parkour area the automatic step up height drops so players have to jump onto ledges. `Reset()` restores 0.3681. The world script runs on every client, so the player check makes each client change only its own controller.",
+      "explanation": "Sets the automatic step up height on the local player's controller. The parkour area lowers it so players have to jump onto ledges. `Reset()` restores 0.3681. As the world script runs on every client, the player check keeps each one to its own controller.",
       "combine": [
         "CVR.CharacterController.GetStepOffset",
         "CVR.CharacterController.SetPerchOffset",
@@ -167,7 +167,7 @@
     "GetPerchOffset": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PerchTuner : WasmBehaviour\n{\n    public TMP_Text label;\n    public float step = 0.05f;\n\n    void Start() => Show();\n\n    [ExternallyVisible]\n    public void Increase() => Change(step);\n\n    [ExternallyVisible]\n    public void Decrease() => Change(-step);\n\n    void Change(float delta)\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        LocalPlayer.CharacterController.SetPerchOffset(Mathf.Clamp(LocalPlayer.CharacterController.GetPerchOffset() + delta, 0.0f, 1.0f));\n        Show();\n    }\n\n    void Show() => label.text = \"Perch offset: \" + LocalPlayer.CharacterController.GetPerchOffset().ToString(\"0.00\");\n}\n",
-      "explanation": "`GetPerchOffset()` returns how far from an edge the player can still stand. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client.",
+      "explanation": "How far from an edge the player can still stand. The tablet reads it and adjusts it, and only the spawner's copy changes anything, since prop scripts run on every client.",
       "combine": [
         "CVR.CharacterController.SetPerchOffset",
         "CVR.CharacterController.SetPerchAdditionalHeight",
@@ -177,7 +177,7 @@
     "SetPerchOffset": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class NarrowBeam : WasmBehaviour\n{\n    public float perchOffset = 0.1f;\n    float saved;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        saved = LocalPlayer.CharacterController.GetPerchOffset();\n        LocalPlayer.CharacterController.SetPerchOffset(perchOffset);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetPerchOffset(saved);\n    }\n}\n",
-      "explanation": "`SetPerchOffset` changes the local player's controller. On narrow balance beams a small perch offset means the player slips off edges sooner. `Reset()` restores 0.5. The world script runs on every client, so the player check makes each client change only its own controller.",
+      "explanation": "Sets the perch offset on the local player's controller. A small value on narrow balance beams means the player slips off the edge sooner. `Reset()` restores 0.5. World scripts run on every client, and the player check makes sure each client only touches its own controller.",
       "combine": [
         "CVR.CharacterController.GetPerchOffset",
         "CVR.CharacterController.SetPerchAdditionalHeight",
@@ -187,7 +187,7 @@
     "GetPerchAdditionalHeight": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PerchHeightTuner : WasmBehaviour\n{\n    public TMP_Text label;\n    public float step = 0.05f;\n\n    void Start() => Show();\n\n    [ExternallyVisible]\n    public void Increase() => Change(step);\n\n    [ExternallyVisible]\n    public void Decrease() => Change(-step);\n\n    void Change(float delta)\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        LocalPlayer.CharacterController.SetPerchAdditionalHeight(Mathf.Clamp(LocalPlayer.CharacterController.GetPerchAdditionalHeight() + delta, 0.0f, 1.0f));\n        Show();\n    }\n\n    void Show() => label.text = \"Perch height: \" + LocalPlayer.CharacterController.GetPerchAdditionalHeight().ToString(\"0.00\");\n}\n",
-      "explanation": "`GetPerchAdditionalHeight()` returns the extra height the player can perch on beyond the step offset. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client.",
+      "explanation": "Extra height the player can perch on beyond the step offset. The tablet reads and adjusts it. Prop scripts run on every client, so the spawner's copy is the only one that changes anything.",
       "combine": [
         "CVR.CharacterController.SetPerchAdditionalHeight",
         "CVR.CharacterController.SetPerchOffset",
@@ -197,7 +197,7 @@
     "SetPerchAdditionalHeight": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class FlatEdges : WasmBehaviour\n{\n    public float perchHeight = 0.0f;\n    float saved;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        saved = LocalPlayer.CharacterController.GetPerchAdditionalHeight();\n        LocalPlayer.CharacterController.SetPerchAdditionalHeight(perchHeight);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetPerchAdditionalHeight(saved);\n    }\n}\n",
-      "explanation": "`SetPerchAdditionalHeight` changes the local player's controller. Setting the extra perch height to zero stops players from standing on ledges above step height inside this area. `Reset()` restores 0.4. The world script runs on every client, so the player check makes each client change only its own controller.",
+      "explanation": "Sets the extra perch height on the local player's controller. Inside this area it goes to zero, so players cannot stand on ledges above step height. `Reset()` restores 0.4. Because the world script runs everywhere, a player check keeps each client to its own controller.",
       "combine": [
         "CVR.CharacterController.GetPerchAdditionalHeight",
         "CVR.CharacterController.SetPerchOffset",
@@ -207,7 +207,7 @@
     "GetSlopeLimitOverride": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SlopeOverrideToggle : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start() => Show();\n\n    [ExternallyVisible]\n    public void Toggle()\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        bool current = LocalPlayer.CharacterController.GetSlopeLimitOverride();\n        LocalPlayer.CharacterController.SetSlopeLimitOverride(!current);\n        Show();\n    }\n\n    void Show() => label.text = \"Slope override: \" + (LocalPlayer.CharacterController.GetSlopeLimitOverride() ? \"on\" : \"off\");\n}\n",
-      "explanation": "`GetSlopeLimitOverride()` tells whether the slope limit override is active. The toggle flips it for the spawner. Only the spawner's copy changes anything, because prop scripts run on every client.",
+      "explanation": "Whether the slope limit override is on. The toggle flips it for the spawner, and only the spawner's copy changes anything because prop scripts run on every client.",
       "combine": [
         "CVR.CharacterController.SetSlopeLimitOverride",
         "CVR.CharacterController.SetSlopeLimit"
@@ -216,7 +216,7 @@
     "SetSlopeLimitOverride": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class WalkableRamp : WasmBehaviour\n{\n    public bool overrideSlope = true;\n    bool saved;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        saved = LocalPlayer.CharacterController.GetSlopeLimitOverride();\n        LocalPlayer.CharacterController.SetSlopeLimitOverride(overrideSlope);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetSlopeLimitOverride(saved);\n    }\n}\n",
-      "explanation": "`SetSlopeLimitOverride` changes the local player's controller. Turning the slope limit override on lets per collider slope settings take over inside a skate ramp area, and the exit restores the previous state. The world script runs on every client, so the player check makes each client change only its own controller.",
+      "explanation": "Turns the slope limit override on or off for the local player's controller. With it on inside the skate ramp area, per collider slope settings take over, and the exit restores the previous state. The world script runs on every client, so the player check makes each client change only its own controller.",
       "combine": [
         "CVR.CharacterController.GetSlopeLimitOverride",
         "CVR.CharacterController.SetSlopeLimit"
@@ -225,7 +225,7 @@
     "GetCollisionLayers": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class LayerReport : WasmBehaviour\n{\n    public TMP_Text label;\n\n    [ExternallyVisible]\n    public void Show()\n    {\n        int mask = LocalPlayer.CharacterController.GetCollisionLayers();\n        string text = \"Player collides with layers:\";\n        for (int i = 0; i < 32; i++)\n            if ((mask & (1 << i)) != 0) text += \" \" + i;\n        label.text = text;\n    }\n}\n",
-      "explanation": "`GetCollisionLayers()` returns the layer mask the player's movement collides with. A debug panel lists the layer numbers in it.",
+      "explanation": "The layer mask the player's movement collides with. A debug panel lists which layer numbers are in it.",
       "combine": [
         "CVR.CharacterController.SetCollisionLayers"
       ]
@@ -233,7 +233,7 @@
     "SetCollisionLayers": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PhaseRoom : WasmBehaviour\n{\n    public int layerMask = 1;\n    int saved;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        saved = LocalPlayer.CharacterController.GetCollisionLayers();\n        LocalPlayer.CharacterController.SetCollisionLayers(layerMask);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetCollisionLayers(saved);\n    }\n}\n",
-      "explanation": "`SetCollisionLayers` changes the local player's controller. Inside a phase room the player's movement only collides with layer 0, so walls on other layers become passable. The previous mask returns on exit. The world script runs on every client, so the player check makes each client change only its own controller.",
+      "explanation": "Sets the layer mask the local player's movement collides with. In the phase room it is just layer 0, so walls on any other layer can be walked through, and the previous mask comes back on exit. Each client runs the world script, so the player check matters: it keeps every client to its own controller.",
       "combine": [
         "CVR.CharacterController.GetCollisionLayers",
         "CVR.CharacterController.IgnoreCollision",
@@ -243,7 +243,7 @@
     "IsConstrainedToPlane": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PlaneLockLight : WasmBehaviour\n{\n    public Renderer lamp;\n\n    void Update()\n    {\n        bool locked = LocalPlayer.CharacterController.IsConstrainedToPlane();\n        lamp.material.color = locked ? Color.yellow : Color.black;\n    }\n}\n",
-      "explanation": "`IsConstrainedToPlane()` tells whether movement is currently locked to a plane. An indicator lamp shows it, for example on a 2D section of a world.",
+      "explanation": "Whether movement is currently locked to a plane. An indicator lamp shows the state, for example on a 2D section of a world.",
       "combine": [
         "CVR.CharacterController.SetPlaneConstraint",
         "CVR.CharacterController.ResetPlaneConstraint"
@@ -252,7 +252,7 @@
     "GetConstrainToGround": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class GroundSnapToggle : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start() => Show();\n\n    [ExternallyVisible]\n    public void Toggle()\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        bool current = LocalPlayer.CharacterController.GetConstrainToGround();\n        LocalPlayer.CharacterController.SetConstrainToGround(!current);\n        Show();\n    }\n\n    void Show() => label.text = \"Ground snap: \" + (LocalPlayer.CharacterController.GetConstrainToGround() ? \"on\" : \"off\");\n}\n",
-      "explanation": "`GetConstrainToGround()` tells whether the controller keeps the player snapped to the ground while walking. The toggle flips it. Only the spawner's copy changes anything, because prop scripts run on every client.",
+      "explanation": "`GetConstrainToGround()` says whether the controller keeps the player snapped to the ground while walking. The toggle flips it, and since prop scripts run on every client, only the spawner's copy changes anything.",
       "combine": [
         "CVR.CharacterController.SetConstrainToGround",
         "CVR.CharacterController.PauseGroundConstraint",
@@ -262,7 +262,7 @@
     "SetConstrainToGround": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class BouncePad : WasmBehaviour\n{\n    public bool stickToGround = false;\n    bool saved;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        saved = LocalPlayer.CharacterController.GetConstrainToGround();\n        LocalPlayer.CharacterController.SetConstrainToGround(stickToGround);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetConstrainToGround(saved);\n    }\n}\n",
-      "explanation": "`SetConstrainToGround` changes the local player's controller. On a bounce pad area the ground constraint is turned off so upward pushes are not snapped back to the floor; leaving turns it back on. The world script runs on every client, so the player check makes each client change only its own controller.",
+      "explanation": "Turns ground snapping on or off for the local player's controller. On the bounce pad area it is off, so upward pushes are not snapped back to the floor, and leaving turns it on again. World scripts run on every client; the player check limits each client to its own controller.",
       "combine": [
         "CVR.CharacterController.GetConstrainToGround",
         "CVR.CharacterController.PauseGroundConstraint",
@@ -272,7 +272,7 @@
     "IsConstrainedToGround": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class GroundSnapDebug : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Update()\n    {\n        string text = \"snap \" + LocalPlayer.CharacterController.IsConstrainedToGround();\n        text += \"  paused \" + LocalPlayer.CharacterController.IsGroundConstraintPaused();\n        label.text = text;\n    }\n}\n",
-      "explanation": "`IsConstrainedToGround()` tells whether the controller is snapping the player to the ground right now. A debug label shows it next to the pause state.",
+      "explanation": "Whether the controller is snapping the player to the ground at this moment. A debug label shows it next to the pause state.",
       "combine": [
         "CVR.CharacterController.SetConstrainToGround",
         "CVR.CharacterController.IsGroundConstraintPaused"
@@ -281,7 +281,7 @@
     "IsGroundConstraintPaused": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class Geyser : WasmBehaviour\n{\n    public float upSpeed = 12f;\n\n    void OnPlayerTriggerStay(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        if (LocalPlayer.CharacterController.IsGroundConstraintPaused()) return;\n        LocalPlayer.CharacterController.PauseGroundConstraint(0.3f);\n        LocalPlayer.CharacterController.LaunchCharacter(Vector3.up * upSpeed, true, false);\n    }\n}\n",
-      "explanation": "`IsGroundConstraintPaused()` tells whether ground snapping is paused. The geyser only launches again once the previous pause has ended, so it does not fire every frame.",
+      "explanation": "True while ground snapping is paused. The geyser waits for the previous pause to end before launching again, which stops it from firing every frame.",
       "combine": [
         "CVR.CharacterController.PauseGroundConstraint",
         "CVR.CharacterController.LaunchCharacter"
@@ -290,7 +290,7 @@
     "GetUnconstrainedTimer": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class AirTimeDisplay : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Update()\n    {\n        float t = LocalPlayer.CharacterController.GetUnconstrainedTimer();\n        label.text = t > 0f ? \"Ground snap off for \" + t.ToString(\"0.00\") + \" s\" : \"\";\n    }\n}\n",
-      "explanation": "`GetUnconstrainedTimer()` is how long ground snapping stays paused after `PauseGroundConstraint`. A label shows the remaining time while tuning launch pads.",
+      "explanation": "How long ground snapping stays paused after `PauseGroundConstraint`. While you tune launch pads, a label shows the time remaining.",
       "combine": [
         "CVR.CharacterController.PauseGroundConstraint",
         "CVR.CharacterController.IsGroundConstraintPaused"
@@ -299,7 +299,7 @@
     "WasOnGround": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class LandingDust : WasmBehaviour\n{\n    public ParticleSystem dust;\n\n    void Update()\n    {\n        bool was = LocalPlayer.CharacterController.WasOnGround();\n        bool now = LocalPlayer.CharacterController.IsOnGround();\n        if (!was && now)\n        {\n            dust.transform.position = LocalPlayer.CharacterController.GetPosition();\n            dust.Play();\n        }\n    }\n}\n",
-      "explanation": "`WasOnGround()` is the ground state from the previous simulation step. Comparing it with `IsOnGround()` finds the landing moment, here to play a dust effect.",
+      "explanation": "Ground state from the previous simulation step. Compare it with `IsOnGround()` to catch the moment of landing, which is when the dust effect plays.",
       "combine": [
         "CVR.CharacterController.IsOnGround",
         "CVR.CharacterController.GetLandedVelocity"
@@ -308,7 +308,7 @@
     "IsOnGround": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class Footsteps : WasmBehaviour\n{\n    public AudioSource step;\n    public float strideLength = 0.7f;\n    float travelled;\n\n    void Update()\n    {\n        if (!LocalPlayer.CharacterController.IsOnGround()) return;\n        travelled += LocalPlayer.CharacterController.GetSpeed() * Time.deltaTime;\n        if (travelled < strideLength) return;\n        travelled = 0f;\n        step.Play();\n    }\n}\n",
-      "explanation": "`IsOnGround()` tells whether the player touches any ground. Footstep sounds play by distance only while it is true.",
+      "explanation": "`IsOnGround()` is true when the player is touching any ground. Footstep sounds, triggered by distance walked, only play while it is.",
       "combine": [
         "CVR.CharacterController.IsOnWalkableGround",
         "CVR.CharacterController.GetSpeed"
@@ -317,7 +317,7 @@
     "WasOnWalkableGround": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SlideStartSound : WasmBehaviour\n{\n    public AudioSource slide;\n\n    void Update()\n    {\n        bool was = LocalPlayer.CharacterController.WasOnWalkableGround();\n        bool now = LocalPlayer.CharacterController.IsOnWalkableGround();\n        bool onGround = LocalPlayer.CharacterController.IsOnGround();\n        if (was && !now && onGround) slide.Play();\n        if (!onGround || now) slide.Stop();\n    }\n}\n",
-      "explanation": "`WasOnWalkableGround()` is last step's walkable state. Going from walkable to unwalkable while still touching ground means the player started sliding down a steep slope.",
+      "explanation": "Last step's walkable state. If it goes from walkable to unwalkable while the player is still touching ground, they have started sliding down a steep slope.",
       "combine": [
         "CVR.CharacterController.IsOnWalkableGround",
         "CVR.CharacterController.SetSlopeLimit"
@@ -326,7 +326,7 @@
     "IsOnWalkableGround": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SteepSlopeHelp : WasmBehaviour\n{\n    public GameObject hint;\n    float slidingFor;\n\n    void Update()\n    {\n        bool sliding = LocalPlayer.CharacterController.IsOnGround()\n            && !LocalPlayer.CharacterController.IsOnWalkableGround();\n        slidingFor = sliding ? slidingFor + Time.deltaTime : 0f;\n        hint.SetActive(slidingFor > 2f);\n    }\n}\n",
-      "explanation": "`IsOnWalkableGround()` is true only on ground flatter than the slope limit. The world shows a hint when a player has been stuck sliding on a steep surface for a while.",
+      "explanation": "True only on ground flatter than the slope limit. If a player has been stuck sliding on a steep surface for a while, the world shows them a hint.",
       "combine": [
         "CVR.CharacterController.IsOnGround",
         "CVR.CharacterController.GetSlopeLimit"
@@ -335,7 +335,7 @@
     "WasGrounded": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class JumpCounter : WasmBehaviour\n{\n    public TMP_Text label;\n    int jumps;\n\n    void Update()\n    {\n        bool was = LocalPlayer.CharacterController.WasGrounded();\n        bool now = LocalPlayer.CharacterController.IsGrounded();\n        if (was && !now && LocalPlayer.CharacterController.GetVelocity().y > 0.5f)\n            label.text = (++jumps) + \" jumps\";\n    }\n}\n",
-      "explanation": "`WasGrounded()` is the grounded state of the previous step. Leaving the ground with upward velocity counts as a jump.",
+      "explanation": "The grounded state one step earlier. Leaving the ground with upward velocity is counted as a jump.",
       "combine": [
         "CVR.CharacterController.IsGrounded",
         "CVR.CharacterController.GetJumpCurrentCount"
@@ -344,7 +344,7 @@
     "IsGrounded": {
       "target": "world",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class AirborneTimer : WasmBehaviour\n{\n    public TMP_Text label;\n    float best;\n\n    void Update()\n    {\n        if (LocalPlayer.CharacterController.IsGrounded()) return;\n        float t = LocalPlayer.CharacterController.GetFallingTime();\n        if (t <= best) return;\n        best = t;\n        label.text = \"Longest air time \" + best.ToString(\"0.00\") + \" s\";\n    }\n}\n",
-      "explanation": "`IsGrounded()` is the controller's grounded state. While airborne, a world sign tracks the longest air time using `GetFallingTime()`.",
+      "explanation": "The controller's grounded state. While the player is in the air, a sign in the world tracks the longest air time with `GetFallingTime()`.",
       "combine": [
         "CVR.CharacterController.WasGrounded",
         "CVR.CharacterController.GetFallingTime"
@@ -353,7 +353,7 @@
     "GetLandedVelocity": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class FallDamage : WasmBehaviour\n{\n    public float safeSpeed = 12f;\n    public Transform checkpoint;\n\n    void Update()\n    {\n        bool was = LocalPlayer.CharacterController.WasGrounded();\n        if (was || !LocalPlayer.CharacterController.IsGrounded()) return;\n        float impact = -LocalPlayer.CharacterController.GetLandedVelocity().y;\n        if (impact > safeSpeed)\n            LocalPlayer.CharacterController.TeleportTo(checkpoint.position, checkpoint.rotation, false, true, false);\n    }\n}\n",
-      "explanation": "`GetLandedVelocity()` is the velocity the player had when they last landed. A hard landing above a safe speed sends them back to a checkpoint.",
+      "explanation": "The player's velocity at the moment they last landed. Land harder than the safe speed and you go back to a checkpoint.",
       "combine": [
         "CVR.CharacterController.IsGrounded",
         "CVR.CharacterController.TeleportTo"
@@ -362,7 +362,7 @@
     "GetImpartPlatformMovement": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PlatformCarryToggle : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start() => Show();\n\n    [ExternallyVisible]\n    public void Toggle()\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        bool current = LocalPlayer.CharacterController.GetImpartPlatformMovement();\n        LocalPlayer.CharacterController.SetImpartPlatformMovement(!current);\n        Show();\n    }\n\n    void Show() => label.text = \"Carry on platforms: \" + (LocalPlayer.CharacterController.GetImpartPlatformMovement() ? \"on\" : \"off\");\n}\n",
-      "explanation": "`GetImpartPlatformMovement()` tells whether moving platforms carry the player. The toggle flips it. Only the spawner's copy changes anything, because prop scripts run on every client.",
+      "explanation": "Whether moving platforms carry the player along. The toggle flips it. Only the spawner's copy changes anything, because prop scripts run on every client.",
       "combine": [
         "CVR.CharacterController.SetImpartPlatformMovement",
         "CVR.CharacterController.SetImpartPlatformRotation",
@@ -372,7 +372,7 @@
     "SetImpartPlatformMovement": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SlipperyPlatform : WasmBehaviour\n{\n    public bool carryPlayer = false;\n    bool saved;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        saved = LocalPlayer.CharacterController.GetImpartPlatformMovement();\n        LocalPlayer.CharacterController.SetImpartPlatformMovement(carryPlayer);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetImpartPlatformMovement(saved);\n    }\n}\n",
-      "explanation": "`SetImpartPlatformMovement` changes the local player's controller. On a moving slippery platform the player is no longer carried along, so they have to keep up. Leaving restores the previous behaviour. The world script runs on every client, so the player check makes each client change only its own controller.",
+      "explanation": "Controls whether moving platforms carry the local player. On the slippery moving platform they no longer do, so players have to keep up on their own, and leaving restores the previous behaviour. The world script runs on every client, and the player check keeps each client to its own controller.",
       "combine": [
         "CVR.CharacterController.GetImpartPlatformMovement",
         "CVR.CharacterController.SetImpartPlatformRotation",
@@ -382,7 +382,7 @@
     "GetImpartPlatformRotation": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PlatformSpinToggle : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start() => Show();\n\n    [ExternallyVisible]\n    public void Toggle()\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        bool current = LocalPlayer.CharacterController.GetImpartPlatformRotation();\n        LocalPlayer.CharacterController.SetImpartPlatformRotation(!current);\n        Show();\n    }\n\n    void Show() => label.text = \"Turn with platforms: \" + (LocalPlayer.CharacterController.GetImpartPlatformRotation() ? \"on\" : \"off\");\n}\n",
-      "explanation": "`GetImpartPlatformRotation()` tells whether rotating platforms also turn the player. The toggle flips it. Only the spawner's copy changes anything, because prop scripts run on every client.",
+      "explanation": "`GetImpartPlatformRotation()` says whether rotating platforms turn the player too. The toggle flips it; with the prop script running on every client, only the spawner's copy changes anything.",
       "combine": [
         "CVR.CharacterController.SetImpartPlatformRotation",
         "CVR.CharacterController.SetImpartPlatformMovement"
@@ -391,7 +391,7 @@
     "SetImpartPlatformRotation": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class CarouselNoSpin : WasmBehaviour\n{\n    public bool spinWithPlatform = false;\n    bool saved;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        saved = LocalPlayer.CharacterController.GetImpartPlatformRotation();\n        LocalPlayer.CharacterController.SetImpartPlatformRotation(spinWithPlatform);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetImpartPlatformRotation(saved);\n    }\n}\n",
-      "explanation": "`SetImpartPlatformRotation` changes the local player's controller. On a carousel the player moves with the platform but does not turn with it, which is easier on VR users. Leaving restores the setting. The world script runs on every client, so the player check makes each client change only its own controller.",
+      "explanation": "Controls whether rotating platforms turn the local player. On the carousel the player moves with the platform without turning with it, which is easier on VR users, and the setting is restored on exit. Because every client runs the world script, the player check limits each one to its own controller.",
       "combine": [
         "CVR.CharacterController.GetImpartPlatformRotation",
         "CVR.CharacterController.SetImpartPlatformMovement"
@@ -400,7 +400,7 @@
     "GetImpartPlatformVelocity": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class MomentumToggle : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start() => Show();\n\n    [ExternallyVisible]\n    public void Toggle()\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        bool current = LocalPlayer.CharacterController.GetImpartPlatformVelocity();\n        LocalPlayer.CharacterController.SetImpartPlatformVelocity(!current);\n        Show();\n    }\n\n    void Show() => label.text = \"Keep platform momentum: \" + (LocalPlayer.CharacterController.GetImpartPlatformVelocity() ? \"on\" : \"off\");\n}\n",
-      "explanation": "`GetImpartPlatformVelocity()` tells whether jumping off a moving platform keeps its velocity. The toggle flips it. Only the spawner's copy changes anything, because prop scripts run on every client.",
+      "explanation": "Whether jumping off a moving platform keeps the platform's velocity. The toggle flips it, and only the spawner's copy changes anything since every client runs the prop script.",
       "combine": [
         "CVR.CharacterController.SetImpartPlatformVelocity",
         "CVR.CharacterController.SetImpartPlatformMovement"
@@ -409,7 +409,7 @@
     "SetImpartPlatformVelocity": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class TrainRoof : WasmBehaviour\n{\n    public bool keepMomentum = true;\n    bool saved;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        saved = LocalPlayer.CharacterController.GetImpartPlatformVelocity();\n        LocalPlayer.CharacterController.SetImpartPlatformVelocity(keepMomentum);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetImpartPlatformVelocity(saved);\n    }\n}\n",
-      "explanation": "`SetImpartPlatformVelocity` changes the local player's controller. On a train roof the platform's velocity is passed on when the player jumps off, so they keep the train's momentum. The world script runs on every client, so the player check makes each client change only its own controller.",
+      "explanation": "Passes a platform's velocity on to the local player when they jump off. Jump from the train roof and you keep the train's momentum. Each client runs the world script, so the player check makes sure it only changes that client's own controller.",
       "combine": [
         "CVR.CharacterController.GetImpartPlatformVelocity",
         "CVR.CharacterController.SetImpartPlatformMovement"
@@ -418,7 +418,7 @@
     "GetEnablePhysicsInteraction": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PushToggle : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start() => Show();\n\n    [ExternallyVisible]\n    public void Toggle()\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        bool current = LocalPlayer.CharacterController.GetEnablePhysicsInteraction();\n        LocalPlayer.CharacterController.SetEnablePhysicsInteraction(!current);\n        Show();\n    }\n\n    void Show() => label.text = \"Push objects: \" + (LocalPlayer.CharacterController.GetEnablePhysicsInteraction() ? \"on\" : \"off\");\n}\n",
-      "explanation": "`GetEnablePhysicsInteraction()` tells whether the player pushes rigidbodies when walking into them. The toggle flips it. Only the spawner's copy changes anything, because prop scripts run on every client.",
+      "explanation": "Whether the player pushes rigidbodies when walking into them. The toggle flips it. Prop scripts run on every client, so only the spawner's copy makes changes.",
       "combine": [
         "CVR.CharacterController.SetEnablePhysicsInteraction",
         "CVR.CharacterController.SetPushForceScale",
@@ -428,7 +428,7 @@
     "SetEnablePhysicsInteraction": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class MuseumHall : WasmBehaviour\n{\n    public bool pushObjects = false;\n    bool saved;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        saved = LocalPlayer.CharacterController.GetEnablePhysicsInteraction();\n        LocalPlayer.CharacterController.SetEnablePhysicsInteraction(pushObjects);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetEnablePhysicsInteraction(saved);\n    }\n}\n",
-      "explanation": "`SetEnablePhysicsInteraction` changes the local player's controller. In a museum hall the player stops pushing rigidbodies, so exhibits are not knocked over by walking into them. The world script runs on every client, so the player check makes each client change only its own controller.",
+      "explanation": "Turns rigidbody pushing on or off for the local player. In the museum hall it is off, and walking into an exhibit no longer knocks it over. The world script runs on every client, so the player check makes each client change only its own controller.",
       "combine": [
         "CVR.CharacterController.GetEnablePhysicsInteraction",
         "CVR.CharacterController.SetPushForceScale",
@@ -438,7 +438,7 @@
     "GetPushForceScale": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PushTuner : WasmBehaviour\n{\n    public TMP_Text label;\n    public float step = 0.5f;\n\n    void Start() => Show();\n\n    [ExternallyVisible]\n    public void Increase() => Change(step);\n\n    [ExternallyVisible]\n    public void Decrease() => Change(-step);\n\n    void Change(float delta)\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        LocalPlayer.CharacterController.SetPushForceScale(Mathf.Clamp(LocalPlayer.CharacterController.GetPushForceScale() + delta, 0.0f, 10.0f));\n        Show();\n    }\n\n    void Show() => label.text = \"Push force: \" + LocalPlayer.CharacterController.GetPushForceScale().ToString(\"0.00\");\n}\n",
-      "explanation": "`GetPushForceScale()` returns how strongly the player pushes rigidbodies. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client.",
+      "explanation": "How hard the player pushes rigidbodies. The tablet reads it and adjusts it, with only the spawner's copy changing anything because prop scripts run on every client.",
       "combine": [
         "CVR.CharacterController.SetPushForceScale",
         "CVR.CharacterController.SetEnablePhysicsInteraction"
@@ -447,7 +447,7 @@
     "SetPushForceScale": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class BowlingLane : WasmBehaviour\n{\n    public float pushScale = 4.0f;\n    float saved;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        saved = LocalPlayer.CharacterController.GetPushForceScale();\n        LocalPlayer.CharacterController.SetPushForceScale(pushScale);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetPushForceScale(saved);\n    }\n}\n",
-      "explanation": "`SetPushForceScale` changes the local player's controller. On a bowling lane the player pushes pins harder by walking into them, and the old scale comes back on exit. The world script runs on every client, so the player check makes each client change only its own controller.",
+      "explanation": "Scales how hard the local player pushes rigidbodies. On the bowling lane, walking into the pins hits them harder, and the old scale comes back on exit. World scripts run on every client, so the player check keeps each client to its own controller.",
       "combine": [
         "CVR.CharacterController.GetPushForceScale",
         "CVR.CharacterController.SetEnablePhysicsInteraction"
@@ -456,7 +456,7 @@
     "GetMaxWalkSpeed": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class WalkSpeedTuner : WasmBehaviour\n{\n    public TMP_Text label;\n    public float step = 0.5f;\n\n    void Start() => Show();\n\n    [ExternallyVisible]\n    public void Increase() => Change(step);\n\n    [ExternallyVisible]\n    public void Decrease() => Change(-step);\n\n    void Change(float delta)\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        LocalPlayer.CharacterController.SetMaxWalkSpeed(Mathf.Clamp(LocalPlayer.CharacterController.GetMaxWalkSpeed() + delta, 0.5f, 20.0f));\n        Show();\n    }\n\n    void Show() => label.text = \"Walk speed: \" + LocalPlayer.CharacterController.GetMaxWalkSpeed().ToString(\"0.00\");\n}\n",
-      "explanation": "`GetMaxWalkSpeed()` returns the top walking speed in meters per second. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client.",
+      "explanation": "Top walking speed in meters per second. The tablet reads and adjusts it. Since every client runs the prop script, only the spawner's copy changes anything.",
       "combine": [
         "CVR.CharacterController.SetMaxWalkSpeed",
         "CVR.CharacterController.SetMaxAcceleration",
@@ -466,7 +466,7 @@
     "SetMaxWalkSpeed": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SpeedTrack : WasmBehaviour\n{\n    public float trackSpeed = 8.0f;\n    float saved;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        saved = LocalPlayer.CharacterController.GetMaxWalkSpeed();\n        LocalPlayer.CharacterController.SetMaxWalkSpeed(trackSpeed);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetMaxWalkSpeed(saved);\n    }\n}\n",
-      "explanation": "`SetMaxWalkSpeed` changes the local player's controller. On a running track the maximum walk speed goes up, and the previous speed is restored on exit. The world script runs on every client, so the player check makes each client change only its own controller.",
+      "explanation": "`SetMaxWalkSpeed` raises or lowers the local player's top walking speed. The running track raises it, and the previous speed is restored when the player leaves. Each client runs the world script, and the player check limits it to that client's own controller.",
       "combine": [
         "CVR.CharacterController.GetMaxWalkSpeed",
         "CVR.CharacterController.SetMaxAcceleration",
@@ -476,7 +476,7 @@
     "GetMinAnalogWalkSpeed": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class AnalogTuner : WasmBehaviour\n{\n    public TMP_Text label;\n    public float step = 0.1f;\n\n    void Start() => Show();\n\n    [ExternallyVisible]\n    public void Increase() => Change(step);\n\n    [ExternallyVisible]\n    public void Decrease() => Change(-step);\n\n    void Change(float delta)\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        LocalPlayer.CharacterController.SetMinAnalogWalkSpeed(Mathf.Clamp(LocalPlayer.CharacterController.GetMinAnalogWalkSpeed() + delta, 0.0f, 5.0f));\n        Show();\n    }\n\n    void Show() => label.text = \"Min analog speed: \" + LocalPlayer.CharacterController.GetMinAnalogWalkSpeed().ToString(\"0.00\");\n}\n",
-      "explanation": "`GetMinAnalogWalkSpeed()` returns the slowest speed analog input produces. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client.",
+      "explanation": "The slowest speed analog input will produce. The tablet reads and adjusts it. Only the spawner's copy changes anything, as prop scripts run on every client.",
       "combine": [
         "CVR.CharacterController.SetMinAnalogWalkSpeed",
         "CVR.CharacterController.SetMaxWalkSpeed"
@@ -485,7 +485,7 @@
     "SetMinAnalogWalkSpeed": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SneakArea : WasmBehaviour\n{\n    public float minSpeed = 0.5f;\n    float saved;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        saved = LocalPlayer.CharacterController.GetMinAnalogWalkSpeed();\n        LocalPlayer.CharacterController.SetMinAnalogWalkSpeed(minSpeed);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetMinAnalogWalkSpeed(saved);\n    }\n}\n",
-      "explanation": "`SetMinAnalogWalkSpeed` changes the local player's controller. In a stealth area a light stick push gives a slow creep instead of jumping to a minimum walking speed. The world script runs on every client, so the player check makes each client change only its own controller.",
+      "explanation": "Sets the slowest speed analog input produces for the local player. In the stealth area, a light push on the stick gives a slow creep rather than jumping straight to a minimum walking speed. The world script runs on every client, so the player check keeps each client to its own controller.",
       "combine": [
         "CVR.CharacterController.GetMinAnalogWalkSpeed",
         "CVR.CharacterController.SetMaxWalkSpeed"
@@ -494,7 +494,7 @@
     "GetMaxAcceleration": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class AccelTuner : WasmBehaviour\n{\n    public TMP_Text label;\n    public float step = 1.0f;\n\n    void Start() => Show();\n\n    [ExternallyVisible]\n    public void Increase() => Change(step);\n\n    [ExternallyVisible]\n    public void Decrease() => Change(-step);\n\n    void Change(float delta)\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        LocalPlayer.CharacterController.SetMaxAcceleration(Mathf.Clamp(LocalPlayer.CharacterController.GetMaxAcceleration() + delta, 1.0f, 100.0f));\n        Show();\n    }\n\n    void Show() => label.text = \"Acceleration: \" + LocalPlayer.CharacterController.GetMaxAcceleration().ToString(\"0.00\");\n}\n",
-      "explanation": "`GetMaxAcceleration()` returns how fast the player reaches walking speed. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client.",
+      "explanation": "How quickly the player gets up to walking speed. The tablet reads and adjusts it. Prop scripts run on every client, so the spawner's copy is the only one that changes anything.",
       "combine": [
         "CVR.CharacterController.SetMaxAcceleration",
         "CVR.CharacterController.SetMaxWalkSpeed",
@@ -504,7 +504,7 @@
     "SetMaxAcceleration": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class HeavyBoots : WasmBehaviour\n{\n    public float acceleration = 4.0f;\n    float saved;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        saved = LocalPlayer.CharacterController.GetMaxAcceleration();\n        LocalPlayer.CharacterController.SetMaxAcceleration(acceleration);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetMaxAcceleration(saved);\n    }\n}\n",
-      "explanation": "`SetMaxAcceleration` changes the local player's controller. Wearing heavy boots in this zone makes the player speed up slowly, and the previous acceleration returns on exit. The world script runs on every client, so the player check makes each client change only its own controller.",
+      "explanation": "Sets how quickly the local player reaches walking speed. In this zone the heavy boots make the player speed up slowly, and the previous acceleration returns on exit. World scripts run on every client, and the player check makes sure each one changes only its own controller.",
       "combine": [
         "CVR.CharacterController.GetMaxAcceleration",
         "CVR.CharacterController.SetMaxWalkSpeed",
@@ -514,7 +514,7 @@
     "GetBrakingDecelerationWalking": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class BrakeTuner : WasmBehaviour\n{\n    public TMP_Text label;\n    public float step = 1.0f;\n\n    void Start() => Show();\n\n    [ExternallyVisible]\n    public void Increase() => Change(step);\n\n    [ExternallyVisible]\n    public void Decrease() => Change(-step);\n\n    void Change(float delta)\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        LocalPlayer.CharacterController.SetBrakingDecelerationWalking(Mathf.Clamp(LocalPlayer.CharacterController.GetBrakingDecelerationWalking() + delta, 0.0f, 50.0f));\n        Show();\n    }\n\n    void Show() => label.text = \"Walk braking: \" + LocalPlayer.CharacterController.GetBrakingDecelerationWalking().ToString(\"0.00\");\n}\n",
-      "explanation": "`GetBrakingDecelerationWalking()` returns how fast the player stops when input ends. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client.",
+      "explanation": "`GetBrakingDecelerationWalking()` is how fast the player stops once input ends. The tablet reads and adjusts it, and only the spawner's copy changes anything because the prop script runs on every client.",
       "combine": [
         "CVR.CharacterController.SetBrakingDecelerationWalking",
         "CVR.CharacterController.SetGroundFriction",
@@ -524,7 +524,7 @@
     "SetBrakingDecelerationWalking": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class IceRink : WasmBehaviour\n{\n    public float braking = 1.0f;\n    float saved;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        saved = LocalPlayer.CharacterController.GetBrakingDecelerationWalking();\n        LocalPlayer.CharacterController.SetBrakingDecelerationWalking(braking);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetBrakingDecelerationWalking(saved);\n    }\n}\n",
-      "explanation": "`SetBrakingDecelerationWalking` changes the local player's controller. On an ice rink the player keeps sliding after letting go of the stick because walking braking is low. The world script runs on every client, so the player check makes each client change only its own controller.",
+      "explanation": "Sets how fast the local player stops walking when input ends. On the ice rink it is low, so the player keeps sliding after letting go of the stick. The world script runs on every client, so the player check makes each client change only its own controller.",
       "combine": [
         "CVR.CharacterController.GetBrakingDecelerationWalking",
         "CVR.CharacterController.SetGroundFriction",
@@ -534,7 +534,7 @@
     "GetGroundFriction": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class FrictionTuner : WasmBehaviour\n{\n    public TMP_Text label;\n    public float step = 0.5f;\n\n    void Start() => Show();\n\n    [ExternallyVisible]\n    public void Increase() => Change(step);\n\n    [ExternallyVisible]\n    public void Decrease() => Change(-step);\n\n    void Change(float delta)\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        LocalPlayer.CharacterController.SetGroundFriction(Mathf.Clamp(LocalPlayer.CharacterController.GetGroundFriction() + delta, 0.0f, 20.0f));\n        Show();\n    }\n\n    void Show() => label.text = \"Ground friction: \" + LocalPlayer.CharacterController.GetGroundFriction().ToString(\"0.00\");\n}\n",
-      "explanation": "`GetGroundFriction()` returns the friction used while walking. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client.",
+      "explanation": "Friction used while walking. The tablet reads and adjusts it. Every client runs the prop script, but only the spawner's copy changes anything.",
       "combine": [
         "CVR.CharacterController.SetGroundFriction",
         "CVR.CharacterController.SetBrakingDecelerationWalking",
@@ -544,7 +544,7 @@
     "SetGroundFriction": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class OilSlick : WasmBehaviour\n{\n    public float friction = 0.5f;\n    float saved;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        saved = LocalPlayer.CharacterController.GetGroundFriction();\n        LocalPlayer.CharacterController.SetGroundFriction(friction);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetGroundFriction(saved);\n    }\n}\n",
-      "explanation": "`SetGroundFriction` changes the local player's controller. On an oil slick ground friction drops so turning is sluggish and the player drifts. The world script runs on every client, so the player check makes each client change only its own controller.",
+      "explanation": "Sets the local player's walking friction. On the oil slick it drops, turning gets sluggish and the player drifts. Because the world script runs on every client, the player check keeps each client to its own controller.",
       "combine": [
         "CVR.CharacterController.GetGroundFriction",
         "CVR.CharacterController.SetBrakingDecelerationWalking",
@@ -554,7 +554,7 @@
     "GetMaxFallSpeed": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class FallSpeedTuner : WasmBehaviour\n{\n    public TMP_Text label;\n    public float step = 1.0f;\n\n    void Start() => Show();\n\n    [ExternallyVisible]\n    public void Increase() => Change(step);\n\n    [ExternallyVisible]\n    public void Decrease() => Change(-step);\n\n    void Change(float delta)\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        LocalPlayer.CharacterController.SetMaxFallSpeed(Mathf.Clamp(LocalPlayer.CharacterController.GetMaxFallSpeed() + delta, 1.0f, 100.0f));\n        Show();\n    }\n\n    void Show() => label.text = \"Max fall speed: \" + LocalPlayer.CharacterController.GetMaxFallSpeed().ToString(\"0.00\");\n}\n",
-      "explanation": "`GetMaxFallSpeed()` returns the terminal falling speed. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client.",
+      "explanation": "Terminal falling speed. The tablet reads and adjusts it. Prop scripts run on every client, so only the spawner's copy makes changes.",
       "combine": [
         "CVR.CharacterController.SetMaxFallSpeed",
         "CVR.CharacterController.GetFallingTime",
@@ -564,7 +564,7 @@
     "SetMaxFallSpeed": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class FeatherFall : WasmBehaviour\n{\n    public float maxFall = 4.0f;\n    float saved;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        saved = LocalPlayer.CharacterController.GetMaxFallSpeed();\n        LocalPlayer.CharacterController.SetMaxFallSpeed(maxFall);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetMaxFallSpeed(saved);\n    }\n}\n",
-      "explanation": "`SetMaxFallSpeed` changes the local player's controller. In a feather fall shaft the player cannot fall faster than 4 meters per second, so long drops are gentle. The world script runs on every client, so the player check makes each client change only its own controller.",
+      "explanation": "Caps how fast the local player can fall. In the feather fall shaft the cap is 4 meters per second, which makes long drops gentle. Each client runs the world script, and the player check limits it to that client's own controller.",
       "combine": [
         "CVR.CharacterController.GetMaxFallSpeed",
         "CVR.CharacterController.GetFallingTime",
@@ -574,7 +574,7 @@
     "GetBrakingDecelerationFalling": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class AirBrakeTuner : WasmBehaviour\n{\n    public TMP_Text label;\n    public float step = 1.0f;\n\n    void Start() => Show();\n\n    [ExternallyVisible]\n    public void Increase() => Change(step);\n\n    [ExternallyVisible]\n    public void Decrease() => Change(-step);\n\n    void Change(float delta)\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        LocalPlayer.CharacterController.SetBrakingDecelerationFalling(Mathf.Clamp(LocalPlayer.CharacterController.GetBrakingDecelerationFalling() + delta, 0.0f, 50.0f));\n        Show();\n    }\n\n    void Show() => label.text = \"Air braking: \" + LocalPlayer.CharacterController.GetBrakingDecelerationFalling().ToString(\"0.00\");\n}\n",
-      "explanation": "`GetBrakingDecelerationFalling()` returns how quickly horizontal speed is lost in the air without input. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client.",
+      "explanation": "How quickly horizontal speed drops off in the air when there is no input. The tablet reads and adjusts it. Since the prop script runs on every client, only the spawner's copy changes anything.",
       "combine": [
         "CVR.CharacterController.SetBrakingDecelerationFalling",
         "CVR.CharacterController.SetFallingLateralFriction",
@@ -584,7 +584,7 @@
     "SetBrakingDecelerationFalling": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class AirBrakeZone : WasmBehaviour\n{\n    public float airBrake = 5.0f;\n    float saved;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        saved = LocalPlayer.CharacterController.GetBrakingDecelerationFalling();\n        LocalPlayer.CharacterController.SetBrakingDecelerationFalling(airBrake);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetBrakingDecelerationFalling(saved);\n    }\n}\n",
-      "explanation": "`SetBrakingDecelerationFalling` changes the local player's controller. In this zone the player's sideways speed bleeds off while falling, so jumps out of it stay short. The world script runs on every client, so the player check makes each client change only its own controller.",
+      "explanation": "Sets how fast the local player loses sideways speed while falling without input. In this zone it bleeds off quickly, so jumps out of it stay short. The world script runs on every client, so the player check makes each client change only its own controller.",
       "combine": [
         "CVR.CharacterController.GetBrakingDecelerationFalling",
         "CVR.CharacterController.SetFallingLateralFriction",
@@ -594,7 +594,7 @@
     "GetFallingLateralFriction": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class AirFrictionTuner : WasmBehaviour\n{\n    public TMP_Text label;\n    public float step = 0.5f;\n\n    void Start() => Show();\n\n    [ExternallyVisible]\n    public void Increase() => Change(step);\n\n    [ExternallyVisible]\n    public void Decrease() => Change(-step);\n\n    void Change(float delta)\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        LocalPlayer.CharacterController.SetFallingLateralFriction(Mathf.Clamp(LocalPlayer.CharacterController.GetFallingLateralFriction() + delta, 0.0f, 10.0f));\n        Show();\n    }\n\n    void Show() => label.text = \"Air friction: \" + LocalPlayer.CharacterController.GetFallingLateralFriction().ToString(\"0.00\");\n}\n",
-      "explanation": "`GetFallingLateralFriction()` returns the friction applied to sideways movement while falling. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client.",
+      "explanation": "`GetFallingLateralFriction()` is the friction on sideways movement while falling. The tablet reads and adjusts it, and because prop scripts run on every client, only the spawner's copy changes anything.",
       "combine": [
         "CVR.CharacterController.SetFallingLateralFriction",
         "CVR.CharacterController.SetBrakingDecelerationFalling"
@@ -603,7 +603,7 @@
     "SetFallingLateralFriction": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class WindTunnel : WasmBehaviour\n{\n    public float airFriction = 2.0f;\n    float saved;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        saved = LocalPlayer.CharacterController.GetFallingLateralFriction();\n        LocalPlayer.CharacterController.SetFallingLateralFriction(airFriction);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetFallingLateralFriction(saved);\n    }\n}\n",
-      "explanation": "`SetFallingLateralFriction` changes the local player's controller. In a wind tunnel the air feels thick: lateral friction while falling slows sideways motion. The world script runs on every client, so the player check makes each client change only its own controller.",
+      "explanation": "Sets friction on the local player's sideways movement while falling. In the wind tunnel it slows sideways motion, so the air feels thick. World scripts run on every client, and the player check keeps each client to its own controller.",
       "combine": [
         "CVR.CharacterController.GetFallingLateralFriction",
         "CVR.CharacterController.SetBrakingDecelerationFalling"
@@ -612,7 +612,7 @@
     "GetFallingTime": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class Parachute : WasmBehaviour\n{\n    public float openAfter = 1.5f;\n    public GameObject canopy;\n\n    void Update()\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        bool open = LocalPlayer.CharacterController.GetFallingTime() > openAfter;\n        canopy.SetActive(open);\n        LocalPlayer.CharacterController.SetMaxFallSpeed(open ? 3f : 50f);\n    }\n}\n",
-      "explanation": "`GetFallingTime()` is how long the player has been falling. The spawner's parachute opens after a second and a half of free fall and caps the fall speed.",
+      "explanation": "How long the player has been falling. After a second and a half of free fall, the spawner's parachute opens and caps the fall speed.",
       "combine": [
         "CVR.CharacterController.SetMaxFallSpeed",
         "CVR.CharacterController.IsGrounded"
@@ -621,7 +621,7 @@
     "GetAirControl": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class AirControlTuner : WasmBehaviour\n{\n    public TMP_Text label;\n    public float step = 0.1f;\n\n    void Start() => Show();\n\n    [ExternallyVisible]\n    public void Increase() => Change(step);\n\n    [ExternallyVisible]\n    public void Decrease() => Change(-step);\n\n    void Change(float delta)\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        LocalPlayer.CharacterController.SetAirControl(Mathf.Clamp(LocalPlayer.CharacterController.GetAirControl() + delta, 0.0f, 1.0f));\n        Show();\n    }\n\n    void Show() => label.text = \"Air control: \" + LocalPlayer.CharacterController.GetAirControl().ToString(\"0.00\");\n}\n",
-      "explanation": "`GetAirControl()` returns how much input steers the player in the air, from 0 to 1. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client.",
+      "explanation": "How much input steers the player in the air, from 0 to 1. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client.",
       "combine": [
         "CVR.CharacterController.SetAirControl",
         "CVR.CharacterController.SetJumpImpulse",
@@ -631,7 +631,7 @@
     "SetAirControl": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PlatformerLevel : WasmBehaviour\n{\n    public float airControl = 1.0f;\n    float saved;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        saved = LocalPlayer.CharacterController.GetAirControl();\n        LocalPlayer.CharacterController.SetAirControl(airControl);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetAirControl(saved);\n    }\n}\n",
-      "explanation": "`SetAirControl` changes the local player's controller. In a platformer level the player can steer fully in the air, and the previous air control returns on exit. The world script runs on every client, so the player check makes each client change only its own controller.",
+      "explanation": "Sets how much the local player can steer in the air. The platformer level gives full control, and the previous value returns on exit. The world script runs on every client, so the player check makes each client change only its own controller.",
       "combine": [
         "CVR.CharacterController.GetAirControl",
         "CVR.CharacterController.SetJumpImpulse",
@@ -641,7 +641,7 @@
     "GetCanEverJump": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class JumpToggle : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start() => Show();\n\n    [ExternallyVisible]\n    public void Toggle()\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        bool current = LocalPlayer.CharacterController.GetCanEverJump();\n        LocalPlayer.CharacterController.SetCanEverJump(!current);\n        Show();\n    }\n\n    void Show() => label.text = \"Jumping: \" + (LocalPlayer.CharacterController.GetCanEverJump() ? \"on\" : \"off\");\n}\n",
-      "explanation": "`GetCanEverJump()` tells whether jumping is allowed at all. The toggle flips it. Only the spawner's copy changes anything, because prop scripts run on every client.",
+      "explanation": "Whether jumping is allowed at all. The toggle flips it, and with every client running the prop script, only the spawner's copy changes anything.",
       "combine": [
         "CVR.CharacterController.SetCanEverJump",
         "CVR.CharacterController.SetJumpMaxCount",
@@ -651,7 +651,7 @@
     "SetCanEverJump": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class NoJumpQueue : WasmBehaviour\n{\n    public bool allowJump = false;\n    bool saved;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        saved = LocalPlayer.CharacterController.GetCanEverJump();\n        LocalPlayer.CharacterController.SetCanEverJump(allowJump);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetCanEverJump(saved);\n    }\n}\n",
-      "explanation": "`SetCanEverJump` changes the local player's controller. In a queue area jumping is turned off so people do not hop over the line, and the previous setting returns on exit. The world script runs on every client, so the player check makes each client change only its own controller.",
+      "explanation": "Turns jumping on or off for the local player. The queue area turns it off so people cannot hop over the line, and the previous setting returns on exit. Because every client runs the world script, the player check limits each one to its own controller.",
       "combine": [
         "CVR.CharacterController.GetCanEverJump",
         "CVR.CharacterController.SetJumpMaxCount",
@@ -661,7 +661,7 @@
     "GetJumpMaxCount": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class JumpCountTuner : WasmBehaviour\n{\n    public TMP_Text label;\n    public int step = 1;\n\n    void Start() => Show();\n\n    [ExternallyVisible]\n    public void Increase() => Change(step);\n\n    [ExternallyVisible]\n    public void Decrease() => Change(-step);\n\n    void Change(int delta)\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        LocalPlayer.CharacterController.SetJumpMaxCount(Mathf.Clamp(LocalPlayer.CharacterController.GetJumpMaxCount() + delta, 1, 5));\n        Show();\n    }\n\n    void Show() => label.text = \"Max jumps: \" + LocalPlayer.CharacterController.GetJumpMaxCount().ToString(\"0\");\n}\n",
-      "explanation": "`GetJumpMaxCount()` returns how many jumps the player can chain before landing. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client.",
+      "explanation": "How many jumps the player can chain before landing. The tablet reads and adjusts it. Prop scripts run on every client, so only the spawner's copy makes changes.",
       "combine": [
         "CVR.CharacterController.SetJumpMaxCount",
         "CVR.CharacterController.GetJumpCurrentCount",
@@ -671,7 +671,7 @@
     "SetJumpMaxCount": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class DoubleJumpZone : WasmBehaviour\n{\n    public int jumps = 2;\n    int saved;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        saved = LocalPlayer.CharacterController.GetJumpMaxCount();\n        LocalPlayer.CharacterController.SetJumpMaxCount(jumps);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetJumpMaxCount(saved);\n    }\n}\n",
-      "explanation": "`SetJumpMaxCount` changes the local player's controller. Inside the zone players get a double jump; the old jump count returns on exit. The world script runs on every client, so the player check makes each client change only its own controller.",
+      "explanation": "`SetJumpMaxCount` sets how many jumps the local player gets before landing. Inside the zone that means a double jump, and the old count returns on exit. Each client runs the world script, so the player check keeps it to that client's own controller.",
       "combine": [
         "CVR.CharacterController.GetJumpMaxCount",
         "CVR.CharacterController.GetJumpCurrentCount",
@@ -681,7 +681,7 @@
     "GetJumpImpulse": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class JumpTuner : WasmBehaviour\n{\n    public TMP_Text label;\n    public float step = 0.5f;\n\n    void Start() => Show();\n\n    [ExternallyVisible]\n    public void Increase() => Change(step);\n\n    [ExternallyVisible]\n    public void Decrease() => Change(-step);\n\n    void Change(float delta)\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        LocalPlayer.CharacterController.SetJumpImpulse(Mathf.Clamp(LocalPlayer.CharacterController.GetJumpImpulse() + delta, 0.0f, 30.0f));\n        Show();\n    }\n\n    void Show() => label.text = \"Jump impulse: \" + LocalPlayer.CharacterController.GetJumpImpulse().ToString(\"0.00\");\n}\n",
-      "explanation": "`GetJumpImpulse()` returns the upward impulse of a jump. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client.",
+      "explanation": "The upward impulse of a jump. The tablet reads and adjusts it. Every client runs the prop script, but only the spawner's copy changes anything.",
       "combine": [
         "CVR.CharacterController.SetJumpImpulse",
         "CVR.CharacterController.SetJumpMaxCount",
@@ -691,7 +691,7 @@
     "SetJumpImpulse": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class TrampolineFloor : WasmBehaviour\n{\n    public float impulse = 9.0f;\n    float saved;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        saved = LocalPlayer.CharacterController.GetJumpImpulse();\n        LocalPlayer.CharacterController.SetJumpImpulse(impulse);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetJumpImpulse(saved);\n    }\n}\n",
-      "explanation": "`SetJumpImpulse` changes the local player's controller. On the trampoline floor jumps launch higher, and the previous jump strength is restored on exit. The world script runs on every client, so the player check makes each client change only its own controller.",
+      "explanation": "Sets the local player's jump strength. Jumps on the trampoline floor launch higher, and the previous strength is restored on exit. World scripts run on every client, and the player check makes sure each client only touches its own controller.",
       "combine": [
         "CVR.CharacterController.GetJumpImpulse",
         "CVR.CharacterController.SetJumpMaxCount",
@@ -701,7 +701,7 @@
     "GetJumpMaxHoldTime": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class HoldTimeTuner : WasmBehaviour\n{\n    public TMP_Text label;\n    public float step = 0.05f;\n\n    void Start() => Show();\n\n    [ExternallyVisible]\n    public void Increase() => Change(step);\n\n    [ExternallyVisible]\n    public void Decrease() => Change(-step);\n\n    void Change(float delta)\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        LocalPlayer.CharacterController.SetJumpMaxHoldTime(Mathf.Clamp(LocalPlayer.CharacterController.GetJumpMaxHoldTime() + delta, 0.0f, 2.0f));\n        Show();\n    }\n\n    void Show() => label.text = \"Jump hold time: \" + LocalPlayer.CharacterController.GetJumpMaxHoldTime().ToString(\"0.00\");\n}\n",
-      "explanation": "`GetJumpMaxHoldTime()` returns how long holding jump keeps applying force. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client.",
+      "explanation": "How long holding jump keeps applying force. The tablet reads and adjusts it. Since prop scripts run on every client, only the spawner's copy changes anything.",
       "combine": [
         "CVR.CharacterController.SetJumpMaxHoldTime",
         "CVR.CharacterController.GetJumpInputHoldTime",
@@ -711,7 +711,7 @@
     "SetJumpMaxHoldTime": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class HoldToJumpHigher : WasmBehaviour\n{\n    public float holdTime = 0.4f;\n    float saved;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        saved = LocalPlayer.CharacterController.GetJumpMaxHoldTime();\n        LocalPlayer.CharacterController.SetJumpMaxHoldTime(holdTime);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetJumpMaxHoldTime(saved);\n    }\n}\n",
-      "explanation": "`SetJumpMaxHoldTime` changes the local player's controller. Here holding the jump button longer keeps adding jump force for up to 0.4 seconds, so taps give short hops. The world script runs on every client, so the player check makes each client change only its own controller.",
+      "explanation": "Sets how long a held jump keeps adding force for the local player. Here it is up to 0.4 seconds, so a tap gives a short hop and holding goes higher. The world script runs on every client, so the player check makes each client change only its own controller.",
       "combine": [
         "CVR.CharacterController.GetJumpMaxHoldTime",
         "CVR.CharacterController.GetJumpInputHoldTime",
@@ -721,7 +721,7 @@
     "GetJumpMaxPreGroundedTime": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class JumpBufferTuner : WasmBehaviour\n{\n    public TMP_Text label;\n    public float step = 0.05f;\n\n    void Start() => Show();\n\n    [ExternallyVisible]\n    public void Increase() => Change(step);\n\n    [ExternallyVisible]\n    public void Decrease() => Change(-step);\n\n    void Change(float delta)\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        LocalPlayer.CharacterController.SetJumpMaxPreGroundedTime(Mathf.Clamp(LocalPlayer.CharacterController.GetJumpMaxPreGroundedTime() + delta, 0.0f, 1.0f));\n        Show();\n    }\n\n    void Show() => label.text = \"Jump buffer: \" + LocalPlayer.CharacterController.GetJumpMaxPreGroundedTime().ToString(\"0.00\");\n}\n",
-      "explanation": "`GetJumpMaxPreGroundedTime()` returns how early before landing a jump press is remembered. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client.",
+      "explanation": "`GetJumpMaxPreGroundedTime()` is how early before landing a jump press is still remembered. The tablet reads and adjusts it, with only the spawner's copy changing anything because prop scripts run on every client.",
       "combine": [
         "CVR.CharacterController.SetJumpMaxPreGroundedTime",
         "CVR.CharacterController.SetJumpMaxPostGroundedTime"
@@ -730,7 +730,7 @@
     "SetJumpMaxPreGroundedTime": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class ForgivingJumps : WasmBehaviour\n{\n    public float bufferTime = 0.25f;\n    float saved;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        saved = LocalPlayer.CharacterController.GetJumpMaxPreGroundedTime();\n        LocalPlayer.CharacterController.SetJumpMaxPreGroundedTime(bufferTime);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetJumpMaxPreGroundedTime(saved);\n    }\n}\n",
-      "explanation": "`SetJumpMaxPreGroundedTime` changes the local player's controller. In a beginner course a jump pressed shortly before landing still counts, which makes timing easier. The world script runs on every client, so the player check makes each client change only its own controller.",
+      "explanation": "Sets how early before landing the local player can press jump and have it count. The beginner course uses this to make timing easier. Because the world script runs on every client, the player check keeps each client to its own controller.",
       "combine": [
         "CVR.CharacterController.GetJumpMaxPreGroundedTime",
         "CVR.CharacterController.SetJumpMaxPostGroundedTime"
@@ -739,7 +739,7 @@
     "GetJumpMaxPostGroundedTime": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class CoyoteTuner : WasmBehaviour\n{\n    public TMP_Text label;\n    public float step = 0.05f;\n\n    void Start() => Show();\n\n    [ExternallyVisible]\n    public void Increase() => Change(step);\n\n    [ExternallyVisible]\n    public void Decrease() => Change(-step);\n\n    void Change(float delta)\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        LocalPlayer.CharacterController.SetJumpMaxPostGroundedTime(Mathf.Clamp(LocalPlayer.CharacterController.GetJumpMaxPostGroundedTime() + delta, 0.0f, 1.0f));\n        Show();\n    }\n\n    void Show() => label.text = \"Coyote time: \" + LocalPlayer.CharacterController.GetJumpMaxPostGroundedTime().ToString(\"0.00\");\n}\n",
-      "explanation": "`GetJumpMaxPostGroundedTime()` returns how long after leaving the ground a jump is still allowed. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client.",
+      "explanation": "How long after leaving the ground a jump is still allowed. The tablet reads and adjusts it. Prop scripts run on every client, so the spawner's copy is the only one that changes anything.",
       "combine": [
         "CVR.CharacterController.SetJumpMaxPostGroundedTime",
         "CVR.CharacterController.SetJumpMaxPreGroundedTime",
@@ -749,7 +749,7 @@
     "SetJumpMaxPostGroundedTime": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class CoyoteTimeCourse : WasmBehaviour\n{\n    public float coyoteTime = 0.2f;\n    float saved;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        saved = LocalPlayer.CharacterController.GetJumpMaxPostGroundedTime();\n        LocalPlayer.CharacterController.SetJumpMaxPostGroundedTime(coyoteTime);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetJumpMaxPostGroundedTime(saved);\n    }\n}\n",
-      "explanation": "`SetJumpMaxPostGroundedTime` changes the local player's controller. In a platforming course the player can still jump for 0.2 seconds after running off an edge. The world script runs on every client, so the player check makes each client change only its own controller.",
+      "explanation": "Sets the grace period for jumping after the local player leaves the ground. In the platforming course you can still jump for 0.2 seconds after running off an edge. Each client runs the world script, and the player check limits it to that client's own controller.",
       "combine": [
         "CVR.CharacterController.GetJumpMaxPostGroundedTime",
         "CVR.CharacterController.SetJumpMaxPreGroundedTime",
@@ -759,7 +759,7 @@
     "GetJumpInputHoldTime": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class ChargeMeter : WasmBehaviour\n{\n    public Transform bar;\n\n    void Update()\n    {\n        float held = LocalPlayer.CharacterController.GetJumpInputHoldTime();\n        float max = Mathf.Max(0.01f, LocalPlayer.CharacterController.GetJumpMaxHoldTime());\n        bar.localScale = new Vector3(Mathf.Clamp01(held / max), 1f, 1f);\n    }\n}\n",
-      "explanation": "`GetJumpInputHoldTime()` is how long the jump button has been held. A meter fills up to the maximum hold time to show how much extra height is left.",
+      "explanation": "How long the jump button has been held. A meter fills toward the maximum hold time, showing how much extra height is left.",
       "combine": [
         "CVR.CharacterController.GetJumpMaxHoldTime",
         "CVR.CharacterController.GetJumpForceTimeRemaining"
@@ -768,7 +768,7 @@
     "GetJumpForceTimeRemaining": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class JetTrail : WasmBehaviour\n{\n    public ParticleSystem trail;\n\n    void Update()\n    {\n        bool boosting = LocalPlayer.CharacterController.GetJumpForceTimeRemaining() > 0f;\n        if (boosting && !trail.isPlaying) trail.Play();\n        if (!boosting && trail.isPlaying) trail.Stop();\n        trail.transform.position = LocalPlayer.CharacterController.GetPosition();\n    }\n}\n",
-      "explanation": "`GetJumpForceTimeRemaining()` is how much longer a held jump keeps pushing upward. A trail plays only while that force is active.",
+      "explanation": "How much longer a held jump will keep pushing upward. The trail only plays while that force is active.",
       "combine": [
         "CVR.CharacterController.GetJumpInputHoldTime",
         "CVR.CharacterController.SetJumpMaxHoldTime"
@@ -777,7 +777,7 @@
     "GetJumpCurrentCount": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class JumpPips : WasmBehaviour\n{\n    public GameObject[] pips;\n\n    void Update()\n    {\n        int used = LocalPlayer.CharacterController.GetJumpCurrentCount();\n        int max = LocalPlayer.CharacterController.GetJumpMaxCount();\n        for (int i = 0; i < pips.Length; i++)\n            pips[i].SetActive(i < max - used);\n    }\n}\n",
-      "explanation": "`GetJumpCurrentCount()` is how many jumps the player has used since landing. A row of pips shows the jumps left in a double jump world.",
+      "explanation": "Jumps used since the player last landed. In a double jump world, a row of pips shows how many are left.",
       "combine": [
         "CVR.CharacterController.GetJumpMaxCount",
         "CVR.CharacterController.SetJumpMaxCount"
@@ -786,7 +786,7 @@
     "GetMaxFlySpeed": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class FlySpeedTuner : WasmBehaviour\n{\n    public TMP_Text label;\n    public float step = 1.0f;\n\n    void Start() => Show();\n\n    [ExternallyVisible]\n    public void Increase() => Change(step);\n\n    [ExternallyVisible]\n    public void Decrease() => Change(-step);\n\n    void Change(float delta)\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        LocalPlayer.CharacterController.SetMaxFlySpeed(Mathf.Clamp(LocalPlayer.CharacterController.GetMaxFlySpeed() + delta, 1.0f, 100.0f));\n        Show();\n    }\n\n    void Show() => label.text = \"Fly speed: \" + LocalPlayer.CharacterController.GetMaxFlySpeed().ToString(\"0.00\");\n}\n",
-      "explanation": "`GetMaxFlySpeed()` returns the top flying speed. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client.",
+      "explanation": "Top flying speed. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client.",
       "combine": [
         "CVR.CharacterController.SetMaxFlySpeed",
         "CVR.CharacterController.SetBrakingDecelerationFlying",
@@ -796,7 +796,7 @@
     "SetMaxFlySpeed": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SkyArena : WasmBehaviour\n{\n    public float flySpeed = 20.0f;\n    float saved;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        saved = LocalPlayer.CharacterController.GetMaxFlySpeed();\n        LocalPlayer.CharacterController.SetMaxFlySpeed(flySpeed);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetMaxFlySpeed(saved);\n    }\n}\n",
-      "explanation": "`SetMaxFlySpeed` changes the local player's controller. In a sky arena flight is faster, and the previous fly speed returns on exit. The world script runs on every client, so the player check makes each client change only its own controller.",
+      "explanation": "Sets the local player's top flying speed. Flight is faster in the sky arena, and the previous speed returns on exit. The world script runs on every client, so the player check makes each client change only its own controller.",
       "combine": [
         "CVR.CharacterController.GetMaxFlySpeed",
         "CVR.CharacterController.SetBrakingDecelerationFlying",
@@ -806,7 +806,7 @@
     "GetBrakingDecelerationFlying": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class FlyBrakeTuner : WasmBehaviour\n{\n    public TMP_Text label;\n    public float step = 1.0f;\n\n    void Start() => Show();\n\n    [ExternallyVisible]\n    public void Increase() => Change(step);\n\n    [ExternallyVisible]\n    public void Decrease() => Change(-step);\n\n    void Change(float delta)\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        LocalPlayer.CharacterController.SetBrakingDecelerationFlying(Mathf.Clamp(LocalPlayer.CharacterController.GetBrakingDecelerationFlying() + delta, 0.0f, 100.0f));\n        Show();\n    }\n\n    void Show() => label.text = \"Fly braking: \" + LocalPlayer.CharacterController.GetBrakingDecelerationFlying().ToString(\"0.00\");\n}\n",
-      "explanation": "`GetBrakingDecelerationFlying()` returns how fast flight stops without input. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client.",
+      "explanation": "How fast flight comes to a stop without input. The tablet reads and adjusts it. Since every client runs the prop script, only the spawner's copy changes anything.",
       "combine": [
         "CVR.CharacterController.SetBrakingDecelerationFlying",
         "CVR.CharacterController.SetMaxFlySpeed"
@@ -815,7 +815,7 @@
     "SetBrakingDecelerationFlying": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PrecisionFlight : WasmBehaviour\n{\n    public float flyBrake = 20.0f;\n    float saved;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        saved = LocalPlayer.CharacterController.GetBrakingDecelerationFlying();\n        LocalPlayer.CharacterController.SetBrakingDecelerationFlying(flyBrake);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetBrakingDecelerationFlying(saved);\n    }\n}\n",
-      "explanation": "`SetBrakingDecelerationFlying` changes the local player's controller. In a precision flight area the player stops quickly when releasing the stick. The world script runs on every client, so the player check makes each client change only its own controller.",
+      "explanation": "`SetBrakingDecelerationFlying` sets how quickly the local player stops flying without input. In the precision flight area, letting go of the stick stops them fast. World scripts run on every client, and the player check keeps each client to its own controller.",
       "combine": [
         "CVR.CharacterController.GetBrakingDecelerationFlying",
         "CVR.CharacterController.SetMaxFlySpeed"
@@ -824,7 +824,7 @@
     "GetFlyingFriction": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class FlyFrictionTuner : WasmBehaviour\n{\n    public TMP_Text label;\n    public float step = 0.5f;\n\n    void Start() => Show();\n\n    [ExternallyVisible]\n    public void Increase() => Change(step);\n\n    [ExternallyVisible]\n    public void Decrease() => Change(-step);\n\n    void Change(float delta)\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        LocalPlayer.CharacterController.SetFlyingFriction(Mathf.Clamp(LocalPlayer.CharacterController.GetFlyingFriction() + delta, 0.0f, 20.0f));\n        Show();\n    }\n\n    void Show() => label.text = \"Fly friction: \" + LocalPlayer.CharacterController.GetFlyingFriction().ToString(\"0.00\");\n}\n",
-      "explanation": "`GetFlyingFriction()` returns the friction while flying. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client.",
+      "explanation": "Friction while flying. The tablet reads and adjusts it. Prop scripts run on every client, so only the spawner's copy makes changes.",
       "combine": [
         "CVR.CharacterController.SetFlyingFriction",
         "CVR.CharacterController.SetBrakingDecelerationFlying"
@@ -833,7 +833,7 @@
     "SetFlyingFriction": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SpaceStation : WasmBehaviour\n{\n    public float friction = 0.5f;\n    float saved;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        saved = LocalPlayer.CharacterController.GetFlyingFriction();\n        LocalPlayer.CharacterController.SetFlyingFriction(friction);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetFlyingFriction(saved);\n    }\n}\n",
-      "explanation": "`SetFlyingFriction` changes the local player's controller. Inside a space station flying friction is low so movement feels floaty. The world script runs on every client, so the player check makes each client change only its own controller.",
+      "explanation": "Sets the local player's friction while flying. It is low inside the space station, which makes movement feel floaty. Because the world script runs on every client, the player check limits each one to its own controller.",
       "combine": [
         "CVR.CharacterController.GetFlyingFriction",
         "CVR.CharacterController.SetBrakingDecelerationFlying"
@@ -842,7 +842,7 @@
     "GetMaxSwimSpeed": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SwimSpeedTuner : WasmBehaviour\n{\n    public TMP_Text label;\n    public float step = 0.5f;\n\n    void Start() => Show();\n\n    [ExternallyVisible]\n    public void Increase() => Change(step);\n\n    [ExternallyVisible]\n    public void Decrease() => Change(-step);\n\n    void Change(float delta)\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        LocalPlayer.CharacterController.SetMaxSwimSpeed(Mathf.Clamp(LocalPlayer.CharacterController.GetMaxSwimSpeed() + delta, 0.5f, 20.0f));\n        Show();\n    }\n\n    void Show() => label.text = \"Swim speed: \" + LocalPlayer.CharacterController.GetMaxSwimSpeed().ToString(\"0.00\");\n}\n",
-      "explanation": "`GetMaxSwimSpeed()` returns the top swimming speed. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client.",
+      "explanation": "Top swimming speed. The tablet reads and adjusts it, and only the spawner's copy changes anything since prop scripts run on every client.",
       "combine": [
         "CVR.CharacterController.SetMaxSwimSpeed",
         "CVR.CharacterController.SetBuoyancy",
@@ -852,7 +852,7 @@
     "SetMaxSwimSpeed": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class MurkyWater : WasmBehaviour\n{\n    public float swimSpeed = 2.0f;\n    float saved;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        saved = LocalPlayer.CharacterController.GetMaxSwimSpeed();\n        LocalPlayer.CharacterController.SetMaxSwimSpeed(swimSpeed);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetMaxSwimSpeed(saved);\n    }\n}\n",
-      "explanation": "`SetMaxSwimSpeed` changes the local player's controller. In murky water swimming is slower, and the previous speed returns when leaving the pool. The world script runs on every client, so the player check makes each client change only its own controller.",
+      "explanation": "Sets the local player's top swimming speed. Swimming is slower in murky water, and the previous speed comes back when they leave the pool. Each client runs the world script, so the player check keeps it to that client's own controller.",
       "combine": [
         "CVR.CharacterController.GetMaxSwimSpeed",
         "CVR.CharacterController.SetBuoyancy",
@@ -862,7 +862,7 @@
     "GetBrakingDecelerationSwimming": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SwimBrakeTuner : WasmBehaviour\n{\n    public TMP_Text label;\n    public float step = 1.0f;\n\n    void Start() => Show();\n\n    [ExternallyVisible]\n    public void Increase() => Change(step);\n\n    [ExternallyVisible]\n    public void Decrease() => Change(-step);\n\n    void Change(float delta)\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        LocalPlayer.CharacterController.SetBrakingDecelerationSwimming(Mathf.Clamp(LocalPlayer.CharacterController.GetBrakingDecelerationSwimming() + delta, 0.0f, 50.0f));\n        Show();\n    }\n\n    void Show() => label.text = \"Swim braking: \" + LocalPlayer.CharacterController.GetBrakingDecelerationSwimming().ToString(\"0.00\");\n}\n",
-      "explanation": "`GetBrakingDecelerationSwimming()` returns how fast swimming stops without input. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client.",
+      "explanation": "How fast swimming stops without input. The tablet reads and adjusts it. Every client runs the prop script, but only the spawner's copy changes anything.",
       "combine": [
         "CVR.CharacterController.SetBrakingDecelerationSwimming",
         "CVR.CharacterController.SetMaxSwimSpeed"
@@ -871,7 +871,7 @@
     "SetBrakingDecelerationSwimming": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class CalmPool : WasmBehaviour\n{\n    public float swimBrake = 8.0f;\n    float saved;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        saved = LocalPlayer.CharacterController.GetBrakingDecelerationSwimming();\n        LocalPlayer.CharacterController.SetBrakingDecelerationSwimming(swimBrake);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetBrakingDecelerationSwimming(saved);\n    }\n}\n",
-      "explanation": "`SetBrakingDecelerationSwimming` changes the local player's controller. In a calm pool the player stops drifting quickly when they stop swimming. The world script runs on every client, so the player check makes each client change only its own controller.",
+      "explanation": "Sets how quickly the local player stops when they stop swimming. In the calm pool they stop drifting almost right away. The world script runs on every client, so the player check makes each client change only its own controller.",
       "combine": [
         "CVR.CharacterController.GetBrakingDecelerationSwimming",
         "CVR.CharacterController.SetMaxSwimSpeed"
@@ -880,7 +880,7 @@
     "GetSwimmingFriction": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SwimFrictionTuner : WasmBehaviour\n{\n    public TMP_Text label;\n    public float step = 0.5f;\n\n    void Start() => Show();\n\n    [ExternallyVisible]\n    public void Increase() => Change(step);\n\n    [ExternallyVisible]\n    public void Decrease() => Change(-step);\n\n    void Change(float delta)\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        LocalPlayer.CharacterController.SetSwimmingFriction(Mathf.Clamp(LocalPlayer.CharacterController.GetSwimmingFriction() + delta, 0.0f, 20.0f));\n        Show();\n    }\n\n    void Show() => label.text = \"Swim friction: \" + LocalPlayer.CharacterController.GetSwimmingFriction().ToString(\"0.00\");\n}\n",
-      "explanation": "`GetSwimmingFriction()` returns the friction while swimming. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client.",
+      "explanation": "`GetSwimmingFriction()` returns the friction while swimming. The tablet reads and adjusts it, and because prop scripts run on every client, only the spawner's copy changes anything.",
       "combine": [
         "CVR.CharacterController.SetSwimmingFriction",
         "CVR.CharacterController.SetBrakingDecelerationSwimming"
@@ -889,7 +889,7 @@
     "SetSwimmingFriction": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SyrupPool : WasmBehaviour\n{\n    public float friction = 6.0f;\n    float saved;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        saved = LocalPlayer.CharacterController.GetSwimmingFriction();\n        LocalPlayer.CharacterController.SetSwimmingFriction(friction);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetSwimmingFriction(saved);\n    }\n}\n",
-      "explanation": "`SetSwimmingFriction` changes the local player's controller. A pool of syrup has high swimming friction, so every stroke feels heavy. The world script runs on every client, so the player check makes each client change only its own controller.",
+      "explanation": "Sets the local player's friction while swimming. The pool of syrup has it high, so every stroke feels heavy. World scripts run on every client, and the player check makes sure each client only touches its own controller.",
       "combine": [
         "CVR.CharacterController.GetSwimmingFriction",
         "CVR.CharacterController.SetBrakingDecelerationSwimming"
@@ -898,7 +898,7 @@
     "GetBuoyancy": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class BuoyancyTuner : WasmBehaviour\n{\n    public TMP_Text label;\n    public float step = 0.1f;\n\n    void Start() => Show();\n\n    [ExternallyVisible]\n    public void Increase() => Change(step);\n\n    [ExternallyVisible]\n    public void Decrease() => Change(-step);\n\n    void Change(float delta)\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        LocalPlayer.CharacterController.SetBuoyancy(Mathf.Clamp(LocalPlayer.CharacterController.GetBuoyancy() + delta, 0.0f, 3.0f));\n        Show();\n    }\n\n    void Show() => label.text = \"Buoyancy: \" + LocalPlayer.CharacterController.GetBuoyancy().ToString(\"0.00\");\n}\n",
-      "explanation": "`GetBuoyancy()` returns how strongly water pushes the player up; 1 is neutral. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client.",
+      "explanation": "How strongly water pushes the player up, with 1 being neutral. The tablet reads and adjusts it. Prop scripts run on every client, so only the spawner's copy makes changes.",
       "combine": [
         "CVR.CharacterController.SetBuoyancy",
         "CVR.CharacterController.SetMaxSwimSpeed"
@@ -907,7 +907,7 @@
     "SetBuoyancy": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SaltLake : WasmBehaviour\n{\n    public float buoyancy = 1.2f;\n    float saved;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        saved = LocalPlayer.CharacterController.GetBuoyancy();\n        LocalPlayer.CharacterController.SetBuoyancy(buoyancy);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetBuoyancy(saved);\n    }\n}\n",
-      "explanation": "`SetBuoyancy` changes the local player's controller. In a salt lake buoyancy is above 1, so players float up to the surface. The world script runs on every client, so the player check makes each client change only its own controller.",
+      "explanation": "Sets the local player's buoyancy. In the salt lake it is above 1, and players float up to the surface. Because every client runs the world script, the player check limits each one to its own controller.",
       "combine": [
         "CVR.CharacterController.GetBuoyancy",
         "CVR.CharacterController.SetMaxSwimSpeed"
@@ -916,7 +916,7 @@
     "GetUseSeparateBrakingFriction": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class BrakingFrictionToggle : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start() => Show();\n\n    [ExternallyVisible]\n    public void Toggle()\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        bool current = LocalPlayer.CharacterController.GetUseSeparateBrakingFriction();\n        LocalPlayer.CharacterController.SetUseSeparateBrakingFriction(!current);\n        Show();\n    }\n\n    void Show() => label.text = \"Separate braking friction: \" + (LocalPlayer.CharacterController.GetUseSeparateBrakingFriction() ? \"on\" : \"off\");\n}\n",
-      "explanation": "`GetUseSeparateBrakingFriction()` tells whether `BrakingFriction` is used instead of ground friction when stopping. The toggle flips it. Only the spawner's copy changes anything, because prop scripts run on every client.",
+      "explanation": "Whether stopping uses `BrakingFriction` instead of ground friction. The toggle flips it. Only the spawner's copy changes anything, since the prop script runs on every client.",
       "combine": [
         "CVR.CharacterController.SetUseSeparateBrakingFriction",
         "CVR.CharacterController.SetBrakingFriction"
@@ -925,7 +925,7 @@
     "SetUseSeparateBrakingFriction": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SkidPad : WasmBehaviour\n{\n    public bool separateFriction = true;\n    bool saved;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        saved = LocalPlayer.CharacterController.GetUseSeparateBrakingFriction();\n        LocalPlayer.CharacterController.SetUseSeparateBrakingFriction(separateFriction);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetUseSeparateBrakingFriction(saved);\n    }\n}\n",
-      "explanation": "`SetUseSeparateBrakingFriction` changes the local player's controller. On a skid pad braking uses its own friction value instead of ground friction, so stopping and turning can be tuned apart. The world script runs on every client, so the player check makes each client change only its own controller.",
+      "explanation": "Makes the local player's braking use its own friction value instead of ground friction. On the skid pad that lets stopping and turning be tuned separately. The world script runs on every client, so the player check makes each client change only its own controller.",
       "combine": [
         "CVR.CharacterController.GetUseSeparateBrakingFriction",
         "CVR.CharacterController.SetBrakingFriction"
@@ -934,7 +934,7 @@
     "GetBrakingFriction": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class BrakingFrictionTuner : WasmBehaviour\n{\n    public TMP_Text label;\n    public float step = 0.1f;\n\n    void Start() => Show();\n\n    [ExternallyVisible]\n    public void Increase() => Change(step);\n\n    [ExternallyVisible]\n    public void Decrease() => Change(-step);\n\n    void Change(float delta)\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        LocalPlayer.CharacterController.SetBrakingFriction(Mathf.Clamp(LocalPlayer.CharacterController.GetBrakingFriction() + delta, 0.0f, 10.0f));\n        Show();\n    }\n\n    void Show() => label.text = \"Braking friction: \" + LocalPlayer.CharacterController.GetBrakingFriction().ToString(\"0.00\");\n}\n",
-      "explanation": "`GetBrakingFriction()` returns the friction used for braking when separate braking friction is on. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client.",
+      "explanation": "The friction used for braking when separate braking friction is on. The tablet reads and adjusts it, and only the spawner's copy changes anything because prop scripts run on every client.",
       "combine": [
         "CVR.CharacterController.SetBrakingFriction",
         "CVR.CharacterController.SetUseSeparateBrakingFriction",
@@ -944,7 +944,7 @@
     "SetBrakingFriction": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SlideFloor : WasmBehaviour\n{\n    public float brakingFriction = 0.2f;\n    float saved;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        saved = LocalPlayer.CharacterController.GetBrakingFriction();\n        LocalPlayer.CharacterController.SetBrakingFriction(brakingFriction);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetBrakingFriction(saved);\n    }\n}\n",
-      "explanation": "`SetBrakingFriction` changes the local player's controller. On a polished floor the separate braking friction is low, so the player slides further after stopping input. It only applies while `SetUseSeparateBrakingFriction(true)` is set. The world script runs on every client, so the player check makes each client change only its own controller.",
+      "explanation": "Sets the local player's separate braking friction. It is low on the polished floor, so the player slides further after letting go of the input. It only applies while `SetUseSeparateBrakingFriction(true)` is set. Each client runs the world script, and the player check keeps it to that client's own controller.",
       "combine": [
         "CVR.CharacterController.GetBrakingFriction",
         "CVR.CharacterController.SetUseSeparateBrakingFriction",
@@ -954,7 +954,7 @@
     "GetUseSeparateBrakingDeceleration": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class BrakingDecelToggle : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start() => Show();\n\n    [ExternallyVisible]\n    public void Toggle()\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        bool current = LocalPlayer.CharacterController.GetUseSeparateBrakingDeceleration();\n        LocalPlayer.CharacterController.SetUseSeparateBrakingDeceleration(!current);\n        Show();\n    }\n\n    void Show() => label.text = \"Single braking value: \" + (LocalPlayer.CharacterController.GetUseSeparateBrakingDeceleration() ? \"on\" : \"off\");\n}\n",
-      "explanation": "`GetUseSeparateBrakingDeceleration()` tells whether `BrakingDeceleration` replaces the per mode braking values. The toggle flips it. Only the spawner's copy changes anything, because prop scripts run on every client.",
+      "explanation": "`GetUseSeparateBrakingDeceleration()` says whether `BrakingDeceleration` replaces the per mode braking values. The toggle flips it. Every client runs the prop script, but only the spawner's copy changes anything.",
       "combine": [
         "CVR.CharacterController.SetUseSeparateBrakingDeceleration",
         "CVR.CharacterController.SetBrakingDeceleration"
@@ -963,7 +963,7 @@
     "SetUseSeparateBrakingDeceleration": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class CustomBrakes : WasmBehaviour\n{\n    public bool separateBraking = true;\n    bool saved;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        saved = LocalPlayer.CharacterController.GetUseSeparateBrakingDeceleration();\n        LocalPlayer.CharacterController.SetUseSeparateBrakingDeceleration(separateBraking);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetUseSeparateBrakingDeceleration(saved);\n    }\n}\n",
-      "explanation": "`SetUseSeparateBrakingDeceleration` changes the local player's controller. In this area one braking deceleration value is used for every movement mode instead of the walk, fall, fly and swim values. The world script runs on every client, so the player check makes each client change only its own controller.",
+      "explanation": "Switches the local player to a single braking deceleration value for every movement mode, in place of the separate walk, fall, fly and swim values. This area turns it on. World scripts run on every client, and the player check keeps each client to its own controller.",
       "combine": [
         "CVR.CharacterController.GetUseSeparateBrakingDeceleration",
         "CVR.CharacterController.SetBrakingDeceleration"
@@ -972,7 +972,7 @@
     "GetBrakingDeceleration": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class BrakingDecelTuner : WasmBehaviour\n{\n    public TMP_Text label;\n    public float step = 1.0f;\n\n    void Start() => Show();\n\n    [ExternallyVisible]\n    public void Increase() => Change(step);\n\n    [ExternallyVisible]\n    public void Decrease() => Change(-step);\n\n    void Change(float delta)\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        LocalPlayer.CharacterController.SetBrakingDeceleration(Mathf.Clamp(LocalPlayer.CharacterController.GetBrakingDeceleration() + delta, 0.0f, 100.0f));\n        Show();\n    }\n\n    void Show() => label.text = \"Braking: \" + LocalPlayer.CharacterController.GetBrakingDeceleration().ToString(\"0.00\");\n}\n",
-      "explanation": "`GetBrakingDeceleration()` returns the shared braking deceleration. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client.",
+      "explanation": "The shared braking deceleration. The tablet reads and adjusts it. Prop scripts run on every client, so only the spawner's copy makes changes.",
       "combine": [
         "CVR.CharacterController.SetBrakingDeceleration",
         "CVR.CharacterController.SetUseSeparateBrakingDeceleration"
@@ -981,7 +981,7 @@
     "SetBrakingDeceleration": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class InstantStop : WasmBehaviour\n{\n    public float braking = 30.0f;\n    float saved;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        saved = LocalPlayer.CharacterController.GetBrakingDeceleration();\n        LocalPlayer.CharacterController.SetBrakingDeceleration(braking);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetBrakingDeceleration(saved);\n    }\n}\n",
-      "explanation": "`SetBrakingDeceleration` changes the local player's controller. Inside a menu area players stop almost instantly when releasing input. It only applies while `SetUseSeparateBrakingDeceleration(true)` is set. The world script runs on every client, so the player check makes each client change only its own controller.",
+      "explanation": "Sets the shared braking deceleration for the local player. Inside the menu area, players stop almost instantly when they let go of the input. It only applies while `SetUseSeparateBrakingDeceleration(true)` is set. The world script runs on every client, so the player check makes each client change only its own controller.",
       "combine": [
         "CVR.CharacterController.GetBrakingDeceleration",
         "CVR.CharacterController.SetUseSeparateBrakingDeceleration"
@@ -990,7 +990,7 @@
     "GetApplyStandingDownwardForce": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class DownForceToggle : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start() => Show();\n\n    [ExternallyVisible]\n    public void Toggle()\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        bool current = LocalPlayer.CharacterController.GetApplyStandingDownwardForce();\n        LocalPlayer.CharacterController.SetApplyStandingDownwardForce(!current);\n        Show();\n    }\n\n    void Show() => label.text = \"Standing force: \" + (LocalPlayer.CharacterController.GetApplyStandingDownwardForce() ? \"on\" : \"off\");\n}\n",
-      "explanation": "`GetApplyStandingDownwardForce()` tells whether the player presses down on rigidbodies they stand on. The toggle flips it. Only the spawner's copy changes anything, because prop scripts run on every client.",
+      "explanation": "Whether the player presses down on rigidbodies they are standing on. The toggle flips it. Since prop scripts run on every client, only the spawner's copy changes anything.",
       "combine": [
         "CVR.CharacterController.SetApplyStandingDownwardForce",
         "CVR.CharacterController.SetStandingDownwardForceScale"
@@ -999,7 +999,7 @@
     "SetApplyStandingDownwardForce": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class FragileFloor : WasmBehaviour\n{\n    public bool pressDown = false;\n    bool saved;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        saved = LocalPlayer.CharacterController.GetApplyStandingDownwardForce();\n        LocalPlayer.CharacterController.SetApplyStandingDownwardForce(pressDown);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetApplyStandingDownwardForce(saved);\n    }\n}\n",
-      "explanation": "`SetApplyStandingDownwardForce` changes the local player's controller. On a fragile glass floor the player no longer pushes down on rigidbodies they stand on, so physics planks stay still. The world script runs on every client, so the player check makes each client change only its own controller.",
+      "explanation": "Controls whether the local player presses down on rigidbodies they stand on. On the fragile glass floor it is off, so the physics planks stay still. Because the world script runs on every client, the player check limits each one to its own controller.",
       "combine": [
         "CVR.CharacterController.GetApplyStandingDownwardForce",
         "CVR.CharacterController.SetStandingDownwardForceScale"
@@ -1008,7 +1008,7 @@
     "GetStandingDownwardForceScale": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class DownForceTuner : WasmBehaviour\n{\n    public TMP_Text label;\n    public float step = 0.5f;\n\n    void Start() => Show();\n\n    [ExternallyVisible]\n    public void Increase() => Change(step);\n\n    [ExternallyVisible]\n    public void Decrease() => Change(-step);\n\n    void Change(float delta)\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        LocalPlayer.CharacterController.SetStandingDownwardForceScale(Mathf.Clamp(LocalPlayer.CharacterController.GetStandingDownwardForceScale() + delta, 0.0f, 10.0f));\n        Show();\n    }\n\n    void Show() => label.text = \"Down force: \" + LocalPlayer.CharacterController.GetStandingDownwardForceScale().ToString(\"0.00\");\n}\n",
-      "explanation": "`GetStandingDownwardForceScale()` returns how strongly the player presses down on rigidbodies. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client.",
+      "explanation": "How hard the player presses down on rigidbodies. The tablet reads and adjusts it, and only the spawner's copy changes anything as every client runs the prop script.",
       "combine": [
         "CVR.CharacterController.SetStandingDownwardForceScale",
         "CVR.CharacterController.SetApplyStandingDownwardForce"
@@ -1017,7 +1017,7 @@
     "SetStandingDownwardForceScale": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SeesawArea : WasmBehaviour\n{\n    public float forceScale = 3.0f;\n    float saved;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        saved = LocalPlayer.CharacterController.GetStandingDownwardForceScale();\n        LocalPlayer.CharacterController.SetStandingDownwardForceScale(forceScale);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetStandingDownwardForceScale(saved);\n    }\n}\n",
-      "explanation": "`SetStandingDownwardForceScale` changes the local player's controller. On a seesaw players press down harder so the plank tips under them. The world script runs on every client, so the player check makes each client change only its own controller.",
+      "explanation": "`SetStandingDownwardForceScale` scales how hard the local player presses down on rigidbodies. On the seesaw players press harder, so the plank tips under them. Each client runs the world script, and the player check keeps it to that client's own controller.",
       "combine": [
         "CVR.CharacterController.GetStandingDownwardForceScale",
         "CVR.CharacterController.SetApplyStandingDownwardForce"
@@ -1026,7 +1026,7 @@
     "ConstrainVectorToPlane": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SideScrollerPush : WasmBehaviour\n{\n    public Vector3 push = new Vector3(3f, 2f, 3f);\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        Vector3 v = LocalPlayer.CharacterController.ConstrainVectorToPlane(push);\n        LocalPlayer.CharacterController.LaunchCharacter(v, false, false);\n    }\n}\n",
-      "explanation": "`ConstrainVectorToPlane(Vector3)` removes the part of a vector that would leave the current constraint plane. A side scroller bumper pushes the player without knocking them off the 2D track.",
+      "explanation": "Strips out the part of a vector that would leave the current constraint plane. A bumper in the side scroller pushes the player without knocking them off the 2D track.",
       "combine": [
         "CVR.CharacterController.SetPlaneConstraint",
         "CVR.CharacterController.ConstrainDirectionToPlane"
@@ -1035,7 +1035,7 @@
     "ConstrainDirectionToPlane": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PlaneDash : WasmBehaviour\n{\n    public float dashSpeed = 10f;\n\n    [ExternallyVisible]\n    public void Dash()\n    {\n        Vector3 look = LocalPlayer.PlayerObject.GetViewPoint().GetPointForward();\n        Vector3 dir = LocalPlayer.CharacterController.ConstrainDirectionToPlane(look);\n        if (dir.sqrMagnitude < 0.001f) return;\n        LocalPlayer.CharacterController.SetVelocity(dir.normalized * dashSpeed);\n    }\n}\n",
-      "explanation": "`ConstrainDirectionToPlane(Vector3)` projects a direction onto the constraint plane and keeps it normalized. A dash goes where the player looks, but stays on the plane.",
+      "explanation": "Projects a direction onto the constraint plane and keeps it normalized. The dash goes wherever the player looks, but stays on the plane.",
       "combine": [
         "CVR.CharacterController.ConstrainVectorToPlane",
         "CVR.CharacterController.SetVelocity"
@@ -1044,7 +1044,7 @@
     "GetPlaneConstraintNormal": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PlaneVisualizer : WasmBehaviour\n{\n    public Transform quad;\n\n    void Update()\n    {\n        bool on = LocalPlayer.CharacterController.IsConstrainedToPlane();\n        quad.gameObject.SetActive(on);\n        if (!on) return;\n        quad.position = LocalPlayer.CharacterController.GetPosition();\n        quad.rotation = Quaternion.LookRotation(LocalPlayer.CharacterController.GetPlaneConstraintNormal());\n    }\n}\n",
-      "explanation": "`GetPlaneConstraintNormal()` returns the normal of the plane movement is locked to. A debug quad shows that plane around the player.",
+      "explanation": "Normal of the plane that movement is locked to. A debug quad draws that plane around the player.",
       "combine": [
         "CVR.CharacterController.IsConstrainedToPlane",
         "CVR.CharacterController.SetPlaneConstraint"
@@ -1053,7 +1053,7 @@
     "SetPlaneConstraint": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SideScrollerSection : WasmBehaviour\n{\n    public Transform track;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.SetPlaneConstraint(track.forward);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.ResetPlaneConstraint();\n    }\n}\n",
-      "explanation": "`SetPlaneConstraint(Vector3)` locks movement to the plane with the given normal. Inside a side scroller section the player can only move left, right, up and down along the track.",
+      "explanation": "`SetPlaneConstraint(Vector3)` locks movement to the plane with the normal you give it. In the side scroller section, the player can only move left, right, up and down along the track.",
       "combine": [
         "CVR.CharacterController.ResetPlaneConstraint",
         "CVR.CharacterController.ConstrainVectorToPlane"
@@ -1062,7 +1062,7 @@
     "ResetPlaneConstraint": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PlaneUnlockOnRespawn : WasmBehaviour\n{\n    void OnPlayerRespawned(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        if (LocalPlayer.CharacterController.IsConstrainedToPlane())\n            LocalPlayer.CharacterController.ResetPlaneConstraint();\n    }\n}\n",
-      "explanation": "`ResetPlaneConstraint()` removes the plane lock. The world clears it on respawn so a player who died inside a 2D section is not stuck on that plane at spawn.",
+      "explanation": "Removes the plane lock. Clear it on respawn, as this world does, or a player who died in a 2D section stays stuck on that plane at spawn.",
       "combine": [
         "CVR.CharacterController.SetPlaneConstraint",
         "CVR.CharacterController.IsConstrainedToPlane"
@@ -1071,7 +1071,7 @@
     "PauseGroundConstraint": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class JumpPad : WasmBehaviour\n{\n    public float launchSpeed = 14f;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.PauseGroundConstraint(0.2f);\n        LocalPlayer.CharacterController.LaunchCharacter(transform.up * launchSpeed, true, false);\n    }\n}\n",
-      "explanation": "`PauseGroundConstraint(seconds)` stops ground snapping for a moment; without it an upward launch can be snapped straight back to the floor. Pause first, then launch.",
+      "explanation": "Stops ground snapping for a moment. Skip it and an upward launch can get snapped straight back to the floor, so pause first and launch after.",
       "combine": [
         "CVR.CharacterController.LaunchCharacter",
         "CVR.CharacterController.IsGroundConstraintPaused"
@@ -1080,7 +1080,7 @@
     "ClearAccumulatedForces": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SafeLanding : WasmBehaviour\n{\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.ClearAccumulatedForces();\n        LocalPlayer.CharacterController.SetVelocity(Vector3.zero);\n    }\n}\n",
-      "explanation": "`ClearAccumulatedForces()` drops forces added with `AddForce` that have not been applied yet. A safe landing pad clears them and zeroes velocity so wind or explosions from before do not carry over.",
+      "explanation": "Throws away forces added with `AddForce` that have not been applied yet. The safe landing pad clears them and zeroes velocity, so earlier wind or explosions do not carry over.",
       "combine": [
         "CVR.CharacterController.AddForce",
         "CVR.CharacterController.SetVelocity"
@@ -1089,7 +1089,7 @@
     "AddForce": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class WindZone : WasmBehaviour\n{\n    public Vector3 wind = new Vector3(6f, 0f, 0f);\n    bool inside;\n\n    void OnPlayerTriggerEnter(Player player) { if (player == LocalPlayer.PlayerObject) inside = true; }\n    void OnPlayerTriggerExit(Player player) { if (player == LocalPlayer.PlayerObject) inside = false; }\n\n    void FixedUpdate()\n    {\n        if (!inside) return;\n        LocalPlayer.CharacterController.AddForce(wind, (int)ForceMode.Acceleration);\n    }\n}\n",
-      "explanation": "`AddForce(Vector3, int forceMode)` pushes the player; `forceMode` is the integer value of `UnityEngine.ForceMode`. A wind zone accelerates players sideways every physics step while they are inside.",
+      "explanation": "`AddForce(Vector3, int forceMode)` pushes the player, where `forceMode` is the integer value of `UnityEngine.ForceMode`. Players inside the wind zone get accelerated sideways every physics step.",
       "combine": [
         "CVR.CharacterController.AddExplosionForce",
         "CVR.CharacterController.ClearAccumulatedForces"
@@ -1098,7 +1098,7 @@
     "AddExplosionForce": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class Landmine : WasmBehaviour\n{\n    public float force = 25f;\n    public float radius = 5f;\n    public ParticleSystem boom;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        boom.Play();\n        if (Vector3.Distance(LocalPlayer.CharacterController.GetPosition(), transform.position) > radius) return;\n        LocalPlayer.CharacterController.PauseGroundConstraint(0.2f);\n        LocalPlayer.CharacterController.AddExplosionForce(force, transform.position, radius, (int)ForceMode.Impulse);\n    }\n}\n",
-      "explanation": "`AddExplosionForce` pushes the player away from a point, weaker toward the edge of the radius. Every client near the mine gets thrown, because each one applies it to its own player.",
+      "explanation": "Pushes the player away from a point, with the push getting weaker toward the edge of the radius. Each client applies it to its own player, which is how everyone near the mine gets thrown.",
       "combine": [
         "CVR.CharacterController.AddForce",
         "CVR.CharacterController.PauseGroundConstraint"
@@ -1107,7 +1107,7 @@
     "LaunchCharacter": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class GrappleHook : WasmBehaviour\n{\n    public float pullSpeed = 15f;\n    public float range = 30f;\n\n    [ExternallyVisible]\n    public void Fire()\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        if (!Physics.Raycast(transform.position, transform.forward, out RaycastHit hit, range)) return;\n        Vector3 dir = (hit.point - LocalPlayer.CharacterController.GetPosition()).normalized;\n        LocalPlayer.CharacterController.PauseGroundConstraint(0.2f);\n        LocalPlayer.CharacterController.LaunchCharacter(dir * pullSpeed, true, true);\n    }\n}\n",
-      "explanation": "`LaunchCharacter(velocity, overrideVertical, overrideLateral)` sets or adds a launch velocity; passing true for both replaces the current velocity. The spawner's grapple hook yanks them toward where it hits.",
+      "explanation": "`LaunchCharacter(velocity, overrideVertical, overrideLateral)` either sets or adds a launch velocity, and passing true for both replaces the current velocity outright. The spawner's grapple hook uses it to yank them toward where it hits.",
       "combine": [
         "CVR.CharacterController.PauseGroundConstraint",
         "CVR.CharacterController.AddForce"
@@ -1116,7 +1116,7 @@
     "TeleportTo": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class Teleporter : WasmBehaviour\n{\n    public Transform destination;\n    public bool keepFacing;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        if (keepFacing)\n            LocalPlayer.CharacterController.TeleportTo(destination.position, false, true, false);\n        else\n            LocalPlayer.CharacterController.TeleportTo(destination.position, destination.rotation, false, true, false);\n    }\n}\n",
-      "explanation": "`TeleportTo` moves the player through the controller's own teleport; one overload also sets rotation. The flags are interpolate, update ground and preserve velocity.",
+      "explanation": "Moves the player using the controller's own teleport, and one overload sets rotation as well. The flags are interpolate, update ground and preserve velocity.",
       "combine": [
         "CVR.CharacterController.SetPositionAndRotation",
         "CVR.CharacterController.SignalDiscontinuity"
@@ -1125,7 +1125,7 @@
     "OffsetBy": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class Elevator : WasmBehaviour\n{\n    public float speed = 2f;\n    public float topY = 10f;\n    bool riding;\n\n    void OnPlayerTriggerEnter(Player player) { if (player == LocalPlayer.PlayerObject) riding = true; }\n    void OnPlayerTriggerExit(Player player) { if (player == LocalPlayer.PlayerObject) riding = false; }\n\n    void Update()\n    {\n        if (transform.position.y >= topY) return;\n        Vector3 step = Vector3.up * speed * Time.deltaTime;\n        transform.position += step;\n        if (riding) LocalPlayer.CharacterController.OffsetBy(step);\n    }\n}\n",
-      "explanation": "`OffsetBy(Vector3)` shifts the player by a relative amount. A scripted elevator moves riders by exactly the platform's own step each frame.",
+      "explanation": "`OffsetBy(Vector3)` shifts the player by a relative amount. A scripted elevator moves its riders by exactly the platform's own step each frame.",
       "combine": [
         "CVR.CharacterController.MoveTo",
         "CVR.CharacterController.SetImpartPlatformMovement"
@@ -1134,7 +1134,7 @@
     "MoveTo": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class ConveyorBelt : WasmBehaviour\n{\n    public float speed = 1.5f;\n    bool onBelt;\n\n    void OnPlayerTriggerEnter(Player player) { if (player == LocalPlayer.PlayerObject) onBelt = true; }\n    void OnPlayerTriggerExit(Player player) { if (player == LocalPlayer.PlayerObject) onBelt = false; }\n\n    void FixedUpdate()\n    {\n        if (!onBelt) return;\n        Vector3 pos = LocalPlayer.CharacterController.GetPosition();\n        LocalPlayer.CharacterController.MoveTo(pos + transform.forward * speed * Time.fixedDeltaTime);\n    }\n}\n",
-      "explanation": "`MoveTo(Vector3)` moves the player toward a position with collision, unlike a teleport. A conveyor belt carries players along its forward axis.",
+      "explanation": "Moves the player toward a position with collision, which is the difference from a teleport. The conveyor belt carries players along its forward axis.",
       "combine": [
         "CVR.CharacterController.OffsetBy",
         "CVR.CharacterController.GetPosition"
@@ -1143,7 +1143,7 @@
     "GetVelocity": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class VelocityArrow : WasmBehaviour\n{\n    public Transform arrow;\n\n    void Update()\n    {\n        Vector3 v = LocalPlayer.CharacterController.GetVelocity();\n        arrow.gameObject.SetActive(v.sqrMagnitude > 0.01f);\n        if (v.sqrMagnitude <= 0.01f) return;\n        arrow.position = LocalPlayer.CharacterController.GetWorldCenter();\n        arrow.rotation = Quaternion.LookRotation(v);\n        arrow.localScale = new Vector3(1f, 1f, v.magnitude * 0.2f);\n    }\n}\n",
-      "explanation": "`GetVelocity()` is the player's velocity in world space. A debug arrow shows its direction and length.",
+      "explanation": "The player's velocity in world space. A debug arrow shows both its direction and its length.",
       "combine": [
         "CVR.CharacterController.SetVelocity",
         "CVR.CharacterController.GetSpeed"
@@ -1152,7 +1152,7 @@
     "SetVelocity": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class Bumper : WasmBehaviour\n{\n    public float bounce = 8f;\n\n    void OnPlayerCollisionEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        Vector3 away = LocalPlayer.CharacterController.GetPosition() - transform.position;\n        away.y = 0f;\n        LocalPlayer.CharacterController.PauseGroundConstraint(0.1f);\n        LocalPlayer.CharacterController.SetVelocity(away.normalized * bounce + Vector3.up * 3f);\n    }\n}\n",
-      "explanation": "`SetVelocity(Vector3)` replaces the player's velocity. A pinball bumper bounces anyone who walks into it away from its center.",
+      "explanation": "Replaces the player's velocity outright. Walk into the pinball bumper and you get bounced away from its center.",
       "combine": [
         "CVR.CharacterController.GetVelocity",
         "CVR.CharacterController.LaunchCharacter"
@@ -1161,7 +1161,7 @@
     "GetPosition": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class OutOfBounds : WasmBehaviour\n{\n    public Vector3 areaCenter;\n    public float areaRadius = 100f;\n    public Transform returnPoint;\n\n    void Update()\n    {\n        Vector3 pos = LocalPlayer.CharacterController.GetPosition();\n        if (Vector3.Distance(pos, areaCenter) < areaRadius) return;\n        LocalPlayer.CharacterController.TeleportTo(returnPoint.position, returnPoint.rotation, false, true, false);\n    }\n}\n",
-      "explanation": "`GetPosition()` returns the player's position in world space. The world returns players who wander outside the playable radius.",
+      "explanation": "The player's world space position. Anyone who wanders outside the playable radius gets sent back.",
       "combine": [
         "CVR.CharacterController.TeleportTo",
         "CVR.CharacterController.SetPosition"
@@ -1170,7 +1170,7 @@
     "SetPosition": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SeatSnap : WasmBehaviour\n{\n    public Transform seat;\n\n    [ExternallyVisible]\n    public void SitDown()\n    {\n        LocalPlayer.CharacterController.SetVelocity(Vector3.zero);\n        LocalPlayer.CharacterController.SetPosition(seat.position, true);\n        LocalPlayer.CharacterController.SetImmobilized(true);\n    }\n\n    [ExternallyVisible]\n    public void StandUp() => LocalPlayer.CharacterController.SetImmobilized(false);\n}\n",
-      "explanation": "`SetPosition(Vector3, updateGround)` places the player directly at a point; `true` refreshes the ground check afterwards. A seat button puts the player on the seat and holds them there.",
+      "explanation": "`SetPosition(Vector3, updateGround)` puts the player directly at a point, and passing `true` refreshes the ground check afterwards. The seat button places the player on the seat and keeps them there.",
       "combine": [
         "CVR.CharacterController.SetImmobilized",
         "CVR.CharacterController.TeleportTo"
@@ -1179,7 +1179,7 @@
     "GetRotation": {
       "target": "world",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class CompassHud : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Update()\n    {\n        float yaw = LocalPlayer.CharacterController.GetRotation().eulerAngles.y;\n        string[] dirs = { \"N\", \"NE\", \"E\", \"SE\", \"S\", \"SW\", \"W\", \"NW\" };\n        label.text = dirs[Mathf.RoundToInt(yaw / 45f) % 8] + \"  \" + yaw.ToString(\"0\") + \" deg\";\n    }\n}\n",
-      "explanation": "`GetRotation()` returns the player's body rotation. A world HUD turns its yaw into a heading.",
+      "explanation": "The player's body rotation. A world HUD turns the yaw into a heading.",
       "combine": [
         "CVR.CharacterController.SetRotation",
         "CVR.AvatarPoint.GetPointRotation"
@@ -1188,7 +1188,7 @@
     "SetRotation": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class TurnTable : WasmBehaviour\n{\n    public float degreesPerSecond = 20f;\n    bool onTable;\n\n    void OnPlayerTriggerEnter(Player player) { if (player == LocalPlayer.PlayerObject) onTable = true; }\n    void OnPlayerTriggerExit(Player player) { if (player == LocalPlayer.PlayerObject) onTable = false; }\n\n    void Update()\n    {\n        if (!onTable) return;\n        Quaternion turn = Quaternion.Euler(0f, degreesPerSecond * Time.deltaTime, 0f);\n        LocalPlayer.CharacterController.SetRotation(turn * LocalPlayer.CharacterController.GetRotation());\n    }\n}\n",
-      "explanation": "`SetRotation(Quaternion)` sets the player's body rotation. A slow turntable rotates players standing on it.",
+      "explanation": "Sets the player's body rotation. Anyone standing on the slow turntable gets rotated with it.",
       "combine": [
         "CVR.CharacterController.GetRotation",
         "CVR.CharacterController.SetImpartPlatformRotation"
@@ -1197,7 +1197,7 @@
     "SetPositionAndRotation": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class RaceStart : WasmBehaviour\n{\n    public Transform[] grid;\n\n    [ExternallyVisible]\n    public void LineUp()\n    {\n        Player[] players = Player.GetAllPlayers();\n        int slot = System.Array.IndexOf(players, LocalPlayer.PlayerObject) % grid.Length;\n        Transform t = grid[Mathf.Max(0, slot)];\n        LocalPlayer.CharacterController.SetPositionAndRotation(t.position, t.rotation, true);\n        LocalPlayer.CharacterController.SignalDiscontinuity();\n    }\n}\n",
-      "explanation": "`SetPositionAndRotation` places and turns the player in one call. Each client puts its own player on a starting grid slot and signals the jump so others do not see them glide there.",
+      "explanation": "Places and turns the player in one call. Each client moves its own player onto a starting grid slot and signals the jump, so other players do not see them glide over.",
       "combine": [
         "CVR.CharacterController.SignalDiscontinuity",
         "CVR.CharacterController.TeleportTo"
@@ -1206,7 +1206,7 @@
     "HasOverrideGravity": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class GravityWarning : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Update()\n    {\n        if (!LocalPlayer.CharacterController.HasOverrideGravity()) { label.text = \"\"; return; }\n        Vector3 g = LocalPlayer.CharacterController.GetOverrideGravity();\n        label.text = \"Custom gravity \" + g.magnitude.ToString(\"0.0\") + \" m/s2\";\n    }\n}\n",
-      "explanation": "`HasOverrideGravity()` tells whether a script has replaced the player's gravity. A HUD label shows the custom strength only while one is active.",
+      "explanation": "Whether a script has replaced the player's gravity. The HUD label only shows the custom strength while an override is active.",
       "combine": [
         "CVR.CharacterController.GetOverrideGravity",
         "CVR.CharacterController.SetOverrideGravity"
@@ -1215,7 +1215,7 @@
     "GetOverrideGravity": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class GravityCompass : WasmBehaviour\n{\n    public Transform needle;\n\n    void Update()\n    {\n        Vector3 g = LocalPlayer.CharacterController.HasOverrideGravity()\n            ? LocalPlayer.CharacterController.GetOverrideGravity()\n            : LocalPlayer.PlayerObject.GetGravity();\n        if (g.sqrMagnitude > 0.0001f) needle.rotation = Quaternion.LookRotation(g);\n    }\n}\n",
-      "explanation": "`GetOverrideGravity()` returns the gravity vector set with `SetOverrideGravity`. The needle points along it, falling back to the player's normal gravity.",
+      "explanation": "The gravity vector that was set with `SetOverrideGravity`. A needle points along it and falls back to the player's normal gravity when there is none.",
       "combine": [
         "CVR.CharacterController.HasOverrideGravity",
         "CVR.Player.GetGravity"
@@ -1224,7 +1224,7 @@
     "GetOverrideGravityAlignmentMode": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class AlignmentModeLabel : WasmBehaviour\n{\n    public TMP_Text label;\n    static readonly string[] Modes = { \"Auto\", \"Disabled\", \"Instantly\", \"Custom\" };\n\n    void Update()\n    {\n        int mode = LocalPlayer.CharacterController.GetOverrideGravityAlignmentMode();\n        label.text = \"Alignment: \" + (mode >= 0 && mode < Modes.Length ? Modes[mode] : mode.ToString());\n    }\n}\n",
-      "explanation": "`GetOverrideGravityAlignmentMode()` returns how the player turns to match override gravity: 0 Auto, 1 Disabled, 2 Instantly, 3 Custom.",
+      "explanation": "How the player turns to match override gravity, as an integer: 0 Auto, 1 Disabled, 2 Instantly, 3 Custom.",
       "combine": [
         "CVR.CharacterController.SetOverrideGravity"
       ]
@@ -1232,7 +1232,7 @@
     "SetOverrideGravity": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class WallWalk : WasmBehaviour\n{\n    public float strength = 9.81f;\n    public float turnSpeed = 90f;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        Vector3 gravity = -transform.up * strength;\n        LocalPlayer.CharacterController.SetOverrideGravity(gravity, 3, turnSpeed);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.ResetOverrideGravity();\n    }\n}\n",
-      "explanation": "`SetOverrideGravity(gravity, alignmentMode, customAlignmentSpeed)` replaces the player's gravity. Mode 3 (Custom) turns the player at `turnSpeed`, so stepping into this zone lets them walk on the wall it is attached to.",
+      "explanation": "`SetOverrideGravity(gravity, alignmentMode, customAlignmentSpeed)` replaces the player's gravity. With mode 3 (Custom) the player turns at `turnSpeed`, so stepping into the zone lets them walk on the wall it is attached to.",
       "combine": [
         "CVR.CharacterController.ResetOverrideGravity",
         "CVR.CharacterController.GetOverrideGravity"
@@ -1241,7 +1241,7 @@
     "ResetOverrideGravity": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class GravityReset : WasmBehaviour\n{\n    void OnPlayerRespawned(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        if (LocalPlayer.CharacterController.HasOverrideGravity())\n            LocalPlayer.CharacterController.ResetOverrideGravity();\n    }\n}\n",
-      "explanation": "`ResetOverrideGravity()` returns the player to normal gravity. The world clears any override on respawn so nobody spawns walking on the ceiling.",
+      "explanation": "Puts the player back on normal gravity. The world clears any override on respawn, otherwise someone could spawn walking on the ceiling.",
       "combine": [
         "CVR.CharacterController.SetOverrideGravity",
         "CVR.CharacterController.HasOverrideGravity"
@@ -1250,7 +1250,7 @@
     "GetImmobilize": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class FrozenIndicator : WasmBehaviour\n{\n    public GameObject icon;\n\n    void Update()\n    {\n        icon.SetActive(LocalPlayer.CharacterController.GetImmobilize() != 0);\n    }\n}\n",
-      "explanation": "`GetImmobilize()` returns an integer that is nonzero while something holds the player immobilized. An icon shows when movement is locked.",
+      "explanation": "An integer that is nonzero while something is holding the player immobilized. An icon appears when movement is locked.",
       "combine": [
         "CVR.CharacterController.SetImmobilized"
       ]
@@ -1258,7 +1258,7 @@
     "SetImmobilized": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class Cutscene : WasmBehaviour\n{\n    public Animator director;\n    public float length = 8f;\n    float endsAt = -1f;\n\n    [ExternallyVisible]\n    public void Play()\n    {\n        director.SetTrigger(\"Play\");\n        LocalPlayer.CharacterController.SetImmobilized(true);\n        endsAt = Time.time + length;\n    }\n\n    void Update()\n    {\n        if (endsAt < 0f || Time.time < endsAt) return;\n        endsAt = -1f;\n        LocalPlayer.CharacterController.SetImmobilized(false);\n    }\n}\n",
-      "explanation": "`SetImmobilized(bool)` takes or releases this script's lock on the player's movement; it combines with other systems that immobilize the player. Movement is frozen for the length of a cutscene.",
+      "explanation": "`SetImmobilized(bool)` takes or releases this script's own lock on the player's movement, and it combines with any other system that immobilizes the player. Here movement stays frozen for the length of a cutscene.",
       "combine": [
         "CVR.CharacterController.GetImmobilize",
         "CVR.CharacterController.Reset"
@@ -1267,7 +1267,7 @@
     "IgnoreCollision": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class KeycardDoor : WasmBehaviour\n{\n    public Collider doorCollider;\n    public string keyPropId;\n\n    void OnPropTriggerEnter(Prop prop, Collider other)\n    {\n        if (prop.GetContentId() != keyPropId) return;\n        if (prop.GetSpawner() != LocalPlayer.PlayerObject) return;\n        LocalPlayer.CharacterController.IgnoreCollision(doorCollider, true);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player == LocalPlayer.PlayerObject) LocalPlayer.CharacterController.IgnoreCollision(doorCollider, false);\n    }\n}\n",
-      "explanation": "`IgnoreCollision(Collider, bool)` lets the local player walk through one collider. Only the player holding the keycard prop can pass the door, while it stays solid for everyone else.",
+      "explanation": "Lets the local player walk through one specific collider. Whoever holds the keycard prop can pass the door, and it stays solid for everyone else.",
       "combine": [
         "CVR.CharacterController.SetCollisionLayers",
         "CVR.Prop.GetContentId"
@@ -1276,7 +1276,7 @@
     "SignalDiscontinuity": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SeamlessLoop : WasmBehaviour\n{\n    public float loopLength = 200f;\n\n    void Update()\n    {\n        Vector3 pos = LocalPlayer.CharacterController.GetPosition();\n        if (pos.z < loopLength) return;\n        LocalPlayer.CharacterController.SetPosition(pos - Vector3.forward * loopLength, false);\n        LocalPlayer.CharacterController.SignalDiscontinuity();\n    }\n}\n",
-      "explanation": "`SignalDiscontinuity()` tells other systems that the player jumped, so they do not interpolate across it. An endless corridor wraps players back by its length and signals the jump.",
+      "explanation": "Tells other systems that the player jumped position, so they do not interpolate across the gap. The endless corridor wraps players back by its length and signals each wrap.",
       "combine": [
         "CVR.CharacterController.SetPosition",
         "CVR.CharacterController.TeleportTo"
@@ -1285,7 +1285,7 @@
     "Reset": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class MovementPresets : WasmBehaviour\n{\n    [ExternallyVisible]\n    public void Moon()\n    {\n        LocalPlayer.CharacterController.Reset();\n        LocalPlayer.CharacterController.SetOverrideGravity(new Vector3(0f, -1.6f, 0f), 0, 0f);\n        LocalPlayer.CharacterController.SetJumpImpulse(6f);\n    }\n\n    [ExternallyVisible]\n    public void Normal() => LocalPlayer.CharacterController.Reset();\n}\n",
-      "explanation": "`Reset()` restores default slope, step, perch, speed, friction and jump values, clears the gravity override and releases the immobilize lock. Presets start from a reset so they never stack.",
+      "explanation": "Restores the default slope, step, perch, speed, friction and jump values, clears the gravity override and releases the immobilize lock. Starting every preset from a reset means presets never stack.",
       "combine": [
         "CVR.CharacterController.SetOverrideGravity",
         "CVR.CharacterController.SetJumpImpulse"

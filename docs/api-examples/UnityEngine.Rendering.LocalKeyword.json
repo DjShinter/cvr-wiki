@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.Rendering.LocalKeyword",
-  "summary": "A keyword that belongs to one shader, created with `new LocalKeyword(shader, name)` and toggled on a material with `SetKeyword`. Faster and safer than string keywords.",
+  "summary": "A keyword that belongs to a single shader. Create it with `new LocalKeyword(shader, name)` and toggle it on a material with `SetKeyword`; it is faster and safer than string keywords.",
   "example": {
     "title": "Switch a material variant",
     "target": "prop",
     "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class GlowVariant : WasmBehaviour\n{\n    public Renderer target;\n    private LocalKeyword glow;\n    private Material material;\n\n    void Start()\n    {\n        material = target.material;\n        glow = new LocalKeyword(material.shader, \"_EMISSION\");\n        Debug.Log($\"{glow.name}: valid {glow.isValid}, type {glow.type}\");\n    }\n\n    [ExternallyVisible]\n    public void SetGlow(bool on)\n    {\n        if (glow.isValid) material.SetKeyword(in glow, on);\n    }\n}\n",
-    "explanation": "The keyword is looked up once against the material shader. `isValid` is false when the shader has no such keyword, so the toggle safely does nothing."
+    "explanation": "The script looks the keyword up once against the material's shader. If the shader has no such keyword, `isValid` is false and the toggle does nothing."
   },
   "combine": [
     "UnityEngine.Material.SetKeyword",
@@ -16,7 +16,7 @@
     "Equals": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class SameKeyword : WasmBehaviour\n{\n    public Renderer a;\n    public Renderer b;\n\n    void Start()\n    {\n        LocalKeyword ka = new LocalKeyword(a.sharedMaterial.shader, \"_EMISSION\");\n        LocalKeyword kb = new LocalKeyword(b.sharedMaterial.shader, \"_EMISSION\");\n        Debug.Log(ka.Equals(kb) ? \"Both use the same shader keyword\" : \"Different shaders, different keywords\");\n    }\n}\n",
-      "explanation": "Two LocalKeywords are equal only when they have the same name in the same shader. Keywords from different shaders are never equal even with matching names.",
+      "explanation": "Two LocalKeywords are equal only with the same name in the same shader. Matching names from different shaders never compare equal.",
       "combine": [
         "UnityEngine.Rendering.LocalKeyword.name",
         "UnityEngine.Material.SetKeyword"
@@ -25,7 +25,7 @@
     "GetHashCode": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class KeywordSet : WasmBehaviour\n{\n    public Renderer target;\n    private readonly System.Collections.Generic.HashSet<LocalKeyword> seen = new System.Collections.Generic.HashSet<LocalKeyword>();\n\n    void Start()\n    {\n        foreach (LocalKeyword k in target.sharedMaterial.enabledKeywords)\n            if (seen.Add(k)) Debug.Log($\"{k.name} hash {k.GetHashCode()}\");\n    }\n}\n",
-      "explanation": "`GetHashCode` together with `Equals` lets keywords be stored in a HashSet or used as dictionary keys.",
+      "explanation": "Along with `Equals`, `GetHashCode` lets you keep keywords in a HashSet or use them as dictionary keys.",
       "combine": [
         "UnityEngine.Rendering.LocalKeyword.Equals",
         "UnityEngine.Material.enabledKeywords"
@@ -34,7 +34,7 @@
     "ToString": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class KeywordList : WasmBehaviour\n{\n    public Renderer target;\n    public TMPro.TMP_Text info;\n\n    void Start()\n    {\n        string text = \"\";\n        foreach (LocalKeyword k in target.sharedMaterial.enabledKeywords) text += k.ToString() + \"\\n\";\n        info.text = text;\n    }\n}\n",
-      "explanation": "`ToString` returns the keyword name, so it can be printed directly. The label lists every keyword enabled on the material.",
+      "explanation": "`ToString` gives the keyword name, ready to print. Here the label lists every keyword enabled on the material.",
       "combine": [
         "UnityEngine.Material.enabledKeywords",
         "UnityEngine.Rendering.LocalKeyword.name"
@@ -43,7 +43,7 @@
     "isDynamic": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class DynamicCheck : WasmBehaviour\n{\n    public Renderer target;\n    public string keyword = \"_EMISSION\";\n\n    void Start()\n    {\n        LocalKeyword k = new LocalKeyword(target.sharedMaterial.shader, keyword);\n        if (!k.isDynamic) Debug.Log($\"{k.name} is compiled as variants; switching it changes the shader variant\");\n    }\n}\n",
-      "explanation": "`isDynamic` is true for keywords declared as dynamic branches. Non dynamic keywords switch to another compiled variant, which can be missing if it was stripped.",
+      "explanation": "`isDynamic` is true for keywords declared as dynamic branches. A non dynamic keyword switches to a different compiled variant, and that variant can be missing if it was stripped.",
       "combine": [
         "UnityEngine.Rendering.LocalKeyword.type",
         "UnityEngine.Material.SetKeyword"
@@ -52,7 +52,7 @@
     "isOverridable": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class GlobalOverride : WasmBehaviour\n{\n    public Renderer target;\n\n    void Start()\n    {\n        LocalKeyword fog = new LocalKeyword(target.sharedMaterial.shader, \"FOG_LINEAR\");\n        Debug.Log($\"{fog.name} overridable by global keyword: {fog.isOverridable}\");\n    }\n}\n",
-      "explanation": "`isOverridable` is true when a global keyword with the same name can override this one, as with Unity's built in fog keywords.",
+      "explanation": "True when a global keyword with the same name can override this one, as happens with Unity's built in fog keywords. Read it from `isOverridable`.",
       "combine": [
         "UnityEngine.Rendering.GlobalKeyword",
         "UnityEngine.Rendering.LocalKeyword.type"
@@ -61,7 +61,7 @@
     "isValid": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class SafeToggle : WasmBehaviour\n{\n    public Renderer target;\n    public string keyword = \"_ALPHATEST_ON\";\n\n    [ExternallyVisible]\n    public void Toggle()\n    {\n        Material m = target.material;\n        LocalKeyword k = new LocalKeyword(m.shader, keyword);\n        if (!k.isValid) { Debug.LogWarning(keyword + \" does not exist in \" + m.shader.name); return; }\n        m.SetKeyword(in k, !m.IsKeywordEnabled(in k));\n    }\n}\n",
-      "explanation": "`isValid` is false when the shader does not declare the keyword. Checking it first avoids silently doing nothing with a typo.",
+      "explanation": "`isValid` is false when the shader does not declare the keyword. Check it first and a typo will not quietly do nothing.",
       "combine": [
         "UnityEngine.Material.SetKeyword",
         "UnityEngine.Material.IsKeywordEnabled"
@@ -70,7 +70,7 @@
     "name": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class KeywordSpaceDump : WasmBehaviour\n{\n    public Renderer target;\n\n    void Start()\n    {\n        foreach (LocalKeyword k in target.sharedMaterial.shader.keywordSpace.keywords)\n            Debug.Log($\"{k.name} ({k.type})\");\n    }\n}\n",
-      "explanation": "`name` is the keyword string. Walking the shader's keyword space lists every keyword the shader declares.",
+      "explanation": "`name` is the keyword string. Walking the shader's keyword space and reading it lists everything the shader declares.",
       "combine": [
         "UnityEngine.Rendering.LocalKeywordSpace",
         "UnityEngine.Rendering.LocalKeyword.type"
@@ -79,7 +79,7 @@
     "type": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class BuiltinKeywords : WasmBehaviour\n{\n    public Renderer target;\n\n    void Start()\n    {\n        foreach (LocalKeyword k in target.sharedMaterial.enabledKeywords)\n            if (k.type != ShaderKeywordType.UserDefined) Debug.Log($\"{k.name} comes from Unity: {k.type}\");\n    }\n}\n",
-      "explanation": "`type` tells user defined keywords from ones Unity sets itself, such as lighting or fog keywords, which scripts should usually leave alone.",
+      "explanation": "`type` separates user defined keywords from the ones Unity sets itself, like lighting or fog keywords. Scripts should usually leave the latter alone.",
       "combine": [
         "UnityEngine.Rendering.LocalKeyword.isOverridable"
       ]

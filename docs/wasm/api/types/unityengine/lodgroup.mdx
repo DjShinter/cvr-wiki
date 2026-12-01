@@ -4,17 +4,19 @@ description: "UnityEngine.LODGroup for ChilloutVR WASM scripts: 11 bound members
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Switches between detail levels of a model by screen size. Scripts can force a level, read the levels or change their thresholds. It has 11 bound members and works in worlds and props. In avatars, 11 members throw in the current game build and none run.
+Switches between a model's detail levels based on screen size. Scripts can force a level, read the levels or change their thresholds. Scripts in worlds and props can use 11 bound members. Avatar scripts are a different story in the current game build: 11 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on worlds; on other content it is stripped when the content loads.
+The game keeps this component on worlds and strips it from other content when it loads.
 
-Unity reference: [UnityEngine.LODGroup](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/lodgroup) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/lodgroup); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Force full detail while an object is held** (world script). Wire `OnGrabbed` and `OnDropped` to the pickup events of the world object. `ForceLOD(0)` keeps the best mesh while someone inspects it up close, and `ForceLOD(-1)` returns to automatic switching.
+### Force full detail while an object is held
+
+Wire `OnGrabbed` and `OnDropped` to the world object's pickup events. `ForceLOD(0)` keeps the best mesh on screen while someone inspects it up close, and `ForceLOD(-1)` goes back to automatic switching. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -42,7 +44,15 @@ public partial class HeldDetail : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -62,7 +72,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### animateCrossFading
 
-When on, cross fades are animated over a fixed time instead of depending on distance. The shaders must support LOD cross fading. (world script)
+When on, cross fades play over a fixed time and no longer depend on distance. The shaders must support LOD cross fading. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -86,7 +96,7 @@ Combine with [`LODGroup.fadeMode`](/wasm/api/types/unityengine/lodgroup#fademode
 
 ### enabled
 
-Turns LOD switching off. While disabled every level's renderers stay as they are, which is useful to compare levels side by side. (world script)
+Turns LOD switching off. While it is disabled every level's renderers stay as they are, so you can compare levels side by side. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -110,7 +120,7 @@ Combine with [`LODGroup.ForceLOD`](/wasm/api/types/unityengine/lodgroup#forcelod
 
 ### fadeMode
 
-Chooses no fade, cross fade or SpeedTree fade between levels. (world script)
+Picks no fade, cross fade or SpeedTree fade between levels. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -134,7 +144,7 @@ Combine with [`LODGroup.animateCrossFading`](/wasm/api/types/unityengine/lodgrou
 
 ### ForceLOD
 
-Forces one LOD level to show regardless of distance, and -1 returns to automatic switching. A photo mode button can keep the best detail on screen. (world script)
+Shows one LOD level regardless of distance; pass -1 to go back to automatic switching. A photo mode button can hold the best detail on screen. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -158,7 +168,7 @@ Combine with [`LODGroup.lodCount`](/wasm/api/types/unityengine/lodgroup#lodcount
 
 ### GetLODs
 
-Returns a copy of the LOD levels. Change the copy and pass it to `SetLODs` to apply. (world script)
+Returns a copy of the LOD levels. Edit the copy and pass it to `SetLODs` to apply it. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -183,7 +193,7 @@ Combine with [`LODGroup.SetLODs`](/wasm/api/types/unityengine/lodgroup#setlods),
 
 ### lastLODBillboard
 
-Marks the last level as a billboard, which only changes how SpeedTree fading treats it. (world script)
+Marks the last level as a billboard. It only changes how SpeedTree fading treats that level. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -206,7 +216,7 @@ Combine with [`LODGroup.fadeMode`](/wasm/api/types/unityengine/lodgroup#fademode
 
 ### localReferencePoint
 
-The point in local space that the camera distance is measured from. (world script)
+The point in local space that camera distance is measured from. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -230,7 +240,7 @@ Combine with [`LODGroup.size`](/wasm/api/types/unityengine/lodgroup#size), [`LOD
 
 ### lodCount
 
-How many LOD levels the group has. (world script)
+How many LOD levels the group has. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -255,7 +265,7 @@ Combine with [`LODGroup.GetLODs`](/wasm/api/types/unityengine/lodgroup#getlods).
 
 ### RecalculateBounds
 
-Recomputes the group's size and reference point from its renderers. Call it after changing which renderers belong to the group or resizing them. (world script)
+Recomputes the group's size and reference point from its renderers. Call it after you change which renderers belong to the group or resize them. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -280,7 +290,7 @@ Combine with [`LODGroup.size`](/wasm/api/types/unityengine/lodgroup#size), [`LOD
 
 ### SetLODs
 
-Replaces all LOD levels. Each level needs a transition height lower than the one before it. (world script)
+Replaces every LOD level. Each level needs a lower transition height than the one before it. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -309,7 +319,7 @@ Combine with [`LODGroup.GetLODs`](/wasm/api/types/unityengine/lodgroup#getlods),
 
 ### size
 
-The size used to compute screen height. Doubling it makes the object count as bigger, so it keeps its detailed level from further away. (world script)
+The size used to compute screen height. Double it and the object counts as bigger, keeping its detailed level from further away. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -333,8 +343,8 @@ Combine with [`LODGroup.RecalculateBounds`](/wasm/api/types/unityengine/lodgroup
 
 ## Combine with
 
-These are often used together with this type: [`LOD`](/wasm/api/types/unityengine/lod), [`LODGroup.ForceLOD`](/wasm/api/types/unityengine/lodgroup#forcelod), [`LODGroup.GetLODs`](/wasm/api/types/unityengine/lodgroup#getlods).
+You will often use this type together with [`LOD`](/wasm/api/types/unityengine/lod), [`LODGroup.ForceLOD`](/wasm/api/types/unityengine/lodgroup#forcelod) and [`LODGroup.GetLODs`](/wasm/api/types/unityengine/lodgroup#getlods).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

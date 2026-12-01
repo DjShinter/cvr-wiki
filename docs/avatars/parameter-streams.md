@@ -5,7 +5,7 @@ tags: [avatars, animator, parameter-stream, runtime]
 source: "ABI.CCK.Components.CVRParameterStreamEntry (Assembly-CSharp.dll)"
 ---
 
-TL;DR: A `CVRParameterStream` component reads from one of the named sources below and writes the result into an animator parameter, a `CVRVariableBuffer`, a custom spawnable float, or an avatar animator parameter. The full `CVRParameterStreamEntry.Type` enum is listed here with its numeric IDs. The IDs are what Unity serializes, which is why they have gaps.
+A `CVRParameterStream` component feeds game data such as the time, headset state, ping, velocity or health into your content. Each entry reads one of the sources below and writes the result into an animator parameter, a `CVRVariableBuffer`, a custom spawnable float or an avatar animator parameter. The tables list the full `CVRParameterStreamEntry.Type` enum with its numeric IDs. Unity serializes those IDs, which is why they have gaps.
 
 ## How a stream entry works
 
@@ -19,9 +19,9 @@ Each entry has these fields:
 | `staticValue` (and up to `staticValue4`) | Operands for additive/multiplicative/comparison/clamp/remap modes. |
 | `parameterName`, `target` | The destination. |
 
-`CVRParameterStreamEntry.CheckUpdate(stream, slowUpdate)` runs every Unity update (or slow-update for `VariableBuffer` targets), reads the source value into a local `value` (or `intValue` for seed sources), applies the chosen application, and writes the result.
+`CVRParameterStreamEntry.CheckUpdate(stream, slowUpdate)` runs every Unity update (or every slow update for `VariableBuffer` targets). It reads the source into a local `value` (or `intValue` for seed sources), applies the chosen application mode and writes the result.
 
-The `AvatarAnimator` target only writes when the stream belongs to the local player's own avatar, and it goes through `PlayerSetup.ChangeAnimatorParam`, so core parameters are ignored and synced parameters reach other players (see [Parameter Setters](/avatars/parameter-setters/)). The `Animator` target writes a Unity `Animator` directly, and `CustomFloat` writes a value in the spawnable's `syncValues`.
+The targets behave differently. `AvatarAnimator` only writes when the stream belongs to the local player's own avatar, and it goes through `PlayerSetup.ChangeAnimatorParam`, which means core parameters are ignored and synced parameters reach other players (see [Parameter Setters](/avatars/parameter-setters/)). `Animator` writes a Unity `Animator` directly, and `CustomFloat` writes a value in the spawnable's `syncValues`.
 
 ## Source catalogue
 
@@ -89,7 +89,7 @@ The `AvatarAnimator` target only writes when the stream belongs to the local pla
 
 ### Transform
 
-`target` is the GameObject whose transform to read.
+These read the transform of the GameObject set in `target`.
 
 | ID | Source | Description |
 |----|--------|-------------|
@@ -100,7 +100,7 @@ The `AvatarAnimator` target only writes when the stream belongs to the local pla
 
 ### Fluid volume
 
-For `Avatar` references, reads `BetterBetterCharacterController`. For `Spawnable` references, reads the bound `FluidInfluencer`.
+With an `Avatar` reference these read `BetterBetterCharacterController`, and with a `Spawnable` reference they read the bound `FluidInfluencer`.
 
 | ID | Source | Description |
 |----|--------|-------------|
@@ -124,12 +124,12 @@ For `Avatar` references, reads `BetterBetterCharacterController`. For `Spawnable
 |----|--------|-------------|
 | `1400` | `CurrentInstanceType` | `InstancePrivacyType` enum value. |
 | `1401` | `IsPrivateInstance` | `1` if private. |
-| `1402` | `IsPublicInstance` | `1` if **not** private. |
+| `1402` | `IsPublicInstance` | `1` if not private. |
 | `1403` | `IsGroupInstance` | `1` if a group instance. |
 
 ### Rigidbody
 
-`stream.rigidBody` is the bound rigidbody.
+These read the rigidbody bound in `stream.rigidBody`.
 
 | ID | Source | Description |
 |----|--------|-------------|

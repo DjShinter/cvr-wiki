@@ -1,20 +1,16 @@
 ---
 title: "Runtime Mesh Generation (Wobbly Cube)"
-description: "This shows how to create a Cube mesh, and assign it to a mesh renderer and a collider, just from code."
+description: "A world script that builds a cube mesh from code, assigns it to a mesh filter and a mesh collider, and wobbles its vertices."
 tags: [lua, example]
 ---
 
-TL;DR: A world script that builds a cube mesh from code, assigns it to a bound `MeshFilter` and `MeshCollider`, and wobbles its vertices every frame. Mesh constructors only work in world scripts.
+This world script builds a cube mesh entirely from code, assigns it to a bound `MeshFilter` and `MeshCollider`, and then wobbles its vertices every frame. It has to be a world script, because mesh constructors only work there.
 
-This example is a bit silly because we're updating a mesh in the update loop (which is performance heavy). You should
-not update meshes every frame, instead you should focus on generating things and then keeping them static.
+Treat the wobble as a demonstration only. Updating a mesh in the update loop is expensive, and in a real world you should generate meshes once and then leave them static.
 
-We're also doing a bit of a hack enabling and disabling the mesh collider component, so it forces an update. Otherwise
-the new collision shape won't register.
+The script also uses a small hack: it disables and re-enables the mesh collider component after each change, because otherwise the new collision shape won't register.
 
-For this example we require to assign a MeshFilter as `meshFilter` and a MeshCollider component as `meshCollider` to the
-Bound Objects. Note these are components, not gameObjects. If you want to use gameObjects, edit the code to perform a 
-GetComponent.
+To set it up, add a MeshFilter as `meshFilter` and a MeshCollider as `meshCollider` to the Bound Objects. These must be the components, not their GameObjects. If you would rather bind GameObjects, change the code to call `GetComponent` on them.
 
 ```lua
 

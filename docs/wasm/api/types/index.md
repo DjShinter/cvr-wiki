@@ -4,9 +4,9 @@ description: "One page per type bound for ChilloutVR WASM scripts, with availabi
 tags: [wasm, api, reference]
 ---
 
-TL;DR: Every type the game binds for WASM scripts has its own page here: 335 types, 327 with a compiled example and 4193 member examples. Each page lists every bound member with whether it works in worlds, props and avatars, what it may touch, and a link to the Unity scripting reference.
+Every type the game binds for WASM scripts has a page here, 335 in all. Each one lists the bound members, whether they work in worlds, props and avatars, and what they are allowed to touch, with a link to Unity's own reference for the details.
 
-Every example on these pages was compiled against the CCK WASM module and checked with the ChilloutVR rules for the content type it targets before it was published.
+327 of the pages have a worked example, and there are 4193 smaller examples for single members. All of them were compiled against the CCK WASM module and checked against the rules for the content type they target.
 
 | Namespace | Types | Pages |
 | --- | --- | --- |

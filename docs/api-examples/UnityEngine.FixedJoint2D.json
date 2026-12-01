@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.FixedJoint2D",
-  "summary": "A 2D joint that holds two bodies at a fixed offset and angle, springy when `frequency` is above zero. Only kept on world content.",
+  "summary": "A 2D joint that holds two bodies at a fixed offset and angle, and turns springy when `frequency` is above zero. Only kept on world content.",
   "example": {
     "title": "Sticky block that welds on contact",
     "target": "world",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StickyBlock : WasmBehaviour\n{\n    public FixedJoint2D weld;\n    public float wobble = 6f;\n\n    void Start()\n    {\n        weld.enabled = false;\n    }\n\n    void OnCollisionEnter2D(Collision2D hit)\n    {\n        if (weld.enabled || hit.rigidbody == null) return;\n        weld.connectedBody = hit.rigidbody;\n        weld.frequency = wobble;\n        weld.dampingRatio = 0.5f;\n        weld.enabled = true;\n    }\n\n    [ExternallyVisible]\n    public void Release()\n    {\n        weld.enabled = false;\n        weld.connectedBody = null;\n    }\n}\n",
-    "explanation": "Welds the block to the first moving body it touches with a slightly springy fixed joint, and lets go when `Release` is called."
+    "explanation": "The block welds itself to the first moving body it touches with a slightly springy fixed joint, and lets go when `Release` is called."
   },
   "combine": [
     "UnityEngine.Joint2D",
@@ -16,7 +16,7 @@
     "dampingRatio": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SoftWeld : WasmBehaviour\n{\n    public FixedJoint2D weld;\n\n    void Start()\n    {\n        weld.frequency = 4f;\n        weld.dampingRatio = 0.8f;\n    }\n}\n",
-      "explanation": "How quickly the springy weld settles, from 0 (no damping) to 1 (critical). It only matters when `frequency` is above zero.",
+      "explanation": "How quickly the springy weld settles, from 0 (no damping) to 1 (critical). Only matters when `frequency` is above zero.",
       "combine": [
         "UnityEngine.FixedJoint2D.frequency"
       ]
@@ -24,7 +24,7 @@
     "frequency": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WobblyStack : WasmBehaviour\n{\n    public FixedJoint2D weld;\n    public float wobble = 3f;\n\n    void Start()\n    {\n        weld.frequency = wobble;\n    }\n}\n",
-      "explanation": "The stiffness of the weld as an oscillation frequency. Zero makes it fully rigid, low values make stacked crates wobble.",
+      "explanation": "The stiffness of the weld, given as an oscillation frequency. Zero makes it fully rigid; low values make stacked crates wobble.",
       "combine": [
         "UnityEngine.FixedJoint2D.dampingRatio"
       ]
@@ -32,7 +32,7 @@
     "referenceAngle": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WeldAngle : WasmBehaviour\n{\n    public FixedJoint2D weld;\n\n    void Start()\n    {\n        Debug.Log($\"Weld holds a relative angle of {weld.referenceAngle:F0} degrees\");\n    }\n}\n",
-      "explanation": "The relative angle the joint keeps between the two bodies, captured when the joint was created. It is read only.",
+      "explanation": "The relative angle the joint keeps between the two bodies, captured when the joint was created. Read only.",
       "combine": [
         "UnityEngine.FixedJoint2D.frequency",
         "UnityEngine.Joint2D.connectedBody"

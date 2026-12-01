@@ -4,15 +4,17 @@ description: "UnityEngine.ControllerColliderHit for ChilloutVR WASM scripts: 9 b
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: What a `CharacterController` bumped into during `Move`, passed to `OnControllerColliderHit`. CharacterController is only kept on world content, so this is for world NPCs and vehicles you move yourself. It has 9 bound members and works in worlds and props. In avatars, 9 members throw in the current game build and none run.
+What a `CharacterController` bumped into during `Move`, passed to `OnControllerColliderHit`. CharacterController is only kept on world content, so this is for world NPCs and vehicles you move yourself. Scripts in worlds and props can use 9 bound members. Avatar scripts are a different story in the current game build: 9 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.ControllerColliderHit](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/controllercolliderhit) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/controllercolliderhit); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**NPC that pushes crates it walks into** (world script). A walking NPC uses a `CharacterController`; when it runs into a non kinematic crate (and is not just standing on it), the crate is pushed in the direction the NPC was moving. Because `Rigidbody.velocity` is not bound in the current game build, the push sets the crate's speed with `AddForce` in `ForceMode.VelocityChange` against its current speed from `GetPointVelocity`.
+### NPC that pushes crates it walks into
+
+A walking NPC uses a `CharacterController`, and when it runs into a non kinematic crate (other than one it is standing on), the crate is pushed in the direction the NPC was moving. `Rigidbody.velocity` is not bound in the current game build, so the push sets the crate's speed with `AddForce` in `ForceMode.VelocityChange` against its current speed from `GetPointVelocity`. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -44,7 +46,15 @@ public partial class CratePusher : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -62,7 +72,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### collider
 
-`collider` is what the controller touched. An NPC walking into a door collider makes it open. (world script)
+What the controller touched. When an NPC walks into a door's `collider`, the door opens. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -92,7 +102,7 @@ Combine with [`ControllerColliderHit.gameObject`](/wasm/api/types/unityengine/co
 
 ### controller
 
-`controller` is the CharacterController that did the moving. Its velocity decides whether the bump was hard enough to play a sound. (world script)
+`controller` is the CharacterController that did the moving. Its velocity decides whether the bump was hard enough to play a sound. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -121,7 +131,7 @@ Combine with [`CharacterController.velocity`](/wasm/api/types/unityengine/charac
 
 ### gameObject
 
-`gameObject` is the object of the collider that was hit. The NPC collects coins it walks through by hiding them. (world script)
+The object of the collider that was hit. The NPC collects coins it walks through by hiding their `gameObject`. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -150,7 +160,7 @@ Combine with [`ControllerColliderHit.collider`](/wasm/api/types/unityengine/cont
 
 ### moveDirection
 
-`moveDirection` is the direction the controller was moving. Ignoring mostly downward hits stops the NPC from pushing the crate it stands on. The crate's speed is set with `AddForce` in `ForceMode.VelocityChange`, because `Rigidbody.velocity` is not bound in the current game build. (world script)
+`moveDirection` is the direction the controller was moving. Ignore mostly downward hits and the NPC stops pushing the crate it stands on. The crate's speed is set with `AddForce` in `ForceMode.VelocityChange`, because `Rigidbody.velocity` is not bound in the current game build. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -182,7 +192,7 @@ Combine with [`ControllerColliderHit.rigidbody`](/wasm/api/types/unityengine/con
 
 ### moveLength
 
-`moveLength` is how far the controller travelled in the move that hit. Only fast moves throw up dust. (world script)
+`moveLength` is how far the controller travelled in the move that caused the hit. Only fast moves throw up dust. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -211,7 +221,7 @@ Combine with [`ControllerColliderHit.moveDirection`](/wasm/api/types/unityengine
 
 ### normal
 
-`normal` is the surface normal at the contact. A near horizontal normal means a wall, so the NPC bounces off it like a billiard ball. (world script)
+The surface normal at the contact. A near horizontal `normal` means a wall, and the NPC bounces off it like a billiard ball. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -241,7 +251,7 @@ Combine with [`ControllerColliderHit.point`](/wasm/api/types/unityengine/control
 
 ### point
 
-`point` is the contact point in world space. Sparks appear exactly where the robot scrapes along a wall. (world script)
+`point` is the contact point in world space. Sparks appear exactly where the robot scrapes along a wall. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -271,7 +281,7 @@ Combine with [`ControllerColliderHit.normal`](/wasm/api/types/unityengine/contro
 
 ### rigidbody
 
-`rigidbody` is the attached Rigidbody of what was hit, or null. Controllers do not push rigidbodies on their own, so the NPC kicks the ball with an impulse. (world script)
+`rigidbody` is the attached Rigidbody of whatever was hit, or null. Controllers do not push rigidbodies on their own, so the NPC kicks the ball with an impulse. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -302,7 +312,7 @@ Combine with [`Rigidbody.AddForce`](/wasm/api/types/unityengine/rigidbody#addfor
 
 ### transform
 
-`transform` is the transform of the hit collider. Tracking what is under the NPC lets it ride moving platforms or react to the floor type. (world script)
+`transform` is the hit collider's Transform. Keep track of what is under the NPC and it can ride moving platforms or react to the floor type. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -335,8 +345,8 @@ Combine with [`ControllerColliderHit.normal`](/wasm/api/types/unityengine/contro
 
 ## Combine with
 
-These are often used together with this type: [`CharacterController`](/wasm/api/types/unityengine/charactercontroller), [`Rigidbody`](/wasm/api/types/unityengine/rigidbody), [`Collision`](/wasm/api/types/unityengine/collision).
+You will often use this type together with [`CharacterController`](/wasm/api/types/unityengine/charactercontroller), [`Rigidbody`](/wasm/api/types/unityengine/rigidbody) and [`Collision`](/wasm/api/types/unityengine/collision).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

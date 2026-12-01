@@ -4,15 +4,17 @@ description: "UnityEngine.WheelHit for ChilloutVR WASM scripts: 8 bound members,
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Contact data for a grounded WheelCollider: point, normal, collider, force and slip. Get it with `wheel.GetGroundHit(out WheelHit hit)`. It has 8 bound members and works in worlds and props. In avatars, 8 members throw in the current game build and none run.
+Contact data for a grounded WheelCollider: point, normal, collider, force and slip. Fill it with `wheel.GetGroundHit(out WheelHit hit)`. Scripts in worlds and props can use 8 bound members. Avatar scripts are a different story in the current game build: 8 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.WheelHit](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelhit) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelhit); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Skid marks and surface detection** (world script). Tire smoke plays at the contact point while the wheel slips sideways or spins forward beyond the threshold. `hit.collider` tells you which surface the wheel is on.
+### Skid marks and surface detection
+
+While the wheel slips sideways or spins forward past the threshold, tire smoke plays at the contact point. `hit.collider` tells you which surface the wheel is on. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -41,7 +43,15 @@ public partial class SkidDetector : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -58,7 +68,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### collider
 
-collider is what the wheel is touching. A kart loses grip when it drives onto a collider with the ice material. (world script)
+Whatever the wheel is touching. Drive the kart onto a collider with the ice material and it loses grip. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own or other content" />
 
@@ -86,7 +96,7 @@ Combine with [`WheelCollider.sidewaysFriction`](/wasm/api/types/unityengine/whee
 
 ### force
 
-force is the suspension force pushing the wheel into the ground. It shows how load moves during cornering. (world script)
+The suspension force pushing the wheel into the ground. Watch it to see how load shifts during cornering. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -111,7 +121,7 @@ Combine with [`WheelCollider.suspensionSpring`](/wasm/api/types/unityengine/whee
 
 ### forwardDir
 
-forwardDir is the wheel's rolling direction along the ground. The script resists hard wheelspin by pushing back along it. (world script)
+The wheel's rolling direction along the ground. To fight hard wheelspin, the script pushes back along forwardDir. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -137,7 +147,7 @@ Combine with [`WheelHit.forwardSlip`](/wasm/api/types/unityengine/wheelhit#forwa
 
 ### forwardSlip
 
-forwardSlip is how much the tire slips along its rolling direction, from braking or wheelspin. (world script)
+How much the tire slips along its rolling direction, from braking or wheelspin. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -163,7 +173,7 @@ Combine with [`WheelHit.sidewaysSlip`](/wasm/api/types/unityengine/wheelhit#side
 
 ### normal
 
-normal is the surface normal under the wheel. A warning shows when the cart is on a slope steeper than 30 degrees. (world script)
+Surface normal under the wheel. On a slope steeper than 30 degrees the cart shows a warning. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -188,7 +198,7 @@ Combine with [`WheelHit.point`](/wasm/api/types/unityengine/wheelhit#point). [Un
 
 ### point
 
-point is where the tire touches the ground in world space. Dust particles are emitted from the contact point. (world script)
+World space spot where the tire touches the ground. Dust particles are emitted from it. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -214,7 +224,7 @@ Combine with [`ParticleSystem.Emit`](/wasm/api/types/unityengine/particlesystem#
 
 ### sidewaysDir
 
-sidewaysDir is the direction across the tire. An arrow points the way the wheel is sliding during a drift. (world script)
+Direction across the tire. During a drift, an arrow along sidewaysDir points the way the wheel is sliding. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -240,7 +250,7 @@ Combine with [`WheelHit.sidewaysSlip`](/wasm/api/types/unityengine/wheelhit#side
 
 ### sidewaysSlip
 
-sidewaysSlip is how much the tire slides sideways. A drift game adds score while it stays high. (world script)
+How far the tire slides sideways. A drift game keeps adding score while sidewaysSlip stays high. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -267,8 +277,8 @@ Combine with [`WheelHit.forwardSlip`](/wasm/api/types/unityengine/wheelhit#forwa
 
 ## Combine with
 
-These are often used together with this type: [`WheelCollider.GetGroundHit`](/wasm/api/types/unityengine/wheelcollider#getgroundhit), [`ParticleSystem`](/wasm/api/types/unityengine/particlesystem).
+You will often use this type together with [`WheelCollider.GetGroundHit`](/wasm/api/types/unityengine/wheelcollider#getgroundhit) and [`ParticleSystem`](/wasm/api/types/unityengine/particlesystem).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

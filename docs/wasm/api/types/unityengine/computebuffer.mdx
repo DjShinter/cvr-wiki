@@ -4,15 +4,17 @@ description: "UnityEngine.ComputeBuffer for ChilloutVR WASM scripts: 9 bound mem
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A GPU buffer for compute shaders and materials. World only. The WASM surface has no `SetData` or `GetData` on it, so it holds GPU side state; use a `GraphicsBuffer` when you need to upload or read back data. It has 9 bound members and works in worlds only.
+A GPU buffer for compute shaders and materials, world only. The WASM surface has no `SetData` or `GetData` on it, so it can only hold GPU side state; use a `GraphicsBuffer` when you need to upload or read back data. Scripts in worlds only can use 9 bound members.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" />
 
-Unity reference: [UnityEngine.ComputeBuffer](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/computebuffer) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/computebuffer); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Persistent GPU particle state** (world script). Keeps position and velocity for 65536 particles on the GPU in one buffer that the compute shader updates and the draw material reads, and releases it when the world unloads. The compute shader initialises the data itself on first run.
+### Persistent GPU particle state
+
+Keeps position and velocity for 65536 particles on the GPU in one buffer that the compute shader updates and the draw material reads, and releases it when the world unloads. The compute shader initialises the data itself on its first run. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -50,7 +52,15 @@ public partial class GpuParticles : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -68,7 +78,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### CopyCount
 
-`CopyCount` copies an append buffer's hidden counter into another buffer, typically the arguments buffer for `DispatchIndirect` or indirect drawing, so the GPU knows how many items were appended. (world script)
+Copies an append buffer's hidden counter into another buffer, usually the arguments buffer for `DispatchIndirect` or indirect drawing. After `CopyCount` the GPU knows how many items were appended. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
 
@@ -101,7 +111,7 @@ Combine with [`ComputeBuffer.SetCounterValue`](/wasm/api/types/unityengine/compu
 
 ### count
 
-`count` is the number of elements the buffer holds. Dividing by the kernel's thread group size gives how many groups to dispatch. (world script)
+How many elements the buffer holds. Divide `count` by the kernel's thread group size to get the number of groups to dispatch. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own or other content" />
 
@@ -130,7 +140,7 @@ Combine with [`ComputeBuffer.stride`](/wasm/api/types/unityengine/computebuffer#
 
 ### Dispose
 
-`Dispose` frees the GPU memory, the same as `Release`. Use it for short lived scratch buffers as soon as the dispatch that needs them is done. (world script)
+Frees the GPU memory, exactly like `Release`. Reach for `Dispose` on short lived scratch buffers as soon as the dispatch that needs them is done. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
 
@@ -156,7 +166,7 @@ Combine with [`ComputeBuffer.Release`](/wasm/api/types/unityengine/computebuffer
 
 ### IsValid
 
-`IsValid` is false once a buffer was released, so checking it avoids releasing twice when OnDisable and OnDestroy both clean up. (world script)
+Once a buffer has been released `IsValid` returns false. Check it when OnDisable and OnDestroy both clean up, otherwise you release twice. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own or other content" />
 
@@ -186,7 +196,7 @@ Combine with [`ComputeBuffer.Release`](/wasm/api/types/unityengine/computebuffer
 
 ### name
 
-`name` labels the buffer in graphics debuggers and the frame debugger, which helps when a world uses several buffers. (world script)
+Labels the buffer in graphics debuggers and the frame debugger. Setting `name` pays off once a world has several buffers. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
 
@@ -214,7 +224,7 @@ Combine with [`ComputeBuffer.count`](/wasm/api/types/unityengine/computebuffer#c
 
 ### Release
 
-`Release` frees the buffer's GPU memory. Always release in OnDestroy, or the memory leaks until the world unloads. (world script)
+Frees the buffer's GPU memory. Always call `Release` in OnDestroy, or the memory leaks until the world unloads. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
 
@@ -244,7 +254,7 @@ Combine with [`ComputeBuffer.IsValid`](/wasm/api/types/unityengine/computebuffer
 
 ### SetCounterValue
 
-`SetCounterValue` resets the hidden counter of an append or counter buffer. Zeroing it each frame before the dispatch starts the list fresh. (world script)
+`SetCounterValue` resets the hidden counter of an append or counter buffer. Set it to zero each frame before the dispatch and the list starts fresh. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
 
@@ -277,7 +287,7 @@ Combine with [`ComputeBuffer.CopyCount`](/wasm/api/types/unityengine/computebuff
 
 ### stride
 
-`stride` is the size of one element in bytes and must match the struct in the shader. Multiplying by `count` gives the memory the buffer takes. (world script)
+The size of one element in bytes, which must match the struct in the shader. `stride` times `count` is the memory the buffer takes. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own or other content" />
 
@@ -304,8 +314,8 @@ Combine with [`ComputeBuffer.count`](/wasm/api/types/unityengine/computebuffer#c
 
 ## Combine with
 
-These are often used together with this type: [`ComputeShader`](/wasm/api/types/unityengine/computeshader), [`GraphicsBuffer`](/wasm/api/types/unityengine/graphicsbuffer), [`Material.SetBuffer`](/wasm/api/types/unityengine/material#setbuffer).
+You will often use this type together with [`ComputeShader`](/wasm/api/types/unityengine/computeshader), [`GraphicsBuffer`](/wasm/api/types/unityengine/graphicsbuffer) and [`Material.SetBuffer`](/wasm/api/types/unityengine/material#setbuffer).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

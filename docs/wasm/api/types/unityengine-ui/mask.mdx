@@ -4,17 +4,19 @@ description: "UnityEngine.UI.Mask for ChilloutVR WASM scripts: 6 bound members, 
 tags: [wasm, api, "UnityEngine.UI"]
 ---
 
-TL;DR: Clips child UI to the shape of its Graphic using the stencil buffer. Scripts toggle it or hide the mask graphic itself. It has 6 bound members and works in worlds and props. In avatars, 6 members throw in the current game build and none run.
+Clips child UI to the shape of its Graphic using the stencil buffer. Scripts toggle it or hide the mask graphic itself. Scripts in worlds and props can use 6 bound members. Avatar scripts are a different story in the current game build: 6 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on props and worlds and strips it from other content when it loads.
 
-Unity reference: [UnityEngine.UI.Mask](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Mask.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Mask.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Reveal a hidden picture** (world script). While the mask is on, the picture only shows through the mask shape. Disabling it reveals the whole picture, and hiding the mask graphic keeps the frame invisible.
+### Reveal a hidden picture
+
+While the mask is on, the picture shows only through the mask shape. Disable it to reveal the whole picture; hiding the mask graphic keeps the frame invisible. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -37,7 +39,15 @@ public partial class RevealPicture : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -52,7 +62,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### GetModifiedMaterial
 
-GetModifiedMaterial returns the stencil material the mask uses for the given base material. It is mostly useful for debugging masking problems. (prop script)
+Returns the stencil material the mask uses for the given base material. You mostly need it when debugging masking problems. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -78,7 +88,7 @@ Combine with [`Mask.MaskEnabled`](/wasm/api/types/unityengine-ui/mask#maskenable
 
 ### graphic
 
-graphic is the Graphic, usually an Image, whose shape defines the mask. Showing it faintly helps line up a scroll view. (prop script)
+The Graphic, usually an Image, whose shape defines the mask. Showing it faintly helps when lining up a scroll view. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -103,7 +113,7 @@ Combine with [`Mask.showMaskGraphic`](/wasm/api/types/unityengine-ui/mask#showma
 
 ### IsRaycastLocationValid
 
-IsRaycastLocationValid tells whether a screen point falls inside the mask's area, the same test the UI uses to ignore clicks on hidden content. In VR most canvases are world space, so the point must come from the event camera's view. (prop script)
+Tests whether a screen point falls inside the mask's area, the same check the UI uses to ignore clicks on hidden content. Most VR canvases are world space, so take the point from the event camera's view. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -130,7 +140,7 @@ Combine with [`Mask.rectTransform`](/wasm/api/types/unityengine-ui/mask#recttran
 
 ### MaskEnabled
 
-MaskEnabled is true when the mask is active and has a graphic, which is when it actually clips its children. (prop script)
+True when the mask is active and has a graphic. Only then does it actually clip its children. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -155,7 +165,7 @@ Combine with [`Mask.showMaskGraphic`](/wasm/api/types/unityengine-ui/mask#showma
 
 ### rectTransform
 
-rectTransform is the mask's RectTransform. Changing its height shows more or less of the content underneath. (prop script)
+The mask's RectTransform. Change its height to show more or less of the content underneath. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -180,7 +190,7 @@ Combine with [`Mask.graphic`](/wasm/api/types/unityengine-ui/mask#graphic). [Uni
 
 ### showMaskGraphic
 
-showMaskGraphic decides whether the mask's own graphic is drawn or only used as a stencil. (prop script)
+Decides whether the mask's own graphic is drawn or used only as a stencil. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -205,8 +215,8 @@ Combine with [`Mask.graphic`](/wasm/api/types/unityengine-ui/mask#graphic). [Uni
 
 ## Combine with
 
-These are often used together with this type: [`RectMask2D`](/wasm/api/types/unityengine-ui/rectmask2d), [`MaskableGraphic`](/wasm/api/types/unityengine-ui/maskablegraphic).
+You will often use this type together with [`RectMask2D`](/wasm/api/types/unityengine-ui/rectmask2d) and [`MaskableGraphic`](/wasm/api/types/unityengine-ui/maskablegraphic).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

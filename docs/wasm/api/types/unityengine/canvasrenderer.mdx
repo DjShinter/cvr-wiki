@@ -4,17 +4,19 @@ description: "UnityEngine.CanvasRenderer for ChilloutVR WASM scripts: 26 bound m
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: The low level renderer behind every UI graphic. It holds the color and alpha actually drawn, separate from the graphic's own `color`, which makes it handy for quick flashes without touching the graphic's settings. It has 26 bound members and works in worlds and props. In avatars, 26 members throw in the current game build and none run.
+The low level renderer behind every UI graphic. It holds the color and alpha that actually get drawn, separate from the graphic's own `color`, so you can flash an element without touching the graphic's settings. Scripts in worlds and props can use 26 bound members. Avatar scripts are a different story in the current game build: 26 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on props and worlds and strips it from other content when it loads.
 
-Unity reference: [UnityEngine.CanvasRenderer](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvasrenderer) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvasrenderer); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Flash a UI icon on a notification** (prop script). Tints and pulses the icon through its `CanvasRenderer` for a third of a second, then restores it. The image's own color setting stays untouched.
+### Flash a UI icon on a notification
+
+The icon is tinted and pulsed through its `CanvasRenderer` for a third of a second and then restored, while the image's own color setting is never touched. This one is a prop script.
 
 ```csharp
 using UnityEngine.UI;
@@ -48,7 +50,15 @@ public partial class IconFlash : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -83,7 +93,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### absoluteDepth
 
-absoluteDepth is the draw order of this element across the whole canvas after batching. Logging it explains why one panel draws over another. (prop script)
+The draw order of this element across the whole canvas after batching. Logging it explains why one panel draws over another. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -109,7 +119,7 @@ Combine with [`CanvasRenderer.relativeDepth`](/wasm/api/types/unityengine/canvas
 
 ### Clear
 
-Clear drops the geometry the renderer holds until the Graphic rebuilds it. It blanks an icon for a frame without disabling the GameObject; the next layout or color change redraws it. (prop script)
+Clear drops the geometry the renderer holds until the Graphic rebuilds it. That blanks an icon for a frame without disabling the GameObject, and the next layout or color change redraws it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -136,7 +146,7 @@ Combine with [`Graphic.SetAllDirty`](/wasm/api/types/unityengine-ui/graphic#seta
 
 ### clippingSoftness
 
-clippingSoftness fades the clip rect edges over this many pixels, here only horizontally, so a scrolling ticker fades out at its sides. (prop script)
+Fades the clip rect edges over this many pixels. Applied only horizontally, it makes a scrolling ticker fade out at its sides. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -163,7 +173,7 @@ Combine with [`CanvasRenderer.EnableRectClipping`](/wasm/api/types/unityengine/c
 
 ### cull
 
-cull hides the renderer's geometry without disabling anything, which is cheap for toggling many icons on a big world map. (prop script)
+Hides the renderer's geometry without disabling anything. On a big world map with many icons to toggle, that is the cheap option. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -190,7 +200,7 @@ Combine with [`CanvasRenderer.cullTransparentMesh`](/wasm/api/types/unityengine/
 
 ### cullTransparentMesh
 
-cullTransparentMesh skips drawing when the vertex colors are fully transparent, so a hidden overlay costs nothing until it fades in. (prop script)
+Skips drawing when the vertex colors are fully transparent. A hidden overlay then costs nothing until it fades in. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -216,7 +226,7 @@ Combine with [`CanvasRenderer.SetAlpha`](/wasm/api/types/unityengine/canvasrende
 
 ### DisableRectClipping
 
-DisableRectClipping turns off a clip rect set with EnableRectClipping, so the badge can draw outside its scroll area again. (prop script)
+Turns off a clip rect set with EnableRectClipping, letting the badge draw outside its scroll area again. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -243,7 +253,7 @@ Combine with [`CanvasRenderer.EnableRectClipping`](/wasm/api/types/unityengine/c
 
 ### EnableRectClipping
 
-EnableRectClipping clips the graphic to a rectangle in canvas space, which is what RectMask2D does under the hood. The soft edges fade the icon as it leaves the window. (prop script)
+Clips the graphic to a rectangle in canvas space, the same thing RectMask2D does under the hood. With soft edges, the icon fades as it leaves the window. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -272,7 +282,7 @@ Combine with [`CanvasRenderer.clippingSoftness`](/wasm/api/types/unityengine/can
 
 ### GetAlpha
 
-GetAlpha returns the renderer's own alpha, separate from the Graphic color. Each frame the tooltip fades a little further toward invisible. (prop script)
+Returns the renderer's own alpha, which is separate from the Graphic color. The tooltip fades a little further toward invisible every frame. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -298,7 +308,7 @@ Combine with [`CanvasRenderer.SetAlpha`](/wasm/api/types/unityengine/canvasrende
 
 ### GetColor
 
-GetColor reads the tint the renderer currently applies, for example after a button transition changed it. The lamp mirrors whatever tint the UI button shows. (prop script)
+Reads the tint the renderer currently applies, for example after a button transition changed it. The lamp copies whatever tint the UI button shows. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -324,7 +334,7 @@ Combine with [`CanvasRenderer.SetColor`](/wasm/api/types/unityengine/canvasrende
 
 ### GetInheritedAlpha
 
-GetInheritedAlpha includes the alpha of parent CanvasGroups. A world button turns its collider off while its menu is faded out so it cannot be pressed invisibly. (prop script)
+Includes the alpha of parent CanvasGroups. A world button turns its collider off while its menu is faded out, so nobody can press it while it is invisible. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -350,7 +360,7 @@ Combine with [`CanvasGroup.alpha`](/wasm/api/types/unityengine/canvasgroup#alpha
 
 ### GetMaterial
 
-GetMaterial returns a material the renderer draws with, by slot. The script logs every slot, which is useful when a custom UI shader is not showing. (prop script)
+Returns one of the materials the renderer draws with, by slot. Logging every slot, as the script does, is a good first step when a custom UI shader is not showing. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -377,7 +387,7 @@ Combine with [`CanvasRenderer.materialCount`](/wasm/api/types/unityengine/canvas
 
 ### GetMesh
 
-GetMesh returns the mesh the CanvasRenderer was given with SetMesh. Graphics that build their own geometry do not always use it, so check for null. (prop script)
+Returns the mesh the CanvasRenderer was given with SetMesh. Graphics that build their own geometry do not always use one, so check for null. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -404,7 +414,7 @@ Combine with [`CanvasRenderer.SetMesh`](/wasm/api/types/unityengine/canvasrender
 
 ### GetPopMaterial
 
-GetPopMaterial returns a material drawn after the children, which masks use to restore the stencil. Logging it helps debug masks that leak. (prop script)
+Returns a material drawn after the children, which masks use to restore the stencil. Log it when a mask leaks. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -431,7 +441,7 @@ Combine with [`CanvasRenderer.popMaterialCount`](/wasm/api/types/unityengine/can
 
 ### hasMoved
 
-hasMoved is true when the element moved or changed clipping since the last canvas update. A slider knob ticks when it actually shifts. (prop script)
+True when the element moved or changed clipping since the last canvas update. The slider knob ticks only when it actually shifts. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -457,7 +467,7 @@ Combine with [`AudioSource.Play`](/wasm/api/types/unityengine/audiosource#play).
 
 ### hasPopInstruction
 
-hasPopInstruction says whether the renderer draws pop materials after its children, as Mask does. (prop script)
+Whether the renderer draws pop materials after its children, as Mask does. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -483,7 +493,7 @@ Combine with [`CanvasRenderer.popMaterialCount`](/wasm/api/types/unityengine/can
 
 ### hasRectClipping
 
-hasRectClipping reports whether a clip rect is active. The button toggles clipping on a preview panel. (prop script)
+Reports whether a clip rect is active. The button toggles clipping on a preview panel. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -511,7 +521,7 @@ Combine with [`CanvasRenderer.EnableRectClipping`](/wasm/api/types/unityengine/c
 
 ### materialCount
 
-materialCount is how many material slots the renderer uses. Most UI graphics use one; masks and custom graphics can use more. (prop script)
+How many material slots the renderer uses. Most UI graphics use one; masks and custom graphics can use more. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -537,7 +547,7 @@ Combine with [`CanvasRenderer.GetMaterial`](/wasm/api/types/unityengine/canvasre
 
 ### popMaterialCount
 
-popMaterialCount is the number of materials drawn after the children. Mask uses one to undo its stencil write. (prop script)
+The number of materials drawn after the children. Mask uses one to undo its stencil write. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -563,7 +573,7 @@ Combine with [`CanvasRenderer.GetPopMaterial`](/wasm/api/types/unityengine/canva
 
 ### relativeDepth
 
-relativeDepth is the draw order relative to the nearest canvas. Use it with absoluteDepth to see how nested canvases reorder elements. (prop script)
+The draw order relative to the nearest canvas. Read it alongside absoluteDepth to see how nested canvases reorder elements. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -589,7 +599,7 @@ Combine with [`CanvasRenderer.absoluteDepth`](/wasm/api/types/unityengine/canvas
 
 ### SetAlpha
 
-SetAlpha sets the renderer alpha without touching the Graphic color, so it combines with button transitions. The prompt gently blinks while it is shown. (prop script)
+Sets the renderer alpha without touching the Graphic color, so it stacks with button transitions. The prompt blinks gently while it is shown. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -615,7 +625,7 @@ Combine with [`CanvasRenderer.GetAlpha`](/wasm/api/types/unityengine/canvasrende
 
 ### SetAlphaTexture
 
-SetAlphaTexture gives the UI shader a separate alpha texture, which sprites from split alpha atlases need. Most graphics set this themselves. (prop script)
+Gives the UI shader a separate alpha texture, which sprites from split alpha atlases need. Most graphics set it themselves. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -642,7 +652,7 @@ Combine with [`CanvasRenderer.SetTexture`](/wasm/api/types/unityengine/canvasren
 
 ### SetColor
 
-SetColor tints the renderer on top of the Graphic color. A health icon flashes red on a hit; the next button transition or Graphic rebuild resets it. (prop script)
+Tints the renderer on top of the Graphic color. The health icon flashes red on a hit, and the next button transition or Graphic rebuild resets it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -669,7 +679,7 @@ Combine with [`CanvasRenderer.GetColor`](/wasm/api/types/unityengine/canvasrende
 
 ### SetMaterial
 
-SetMaterial assigns the material and main texture the renderer draws with. Graphics overwrite it on rebuild, so prefer Graphic.material for lasting changes. (prop script)
+Assigns the material and main texture the renderer draws with. Graphics overwrite it when they rebuild, so use Graphic.material for changes that should last. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -697,7 +707,7 @@ Combine with [`Graphic.material`](/wasm/api/types/unityengine-ui/graphic#materia
 
 ### SetMesh
 
-SetMesh hands the renderer a mesh to draw, here a triangle built with VertexHelper. Creating a Mesh in code is world only. (world script)
+Hands the renderer a mesh to draw, in the example a triangle built with VertexHelper. Creating a Mesh in code is world only. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -730,7 +740,7 @@ Combine with [`VertexHelper.FillMesh`](/wasm/api/types/unityengine-ui/vertexhelp
 
 ### SetPopMaterial
 
-SetPopMaterial sets a material drawn after the children of this element, the way Mask resets the stencil buffer. Only custom mask setups need it. (prop script)
+Sets a material drawn after the children of this element, the way Mask resets the stencil buffer. Only custom mask setups need it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -756,7 +766,7 @@ Combine with [`CanvasRenderer.GetPopMaterial`](/wasm/api/types/unityengine/canva
 
 ### SetTexture
 
-SetTexture swaps the texture the renderer samples. It is reset when the Graphic rebuilds, so RawImage.texture is the lasting way; this is a quick preview. (prop script)
+Swaps the texture the renderer samples. A Graphic rebuild resets it, so treat it as a quick preview and use RawImage.texture for a lasting change. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -785,8 +795,8 @@ Combine with [`RawImage.texture`](/wasm/api/types/unityengine-ui/rawimage#textur
 
 ## Combine with
 
-These are often used together with this type: [`Graphic.canvasRenderer`](/wasm/api/types/unityengine-ui/graphic#canvasrenderer), [`CanvasGroup`](/wasm/api/types/unityengine/canvasgroup), [`Image`](/wasm/api/types/unityengine-ui/image).
+You will often use this type together with [`Graphic.canvasRenderer`](/wasm/api/types/unityengine-ui/graphic#canvasrenderer), [`CanvasGroup`](/wasm/api/types/unityengine/canvasgroup) and [`Image`](/wasm/api/types/unityengine-ui/image).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

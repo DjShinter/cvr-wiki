@@ -4,15 +4,17 @@ description: "UnityEngine.ParticleSystem.CollisionModule for ChilloutVR WASM scr
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Makes particles collide with the world or with planes. Get it from `particleSystem.collision` and set its fields; the module writes straight to the system. It has 27 bound members and works in worlds and props. In avatars, 27 members throw in the current game build and none run.
+Lets particles collide with the world or with planes. Get it from `particleSystem.collision` and set its fields; changes go straight to the system. Scripts in worlds and props can use 27 bound members. Avatar scripts are a different story in the current game build: 27 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.ParticleSystem.CollisionModule](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Make sparks bounce off the floor** (prop script). Plane collision is cheap and fits props: the sparks bounce off one transform used as a plane, keep 60 percent of their speed and lose a fifth of their life on each hit.
+### Make sparks bounce off the floor
+
+Plane collision is cheap and a good fit for props. The sparks bounce off a single transform used as a plane, keep 60 percent of their speed, and lose a fifth of their life on every hit. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -38,7 +40,15 @@ public partial class BouncySparks : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -74,7 +84,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### AddPlane
 
-Adds a transform as an infinite collision plane (its up axis is the normal). Plane collision is far cheaper than world collision for a flat floor under a fountain. (prop script)
+Adds a transform as an infinite collision plane, with its up axis as the normal. For a flat floor under a fountain, plane collision costs far less than world collision. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -101,7 +111,7 @@ Combine with [`ParticleSystem.CollisionModule.type`](/wasm/api/types/unityengine
 
 ### bounce
 
-Sets how much velocity a particle keeps along the normal after hitting something. A random range between two constants makes bouncing balls look less uniform. (prop script)
+How much velocity a particle keeps along the normal after a hit. A random range between two constants makes bouncing balls look less uniform. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -128,7 +138,7 @@ Combine with [`ParticleSystem.CollisionModule.bounceMultiplier`](/wasm/api/types
 
 ### bounceMultiplier
 
-Scales the bounce curve without rebuilding it, which suits a UI slider that makes a ball pit more or less bouncy. (prop script)
+Scales the bounce curve without rebuilding it. Hook it to a UI slider and the ball pit gets more or less bouncy. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -154,7 +164,7 @@ Combine with [`ParticleSystem.CollisionModule.bounce`](/wasm/api/types/unityengi
 
 ### colliderForce
 
-Applies a force to Rigidbodies the particles hit, so a stream of particles can push balls around. It only affects world collision with dynamic bodies. (prop script)
+Force applied to Rigidbodies the particles hit, letting a stream of particles push balls around. It only affects world collision with dynamic bodies. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -181,7 +191,7 @@ Combine with [`ParticleSystem.CollisionModule.multiplyColliderForceByParticleSpe
 
 ### collidesWith
 
-Limits world collision to the layers in a mask, for example only the environment layers so particles pass through players and pickups. (prop script)
+A layer mask for world collision. Restrict it to the environment layers and particles pass straight through players and pickups. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -209,7 +219,7 @@ Combine with [`LayerMask`](/wasm/api/types/unityengine/layermask), [`ParticleSys
 
 ### dampen
 
-Sets how much speed a particle loses on impact. A high dampen with low bounce makes droplets stick to the ground like mud. (prop script)
+How much speed a particle loses on impact. High dampen with low bounce makes droplets stick to the ground like mud. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -235,7 +245,7 @@ Combine with [`ParticleSystem.CollisionModule.bounce`](/wasm/api/types/unityengi
 
 ### dampenMultiplier
 
-Scales the dampen curve, so one script can switch between dry and wet ground without touching the curve itself. (prop script)
+Scales the dampen curve, letting one script switch between dry and wet ground without touching the curve. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -260,7 +270,7 @@ Combine with [`ParticleSystem.CollisionModule.dampen`](/wasm/api/types/unityengi
 
 ### enabled
 
-Switches the whole collision module on or off. This button lets players toggle whether confetti piles up on surfaces. (prop script)
+Turns the whole collision module on or off. A button lets players decide whether confetti piles up on surfaces. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -286,7 +296,7 @@ Combine with [`ParticleSystem.CollisionModule.type`](/wasm/api/types/unityengine
 
 ### enableDynamicColliders
 
-When off, world collision only considers static colliders, which is cheaper and stops snow from piling on moving props. (prop script)
+Turn it off and world collision considers only static colliders. That is cheaper and keeps snow from piling up on moving props. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -312,7 +322,7 @@ Combine with [`ParticleSystem.CollisionModule.type`](/wasm/api/types/unityengine
 
 ### GetPlane
 
-Returns the transform used for the plane at an index, here logging every plane the system collides with. (prop script)
+The transform used for the plane at an index. The script logs every plane the system collides with. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -340,7 +350,7 @@ Combine with [`ParticleSystem.CollisionModule.planeCount`](/wasm/api/types/unity
 
 ### lifetimeLoss
 
-Removes a fraction of the particle's start lifetime on every collision. At 0.34 a spark dies after its third bounce. (prop script)
+A fraction of the particle's start lifetime removed on every collision. At 0.34 a spark dies on its third bounce. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -365,7 +375,7 @@ Combine with [`ParticleSystem.CollisionModule.lifetimeLossMultiplier`](/wasm/api
 
 ### lifetimeLossMultiplier
 
-Scales the lifetime loss curve. Setting it to 1 with a lifetime loss of 1 kills particles on their first hit, which works for rain splashing on a roof. (prop script)
+Scales the lifetime loss curve. Set it to 1 with a lifetime loss of 1 and particles die on their first hit, right for rain splashing on a roof. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -390,7 +400,7 @@ Combine with [`ParticleSystem.CollisionModule.lifetimeLoss`](/wasm/api/types/uni
 
 ### maxCollisionShapes
 
-Caps how many colliders the system checks against per frame. Lowering it keeps a big rain system cheap in a detailed world, at the cost of missing some surfaces. (prop script)
+Caps how many colliders the system checks per frame. Lower it to keep a big rain system cheap in a detailed world, accepting that some surfaces get missed. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -416,7 +426,7 @@ Combine with [`ParticleSystem.CollisionModule.quality`](/wasm/api/types/unityeng
 
 ### maxKillSpeed
 
-Kills particles that are still faster than this speed after a collision, which removes sparks that would otherwise ricochet away. (prop script)
+Particles still faster than this after a collision are killed, getting rid of sparks that would otherwise ricochet away. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -441,7 +451,7 @@ Combine with [`ParticleSystem.CollisionModule.minKillSpeed`](/wasm/api/types/uni
 
 ### minKillSpeed
 
-Kills particles that are slower than this speed after a collision, so dust that has come to rest disappears instead of sliding forever. (prop script)
+Particles slower than this after a collision are killed. Dust that has come to rest disappears instead of sliding forever. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -466,7 +476,7 @@ Combine with [`ParticleSystem.CollisionModule.maxKillSpeed`](/wasm/api/types/uni
 
 ### mode
 
-Chooses 3D or 2D collision for world mode. 2D mode collides with 2D colliders, which only matters for worlds built with 2D physics. (prop script)
+3D or 2D collision for world mode. In 2D mode particles collide with 2D colliders, and that only matters for worlds built with 2D physics. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -492,7 +502,7 @@ Combine with [`ParticleSystem.CollisionModule.type`](/wasm/api/types/unityengine
 
 ### multiplyColliderForceByCollisionAngle
 
-When on, glancing hits push Rigidbodies less than head on hits, which makes a particle hose feel more physical. (prop script)
+With this on, glancing hits push Rigidbodies less than head on hits, and a particle hose feels more physical. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -517,7 +527,7 @@ Combine with [`ParticleSystem.CollisionModule.colliderForce`](/wasm/api/types/un
 
 ### multiplyColliderForceByParticleSize
 
-Scales the force applied to Rigidbodies by particle size, so large droplets push harder than mist. (prop script)
+Scales the force on Rigidbodies by particle size. Large droplets push harder than mist. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -542,7 +552,7 @@ Combine with [`ParticleSystem.CollisionModule.colliderForce`](/wasm/api/types/un
 
 ### multiplyColliderForceByParticleSpeed
 
-Scales the applied force by the particle's speed, so turning up the emitter speed also turns up the push. (prop script)
+Scales the applied force by the particle's speed. Turn up the emitter speed and the push goes up with it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -567,7 +577,7 @@ Combine with [`ParticleSystem.CollisionModule.colliderForce`](/wasm/api/types/un
 
 ### planeCount
 
-Reports how many planes are assigned. Use it to loop with `GetPlane` or to check before adding one. (prop script)
+How many planes are assigned. Loop over it with `GetPlane`, or check it before adding one. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -593,7 +603,7 @@ Combine with [`ParticleSystem.CollisionModule.GetPlane`](/wasm/api/types/unityen
 
 ### quality
 
-Picks the world collision quality. Low and Medium use a voxel cache that is cheaper but less accurate, a good trade for dense effects. (prop script)
+World collision quality. Low and Medium use a voxel cache that is cheaper and less accurate, a fair trade for dense effects. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -618,7 +628,7 @@ Combine with [`ParticleSystem.CollisionModule.voxelSize`](/wasm/api/types/unitye
 
 ### radiusScale
 
-Scales the collision radius relative to the particle's visual size, so large soft looking particles can sink a little into surfaces. (prop script)
+Collision radius relative to the particle's visual size. Large, soft looking particles can sink a little into surfaces. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -643,7 +653,7 @@ Combine with [`ParticleSystem.CollisionModule.bounce`](/wasm/api/types/unityengi
 
 ### RemovePlane
 
-Removes a plane by index or by transform. This button lets the sparks fall through the floor plane and adds it back on the next press. (prop script)
+Takes a plane out, by index or by transform. One press lets the sparks fall through the floor plane and the next press adds it back. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target and own content only" />
 
@@ -670,7 +680,7 @@ Combine with [`ParticleSystem.CollisionModule.AddPlane`](/wasm/api/types/unityen
 
 ### sendCollisionMessages
 
-Makes the system call `OnParticleCollision` on scripts attached to it and to the colliders it hits, here playing a splash sound. (prop script)
+Has the system call `OnParticleCollision` on scripts attached to it and to the colliders it hits. Here that plays a splash sound. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -702,7 +712,7 @@ Combine with [`ParticlePhysicsExtensions`](/wasm/api/types/unityengine/particlep
 
 ### SetPlane
 
-Replaces the plane at an index with another transform, useful when a platform the particles land on moves between two heights. (prop script)
+Swaps the plane at an index for another transform. Good for a platform the particles land on that moves between two heights. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -731,7 +741,7 @@ Combine with [`ParticleSystem.CollisionModule.AddPlane`](/wasm/api/types/unityen
 
 ### type
 
-Chooses between plane collision and world collision. Planes cost almost nothing, while world collision tests real colliders. (prop script)
+Plane collision or world collision. Planes cost almost nothing; world collision tests real colliders. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -759,7 +769,7 @@ Combine with [`ParticleSystem.CollisionModule.AddPlane`](/wasm/api/types/unityen
 
 ### voxelSize
 
-Sets the size of the voxel cache used by Low and Medium quality. Larger voxels are cheaper but surfaces become blocky. (prop script)
+Voxel size for the cache behind Low and Medium quality. Bigger voxels are cheaper, but surfaces turn blocky. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -785,8 +795,8 @@ Combine with [`ParticleSystem.CollisionModule.quality`](/wasm/api/types/unityeng
 
 ## Combine with
 
-These are often used together with this type: [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve), [`ParticleSystem.TriggerModule`](/wasm/api/types/unityengine/particlesystem-triggermodule), [`ParticleSystem`](/wasm/api/types/unityengine/particlesystem).
+You will often use this type together with [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve), [`ParticleSystem.TriggerModule`](/wasm/api/types/unityengine/particlesystem-triggermodule) and [`ParticleSystem`](/wasm/api/types/unityengine/particlesystem).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

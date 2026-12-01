@@ -5,7 +5,7 @@
     "title": "Spark at every impact point",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ImpactSparks : WasmBehaviour\n{\n    public ParticleSystem sparks;\n    public float minImpulse = 2f;\n    private ContactPoint[] points = new ContactPoint[8];\n\n    void OnCollisionEnter(Collision collision)\n    {\n        int count = collision.GetContacts(points);\n        for (int i = 0; i < count; i++)\n        {\n            ContactPoint p = points[i];\n            if (p.impulse.magnitude < minImpulse) continue;\n            sparks.transform.position = p.point;\n            sparks.transform.rotation = Quaternion.LookRotation(p.normal);\n            sparks.Emit(10);\n        }\n    }\n}\n",
-    "explanation": "Fills a reused array with the collision's contact points and emits sparks at each one that took a strong enough impulse, facing away from the surface. Put it on a metal sword or hammer prop with a `Rigidbody`."
+    "explanation": "Fills a reused array with the collision's contact points and emits sparks, facing away from the surface, at each one that took a strong enough impulse. Put it on a metal sword or hammer prop with a `Rigidbody`."
   },
   "combine": [
     "UnityEngine.Collision.GetContacts",
@@ -16,7 +16,7 @@
     "impulse": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HardestHit : WasmBehaviour\n{\n    public AudioSource clank;\n    private ContactPoint[] points = new ContactPoint[8];\n\n    void OnCollisionEnter(Collision collision)\n    {\n        int count = collision.GetContacts(points);\n        for (int i = 0; i < count; i++)\n        {\n            ContactPoint p = points[i];\n            if (p.impulse.magnitude > 5f) { clank.transform.position = p.point; clank.Play(); }\n        }\n    }\n}\n",
-      "explanation": "The impulse applied at this contact. Summing or checking it per contact tells you where the hardest part of an impact was.",
+      "explanation": "The impulse applied at this contact. Sum it or check it per contact to find where the hardest part of an impact landed.",
       "combine": [
         "UnityEngine.Collision.impulse",
         "UnityEngine.ContactPoint.point"
@@ -25,7 +25,7 @@
     "normal": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WallJumpHint : WasmBehaviour\n{\n    public Rigidbody body;\n    public float bounce = 4f;\n    private ContactPoint[] points = new ContactPoint[8];\n\n    void OnCollisionEnter(Collision collision)\n    {\n        int count = collision.GetContacts(points);\n        for (int i = 0; i < count; i++)\n        {\n            ContactPoint p = points[i];\n            if (Mathf.Abs(p.normal.y) < 0.3f) body.AddForce(p.normal * bounce, ForceMode.VelocityChange);\n        }\n    }\n}\n",
-      "explanation": "The surface normal at the contact, pointing away from the other collider. A mostly horizontal normal means a wall, so the ball is pushed back off it.",
+      "explanation": "The surface normal at the contact, pointing away from the other collider. A mostly horizontal normal means a wall, and the ball gets pushed back off it.",
       "combine": [
         "UnityEngine.ContactPoint.point",
         "UnityEngine.Rigidbody.AddForce"
@@ -34,7 +34,7 @@
     "otherCollider": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class HitZone : WasmBehaviour\n{\n    public TMP_Text label;\n    private ContactPoint[] points = new ContactPoint[8];\n\n    void OnCollisionEnter(Collision collision)\n    {\n        int count = collision.GetContacts(points);\n        for (int i = 0; i < count; i++)\n        {\n            ContactPoint p = points[i];\n            label.text = $\"Hit {p.otherCollider.name}\";\n        }\n    }\n}\n",
-      "explanation": "The collider on the other object at this contact, which can differ per contact when it has several colliders.",
+      "explanation": "The collider on the other object at this contact. If that object has several colliders, this can differ from one contact to the next.",
       "combine": [
         "UnityEngine.ContactPoint.thisCollider"
       ]
@@ -42,7 +42,7 @@
     "point": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ScorchMark : WasmBehaviour\n{\n    public Transform decal;\n    private ContactPoint[] points = new ContactPoint[8];\n\n    void OnCollisionEnter(Collision collision)\n    {\n        int count = collision.GetContacts(points);\n        for (int i = 0; i < count; i++)\n        {\n            ContactPoint p = points[i];\n            decal.position = p.point + p.normal * 0.01f;\n            decal.rotation = Quaternion.LookRotation(-p.normal);\n        }\n    }\n}\n",
-      "explanation": "The world position of the contact. Offsetting a little along the normal places a scorch mark decal without z fighting.",
+      "explanation": "The world position of the contact. Offset a little along the normal before placing a scorch mark decal to avoid z fighting.",
       "combine": [
         "UnityEngine.ContactPoint.normal"
       ]
@@ -50,7 +50,7 @@
     "separation": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DeepContact : WasmBehaviour\n{\n    private ContactPoint[] points = new ContactPoint[8];\n\n    void OnCollisionEnter(Collision collision)\n    {\n        int count = collision.GetContacts(points);\n        for (int i = 0; i < count; i++)\n        {\n            ContactPoint p = points[i];\n            if (p.separation < -0.05f) Debug.Log($\"Contact {i} is {-p.separation:F2} m deep\");\n        }\n    }\n}\n",
-      "explanation": "The distance between the colliders at this contact; negative means they overlap. Large negative values hint at objects that are tunnelling.",
+      "explanation": "The distance between the colliders at this contact, negative when they overlap. Large negative values hint at objects tunnelling through each other.",
       "combine": [
         "UnityEngine.ContactPoint.point",
         "UnityEngine.Rigidbody.collisionDetectionMode"
@@ -59,7 +59,7 @@
     "thisCollider": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WeakSpot : WasmBehaviour\n{\n    public Collider weakSpot;\n    public GameObject brokenModel;\n    private ContactPoint[] points = new ContactPoint[8];\n\n    void OnCollisionEnter(Collision collision)\n    {\n        int count = collision.GetContacts(points);\n        for (int i = 0; i < count; i++)\n        {\n            ContactPoint p = points[i];\n            if (p.thisCollider == weakSpot) brokenModel.SetActive(true);\n        }\n    }\n}\n",
-      "explanation": "The collider on this object at the contact. With several colliders on one body it tells you which part was hit, here a weak spot.",
+      "explanation": "The collider on this object at the contact. When one body has several colliders, this tells you which part was hit, in the example a weak spot.",
       "combine": [
         "UnityEngine.ContactPoint.otherCollider"
       ]

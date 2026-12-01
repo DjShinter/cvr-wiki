@@ -5,7 +5,7 @@ tags: [cck, components, gameplay, combat]
 source: "ABI.CCK.Components.GunController (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Turns a particle system into a networked weapon for the [Combat System](combat-system): it tracks magazine and reserve ammo, fires in single, half-auto, or full-auto mode, plays sounds, and writes animator parameters. Hits deal damage through a [Damage](damage) component on the particle system.
+The Gun Controller turns a particle system into a networked weapon for the [Combat System](combat-system). It keeps track of the magazine and reserve ammo, handles the firing mode, plays the shot and reload sounds, and writes animator parameters you can use for the gun's animations. The damage itself comes from a [Damage](damage) component on the particle system.
 
 <Badge text="Whitelisted: Worlds" variant="success" />
 
@@ -36,15 +36,15 @@ TL;DR: Turns a particle system into a networked weapon for the [Combat System](c
 
 ### Hit detection
 
-With **Particle**, the game enables collision on the particle system, adds layer 8 to its collision layers, and turns on collision messages. Particles that hit a player or an [Object Health](object-health) deal damage on collision.
+With `Particle`, the game enables collision on the particle system, adds layer 8 to its collision layers and turns on collision messages. Particles that hit a player or an [Object Health](object-health) deal damage on collision.
 
-With **Raycast**, on each shot the game casts a ray forward from the particle system's transform against `hitMask` (layer 8 is always added; trigger colliders are ignored). A hit on a player or an Object Health deals damage at the hit point. The particle system still emits for visuals, with collision messages off.
+With `Raycast`, each shot casts a ray forward from the particle system's transform against `hitMask`. Layer 8 is always added to the mask, and trigger colliders are ignored. A hit on a player or an Object Health deals damage at the hit point. The particle system still emits, but only for looks, with collision messages off.
 
-In both modes the particle system's own emission (rate over time, rate over distance, bursts) is turned off and the gun emits particles only when it fires.
+Either way, the gun takes over emission. The particle system's own rate over time, rate over distance and bursts are turned off, and particles are emitted only when the gun fires.
 
 ## Methods
 
-Call these from a [CVR Interactable](cvr-interactable), a pickup's input events, or a UnityEvent.
+You call these from a [CVR Interactable](cvr-interactable), from a pickup's input events or from any UnityEvent.
 
 | Method                   | Description                                                                 |
 |--------------------------|-----------------------------------------------------------------------------|
@@ -55,11 +55,11 @@ Call these from a [CVR Interactable](cvr-interactable), a pickup's input events,
 | `GrantMagazineAmmo(int)` | Adds rounds to the magazine, capped at `magazineSize`.                      |
 | `GrantReserveAmmo(int)`  | Adds rounds to the reserve, capped at `ammoCapacity`.                       |
 
-Firing with an empty magazine (and not reloading) plays an empty sound and sets `dryFire`. Shots, dry fires, and reloads are broadcast so other players see and hear them.
+Firing with an empty magazine while no reload is running plays one of the empty sounds and sets `dryFire`. Shots, dry fires and reloads are all broadcast, so other players see and hear them too.
 
 ## Animator parameters
 
-If the Gun Controller's GameObject has an `Animator` with a controller, the game writes these parameters. Names are case sensitive.
+If the Gun Controller's GameObject has an `Animator` with a controller, the game writes these parameters to it. The names are case sensitive.
 
 | Parameter        | Type   | Value                                      |
 |------------------|--------|--------------------------------------------|
@@ -71,12 +71,8 @@ If the Gun Controller's GameObject has an `Animator` with a controller, the game
 | `fire`           | `bool` | Set to `true` on each shot.                |
 | `dryFire`        | `bool` | Set to `true` when firing with no ammo.    |
 
-The game sets `fire` and `dryFire` to `true` but never back to `false`, so use them as triggers or reset them in your animator.
+The game sets `fire` and `dryFire` to `true` but never back to `false`. Make them trigger parameters, or reset them yourself in the animator, otherwise they stay `true` after the first shot.
 
 ## Related
 
-See [Combat System](combat-system), [Damage](damage), [Object Health](object-health) and [CVR Damage Raycaster](cvr-damage-raycaster).
-
-## Source
-
-The component is `ABI.CCK.Components.GunController` in `Assembly-CSharp.dll`.
+[CVR Damage Raycaster](cvr-damage-raycaster) is the simpler option when you want one damage ray per particle and no ammo or firing logic. The component is `ABI.CCK.Components.GunController` in `Assembly-CSharp.dll`.

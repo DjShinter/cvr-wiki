@@ -4,15 +4,17 @@ description: "UnityEngine.AI.NavMeshBuildSettings for ChilloutVR WASM scripts: 1
 tags: [wasm, api, "UnityEngine.AI"]
 ---
 
-TL;DR: The agent and voxel settings a NavMesh is baked with: radius, height, slope, step height and so on. Read them from `NavMeshSurface.GetBuildSettings` or `NavMesh.GetSettingsByID` to keep agents and props consistent with the bake. It has 15 bound members and works in worlds and props. In avatars, 15 members throw in the current game build and none run.
+The agent and voxel settings a NavMesh was baked with, such as radius, height, slope and step height. Read them from `NavMeshSurface.GetBuildSettings` or `NavMesh.GetSettingsByID` to keep agents and props consistent with the bake. Scripts in worlds and props can use 15 bound members. Avatar scripts are a different story in the current game build: 15 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.AI.NavMeshBuildSettings](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshbuildsettings) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshbuildsettings); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Size a pet to the baked agent** (prop script). Looks up the build settings of the pet's agent type with `NavMesh.GetSettingsByID` and copies the agent radius and height onto the pet's agent and collider so it never clips walls the NavMesh says are passable.
+### Size a pet to the baked agent
+
+Looks up the build settings for the pet's agent type with `NavMesh.GetSettingsByID`, then copies the agent radius and height onto the pet's agent and collider. That way it never clips walls the NavMesh treats as passable. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -40,7 +42,15 @@ public partial class PetSizer : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -64,7 +74,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### agentClimb
 
-The step height the navmesh was baked for. Reading it tells you whether an agent type can use stairs. (prop script)
+Step height the navmesh was baked for. It tells you whether an agent type can use stairs. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -89,7 +99,7 @@ Combine with [`NavMeshBuildSettings.agentSlope`](/wasm/api/types/unityengine-ai/
 
 ### agentHeight
 
-The agent height the navmesh was baked for. Matching the NavMeshAgent height to it keeps the agent consistent with the baked data. (prop script)
+`agentHeight` is the agent height used for the bake. Match the NavMeshAgent's height to it and the agent stays consistent with the baked data. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -115,7 +125,7 @@ Combine with [`NavMeshBuildSettings.agentRadius`](/wasm/api/types/unityengine-ai
 
 ### agentRadius
 
-The agent radius the navmesh was baked for. Agents with a bigger radius than this can clip walls, so copy it to the agent. (prop script)
+The agent radius used for the bake. Agents with a larger radius than this can clip walls, so copy it onto the agent. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -140,7 +150,7 @@ Combine with [`NavMeshBuildSettings.agentHeight`](/wasm/api/types/unityengine-ai
 
 ### agentSlope
 
-The steepest slope in degrees the bake treats as walkable. (prop script)
+Steepest slope, in degrees, that the bake treats as walkable. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -165,7 +175,7 @@ Combine with [`NavMeshBuildSettings.agentClimb`](/wasm/api/types/unityengine-ai/
 
 ### agentTypeID
 
-The id of the agent type these settings belong to. Loop over `GetSettingsByIndex` to list every agent type the world defines. (prop script)
+ID of the agent type these settings belong to. To list every agent type the world defines, loop over `GetSettingsByIndex`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -196,7 +206,7 @@ Combine with [`NavMesh.GetSettingsNameFromID`](/wasm/api/types/unityengine-ai/na
 
 ### buildHeightMesh
 
-Whether a height mesh is baked so agents stand exactly on uneven ground. It is a bake setting, so at runtime you can only read it. (prop script)
+Whether a height mesh is baked so agents stand exactly on uneven ground. Since it is a bake setting, at runtime you can only read it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -221,7 +231,7 @@ Combine with [`NavMeshBuildSettings.voxelSize`](/wasm/api/types/unityengine-ai/n
 
 ### debug
 
-The debug flags for building. The NavMeshBuildDebugSettings struct has no members bound in the current game build, so the value can only be passed along. (prop script)
+Debug flags for building. No members of the `NavMeshBuildDebugSettings` struct are bound in the current game build, so all you can do is pass the value along. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -247,7 +257,7 @@ Combine with [`NavMeshBuildSettings.agentTypeID`](/wasm/api/types/unityengine-ai
 
 ### ledgeDropHeight
 
-The maximum height agents may jump down, used to generate drop links when baking. (prop script)
+Highest drop agents may jump down, which the bake uses to generate drop links. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -272,7 +282,7 @@ Combine with [`NavMeshBuildSettings.maxJumpAcrossDistance`](/wasm/api/types/unit
 
 ### maxJumpAcrossDistance
 
-The widest gap that generates jump links when baking. (prop script)
+Widest gap the bake will generate jump links across. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -297,7 +307,7 @@ Combine with [`NavMeshBuildSettings.ledgeDropHeight`](/wasm/api/types/unityengin
 
 ### minRegionArea
 
-Islands of navmesh smaller than this area are dropped during the bake. (prop script)
+`minRegionArea` is the size below which islands of navmesh get dropped during the bake. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -322,7 +332,7 @@ Combine with [`NavMeshSurface.minRegionArea`](/wasm/api/types/unity-ai-navigatio
 
 ### overrideTileSize
 
-Whether the bake uses a custom tile size instead of one derived from the voxel size. (prop script)
+Whether the bake uses a custom tile size instead of deriving one from the voxel size. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -347,7 +357,7 @@ Combine with [`NavMeshBuildSettings.tileSize`](/wasm/api/types/unityengine-ai/na
 
 ### overrideVoxelSize
 
-Whether the bake uses a custom voxel size. (prop script)
+Whether a custom voxel size is used for the bake. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -372,7 +382,7 @@ Combine with [`NavMeshBuildSettings.voxelSize`](/wasm/api/types/unityengine-ai/n
 
 ### preserveTilesOutsideBounds
 
-Keeps already built tiles outside the update bounds. The struct is a copy and nothing bound accepts build settings in the current game build, so to rebuild use `NavMeshSurface.UpdateNavMesh` with the surface's own settings. (world script)
+Keeps tiles that were already built outside the update bounds. The struct is a copy, and nothing bound in the current game build accepts build settings, so to rebuild, call `NavMeshSurface.UpdateNavMesh` with the surface's own settings. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -399,7 +409,7 @@ Combine with [`NavMeshSurface.GetBuildSettings`](/wasm/api/types/unity-ai-naviga
 
 ### tileSize
 
-The tile size in voxels when `overrideTileSize` is on. (prop script)
+Tile size in voxels, used when `overrideTileSize` is on. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -424,7 +434,7 @@ Combine with [`NavMeshBuildSettings.overrideTileSize`](/wasm/api/types/unityengi
 
 ### voxelSize
 
-The voxel size of the bake. Smaller voxels follow geometry more closely but take longer to build. (prop script)
+The bake's voxel size. Smaller voxels follow the geometry more closely but take longer to build. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -449,8 +459,8 @@ Combine with [`NavMeshBuildSettings.overrideVoxelSize`](/wasm/api/types/unityeng
 
 ## Combine with
 
-These are often used together with this type: [`NavMesh.GetSettingsByID`](/wasm/api/types/unityengine-ai/navmesh#getsettingsbyid), [`NavMeshSurface.GetBuildSettings`](/wasm/api/types/unity-ai-navigation/navmeshsurface#getbuildsettings), [`NavMeshAgent`](/wasm/api/types/unityengine-ai/navmeshagent).
+You will often use this type together with [`NavMesh.GetSettingsByID`](/wasm/api/types/unityengine-ai/navmesh#getsettingsbyid), [`NavMeshSurface.GetBuildSettings`](/wasm/api/types/unity-ai-navigation/navmeshsurface#getbuildsettings) and [`NavMeshAgent`](/wasm/api/types/unityengine-ai/navmeshagent).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

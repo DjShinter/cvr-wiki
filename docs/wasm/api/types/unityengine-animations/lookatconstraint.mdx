@@ -4,17 +4,19 @@ description: "UnityEngine.Animations.LookAtConstraint for ChilloutVR WASM script
 tags: [wasm, api, "UnityEngine.Animations"]
 ---
 
-TL;DR: A simpler aim constraint that turns the object's forward axis toward its sources, with a roll angle and an optional up object. It has 14 bound members and works in worlds and props. In avatars, 14 members throw in the current game build and none run.
+A simpler aim constraint that turns the object's forward axis toward its sources, with a roll angle and an optional up object. Scripts in worlds and props can use 14 bound members. Avatar scripts are a different story in the current game build: 14 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on avatars, props and worlds.
 
-Unity reference: [UnityEngine.Animations.LookAtConstraint](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/lookatconstraint) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/lookatconstraint); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Statue that turns to watch the prop's spawner** (prop script). Moves the constraint's source to the head of the player who spawned the prop and locks the constraint (freezing the pose) once they walk more than ten meters away. Add `eyeTarget` as the constraint's source in the inspector.
+### Statue that turns to watch the prop's spawner
+
+The constraint's source follows the head of whoever spawned the prop, and once they walk more than ten meters away the constraint is locked, freezing the pose. Add `eyeTarget` as the constraint's source in the inspector. This one is a prop script.
 
 ```csharp
 using CVR;
@@ -49,7 +51,15 @@ public partial class WatchingStatue : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -72,7 +82,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### AddSource
 
-AddSource adds a transform to look at and returns its index. With several sources the constraint aims at their weighted average. (prop script)
+Adds a transform to look at and returns its index. With several sources, the constraint aims at their weighted average. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -102,7 +112,7 @@ Combine with [`LookAtConstraint.RemoveSource`](/wasm/api/types/unityengine-anima
 
 ### constraintActive
 
-constraintActive turns the constraint's evaluation on or off. When off, the object keeps whatever rotation it last had. (prop script)
+Turns the constraint's evaluation on or off. When it is off, the object keeps the last rotation it had. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -127,7 +137,7 @@ Combine with [`LookAtConstraint.weight`](/wasm/api/types/unityengine-animations/
 
 ### GetSource
 
-GetSource returns a copy of the source at an index. Change it and write it back with SetSource; here the first target's weight fades in and out. (prop script)
+`GetSource` returns a copy of the source at an index. Change it and write it back with `SetSource`; the example fades the first target's weight in and out. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -154,7 +164,7 @@ Combine with [`LookAtConstraint.SetSource`](/wasm/api/types/unityengine-animatio
 
 ### locked
 
-locked makes the constraint use rotationOffset and rotationAtRest as set instead of recalculating them from the current pose. Lock it after setting an offset, for example when the model faces backwards. (prop script)
+Makes the constraint use `rotationOffset` and `rotationAtRest` exactly as set, rather than recalculating them from the current pose. Lock it after setting an offset, for example when the model faces backwards. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -179,7 +189,7 @@ Combine with [`LookAtConstraint.rotationOffset`](/wasm/api/types/unityengine-ani
 
 ### RemoveSource
 
-RemoveSource removes the source at an index; later sources move down by one. The button drops the most recently added target. (prop script)
+Removes the source at an index, and later sources shift down by one. The button drops the most recently added target. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -204,7 +214,7 @@ Combine with [`LookAtConstraint.AddSource`](/wasm/api/types/unityengine-animatio
 
 ### roll
 
-roll spins the object around its aiming axis in degrees. A gentle sine gives a curious head tilt while it keeps looking at the target. (prop script)
+`roll` spins the object around its aiming axis, in degrees. A gentle sine on it gives a curious head tilt while the statue keeps looking at the target. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -228,7 +238,7 @@ Combine with [`LookAtConstraint.useUpObject`](/wasm/api/types/unityengine-animat
 
 ### rotationAtRest
 
-rotationAtRest is the rotation used where the constraint has no influence, such as when weight is below 1 or there are no sources. With weight 0.5 the head turns half way from rest toward the target. (prop script)
+The rotation used wherever the constraint has no influence, such as when weight is below 1 or there are no sources. At weight 0.5 the head turns halfway from rest toward the target. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -254,7 +264,7 @@ Combine with [`LookAtConstraint.weight`](/wasm/api/types/unityengine-animations/
 
 ### rotationOffset
 
-rotationOffset is added after aiming. A model whose front faces its negative Z axis needs a 180 degree offset to look at the target with its face. (prop script)
+Added after aiming. A model whose front faces its negative Z axis needs a 180 degree offset to look at the target with its face. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -279,7 +289,7 @@ Combine with [`LookAtConstraint.locked`](/wasm/api/types/unityengine-animations/
 
 ### SetSource
 
-SetSource replaces the source at an index. A picker on the statue chooses which of several points of interest it watches. (prop script)
+Replaces the source at an index. A picker on the statue chooses which of several points of interest it watches. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -308,7 +318,7 @@ Combine with [`LookAtConstraint.GetSource`](/wasm/api/types/unityengine-animatio
 
 ### SetSources
 
-SetSources replaces every source at once from a list. Equal weights make the head aim at the middle of all targets. (prop script)
+Replaces every source at once from a list. Give them equal weights and the head aims at the middle of all the targets. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -342,7 +352,7 @@ Combine with [`LookAtConstraint.AddSource`](/wasm/api/types/unityengine-animatio
 
 ### sourceCount
 
-sourceCount is how many sources the constraint has, the bound for index based methods. (prop script)
+How many sources the constraint has, and so the upper bound for the index based methods. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -367,7 +377,7 @@ Combine with [`LookAtConstraint.GetSource`](/wasm/api/types/unityengine-animatio
 
 ### useUpObject
 
-useUpObject uses the worldUpObject's up direction to keep the object from rolling, which keeps a turret upright when its base is tilted. (prop script)
+Uses the `worldUpObject`'s up direction to keep the object from rolling. A turret stays upright even when its base is tilted. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -393,7 +403,7 @@ Combine with [`LookAtConstraint.worldUpObject`](/wasm/api/types/unityengine-anim
 
 ### weight
 
-weight blends between the rest rotation and the constrained one. Moving it smoothly makes the head turn toward a target gradually instead of snapping. (prop script)
+Blends between the rest rotation and the constrained one. Move it smoothly and the head turns toward a target gradually instead of snapping. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -425,7 +435,7 @@ Combine with [`LookAtConstraint.rotationAtRest`](/wasm/api/types/unityengine-ani
 
 ### worldUpObject
 
-worldUpObject provides the up direction when useUpObject is on. Using the ship as up keeps a compass needle aligned with the deck as the ship rolls. (prop script)
+`worldUpObject` provides the up direction when `useUpObject` is on. With the ship as up, a compass needle stays aligned with the deck as the ship rolls. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -451,8 +461,8 @@ Combine with [`LookAtConstraint.useUpObject`](/wasm/api/types/unityengine-animat
 
 ## Combine with
 
-These are often used together with this type: [`AimConstraint`](/wasm/api/types/unityengine-animations/aimconstraint), [`Prop.GetSpawner`](/wasm/api/types/cvr/prop#getspawner), [`Player.GetViewPoint`](/wasm/api/types/cvr/player#getviewpoint).
+You will often use this type together with [`AimConstraint`](/wasm/api/types/unityengine-animations/aimconstraint), [`Prop.GetSpawner`](/wasm/api/types/cvr/prop#getspawner) and [`Player.GetViewPoint`](/wasm/api/types/cvr/player#getviewpoint).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

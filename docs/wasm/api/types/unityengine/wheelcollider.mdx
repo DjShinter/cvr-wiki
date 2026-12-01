@@ -4,17 +4,19 @@ description: "UnityEngine.WheelCollider for ChilloutVR WASM scripts: 21 bound me
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A physics wheel with suspension and tire friction for vehicles. Scripts apply motor and brake torque, steer, and read the wheel pose for the visual mesh. It has 21 bound members and works in worlds and props. In avatars, 21 members throw in the current game build and none run.
+A physics wheel with suspension and tire friction for vehicles. Scripts apply motor and brake torque, steer, and read back the wheel pose for the visible mesh. Scripts in worlds and props can use 21 bound members. Avatar scripts are a different story in the current game build: 21 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on avatars, props and worlds.
 
-Unity reference: [UnityEngine.WheelCollider](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelcollider) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelcollider); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Drive a go kart wheel** (world script). Each wheel of a world kart takes motor or brake torque from the input, and `GetWorldPose` keeps the visible wheel mesh on the simulated position. Replace the sine steering with real input from CVRInput.
+### Drive a go kart wheel
+
+Each wheel of a world kart takes motor or brake torque from the input, and `GetWorldPose` keeps the visible wheel mesh on the simulated position. Swap the sine steering for real input from CVRInput. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -46,7 +48,15 @@ public partial class KartWheel : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -76,7 +86,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### brakeTorque
 
-brakeTorque is the braking torque on the wheel in newton meters. A handbrake lever on the kart sets it on the rear wheels. (prop script)
+Braking torque on the wheel in newton meters. The kart's handbrake lever sets it on the rear wheels. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -101,7 +111,7 @@ Combine with [`WheelCollider.motorTorque`](/wasm/api/types/unityengine/wheelcoll
 
 ### center
 
-center is the wheel's center in the local space of the collider's object. Raising it lowers the car body, so a slider sets the ride height. (prop script)
+The wheel's center in the local space of the collider's object. Raising it lowers the car body, and a slider uses that to set the ride height. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -125,7 +135,7 @@ Combine with [`WheelCollider.suspensionDistance`](/wasm/api/types/unityengine/wh
 
 ### ConfigureVehicleSubsteps
 
-ConfigureVehicleSubsteps sets how many physics sub steps the vehicle's wheels use below and above a speed threshold. More sub steps below 5 m/s make a slow kart less jittery. It applies to every wheel on the same Rigidbody, so calling it on one wheel is enough. (prop script)
+Sets how many physics sub steps the vehicle's wheels use below and above a speed threshold; more sub steps below 5 m/s make a slow kart less jittery. The setting applies to every wheel on the same Rigidbody, so one call on one wheel is enough. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -148,7 +158,7 @@ Combine with [`WheelCollider.motorTorque`](/wasm/api/types/unityengine/wheelcoll
 
 ### forceAppPointDistance
 
-forceAppPointDistance is where the tire forces are applied, measured from the wheel's resting point. Moving it up towards the center of mass makes the car less likely to roll in turns. (prop script)
+Where the tire forces are applied, measured from the wheel's resting point. Move it up towards the center of mass and the car is less likely to roll in turns. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -171,7 +181,7 @@ Combine with [`WheelCollider.center`](/wasm/api/types/unityengine/wheelcollider#
 
 ### forwardFriction
 
-forwardFriction describes the tire grip in the rolling direction. It is a struct, so copy it, change stiffness and assign it back; low stiffness makes the wheels spin on ice. (prop script)
+Tire grip in the rolling direction. Being a struct, it has to be copied, given a new stiffness and assigned back; low stiffness makes the wheels spin as if on ice. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -197,7 +207,7 @@ Combine with [`WheelCollider.sidewaysFriction`](/wasm/api/types/unityengine/whee
 
 ### GetGroundHit
 
-GetGroundHit returns false when the wheel is in the air, otherwise it fills a WheelHit with the contact point, collider and slip values. The tire screech gets louder the more the wheel slides. (prop script)
+Returns false while the wheel is in the air. Otherwise it fills a WheelHit with the contact point, collider and slip values, and here the tire screech gets louder the more the wheel slides. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -224,7 +234,7 @@ Combine with [`WheelCollider.isGrounded`](/wasm/api/types/unityengine/wheelcolli
 
 ### GetWorldPose
 
-GetWorldPose gives the position and rotation the wheel mesh should have, including suspension travel, steering and spin. Copy it to the visible wheel every frame because the WheelCollider itself has no mesh. (prop script)
+The position and rotation the wheel mesh should have, including suspension travel, steering and spin. The WheelCollider itself has no mesh, so copy this to the visible wheel every frame. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -249,7 +259,7 @@ Combine with [`WheelCollider.steerAngle`](/wasm/api/types/unityengine/wheelcolli
 
 ### isGrounded
 
-isGrounded is true while the wheel touches something. A stunt kart counts how long it has been in the air and shows it on a label. (prop script)
+True while the wheel touches something. A stunt kart counts how long it has been in the air and shows the time on a label. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -276,7 +286,7 @@ Combine with [`WheelCollider.GetGroundHit`](/wasm/api/types/unityengine/wheelcol
 
 ### mass
 
-mass is the wheel's own mass in kilograms, which affects how quickly it spins up and how it reacts to bumps. (prop script)
+The wheel's own mass in kilograms. It affects how quickly the wheel spins up and how it reacts to bumps. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -300,7 +310,7 @@ Combine with [`WheelCollider.wheelDampingRate`](/wasm/api/types/unityengine/whee
 
 ### motorTorque
 
-motorTorque drives the wheel; negative values reverse. A throttle input from -1 to 1 scales the kart's maximum torque. (prop script)
+Drives the wheel, and negative values reverse. The kart scales its maximum torque by a throttle input from -1 to 1. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -325,7 +335,7 @@ Combine with [`WheelCollider.brakeTorque`](/wasm/api/types/unityengine/wheelcoll
 
 ### radius
 
-radius is the wheel size in meters. The monster wheel kit enlarges the collider and scales the wheel mesh to match. (prop script)
+Wheel size in meters. The monster wheel kit enlarges the collider and scales the wheel mesh to match. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -351,7 +361,7 @@ Combine with [`WheelCollider.center`](/wasm/api/types/unityengine/wheelcollider#
 
 ### ResetSprungMasses
 
-ResetSprungMasses recomputes how much of the car's mass rests on each wheel. Call it after changing the Rigidbody mass or center of mass, here when cargo is loaded. (prop script)
+Recomputes how much of the car's mass rests on each wheel. Call it after changing the Rigidbody mass or center of mass; in the example that happens when cargo is loaded. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -377,7 +387,7 @@ Combine with [`WheelCollider.sprungMass`](/wasm/api/types/unityengine/wheelcolli
 
 ### rotationSpeed
 
-rotationSpeed is the wheel's spin in degrees per second, and it can also be set to spin a wheel directly. The tire hum pitch follows it. (prop script)
+The wheel's spin in degrees per second. You can also set it to spin a wheel directly. The tire hum pitch follows this value. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -402,7 +412,7 @@ Combine with [`WheelCollider.rpm`](/wasm/api/types/unityengine/wheelcollider#rpm
 
 ### rpm
 
-rpm is the read only rotation speed in revolutions per minute. With the radius it converts to ground speed for a dashboard. (prop script)
+Read only rotation speed in revolutions per minute. Combined with the radius it converts to ground speed for a dashboard. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -427,7 +437,7 @@ Combine with [`WheelCollider.radius`](/wasm/api/types/unityengine/wheelcollider#
 
 ### sidewaysFriction
 
-sidewaysFriction is the grip against sliding sideways. Lowering its stiffness on the rear wheels lets the kart drift. (prop script)
+Grip against sliding sideways. Lower its stiffness on the rear wheels and the kart can drift. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -453,7 +463,7 @@ Combine with [`WheelCollider.forwardFriction`](/wasm/api/types/unityengine/wheel
 
 ### sprungMass
 
-sprungMass is the part of the vehicle's mass this wheel carries. A garage display shows how the weight is spread over the wheels. (prop script)
+The share of the vehicle's mass this wheel carries. A garage display shows how the weight is spread across the wheels. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -477,7 +487,7 @@ Combine with [`WheelCollider.ResetSprungMasses`](/wasm/api/types/unityengine/whe
 
 ### steerAngle
 
-steerAngle turns the wheel around its up axis in degrees. A grabbable steering wheel in the kart sets the front wheel angle. (prop script)
+Turns the wheel around its up axis, in degrees. In the kart, a grabbable steering wheel sets the front wheel angle. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -503,7 +513,7 @@ Combine with [`WheelCollider.GetWorldPose`](/wasm/api/types/unityengine/wheelcol
 
 ### suspensionDistance
 
-suspensionDistance is the maximum travel of the suspension in meters. Offroad mode gives the wheels more room to soak up bumps. (prop script)
+Maximum suspension travel in meters. Offroad mode gives the wheels more room to soak up bumps. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -527,7 +537,7 @@ Combine with [`WheelCollider.suspensionSpring`](/wasm/api/types/unityengine/whee
 
 ### suspensionExpansionLimited
 
-suspensionExpansionLimited stops the suspension from extending faster than the wheel can follow, which reduces the bounce when a light kart lands from a jump. (prop script)
+Stops the suspension from extending faster than the wheel can follow. A light kart landing from a jump bounces less with it on. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -550,7 +560,7 @@ Combine with [`WheelCollider.suspensionSpring`](/wasm/api/types/unityengine/whee
 
 ### suspensionSpring
 
-suspensionSpring holds spring, damper and target position of the suspension. Copy it, change the values and assign it back; a stiffer spring makes the car sit flatter in corners. (prop script)
+Spring, damper and target position of the suspension. Copy it, change the values and assign it back. A stiffer spring makes the car sit flatter in corners. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -578,7 +588,7 @@ Combine with [`WheelCollider.suspensionDistance`](/wasm/api/types/unityengine/wh
 
 ### wheelDampingRate
 
-wheelDampingRate slows the wheel's spin when no torque is applied. A low value lets the kart coast further after releasing the throttle. (prop script)
+Slows the wheel's spin when no torque is applied. With a low value the kart coasts further after you let go of the throttle. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -602,8 +612,8 @@ Combine with [`WheelCollider.mass`](/wasm/api/types/unityengine/wheelcollider#ma
 
 ## Combine with
 
-These are often used together with this type: [`WheelHit`](/wasm/api/types/unityengine/wheelhit), [`WheelFrictionCurve`](/wasm/api/types/unityengine/wheelfrictioncurve).
+You will often use this type together with [`WheelHit`](/wasm/api/types/unityengine/wheelhit) and [`WheelFrictionCurve`](/wasm/api/types/unityengine/wheelfrictioncurve).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

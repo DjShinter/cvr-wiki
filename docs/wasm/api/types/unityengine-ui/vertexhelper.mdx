@@ -4,15 +4,17 @@ description: "UnityEngine.UI.VertexHelper for ChilloutVR WASM scripts: 13 bound 
 tags: [wasm, api, "UnityEngine.UI"]
 ---
 
-TL;DR: A builder for UI meshes: add vertices and triangles, then fill a Mesh. Scripts can use it to build simple quads into a Mesh. It has 13 bound members and works in worlds and props. In avatars, 13 members throw in the current game build and none run.
+A builder for UI meshes: add vertices and triangles, then fill a Mesh. Scripts can use it to build simple quads into a Mesh. Scripts in worlds and props can use 13 bound members. Avatar scripts are a different story in the current game build: 13 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.UI.VertexHelper](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.VertexHelper.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.VertexHelper.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Build a gradient quad mesh** (world script). Four colored vertices and two triangles make a quad with a vertical gradient, written into a new Mesh. Creating a Mesh is world only.
+### Build a gradient quad mesh
+
+Four colored vertices and two triangles make a quad with a vertical gradient, written into a new Mesh. Creating a Mesh is world only. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -45,7 +47,15 @@ public partial class GradientQuad : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -67,7 +77,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### AddTriangle
 
-AddTriangle adds a triangle from three vertex indices. Two triangles turn the four vertices into a quad mesh for a sign. (world script)
+Adds a triangle from three vertex indices. Two of them turn the four vertices into a quad mesh for a sign. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -105,7 +115,7 @@ Combine with [`VertexHelper.AddVert`](/wasm/api/types/unityengine-ui/vertexhelpe
 
 ### AddUIVertexQuad
 
-AddUIVertexQuad adds four vertices and both triangles in one call, which is the shortest way to build a panel mesh. (world script)
+Adds four vertices and both triangles in one call, the shortest way to build a panel mesh. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -145,7 +155,7 @@ public partial class QuadAtOnce : WasmBehaviour
 
 ### AddUIVertexStream
 
-AddUIVertexStream appends a list of vertices with a matching index list. It suits geometry built elsewhere as lists. (world script)
+Appends a list of vertices with a matching index list. A good fit for geometry built elsewhere as lists. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -185,7 +195,7 @@ Combine with [`VertexHelper.AddUIVertexTriangleStream`](/wasm/api/types/unityeng
 
 ### AddUIVertexTriangleStream
 
-AddUIVertexTriangleStream takes vertices in groups of three, each group one triangle, so no index list is needed. (world script)
+Takes vertices in groups of three, each group one triangle, and needs no index list. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -225,7 +235,7 @@ Combine with [`VertexHelper.AddUIVertexStream`](/wasm/api/types/unityengine-ui/v
 
 ### AddVert
 
-AddVert adds one vertex from position, color and UV (or a full UIVertex). The script builds a round disc as a triangle fan. (world script)
+Adds one vertex from position, color and UV, or from a full UIVertex. The script builds a round disc as a triangle fan. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -263,7 +273,7 @@ Combine with [`VertexHelper.AddTriangle`](/wasm/api/types/unityengine-ui/vertexh
 
 ### Clear
 
-Clear removes all vertices and indices so one VertexHelper can be reused to build another mesh. (world script)
+Removes all vertices and indices, letting one VertexHelper be reused for another mesh. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -308,7 +318,7 @@ Combine with [`VertexHelper.currentVertCount`](/wasm/api/types/unityengine-ui/ve
 
 ### currentIndexCount
 
-currentIndexCount is the number of triangle indices added, three per triangle. (world script)
+The number of triangle indices added so far, three per triangle. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -347,7 +357,7 @@ Combine with [`VertexHelper.currentVertCount`](/wasm/api/types/unityengine-ui/ve
 
 ### currentVertCount
 
-currentVertCount is the number of vertices so far, which is the index the next AddVert will get. The script uses it to add a roof point to a quad. (world script)
+How many vertices have been added, which is also the index the next AddVert will get. The script uses it to add a roof point to a quad. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -388,7 +398,7 @@ Combine with [`VertexHelper.AddVert`](/wasm/api/types/unityengine-ui/vertexhelpe
 
 ### Dispose
 
-Dispose releases the helper's internal lists once the mesh is filled. Call it when you are done so the memory is returned. (world script)
+Releases the helper's internal lists. Call it once the mesh is filled and you are done, and the memory is returned. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -426,7 +436,7 @@ Combine with [`VertexHelper.FillMesh`](/wasm/api/types/unityengine-ui/vertexhelp
 
 ### FillMesh
 
-FillMesh writes the collected vertices and triangles into a Mesh, replacing what it had. Creating the Mesh in code needs a world script. (world script)
+Writes the collected vertices and triangles into a Mesh, replacing what it had. Creating the Mesh in code needs a world script. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -464,7 +474,7 @@ Combine with [`MeshFilter.mesh`](/wasm/api/types/unityengine/meshfilter#mesh). [
 
 ### PopulateUIVertex
 
-PopulateUIVertex copies one stored vertex into a UIVertex you pass by ref, so you can read or modify it. (world script)
+Copies one stored vertex into a UIVertex you pass by ref, where you can read or modify it. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -506,7 +516,7 @@ Combine with [`VertexHelper.SetUIVertex`](/wasm/api/types/unityengine-ui/vertexh
 
 ### SetUIVertex
 
-SetUIVertex overwrites a stored vertex by index. Moving one corner up turns the quad into a slanted banner. (world script)
+Overwrites a stored vertex by index. Move one corner up and the quad becomes a slanted banner. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -548,8 +558,8 @@ Combine with [`VertexHelper.PopulateUIVertex`](/wasm/api/types/unityengine-ui/ve
 
 ## Combine with
 
-These are often used together with this type: [`Mesh`](/wasm/api/types/unityengine/mesh), [`BaseMeshEffect`](/wasm/api/types/unityengine-ui/basemesheffect), [`MeshFilter`](/wasm/api/types/unityengine/meshfilter).
+You will often use this type together with [`Mesh`](/wasm/api/types/unityengine/mesh), [`BaseMeshEffect`](/wasm/api/types/unityengine-ui/basemesheffect) and [`MeshFilter`](/wasm/api/types/unityengine/meshfilter).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

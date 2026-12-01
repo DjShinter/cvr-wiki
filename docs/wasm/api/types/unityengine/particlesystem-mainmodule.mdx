@@ -4,15 +4,17 @@ description: "UnityEngine.ParticleSystem.MainModule for ChilloutVR WASM scripts:
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: The main settings of a particle system: duration, looping, start speed, size, color, lifetime, gravity and simulation space. Get it from `particleSystem.main`. It has 45 bound members and works in worlds and props. In avatars, 45 members throw in the current game build and none run.
+The core settings of a particle system: duration, looping, start speed, size, color, lifetime, gravity and simulation space. You get it from `particleSystem.main`. Scripts in worlds and props can use 45 bound members. Avatar scripts are a different story in the current game build: 45 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.ParticleSystem.MainModule](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Recolor and resize a prop effect** (prop script). Each press cycles the start color, gives particles a random size between 5 and 15 centimetres, adds light gravity and caps the particle count. Writes through the module apply to the system immediately.
+### Recolor and resize a prop effect
+
+Each press moves on to the next start color, gives particles a random size between 5 and 15 centimetres, adds a little gravity and caps the particle count. Anything you write through the module applies to the system right away. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -40,7 +42,15 @@ public partial class EffectSettings : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -94,7 +104,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### cullingMode
 
-Setting `cullingMode` to `AlwaysSimulate` keeps a looping campfire simulating while nobody looks at it, so it is not visibly restarting when a player turns around. `Automatic` lets Unity pause it offscreen to save time. (prop script)
+`AlwaysSimulate` keeps a looping campfire simulating while nobody is looking at it, and players turning around do not see it visibly restart. `Automatic` lets Unity pause it offscreen to save time. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -122,7 +132,7 @@ Combine with [`ParticleSystem.Play`](/wasm/api/types/unityengine/particlesystem#
 
 ### customSimulationSpace
 
-With `simulationSpace` set to `Custom`, particles move with the transform in `customSimulationSpace` instead of the emitter. Here smoke inside a moving train carriage stays with the carriage while the chimney itself can bob around. (prop script)
+When `simulationSpace` is `Custom`, particles move with the transform in `customSimulationSpace` rather than with the emitter. Smoke inside a moving train carriage stays with the carriage here, while the chimney itself is free to bob around. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
 
@@ -150,7 +160,7 @@ Combine with [`ParticleSystem.MainModule.simulationSpace`](/wasm/api/types/unity
 
 ### duration
 
-`duration` can only change while the system is stopped, so the script stops and clears it, sets the new length, turns looping off and plays it again together with a splash sound. (prop script)
+You can only change the duration while the system is stopped. The script stops and clears it, sets the new length, turns looping off, and plays it again along with a splash sound. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -181,7 +191,7 @@ Combine with [`ParticleSystem.Stop`](/wasm/api/types/unityengine/particlesystem#
 
 ### emitterVelocity
 
-In `Custom` mode the system uses `emitterVelocity` for inherited velocity instead of measuring the transform. Feeding it the rocket's Rigidbody velocity every frame, read with `GetPointVelocity` at its `worldCenterOfMass`, makes the exhaust inherit the real physics speed. (prop script)
+In `Custom` mode the system takes inherited velocity from `emitterVelocity` rather than measuring the transform. The script feeds it the rocket Rigidbody's velocity every frame, read with `GetPointVelocity` at its `worldCenterOfMass`, and the exhaust inherits the real physics speed. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -207,7 +217,7 @@ Combine with [`ParticleSystem.MainModule.emitterVelocityMode`](/wasm/api/types/u
 
 ### emitterVelocityMode
 
-`emitterVelocityMode` decides where the emitter's own velocity comes from when particles inherit it: the Transform movement, an attached Rigidbody, or a `Custom` value you set yourself. (prop script)
+Where the emitter's own velocity comes from when particles inherit it: the Transform's movement, an attached Rigidbody, or a `Custom` value you set yourself. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -236,7 +246,7 @@ Combine with [`ParticleSystem.MainModule.emitterVelocity`](/wasm/api/types/unity
 
 ### flipRotation
 
-`flipRotation` is the share of particles (0 to 1) that rotate in the opposite direction, so half the falling leaves spin clockwise and half counterclockwise. Combined with a random start rotation it hides repetition. (prop script)
+The share of particles, from 0 to 1, that rotate the opposite way. Half the falling leaves spin clockwise and half counterclockwise, and with a random start rotation added the repetition is hard to spot. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -264,7 +274,7 @@ Combine with [`ParticleSystem.MainModule.startRotation`](/wasm/api/types/unityen
 
 ### gravityModifier
 
-`gravityModifier` is a `MinMaxCurve` that scales gravity for every particle. The button switches debris between Earth gravity and a moon level of 0.16 for a low gravity room. (prop script)
+A `MinMaxCurve` that scales gravity for every particle. In a low gravity room, the button switches debris between Earth gravity and a moon level of 0.16. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -292,7 +302,7 @@ Combine with [`ParticleSystem.MainModule.gravityModifierMultiplier`](/wasm/api/t
 
 ### gravityModifierMultiplier
 
-`gravityModifierMultiplier` scales the gravity curve without replacing it, so a UI slider wired to `SetGravity` can push sparks down or make them float upward with negative values. (prop script)
+Scales the gravity curve without replacing it. Wire a UI slider to `SetGravity` and it can push sparks down, or with negative values make them float upward. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -317,7 +327,7 @@ Combine with [`ParticleSystem.MainModule.gravityModifier`](/wasm/api/types/unity
 
 ### gravitySource
 
-`gravitySource` picks whether `gravityModifier` scales the 3D or the 2D physics gravity, which matters for a 2D arcade cabinet inside a world where `Physics2D.gravity` was changed. (prop script)
+Picks whether `gravityModifier` scales the 3D or the 2D physics gravity. It matters for something like a 2D arcade cabinet inside a world where `Physics2D.gravity` was changed. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -345,7 +355,7 @@ Combine with [`ParticleSystem.MainModule.gravityModifier`](/wasm/api/types/unity
 
 ### loop
 
-With `loop` on the cannon keeps firing for a party, with it off it plays one burst and the pop sound marks the single shot. Stop the system first so the change applies cleanly. (prop script)
+With `loop` on, the party cannon keeps firing; with it off, it plays one burst and the pop sound marks the single shot. Stop the system first and the change applies cleanly. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -374,7 +384,7 @@ Combine with [`ParticleSystem.Play`](/wasm/api/types/unityengine/particlesystem#
 
 ### maxParticles
 
-`maxParticles` caps how many particles can be alive at once. A quality toggle in a world menu can lower it for players on weaker machines; `particleCount` shows how many are alive now. (prop script)
+Caps how many particles can be alive at once. A quality toggle in a world menu can lower it for players on weaker machines, and `particleCount` tells you how many are alive right now. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -402,7 +412,7 @@ Combine with [`ParticleSystem.particleCount`](/wasm/api/types/unityengine/partic
 
 ### playOnAwake
 
-`playOnAwake` tells you whether the system started by itself. If it was left off in the editor, this script starts the effect a couple of seconds after the world loads instead. (prop script)
+Tells you whether the system started on its own. If it was left off in the editor, this script starts the effect a couple of seconds after the world loads instead. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -428,7 +438,7 @@ Combine with [`ParticleSystem.Play`](/wasm/api/types/unityengine/particlesystem#
 
 ### prewarm
 
-`prewarm` only works on looping systems and makes the effect start as if it had already run for one full cycle, so mist is already spread out the moment it restarts instead of growing from the emitter. (prop script)
+Only works on looping systems. The effect starts as if it had already run one full cycle, and mist is already spread out the moment it restarts rather than growing from the emitter. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -456,7 +466,7 @@ Combine with [`ParticleSystem.MainModule.loop`](/wasm/api/types/unityengine/part
 
 ### ringBufferLoopRange
 
-`ringBufferLoopRange` is the part of the particle lifetime (0 to 1) that repeats while a particle waits to be replaced. Splats fade in, then hold in the middle of their lifetime until the 300 particle limit forces the oldest out. (prop script)
+The part of the particle lifetime, from 0 to 1, that repeats while a particle waits to be replaced. Splats fade in and then hold in the middle of their lifetime until the 300 particle limit forces the oldest out. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -484,7 +494,7 @@ Combine with [`ParticleSystem.MainModule.ringBufferMode`](/wasm/api/types/unitye
 
 ### ringBufferMode
 
-`ringBufferMode` keeps particles alive past their lifetime until new ones need the slot. With `PauseUntilReplaced` the last 100 footprints stay on the ground, with `Disabled` they vanish normally. (prop script)
+Keeps particles alive past their lifetime until new ones need the slot. `PauseUntilReplaced` leaves the last 100 footprints on the ground; with `Disabled` they vanish as usual. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -511,7 +521,7 @@ Combine with [`ParticleSystem.MainModule.ringBufferLoopRange`](/wasm/api/types/u
 
 ### scalingMode
 
-With `scalingMode` set to `Hierarchy` the effect scales with every parent, so when the prop root grows the magic aura grows with it. `Local` only listens to the system's own transform and `Shape` only scales the emitter shape. (prop script)
+Set to `Hierarchy`, the effect scales with every parent, and the magic aura grows when the prop root does. `Local` only listens to the system's own transform, and `Shape` only scales the emitter shape. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -539,7 +549,7 @@ Combine with [`Transform.localScale`](/wasm/api/types/unityengine/transform#loca
 
 ### simulationSpace
 
-In `World` space emitted embers stay behind when a player swings the torch, leaving a trail. In `Local` space they move with the torch as if glued to it. (prop script)
+In `World` space, embers stay behind when a player swings the torch and leave a trail. In `Local` space they move with the torch as if glued to it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -565,7 +575,7 @@ Combine with [`ParticleSystem.MainModule.customSimulationSpace`](/wasm/api/types
 
 ### simulationSpeed
 
-`simulationSpeed` scales the whole simulation of one system. Calling `SetSpeed(0.2)` from a button slows every listed effect for a slow motion moment without touching `Time.timeScale`. (prop script)
+Scales the whole simulation of one system. A button calls `SetSpeed(0.2)` and every listed effect slows down for a slow motion moment, with `Time.timeScale` left alone. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -596,7 +606,7 @@ Combine with [`ParticleSystem.MainModule.useUnscaledTime`](/wasm/api/types/unity
 
 ### startColor
 
-`startColor` takes a `MinMaxGradient`. Two colors make each particle pick a random color between them, so a team flare mixes the team color with a lighter tint. (prop script)
+Takes a `MinMaxGradient`. Give it two colors and each particle picks a random color between them; a team flare mixes the team color with a lighter tint this way. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -625,7 +635,7 @@ Combine with [`ParticleSystem.MinMaxGradient`](/wasm/api/types/unityengine/parti
 
 ### startDelay
 
-`startDelay` with two constants waits a random time in that range before the system starts emitting, so several firework systems sharing this script go off out of sync. (prop script)
+Given two constants, the system waits a random time in that range before it starts emitting. Several firework systems sharing this script then go off out of sync. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -653,7 +663,7 @@ Combine with [`ParticleSystem.MainModule.startDelayMultiplier`](/wasm/api/types/
 
 ### startDelayMultiplier
 
-`startDelayMultiplier` scales the start delay curve; with a constant delay of 1 it equals the delay in seconds, which is easy to drive from a UnityEvent argument. (prop script)
+Scales the start delay curve. With a constant delay of 1 it equals the delay in seconds, easy to drive from a UnityEvent argument. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -679,7 +689,7 @@ Combine with [`ParticleSystem.MainModule.startDelay`](/wasm/api/types/unityengin
 
 ### startLifetime
 
-`startLifetime` is how long each particle lives. Longer, slightly randomised lifetimes turn a thin wisp into a thick smoke column. (prop script)
+How long each particle lives. Longer, slightly randomised lifetimes turn a thin wisp into a thick column of smoke. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -708,7 +718,7 @@ Combine with [`ParticleSystem.MainModule.startLifetimeMultiplier`](/wasm/api/typ
 
 ### startLifetimeMultiplier
 
-`startLifetimeMultiplier` scales the configured lifetime curve, so the flame gets taller as the fuel slider rises while keeping its randomness. (prop script)
+Scales the configured lifetime curve. As the fuel slider rises the flame gets taller and keeps its randomness. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -734,7 +744,7 @@ Combine with [`ParticleSystem.MainModule.startLifetime`](/wasm/api/types/unityen
 
 ### startRotation
 
-`startRotation` is in radians, so a range from 0 to two pi gives every debris particle a random facing before 30 of them are emitted. (prop script)
+The value is in radians. A range from 0 to two pi gives each debris particle a random facing before 30 of them are emitted. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -760,7 +770,7 @@ Combine with [`ParticleSystem.MainModule.startRotation3D`](/wasm/api/types/unity
 
 ### startRotation3D
 
-`startRotation3D` switches from a single rotation to separate X, Y and Z rotations, which mesh particles such as coins need to land at random angles. (prop script)
+Switches from one rotation to separate X, Y and Z rotations. Mesh particles such as coins need this to land at random angles. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -789,7 +799,7 @@ Combine with [`ParticleSystem.MainModule.startRotationX`](/wasm/api/types/unitye
 
 ### startRotationMultiplier
 
-`startRotationMultiplier` scales the 2D start rotation; with a constant curve it is the rotation in radians, so the script converts the degrees passed in from a UI control. (prop script)
+Scales the 2D start rotation. With a constant curve it is the rotation in radians, and the script converts the degrees coming in from a UI control. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -815,7 +825,7 @@ Combine with [`ParticleSystem.MainModule.startRotation`](/wasm/api/types/unityen
 
 ### startRotationX
 
-`startRotationX` sets the start pitch of mesh particles in radians and only applies while `startRotation3D` is on. This gives each falling card a random pitch between the two inspector angles. (prop script)
+Start pitch of mesh particles in radians, applied only while `startRotation3D` is on. Each falling card gets a random pitch between the two inspector angles. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -844,7 +854,7 @@ Combine with [`ParticleSystem.MainModule.startRotation3D`](/wasm/api/types/unity
 
 ### startRotationXMultiplier
 
-`startRotationXMultiplier` scales the X start rotation curve without replacing it, handy for a slider that tilts every new particle around the X axis. (prop script)
+Scales the X start rotation curve without replacing it. A slider can tilt every new particle around the X axis with it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -871,7 +881,7 @@ Combine with [`ParticleSystem.MainModule.startRotationX`](/wasm/api/types/unitye
 
 ### startRotationY
 
-`startRotationY` sets the start yaw of mesh particles in radians and only applies while `startRotation3D` is on. This gives each falling card a random yaw between the two inspector angles. (prop script)
+Start yaw of mesh particles in radians, applied only while `startRotation3D` is on. Each falling card gets a random yaw between the two inspector angles. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -900,7 +910,7 @@ Combine with [`ParticleSystem.MainModule.startRotation3D`](/wasm/api/types/unity
 
 ### startRotationYMultiplier
 
-`startRotationYMultiplier` scales the Y start rotation curve without replacing it, handy for a slider that tilts every new particle around the Y axis. (prop script)
+Scales the Y start rotation curve without replacing it. A slider can tilt every new particle around the Y axis with it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -927,7 +937,7 @@ Combine with [`ParticleSystem.MainModule.startRotationY`](/wasm/api/types/unitye
 
 ### startRotationZ
 
-`startRotationZ` sets the start roll of mesh particles in radians and only applies while `startRotation3D` is on. This gives each falling card a random roll between the two inspector angles. (prop script)
+Start roll of mesh particles in radians, applied only while `startRotation3D` is on. Each falling card gets a random roll between the two inspector angles. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -956,7 +966,7 @@ Combine with [`ParticleSystem.MainModule.startRotation3D`](/wasm/api/types/unity
 
 ### startRotationZMultiplier
 
-`startRotationZMultiplier` scales the Z start rotation curve without replacing it, handy for a slider that tilts every new particle around the Z axis. (prop script)
+Scales the Z start rotation curve without replacing it. A slider can tilt every new particle around the Z axis with it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -983,7 +993,7 @@ Combine with [`ParticleSystem.MainModule.startRotationZ`](/wasm/api/types/unitye
 
 ### startSize
 
-`startSize` is a `MinMaxCurve` in metres. Switching between two ranges gives a bubble machine a small and a big setting, each with random variation. (prop script)
+A `MinMaxCurve` in metres. Switching between two ranges gives a bubble machine a small and a big setting, both with random variation. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1009,7 +1019,7 @@ Combine with [`ParticleSystem.MainModule.startSizeMultiplier`](/wasm/api/types/u
 
 ### startSize3D
 
-With `startSize3D` on, the X, Y and Z sizes are set separately, here making thin, tall raindrops out of a mesh or billboard particle. (prop script)
+Turn it on to set X, Y and Z sizes separately. Here it turns a mesh or billboard particle into thin, tall raindrops. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1037,7 +1047,7 @@ Combine with [`ParticleSystem.MainModule.startSizeX`](/wasm/api/types/unityengin
 
 ### startSizeMultiplier
 
-`startSizeMultiplier` scales the start size curve. Making new particles bigger as the reference object moves away keeps a distant beacon readable without changing its shape. (prop script)
+Scales the start size curve. New particles get bigger as the reference object moves away, and a distant beacon stays readable without changing shape. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1063,7 +1073,7 @@ Combine with [`ParticleSystem.MainModule.startSize`](/wasm/api/types/unityengine
 
 ### startSizeX
 
-`startSizeX` is the start size along X and only takes effect while `startSize3D` is on; here each new particle gets a random X size between the inspector values. (prop script)
+Start size along X, used only while `startSize3D` is on. Each new particle gets a random X size between the inspector values. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1092,7 +1102,7 @@ Combine with [`ParticleSystem.MainModule.startSize3D`](/wasm/api/types/unityengi
 
 ### startSizeXMultiplier
 
-`startSizeXMultiplier` scales only the X size curve, so a slider can stretch new particles along one axis. (prop script)
+Scales only the X size curve. A slider stretches new particles along that one axis. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1119,7 +1129,7 @@ Combine with [`ParticleSystem.MainModule.startSizeX`](/wasm/api/types/unityengin
 
 ### startSizeY
 
-`startSizeY` is the start size along Y and only takes effect while `startSize3D` is on; here each new particle gets a random Y size between the inspector values. (prop script)
+Start size along Y, used only while `startSize3D` is on. Each new particle gets a random Y size between the inspector values. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1148,7 +1158,7 @@ Combine with [`ParticleSystem.MainModule.startSize3D`](/wasm/api/types/unityengi
 
 ### startSizeYMultiplier
 
-`startSizeYMultiplier` scales only the Y size curve, so a slider can stretch new particles along one axis. (prop script)
+Scales only the Y size curve. A slider stretches new particles along that one axis. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1175,7 +1185,7 @@ Combine with [`ParticleSystem.MainModule.startSizeY`](/wasm/api/types/unityengin
 
 ### startSizeZ
 
-`startSizeZ` is the start size along Z and only takes effect while `startSize3D` is on; here each new particle gets a random Z size between the inspector values. (prop script)
+Start size along Z, used only while `startSize3D` is on. Each new particle gets a random Z size between the inspector values. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1204,7 +1214,7 @@ Combine with [`ParticleSystem.MainModule.startSize3D`](/wasm/api/types/unityengi
 
 ### startSizeZMultiplier
 
-`startSizeZMultiplier` scales only the Z size curve, so a slider can stretch new particles along one axis. (prop script)
+Scales only the Z size curve. A slider stretches new particles along that one axis. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1231,7 +1241,7 @@ Combine with [`ParticleSystem.MainModule.startSizeZ`](/wasm/api/types/unityengin
 
 ### startSpeed
 
-`startSpeed` is the speed in metres per second along the emission direction. The nozzle switches between a gentle shower and a jet and changes the spray sound pitch to match. (prop script)
+Speed in metres per second along the emission direction. The nozzle switches between a gentle shower and a jet, and the spray sound's pitch changes to match. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1258,7 +1268,7 @@ Combine with [`ParticleSystem.MainModule.startSpeedMultiplier`](/wasm/api/types/
 
 ### startSpeedMultiplier
 
-`startSpeedMultiplier` scales the speed curve. The faster the fan Rigidbody spins, the faster new air particles leave it. (prop script)
+Scales the speed curve. The faster the fan Rigidbody spins, the faster new air particles leave it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1283,7 +1293,7 @@ Combine with [`ParticleSystem.MainModule.startSpeed`](/wasm/api/types/unityengin
 
 ### stopAction
 
-`stopAction` runs when a non looping system finishes. `Disable` turns the GameObject off again, so the puff object is reusable: the button reactivates it and plays it. (prop script)
+Runs when a non looping system finishes. `Disable` turns the GameObject off again, and the puff object can be reused: the button reactivates it and plays it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1311,7 +1321,7 @@ Combine with [`ParticleSystem.MainModule.loop`](/wasm/api/types/unityengine/part
 
 ### useUnscaledTime
 
-`useUnscaledTime` makes the system run on real time, so menu sparkles keep moving even if the world sets `Time.timeScale` to zero for a pause. (prop script)
+Runs the system on real time. Menu sparkles keep moving even when the world sets `Time.timeScale` to zero for a pause. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1337,8 +1347,8 @@ Combine with [`ParticleSystem.MainModule.simulationSpeed`](/wasm/api/types/unity
 
 ## Combine with
 
-These are often used together with this type: [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve), [`ParticleSystem.MinMaxGradient`](/wasm/api/types/unityengine/particlesystem-minmaxgradient), [`ParticleSystem.EmissionModule`](/wasm/api/types/unityengine/particlesystem-emissionmodule).
+You will often use this type together with [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve), [`ParticleSystem.MinMaxGradient`](/wasm/api/types/unityengine/particlesystem-minmaxgradient) and [`ParticleSystem.EmissionModule`](/wasm/api/types/unityengine/particlesystem-emissionmodule).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

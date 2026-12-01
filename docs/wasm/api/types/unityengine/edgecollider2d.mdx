@@ -4,17 +4,19 @@ description: "UnityEngine.EdgeCollider2D for ChilloutVR WASM scripts: 10 bound m
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A 2D collider made of a line of connected segments, not closed. Good for terrain lines and drawn tracks. Only kept on world content. It has 10 bound members and works in worlds and props. In avatars, 10 members throw in the current game build and none run.
+A 2D collider made of a line of connected segments that does not close. Good for terrain lines and drawn tracks. Only kept on world content. Scripts in worlds and props can use 10 bound members. Avatar scripts are a different story in the current game build: 10 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on worlds; on other content it is stripped when the content loads.
+The game keeps this component on worlds and strips it from other content when it loads.
 
-Unity reference: [UnityEngine.EdgeCollider2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/edgecollider2d) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/edgecollider2d); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Draw a ramp for a 2D marble** (world script). Adds a point every ten centimeters as the player moves a pen across a board, rebuilds the edge collider from the list and mirrors it with a line renderer so marbles roll along what was drawn.
+### Draw a ramp for a 2D marble
+
+As the player moves a pen across a board, the script adds a point every ten centimeters, rebuilds the edge collider from the list and mirrors it with a line renderer, and marbles roll along whatever was drawn. This one is a world script.
 
 ```csharp
 using System.Collections.Generic;
@@ -53,7 +55,15 @@ public partial class DrawnRamp : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -72,7 +82,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### adjacentEndPoint
 
-adjacentEndPoint is a ghost point after the last one, used so a ball rolls smoothly onto the next edge piece instead of catching on the seam. (world script)
+A ghost point after the last one. With adjacentEndPoint set, a ball rolls smoothly onto the next edge piece instead of catching on the seam. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -97,7 +107,7 @@ Combine with [`EdgeCollider2D.useAdjacentEndPoint`](/wasm/api/types/unityengine/
 
 ### adjacentStartPoint
 
-adjacentStartPoint is a ghost point before the first one, the counterpart of adjacentEndPoint for the start of the edge. (world script)
+The ghost point before the first one, the counterpart of adjacentEndPoint for the start of the edge. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -123,7 +133,7 @@ Combine with [`EdgeCollider2D.useAdjacentStartPoint`](/wasm/api/types/unityengin
 
 ### edgeCount
 
-edgeCount is the number of line segments, always one less than pointCount. (world script)
+The number of line segments, always one less than pointCount. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -147,7 +157,7 @@ Combine with [`EdgeCollider2D.pointCount`](/wasm/api/types/unityengine/edgecolli
 
 ### edgeRadius
 
-edgeRadius gives the line a rounded thickness, so fast objects tunnel through it less. (world script)
+Gives the line a rounded thickness. Fast objects tunnel through it less with some edgeRadius. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -172,7 +182,7 @@ Combine with [`EdgeCollider2D.SetPoints`](/wasm/api/types/unityengine/edgecollid
 
 ### pointCount
 
-pointCount is the number of points. A drawing toy stops accepting new points when the limit is reached. (world script)
+The number of points. A drawing toy checks pointCount and stops accepting new points at its limit. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -197,7 +207,7 @@ Combine with [`EdgeCollider2D.SetPoints`](/wasm/api/types/unityengine/edgecollid
 
 ### points
 
-points is the array of local space points. The script draws the collider shape with a LineRenderer so players can see the track. (world script)
+The array of local space points. The script draws the collider shape with a LineRenderer from these points so players can see the track. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -224,7 +234,7 @@ Combine with [`LineRenderer.SetPosition`](/wasm/api/types/unityengine/linerender
 
 ### Reset
 
-Reset puts the collider back to its default two point line. The button wipes a player drawn track. (world script)
+Puts the collider back to its default two point line. The button calls Reset to wipe a player drawn track. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -249,7 +259,7 @@ Combine with [`EdgeCollider2D.SetPoints`](/wasm/api/types/unityengine/edgecollid
 
 ### SetPoints
 
-SetPoints replaces the points from a list and returns whether it worked. A wavy floor for a 2D marble game is built in code. (world script)
+Replaces the points from a list and returns whether it worked. The example builds a wavy floor for a 2D marble game in code with SetPoints. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -277,7 +287,7 @@ Combine with [`EdgeCollider2D.pointCount`](/wasm/api/types/unityengine/edgecolli
 
 ### useAdjacentEndPoint
 
-useAdjacentEndPoint turns the end ghost point on or off. (world script)
+Turns the end ghost point on or off. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -302,7 +312,7 @@ Combine with [`EdgeCollider2D.adjacentEndPoint`](/wasm/api/types/unityengine/edg
 
 ### useAdjacentStartPoint
 
-useAdjacentStartPoint turns the start ghost point on or off. (world script)
+Turns the start ghost point on or off. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -327,8 +337,8 @@ Combine with [`EdgeCollider2D.adjacentStartPoint`](/wasm/api/types/unityengine/e
 
 ## Combine with
 
-These are often used together with this type: [`Collider2D`](/wasm/api/types/unityengine/collider2d), [`LineRenderer`](/wasm/api/types/unityengine/linerenderer), [`CompositeCollider2D`](/wasm/api/types/unityengine/compositecollider2d).
+You will often use this type together with [`Collider2D`](/wasm/api/types/unityengine/collider2d), [`LineRenderer`](/wasm/api/types/unityengine/linerenderer) and [`CompositeCollider2D`](/wasm/api/types/unityengine/compositecollider2d).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.Projector",
-  "summary": "The built-in render pipeline projector, which projects a material onto surfaces, for decals, blob shadows or spotlights with cookies.",
+  "summary": "The built-in render pipeline's projector. It projects a material onto surfaces for decals, blob shadows or spotlights with cookies.",
   "example": {
     "title": "A projected spotlight that zooms",
     "target": "world",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StageProjector : WasmBehaviour\n{\n    public Projector projector;\n    public float minAngle = 10f;\n    public float maxAngle = 40f;\n\n    [ExternallyVisible]\n    public void SetZoom(float amount)\n    {\n        projector.orthographic = false;\n        projector.fieldOfView = Mathf.Lerp(maxAngle, minAngle, amount);\n        projector.nearClipPlane = 0.1f;\n        projector.farClipPlane = 15f;\n    }\n}\n",
-    "explanation": "A stage slider narrows the projector `fieldOfView` to focus the projected pattern on a performer. The projector material needs a shader made for projectors."
+    "explanation": "A slider on the stage narrows the projector's `fieldOfView` to focus the projected pattern on a performer. The projector material needs a shader written for projectors."
   },
   "combine": [
     "UnityEngine.Material",
@@ -15,7 +15,7 @@
     "aspectRatio": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WideSign : WasmBehaviour\n{\n    public Projector projector;\n\n\n    void Start()\n    {\n        projector.aspectRatio = 16f / 9f;\n    }\n}\n",
-      "explanation": "aspectRatio is width over height of the projection. A widescreen logo projected on a floor needs 16:9.",
+      "explanation": "Width over height of the projection. Projecting a widescreen logo onto a floor needs 16:9.",
       "combine": [
         "UnityEngine.Projector.fieldOfView"
       ]
@@ -23,7 +23,7 @@
     "farClipPlane": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ShortReach : WasmBehaviour\n{\n    public Projector projector;\n\n\n    void Start()\n    {\n        projector.farClipPlane = 3f;\n    }\n}\n",
-      "explanation": "farClipPlane limits how far the projection reaches, so a blob shadow under a prop does not paint distant floors.",
+      "explanation": "Limits how far the projection reaches. A blob shadow under a prop then does not paint floors far below it.",
       "combine": [
         "UnityEngine.Projector.nearClipPlane"
       ]
@@ -31,7 +31,7 @@
     "fieldOfView": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpotSize : WasmBehaviour\n{\n    public Projector projector;\n\n\n    [ExternallyVisible]\n    public void SetSize(float size)\n    {\n        projector.fieldOfView = Mathf.Lerp(10f, 60f, size);\n    }\n}\n",
-      "explanation": "fieldOfView is the vertical angle in perspective mode. A slider widens a projected spotlight cookie.",
+      "explanation": "Vertical angle in perspective mode. A slider widens a projected spotlight cookie.",
       "combine": [
         "UnityEngine.Projector.orthographic"
       ]
@@ -39,7 +39,7 @@
     "ignoreLayers": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SkipPlayers : WasmBehaviour\n{\n    public Projector projector;\n    public LayerMask ignore;\n\n    void Start()\n    {\n        projector.ignoreLayers = ignore.value;\n    }\n}\n",
-      "explanation": "ignoreLayers is a layer bitmask the projector does not draw onto, so a decal skips player avatars.",
+      "explanation": "A layer bitmask of what the projector does not draw onto. The decal skips player avatars this way.",
       "combine": [
         "UnityEngine.LayerMask"
       ]
@@ -47,7 +47,7 @@
     "material": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DecalSwap : WasmBehaviour\n{\n    public Projector projector;\n    public Material[] decals;\n    private int index;\n\n    [ExternallyVisible]\n    public void NextDecal()\n    {\n        index = (index + 1) % decals.Length;\n        projector.material = decals[index];\n    }\n}\n",
-      "explanation": "material is the projector shader material that gets drawn onto surfaces. A graffiti wall cycles decals.",
+      "explanation": "The projector shader material drawn onto surfaces. The graffiti wall cycles through decals.",
       "combine": [
         "UnityEngine.Material"
       ]
@@ -55,7 +55,7 @@
     "nearClipPlane": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class NearSkip : WasmBehaviour\n{\n    public Projector projector;\n\n\n    void Start()\n    {\n        projector.nearClipPlane = 0.5f;\n    }\n}\n",
-      "explanation": "nearClipPlane skips surfaces closer than this, so the projector housing itself is not painted.",
+      "explanation": "Surfaces closer than this are skipped, and the projector housing itself does not get painted.",
       "combine": [
         "UnityEngine.Projector.farClipPlane"
       ]
@@ -63,7 +63,7 @@
     "orthographic": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FlatDecal : WasmBehaviour\n{\n    public Projector projector;\n\n\n    void Start()\n    {\n        projector.orthographic = true;\n        projector.orthographicSize = 1f;\n    }\n}\n",
-      "explanation": "orthographic switches to parallel projection, so a decal keeps its size regardless of distance.",
+      "explanation": "Switches to parallel projection. A decal keeps its size no matter the distance.",
       "combine": [
         "UnityEngine.Projector.orthographicSize"
       ]
@@ -71,7 +71,7 @@
     "orthographicSize": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BlobShadow : WasmBehaviour\n{\n    public Projector projector;\n    public Transform owner;\n\n    void Update()\n    {\n        projector.orthographic = true;\n        projector.orthographicSize = 0.3f + owner.localScale.x * 0.5f;\n    }\n}\n",
-      "explanation": "orthographicSize is half the height of the projection in orthographic mode. A blob shadow grows with the object above it.",
+      "explanation": "Half the height of the projection in orthographic mode. The blob shadow grows with the object above it.",
       "combine": [
         "UnityEngine.Projector.orthographic"
       ]

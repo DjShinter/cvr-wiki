@@ -1,19 +1,17 @@
 ---
 title: Turn-Based Game
-description: Two-player turn-based grid game (tic-tac-toe) with owner-authoritative move validation and state broadcast. World context.
+description: A two-player tic-tac-toe game for worlds where the instance owner validates every move and broadcasts the board.
 tags: [wasm, examples, world, game, turn-based, networking]
 source: docs/examples/world/TurnBasedGame.cs
 ---
 
-TL;DR: A 3×3 tic-tac-toe board where player order is determined by join order (first two players become X and O). The **instance owner** validates every move: clients who click a cell send a `MSG_MOVE` to the owner; the owner applies it if legal and broadcasts the new state to everyone. Demonstrates owner-authoritative networking, turn alternation, and deferring state changes to a single authority.
-
-**Context**: World. The script only uses calls that props have too, but a shared game board belongs to the world.
+This is a 3×3 tic-tac-toe board where join order decides the players: the first two to join become X and O. The instance owner validates every move. A client who clicks a cell sends a `MSG_MOVE` to the owner, and the owner applies it if it is legal and broadcasts the new state to everyone. It is a small, complete example of turn-based play with a single authority. The script only uses calls that props have too, but a shared game board belongs in the world.
 
 ## Scene setup
 
-Build a world Canvas with a 3×3 grid of buttons. Each button's `onClick` calls `OnCellClicked(int)` on the `TurnBasedGame` component with a static int argument, `0` for the top-left cell through `8` for the bottom-right. The build rewires this to `TriggerScriptEventInt`.
+Build a world Canvas with a 3×3 grid of buttons. Each button's `onClick` calls `OnCellClicked(int)` on the `TurnBasedGame` component with a static int argument, from `0` for the top-left cell through `8` for the bottom-right, and the build rewires this to `TriggerScriptEventInt`.
 
-Each cell has a `TextMeshProUGUI` child; populate the `cellLabels[]` array in order 0..8. Add a `statusLabel` (TMP) for turn / winner messages and a Reset button wired to `OnResetClicked`. Both targets are `public` and `[ExternallyVisible]`.
+Give each cell a `TextMeshProUGUI` child and fill the `cellLabels[]` array in order 0..8. Add a `statusLabel` (TMP) for turn and winner messages and a Reset button wired to `OnResetClicked`. Both targets are `public` and `[ExternallyVisible]`.
 
 ## Message protocol
 
@@ -23,7 +21,7 @@ MSG_STATE = 2   [1 byte tag][9 bytes board][1 byte currentTurn][1 byte winner]
 MSG_RESET = 3   [1 byte tag]
 ```
 
-All messages use `SendType.Reliable`. Moves and resets from non-owners go only to the owner (`new short[] { owner.GetNetworkId() }`). Snapshots from the owner go to everyone (`playerIds: null`). Each message is built with a `BufferWriter` and read with a `BufferReader`.
+All messages use `SendType.Reliable`. Moves and resets from other players go only to the owner (`new short[] { owner.GetNetworkId() }`), while snapshots from the owner go to everyone (`playerIds: null`). Each message is built with a `BufferWriter` and read with a `BufferReader`.
 
 ## The authority loop
 
@@ -38,45 +36,33 @@ sequenceDiagram
   Note over O: The owner's own click is applied directly, then MSG_STATE goes out
 ```
 
-Players never write to their local board from a click. They either mutate through the owner, or via an incoming `MSG_STATE` from the owner. This keeps the game consistent even if a non-owner's view is behind by a frame.
+Players never write to their local board from a click. The board only changes through the owner or through an incoming `MSG_STATE` from the owner, which keeps the game consistent even if another player's view is a frame behind.
 
-## Dos
+## Design notes
 
-**Make the instance owner the sole writer** of shared state. Every authoritative mutation path (`ApplyMove`, `ResetLocal`) is only called from an `IsInstanceOwner()` branch or inside an owner-received message handler.
+The instance owner is the only writer of shared state. Every path that changes it (`ApplyMove`, `ResetLocal`) is only called from an `IsInstanceOwner()` branch or inside a handler for a message the owner received. `OnCellClicked` only changes `board[]` directly when the clicker is the instance owner. That path exists for the owner's own clicks, so keep it closed to everyone else.
 
-**Verify sender identity** on every inbound message. A non-owner client shouldn't spoof a `MSG_STATE` to rewrite the board; reject anything whose sender isn't the current owner.
+Check the sender on every inbound message. Another client shouldn't be able to spoof a `MSG_STATE` and rewrite the board, so reject anything whose sender isn't the current owner. For `MSG_MOVE`, the marker (X or O) comes from the sender's Player identity, never from something the client claims.
 
-**Include sender in auth check.** For `MSG_MOVE`, the marker (X vs O) is derived from the sender's Player identity, not from a client-supplied claim.
+`MSG_STATE` goes out once per legal move rather than every frame, which for two players clicking at typical rates is a handful of messages per minute. The owner also broadcasts from `OnPlayerJoined` so late joiners get the current state straight away. Moves use `SendType.Reliable` rather than `SendType.Unreliable`, because a dropped move means a lost turn and a frustrated player.
 
-**Broadcast on join** (`OnPlayerJoined` from the owner's side) so late joiners immediately get the current state.
+Don't try to order concurrent moves by timestamp. The owner's local order is authoritative, and late arrivals are validated against the current board when they are received. `Player.GetAllPlayers()` doesn't promise a stable order either, so the script calls `BindPlayers()` again on `OnPlayerJoined`, `OnPlayerLeft` and `OnInstanceOwnerChange`.
 
-**Use `[WasmSerialized]`** on the board array so inspector-filled test state carries through.
-
-## Don'ts
-
-**Don't let any client mutate `board[]` from `OnCellClicked` unless they are the instance owner.** That path exists in the code only for the owner's own clicks.
-
-**Don't broadcast every frame.** `MSG_STATE` fires once per legal move. At two players clicking at typical rates, that's a handful of messages per minute.
-
-**Don't rely on timestamps to order concurrent moves.** The owner's local order is authoritative; late arrivals are validated against the current board at receive time.
-
-**Don't use `SendType.Unreliable` for moves.** A dropped move = a lost turn = a frustrated player. Reliable is the right trade-off for turn-based.
-
-**Don't assume `Player.GetAllPlayers()` returns a stable order.** Re-`BindPlayers()` on `OnPlayerJoined` / `OnPlayerLeft` / `OnInstanceOwnerChange`.
+`[WasmSerialized]` on the board array lets test state you fill in the inspector carry through to the runtime.
 
 ## Validator
 
 Paste `TurnBasedGame.cs` into the [validator](../../validator.mdx) with the **World** context. It defines the game events `OnInstanceOwnerChange`, `OnPlayerJoined` and `OnPlayerLeft`.
 
-## Extensions
+## Extending it
 
 | Extension | Idea |
 | --- | --- |
-| More than 2 players | Lobby queue with `Queue<Player>`, rotate spectators into X/O as slots free up. |
+| More than 2 players | A lobby queue with `Queue<Player>` that rotates spectators into X or O as slots free up. |
 | Rematch flow | After a win, show a "play again?" button that sends `MSG_RESET`. |
-| Spectator view | Non-participants see the board read-only; `MyMarker` returns 0, clicks are no-ops. |
-| Disconnect handling | If X leaves mid-game, auto-promote the next player from the queue and broadcast. |
-| Move timer | The owner enforces a 30-second turn timer; auto-forfeit if the current player doesn't move in time. |
+| Spectator view | Non-participants see the board read-only: `MyMarker` returns 0 and their clicks do nothing. |
+| Disconnect handling | If X leaves mid-game, promote the next player from the queue and broadcast. |
+| Move timer | The owner enforces a 30-second turn timer, and the current player forfeits if they don't move in time. |
 
 ## Full source
 
@@ -304,4 +290,4 @@ public partial class TurnBasedGame : WasmBehaviour
 
 ## Related
 
-[Networking](../../networking.md) covers owner-authoritative patterns, and [Events → Networking events](../../events.md#networking-events) covers `OnInstanceOwnerChange` usage. For a simpler one-state networked example, see [Example 06: Networked Counter](../06-networked-counter.md).
+[Networking](../../networking.md) covers owner-authoritative patterns, and the [networking events](../../events.md#networking-events) section explains how to use `OnInstanceOwnerChange`. For a simpler networked example with a single value, see [Example 06: Networked Counter](../06-networked-counter.md).

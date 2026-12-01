@@ -4,7 +4,7 @@ description: "Launch the local player upward when both hands are doing a thumbs 
 tags: [lua, example]
 ---
 
-TL;DR: Launch the local player upward when both hands show thumbs up (gesture `2`). As a world script it always works; on an avatar or prop, `AddForce` only applies when the world allows flight and the player's movement settings allow it (see [PlayerAPI](../api/player-api#who-can-call-what)).
+This script launches the local player upward when both hands show a thumbs up (gesture `2`). As a world script it always works. On an avatar or prop, `AddForce` only applies when the world allows flight and the player's movement settings allow it, as explained in [PlayerAPI](../api/player-api#who-can-call-what).
 
 ```lua
 

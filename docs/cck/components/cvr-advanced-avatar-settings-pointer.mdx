@@ -4,22 +4,22 @@ description: "Legacy pointer for advanced avatar settings triggers; an empty sub
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsPointer (Assembly-CSharp.dll)"
 ---
 
-TL;DR: A legacy pointer that is an empty subclass of [CVR Pointer](cvr-pointer). It still works, but it is hidden from the Add Component menu, so use CVR Pointer in new content.
+This is a legacy pointer and an empty subclass of [CVR Pointer](cvr-pointer). Pointers you already have keep working, but the component is hidden from the Add Component menu, and new content should use CVR Pointer directly.
 
 <Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
 
 ## Behaviour
 
-In both the CCK and the game the class only inherits from `CVRPointer`:
+In both the CCK and the game the class does nothing except inherit from `CVRPointer`:
 
 ```csharp
 public class CVRAdvancedAvatarSettingsPointer : CVRPointer
 ```
 
-All fields and runtime behaviour come from [CVR Pointer](cvr-pointer). The CCK version adds only an editor gizmo, a small cyan sphere with a radius of `0.015` drawn at the pointer's position.
+Every field and all runtime behaviour therefore come from [CVR Pointer](cvr-pointer). The only thing the CCK version adds is an editor gizmo, a small cyan sphere with a radius of `0.015` drawn at the pointer's position.
 
 :::note[Legacy]
-The CCK hides this component from the Add Component menu (`[AddComponentMenu("/")]`) but doesn't mark it deprecated. Existing pointers keep working. Use [CVR Pointer](cvr-pointer) for new content.
+The CCK hides this component from the Add Component menu (`[AddComponentMenu("/")]`) without marking it deprecated, so existing pointers keep working. For new content, use [CVR Pointer](cvr-pointer).
 :::
 
 ## Related
@@ -28,4 +28,4 @@ See [CVR Pointer](cvr-pointer) and [CVR Advanced Avatar Settings Trigger](cvr-ad
 
 ## Source
 
-The component is `ABI.CCK.Components.CVRAdvancedAvatarSettingsPointer` in `Assembly-CSharp.dll`.
+`ABI.CCK.Components.CVRAdvancedAvatarSettingsPointer` in `Assembly-CSharp.dll`.

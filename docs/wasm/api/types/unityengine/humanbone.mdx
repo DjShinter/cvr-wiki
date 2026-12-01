@@ -4,15 +4,17 @@ description: "UnityEngine.HumanBone for ChilloutVR WASM scripts: 3 bound members
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Maps one bone of a model's hierarchy to a Unity humanoid bone name, with its muscle limits. Read the array from `Avatar.humanDescription.human`. It has 3 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and none run.
+Maps one bone in a model's hierarchy to a Unity humanoid bone name, along with its muscle limits. Read the array from `Avatar.humanDescription.human`. Scripts in worlds and props can use 3 bound members. Avatar scripts are a different story in the current game build: 3 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.HumanBone](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/humanbone) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/humanbone); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**List the humanoid mapping of a rig** (prop script). Shows the first dozen humanoid bone mappings of a puppet's rig on a board, which helps when a model's bones were named unusually.
+### List the humanoid mapping of a rig
+
+Shows the first dozen humanoid bone mappings of a puppet's rig on a board. That helps when a model's bones have unusual names. This one is a prop script.
 
 ```csharp
 using TMPro;
@@ -40,7 +42,15 @@ public partial class RigMappingBoard : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -52,7 +62,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### boneName
 
-`boneName` is the model's transform name mapped to a humanoid bone. (prop script)
+`boneName` is the name of the model's transform that is mapped to a humanoid bone. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -80,7 +90,7 @@ Combine with [`HumanBone.humanName`](/wasm/api/types/unityengine/humanbone#human
 
 ### humanName
 
-`humanName` is the Unity humanoid bone name, such as Head or Left Index Proximal. Searching it tells whether fingers are mapped. (prop script)
+`humanName` is the Unity humanoid bone name, such as Head or Left Index Proximal. Search for the finger names to find out whether fingers are mapped. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -108,7 +118,7 @@ Combine with [`HumanBone.boneName`](/wasm/api/types/unityengine/humanbone#bonena
 
 ### limit
 
-`limit` holds the bone's muscle range. When `useDefaultValues` is false, the rig has custom limits. (prop script)
+`limit` holds the bone's muscle range. If `useDefaultValues` is false, the rig has custom limits. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -137,8 +147,8 @@ Combine with [`HumanLimit`](/wasm/api/types/unityengine/humanlimit), [`HumanBone
 
 ## Combine with
 
-These are often used together with this type: [`HumanDescription`](/wasm/api/types/unityengine/humandescription), [`HumanLimit`](/wasm/api/types/unityengine/humanlimit), [`Avatar`](/wasm/api/types/unityengine/avatar).
+You will often use this type together with [`HumanDescription`](/wasm/api/types/unityengine/humandescription), [`HumanLimit`](/wasm/api/types/unityengine/humanlimit) and [`Avatar`](/wasm/api/types/unityengine/avatar).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

@@ -5,7 +5,7 @@ tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Every OSC **float** value sent to `/avatar/parameters/<Name>` is enqueued **into both** the avatar animator parameter queue and the face-tracking parameter queue. When the OSC eye or mouth tracking module is the active face-tracking module, the names below drive face tracking whether or not your animator declares them. `int` and `bool` OSC values only update the animator parameter. The OSC eye and mouth modules stop reporting data after 5 s without a recognised parameter.
+Every OSC float sent to `/avatar/parameters/<Name>` goes into two queues: the avatar animator parameter queue and the face-tracking parameter queue. So when the OSC eye or mouth tracking module is the active face-tracking module, the names on this page drive face tracking whether or not your animator declares them. `int` and `bool` OSC values only update the animator parameter, and the OSC eye and mouth modules stop reporting data after 5 s without a recognised parameter.
 
 ## How the dual-write works
 
@@ -27,16 +27,16 @@ if (address.StartsWith("/avatar/parameters/"))
 }
 ```
 
-The face-tracking payload's hash is computed from the **last `/`-separated segment** of the path:
+The face-tracking payload's hash comes from the last `/`-separated segment of the path:
 
 ```csharp
 ParameterHash = Animator.StringToHash(
     name.LastIndexOf('/') == -1 ? name : name.Substring(name.LastIndexOf('/') + 1));
 ```
 
-So `/avatar/parameters/EyeLidRight` and `/avatar/parameters/v2/EyeLidRight` both resolve to the same face-tracking hash. The avatar animator queue uses the **full segment** (`v2/EyeLidRight`) as the parameter name, so prefixed VRC-style names won't collide with non-prefixed animator parameters unless your avatar declares a parameter literally called `v2/Foo`.
+That means `/avatar/parameters/EyeLidRight` and `/avatar/parameters/v2/EyeLidRight` resolve to the same face-tracking hash. The avatar animator queue, on the other hand, uses the full segment (`v2/EyeLidRight`) as the parameter name. Prefixed VRC-style names therefore won't collide with non-prefixed animator parameters unless your avatar declares a parameter literally called `v2/Foo`.
 
-The avatar parameter dispatch always routes through `PlayerSetup.ChangeAnimatorParam(name, value, ParameterChangeSource.OSC)`. See [Parameter Setters](/avatars/parameter-setters/).
+On the animator side, the write always goes through `PlayerSetup.ChangeAnimatorParam(name, value, ParameterChangeSource.OSC)`, as described in [Parameter Setters](/avatars/parameter-setters/).
 
 ## Eye and brow parameters
 
@@ -45,19 +45,19 @@ The OSC eye module (`ABI_RC.Systems.FaceTracking.Impl.OSCEyeTrackingModule`) rec
 | Parameter | Effect |
 | --- | --- |
 | `EyeLeftX`, `EyeLeftY`, `EyeRightX`, `EyeRightY` | Gaze per eye, `-1` to `1`. Combined into the gaze point, and also split by sign into the look-left/right and look-up/down expressions. |
-| `EyeLidRight`, `EyeLidLeft` | Blink is `InverseLerp(0.75, 0, value)` (fully closed at `0`); eye wide is `InverseLerp(0.75, 1, value)`. |
+| `EyeLidRight`, `EyeLidLeft` | Blink is `InverseLerp(0.75, 0, value)` (fully closed at `0`) and eye wide is `InverseLerp(0.75, 1, value)`. |
 | `EyeSquintRight`, `EyeSquintLeft` | Squint, written as is. |
-| `PupilDiameterRight`, `PupilDiameterLeft` | Pupil size per eye. The module tracks the smallest and largest value it has seen; values above the midpoint drive pupil dilation and values below it drive constriction. |
+| `PupilDiameterRight`, `PupilDiameterLeft` | Pupil size per eye. The module tracks the smallest and largest value it has seen. Values above the midpoint drive pupil dilation and values below it drive constriction. |
 | `BrowPinchRight`, `BrowPinchLeft` | Brow pinch. |
 | `BrowLowererRight`, `BrowLowererLeft` | Brow lowerer. |
 | `BrowInnerUpRight`, `BrowInnerUpLeft` | Inner brow raise. |
 | `BrowOuterUpRight`, `BrowOuterUpLeft` | Outer brow raise. |
 
-`PupilDiameterRight` and `PupilDiameterLeft` replace the single `PupilDilation` parameter of earlier game builds. Because the range is learned at runtime, the first values after the module starts may map unevenly.
+`PupilDiameterRight` and `PupilDiameterLeft` replace the single `PupilDilation` parameter from earlier game builds. Since the range is learned at runtime, the first values after the module starts may map unevenly.
 
 ## Mouth, jaw, tongue (Unified Expressions)
 
-The OSC mouth module (`ABI_RC.Systems.FaceTracking.Impl.OSCMouthTrackingModule`) maps each Unified Expressions v2 name to one mouth expression. Names recognised:
+The OSC mouth module (`ABI_RC.Systems.FaceTracking.Impl.OSCMouthTrackingModule`) maps each Unified Expressions v2 name to one mouth expression. It recognises these names:
 
 ```text
 NoseSneerRight       NoseSneerLeft
@@ -94,7 +94,7 @@ NeckFlexRight        NeckFlexLeft
 
 ### Bipolar mouth parameters
 
-These single floats are split into pairs of unified expression slots based on sign:
+A few parameters are a single signed float that the module splits into a pair of unified expression slots depending on the sign:
 
 | Parameter | Positive value writes | Negative value writes |
 |-----------|-----------------------|-----------------------|
@@ -109,12 +109,12 @@ These single floats are split into pairs of unified expression slots based on si
 | `TongueArchY` | arch up | arch down |
 | `TongueShape` | shape positive | shape negative |
 
-The animator parameter still receives the raw signed float; the splitting only happens on the face-tracking side.
+The animator parameter still receives the raw signed float. The splitting only happens on the face-tracking side.
 
 ## Timeout
 
-Both modules record the time of the last recognised parameter. After 5 s without one, `IsDataAvailable()` returns `false` until new data arrives. It also returns `false` while the OSC server is not running.
+Both modules remember when they last saw a recognised parameter. After 5 s without one, `IsDataAvailable()` returns `false` until new data arrives, and it also returns `false` while the OSC server is not running.
 
 ## OSCQuery surface
 
-When an OSC server is bound, `OSCAvatarModule.SetupOSCQuery` exposes every parameter on the avatar under `/avatar/parameters/...`. If the active eye module is the OSC eye module, the `v2/` eye names (`v2/EyeLeftX`, `v2/EyeLidRight`, `v2/PupilDiameterRight` and so on) are added, and likewise for the mouth module, even when those names are not declared on the avatar's animator. This lets a remote OSCQuery client send face-tracking data through the standard `/avatar/parameters/` channel without the avatar author having to declare every shape.
+When an OSC server is bound, `OSCAvatarModule.SetupOSCQuery` exposes every parameter on the avatar under `/avatar/parameters/...`. If the active eye module is the OSC eye module, it also adds the `v2/` eye names (`v2/EyeLeftX`, `v2/EyeLidRight`, `v2/PupilDiameterRight` and so on), and the same goes for the mouth module, even when the avatar's animator doesn't declare those names. A remote OSCQuery client can then send face-tracking data through the standard `/avatar/parameters/` channel without the avatar author declaring every shape.

@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.Motion",
-  "summary": "Base class of animation clips and blend trees. Every AnimationClip a controller uses is a Motion, so you can read its length, looping and speed.",
+  "summary": "The base class of animation clips and blend trees. Every AnimationClip a controller uses is a Motion, and through it you can read the length, looping and speed.",
   "example": {
     "title": "List the clips of a controller",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ClipInspector : WasmBehaviour\n{\n    public Animator animator;\n\n    void Start()\n    {\n        RuntimeAnimatorController controller = animator.runtimeAnimatorController;\n        foreach (AnimationClip clip in controller.animationClips)\n        {\n            Motion motion = clip;\n            Debug.Log($\"{clip.name}: {motion.averageDuration:F2}s, looping {motion.isLooping}, speed {motion.averageSpeed.magnitude:F2}\");\n        }\n    }\n}\n",
-    "explanation": "Each `AnimationClip` from the controller is treated as a `Motion` to log its `averageDuration`, `isLooping` and `averageSpeed`. Handy for timing scripted events to the real clip length."
+    "explanation": "Each `AnimationClip` in the controller is read as a `Motion` and its `averageDuration`, `isLooping` and `averageSpeed` get logged. Good for timing scripted events to the real clip length."
   },
   "combine": [
     "UnityEngine.AnimationClip",
@@ -16,7 +16,7 @@
     "apparentSpeed": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpeedMatch : WasmBehaviour\n{\n    public Animator walker;\n    public AnimationClip walkClip;\n    public float moveSpeed = 1.2f;\n\n    void Start()\n    {\n        Motion motion = walkClip;\n        if (motion.apparentSpeed > 0f) walker.speed = moveSpeed / motion.apparentSpeed;\n    }\n}\n",
-      "explanation": "`apparentSpeed` is how fast the clip appears to move its root. Dividing the real move speed by it keeps an NPC's feet from sliding.",
+      "explanation": "How fast the clip appears to move its root. Divide the real move speed by it and an NPC's feet stop sliding.",
       "combine": [
         "UnityEngine.Motion.averageSpeed",
         "UnityEngine.Animator.speed"
@@ -25,7 +25,7 @@
     "averageAngularSpeed": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TurnRate : WasmBehaviour\n{\n    public AnimationClip turnClip;\n    public Transform npc;\n\n    void Update()\n    {\n        Motion motion = turnClip;\n        npc.Rotate(0f, motion.averageAngularSpeed * Mathf.Rad2Deg * Time.deltaTime, 0f);\n    }\n}\n",
-      "explanation": "`averageAngularSpeed` is the clip's average root rotation speed in radians per second, used here to turn an NPC as fast as its turn animation does.",
+      "explanation": "Average root rotation speed of the clip in radians per second. The NPC uses it to turn exactly as fast as its turn animation does.",
       "combine": [
         "UnityEngine.Motion.averageSpeed"
       ]
@@ -33,7 +33,7 @@
     "averageDuration": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TimedDoor : WasmBehaviour\n{\n    public Animator door;\n    public AnimationClip openClip;\n    public AudioSource creak;\n\n    [ExternallyVisible]\n    public void Open()\n    {\n        door.SetTrigger(\"Open\");\n        Motion motion = openClip;\n        creak.pitch = 2f / Mathf.Max(0.1f, motion.averageDuration);\n        creak.Play();\n    }\n}\n",
-      "explanation": "`averageDuration` is the clip length in seconds. The creak sound's pitch is matched to how long the door takes to open.",
+      "explanation": "Clip length in seconds. The door's creak sound has its pitch matched to how long the door takes to open.",
       "combine": [
         "UnityEngine.AnimationClip.length",
         "UnityEngine.AudioSource"
@@ -42,7 +42,7 @@
     "averageSpeed": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RootMotionSpeed : WasmBehaviour\n{\n    public AnimationClip runClip;\n    public UnityEngine.AI.NavMeshAgent agent;\n\n    void Start()\n    {\n        Motion motion = runClip;\n        agent.speed = motion.averageSpeed.magnitude;\n    }\n}\n",
-      "explanation": "`averageSpeed` is the clip's average root velocity. Using its length as the NavMesh agent speed lines the run cycle up with the movement.",
+      "explanation": "The clip's average root velocity. Use its length as the NavMesh agent speed and the run cycle lines up with the movement.",
       "combine": [
         "UnityEngine.Motion.apparentSpeed",
         "UnityEngine.AI.NavMeshAgent.speed"
@@ -51,7 +51,7 @@
     "isHumanMotion": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HumanoidOnly : WasmBehaviour\n{\n    public AnimationClip[] clips;\n\n    void Start()\n    {\n        foreach (AnimationClip clip in clips)\n        {\n            Motion motion = clip;\n            if (!motion.isHumanMotion) Debug.LogWarning($\"{clip.name} is not a humanoid clip\");\n        }\n    }\n}\n",
-      "explanation": "`isHumanMotion` is true for clips that animate humanoid muscles. Generic clips will not retarget onto another humanoid rig.",
+      "explanation": "True for clips that animate humanoid muscles. Generic clips will not retarget onto another humanoid rig.",
       "combine": [
         "UnityEngine.Motion.legacy",
         "UnityEngine.Animator.isHuman"
@@ -60,7 +60,7 @@
     "isLooping": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class OneShotCheck : WasmBehaviour\n{\n    public AnimationClip emote;\n    public Animator puppet;\n\n    [ExternallyVisible]\n    public void Play()\n    {\n        Motion motion = emote;\n        puppet.Play(emote.name);\n        if (motion.isLooping) Debug.Log(\"Emote loops until another state takes over\");\n    }\n}\n",
-      "explanation": "`isLooping` tells whether the clip loops. A looping emote needs another transition or trigger to stop it.",
+      "explanation": "Whether the clip loops. A looping emote needs another transition or trigger to stop it.",
       "combine": [
         "UnityEngine.Motion.averageDuration",
         "UnityEngine.Animator.Play"
@@ -69,7 +69,7 @@
     "legacy": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LegacyClipCheck : WasmBehaviour\n{\n    public Animator puppet;\n    public AnimationClip[] clips;\n\n    void Start()\n    {\n        foreach (AnimationClip clip in clips)\n        {\n            Motion motion = clip;\n            if (motion.legacy) Debug.LogWarning(clip.name + \" is a legacy clip; an Animator cannot play it\");\n        }\n    }\n}\n",
-      "explanation": "`legacy` is true for clips made for the old Animation component, which is not available to ChilloutVR content. Such clips do nothing in an Animator, so the script flags them.",
+      "explanation": "True for clips made for the old Animation component, and that component is not available to ChilloutVR content. In an Animator such clips do nothing, and the script flags them.",
       "combine": [
         "UnityEngine.Motion.isHumanMotion",
         "UnityEngine.Animator"

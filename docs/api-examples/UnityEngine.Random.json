@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.Random",
-  "summary": "Unity's random number generator for scripts: numbers in a range, random points, directions, rotations and colors. Each player's copy of a script rolls its own values, so share results over the network when everyone must see the same outcome.",
+  "summary": "Unity's random number generator: numbers in a range, random points, directions, rotations and colors. Every player's copy of a script rolls its own values, so when everyone has to see the same outcome, share the result over the network.",
   "example": {
     "title": "Roll a die prop",
     "target": "prop",
     "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\nusing Random = UnityEngine.Random;\n\npublic partial class DieRoller : WasmBehaviour\n{\n    public Rigidbody die;\n    public TextMeshPro label;\n\n    [ExternallyVisible]\n    public void Roll()\n    {\n        int result = Random.Range(1, 7);\n        die.transform.rotation = Random.rotation;\n        die.AddForce(Vector3.up * 3f + Random.insideUnitSphere, ForceMode.Impulse);\n        label.text = $\"Rolled {result}\";\n    }\n}\n",
-    "explanation": "Random.Range with ints excludes the upper bound, so 1 to 7 gives one to six. The die gets a random orientation and a slightly random toss. The alias line avoids a clash with System.Random, which is also in scope in scripts."
+    "explanation": "With ints, Random.Range leaves out the upper bound, so 1 to 7 gives one to six. The die gets a random orientation and a slightly random toss. The alias line is there because System.Random is also in scope in scripts and the names would clash."
   },
   "combine": [
     "CVR.Networking",
@@ -16,7 +16,7 @@
     "ColorHSV": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing Random = UnityEngine.Random;\n\npublic partial class PartyLights : WasmBehaviour\n{\n    public Light[] lights;\n    public Renderer[] bulbs;\n    public float interval = 0.5f;\n    private float timer;\n\n    void Update()\n    {\n        timer += Time.deltaTime;\n        if (timer < interval) return;\n        timer = 0f;\n        for (int i = 0; i < lights.Length; i++)\n        {\n            Color c = Random.ColorHSV(0f, 1f, 0.7f, 1f, 0.9f, 1f);\n            lights[i].color = c;\n            if (i < bulbs.Length) bulbs[i].material.color = c;\n        }\n    }\n}\n",
-      "explanation": "ColorHSV picks a random hue, saturation and value inside the ranges you give, which avoids the muddy colors that random RGB values produce. These party lights stay bright and saturated while the hue changes every half second.",
+      "explanation": "Picks a random hue, saturation and value inside the ranges you give, avoiding the muddy colors random RGB values tend to produce. The party lights stay bright and saturated while their hue changes every half second.",
       "combine": [
         "UnityEngine.Light.color",
         "UnityEngine.Material.color"
@@ -25,7 +25,7 @@
     "InitState": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing Random = UnityEngine.Random;\n\npublic partial class SeededCrates : WasmBehaviour\n{\n    public GameObject[] crates;\n    public int seed = 1234;\n    public float areaSize = 10f;\n\n    void Start()\n    {\n        Random.InitState(seed);\n        foreach (GameObject crate in crates)\n        {\n            Vector2 p = Random.insideUnitCircle * areaSize;\n            crate.transform.position = transform.position + new Vector3(p.x, 0f, p.y);\n            crate.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);\n        }\n    }\n}\n",
-      "explanation": "InitState seeds the generator so the same sequence of numbers follows. With a fixed seed every player gets the same crate layout without any networking. It is world only; a different seed per round can be sent by the instance owner.",
+      "explanation": "Seeds the generator, and the same sequence of numbers follows every time. A fixed seed gives every player the same crate layout without any networking. World only; the instance owner can send a different seed for each round.",
       "combine": [
         "UnityEngine.Random.Range",
         "CVR.Networking.SendMessage"
@@ -34,7 +34,7 @@
     "Range": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\nusing Random = UnityEngine.Random;\n\npublic partial class FortuneBall : WasmBehaviour\n{\n    public string[] answers = { \"Yes\", \"No\", \"Ask again\", \"Definitely\", \"Doubtful\" };\n    public TextMeshPro label;\n    public Transform ball;\n\n    [ExternallyVisible]\n    public void Shake()\n    {\n        int pick = Random.Range(0, answers.Length);\n        label.text = answers[pick];\n        float tilt = Random.Range(-15f, 15f);\n        ball.localRotation = Quaternion.Euler(tilt, 0f, -tilt);\n    }\n}\n",
-      "explanation": "Range has two overloads: with ints the maximum is excluded, which suits array indexes, and with floats both ends are included. The fortune ball prop picks an answer and wobbles by a random angle.",
+      "explanation": "Two overloads behave differently. With ints the maximum is excluded, which suits array indexes; with floats both ends are included. The fortune ball prop picks an answer and wobbles by a random angle.",
       "combine": [
         "UnityEngine.Random.value",
         "TMPro.TMP_Text.text"
@@ -43,7 +43,7 @@
     "insideUnitCircle": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing Random = UnityEngine.Random;\n\npublic partial class SeedScatter : WasmBehaviour\n{\n    public Transform[] flowers;\n    public float radius = 1.5f;\n\n    [ExternallyVisible]\n    public void Scatter()\n    {\n        foreach (Transform flower in flowers)\n        {\n            Vector2 offset = Random.insideUnitCircle * radius;\n            flower.localPosition = new Vector3(offset.x, 0f, offset.y);\n            flower.localScale = Vector3.one * Random.Range(0.8f, 1.2f);\n        }\n    }\n}\n",
-      "explanation": "insideUnitCircle returns a random point inside a circle of radius one, so scaling it gives an even spread on a flat area. The flowers of this planter prop are rearranged around its center each time Scatter is called.",
+      "explanation": "A random point inside a circle of radius one. Scale it up for an even spread over a flat area. Each call to Scatter rearranges the planter prop's flowers around its center.",
       "combine": [
         "UnityEngine.Transform.localPosition",
         "UnityEngine.Random.insideUnitSphere"
@@ -52,7 +52,7 @@
     "insideUnitSphere": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing Random = UnityEngine.Random;\n\npublic partial class JitterHover : WasmBehaviour\n{\n    public Transform drone;\n    public float amount = 0.05f;\n    private Vector3 home;\n    private Vector3 target;\n\n    void Start()\n    {\n        home = drone.localPosition;\n        target = home;\n    }\n\n    void Update()\n    {\n        if ((drone.localPosition - target).sqrMagnitude < 0.0001f)\n            target = home + Random.insideUnitSphere * amount;\n        drone.localPosition = Vector3.MoveTowards(drone.localPosition, target, Time.deltaTime * 0.2f);\n    }\n}\n",
-      "explanation": "insideUnitSphere is a random point inside a sphere of radius one. The drone prop keeps drifting toward new random points close to its rest position, which gives a small hovering wobble.",
+      "explanation": "A random point inside a sphere of radius one. The drone prop keeps drifting toward new random points near its rest position, a small hovering wobble.",
       "combine": [
         "UnityEngine.Vector3.MoveTowards",
         "UnityEngine.Random.onUnitSphere"
@@ -61,7 +61,7 @@
     "onUnitSphere": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing Random = UnityEngine.Random;\n\npublic partial class Confetti : WasmBehaviour\n{\n    public Rigidbody[] pieces;\n    public float force = 2f;\n\n    [ExternallyVisible]\n    public void Burst()\n    {\n        foreach (Rigidbody piece in pieces)\n        {\n            Vector3 dir = Random.onUnitSphere;\n            if (dir.y < 0f) dir.y = -dir.y;\n            piece.AddForce(dir * force, ForceMode.Impulse);\n        }\n    }\n}\n",
-      "explanation": "onUnitSphere returns a random direction of length one. Flipping the downward ones up makes the confetti pieces of this prop fly out in a dome when Burst is called.",
+      "explanation": "A random direction with length one. Flip the downward ones up and the confetti pieces fly out in a dome when Burst is called.",
       "combine": [
         "UnityEngine.Rigidbody.AddForce",
         "UnityEngine.Random.insideUnitSphere"
@@ -70,7 +70,7 @@
     "rotation": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing Random = UnityEngine.Random;\n\npublic partial class RockPile : WasmBehaviour\n{\n    public Transform[] rocks;\n\n    void Start()\n    {\n        foreach (Transform rock in rocks)\n        {\n            rock.localRotation = Random.rotation;\n            float s = Random.Range(0.7f, 1.3f);\n            rock.localScale = new Vector3(s, s * Random.Range(0.8f, 1f), s);\n        }\n    }\n}\n",
-      "explanation": "Random.rotation gives a random orientation, which makes copies of one rock mesh look different from each other. The pile is randomized again every time the prop spawns.",
+      "explanation": "A random orientation. Copies of the same rock mesh stop looking alike, and the pile gets randomized again each time the prop spawns.",
       "combine": [
         "UnityEngine.Random.rotationUniform",
         "UnityEngine.Transform.localRotation"
@@ -79,7 +79,7 @@
     "rotationUniform": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing Random = UnityEngine.Random;\n\npublic partial class TumblingAsteroid : WasmBehaviour\n{\n    public Transform asteroid;\n    public float turnSpeed = 10f;\n    private Quaternion goal;\n\n    void Start()\n    {\n        goal = Random.rotationUniform;\n    }\n\n    void Update()\n    {\n        asteroid.rotation = Quaternion.RotateTowards(asteroid.rotation, goal, turnSpeed * Time.deltaTime);\n        if (Quaternion.Angle(asteroid.rotation, goal) < 1f)\n            goal = Random.rotationUniform;\n    }\n}\n",
-      "explanation": "rotationUniform is like rotation but evenly distributed over all orientations, which matters when you sample many rotations and do not want a bias. The asteroid keeps turning toward a new uniformly picked orientation.",
+      "explanation": "Like rotation, but spread evenly over all orientations. That matters once you sample many rotations and want no bias. The asteroid keeps turning toward a new, uniformly picked orientation.",
       "combine": [
         "UnityEngine.Quaternion.RotateTowards",
         "UnityEngine.Random.rotation"
@@ -88,7 +88,7 @@
     "value": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing Random = UnityEngine.Random;\n\npublic partial class LootChest : WasmBehaviour\n{\n    public GameObject commonLoot;\n    public GameObject rareLoot;\n    [Range(0f, 1f)] public float rareChance = 0.1f;\n\n    [ExternallyVisible]\n    public void Open()\n    {\n        bool rare = Random.value < rareChance;\n        rareLoot.SetActive(rare);\n        commonLoot.SetActive(!rare);\n        Debug.Log(rare ? \"Rare drop\" : \"Common drop\");\n    }\n}\n",
-      "explanation": "Random.value is a float from zero to one, so comparing it with a probability is the simplest chance roll. One in ten openings of this chest shows the rare item. Each player rolls separately unless you send the result.",
+      "explanation": "A float from zero to one; compare it with a probability for the simplest possible chance roll. One chest opening in ten shows the rare item. Each player rolls separately unless you send the result.",
       "combine": [
         "UnityEngine.Random.Range",
         "CVR.Networking.SendMessage"

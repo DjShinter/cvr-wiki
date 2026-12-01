@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.BillboardRenderer",
-  "summary": "Renders a `BillboardAsset`, the flat far distance version of trees and plants made by SpeedTree. Only kept on world content.",
+  "summary": "Renders a `BillboardAsset`, the flat version of SpeedTree trees and plants drawn at far distances. It is only kept on world content.",
   "example": {
     "title": "Season switch for far trees",
     "target": "world",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SeasonBillboards : WasmBehaviour\n{\n    public BillboardRenderer[] farTrees;\n    public BillboardAsset summer;\n    public BillboardAsset autumn;\n\n    [ExternallyVisible]\n    public void SetAutumn(bool isAutumn)\n    {\n        BillboardAsset asset = isAutumn ? autumn : summer;\n        foreach (BillboardRenderer tree in farTrees)\n            tree.billboard = asset;\n    }\n}\n",
-    "explanation": "Swaps the billboard asset on every distant tree when the world switches season, so far trees match the close up models. Wire a toggle to `SetAutumn`."
+    "explanation": "When the world switches season, the billboard asset on every distant tree is swapped too, and far trees keep matching the close up models. Wire a toggle to `SetAutumn`."
   },
   "combine": [
     "UnityEngine.MeshRenderer",
@@ -16,7 +16,7 @@
     "billboard": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BillboardInfo : WasmBehaviour\n{\n    public BillboardRenderer tree;\n    public BillboardAsset fallback;\n\n    void Start()\n    {\n        if (tree.billboard == null) tree.billboard = fallback;\n        Debug.Log($\"{tree.name} uses billboard {tree.billboard.name}\");\n    }\n}\n",
-      "explanation": "`billboard` is the BillboardAsset the renderer draws. A missing one is replaced with a fallback asset.",
+      "explanation": "`billboard` is the BillboardAsset the renderer draws. If it is missing, the script puts a fallback asset in its place.",
       "combine": [
         "UnityEngine.BillboardAsset",
         "UnityEngine.Renderer.enabled"

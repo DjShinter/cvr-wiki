@@ -4,15 +4,17 @@ description: "UnityEngine.UI.AnimationTriggers for ChilloutVR WASM scripts: 6 bo
 tags: [wasm, api, "UnityEngine.UI"]
 ---
 
-TL;DR: The animator trigger names a Selectable fires for normal, highlighted, pressed, selected and disabled states when its transition is set to Animation. It has 6 bound members and works in worlds and props. In avatars, 6 members throw in the current game build and none run.
+The animator trigger names a Selectable fires for its normal, highlighted, pressed, selected and disabled states when its transition is set to Animation. Scripts in worlds and props can use 6 bound members. Avatar scripts are a different story in the current game build: 6 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.UI.AnimationTriggers](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.AnimationTriggers.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.AnimationTriggers.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Rename selectable animation triggers** (world script). The selectable (a toggle, slider or other UI control) switches to animation transitions and its trigger names are changed to match the parameters in its animator controller.
+### Rename selectable animation triggers
+
+The selectable (a toggle, slider or other UI control) is switched to animation transitions, and its trigger names are changed to match the parameters in its animator controller. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -37,7 +39,15 @@ public partial class ButtonTriggers : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -52,7 +62,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### disabledTrigger
 
-`disabledTrigger` is the Animator trigger the selectable fires when it becomes non interactable. Set the transition to Animation so the triggers are used. (world script)
+Fired when the selectable becomes non interactable. `disabledTrigger` is only used while the transition is set to Animation. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -80,7 +90,7 @@ Combine with [`Selectable.animationTriggers`](/wasm/api/types/unityengine-ui/sel
 
 ### highlightedTrigger
 
-`highlightedTrigger` is the Animator trigger the selectable fires when a pointer hovers it. Set the transition to Animation so the triggers are used. (world script)
+When a pointer hovers the selectable, it fires `highlightedTrigger` on its Animator. The transition must be set to Animation for any trigger to be used. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -108,7 +118,7 @@ Combine with [`Selectable.animationTriggers`](/wasm/api/types/unityengine-ui/sel
 
 ### normalTrigger
 
-`normalTrigger` is the Animator trigger the selectable fires when it returns to its normal state. Set the transition to Animation so the triggers are used. (world script)
+`normalTrigger` fires as the selectable returns to its normal state, provided the transition is set to Animation. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -136,7 +146,7 @@ Combine with [`Selectable.animationTriggers`](/wasm/api/types/unityengine-ui/sel
 
 ### pressedTrigger
 
-`pressedTrigger` is the Animator trigger the selectable fires while it is pressed. Set the transition to Animation so the triggers are used. (world script)
+The Animator trigger fired while the selectable is held down. Like the others, `pressedTrigger` needs the transition set to Animation. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -164,7 +174,7 @@ Combine with [`Selectable.animationTriggers`](/wasm/api/types/unityengine-ui/sel
 
 ### selectedTrigger
 
-`selectedTrigger` is the Animator trigger the selectable fires when it is selected by navigation. Set the transition to Animation so the triggers are used. (world script)
+Navigation selecting the control fires `selectedTrigger` on its Animator. Set the transition to Animation or the triggers are ignored. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -192,8 +202,8 @@ Combine with [`Selectable.animationTriggers`](/wasm/api/types/unityengine-ui/sel
 
 ## Combine with
 
-These are often used together with this type: [`Selectable`](/wasm/api/types/unityengine-ui/selectable), [`Animator`](/wasm/api/types/unityengine/animator).
+You will often use this type together with [`Selectable`](/wasm/api/types/unityengine-ui/selectable) and [`Animator`](/wasm/api/types/unityengine/animator).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

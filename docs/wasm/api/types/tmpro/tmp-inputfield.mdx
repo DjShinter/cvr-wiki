@@ -4,17 +4,19 @@ description: "TMPro.TMP_InputField for ChilloutVR WASM scripts: 52 bound members
 tags: [wasm, api, "TMPro"]
 ---
 
-TL;DR: The TextMeshPro text entry field for uGUI canvases. Wire its On End Edit or On Value Changed UnityEvent to an `[ExternallyVisible]` method that takes a string, then show, check or network what the player typed. It has 52 bound members and works in worlds and props. In avatars, 52 members throw in the current game build and none run.
+TextMeshPro's text entry field for uGUI canvases. Wire its On End Edit or On Value Changed UnityEvent to an `[ExternallyVisible]` method that takes a string, and from there you can show, check or network whatever the player typed. Scripts in worlds and props can use 52 bound members. Avatar scripts are a different story in the current game build: 52 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on props and worlds and strips it from other content when it loads.
 
-Unity reference: [TMPro.TMP_InputField](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Networked sign board** (prop script). A prop sign with a TMP input field on a canvas. When a player finishes typing, the text is shown on a 3D TextMeshPro sign and sent reliably to everyone else. Wire the input field's On End Edit event to `OnSubmit` with the dynamic string option; the method must be public and carry `[ExternallyVisible]`.
+### Networked sign board
+
+A prop sign with a TMP input field on a canvas. Once a player finishes typing, the text appears on a 3D TextMeshPro sign and goes out reliably to everyone else. Wire On End Edit to `OnSubmit` with the dynamic string option; the method has to be public and carry `[ExternallyVisible]`. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -54,7 +56,15 @@ public partial class SignBoard : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -115,7 +125,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### ActivateInputField
 
-`ActivateInputField` focuses the field so typing goes into it straight away. An Edit button calls it, which on desktop opens text entry and in VR opens the keyboard. (prop script)
+Focuses the field so typing goes straight into it. The Edit button calls it, which opens text entry on desktop and the keyboard in VR. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -148,7 +158,7 @@ Combine with [`TMP_InputField.DeactivateInputField`](/wasm/api/types/tmpro/tmp-i
 
 ### asteriskChar
 
-`asteriskChar` is the character shown for each hidden digit in Password and Pin fields. A world door keypad hides the code with hashes and checks it on submit. (world script)
+The character shown for each hidden digit in Password and Pin fields. On the world door keypad, the code is hidden behind hashes and checked on submit. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -186,7 +196,7 @@ Combine with [`TMP_InputField.contentType`](/wasm/api/types/tmpro/tmp-inputfield
 
 ### caretBlinkRate
 
-`caretBlinkRate` is blinks per second; 0 keeps the caret solid, which reads better in VR. (prop script)
+Blinks per second. At 0 the caret stays solid, which is easier to read in VR. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -220,7 +230,7 @@ Combine with [`TMP_InputField.caretWidth`](/wasm/api/types/tmpro/tmp-inputfield#
 
 ### caretColor
 
-`caretColor` tints the caret, but only when `customCaretColor` is true; otherwise it follows the text color. (prop script)
+Tints the caret, but only while `customCaretColor` is true. Otherwise the caret follows the text color. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -255,7 +265,7 @@ Combine with [`TMP_InputField.customCaretColor`](/wasm/api/types/tmpro/tmp-input
 
 ### caretPosition
 
-`caretPosition` is where typing goes. An insert button splices text in at the caret and moves the caret past it. (prop script)
+Where typed text goes. The insert button splices text in at the caret and moves the caret past it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -290,7 +300,7 @@ Combine with [`TMP_InputField.stringPosition`](/wasm/api/types/tmpro/tmp-inputfi
 
 ### caretWidth
 
-`caretWidth` is the caret thickness in pixels. A wider caret is easier to see on a distant world space canvas. (prop script)
+`caretWidth` is the caret's thickness in pixels. On a distant world space canvas, a wider caret is much easier to spot. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -324,7 +334,7 @@ Combine with [`TMP_InputField.caretBlinkRate`](/wasm/api/types/tmpro/tmp-inputfi
 
 ### characterLimit
 
-`characterLimit` caps how many characters can be typed (0 means no limit). On Value Changed shows how many are left on the sign. (prop script)
+Caps how many characters can be typed, with 0 meaning no limit. The On Value Changed handler shows how many are left on the sign. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -357,7 +367,7 @@ Combine with [`TMP_InputField.text`](/wasm/api/types/tmpro/tmp-inputfield#text),
 
 ### characterValidation
 
-`characterValidation` filters each typed character, for example `Digit`, `Integer`, `Decimal`, `Alphanumeric` or `Name`. Alphanumeric keeps a sign free of symbols. (prop script)
+Filters each character as it is typed, with modes such as `Digit`, `Integer`, `Decimal`, `Alphanumeric` and `Name`. Alphanumeric keeps symbols off the sign. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -391,7 +401,7 @@ Combine with [`TMP_InputField.contentType`](/wasm/api/types/tmpro/tmp-inputfield
 
 ### contentType
 
-`contentType` sets validation, keyboard and line type in one go. `IntegerNumber` makes the field accept whole numbers, which the handler parses into a lap target. (prop script)
+Sets validation, keyboard and line type in one go. With `IntegerNumber` the field only accepts whole numbers, which the handler parses into a lap target. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -425,7 +435,7 @@ Combine with [`TMP_InputField.characterValidation`](/wasm/api/types/tmpro/tmp-in
 
 ### customCaretColor
 
-`customCaretColor` decides whether `caretColor` is used. Turned off, the caret matches the text color automatically. (prop script)
+Decides whether `caretColor` is used at all. Turn it off and the caret matches the text color automatically. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -459,7 +469,7 @@ Combine with [`TMP_InputField.caretColor`](/wasm/api/types/tmpro/tmp-inputfield#
 
 ### DeactivateInputField
 
-`DeactivateInputField` takes focus away from the field; pass true to also clear the selection. A Cancel button uses it to stop editing. (prop script)
+`DeactivateInputField` takes focus away from the field, and passing true clears the selection as well. A Cancel button uses it to stop editing. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -493,7 +503,7 @@ Combine with [`TMP_InputField.ActivateInputField`](/wasm/api/types/tmpro/tmp-inp
 
 ### flexibleHeight
 
-`flexibleHeight` is how much spare height the field asks a layout group for. (prop script)
+How much spare height the field asks a layout group for. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -527,7 +537,7 @@ Combine with [`LayoutElement`](/wasm/api/types/unityengine-ui/layoutelement). [U
 
 ### flexibleWidth
 
-`flexibleWidth` is how much spare width the field asks a layout group for. Use a LayoutElement to change it. (prop script)
+How much spare width the field asks a layout group for. To change it, add a LayoutElement. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -561,7 +571,7 @@ Combine with [`LayoutElement`](/wasm/api/types/unityengine-ui/layoutelement). [U
 
 ### fontAsset
 
-`fontAsset` sets the font of the field's text and placeholder. Copying it from the sign keeps both in the same style. (prop script)
+Font of the field's text and placeholder. Copy it from the sign and both use the same style. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -595,7 +605,7 @@ Combine with [`TMP_Text.font`](/wasm/api/types/tmpro/tmp-text#font), [`TMP_Input
 
 ### ForceLabelUpdate
 
-`ForceLabelUpdate` redraws the field's text component right away after you change settings from code, such as text or content type. (prop script)
+Redraws the field's text component immediately. Call it after changing settings such as the text or content type from code. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -631,7 +641,7 @@ Combine with [`TMP_InputField.textComponent`](/wasm/api/types/tmpro/tmp-inputfie
 
 ### inputType
 
-`inputType` set to `Password` hides what is typed behind asterisks, useful for a quiz answer box on a prop that should not spoil the answer. (prop script)
+Set to `Password`, it hides typed text behind asterisks. A quiz answer box on a prop uses that to avoid spoiling the answer. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -667,7 +677,7 @@ Combine with [`TMP_InputField.asteriskChar`](/wasm/api/types/tmpro/tmp-inputfiel
 
 ### inputValidator
 
-`inputValidator` plugs in a TMP_InputValidator asset when `characterValidation` is `CustomValidator`. The validator asset itself is authored in the editor. (prop script)
+Plugs in a `TMP_InputValidator` asset when `characterValidation` is `CustomValidator`. You author the validator asset itself in the editor. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -707,7 +717,7 @@ Combine with [`TMP_InputField.characterValidation`](/wasm/api/types/tmpro/tmp-in
 
 ### isFocused
 
-`isFocused` is true while the field is being edited. `Update` shows a typing indicator on the 3D sign while someone writes. (prop script)
+True while someone is editing the field. In `Update` the 3D sign shows a typing indicator during that time. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -746,7 +756,7 @@ Combine with [`TMP_InputField.ActivateInputField`](/wasm/api/types/tmpro/tmp-inp
 
 ### isRichTextEditingAllowed
 
-`isRichTextEditingAllowed` lets players type rich text tags such as `<b>` and see them applied. Leave it off on public signs to keep tags out. (prop script)
+Lets players type rich text tags like `<b>` and see them take effect. On public signs, leave it off to keep tags out. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -781,7 +791,7 @@ Combine with [`TMP_InputField.richText`](/wasm/api/types/tmpro/tmp-inputfield#ri
 
 ### layoutPriority
 
-`layoutPriority` decides which layout source wins when several components on the object report sizes. (prop script)
+When several components on the object report sizes, this decides which layout source wins. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -815,7 +825,7 @@ Combine with [`LayoutElement`](/wasm/api/types/unityengine-ui/layoutelement). [U
 
 ### lineLimit
 
-`lineLimit` caps the number of lines in a multi line field, so a sign cannot overflow its frame. (prop script)
+Caps the number of lines in a multi line field so a sign cannot overflow its frame. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -850,7 +860,7 @@ Combine with [`TMP_InputField.lineType`](/wasm/api/types/tmpro/tmp-inputfield#li
 
 ### lineType
 
-`lineType` decides what Enter does: submit a single line, submit a multi line field, or insert a newline. `MultiLineNewline` suits a note board. (prop script)
+`lineType` decides what Enter does: submit a single line, submit a multi line field, or insert a newline. A note board wants `MultiLineNewline`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -884,7 +894,7 @@ Combine with [`TMP_InputField.multiLine`](/wasm/api/types/tmpro/tmp-inputfield#m
 
 ### minHeight
 
-`minHeight` is the minimum height reported to a layout group, read only. (prop script)
+Read only minimum height reported to a layout group. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -918,7 +928,7 @@ Combine with [`TMP_InputField.preferredHeight`](/wasm/api/types/tmpro/tmp-inputf
 
 ### minWidth
 
-`minWidth` is the minimum width reported to a layout group. It is read only and mostly useful for debugging layouts. (prop script)
+`minWidth` is the minimum width reported to a layout group. It is read only, and mostly something you look at when debugging layouts. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -952,7 +962,7 @@ Combine with [`TMP_InputField.preferredWidth`](/wasm/api/types/tmpro/tmp-inputfi
 
 ### MoveTextEnd
 
-`MoveTextEnd` puts the caret after the last character; pass true to select while moving. Here an Edit button focuses the field and jumps to the end to keep typing. (prop script)
+Puts the caret after the last character, selecting along the way if you pass true. The Edit button focuses the field and jumps to the end so the player can keep typing. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -986,7 +996,7 @@ Combine with [`TMP_InputField.MoveTextStart`](/wasm/api/types/tmpro/tmp-inputfie
 
 ### MoveTextStart
 
-`MoveTextStart` moves the caret to the start. With `shift` set to true it extends the selection, so after `MoveTextEnd` it selects everything. (prop script)
+Moves the caret to the start. With `shift` set to true it extends the selection instead, so calling it after `MoveTextEnd` selects everything. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1021,7 +1031,7 @@ Combine with [`TMP_InputField.MoveTextEnd`](/wasm/api/types/tmpro/tmp-inputfield
 
 ### MoveToEndOfLine
 
-`MoveToEndOfLine` moves the caret to the end of the current line in a multi line field. The flags work like holding Shift or Ctrl. (prop script)
+Moves the caret to the end of the current line in a multi line field. The flags behave like holding Shift or Ctrl. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1054,7 +1064,7 @@ Combine with [`TMP_InputField.MoveToStartOfLine`](/wasm/api/types/tmpro/tmp-inpu
 
 ### MoveToStartOfLine
 
-`MoveToStartOfLine` moves the caret to the start of the current line. A Home button on a VR friendly keypad can use it. (prop script)
+`MoveToStartOfLine` takes the caret to the start of the current line, which is what a Home button on a VR friendly keypad needs. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1087,7 +1097,7 @@ Combine with [`TMP_InputField.MoveToEndOfLine`](/wasm/api/types/tmpro/tmp-inputf
 
 ### multiLine
 
-`multiLine` is read only and true when `lineType` is not `SingleLine`. Use it to adapt labels or layout to the field's mode. (prop script)
+Read only, and true whenever `lineType` is not `SingleLine`. Check it to adapt labels or layout to the field's mode. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1121,7 +1131,7 @@ Combine with [`TMP_InputField.lineType`](/wasm/api/types/tmpro/tmp-inputfield#li
 
 ### onFocusSelectAll
 
-With `onFocusSelectAll` on, focusing the field selects all text, so typing replaces the previous message instead of appending. (prop script)
+When this is on, focusing the field selects all of its text, and typing replaces the previous message instead of adding to it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1155,7 +1165,7 @@ Combine with [`TMP_InputField.ReleaseSelection`](/wasm/api/types/tmpro/tmp-input
 
 ### placeholder
 
-`placeholder` is the Graphic shown while the field is empty. Cast it to TMP_Text to change the hint text. (prop script)
+The Graphic shown while the field is empty. Cast it to `TMP_Text` to change the hint. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1190,7 +1200,7 @@ Combine with [`TMP_Text.text`](/wasm/api/types/tmpro/tmp-text#text), [`TMP_Input
 
 ### pointSize
 
-`pointSize` sets the font size of the field's text and placeholder together. (prop script)
+Sets the font size of the field's text and its placeholder together. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1224,7 +1234,7 @@ Combine with [`TMP_InputField.fontAsset`](/wasm/api/types/tmpro/tmp-inputfield#f
 
 ### preferredHeight
 
-`preferredHeight` is the height the field asks a layout group for, which grows with multi line text. (prop script)
+Height the field requests from a layout group. It grows along with multi line text. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1258,7 +1268,7 @@ Combine with [`TMP_InputField.preferredWidth`](/wasm/api/types/tmpro/tmp-inputfi
 
 ### preferredWidth
 
-`preferredWidth` is the width the field asks a layout group for, based on its text. Read it when building auto sizing forms. (prop script)
+The width the field asks a layout group for, based on its text. Read it when building forms that size themselves. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1292,7 +1302,7 @@ Combine with [`TMP_InputField.preferredHeight`](/wasm/api/types/tmpro/tmp-inputf
 
 ### readOnly
 
-`readOnly` keeps text selectable but stops editing. A Lock button freezes the sign once it is done. (prop script)
+The text stays selectable, but editing stops. A Lock button freezes the sign once it is finished. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1326,7 +1336,7 @@ Combine with [`TMP_InputField.text`](/wasm/api/types/tmpro/tmp-inputfield#text).
 
 ### ReleaseSelection
 
-`ReleaseSelection` clears the highlighted selection without moving focus, so the next keypress does not replace the selected text. (prop script)
+Clears the highlighted selection without moving focus, so the next keypress no longer replaces the selected text. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1359,7 +1369,7 @@ Combine with [`TMP_InputField.onFocusSelectAll`](/wasm/api/types/tmpro/tmp-input
 
 ### resetOnDeActivation
 
-`resetOnDeActivation` controls whether caret and selection reset when the field loses focus. Off keeps the caret where it was for the next edit. (prop script)
+Controls whether the caret and selection reset when the field loses focus. Turned off, the caret stays where it was for the next edit. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1393,7 +1403,7 @@ Combine with [`TMP_InputField.caretPosition`](/wasm/api/types/tmpro/tmp-inputfie
 
 ### restoreOriginalTextOnEscape
 
-With `restoreOriginalTextOnEscape` on, pressing Escape undoes the edit; `wasCanceled` then tells the handler to ignore it. (prop script)
+With this on, pressing Escape undoes the edit, and `wasCanceled` then tells the handler to ignore it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1427,7 +1437,7 @@ Combine with [`TMP_InputField.wasCanceled`](/wasm/api/types/tmpro/tmp-inputfield
 
 ### richText
 
-`richText` decides whether the field renders tags. Turning it off here and on the sign shows typed tags as plain text, so nobody can make huge text. (prop script)
+Whether the field renders tags. Turning it off on both the field and the sign shows typed tags as plain text, so nobody can make huge text. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1462,7 +1472,7 @@ Combine with [`TMP_Text.richText`](/wasm/api/types/tmpro/tmp-text#richtext), [`T
 
 ### scrollSensitivity
 
-`scrollSensitivity` scales mouse wheel scrolling inside a multi line field. (prop script)
+Scales mouse wheel scrolling inside a multi line field. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1496,7 +1506,7 @@ Combine with [`TMP_InputField.verticalScrollbar`](/wasm/api/types/tmpro/tmp-inpu
 
 ### selectionAnchorPosition
 
-`selectionAnchorPosition` is where the selection starts and `selectionFocusPosition` where it ends, in visible characters. Setting both selects the first word. (prop script)
+Start of the selection in visible characters, with `selectionFocusPosition` as the end. Set both and the first word is selected. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1531,7 +1541,7 @@ Combine with [`TMP_InputField.selectionFocusPosition`](/wasm/api/types/tmpro/tmp
 
 ### selectionColor
 
-`selectionColor` is the highlight behind selected text. Keep some transparency so the text stays readable. (prop script)
+`selectionColor` is the highlight behind selected text. Leave it partly transparent so the text stays readable. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1565,7 +1575,7 @@ Combine with [`TMP_InputField.caretColor`](/wasm/api/types/tmpro/tmp-inputfield#
 
 ### selectionFocusPosition
 
-`selectionFocusPosition` is the moving end of the selection. Comparing it with the anchor gives how many characters are selected. (prop script)
+The moving end of the selection. Compare it with the anchor to find out how many characters are selected. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1599,7 +1609,7 @@ Combine with [`TMP_InputField.selectionAnchorPosition`](/wasm/api/types/tmpro/tm
 
 ### selectionStringAnchorPosition
 
-`selectionStringAnchorPosition` and `selectionStringFocusPosition` are the selection ends as indices into the raw string, which you need for `Substring` and `Remove`. (prop script)
+Together with `selectionStringFocusPosition`, this gives the selection ends as indices into the raw string, which is what `Substring` and `Remove` need. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1635,7 +1645,7 @@ Combine with [`TMP_InputField.selectionStringFocusPosition`](/wasm/api/types/tmp
 
 ### selectionStringFocusPosition
 
-`selectionStringFocusPosition` is the string index of the moving selection end. This button copies the selected text onto the sign. (prop script)
+String index of the moving selection end. Pressing the button copies the selected text onto the sign. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1670,7 +1680,7 @@ Combine with [`TMP_InputField.selectionStringAnchorPosition`](/wasm/api/types/tm
 
 ### SetTextWithoutNotify
 
-`SetTextWithoutNotify` fills the field without invoking its change events. `Start` pre fills it with the current sign text so editing starts from what is there. (prop script)
+Fills the field without invoking its change events. `Start` pre fills it with the current sign text, so editing starts from what is already there. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1704,7 +1714,7 @@ Combine with [`TMP_InputField.text`](/wasm/api/types/tmpro/tmp-inputfield#text),
 
 ### stringPosition
 
-`stringPosition` is the caret index in the raw string including rich text tags, while `caretPosition` counts visible characters. Use it when inserting into rich text. (prop script)
+The caret index in the raw string, rich text tags included, whereas `caretPosition` counts visible characters. Use this one when inserting into rich text. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1738,7 +1748,7 @@ Combine with [`TMP_InputField.caretPosition`](/wasm/api/types/tmpro/tmp-inputfie
 
 ### text
 
-`text` gets or sets the field's contents and fires On Value Changed when set. This example shows the submitted value on the sign and empties the field ready for the next message. (prop script)
+Gets or sets the field's contents, and setting it fires On Value Changed. The submitted value goes onto the sign and the field is emptied for the next message. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1773,7 +1783,7 @@ Combine with [`TMP_InputField.SetTextWithoutNotify`](/wasm/api/types/tmpro/tmp-i
 
 ### textComponent
 
-`textComponent` is the TMP_Text that shows what was typed. Style it directly, here with a cyan color. (prop script)
+`textComponent` is the `TMP_Text` that displays what was typed. You can style it directly, here with a cyan color. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1807,7 +1817,7 @@ Combine with [`TMP_InputField.placeholder`](/wasm/api/types/tmpro/tmp-inputfield
 
 ### textViewport
 
-`textViewport` is the RectTransform that clips the text while it scrolls. Read its rect to size the field around it. (prop script)
+The RectTransform that clips the text while it scrolls. Read its rect if you want to size the field around it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1841,7 +1851,7 @@ Combine with [`TMP_InputField.textComponent`](/wasm/api/types/tmpro/tmp-inputfie
 
 ### verticalScrollbar
 
-`verticalScrollbar` links a Scrollbar to a multi line field. A Top button sets its value to scroll back up. (prop script)
+Links a Scrollbar to a multi line field. The Top button sets the scrollbar's value to scroll back up. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1874,7 +1884,7 @@ Combine with [`Scrollbar`](/wasm/api/types/unityengine-ui/scrollbar), [`TMP_Inpu
 
 ### wasCanceled
 
-`wasCanceled` is true when editing ended with Escape. Check it in the On End Edit handler so a cancelled edit does not update the sign. (prop script)
+`wasCanceled` is true when editing ended with Escape. Check it in the On End Edit handler, otherwise a cancelled edit still updates the sign. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1909,8 +1919,8 @@ Combine with [`TMP_InputField.restoreOriginalTextOnEscape`](/wasm/api/types/tmpr
 
 ## Combine with
 
-These are often used together with this type: [`TMP_Text`](/wasm/api/types/tmpro/tmp-text), [`TextMeshPro`](/wasm/api/types/tmpro/textmeshpro), [`Networking`](/wasm/api/types/cvr/networking).
+You will often use this type together with [`TMP_Text`](/wasm/api/types/tmpro/tmp-text), [`TextMeshPro`](/wasm/api/types/tmpro/textmeshpro) and [`Networking`](/wasm/api/types/cvr/networking).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

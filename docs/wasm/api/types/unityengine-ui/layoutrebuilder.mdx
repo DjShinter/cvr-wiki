@@ -4,15 +4,17 @@ description: "UnityEngine.UI.LayoutRebuilder for ChilloutVR WASM scripts: 3 boun
 tags: [wasm, api, "UnityEngine.UI"]
 ---
 
-TL;DR: Static helpers that rebuild UI layout now (`ForceRebuildLayoutImmediate`) or at the end of the frame (`MarkLayoutForRebuild`). It has 3 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and none run.
+Static helpers to rebuild UI layout now (`ForceRebuildLayoutImmediate`) or at the end of the frame (`MarkLayoutForRebuild`). Scripts in worlds and props can use 3 bound members. Avatar scripts are a different story in the current game build: 3 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.UI.LayoutRebuilder](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.LayoutRebuilder.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.LayoutRebuilder.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Resize a panel right after adding text** (world script). After adding a line the panel is rebuilt immediately so its new height can be read in the same call. Clearing only marks it, which is cheaper.
+### Resize a panel right after adding text
+
+Adding a line rebuilds the panel immediately, and its new height can be read in the same call. Clearing only marks it for rebuild, which costs less. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -43,7 +45,15 @@ public partial class LogPanel : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -55,7 +65,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### ForceRebuildLayoutImmediate
 
-ForceRebuildLayoutImmediate runs layout right away instead of at the end of the frame, so the list's new height can be read on the same line. (world script)
+Runs layout right away instead of at the end of the frame. The list's new height is then readable on the very next line. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -85,7 +95,7 @@ Combine with [`LayoutRebuilder.MarkLayoutForRebuild`](/wasm/api/types/unityengin
 
 ### MarkLayoutForRebuild
 
-MarkLayoutForRebuild queues the layout to rebuild at the end of the frame, cheaper than forcing it when you do not need the size immediately. (world script)
+Queues the layout to rebuild at the end of the frame. If you don't need the size immediately, this is cheaper than forcing a rebuild. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -113,8 +123,8 @@ Combine with [`LayoutRebuilder.ForceRebuildLayoutImmediate`](/wasm/api/types/uni
 
 ## Combine with
 
-These are often used together with this type: [`ContentSizeFitter`](/wasm/api/types/unityengine-ui/contentsizefitter), [`LayoutUtility`](/wasm/api/types/unityengine-ui/layoututility).
+You will often use this type together with [`ContentSizeFitter`](/wasm/api/types/unityengine-ui/contentsizefitter) and [`LayoutUtility`](/wasm/api/types/unityengine-ui/layoututility).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

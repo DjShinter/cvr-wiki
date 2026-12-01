@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.UI.Dropdown.OptionData",
-  "summary": "One entry of a legacy Dropdown: a label and an optional sprite. Create entries with `new Dropdown.OptionData(text)` and read them back from `dropdown.options`.",
+  "summary": "One entry of a legacy Dropdown: a label plus an optional sprite. Create entries with `new Dropdown.OptionData(text)` and read them back from `dropdown.options`.",
   "example": {
     "title": "Rename the selected dropdown entry",
     "target": "world",
     "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class OptionRenamer : WasmBehaviour\n{\n    public Dropdown dropdown;\n    public Sprite starIcon;\n\n    [ExternallyVisible]\n    public void MarkFavourite()\n    {\n        Dropdown.OptionData selected = dropdown.options[dropdown.value];\n        if (!selected.text.StartsWith(\"* \")) selected.text = \"* \" + selected.text;\n        selected.image = starIcon;\n        dropdown.RefreshShownValue();\n    }\n\n    [ExternallyVisible]\n    public void AddEntry(string label)\n    {\n        // options returns a copy, so new entries go through AddOptions\n        dropdown.AddOptions(new List<Dropdown.OptionData> { new Dropdown.OptionData(label, starIcon) });\n    }\n}\n",
-    "explanation": "`MarkFavourite` edits the selected entry in place (each OptionData is a live handle), and `RefreshShownValue` updates the caption. `AddEntry` appends a new option through `AddOptions`, because `options` returns a copy and adding to that copy changes nothing."
+    "explanation": "Each OptionData is a live handle, and `MarkFavourite` edits the selected entry in place before `RefreshShownValue` updates the caption. `AddEntry` goes through `AddOptions` because `options` returns a copy, and adding to that copy changes nothing."
   },
   "combine": [
     "UnityEngine.UI.Dropdown",
@@ -15,7 +15,7 @@
     "image": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class FlagPicker : WasmBehaviour\n{\n    public Dropdown languages;\n    public Image flag;\n\n    [ExternallyVisible]\n    public void OnLanguage(int index)\n    {\n        Dropdown.OptionData option = languages.options[index];\n        flag.sprite = option.image;\n    }\n}\n",
-      "explanation": "`image` is the sprite shown next to an option. Picking a language shows its flag on a sign.",
+      "explanation": "`image` is the sprite shown next to an option. Picking a language puts its flag on a sign.",
       "combine": [
         "UnityEngine.UI.Dropdown.OptionData.text",
         "UnityEngine.UI.Image.sprite"
@@ -24,7 +24,7 @@
     "text": {
       "target": "prop",
       "code": "using System.Collections.Generic;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class TrackList : WasmBehaviour\n{\n    public Dropdown tracks;\n    public AudioSource player;\n    public AudioClip[] clips;\n\n    void Start()\n    {\n        List<Dropdown.OptionData> items = new List<Dropdown.OptionData>();\n        foreach (AudioClip c in clips) items.Add(new Dropdown.OptionData(c.name));\n        tracks.ClearOptions();\n        tracks.AddOptions(items);\n    }\n\n    [ExternallyVisible]\n    public void OnTrack(int index)\n    {\n        Debug.Log(\"Playing \" + tracks.options[index].text);\n        player.clip = clips[index];\n        player.Play();\n    }\n}\n",
-      "explanation": "`text` is the option's label. A jukebox fills the dropdown from clip names with `AddOptions` (the `options` getter returns a copy, so adding to it changes nothing) and logs the picked label.",
+      "explanation": "`text` holds the option's label. A jukebox fills the dropdown from clip names with `AddOptions` and logs the picked label; the `options` getter returns a copy, so adding to it would change nothing.",
       "combine": [
         "UnityEngine.UI.Dropdown.OptionData.image",
         "UnityEngine.UI.Dropdown.AddOptions"

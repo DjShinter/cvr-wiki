@@ -4,15 +4,17 @@ description: "UnityEngine.UI.FontData for ChilloutVR WASM scripts: 14 bound memb
 tags: [wasm, api, "UnityEngine.UI"]
 ---
 
-TL;DR: A bundle of legacy text settings (font, size, style, alignment, wrapping). Scripts can read `FontData.defaultFontData` or build one, then copy its values onto a Text. It has 14 bound members and works in worlds and props. In avatars, 14 members throw in the current game build and none run.
+A bundle of legacy text settings: font, size, style, alignment and wrapping. Read `FontData.defaultFontData` or build one, then copy its values onto a Text. Scripts in worlds and props can use 14 bound members. Avatar scripts are a different story in the current game build: 14 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.UI.FontData](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.FontData.html) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.FontData.html); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Apply default font settings to a label** (prop script). Text components do not expose their FontData directly, so the script copies the default values field by field to reset a label to the stock look.
+### Apply default font settings to a label
+
+Text components do not expose their FontData directly. To reset a label to the stock look, the script copies the default values over field by field. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -37,7 +39,15 @@ public partial class DefaultLabelStyle : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -60,7 +70,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### alignByGeometry
 
-alignByGeometry aligns text by the glyphs' actual extents instead of the font's metrics. FontData is a plain style record here: the script fills one and copies its values onto Text labels, since Text does not expose its FontData to scripts. (prop script)
+With alignByGeometry on, text aligns by the glyphs' actual extents rather than the font's metrics. Text does not expose its FontData to scripts, so FontData here is a plain style record that the script fills and copies onto Text labels. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -89,7 +99,7 @@ Combine with [`FontData.alignment`](/wasm/api/types/unityengine-ui/fontdata#alig
 
 ### alignment
 
-alignment is the TextAnchor that positions text inside its rect. Every label of the sign is centered from one shared style. (prop script)
+The TextAnchor that positions text inside its rect. One shared style centers every label on the sign. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -118,7 +128,7 @@ Combine with [`FontData.alignByGeometry`](/wasm/api/types/unityengine-ui/fontdat
 
 ### bestFit
 
-bestFit, together with minSize and maxSize, describes automatic font sizing. On a Text it maps to resizeTextForBestFit and the resize limits. (prop script)
+Automatic font sizing is described by bestFit together with minSize and maxSize. On a Text these map to resizeTextForBestFit and the resize limits. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -151,7 +161,7 @@ Combine with [`FontData.minSize`](/wasm/api/types/unityengine-ui/fontdata#minsiz
 
 ### defaultFontData
 
-defaultFontData returns a new FontData with Unity's default text settings. Resetting labels to it undoes style changes made at runtime. (prop script)
+Returns a new FontData with Unity's default text settings. Resetting labels to it undoes style changes made at runtime. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -181,7 +191,7 @@ Combine with [`FontData.fontSize`](/wasm/api/types/unityengine-ui/fontdata#fonts
 
 ### font
 
-font is the Font asset of the style. The first label's font becomes the font of every label on the board. (prop script)
+The Font asset of the style. Every label on the board takes the first label's font. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -210,7 +220,7 @@ Combine with [`Text.font`](/wasm/api/types/unityengine-ui/text#font). [Unity ref
 
 ### fontSize
 
-fontSize is the size in points. A large print preset makes every label on a world info board easier to read. (prop script)
+Size in points. A large print preset makes every label on a world info board easier to read. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -239,7 +249,7 @@ Combine with [`FontData.bestFit`](/wasm/api/types/unityengine-ui/fontdata#bestfi
 
 ### fontStyle
 
-fontStyle is normal, bold, italic or bold and italic. (prop script)
+Normal, bold, italic, or bold and italic. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -268,7 +278,7 @@ Combine with [`FontData.richText`](/wasm/api/types/unityengine-ui/fontdata#richt
 
 ### horizontalOverflow
 
-horizontalOverflow decides whether long lines wrap or run past the rect. (prop script)
+Decides whether long lines wrap or run past the rect. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -297,7 +307,7 @@ Combine with [`FontData.verticalOverflow`](/wasm/api/types/unityengine-ui/fontda
 
 ### lineSpacing
 
-lineSpacing multiplies the distance between lines; 1 is the font's normal spacing. (prop script)
+Multiplies the distance between lines. At 1 you get the font's normal spacing. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -326,7 +336,7 @@ Combine with [`FontData.fontSize`](/wasm/api/types/unityengine-ui/fontdata#fonts
 
 ### maxSize
 
-maxSize is the largest size best fit may use, which keeps short words from becoming huge. (prop script)
+The largest size best fit may use. It keeps short words from becoming huge. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -357,7 +367,7 @@ Combine with [`FontData.bestFit`](/wasm/api/types/unityengine-ui/fontdata#bestfi
 
 ### minSize
 
-minSize is the smallest size best fit may shrink to, so long text stays readable. (prop script)
+The smallest size best fit may shrink to, keeping long text readable. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -388,7 +398,7 @@ Combine with [`FontData.bestFit`](/wasm/api/types/unityengine-ui/fontdata#bestfi
 
 ### richText
 
-richText says whether tags like &lt;b&gt; are interpreted. Turning it off for labels that show player typed text keeps tags visible as typed. (prop script)
+Controls whether tags like &lt;b&gt; are interpreted. Labels that show player typed text are better with it off, since tags then stay visible as typed. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -417,7 +427,7 @@ Combine with [`Text.supportRichText`](/wasm/api/types/unityengine-ui/text#suppor
 
 ### verticalOverflow
 
-verticalOverflow decides whether extra lines are cut off or drawn past the bottom of the rect. (prop script)
+Decides whether extra lines are cut off or drawn past the bottom of the rect. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -446,8 +456,8 @@ Combine with [`FontData.horizontalOverflow`](/wasm/api/types/unityengine-ui/font
 
 ## Combine with
 
-These are often used together with this type: [`Text`](/wasm/api/types/unityengine-ui/text), [`Font`](/wasm/api/types/unityengine/font).
+You will often use this type together with [`Text`](/wasm/api/types/unityengine-ui/text) and [`Font`](/wasm/api/types/unityengine/font).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

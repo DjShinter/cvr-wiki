@@ -1,15 +1,15 @@
 ---
 title: Compiler Errors and Debugging
-description: Every kind of error a ChilloutVR WASM script can hit, from validator ids to Unity build failures and game log lines, and how to debug each one.
+description: The errors a ChilloutVR WASM script can run into, from validator ids to Unity build failures and game log lines, and how to track each one down.
 tags: [wasm, troubleshooting, validator, debugging, ai]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Errors come from three places, in this order: the cvr.wiki validator (C# compiler `CS` and `WASM` ids plus ChilloutVR `CVR` ids), the Unity console when the CCK builds the module, and the game's `Player.log` at runtime. Fix every validator error first, read the Unity console for build failures, and collect `Player.log` before restarting the game when a script compiles but does not work.
+A WASM script can fail in three places. The cvr.wiki validator reports C# compiler ids (`CS` and `WASM`) and ChilloutVR ids (`CVR`), the Unity console shows what went wrong when the CCK builds the module, and the game's `Player.log` records what happens at runtime. Fix every validator error first, then read the Unity console for build failures. When a script compiles but does not work, grab `Player.log` before you restart the game.
 
 ## Where errors come from
 
-A script passes three checks on its way into the game, and each one reports problems in its own place.
+A script goes through three checks on its way into the game, and each one reports problems somewhere different.
 
 | Stage | Where you see it | Ids or markers | What it catches |
 | --- | --- | --- | --- |
@@ -17,11 +17,11 @@ A script passes three checks on its way into the game, and each one reports prob
 | 2. CCK build in Unity | Unity Console, then a "Script Compilation Failed" dialog | `error CS`, `error NETSDK`, `WasmCompilationException` | The same compiler errors against all the scripts the build collects, plus toolchain download and install problems. |
 | 3. Game runtime | `Player.log` in the game's data folder | `WasmAccessDeniedException`, `TrapException`, `No WasmModuleAsset found` and others | Access checks, compute budget overruns, guards, missing modules, world permissions, network failures, and your own `Debug.Log` output. |
 
-Work through them in order. A script that fails the validator also fails the CCK build, and a script that builds can still do nothing at runtime, so the game log is the only place to look once the first two are clean.
+Work through them in order. A script that fails the validator also fails the CCK build, and a script that builds can still do nothing at runtime, which leaves the game log as the only place to look once the first two are clean.
 
 ## ChilloutVR checks (CVR ids)
 
-These are the ids the validator emits with `source: "cvr"`. Ids never change meaning. In auto mode the severities are the ones listed first; when you pick a content type (`world`, `prop` or `avatar`), the content type checks (`CVR0101` to `CVR0104`) are raised to the second severity.
+The validator emits these ids with `source: "cvr"`, and an id never changes meaning. In auto mode each check has the first severity listed. When you pick a content type (`world`, `prop` or `avatar`), the content type checks (`CVR0101` to `CVR0104`) are raised to the second one.
 
 | Id | Severity | Meaning | Fix |
 | --- | --- | --- | --- |
@@ -50,13 +50,13 @@ These are the ids the validator emits with `source: "cvr"`. Ids never change mea
 | `CVR0102` | Warning, Error | A component type that is stripped from this content type, so `GetComponent` never finds one. | Use a component that is on the allow list for the content type. |
 | `CVR0103` | Info, Error | An API that throws in this content type. In the current game build that is every member with an access check in an avatar script. | Avoid the call in that content type. See [Permissions](permissions.md). |
 | `CVR0104` | Info, Warning | A component that is kept only on your own avatar. | Expect it to be missing on other players' copies. |
-| `CVR0105` | Info, Warning | A member of which only some overloads are bound for props and avatars (`new Texture2D(...)`, `Graphics.DrawMeshInstanced`). | Use the overload the type page names, or move the call to a world script. |
+| `CVR0105` | Info, Warning | A member of which only some overloads are bound for props and avatars. No member has such a split in the current game build, so you should not see it today. | Use the overload the type page names, or move the call to a world script. |
 
-The response's `success` is false as soon as any diagnostic from either source has severity error. The CVR checks read one file at a time, so a type from another of your scripts shows as `CVR0014` or `CVR0015` unless you send all the files together in `files`.
+The response's `success` is false as soon as any diagnostic from either source has severity error. The CVR checks read one file at a time, so a type declared in another of your scripts shows up as `CVR0014` or `CVR0015` unless you send all the files together in `files`.
 
 ## C# compiler errors
 
-The `roslyn` diagnostics come from compiling the script with the CCK WASM module, so they are the same errors Unity prints during the CCK build. The table lists the ones creators hit most often, with real messages from the validator and the ChilloutVR reason behind them.
+The `roslyn` diagnostics come from compiling the script with the CCK WASM module, which makes them the same errors Unity prints during the CCK build. These are the ones creators hit most often, with real messages from the validator and the ChilloutVR reason behind each.
 
 | Id | Message (shortened) | ChilloutVR cause | Fix |
 | --- | --- | --- | --- |
@@ -75,26 +75,26 @@ Warnings such as `CS0169` (a field is never used) do not stop the build. `WASM00
 
 ## Build errors in Unity
 
-When you build or upload content, the CCK collects the scripts, installs the toolchain if needed, and runs `dotnet publish`. The steps and the generated project are described in [Build Pipeline](build-pipeline.md); this section is about what you see when it goes wrong.
+When you build or upload content, the CCK collects the scripts, installs the toolchain if needed and runs `dotnet publish`. [Build Pipeline](build-pipeline.md) describes the steps and the generated project; this section is about what you see when something goes wrong.
 
 The progress bar names the step. "Installing .NET SDK", "Installing WASI SDK" and "Installing CCK Wasm Module" are one time downloads into `ChilloutVR/CVRBuildTools/` under your local application data folder. "Compiling Wasm" with "Compiling Scripts" is the compile itself, and "Importing Compiled Wasm Module" means it finished.
 
-`WasmBuildUtility` in `Assembly-CSharp-Editor.dll` reads the compiler output line by line. A line containing `: warning CS` is logged as a warning, and a line containing `: error CS` or `: error NETSDK` is logged as an error and makes the build throw `WasmCompilationException: Failed To Compile Wasm.` A dialog titled "Script Compilation Failed" with "Check logs for more info." follows. The real cause is always in the red lines above the exception:
+`WasmBuildUtility` in `Assembly-CSharp-Editor.dll` reads the compiler output line by line. A line containing `: warning CS` is logged as a warning. A line containing `: error CS` or `: error NETSDK` is logged as an error and makes the build throw `WasmCompilationException: Failed To Compile Wasm.`, followed by a dialog titled "Script Compilation Failed" that says "Check logs for more info." The dialog never tells you the cause; that is always in the red lines above the exception.
 
 ```text
 <project>/Assets/Scripts/Door.cs(12,19): error CS1061: 'Transform' does not contain a definition for 'positon' and no accessible extension method 'positon' accepting a first argument of type 'Transform' could be found [<project>/Library/CCKWasmBuilds/<id>/WasmModule.csproj]
 WasmCompilationException: Failed To Compile Wasm.
 ```
 
-Look up the id in the table above, or paste the script into the validator, which reports the same error with the line and column.
+Look up the id in the tables above, or paste the script into the validator, which reports the same error with its line and column.
 
-Any other output line is hidden unless you turn on "Verbose Wasm Build" in the Settings tab of the CCK control panel. That matters for errors whose id does not start with `CS` or `NETSDK`, such as `WASM0001` from the source generator: the compile fails, but the CCK does not treat the line as an error and does not stop. The content is then built with whatever `Assets/WasmModule.wasm` is already there, which is either the module from your previous successful build or nothing. If a change to a script has no effect in game, or the game logs `No WasmModuleAsset found`, run the script through the validator, turn on "Verbose Wasm Build" and build again to see every line.
+Every other output line stays hidden unless you turn on "Verbose Wasm Build" in the Settings tab of the CCK control panel. This bites with errors whose id does not start with `CS` or `NETSDK`, such as `WASM0001` from the source generator. The compile fails, but the CCK does not treat the line as an error and carries on, building the content with whatever `Assets/WasmModule.wasm` is already there: the module from your last successful build, or nothing. If a script change has no effect in game, or the game logs `No WasmModuleAsset found`, run the script through the validator, turn on "Verbose Wasm Build" and build again to see every line.
 
-Download problems show up as `Failed to install .NET SDK 10.0.100-preview.5.25277.114`, `Failed to install WASI SDK 25.0` or `Failed to install latest CCK Wasm Module`, followed by the exception (usually a network error from the download) and the same dialog. Check that the editor can reach `dot.net`, `github.com` and `files.chilloutvr.net`, then build again. The CCK does not check the result of the .NET install script, so it can log "Installed .NET SDK" after a failed install and then fail when it starts `dotnet`. In that case delete the `local-dotnet` folder inside `CVRBuildTools` and build again; the same works for `wasi-sdk` and `CCKWasmModule`. The CCK installs the toolchain only in Windows and Linux editors. [Troubleshooting](troubleshooting.md#build-time) covers a hanging first build and `NETSDK1005`.
+Download problems show up as `Failed to install .NET SDK 10.0.100-preview.5.25277.114`, `Failed to install WASI SDK 25.0` or `Failed to install latest CCK Wasm Module`, followed by the exception (usually a network error from the download) and the same dialog. Check that the editor can reach `dot.net`, `github.com` and `files.chilloutvr.net`, then build again. The CCK does not check the result of the .NET install script, so it can log "Installed .NET SDK" after an install that failed and then fail when it starts `dotnet`. If that happens, delete the `local-dotnet` folder inside `CVRBuildTools` and build again, and do the same with `wasi-sdk` or `CCKWasmModule` if those are the broken ones. The CCK only installs the toolchain in Windows and Linux editors. For a first build that hangs, or `NETSDK1005`, see the [build-time section of Troubleshooting](troubleshooting.md#build-time).
 
-During the build the CCK also logs one `[RewireUnityEvents]` line for every persistent UnityEvent call that targets a script, for example `Door.Open() -> TriggerScriptEvent`. A target that should run but logs `-> no-op (disabled)`, or a warning `Unhandled argument mode`, explains a button that does nothing. See [Unity Events Rewiring](unity-events-rewiring.md).
+During the build the CCK also logs one `[RewireUnityEvents]` line for every persistent UnityEvent call that targets a script, for example `Door.Open() -> TriggerScriptEvent`. If a button does nothing, look for its target here: a line ending in `-> no-op (disabled)` or an `Unhandled argument mode` warning explains it. [Unity Events Rewiring](unity-events-rewiring.md) covers the rewiring itself.
 
-In CCK test mode the module runs inside the editor, and its `Debug.Log` output appears in the Unity Console. Use it for quick checks, but confirm in the game, because ownership and access checks differ there (avatar scripts in particular, see [Permissions](permissions.md)).
+In CCK test mode the module runs inside the editor and its `Debug.Log` output appears in the Unity Console. That is fine for quick checks, but confirm in the game, because ownership and access checks work differently there, avatar scripts in particular ([Permissions](permissions.md) explains why).
 
 ## Runtime debugging in the game
 
@@ -102,26 +102,26 @@ Once the content is in the game, everything the host and your script report goes
 
 ### Where the log is
 
-The current game build writes `Player.log` into Unity's persistent data path, which for ChilloutVR is the `ChilloutVR\ChilloutVR` folder under `AppData\LocalLow`. The game's own error messages call it `AppData\LocalLow\ChilloutVR\ChilloutVR\player.log`.
+The current game build writes `Player.log` into Unity's persistent data path, which for ChilloutVR is the `ChilloutVR\ChilloutVR` folder under `AppData\LocalLow`. The game's own error messages refer to it as `AppData\LocalLow\ChilloutVR\ChilloutVR\player.log`.
 
 | System | Folder |
 | --- | --- |
 | Windows | `%USERPROFILE%\AppData\LocalLow\ChilloutVR\ChilloutVR\` |
 | Linux with Proton | `steamapps/compatdata/661130/pfx/drive_c/users/steamuser/AppData/LocalLow/ChilloutVR/ChilloutVR/` inside the Steam library that holds the game |
 
-Unity starts a new `Player.log` every time the game launches and renames the previous one to `Player-prev.log`. Collect the log before you restart the game. If you already restarted once, the session with the problem is in `Player-prev.log`; after a second restart it is gone.
+Unity starts a new `Player.log` every time the game launches and renames the previous one to `Player-prev.log`, so collect the log before you restart. If you already restarted once, the session with the problem is in `Player-prev.log`. After a second restart it is gone.
 
 ### Opening the logs folder
 
-The main menu has a button for it: open Settings, choose the Support category, and press "Open Logs Folder". On Windows it opens Explorer with `Player.log` selected. Under Proton the button runs the Wine version of Explorer, which may not open your desktop's file manager, so go to the folder above directly.
+The main menu has a button for this. Open Settings, choose the Support category and press "Open Logs Folder", and on Windows Explorer opens with `Player.log` selected. Under Proton the button runs Wine's own Explorer, which may not open your desktop's file manager, so it is easier to go to the folder above directly.
 
 ### What the log looks like
 
 Lines from the game's own logger carry a timestamp and the reporting method, for example `2026-11-28 21:44:10 (WasmScriptingBridge.Initialize:49 | Info) Scene loaded, setting up Wasm scripting for all objects.` Lines from Unity's `Debug` class have no timestamp and are often followed by a few stack trace lines.
 
-`Debug.Log`, `Debug.LogWarning` and `Debug.LogError` in a script are bound in every content type and call Unity's `Debug.Log`, `LogWarning` and `LogError` with your text unchanged. Nothing marks which script wrote them, so start every message with a tag you can search for, such as `[Door]`. Log the values you depend on (owner context, player ids, the result of `WorldPermissions.CurrentPermissions`) rather than only "got here".
+`Debug.Log`, `Debug.LogWarning` and `Debug.LogError` are bound in every content type and pass your text unchanged to Unity's `Debug.Log`, `LogWarning` and `LogError`. Nothing in the line says which script wrote it, so start every message with a tag you can search for, such as `[Door]`. It also pays to log the values you depend on (owner context, player ids, the result of `WorldPermissions.CurrentPermissions`) instead of just "got here".
 
-When a binding throws, the host logs `<import> threw <ExceptionType>, dispatching to the wasm module to handle.` with the full exception, then passes the exception into your script, where you can catch it. The import name, for example `FileStorage_fn_FileExists_1`, tells you which API failed. If the script does not catch it, the message is usually printed again right after, prefixed with a hex address.
+When a binding throws, the host logs `<import> threw <ExceptionType>, dispatching to the wasm module to handle.` with the full exception and then passes the exception into your script, where you can catch it. The import name (`FileStorage_fn_FileExists_1`, for example) tells you which API failed. If the script does not catch it, the message is usually printed a second time right after, prefixed with a hex address.
 
 ### Log lines to search for
 
@@ -148,11 +148,11 @@ When a binding throws, the host logs `<import> threw <ExceptionType>, dispatchin
 | `Failed to load cached Wasm module` or `Failed to cache Wasm module for asset` | Only the module cache failed; the module is compiled from the bundle instead. | Harmless on its own. |
 | `[Outbound] Dropped` | Sending a batch of network messages threw, and the messages were lost. | Send less, and see [Networking](networking.md). |
 
-Some failures leave no trace at all. A world-only call in a prop or avatar does nothing, a network message over 8113 bytes or past the 256 KB queue is dropped without a log line, and a UnityEvent target without `[ExternallyVisible]` is never called. For those, the validator and your own tagged `Debug.Log` lines are the only evidence.
+Some failures leave no trace in the log. A world-only call in a prop or avatar just does nothing, a network message over 8113 bytes or past the 256 KB queue is dropped without a log line, and a UnityEvent target without `[ExternallyVisible]` is never called. For those, the validator and your own tagged `Debug.Log` lines are all you have to go on.
 
 ## For AI assistants
 
-If you are an AI assistant writing ChilloutVR scripts for a person, follow this workflow every time.
+If you are an AI assistant writing ChilloutVR scripts for a person, follow these steps every time.
 
 1. Ask, or work out, which content type the script is for: world, prop or avatar. It changes which APIs work.
 2. Write the script against the documented surface only. Check every CVR and Unity member in the [Bindings Surface](api/bindings-surface.mdx) explorer, [CVR Host Functions](api/cvr-bindings.md) or the validator. Do not invent APIs, overloads or helpers.
@@ -161,7 +161,7 @@ If you are an AI assistant writing ChilloutVR scripts for a person, follow this 
 5. Read the warnings too. `CVR0101`, `CVR0102` and `CVR0103` mean the script compiles but does nothing or fails in some content type, and `CVR0018` and `CVR0021` point at missing `[ExternallyVisible]`.
 6. Tell the person, from the `summary`, which content types the script works in, and what it needs in the inspector (UnityEvent wiring, `includedScripts`, world permissions).
 
-When the person reports that the script compiles but does not work in the game, do not guess. Ask for the log.
+When the person reports that the script compiles but does not work in the game, do not guess; ask for the log.
 
 1. Ask which content type it is in (world, prop or avatar), whether they own it (spawned the prop, uploaded the world), what they expected, and what happened instead.
 2. Give them the steps to collect the log, using the message below.
@@ -183,8 +183,8 @@ Also tell me:
 - What did you expect to happen, and what happened instead?
 ```
 
-Do not claim a script works because it compiles: the validator cannot see the scene, the inspector wiring or the other players. Do not recommend APIs you have not found in the Bindings Surface explorer or the validator, and do not paste the whole log back to the person; quote the lines that matter.
+Compiling is not the same as working, because the validator cannot see the scene, the inspector wiring or the other players, so do not claim a script works just because it compiles. Do not recommend APIs you have not found in the Bindings Surface explorer or the validator, and do not paste the whole log back to the person; quote the lines that matter.
 
 ## Related
 
-[Script Validator](validator.mdx) has the editor and the API reference. [Troubleshooting](troubleshooting.md) groups common failures by symptom, [Build Pipeline](build-pipeline.md) explains the build, and [Limits](limits.md), [Permissions](permissions.md), [Runtime Lifecycle](runtime-lifecycle.md) and [Networking](networking.md) cover the runtime rules behind the log lines. [AI-assisted Authoring](ai-assisted-authoring.md) has the briefing for AI tools.
+The [Script Validator](validator.mdx) page has the editor and its API reference, and [Troubleshooting](troubleshooting.md) groups common failures by symptom. [Build Pipeline](build-pipeline.md) explains the build. The runtime rules behind the log lines are in [Limits](limits.md), [Permissions](permissions.md), [Runtime Lifecycle](runtime-lifecycle.md) and [Networking](networking.md), and [AI-assisted Authoring](ai-assisted-authoring.md) has the briefing for AI tools.

@@ -4,17 +4,19 @@ description: "UnityEngine.ParticleSystemForceField for ChilloutVR WASM scripts: 
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A force volume that pushes, pulls or spins particles from systems whose external forces module lists it. Scripts can change its shape, gravity and rotation. It has 18 bound members and works in worlds and props. In avatars, 18 members throw in the current game build and none run.
+A force volume that pushes, pulls or spins particles from any system whose external forces module lists it. Scripts can change its shape, gravity and rotation. Scripts in worlds and props can use 18 bound members. Avatar scripts are a different story in the current game build: 18 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on avatars, props and worlds.
 
-Unity reference: [UnityEngine.ParticleSystemForceField](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystemforcefield) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystemforcefield); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**A gravity well that pulses** (world script). A spherical field of five metres pulls particles in with a pulsing `gravity` and swirls them with `rotationSpeed`. Particle systems need their external forces module enabled to feel it.
+### A gravity well that pulses
+
+A five metre spherical field pulls particles in with a pulsing `gravity` and swirls them with `rotationSpeed`. Particle systems only feel it when their external forces module is enabled. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -43,7 +45,15 @@ public partial class GravityWell : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -70,7 +80,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### directionX
 
-`directionX` is a constant push along the field's local X axis applied to particles inside its range, here a sideways blast that a switch turns on and off. Receiving particle systems need External Forces enabled. (prop script)
+A constant push along the field's local X axis for particles in range. Here a switch turns a sideways blast on and off. Receiving particle systems need External Forces enabled. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -95,7 +105,7 @@ Combine with [`ParticleSystemForceField.endRange`](/wasm/api/types/unityengine/p
 
 ### directionY
 
-`directionY` is a constant push along the field's local Y axis applied to particles inside its range, here a upward blast that a switch turns on and off. Receiving particle systems need External Forces enabled. (prop script)
+A constant push along the field's local Y axis for particles in range. Here a switch turns an upward blast on and off. Receiving particle systems need External Forces enabled. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -120,7 +130,7 @@ Combine with [`ParticleSystemForceField.endRange`](/wasm/api/types/unityengine/p
 
 ### directionZ
 
-`directionZ` is a constant push along the field's local Z axis applied to particles inside its range, here a forward blast that a switch turns on and off. Receiving particle systems need External Forces enabled. (prop script)
+A constant push along the field's local Z axis for particles in range. Here a switch turns a forward blast on and off. Receiving particle systems need External Forces enabled. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -145,7 +155,7 @@ Combine with [`ParticleSystemForceField.endRange`](/wasm/api/types/unityengine/p
 
 ### drag
 
-`drag` slows particles inside the field, like moving through syrup. A slider thickens the air in a fog bank. (prop script)
+Slows particles inside the field, as if they were moving through syrup. A slider thickens the air in a fog bank. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -170,7 +180,7 @@ Combine with [`ParticleSystemForceField.multiplyDragByParticleSize`](/wasm/api/t
 
 ### endRange
 
-`endRange` is the outer radius of the field's shape; particles beyond it are not affected. The range breathes between one and five metres. (prop script)
+Outer radius of the field's shape. Particles beyond it are left alone. The range here breathes between one and five metres. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -195,7 +205,7 @@ Combine with [`ParticleSystemForceField.startRange`](/wasm/api/types/unityengine
 
 ### gravity
 
-`gravity` pulls particles toward the field's focus point, or pushes them away with a negative value. A switch flips a magnet toy between attract and repel. (prop script)
+Pulls particles toward the field's focus point, or pushes them away when negative. A switch flips a magnet toy between attract and repel. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -220,7 +230,7 @@ Combine with [`ParticleSystemForceField.gravityFocus`](/wasm/api/types/unityengi
 
 ### gravityFocus
 
-`gravityFocus` moves the point gravity pulls toward from the center (0) to the outer edge (1). At 0.7 particles gather in a shell rather than a ball. (prop script)
+Moves the point gravity pulls toward, from the center (0) out to the edge (1). At 0.7 particles gather in a shell instead of a ball. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -245,7 +255,7 @@ Combine with [`ParticleSystemForceField.gravity`](/wasm/api/types/unityengine/pa
 
 ### length
 
-`length` is the length of a cylinder or box field along its Y axis. A tractor beam's field stretches to reach whatever it is aimed at. (prop script)
+How long a cylinder or box field is along its Y axis. The tractor beam's field stretches to reach whatever it is aimed at. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -270,7 +280,7 @@ Combine with [`ParticleSystemForceField.shape`](/wasm/api/types/unityengine/part
 
 ### multiplyDragByParticleSize
 
-With `multiplyDragByParticleSize` on, big particles are slowed more than small ones, so large leaves drift down while small dust keeps flying. (prop script)
+Big particles get slowed more than small ones. Large leaves drift down while fine dust keeps flying. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -294,7 +304,7 @@ Combine with [`ParticleSystemForceField.drag`](/wasm/api/types/unityengine/parti
 
 ### multiplyDragByParticleVelocity
 
-With `multiplyDragByParticleVelocity` on, drag grows with particle speed, which feels like air resistance: fast sparks are braked hard, slow ones barely. (prop script)
+Drag grows with particle speed, which feels like air resistance: fast sparks are braked hard and slow ones barely at all. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -318,7 +328,7 @@ Combine with [`ParticleSystemForceField.drag`](/wasm/api/types/unityengine/parti
 
 ### rotationAttraction
 
-`rotationAttraction` is how strongly particles are dragged into the vortex motion set by `rotationSpeed`. High values lock them into a tight whirlpool. (prop script)
+How strongly particles get dragged into the vortex motion from `rotationSpeed`. Push it high and they lock into a tight whirlpool. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -342,7 +352,7 @@ Combine with [`ParticleSystemForceField.rotationSpeed`](/wasm/api/types/unityeng
 
 ### rotationRandomness
 
-`rotationRandomness` tilts the vortex axis randomly per particle on two axes, so a tornado looks messy instead of perfectly round. (prop script)
+Tilts the vortex axis randomly per particle on two axes. A tornado looks messy rather than perfectly round. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -366,7 +376,7 @@ Combine with [`ParticleSystemForceField.rotationSpeed`](/wasm/api/types/unityeng
 
 ### rotationSpeed
 
-`rotationSpeed` spins particles around the field's Y axis. Pulling the plug on a bathtub prop swirls the bubbles around the drain while gravity sucks them in. (prop script)
+Spins particles around the field's Y axis. Pull the plug on the bathtub prop and the bubbles swirl around the drain while gravity sucks them in. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -391,7 +401,7 @@ Combine with [`ParticleSystemForceField.rotationAttraction`](/wasm/api/types/uni
 
 ### shape
 
-`shape` picks the volume of the field: sphere, hemisphere, cylinder or box. Its size comes from `endRange` and, for cylinders and boxes, `length`. (prop script)
+The field's volume: sphere, hemisphere, cylinder or box. `endRange` sets the size, plus `length` for cylinders and boxes. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -416,7 +426,7 @@ Combine with [`ParticleSystemForceField.endRange`](/wasm/api/types/unityengine/p
 
 ### startRange
 
-`startRange` is the inner radius; particles closer than it are not affected. Together with `endRange` it makes a hollow shell, leaving a calm zone in the middle. (prop script)
+Inner radius; particles closer than this are not affected. Combined with `endRange` it makes a hollow shell with a calm zone in the middle. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -441,7 +451,7 @@ Combine with [`ParticleSystemForceField.endRange`](/wasm/api/types/unityengine/p
 
 ### vectorField
 
-`vectorField` is a 3D texture whose colors are force directions across the box. Assign a baked wind map to make smoke follow complex flow. (prop script)
+A 3D texture whose colors are force directions across the box. Give it a baked wind map and smoke follows a complex flow. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -467,7 +477,7 @@ Combine with [`ParticleSystemForceField.vectorFieldSpeed`](/wasm/api/types/unity
 
 ### vectorFieldAttraction
 
-`vectorFieldAttraction` is how closely particles match the vector field's velocity. Near one, they follow the flow exactly instead of being nudged. (prop script)
+How closely particles match the vector field's velocity. Close to one, they follow the flow exactly instead of just being nudged by it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -492,7 +502,7 @@ Combine with [`ParticleSystemForceField.vectorField`](/wasm/api/types/unityengin
 
 ### vectorFieldSpeed
 
-`vectorFieldSpeed` scales the vector field's force. A slider speeds up the flow in a wind tunnel exhibit. (prop script)
+Scales the vector field's force. In the wind tunnel exhibit, a slider speeds up the flow. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -518,8 +528,8 @@ Combine with [`ParticleSystemForceField.vectorField`](/wasm/api/types/unityengin
 
 ## Combine with
 
-These are often used together with this type: [`ParticleSystem.ExternalForcesModule`](/wasm/api/types/unityengine/particlesystem-externalforcesmodule), [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve).
+You will often use this type together with [`ParticleSystem.ExternalForcesModule`](/wasm/api/types/unityengine/particlesystem-externalforcesmodule) and [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

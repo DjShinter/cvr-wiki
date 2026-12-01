@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.ColorGamutUtility",
-  "summary": "Static lookups that describe a `ColorGamut`: its color primaries, transfer function and white point. Rarely needed in content; mostly useful for tools that label or convert color spaces.",
+  "summary": "Static lookups that describe a `ColorGamut`: its color primaries, transfer function and white point. Content rarely needs them; they are mostly for tools that label or convert color spaces.",
   "example": {
     "title": "Label a gamut picker",
     "target": "prop",
     "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class GamutLabel : WasmBehaviour\n{\n    public TextMeshPro label;\n    public ColorGamut gamut = ColorGamut.DisplayP3;\n\n    void Start()\n    {\n        ColorPrimaries primaries = ColorGamutUtility.GetColorPrimaries(gamut);\n        TransferFunction transfer = ColorGamutUtility.GetTransferFunction(gamut);\n        WhitePoint white = ColorGamutUtility.GetWhitePoint(gamut);\n        label.text = gamut + \"\\nPrimaries: \" + primaries + \"\\nTransfer: \" + transfer + \"\\nWhite: \" + white;\n    }\n}\n",
-    "explanation": "Prints the primaries, transfer function and white point of the chosen gamut onto a label, as you might on a color calibration display in a photography world."
+    "explanation": "Prints the primaries, transfer function and white point of the chosen gamut onto a label, the kind of readout you might put on a color calibration display in a photography world."
   },
   "combine": [
     "UnityEngine.ColorUtility"
@@ -14,7 +14,7 @@
     "GetColorPrimaries": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WideGamutCheck : WasmBehaviour\n{\n    public ColorGamut gamut = ColorGamut.Rec2020;\n\n    void Start()\n    {\n        ColorPrimaries p = ColorGamutUtility.GetColorPrimaries(gamut);\n        Debug.Log(gamut + (p == ColorPrimaries.Rec709 ? \" uses sRGB primaries\" : \" uses \" + p + \" primaries\"));\n    }\n}\n",
-      "explanation": "`GetColorPrimaries` returns which primaries a gamut uses, such as Rec709 (the sRGB primaries) or Rec2020.",
+      "explanation": "Returns the primaries a gamut uses, such as Rec709 (the sRGB primaries) or Rec2020. `GetColorPrimaries` is the call to reach for when a label needs to name them.",
       "combine": [
         "UnityEngine.ColorGamutUtility.GetWhitePoint",
         "UnityEngine.ColorGamut"
@@ -23,7 +23,7 @@
     "GetTransferFunction": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HDRCurve : WasmBehaviour\n{\n    public ColorGamut gamut = ColorGamut.HDR10;\n\n    void Start()\n    {\n        TransferFunction tf = ColorGamutUtility.GetTransferFunction(gamut);\n        Debug.Log(gamut + \" uses transfer function \" + tf);\n    }\n}\n",
-      "explanation": "`GetTransferFunction` returns the gamut's encoding curve, for example sRGB or PQ for HDR10.",
+      "explanation": "Gives you the gamut's encoding curve, for example sRGB, or PQ for HDR10. Call `GetTransferFunction` with the gamut you want to describe.",
       "combine": [
         "UnityEngine.ColorGamutUtility.GetColorPrimaries",
         "UnityEngine.ColorGamut"
@@ -32,7 +32,7 @@
     "GetWhitePoint": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class WhitePointLabel : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.text = \"sRGB white point: \" + ColorGamutUtility.GetWhitePoint(ColorGamut.sRGB);\n    }\n}\n",
-      "explanation": "`GetWhitePoint` returns the gamut's reference white, D65 for sRGB.",
+      "explanation": "`GetWhitePoint` returns the gamut's reference white. For sRGB that is D65.",
       "combine": [
         "UnityEngine.ColorGamutUtility.GetColorPrimaries",
         "TMPro.TMP_Text"

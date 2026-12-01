@@ -1,18 +1,18 @@
 ---
 title: "CVR Lua Client Behaviour"
-description: "Attaches a Lua script that runs client-side on a prop, avatar, or world. Exposes Unity lifecycle events, input events, and CVR API events to the script."
+description: "Attaches a Lua script that runs client-side on a prop, avatar or world and receives Unity lifecycle, input and CVR API events."
 tags: [cck, components, lua, scripting]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Runs a Lua script asset on the client for an avatar, prop or world. The game calls the Unity and ChilloutVR event functions your script defines (`Start`, `Update`, `OnPlayerJoined`, ...).
+CVR Lua Client Behaviour runs a Lua script asset on the client for an avatar, prop or world. The game calls whichever Unity and ChilloutVR event functions your script defines, such as `Start`, `Update` or `OnPlayerJoined`.
 
 <Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
 
-The component is listed as **ChilloutVR/CVR Lua ClientBehaviour**. It extends `CVRBaseLuaBehaviour` and implements `IStateMachineCallbackReceiver`, so animator state-machine callbacks reach the script too.
+In the component menu it is listed as **ChilloutVR/CVR Lua ClientBehaviour**. It extends `CVRBaseLuaBehaviour` and implements `IStateMachineCallbackReceiver`, which means animator state-machine callbacks reach the script as well.
 
 :::note
-This page covers the component's fields and the events a script can implement. For writing scripts, see the [Lua section](/lua), starting with [Hello World](/lua/hello-world).
+This page is about the component's fields and the events a script can implement. To learn how to write the scripts themselves, see the [Lua section](/lua), starting with [Hello World](/lua/hello-world).
 :::
 
 ## Fields
@@ -32,7 +32,7 @@ This page covers the component's fields and the events a script can implement. F
 
 ## Supported event functions
 
-The script can implement any of the following Lua functions. They match Unity's message names plus CVR-specific ones. The full list is:
+Your script can implement any of the Lua functions below. They follow Unity's message names, plus some that are specific to CVR.
 
 | Group | Functions |
 |-------|-----------|
@@ -51,15 +51,15 @@ The script can implement any of the following Lua functions. They match Unity's 
 | State machine | `OnStateMachineEnter`, `OnStateMachineExit` |
 | Runtime gizmo | `OnDrawRuntimeGizmos`. When defined, the component attaches a `RuntimeGizmo` that calls this function from `LateUpdate` inside a gizmo draw context. |
 
-CVR API and collision events receive wrapped `_LUAINSTANCE_*` objects (e.g. `_LUAINSTANCE_ScriptedPlayer`, `_LUAINSTANCE_ScriptedCollision`, `_LUAINSTANCE_ScriptedRenderTexture`) instead of raw Unity types; see the Lua API docs for their surface.
+CVR API and collision events don't pass raw Unity types. They receive wrapped `_LUAINSTANCE_*` objects such as `_LUAINSTANCE_ScriptedPlayer`, `_LUAINSTANCE_ScriptedCollision` and `_LUAINSTANCE_ScriptedRenderTexture`; the Lua API docs describe what each one offers.
 
 ## Execution notes
 
-Listeners are registered in `Start` and torn down in `OnDestroy`. A listener is only added if the script defines the matching function.
+Listeners are registered in `Start` and torn down in `OnDestroy`, and a listener is only added when the script defines the matching function.
 
-Each event call has a 1000 ms timeout; loading and running the script the first time has 5000 ms. Exceeding a timeout marks the script as crashed.
+Each event call has a 1000 ms timeout, while loading and first running the script gets 5000 ms. A script that goes over either timeout is marked as crashed.
 
-Attempting to manually call a Unity event function (e.g. calling `Update()` from Lua) raises a "Game Event function, and can't be manually called!" error.
+You can't call a Unity event function yourself. Calling `Update()` from Lua, for example, raises a "Game Event function, and can't be manually called!" error.
 
 ## Related
 
@@ -67,4 +67,4 @@ See [CVR Spawnable](cvr-spawnable), [CVR World](cvr-world) and [CVR Avatar](cvr-
 
 ## Source
 
-The code behind this page is `ABI.CCK.Components.CVRLuaClientBehaviour`, `ABI.CCK.Components.CVRBaseLuaBehaviour` and `ABI.CCK.Components.ScriptableObjects.CVRLuaScript` in `Assembly-CSharp.dll`.
+`ABI.CCK.Components.CVRLuaClientBehaviour`, `ABI.CCK.Components.CVRBaseLuaBehaviour` and `ABI.CCK.Components.ScriptableObjects.CVRLuaScript` in `Assembly-CSharp.dll`.

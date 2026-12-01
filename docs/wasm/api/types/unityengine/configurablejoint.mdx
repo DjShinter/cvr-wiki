@@ -4,17 +4,19 @@ description: "UnityEngine.ConfigurableJoint for ChilloutVR WASM scripts: 31 boun
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: The general purpose joint where every linear and angular axis can be locked, limited or free and driven by springs. Scripts use it for drawers, pistons, elevators, joysticks and objects that should rotate or slide toward a target. It has 31 bound members and works in worlds and props. In avatars, 31 members throw in the current game build and none run.
+The general purpose joint: every linear and angular axis can be locked, limited or free, and driven by springs. Scripts use it for drawers, pistons, elevators, joysticks and anything that should rotate or slide toward a target. Scripts in worlds and props can use 31 bound members. Avatar scripts are a different story in the current game build: 31 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on avatars, props and worlds.
 
-Unity reference: [UnityEngine.ConfigurableJoint](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/configurablejoint) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/configurablejoint); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Drawer that slides on one axis and reports when open** (prop script). The drawer can only move along the joint x axis within a 0.4 meter limit, and the script logs when it is pulled most of the way out. Put a ConfigurableJoint on the drawer body connected to the cabinet.
+### Drawer that slides on one axis and reports when open
+
+The drawer can only move along the joint x axis, within a 0.4 meter limit, and the script logs when it is pulled most of the way out. Put a ConfigurableJoint on the drawer body and connect it to the cabinet. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -45,7 +47,15 @@ public partial class Drawer : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -85,7 +95,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### angularXDrive
 
-angularXDrive springs rotation around the joint x axis toward targetRotation and is used when rotationDriveMode is XYAndZ. A steering wheel prop springs back to center once the player lets go. (prop script)
+Springs rotation around the joint x axis toward targetRotation, and only applies when rotationDriveMode is XYAndZ. A steering wheel prop uses angularXDrive to spring back to center once the player lets go. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -115,7 +125,7 @@ Combine with [`ConfigurableJoint.targetRotation`](/wasm/api/types/unityengine/co
 
 ### angularXLimitSpring
 
-angularXLimitSpring makes the x rotation limits soft, so the body pushes past them a little and springs back. A trapdoor prop gets a cushioned stop instead of a hard bang. (prop script)
+Makes the x rotation limits soft, so the body pushes past them a little and springs back. With angularXLimitSpring a trapdoor prop gets a cushioned stop instead of a hard bang. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -144,7 +154,7 @@ Combine with [`ConfigurableJoint.lowAngularXLimit`](/wasm/api/types/unityengine/
 
 ### angularXMotion
 
-angularXMotion locks, limits or frees rotation around the joint x axis. A world crank stays locked until a puzzle is solved, then turns freely. (world script)
+Locks, limits or frees rotation around the joint x axis. A world crank stays locked through angularXMotion until a puzzle is solved, then turns freely. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -176,7 +186,7 @@ Combine with [`ConfigurableJoint.angularXDrive`](/wasm/api/types/unityengine/con
 
 ### angularYLimit
 
-angularYLimit is the symmetric swing limit around the joint y axis in degrees. A hanging lamp prop lets players swing it, and a slider sets how far it may swing. (prop script)
+The symmetric swing limit around the joint y axis, in degrees. Players can swing the hanging lamp prop, and a slider sets angularYLimit to decide how far. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -204,7 +214,7 @@ Combine with [`ConfigurableJoint.angularZLimit`](/wasm/api/types/unityengine/con
 
 ### angularYMotion
 
-angularYMotion controls rotation around the joint y axis. A turret prop can be switched between free aiming and a fixed heading by locking this axis. (prop script)
+Controls rotation around the joint y axis. Locking this axis switches a turret prop from free aiming to a fixed heading. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -231,7 +241,7 @@ Combine with [`ConfigurableJoint.angularZMotion`](/wasm/api/types/unityengine/co
 
 ### angularYZDrive
 
-angularYZDrive springs the y and z rotations toward targetRotation in XYAndZ mode. A joystick prop uses it to return to upright and reads its tilt each frame. (prop script)
+In XYAndZ mode, angularYZDrive springs the y and z rotations toward targetRotation. A joystick prop uses it to return to upright and reads its tilt each frame. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -266,7 +276,7 @@ Combine with [`ConfigurableJoint.angularXDrive`](/wasm/api/types/unityengine/con
 
 ### angularYZLimitSpring
 
-angularYZLimitSpring softens the y and z swing limits. A world shop sign swings in the wind and eases into its limits instead of stopping dead. (world script)
+Softens the y and z swing limits. A world shop sign swinging in the wind eases into its limits instead of stopping dead. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -299,7 +309,7 @@ Combine with [`ConfigurableJoint.angularYLimit`](/wasm/api/types/unityengine/con
 
 ### angularZLimit
 
-angularZLimit is the symmetric limit around the joint z axis. A tail prop made of joint segments gets stiffer toward the tip by giving each segment a smaller z limit. (prop script)
+The symmetric limit around the joint z axis. A tail prop made of joint segments gets stiffer toward the tip because each segment has a smaller angularZLimit than the last. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -329,7 +339,7 @@ Combine with [`ConfigurableJoint.angularZMotion`](/wasm/api/types/unityengine/co
 
 ### angularZMotion
 
-angularZMotion controls rotation around the joint z axis. A world seesaw only rocks around z, with the other axes locked. (world script)
+Controls rotation around the joint z axis. A world seesaw only rocks around z, with the other axes locked. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -360,7 +370,7 @@ Combine with [`ConfigurableJoint.angularZLimit`](/wasm/api/types/unityengine/con
 
 ### configuredInWorldSpace
 
-configuredInWorldSpace makes the joint axes and targets world aligned instead of local. A world elevator uses it so targetPosition always means straight up, however the platform model is rotated. (world script)
+Makes the joint axes and targets world aligned instead of local. A world elevator turns on configuredInWorldSpace so targetPosition always means straight up, however the platform model is rotated. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -396,7 +406,7 @@ Combine with [`ConfigurableJoint.targetPosition`](/wasm/api/types/unityengine/co
 
 ### highAngularXLimit
 
-highAngularXLimit is the upper rotation limit around the joint x axis, paired with lowAngularXLimit. A laptop prop lid opens to at most 120 degrees. (prop script)
+The upper rotation limit around the joint x axis, paired with lowAngularXLimit. On the laptop prop it stops the lid from opening past 120 degrees. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -426,7 +436,7 @@ Combine with [`ConfigurableJoint.lowAngularXLimit`](/wasm/api/types/unityengine/
 
 ### linearLimit
 
-linearLimit is the distance any limited linear axis may travel from the anchor. A world punching ball on a rope can be lengthened or shortened by changing the limit. (world script)
+How far any limited linear axis may travel from the anchor. Change linearLimit on a world punching ball on a rope and the rope gets longer or shorter. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -460,7 +470,7 @@ Combine with [`ConfigurableJoint.xMotion`](/wasm/api/types/unityengine/configura
 
 ### linearLimitSpring
 
-linearLimitSpring turns the linear limit into an elastic stop. A bungee toy prop stretches past its limit and bounces back. (prop script)
+Turns the linear limit into an elastic stop. A bungee toy prop stretches past its limit and bounces back. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -490,7 +500,7 @@ Combine with [`ConfigurableJoint.linearLimit`](/wasm/api/types/unityengine/confi
 
 ### lowAngularXLimit
 
-lowAngularXLimit is the lower x rotation limit in degrees, usually negative. A toy robot knee prop bends one way only, with a slight bounce at full extension. (prop script)
+The lower x rotation limit in degrees, usually negative. A toy robot knee prop bends one way only, with a slight bounce at full extension. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -520,7 +530,7 @@ Combine with [`ConfigurableJoint.highAngularXLimit`](/wasm/api/types/unityengine
 
 ### projectionAngle
 
-projectionAngle is how far in degrees the joint may twist past its constraint before Unity snaps it back, when projection is on. A chain prop uses a small angle so links do not twist apart when thrown. (prop script)
+When projection is on, this is how far in degrees the joint may twist past its constraint before Unity snaps it back. A chain prop uses a small projectionAngle so links do not twist apart when thrown. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -548,7 +558,7 @@ Combine with [`ConfigurableJoint.projectionMode`](/wasm/api/types/unityengine/co
 
 ### projectionDistance
 
-projectionDistance is how far in meters the joint may drift before it is snapped back. A rope bridge prop keeps its planks from stretching apart when many players stand on it. (prop script)
+How far in meters the joint may drift before it is snapped back. On a rope bridge prop, projectionDistance keeps the planks from stretching apart when many players stand on it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -577,7 +587,7 @@ Combine with [`ConfigurableJoint.projectionMode`](/wasm/api/types/unityengine/co
 
 ### projectionMode
 
-projectionMode turns projection off, on for position only, or on for position and rotation. A world settings button switches a heavy chain between stable and fully physical behaviour. (world script)
+Turns projection off, on for position only, or on for position and rotation. A world settings button uses projectionMode to switch a heavy chain between stable and fully physical behaviour. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -607,7 +617,7 @@ Combine with [`ConfigurableJoint.projectionDistance`](/wasm/api/types/unityengin
 
 ### rotationDriveMode
 
-rotationDriveMode chooses between separate x and yz drives and a single slerp drive. A camera gimbal prop switches to Slerp for smooth rotation toward any target. (prop script)
+Chooses between separate x and yz drives and a single slerp drive. A camera gimbal prop switches to Slerp for smooth rotation toward any target. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -636,7 +646,7 @@ Combine with [`ConfigurableJoint.slerpDrive`](/wasm/api/types/unityengine/config
 
 ### secondaryAxis
 
-secondaryAxis together with axis defines the joint frame, the secondary axis being the joint's y. A world rotating platform sets both from script so the platform's y axis lines up with world up. (world script)
+Together with axis, secondaryAxis defines the joint frame; the secondary axis becomes the joint's y. A world rotating platform sets both from script to line the platform's y axis up with world up. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -664,7 +674,7 @@ Combine with [`Joint.axis`](/wasm/api/types/unityengine/joint#axis), [`Configura
 
 ### slerpDrive
 
-slerpDrive rotates the body toward targetRotation along the shortest path and only works with RotationDriveMode.Slerp. A compass needle prop swings smoothly toward north. (prop script)
+Rotates the body toward targetRotation along the shortest path. It only works with RotationDriveMode.Slerp. A compass needle prop uses slerpDrive to swing smoothly toward north. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -698,7 +708,7 @@ Combine with [`ConfigurableJoint.rotationDriveMode`](/wasm/api/types/unityengine
 
 ### swapBodies
 
-swapBodies makes the joint treat the connected body as the first body, which flips the direction of drives and targets. A trailer hitch prop flips it when the trailer is attached from the other side. (prop script)
+Makes the joint treat the connected body as the first body, which flips the direction of drives and targets. A trailer hitch prop sets swapBodies when the trailer is attached from the other side. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -726,7 +736,7 @@ Combine with [`Joint.connectedBody`](/wasm/api/types/unityengine/joint#connected
 
 ### targetAngularVelocity
 
-targetAngularVelocity is the spin rate the angular drives try to reach, and the drive damper sets how hard they push toward it. A drill prop spins up while its trigger is held. (prop script)
+The spin rate the angular drives try to reach; the drive damper sets how hard they push toward it. A drill prop spins up while its trigger is held. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -760,7 +770,7 @@ Combine with [`ConfigurableJoint.angularXDrive`](/wasm/api/types/unityengine/con
 
 ### targetPosition
 
-targetPosition is the goal offset the linear drives pull toward, measured along the joint axes. Unity applies it in joint space, so check the sign on your rig. A world piston pushes out and pulls back on a timer. (world script)
+The goal offset the linear drives pull toward, measured along the joint axes. Unity applies it in joint space, so check the sign on your rig. A world piston pushes out and pulls back on a timer. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -795,7 +805,7 @@ Combine with [`ConfigurableJoint.xDrive`](/wasm/api/types/unityengine/configurab
 
 ### targetRotation
 
-targetRotation is the rotation the angular drives try to reach, relative to the joint's starting pose. A puppet head prop nods by moving the target back and forth. (prop script)
+The rotation the angular drives try to reach, relative to the joint's starting pose. Moving the target back and forth makes a puppet head prop nod. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -830,7 +840,7 @@ Combine with [`ConfigurableJoint.slerpDrive`](/wasm/api/types/unityengine/config
 
 ### targetVelocity
 
-targetVelocity is the linear speed the drives try to reach, using the damper as strength. A world cable car slides along its track and the operator buttons change direction. (world script)
+The linear speed the drives try to reach, with the damper as strength. A world cable car slides along its track, and the operator buttons change its direction. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -867,7 +877,7 @@ Combine with [`ConfigurableJoint.zDrive`](/wasm/api/types/unityengine/configurab
 
 ### xDrive
 
-xDrive is the spring and damper that moves the body along the joint x axis. A pinball plunger prop pulls back while held and fires forward with a stiff spring when released. (prop script)
+The spring and damper that move the body along the joint x axis. A pinball plunger prop pulls back while held and fires forward on a stiff xDrive spring when released. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -909,7 +919,7 @@ Combine with [`ConfigurableJoint.targetPosition`](/wasm/api/types/unityengine/co
 
 ### xMotion
 
-xMotion locks, limits or frees movement along the joint x axis. A bead on a wire prop only slides along x, and a button frees it entirely so it falls off. (prop script)
+Locks, limits or frees movement along the joint x axis. A bead on a wire prop only slides along x, until a button frees it entirely and it falls off. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -942,7 +952,7 @@ Combine with [`ConfigurableJoint.linearLimit`](/wasm/api/types/unityengine/confi
 
 ### yDrive
 
-yDrive moves the body along the joint y axis toward targetPosition. A world spring trampoline pad pushes up harder each time a player lands on it. (world script)
+Moves the body along the joint y axis toward targetPosition. A world spring trampoline pad pushes up harder each time a player lands on it. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -975,7 +985,7 @@ Combine with [`ConfigurableJoint.targetPosition`](/wasm/api/types/unityengine/co
 
 ### yMotion
 
-yMotion controls movement along the joint y axis. A world crate rides a vertical rail by locking x and z and limiting y, and a button lets it drop freely. (world script)
+Controls movement along the joint y axis. A world crate rides a vertical rail with x and z locked and y limited, and a button lets it drop freely. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1009,7 +1019,7 @@ Combine with [`ConfigurableJoint.yDrive`](/wasm/api/types/unityengine/configurab
 
 ### zDrive
 
-zDrive moves the body along the joint z axis. A toy crane prop extends its arm in steps from two buttons. (prop script)
+Moves the body along the joint z axis. Two buttons on a toy crane prop extend its arm in steps. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1050,7 +1060,7 @@ Combine with [`ConfigurableJoint.targetPosition`](/wasm/api/types/unityengine/co
 
 ### zMotion
 
-zMotion controls movement along the joint z axis. A sliding puzzle tile prop moves only along z or only along x, depending on which row it sits in. (prop script)
+Controls movement along the joint z axis. A sliding puzzle tile prop moves only along z or only along x, depending on which row it sits in. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1079,8 +1089,8 @@ Combine with [`ConfigurableJoint.xMotion`](/wasm/api/types/unityengine/configura
 
 ## Combine with
 
-These are often used together with this type: [`Joint`](/wasm/api/types/unityengine/joint), [`JointDrive`](/wasm/api/types/unityengine/jointdrive), [`SoftJointLimit`](/wasm/api/types/unityengine/softjointlimit), [`SoftJointLimitSpring`](/wasm/api/types/unityengine/softjointlimitspring), [`Rigidbody`](/wasm/api/types/unityengine/rigidbody).
+You will often use this type together with [`Joint`](/wasm/api/types/unityengine/joint), [`JointDrive`](/wasm/api/types/unityengine/jointdrive), [`SoftJointLimit`](/wasm/api/types/unityengine/softjointlimit), [`SoftJointLimitSpring`](/wasm/api/types/unityengine/softjointlimitspring) and [`Rigidbody`](/wasm/api/types/unityengine/rigidbody).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

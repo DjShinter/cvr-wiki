@@ -1,11 +1,11 @@
 {
   "type": "Unity.AI.Navigation.NavMeshLink",
-  "summary": "A component from the AI Navigation package that connects two points of the NavMesh so agents can cross a gap, climb a ledge or use a bridge. Move its end points and call `UpdateLink` when the geometry it spans moves.",
+  "summary": "An AI Navigation package component that joins two points of the NavMesh, so agents can cross a gap, climb a ledge or use a bridge. When the geometry it spans moves, move its end points and call `UpdateLink`.",
   "example": {
     "title": "Plank bridge that NPCs can walk across",
     "target": "world",
     "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PlankBridge : WasmBehaviour\n{\n    public NavMeshLink link;\n    public Transform plankStart;\n    public Transform plankEnd;\n    public float maxGap = 3f;\n\n    void Update()\n    {\n        Vector3 start = link.transform.InverseTransformPoint(plankStart.position);\n        Vector3 end = link.transform.InverseTransformPoint(plankEnd.position);\n        if (start == link.startPoint && end == link.endPoint) return;\n\n        link.startPoint = start;\n        link.endPoint = end;\n        link.bidirectional = true;\n        link.costModifier = Vector3.Distance(start, end) > maxGap ? 10 : -1;\n        link.UpdateLink();\n    }\n}\n",
-    "explanation": "Keeps the link's local `startPoint` and `endPoint` on the two ends of a grabbable plank, makes long planks expensive for path finding and rebuilds the link with `UpdateLink`. Put a `NavMeshLink` in the world next to a pickup plank with two empty transforms at its ends. The component is stripped from props, so this only works in worlds."
+    "explanation": "Holds the link's local `startPoint` and `endPoint` on the two ends of a grabbable plank, makes long planks expensive for path finding, and rebuilds the link with `UpdateLink`. Put a `NavMeshLink` in the world next to a pickup plank that has two empty transforms at its ends. The component is stripped from props, so this is a world only setup."
   },
   "combine": [
     "UnityEngine.AI.NavMeshAgent",
@@ -16,7 +16,7 @@
     "costModifier": {
       "target": "world",
       "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PreferStairs : WasmBehaviour\n{\n    public NavMeshLink link;\n    public bool elevatorBroken;\n\n    void Update()\n    {\n        int cost = elevatorBroken ? 100 : -1;\n        if (link.costModifier != cost) link.costModifier = cost;\n    }\n}\n",
-      "explanation": "Multiplies the area cost for this link, and a negative value means use the area cost unchanged. A high cost makes agents avoid an elevator link while it is broken.",
+      "explanation": "Multiplies the area cost for this link; a negative value means the area cost is used unchanged. Give a broken elevator's link a high cost and agents avoid it.",
       "combine": [
         "Unity.AI.Navigation.NavMeshLink.area"
       ]
@@ -24,7 +24,7 @@
     "UpdateLink": {
       "target": "world",
       "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class MovingPlatformLink : WasmBehaviour\n{\n    public NavMeshLink link;\n    public Transform platformEdge;\n\n    void Update()\n    {\n        link.endPoint = link.transform.InverseTransformPoint(platformEdge.position);\n        link.UpdateLink();\n    }\n}\n",
-      "explanation": "Re-registers the link with the navmesh after you change its points or settings. Call it once after a batch of changes rather than per property.",
+      "explanation": "Re-registers the link with the navmesh after you change its points or settings. Make all your changes first, then call it once, rather than after every property.",
       "combine": [
         "Unity.AI.Navigation.NavMeshLink.autoUpdate",
         "Unity.AI.Navigation.NavMeshLink.endPoint"
@@ -33,7 +33,7 @@
     "agentTypeID": {
       "target": "world",
       "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class LinkAgentCheck : WasmBehaviour\n{\n    public NavMeshLink link;\n    public UnityEngine.AI.NavMeshAgent pet;\n\n    void Start()\n    {\n        if (link.agentTypeID != pet.agentTypeID) Debug.Log($\"{pet.name} can't use link {link.name}\");\n    }\n}\n",
-      "explanation": "The agent type that may use the link. It is read only from scripts, so compare it with an agent's type to know whether the agent can cross.",
+      "explanation": "Which agent type may use the link. Scripts can only read it, so compare it with an agent's type to find out whether that agent can cross.",
       "combine": [
         "UnityEngine.AI.NavMeshAgent.agentTypeID"
       ]
@@ -41,7 +41,7 @@
     "area": {
       "target": "world",
       "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class JumpArea : WasmBehaviour\n{\n    public NavMeshLink link;\n\n    void Start()\n    {\n        link.area = UnityEngine.AI.NavMesh.GetAreaFromName(\"Jump\");\n        link.UpdateLink();\n    }\n}\n",
-      "explanation": "The navmesh area the link belongs to, which sets its cost and lets agents filter it with an area mask.",
+      "explanation": "`area` is the navmesh area the link belongs to. It sets the link's cost and lets agents filter it out with an area mask.",
       "combine": [
         "Unity.AI.Navigation.NavMeshLink.costModifier",
         "UnityEngine.AI.NavMesh.GetAreaFromName"
@@ -50,7 +50,7 @@
     "autoUpdate": {
       "target": "world",
       "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class FollowTransform : WasmBehaviour\n{\n    public NavMeshLink link;\n\n    void Start()\n    {\n        link.autoUpdate = true;\n    }\n}\n",
-      "explanation": "When on, the link updates itself whenever its transform moves, so a link on a moving drawbridge needs no `UpdateLink` calls.",
+      "explanation": "With this on, the link updates itself whenever its transform moves. A link on a moving drawbridge then needs no `UpdateLink` calls at all.",
       "combine": [
         "Unity.AI.Navigation.NavMeshLink.UpdateLink"
       ]
@@ -58,7 +58,7 @@
     "bidirectional": {
       "target": "world",
       "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class OneWayDrop : WasmBehaviour\n{\n    public NavMeshLink link;\n\n    void Start()\n    {\n        link.bidirectional = false;\n        link.UpdateLink();\n    }\n}\n",
-      "explanation": "Whether agents can cross both ways. A one way link fits a ledge agents can drop off but not climb.",
+      "explanation": "Whether agents can cross in both directions. A ledge agents can drop off but not climb is a one way link.",
       "combine": [
         "Unity.AI.Navigation.NavMeshLink.startPoint",
         "Unity.AI.Navigation.NavMeshLink.endPoint"
@@ -67,7 +67,7 @@
     "endPoint": {
       "target": "world",
       "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class LandingSpot : WasmBehaviour\n{\n    public NavMeshLink link;\n    public Transform landing;\n\n    [ExternallyVisible]\n    public void MoveLanding()\n    {\n        link.endPoint = link.transform.InverseTransformPoint(landing.position);\n        link.UpdateLink();\n    }\n}\n",
-      "explanation": "The end of the link in the link object's local space. Convert world positions with `InverseTransformPoint`.",
+      "explanation": "End of the link, in the link object's local space. Convert world positions with `InverseTransformPoint`.",
       "combine": [
         "Unity.AI.Navigation.NavMeshLink.startPoint",
         "Unity.AI.Navigation.NavMeshLink.UpdateLink"
@@ -76,7 +76,7 @@
     "startPoint": {
       "target": "world",
       "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class LaunchSpot : WasmBehaviour\n{\n    public NavMeshLink link;\n    public Transform launch;\n\n    void Start()\n    {\n        link.startPoint = link.transform.InverseTransformPoint(launch.position);\n        link.UpdateLink();\n    }\n}\n",
-      "explanation": "The start of the link in local space.",
+      "explanation": "Where the link starts, in local space.",
       "combine": [
         "Unity.AI.Navigation.NavMeshLink.endPoint"
       ]
@@ -84,7 +84,7 @@
     "width": {
       "target": "world",
       "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class WideBridge : WasmBehaviour\n{\n    public NavMeshLink link;\n    public float bridgeWidth = 3f;\n\n    void Start()\n    {\n        link.width = bridgeWidth;\n        link.UpdateLink();\n    }\n}\n",
-      "explanation": "How wide the link is. A width above zero lets several agents cross side by side instead of queuing at one point.",
+      "explanation": "The link's width. Above zero, several agents can cross side by side instead of queuing at a single point.",
       "combine": [
         "Unity.AI.Navigation.NavMeshLink.UpdateLink"
       ]

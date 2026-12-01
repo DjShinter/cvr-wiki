@@ -4,7 +4,7 @@ description: "Index of the ChilloutVR Lua API: globals, events, game APIs, stora
 tags: [lua, api]
 ---
 
-TL;DR: Start with [Globals](./globals) for what every script gets without `require`, [Events](./events) for the functions CVR calls, and [Context & Permissions](./context-and-permissions) for why a call might throw.
+This is the reference for everything a ChilloutVR Lua script can call. If you are new to it, read [Globals](./globals) first for what every script gets without `require`, then [Events](./events) for the functions CVR calls on your script. When a call throws and you are not sure why, [Context & Permissions](./context-and-permissions) usually has the answer.
 
 ## Script basics
 

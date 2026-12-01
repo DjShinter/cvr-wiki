@@ -1,15 +1,15 @@
 ---
 title: "CVR Interactable"
-description: "General-purpose trigger-and-action component driving grabs, collisions, hover, input, timers, cron, UI pointer, state machine, APF, and variable-buffer events."
+description: "General-purpose trigger and action component for grabs, collisions, hover, input, timers, cron, UI pointers, state machines, APF and variable buffers."
 tags: [cck, components, interaction, worlds, props]
 source: "ABI.CCK.Components.CVRInteractable (Assembly-CSharp.dll)"
 ---
 
-TL;DR: A list of triggers, each with one or more actions. When a trigger fires (click, grab, collision, timer, input, variable change, ...) its actions run: toggle objects, set animator parameters, teleport, sit, call methods, change variable buffers, and more.
+CVR Interactable is the general-purpose way to make things happen in props and worlds without a script. It holds a list of triggers, each with one or more actions. When a trigger fires (a click, a grab, a collision, a timer, an input, a variable change and so on), its actions run, and those can toggle objects, set animator parameters, teleport or seat the player, call methods, change variable buffers and more.
 
 <Badge text="Whitelisted: Props, Worlds" variant="success" />
 
-The component implements `IStateMachineCallbackReceiver`, so animator states can fire it through a `StateMachineCallbackSender` behaviour.
+Because the component implements `IStateMachineCallbackReceiver`, animator states can fire it through a `StateMachineCallbackSender` behaviour.
 
 ## Top-level fields
 
@@ -23,7 +23,7 @@ The component implements `IStateMachineCallbackReceiver`, so animator states can
 
 ### Version upgrade
 
-Version `0` interactables that sit on a UI element (a `RectTransform` and no `Collider`) are upgraded at load: **On Interact Down/Up** become **On Unity UI Pointer Down/Up**, and **On Pointer Enter/Exit** become **On Unity UI Pointer Enter/Exit**. The inspector shows a legacy UI warning with an **Auto Fix** button for these.
+Version `0` interactables that sit on a UI element (a `RectTransform` and no `Collider`) are upgraded when they load. On Interact Down/Up becomes On Unity UI Pointer Down/Up, and On Pointer Enter/Exit becomes On Unity UI Pointer Enter/Exit. For these the inspector shows a legacy UI warning with an **Auto Fix** button.
 
 ## Methods
 
@@ -34,11 +34,11 @@ Version `0` interactables that sit on a UI element (a `RectTransform` and no `Co
 | `CancelAllDelays()` / `CancelDelayAtIndex(int)` | Cancels pending delayed executions. |
 | `AnimEventCustomTrigger(AnimationEvent)` | Animation event entry point that routes to `CustomTrigger`. |
 
-Runtime read-only state: `IsLookedAt`, `IsHeld`, `IsAttached`, `IsSitting`. The object counts as interactable (shows the interact prompt) when any trigger is **On Interact Down/Up** or **On Input Down/Up**.
+At runtime you can read `IsLookedAt`, `IsHeld`, `IsAttached` and `IsSitting`. The object counts as interactable, and shows the interact prompt, when any of its triggers is On Interact Down/Up or On Input Down/Up.
 
 ## Trigger settings
 
-Every trigger has these, except the APF triggers, which take a **Key** instead.
+Every trigger has the settings below, except the APF triggers, which take a Key instead.
 
 | Setting | Field | Description |
 |---------|-------|-------------|
@@ -59,7 +59,7 @@ Every trigger has these, except the APF triggers, which take a **Key** instead.
 | `GlobalInstanceOwnerOnlyBuffered` | 5 | Buffered variant of `GlobalInstanceOwnerOnly`. |
 | `GlobalNetworkedAllInstanceModeratorsBuffered` | 7 | Buffered variant of the moderator type. |
 
-Buffered types sync to late joiners; the server keeps the execution count.
+The buffered types sync to players who join late, with the server keeping the execution count.
 
 ## Triggers
 
@@ -90,7 +90,7 @@ Buffered types sync to late joiners; the server keeps the execution count.
 
 ### Variable buffer comparison
 
-**Type** is `Buffer -> Static` (Value 2 is a float) or `Buffer -> Buffer` (Value 2 is another buffer). **Comparator** is one of `==`, `>=`, `>`, `<`, `<=`, `!=`. The comparison runs whenever Value 1 changes.
+Type is either `Buffer -> Static`, where Value 2 is a float, or `Buffer -> Buffer`, where Value 2 is another buffer. Comparator is one of `==`, `>=`, `>`, `<`, `<=`, `!=`. The comparison is evaluated every time Value 1 changes.
 
 ### Input triggers
 
@@ -102,7 +102,7 @@ Buffered types sync to late joiners; the server keeps the execution count.
 
 ## Actions
 
-Each trigger runs a list of operations. Most operations act on a **Targets** list of GameObjects.
+Each trigger runs a list of operations, and most of them act on a Targets list of GameObjects.
 
 ### Objects and components
 
@@ -123,7 +123,7 @@ Each trigger runs a list of operations. Most operations act on a **Targets** lis
 
 ### Animator
 
-All animator actions use the first Animator on each target and a **Parameter Name**.
+Every animator action uses the first Animator on each target, plus a Parameter Name.
 
 | Action | Settings | Effect |
 |--------|----------|--------|
@@ -161,11 +161,9 @@ The game still has a Display Instance Detail Page operation, but the CCK no long
 
 ## Props versus worlds
 
-The CCK marks each trigger and action as allowed in worlds, props, or both, and the inspector flags invalid choices. When a prop loads, the game also filters it.
+The CCK marks each trigger and action as allowed in worlds, props or both, and the inspector flags choices that don't fit. When a prop loads, the game filters it as well.
 
-Only these triggers are kept: On Interact Down/Up, On Pickup Grab/Drop, On Pickup Use Down/Up, On Custom Trigger, On Input Down/Up, the five APF triggers, and On State Machine Enter/Exit. Everything else (collisions, timers, hover, pointers, Unity UI pointer events, ...) is removed.
-
-Every trigger's broadcast type is forced to **Local Not Networked**, and Spawn Object actions are removed.
+A prop keeps only these triggers: On Interact Down/Up, On Pickup Grab/Drop, On Pickup Use Down/Up, On Custom Trigger, On Input Down/Up, the five APF triggers, and On State Machine Enter/Exit. Everything else, including collisions, timers, hover, pointers and Unity UI pointer events, is removed. On top of that, every trigger's broadcast type is forced to Local Not Networked, and Spawn Object actions are removed.
 
 ## Related
 
@@ -173,4 +171,4 @@ See [CVR Pointer](cvr-pointer), [CVR Variable Buffer](cvr-variable-buffer), [CVR
 
 ## Source
 
-`ABI.CCK.Components.CVRInteractable`, `ABI.CCK.Components.CVRInteractableAction`, `ABI.CCK.Components.CVRInteractableActionOperation` and `ABI_RC.Core.Util.ContentFiltering.ComponentHandlers` in `Assembly-CSharp.dll`. The inspector is `ABI.CCK.Components.CCK_CVRInteractableEditor` in `Assembly-CSharp-Editor.dll`.
+`ABI.CCK.Components.CVRInteractable`, `ABI.CCK.Components.CVRInteractableAction`, `ABI.CCK.Components.CVRInteractableActionOperation` and `ABI_RC.Core.Util.ContentFiltering.ComponentHandlers` in `Assembly-CSharp.dll`, with the inspector `ABI.CCK.Components.CCK_CVRInteractableEditor` in `Assembly-CSharp-Editor.dll`.

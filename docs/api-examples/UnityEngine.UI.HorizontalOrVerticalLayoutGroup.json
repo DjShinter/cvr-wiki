@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.UI.HorizontalOrVerticalLayoutGroup",
-  "summary": "Shared base of HorizontalLayoutGroup and VerticalLayoutGroup, with spacing and child sizing options. Reference either component through this type.",
+  "summary": "Shared base of HorizontalLayoutGroup and VerticalLayoutGroup, holding spacing and child sizing options. Reference either component through this type.",
   "example": {
     "title": "Compact or roomy menu layout",
     "target": "world",
     "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class MenuSpacing : WasmBehaviour\n{\n    public HorizontalOrVerticalLayoutGroup layout;\n\n    [ExternallyVisible]\n    public void SetCompact(bool compact)\n    {\n        layout.spacing = compact ? 2f : 12f;\n        layout.childControlHeight = true;\n        layout.childForceExpandHeight = false;\n        layout.reverseArrangement = false;\n        LayoutRebuilder.MarkLayoutForRebuild(layout.GetComponent<RectTransform>());\n    }\n}\n",
-    "explanation": "The same script works on a horizontal or vertical layout group and changes the menu spacing. Children control their own height through LayoutElement."
+    "explanation": "One script changes the menu spacing on either a horizontal or a vertical layout group. Children control their own height through LayoutElement."
   },
   "combine": [
     "UnityEngine.UI.LayoutGroup",
@@ -16,7 +16,7 @@
     "childControlHeight": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class RowHeights : WasmBehaviour\n{\n    public HorizontalOrVerticalLayoutGroup layout;\n\n    [ExternallyVisible]\n    public void Apply(bool on)\n    {\n        layout.childControlHeight = on;\n        LayoutRebuilder.MarkLayoutForRebuild(layout.GetComponent<RectTransform>());\n    }\n}\n",
-      "explanation": "childControlHeight lets the layout group set each child's height from its layout properties. Marking the layout for rebuild applies the change right away.",
+      "explanation": "Lets the layout group set each child's height from its layout properties. Mark the layout for rebuild and the change applies right away.",
       "combine": [
         "UnityEngine.UI.HorizontalOrVerticalLayoutGroup.childForceExpandHeight"
       ]
@@ -24,7 +24,7 @@
     "childControlWidth": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ColumnWidths : WasmBehaviour\n{\n    public HorizontalOrVerticalLayoutGroup layout;\n\n    [ExternallyVisible]\n    public void Apply(bool on)\n    {\n        layout.childControlWidth = on;\n        LayoutRebuilder.MarkLayoutForRebuild(layout.GetComponent<RectTransform>());\n    }\n}\n",
-      "explanation": "childControlWidth lets the group set each child's width. Off, children keep the width you gave them.",
+      "explanation": "Lets the group set each child's width. With it off, children keep the width you gave them.",
       "combine": [
         "UnityEngine.UI.HorizontalOrVerticalLayoutGroup.childForceExpandWidth"
       ]
@@ -32,7 +32,7 @@
     "childForceExpandHeight": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class StretchRows : WasmBehaviour\n{\n    public HorizontalOrVerticalLayoutGroup layout;\n\n    [ExternallyVisible]\n    public void Apply(bool on)\n    {\n        layout.childControlHeight = true;\n        layout.childForceExpandHeight = on;\n        LayoutRebuilder.MarkLayoutForRebuild(layout.GetComponent<RectTransform>());\n    }\n}\n",
-      "explanation": "childForceExpandHeight makes children share any extra height. Together with childControlHeight the rows fill the whole panel.",
+      "explanation": "Children share any extra height. Combined with childControlHeight, the rows fill the whole panel.",
       "combine": [
         "UnityEngine.UI.HorizontalOrVerticalLayoutGroup.childControlHeight"
       ]
@@ -40,7 +40,7 @@
     "childForceExpandWidth": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class StretchButtons : WasmBehaviour\n{\n    public HorizontalOrVerticalLayoutGroup layout;\n\n    [ExternallyVisible]\n    public void Apply(bool on)\n    {\n        layout.childControlWidth = true;\n        layout.childForceExpandWidth = on;\n        LayoutRebuilder.MarkLayoutForRebuild(layout.GetComponent<RectTransform>());\n    }\n}\n",
-      "explanation": "childForceExpandWidth makes children share extra width, so a row of buttons fills the toolbar.",
+      "explanation": "Children share extra width, and a row of buttons fills the toolbar.",
       "combine": [
         "UnityEngine.UI.HorizontalOrVerticalLayoutGroup.childControlWidth"
       ]
@@ -48,7 +48,7 @@
     "childScaleHeight": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ScaledRows : WasmBehaviour\n{\n    public HorizontalOrVerticalLayoutGroup layout;\n\n    [ExternallyVisible]\n    public void Apply(bool on)\n    {\n        layout.childScaleHeight = on;\n        LayoutRebuilder.MarkLayoutForRebuild(layout.GetComponent<RectTransform>());\n    }\n}\n",
-      "explanation": "childScaleHeight makes the group take each child's scale into account for its height, which helps when buttons scale up on hover.",
+      "explanation": "Takes each child's scale into account for its height. Turn it on when buttons scale up on hover.",
       "combine": [
         "UnityEngine.UI.HorizontalOrVerticalLayoutGroup.childScaleWidth"
       ]
@@ -56,7 +56,7 @@
     "childScaleWidth": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ScaledColumns : WasmBehaviour\n{\n    public HorizontalOrVerticalLayoutGroup layout;\n\n    [ExternallyVisible]\n    public void Apply(bool on)\n    {\n        layout.childScaleWidth = on;\n        LayoutRebuilder.MarkLayoutForRebuild(layout.GetComponent<RectTransform>());\n    }\n}\n",
-      "explanation": "childScaleWidth makes the group take each child's scale into account for its width.",
+      "explanation": "Takes each child's scale into account for its width.",
       "combine": [
         "UnityEngine.UI.HorizontalOrVerticalLayoutGroup.childScaleHeight"
       ]
@@ -64,7 +64,7 @@
     "reverseArrangement": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class NewestFirst : WasmBehaviour\n{\n    public HorizontalOrVerticalLayoutGroup layout;\n\n    [ExternallyVisible]\n    public void Apply(bool on)\n    {\n        layout.reverseArrangement = on;\n        LayoutRebuilder.MarkLayoutForRebuild(layout.GetComponent<RectTransform>());\n    }\n}\n",
-      "explanation": "reverseArrangement lays the children out in reverse order, so a chat log can show the newest entry first without reordering the hierarchy.",
+      "explanation": "Lays the children out in reverse order. A chat log can show the newest entry first without reordering the hierarchy.",
       "combine": [
         "UnityEngine.UI.HorizontalOrVerticalLayoutGroup.spacing"
       ]
@@ -72,7 +72,7 @@
     "spacing": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class SpacingSlider : WasmBehaviour\n{\n    public HorizontalOrVerticalLayoutGroup layout;\n\n    [ExternallyVisible]\n    public void Apply(float gap)\n    {\n        layout.spacing = Mathf.Clamp(gap, 0f, 40f);\n        LayoutRebuilder.MarkLayoutForRebuild(layout.GetComponent<RectTransform>());\n    }\n}\n",
-      "explanation": "spacing is the gap between children in UI units.",
+      "explanation": "The gap between children, in UI units.",
       "combine": [
         "UnityEngine.UI.HorizontalOrVerticalLayoutGroup.childForceExpandWidth"
       ]

@@ -1,11 +1,11 @@
 ---
 title: "05: File-Storage Notepad"
-description: A world-scope notepad that saves text to disk via FileStorage, with world-permissions request flow and event-based input.
+description: A world notepad that saves text to disk with FileStorage, asks for world permissions and takes input through UI events.
 tags: [wasm, examples, storage]
 source: docs/examples/05_Notepad.cs
 ---
 
-TL;DR: A `TMP_InputField` sends `onValueChanged(string)` into `OnTextChanged(string)` through persistent-call rewiring. Save, Load and Clear buttons round-trip the text to a `FileStorage` file and write loaded text back into the input field. The script requests `FileStorageApiAllowed` with a 64 KB quota on first run and degrades gracefully when the user says no. World-only.
+This world-only notepad keeps text on disk between sessions. A `TMP_InputField` sends `onValueChanged(string)` into `OnTextChanged(string)` through persistent-call rewiring, and Save, Load and Clear buttons round-trip the text to a `FileStorage` file and write loaded text back into the input field. On first run the script requests `FileStorageApiAllowed` with a 64 KB quota, and it keeps working (with a status message) if the user says no.
 
 ## Scene setup (World context)
 
@@ -167,15 +167,15 @@ public partial class Notepad : WasmBehaviour
 
 Source file: `examples/05_Notepad.cs`.
 
-`TMP_InputField` is part of the bound TMPro surface, including `text` and `SetTextWithoutNotify`. The script uses `SetTextWithoutNotify` when it loads or clears, so writing the field does not fire `onValueChanged` back into `OnTextChanged`. Both writes need the field inside your own content (scope `Self`).
+`TMP_InputField` is part of the bound TMPro surface, including `text` and `SetTextWithoutNotify`. The script uses `SetTextWithoutNotify` when it loads or clears so that writing the field does not fire `onValueChanged` back into `OnTextChanged`. Both writes need the field inside your own content (scope `Self`).
 
 ## Permission flow
 
-1. First run: `Start` calls `WorldPermissions.Request(...)`. The permissions page opens and the user approves, adjusts the quota, or denies.
+1. On first run, `Start` calls `WorldPermissions.Request(...)`. The permissions page opens and the user approves, adjusts the quota or denies.
 2. The host fires the `OnWorldPermissionsChanged` game event. The method is found by name, so it needs no attribute. The script re-reads `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` and updates its status line.
-3. Later sessions: the saved permissions are loaded from `WasmPermissions.json` before the script runs, so `FileStorageApiAllowed` is already true. `permissionsRequested` only stops a second prompt within one session.
+3. In later sessions the saved permissions are loaded from `WasmPermissions.json` before the script runs, so `FileStorageApiAllowed` is already true. `permissionsRequested` only stops a second prompt within one session.
 
-The user can change permissions at any time from the CVR UI. The script receives `OnWorldPermissionsChanged` again when they do.
+The user can change permissions at any time from the CVR UI, and the script receives `OnWorldPermissionsChanged` again when they do. [World Permissions](../world-permissions.md) shows what the user sees during the prompt.
 
 ## File layout on disk
 
@@ -187,27 +187,23 @@ The user can change permissions at any time from the CVR UI. The script receives
     └── {hash-of-"notepad.txt"}.wasmdata
 ```
 
-Each data file starts with `[1 byte filename length][N bytes UTF-8 filename][128 bytes random XOR key]`, followed by the XOR-encrypted contents. Writes go to a `.part.wasmdata` file first, which replaces the old file when the write completes. See [File Storage](../file-storage.md) for details.
+Each data file starts with `[1 byte filename length][N bytes UTF-8 filename][128 bytes random XOR key]`, followed by the XOR-encrypted contents. Writes go to a `.part.wasmdata` file first, which replaces the old file once the write completes. [File Storage](../file-storage.md) has the full API and format.
 
 ## Permission model
 
-`FileStorage.*`, `WorldPermissions.Request` and `WorldSettings.*` are only bound on the world linker. In a prop or avatar module the host fills those imports with empty stubs: the calls do nothing and return default values. On a world, every `FileStorage` call also checks `FileStorageApiAllowed` and the quota.
+`FileStorage.*`, `WorldPermissions.Request` and `WorldSettings.*` are only bound on the world linker. In a prop or avatar module the host fills those imports with empty stubs, so the calls do nothing and return default values. On a world, every `FileStorage` call also checks `FileStorageApiAllowed` and the quota. Text handling and `Encoding.UTF8.GetBytes` / `GetString` are plain guest C# with no binding involved.
 
-Text manipulation and `Encoding.UTF8.GetBytes` / `GetString` are plain guest C#, with no binding involved.
+## When permission is denied
 
-## Graceful degradation
+Every handler re-checks `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` before touching the file API and wraps the call in `try`/`catch`. If the user denies or later revokes permission, the UI keeps working and save, load and clear report what went wrong in the status line.
 
-Every handler re-checks `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` before touching the file API and wraps the call in `try`/`catch`. If the user denies or later revokes permission, the UI still works and save, load and clear report what went wrong.
-
-## Extensions to try
+## Extending it
 
 | Extension | How |
 | --- | --- |
-| **Multiple notes** | Add a `public`, `[ExternallyVisible]` `void SetFileName(string)` and drive it from a `TMP_Dropdown`. |
-| **Auto-save** | Set a dirty flag in `OnTextChanged` and save from `Update` after one second without typing. |
-| **Quota display** | Read `FileStorage.GetTotalSize()` and `FileStorage.GetTotalCapacity()` every few seconds and show `"Used: 12.3 KB of 64.0 KB"`. |
-| **Binary formats** | Build the save with `WasmScripting.BufferWriter` and pass `writer.Span` to `FileStorage.WriteFile`; read it back with `new BufferReader(file.Bytes)`. The [Idle game](world/idle.md) does this. |
+| Multiple notes | Add a `public`, `[ExternallyVisible]` `void SetFileName(string)` and drive it from a `TMP_Dropdown`. |
+| Auto-save | Set a dirty flag in `OnTextChanged` and save from `Update` after one second without typing. |
+| Quota display | Read `FileStorage.GetTotalSize()` and `FileStorage.GetTotalCapacity()` every few seconds and show `"Used: 12.3 KB of 64.0 KB"`. |
+| Binary formats | Build the save with `WasmScripting.BufferWriter` and pass `writer.Span` to `FileStorage.WriteFile`, then read it back with `new BufferReader(file.Bytes)`. The [Idle game](world/idle.md) does this. |
 
-## Related
-
-See [File Storage](../file-storage.md) for the full API, [World Permissions](../world-permissions.md) for what the user sees during the prompt, and [Unity Events Rewiring](../unity-events-rewiring.md) for how the string event reaches the script.
+For how the string from the input field reaches `OnTextChanged`, see [Unity Events Rewiring](../unity-events-rewiring.md).

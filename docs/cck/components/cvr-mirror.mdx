@@ -1,24 +1,24 @@
 ---
 title: "CVR Mirror"
-description: "Mirror reflection component with controls for resolution, reflect layers, frame skip, occlusion culling, and pixel light culling."
+description: "Mirror component with controls for resolution, reflected layers, frame skipping, occlusion culling and pixel light culling."
 tags: [cck, components, rendering, worlds]
 source: "CVRMirror (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Renders a planar reflection onto the mesh it sits on. Use the CCK mirror prefabs or the inspector's **Setup Mirror** button, then pick which layers the mirror reflects.
+CVR Mirror renders a planar reflection onto the mesh it sits on. Start from the CCK mirror prefabs or the inspector's **Setup Mirror** button, then choose which layers the mirror reflects.
 
 <Badge text="Whitelisted: Worlds" variant="success" />
 
 ## Setup
 
-The mirror needs a `MeshRenderer` and `MeshFilter` on the same GameObject. Without them the inspector disables the component and offers two buttons:
+The mirror needs a `MeshRenderer` and a `MeshFilter` on the same GameObject. If they are missing, the inspector disables the component and offers two buttons:
 
 | Button                  | Result |
 |-------------------------|--------|
 | **Setup Mirror**        | Adds a quad with the `Mirror` material, scales a unit-sized object to 3 by 2, reflects players and the world (layer mask `3841`), clears to the skybox. |
 | **Setup Cutout Mirror** | Same with the `Mirror_Cutout` material, reflects players only (`3840`), clears to a transparent colour so only players show. |
 
-The white side of the quad is the reflecting side. In the editor, materials using the `FX/MirrorReflection` or `Alpha Blend Interactive/MirrorReflection` shader are switched to the built-in mirror shader.
+The white side of the quad is the side that reflects. In the editor, any material using the `FX/MirrorReflection` or `Alpha Blend Interactive/MirrorReflection` shader is switched to the built-in mirror shader.
 
 ## Fields
 
@@ -37,17 +37,17 @@ The white side of the quad is the reflecting side. In the editor, materials usin
 
 ## Legacy mirrors
 
-Mirrors from older content have `m_ignoreLegacyBehaviour` off. For those, the game on `Start` turns occlusion culling off and resets the clip plane offset to `0.001`, removes the `UI` (5) and `CVRReserved3` (15) layers from the mask, and forces `PlayerLocal` (8), `PlayerClone` (9) and `PlayerNetwork` (10) on.
+Mirrors from older content have `m_ignoreLegacyBehaviour` off. On `Start` the game treats them differently: it turns occlusion culling off, resets the clip plane offset to `0.001`, removes the `UI` (5) and `CVRReserved3` (15) layers from the mask, and forces `PlayerLocal` (8), `PlayerClone` (9) and `PlayerNetwork` (10) on.
 
-The inspector shows a **Legacy** warning with an **Upgrade** button that applies the same layer changes once and sets `m_ignoreLegacyBehaviour`, after which you can edit the layers freely.
+For these mirrors the inspector shows a **Legacy** warning with an **Upgrade** button. Upgrading applies the same layer changes once and sets `m_ignoreLegacyBehaviour`, and from then on you can edit the layers freely.
 
 ## Runtime behaviour
 
-World mirrors are moved to layer `14` (`CVRReserved2`), and that layer is removed from their reflect mask so mirrors don't reflect each other. The calibration mirror used during full-body calibration uses layer `15` instead. The mirror renders only for cameras that can see its layer, and only when its renderer and material are enabled.
+World mirrors are moved to layer `14` (`CVRReserved2`), and that layer is taken out of their reflect mask so mirrors don't reflect each other. The calibration mirror shown during full-body calibration uses layer `15` instead. A mirror only renders for cameras that can see its layer, and only while its renderer and material are enabled.
 
-Reflections go into per-eye temporary `ARGBHalf` textures, bound as `_ReflectionTexLeft` and `_ReflectionTexRight`. Without stereo, the right eye is skipped. MSAA comes from the viewer's **mirror MSAA** setting; at `0` it follows the camera's target texture or the project quality settings. Changing either setting reallocates the textures.
+Reflections are rendered into per-eye temporary `ARGBHalf` textures bound as `_ReflectionTexLeft` and `_ReflectionTexRight`; without stereo, the right eye is skipped. MSAA comes from the viewer's **mirror MSAA** setting, and at `0` it follows the camera's target texture or the project quality settings. Changing either setting reallocates the textures.
 
-The mirror registers with the eye movement system, so avatars can look at players seen in the mirror. The CCK inspector warns when a non-legacy mirror reflects the `Camera Only` (12) layer.
+The mirror also registers with the eye movement system, so avatars can look at players they see in the mirror. The CCK inspector warns you when a non-legacy mirror reflects the `Camera Only` (12) layer.
 
 ## Related
 
@@ -55,4 +55,4 @@ See [CVR Camera Helper](cvr-camera-helper) and [CVR Skybox Manipulator](cvr-skyb
 
 ## Source
 
-The code behind this page is `CVRMirror` in `Assembly-CSharp.dll`, and `ABI.CCK.Components.CCK_CVRMirrorEditor` in `Assembly-CSharp-Editor.dll`.
+`CVRMirror` in `Assembly-CSharp.dll`, and `ABI.CCK.Components.CCK_CVRMirrorEditor` in `Assembly-CSharp-Editor.dll`.

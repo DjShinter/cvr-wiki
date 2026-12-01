@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.Rendering.LocalKeywordSpace",
-  "summary": "All local keywords a shader declares. Get it from `shader.keywordSpace` and use `FindKeyword` or `keywords` to discover them.",
+  "summary": "Every local keyword a shader declares. Get it from `shader.keywordSpace`, then use `FindKeyword` or `keywords` to see what is there.",
   "example": {
     "title": "List the keywords of a shader",
     "target": "prop",
     "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class KeywordLister : WasmBehaviour\n{\n    public Renderer target;\n\n    void Start()\n    {\n        Material material = target.material;\n        LocalKeywordSpace space = material.shader.keywordSpace;\n        Debug.Log($\"{material.shader.name} has {space.keywordCount} local keywords\");\n        foreach (LocalKeyword k in space.keywords)\n            Debug.Log($\"{k.name} dynamic {k.isDynamic}\");\n\n        LocalKeyword alpha = space.FindKeyword(\"_ALPHATEST_ON\");\n        if (alpha.isValid) material.SetKeyword(in alpha, true);\n    }\n}\n",
-    "explanation": "The script logs every keyword the shader offers and enables alpha testing when the shader supports it."
+    "explanation": "Logs every keyword the shader offers and turns on alpha testing if the shader supports it."
   },
   "combine": [
     "UnityEngine.Rendering.LocalKeyword",
@@ -15,7 +15,7 @@
     "Equals": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class SameShaderCheck : WasmBehaviour\n{\n    public Renderer target;\n    public Renderer second;\n\n    void Start()\n    {\n        Material material = target.material;\n        LocalKeywordSpace space = material.shader.keywordSpace;\n        LocalKeywordSpace other = second.material.shader.keywordSpace;\n        if (space.Equals(other)) Debug.Log(\"Both renderers share keyword space, keywords can be reused\");\n    }\n}\n",
-      "explanation": "Equals tells whether two keyword spaces are the same, which means LocalKeyword values from one also work for the other.",
+      "explanation": "Tells whether two keyword spaces are the same. If they are, LocalKeyword values from one work for the other too.",
       "combine": [
         "UnityEngine.Rendering.LocalKeywordSpace.FindKeyword"
       ]
@@ -23,7 +23,7 @@
     "FindKeyword": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class EmissionSwitch : WasmBehaviour\n{\n    public Renderer target;\n\n    void Start()\n    {\n        Material material = target.material;\n        LocalKeywordSpace space = material.shader.keywordSpace;\n        LocalKeyword emission = space.FindKeyword(\"_EMISSION\");\n        if (emission.isValid) material.SetKeyword(in emission, true);\n    }\n}\n",
-      "explanation": "FindKeyword looks a keyword up by name; check isValid because a missing keyword returns an invalid one. Here emission is turned on for the prop's material.",
+      "explanation": "Looks up a keyword by name. A missing keyword comes back invalid, so check isValid. In the example it turns on emission for the prop's material.",
       "combine": [
         "UnityEngine.Material.SetKeyword",
         "UnityEngine.Rendering.LocalKeywordSpace.keywords"
@@ -32,7 +32,7 @@
     "GetHashCode": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class KeywordSpaceCache : WasmBehaviour\n{\n    public Renderer target;\n    private readonly System.Collections.Generic.List<int> seen = new System.Collections.Generic.List<int>();\n\n    void Start()\n    {\n        Material material = target.material;\n        LocalKeywordSpace space = material.shader.keywordSpace;\n        int key = space.GetHashCode();\n        if (!seen.Contains(key)) { seen.Add(key); Debug.Log(\"New keyword space for \" + material.shader.name); }\n    }\n}\n",
-      "explanation": "GetHashCode gives a hash for the keyword space so you can keep a set of shaders you have already inspected.",
+      "explanation": "A hash for the keyword space, for keeping a set of shaders you have already inspected.",
       "combine": [
         "UnityEngine.Rendering.LocalKeywordSpace.Equals"
       ]
@@ -40,7 +40,7 @@
     "keywordCount": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class KeywordCountLabel : WasmBehaviour\n{\n    public Renderer target;\n    public TMPro.TMP_Text label;\n\n    void Start()\n    {\n        Material material = target.material;\n        LocalKeywordSpace space = material.shader.keywordSpace;\n        label.text = $\"{material.shader.name}: {space.keywordCount} local keywords\";\n    }\n}\n",
-      "explanation": "keywordCount is the number of local keywords the shader declares.",
+      "explanation": "How many local keywords the shader declares.",
       "combine": [
         "UnityEngine.Rendering.LocalKeywordSpace.keywords"
       ]
@@ -48,7 +48,7 @@
     "keywords": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class KeywordDump : WasmBehaviour\n{\n    public Renderer target;\n\n    void Start()\n    {\n        Material material = target.material;\n        LocalKeywordSpace space = material.shader.keywordSpace;\n        foreach (LocalKeyword k in space.keywords)\n            Debug.Log($\"{k.name}: {(material.IsKeywordEnabled(in k) ? \"on\" : \"off\")}\");\n    }\n}\n",
-      "explanation": "keywords returns every local keyword of the shader. Listing them with their state helps when a material looks wrong.",
+      "explanation": "All of the shader's local keywords. When a material looks wrong, listing them with their state is a good first check.",
       "combine": [
         "UnityEngine.Rendering.LocalKeywordSpace.FindKeyword",
         "UnityEngine.Material.IsKeywordEnabled"

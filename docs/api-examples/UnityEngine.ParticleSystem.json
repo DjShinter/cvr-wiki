@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.ParticleSystem",
-  "summary": "Controls a Shuriken particle effect from a script: play and stop it, emit bursts on demand, read and rewrite live particles, and tune any module such as emission, shape or color. Props and worlds can drive their own particle systems.",
+  "summary": "Lets a script control a Shuriken particle effect: play and stop it, emit bursts on demand, read and rewrite live particles, and tune modules like emission, shape or color. Props and worlds can both drive their own particle systems.",
   "example": {
     "title": "Networked confetti cannon",
     "target": "prop",
     "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class ConfettiCannon : WasmBehaviour\n{\n    public ParticleSystem confetti;\n    public int amount = 60;\n\n    void Start()\n    {\n        Networking.OnReceiveMessage += OnMessage;\n    }\n\n    [ExternallyVisible]\n    public void Fire()\n    {\n        using var writer = new BufferWriter(4);\n        writer.Write(amount);\n        Networking.SendMessage(writer, null, SendType.Reliable, true);\n    }\n\n    private void OnMessage(Player sender, System.Span<byte> message)\n    {\n        var reader = new BufferReader(message);\n        reader.Read(out int count);\n        confetti.Emit(count);\n    }\n}\n",
-    "explanation": "Fire sends a reliable message with loopback on, so every client, including the one who pressed it, emits the same burst of confetti. Wire Fire to a CVR Interactable on the prop and drag the confetti particle system into the inspector."
+    "explanation": "Fire sends a reliable message with loopback on, and every client, the one who pressed it included, emits the same confetti burst. Wire Fire to a CVR Interactable on the prop and drag the confetti particle system into the inspector."
   },
   "combine": [
     "UnityEngine.ParticleSystem.MainModule",
@@ -17,7 +17,7 @@
     "SetTrails": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TrailFreeze : WasmBehaviour\n{\n    public ParticleSystem sparks;\n\n    [ExternallyVisible]\n    public void ToggleFreeze()\n    {\n        if (sparks.isPaused)\n            sparks.Play();\n        else\n            sparks.Pause();\n    }\n}\n",
-      "explanation": "`SetTrails` is not bound in the current game build, so the call does nothing and returns a default value. Pausing the system with `Pause` already keeps its particles and trail ribbons where they are, so this button freezes the sparks and `Play` resumes them from the same shape without saving any trail data.",
+      "explanation": "`SetTrails` is not bound in the current game build: the call does nothing and returns a default value. You do not need it to freeze trails, because pausing with `Pause` already keeps particles and trail ribbons in place. This button freezes the sparks, and `Play` resumes them from the same shape without any trail data being saved.",
       "combine": [
         "UnityEngine.ParticleSystem.Pause",
         "UnityEngine.ParticleSystem.isPaused",
@@ -27,7 +27,7 @@
     "AllocateAxisOfRotationAttribute": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TumbleDebris : WasmBehaviour\n{\n    public ParticleSystem debris;\n\n    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[256];\n\n    void Start()\n    {\n        debris.AllocateAxisOfRotationAttribute();\n    }\n\n    void LateUpdate()\n    {\n        int count = debris.GetParticles(buffer);\n        for (int i = 0; i < count; i++)\n        {\n            if (buffer[i].axisOfRotation == Vector3.zero)\n                buffer[i].axisOfRotation = UnityEngine.Random.onUnitSphere;\n        }\n        debris.SetParticles(buffer, count);\n    }\n}\n",
-      "explanation": "Particles only store a custom axis of rotation after AllocateAxisOfRotationAttribute has reserved space for it. The script then gives each new debris chunk a random tumble axis. Use it with 3D start rotation and a mesh render mode.",
+      "explanation": "Until AllocateAxisOfRotationAttribute reserves space for it, particles do not store a custom axis of rotation. Once it has, the script gives each new debris chunk a random tumble axis. Pair it with 3D start rotation and a mesh render mode.",
       "combine": [
         "UnityEngine.ParticleSystem.Particle.axisOfRotation",
         "UnityEngine.ParticleSystem.GetParticles",
@@ -37,7 +37,7 @@
     "AllocateCustomDataAttribute": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ParticleAgeTint : WasmBehaviour\n{\n    public ParticleSystem glow;\n\n    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[200];\n    private readonly System.Collections.Generic.List<Vector4> data = new();\n\n    void Start()\n    {\n        glow.AllocateCustomDataAttribute(ParticleSystemCustomData.Custom1);\n    }\n\n    void LateUpdate()\n    {\n        int count = glow.GetParticles(buffer);\n        data.Clear();\n        for (int i = 0; i < count; i++)\n        {\n            float age = 1f - buffer[i].remainingLifetime / buffer[i].startLifetime;\n            data.Add(new Vector4(age, 0f, 0f, 0f));\n        }\n        glow.SetCustomParticleData(data, ParticleSystemCustomData.Custom1);\n    }\n}\n",
-      "explanation": "AllocateCustomDataAttribute reserves the Custom1 or Custom2 stream so SetCustomParticleData has somewhere to write. The script stores each particle's age in Custom1, which a shader can read when the renderer's custom vertex streams include Custom1.",
+      "explanation": "Reserves the Custom1 or Custom2 stream, giving SetCustomParticleData somewhere to write. Each particle's age goes into Custom1, and a shader can read it as long as the renderer's custom vertex streams include Custom1.",
       "combine": [
         "UnityEngine.ParticleSystem.SetCustomParticleData",
         "UnityEngine.ParticleSystem.customData"
@@ -46,7 +46,7 @@
     "AllocateMeshIndexAttribute": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RandomMeshPicker : WasmBehaviour\n{\n    public ParticleSystem rocks;\n    public int meshCount = 3;\n\n    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[128];\n\n    void Start()\n    {\n        rocks.AllocateMeshIndexAttribute();\n    }\n\n    [ExternallyVisible]\n    public void Shuffle()\n    {\n        int count = rocks.GetParticles(buffer);\n        for (int i = 0; i < count; i++)\n            buffer[i].SetMeshIndex(UnityEngine.Random.Range(0, meshCount));\n        rocks.SetParticles(buffer, count);\n    }\n}\n",
-      "explanation": "With several meshes on a mesh mode renderer, AllocateMeshIndexAttribute lets each particle remember which mesh it uses. Shuffle reassigns a random mesh to every live rock.",
+      "explanation": "When a mesh mode renderer has several meshes, this lets each particle remember which one it uses. Shuffle hands every live rock a new random mesh.",
       "combine": [
         "UnityEngine.ParticleSystem.Particle.SetMeshIndex",
         "UnityEngine.ParticleSystemRenderer"
@@ -55,7 +55,7 @@
     "Clear": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class ResetFireworks : WasmBehaviour\n{\n    public ParticleSystem fireworks;\n\n    [ExternallyVisible]\n    public void ResetShow()\n    {\n        fireworks.Stop(true, ParticleSystemStopBehavior.StopEmitting);\n        fireworks.Clear(true);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player == LocalPlayer.PlayerObject) fireworks.Clear();\n    }\n}\n",
-      "explanation": "Clear removes every live particle at once without stopping emission. Pass true to also clear child systems such as sub emitters. Here a reset button wipes the show and leaving the area clears it locally.",
+      "explanation": "Removes every live particle at once and leaves emission running. Pass true to clear child systems such as sub emitters as well. A reset button wipes the show here, and leaving the area clears it locally.",
       "combine": [
         "UnityEngine.ParticleSystem.Stop",
         "UnityEngine.ParticleSystem.Play",
@@ -65,7 +65,7 @@
     "Emit": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ImpactPuff : WasmBehaviour\n{\n    public ParticleSystem dust;\n\n    void OnCollisionEnter(Collision c)\n    {\n        float speed = c.relativeVelocity.magnitude;\n        if (speed < 1f) return;\n\n        var p = new ParticleSystem.EmitParams();\n        p.position = c.GetContact(0).point;\n        p.applyShapeToPosition = true;\n        p.startColor = new Color32(200, 180, 150, 255);\n        dust.Emit(p, Mathf.Clamp((int)(speed * 4f), 4, 40));\n    }\n}\n",
-      "explanation": "Emit(count) spawns particles right away using the system's settings, and the EmitParams overload overrides chosen values such as position or color for those particles. The prop puffs dust at the contact point, scaled by impact speed. Set the dust system to World simulation space.",
+      "explanation": "Emit(count) spawns particles immediately with the system's own settings, while the EmitParams overload overrides chosen values like position or color for just those particles. The prop puffs dust at the contact point, scaled by impact speed. Put the dust system in World simulation space.",
       "combine": [
         "UnityEngine.ParticleSystem.EmitParams",
         "UnityEngine.Collision",
@@ -75,7 +75,7 @@
     "GetParticles": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ParticleAttractor : WasmBehaviour\n{\n    public ParticleSystem orbs;\n    public Transform target;\n    public float pull = 4f;\n\n    private ParticleSystem.Particle[] buffer;\n\n    void Start()\n    {\n        buffer = new ParticleSystem.Particle[orbs.main.maxParticles];\n    }\n\n    void LateUpdate()\n    {\n        int count = orbs.GetParticles(buffer);\n        Vector3 goal = target.position;\n        for (int i = 0; i < count; i++)\n        {\n            Vector3 dir = goal - buffer[i].position;\n            buffer[i].velocity += dir.normalized * pull * Time.deltaTime;\n        }\n        orbs.SetParticles(buffer, count);\n    }\n}\n",
-      "explanation": "GetParticles copies the live particles into your array and returns how many it filled. Size the array from maxParticles once and reuse it. The script steers every orb toward a target and writes them back with SetParticles.",
+      "explanation": "Copies the live particles into your array and returns how many it filled. Size the array from maxParticles once and keep reusing it. Every orb gets steered toward a target and written back with SetParticles.",
       "combine": [
         "UnityEngine.ParticleSystem.SetParticles",
         "UnityEngine.ParticleSystem.Particle",
@@ -85,7 +85,7 @@
     "GetTrails": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TrailCapacityLog : WasmBehaviour\n{\n    public ParticleSystem comet;\n\n    [ExternallyVisible]\n    public void LogTrails()\n    {\n        if (!comet.trails.enabled)\n        {\n            Debug.Log(\"Trails module is off\");\n            return;\n        }\n        ParticleSystem.Trails trails = comet.GetTrails();\n        Debug.Log($\"Trail buffer capacity: {trails.capacity}, live particles: {comet.particleCount}\");\n    }\n}\n",
-      "explanation": "GetTrails returns a snapshot of the ribbon data for all particle trails, and its capacity tells you how many trail points are stored. The snapshot can only be inspected, because `SetTrails` is not bound in the current game build.",
+      "explanation": "A snapshot of the ribbon data for all particle trails; its capacity tells you how many trail points are stored. You can only inspect it, since `SetTrails` is not bound in the current game build.",
       "combine": [
         "UnityEngine.ParticleSystem.trails",
         "UnityEngine.ParticleSystem.particleCount"
@@ -94,7 +94,7 @@
     "IsAlive": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class OneShotCleanup : WasmBehaviour\n{\n    public ParticleSystem explosion;\n    public GameObject visual;\n\n    private bool playing;\n\n    [ExternallyVisible]\n    public void Explode()\n    {\n        visual.SetActive(true);\n        explosion.Play(true);\n        playing = true;\n    }\n\n    void Update()\n    {\n        if (playing && !explosion.IsAlive(true))\n        {\n            playing = false;\n            visual.SetActive(false);\n        }\n    }\n}\n",
-      "explanation": "IsAlive returns false once the system has stopped emitting and every particle has died. Passing true includes children. The script hides the explosion object only after the last spark is gone.",
+      "explanation": "Goes false once the system has stopped emitting and every particle is dead, children included when you pass true. The explosion object is hidden only after the last spark is gone.",
       "combine": [
         "UnityEngine.ParticleSystem.Play",
         "UnityEngine.ParticleSystem.isPlaying",
@@ -104,7 +104,7 @@
     "Pause": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PauseWithAnimator : WasmBehaviour\n{\n    public ParticleSystem snow;\n    public Animator animator;\n\n    [WasmSerialized] private bool paused;\n\n    [ExternallyVisible]\n    public void TogglePause()\n    {\n        paused = !paused;\n        if (paused) snow.Pause(true);\n        else snow.Play(true);\n        animator.speed = paused ? 0f : 1f;\n    }\n}\n",
-      "explanation": "Pause freezes the particles where they are, unlike Stop which lets them finish. Play resumes from the same point. This freeze button stops the snow and the prop's animation together.",
+      "explanation": "Freezes particles where they are, where Stop would let them finish. Play resumes from the same point. The freeze button stops the snow and the prop's animation together.",
       "combine": [
         "UnityEngine.ParticleSystem.isPaused",
         "UnityEngine.ParticleSystem.Play",
@@ -114,7 +114,7 @@
     "Play": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CampfireLighter : WasmBehaviour\n{\n    public ParticleSystem fire;\n    public Light glow;\n\n    [ExternallyVisible]\n    public void Light()\n    {\n        if (fire.isPlaying) return;\n        fire.Play();\n        glow.enabled = true;\n    }\n\n    [ExternallyVisible]\n    public void Douse()\n    {\n        fire.Stop();\n        glow.enabled = false;\n    }\n}\n",
-      "explanation": "Play starts emission, or resumes a paused system, and with true also starts child systems. The campfire turns on its flames and light from one interactable and puts them out from another.",
+      "explanation": "Starts emission or resumes a paused system, and with true starts child systems too. One interactable lights the campfire's flames and light, and another puts them out.",
       "combine": [
         "UnityEngine.ParticleSystem.Stop",
         "UnityEngine.ParticleSystem.isPlaying",
@@ -124,7 +124,7 @@
     "SetCustomParticleData": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HueByHeight : WasmBehaviour\n{\n    public ParticleSystem bubbles;\n\n    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[300];\n    private readonly System.Collections.Generic.List<Vector4> custom = new();\n\n    void Start()\n    {\n        var data = bubbles.customData;\n        data.enabled = true;\n        data.SetMode(ParticleSystemCustomData.Custom2, ParticleSystemCustomDataMode.Vector);\n    }\n\n    void LateUpdate()\n    {\n        int count = bubbles.GetParticles(buffer);\n        custom.Clear();\n        for (int i = 0; i < count; i++)\n            custom.Add(new Vector4(buffer[i].position.y, 0f, 0f, 0f));\n        bubbles.SetCustomParticleData(custom, ParticleSystemCustomData.Custom2);\n    }\n}\n",
-      "explanation": "SetCustomParticleData writes one Vector4 per live particle into a custom data stream. Fill the list in the same order GetParticles returns them. A bubble shader can tint by the height stored in Custom2.",
+      "explanation": "Writes one Vector4 per live particle into a custom data stream, in the same order GetParticles returns them. A bubble shader can then tint by the height stored in Custom2.",
       "combine": [
         "UnityEngine.ParticleSystem.customData",
         "UnityEngine.ParticleSystem.AllocateCustomDataAttribute",
@@ -134,7 +134,7 @@
     "SetMaximumPreMappedBufferCounts": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ParticleBufferSetup : WasmBehaviour\n{\n    public ParticleSystem[] crowdEffects;\n\n    void Start()\n    {\n        ParticleSystem.SetMaximumPreMappedBufferCounts(4, 4);\n        foreach (var effect in crowdEffects)\n            effect.Play();\n    }\n}\n",
-      "explanation": "SetMaximumPreMappedBufferCounts is a global rendering setting for how many GPU buffers particle systems keep mapped. It is world only, and only worth changing when a world runs many large particle systems at once.",
+      "explanation": "A global rendering setting for how many GPU buffers particle systems keep mapped. It is world only, and only worth touching when a world runs many large particle systems at the same time.",
       "combine": [
         "UnityEngine.ParticleSystem.Play",
         "UnityEngine.ParticleSystemRenderer"
@@ -143,7 +143,7 @@
     "SetParticles": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FreezeInPlace : WasmBehaviour\n{\n    public ParticleSystem sand;\n\n    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[500];\n\n    [ExternallyVisible]\n    public void Freeze()\n    {\n        int count = sand.GetParticles(buffer);\n        for (int i = 0; i < count; i++)\n        {\n            buffer[i].velocity = Vector3.zero;\n            buffer[i].remainingLifetime = 30f;\n        }\n        sand.SetParticles(buffer, count);\n        var main = sand.main;\n        main.gravityModifier = new ParticleSystem.MinMaxCurve(0f);\n    }\n}\n",
-      "explanation": "SetParticles replaces the live particles with your array, using the first size entries. The freeze button stops every grain of sand in midair, extends its life and turns off gravity.",
+      "explanation": "Replaces the live particles with the first size entries of your array. The freeze button holds every grain of sand in midair, extends its life and switches off gravity.",
       "combine": [
         "UnityEngine.ParticleSystem.GetParticles",
         "UnityEngine.ParticleSystem.Particle.remainingLifetime",
@@ -153,7 +153,7 @@
     "Simulate": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class TimeScrubber : WasmBehaviour\n{\n    public ParticleSystem smoke;\n    public Slider scrubber;\n\n    void Start()\n    {\n        smoke.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);\n    }\n\n    [ExternallyVisible]\n    public void OnScrub(float value)\n    {\n        float t = value * smoke.main.duration;\n        smoke.Simulate(t, true, true);\n    }\n}\n",
-      "explanation": "Simulate fast forwards the system by a time in seconds and leaves it paused. With restart true it begins from zero first, so you can scrub to any moment. Bind OnScrub to a Slider's dynamic float value.",
+      "explanation": "Fast forwards the system by a number of seconds and leaves it paused. With restart set to true it starts from zero first, which lets you scrub to any moment. Bind OnScrub to a Slider's dynamic float value.",
       "combine": [
         "UnityEngine.ParticleSystem.time",
         "UnityEngine.ParticleSystem.MainModule.duration",
@@ -163,7 +163,7 @@
     "Stop": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FountainValve : WasmBehaviour\n{\n    public ParticleSystem water;\n    public AudioSource splash;\n\n    [ExternallyVisible]\n    public void Close()\n    {\n        water.Stop(true, ParticleSystemStopBehavior.StopEmitting);\n        splash.Stop();\n    }\n\n    [ExternallyVisible]\n    public void CloseInstantly()\n    {\n        water.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);\n        splash.Stop();\n    }\n}\n",
-      "explanation": "Stop ends emission. StopEmitting lets the water already in the air fall naturally, and StopEmittingAndClear removes it immediately. Both buttons also stop the fountain sound.",
+      "explanation": "Ends emission. StopEmitting lets the water already in the air fall naturally, and StopEmittingAndClear removes it on the spot. Both buttons stop the fountain sound as well.",
       "combine": [
         "UnityEngine.ParticleSystem.Play",
         "UnityEngine.ParticleSystem.isStopped",
@@ -173,7 +173,7 @@
     "TriggerSubEmitter": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FireworkShell : WasmBehaviour\n{\n    public ParticleSystem shell;\n\n    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[32];\n\n    void Update()\n    {\n        int count = shell.GetParticles(buffer);\n        for (int i = 0; i < count; i++)\n        {\n            if (buffer[i].velocity.y < 0f && buffer[i].remainingLifetime > 0.1f)\n            {\n                shell.TriggerSubEmitter(0, ref buffer[i]);\n                buffer[i].remainingLifetime = 0f;\n            }\n        }\n        shell.SetParticles(buffer, count);\n    }\n}\n",
-      "explanation": "TriggerSubEmitter fires a sub emitter set to Manual in the Sub Emitters module. The ref Particle overload spawns it at that particle. Each shell bursts at the top of its arc and is then removed.",
+      "explanation": "Fires a sub emitter that is set to Manual in the Sub Emitters module; the ref Particle overload spawns it at that particle. Each shell bursts at the top of its arc and is then removed.",
       "combine": [
         "UnityEngine.ParticleSystem.subEmitters",
         "UnityEngine.ParticleSystem.GetParticles"
@@ -182,7 +182,7 @@
     "collision": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SparkGrinder : WasmBehaviour\n{\n    public ParticleSystem sparks;\n    public LayerMask surfaces;\n\n    void Start()\n    {\n        var collision = sparks.collision;\n        collision.enabled = true;\n        collision.type = ParticleSystemCollisionType.World;\n        collision.collidesWith = surfaces;\n        collision.bounce = new ParticleSystem.MinMaxCurve(0.3f, 0.6f);\n        collision.lifetimeLoss = new ParticleSystem.MinMaxCurve(0.4f);\n        collision.sendCollisionMessages = true;\n    }\n\n    void OnParticleCollision(GameObject other)\n    {\n        Debug.Log($\"Spark hit {other.name}\");\n    }\n}\n",
-      "explanation": "The collision module makes particles bounce off world colliders. Turning on sendCollisionMessages also calls OnParticleCollision on scripts attached to the particle system object.",
+      "explanation": "Makes particles bounce off world colliders. Turn on sendCollisionMessages and OnParticleCollision is also called on scripts attached to the particle system object.",
       "combine": [
         "UnityEngine.ParticleSystem.CollisionModule",
         "UnityEngine.ParticleSystem.trigger",
@@ -192,7 +192,7 @@
     "colorBySpeed": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HotSparks : WasmBehaviour\n{\n    public ParticleSystem sparks;\n\n    void Start()\n    {\n        var gradient = new Gradient();\n        gradient.SetKeys(\n            new[] { new GradientColorKey(Color.red, 0f), new GradientColorKey(Color.yellow, 1f) },\n            new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });\n\n        var bySpeed = sparks.colorBySpeed;\n        bySpeed.enabled = true;\n        bySpeed.color = new ParticleSystem.MinMaxGradient(gradient);\n        bySpeed.range = new Vector2(0f, 12f);\n    }\n}\n",
-      "explanation": "colorBySpeed tints each particle by how fast it moves, mapped across range. Fast sparks glow yellow and slow ones cool to red.",
+      "explanation": "Tints each particle by how fast it is moving, mapped across range. Fast sparks glow yellow and slow ones cool to red.",
       "combine": [
         "UnityEngine.ParticleSystem.MinMaxGradient",
         "UnityEngine.Gradient",
@@ -202,7 +202,7 @@
     "colorOverLifetime": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TeamColorSmoke : WasmBehaviour\n{\n    public ParticleSystem smoke;\n    public Color[] teamColors = { Color.red, Color.blue };\n\n    [ExternallyVisible]\n    public void SetTeam(int team)\n    {\n        Color c = teamColors[Mathf.Clamp(team, 0, teamColors.Length - 1)];\n        var gradient = new Gradient();\n        gradient.SetKeys(\n            new[] { new GradientColorKey(c, 0f), new GradientColorKey(Color.gray, 1f) },\n            new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0f, 1f) });\n\n        var col = smoke.colorOverLifetime;\n        col.enabled = true;\n        col.color = new ParticleSystem.MinMaxGradient(gradient);\n    }\n}\n",
-      "explanation": "colorOverLifetime fades particle color across each particle's life. This smoke grenade starts in the team color and fades to transparent gray. Bind SetTeam with a static int argument.",
+      "explanation": "Fades particle color across each particle's life. The smoke grenade starts out in the team color and fades to a transparent gray. Bind SetTeam with a static int argument.",
       "combine": [
         "UnityEngine.ParticleSystem.MinMaxGradient",
         "UnityEngine.ParticleSystem.colorBySpeed"
@@ -211,7 +211,7 @@
     "customData": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PulseData : WasmBehaviour\n{\n    public ParticleSystem orbs;\n\n    void Start()\n    {\n        var data = orbs.customData;\n        data.enabled = true;\n        data.SetMode(ParticleSystemCustomData.Custom1, ParticleSystemCustomDataMode.Vector);\n        data.SetVectorComponentCount(ParticleSystemCustomData.Custom1, 1);\n        data.SetVector(ParticleSystemCustomData.Custom1, 0, new ParticleSystem.MinMaxCurve(0.5f, 3f));\n    }\n}\n",
-      "explanation": "The custom data module gives every particle extra values a shader can read. Here each orb gets a random pulse speed between 0.5 and 3 in Custom1.x. Add Custom1 to the renderer's custom vertex streams.",
+      "explanation": "Gives every particle extra values that a shader can read. Each orb gets a random pulse speed between 0.5 and 3 in Custom1.x. Remember to add Custom1 to the renderer's custom vertex streams.",
       "combine": [
         "UnityEngine.ParticleSystem.CustomDataModule",
         "UnityEngine.ParticleSystem.SetCustomParticleData",
@@ -221,7 +221,7 @@
     "emission": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CampfireIntensity : WasmBehaviour\n{\n    public ParticleSystem flames;\n    public Light glow;\n\n    [WasmSerialized] private float fuel = 1f;\n\n    [ExternallyVisible]\n    public void AddLog()\n    {\n        fuel = Mathf.Min(fuel + 0.35f, 2f);\n    }\n\n    void Update()\n    {\n        fuel = Mathf.Max(fuel - Time.deltaTime * 0.02f, 0f);\n        var emission = flames.emission;\n        emission.rateOverTime = new ParticleSystem.MinMaxCurve(40f * fuel);\n        glow.intensity = 1.5f * fuel;\n    }\n}\n",
-      "explanation": "The emission module sets how many particles spawn per second and holds bursts. The campfire slowly burns down, and each log added from an interactable raises both the flame rate and the light.",
+      "explanation": "How many particles spawn per second, plus any bursts. The campfire slowly burns down, and each log added from an interactable raises both the flame rate and the light.",
       "combine": [
         "UnityEngine.ParticleSystem.EmissionModule",
         "UnityEngine.ParticleSystem.MinMaxCurve",
@@ -231,7 +231,7 @@
     "externalForces": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WindZoneToggle : WasmBehaviour\n{\n    public ParticleSystem leaves;\n    public ParticleSystemForceField gust;\n\n    [ExternallyVisible]\n    public void ToggleGust()\n    {\n        var forces = leaves.externalForces;\n        forces.enabled = true;\n        if (forces.IsAffectedBy(gust)) forces.RemoveInfluence(gust);\n        else forces.AddInfluence(gust);\n    }\n}\n",
-      "explanation": "externalForces controls which force fields and wind zones push the particles. The button adds or removes a Particle System Force Field from the leaves' influence list. Set influenceFilter to List in the inspector for the list to apply.",
+      "explanation": "Controls which force fields and wind zones push the particles. The button adds a Particle System Force Field to the leaves' influence list or removes it. For the list to apply, set influenceFilter to List in the inspector.",
       "combine": [
         "UnityEngine.ParticleSystem.ExternalForcesModule",
         "UnityEngine.ParticleSystemForceField",
@@ -241,7 +241,7 @@
     "forceOverLifetime": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class UpdraftZone : WasmBehaviour\n{\n    public ParticleSystem embers;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        SetLift(6f);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        SetLift(1f);\n    }\n\n    private void SetLift(float lift)\n    {\n        var force = embers.forceOverLifetime;\n        force.enabled = true;\n        force.space = ParticleSystemSimulationSpace.World;\n        force.y = new ParticleSystem.MinMaxCurve(lift);\n    }\n}\n",
-      "explanation": "forceOverLifetime pushes every particle with a constant or curved force. The embers rise faster while a player stands in the trigger, as if the fire blazes up.",
+      "explanation": "Pushes every particle with a constant or curved force. While a player stands in the trigger the embers rise faster, as if the fire blazes up.",
       "combine": [
         "UnityEngine.ParticleSystem.ForceOverLifetimeModule",
         "UnityEngine.ParticleSystem.velocityOverLifetime",
@@ -251,7 +251,7 @@
     "has3DParticleRotations": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RotationModeCheck : WasmBehaviour\n{\n    public ParticleSystem debris;\n\n    void Start()\n    {\n        if (!debris.has3DParticleRotations)\n        {\n            var main = debris.main;\n            main.startRotation3D = true;\n            main.startRotationX = new ParticleSystem.MinMaxCurve(0f, 6.28f);\n            main.startRotationY = new ParticleSystem.MinMaxCurve(0f, 6.28f);\n            main.startRotationZ = new ParticleSystem.MinMaxCurve(0f, 6.28f);\n        }\n    }\n}\n",
-      "explanation": "has3DParticleRotations reports whether any rotation setting uses separate X, Y and Z axes. The script switches mesh debris to random 3D start rotations when it is still using a single angle.",
+      "explanation": "True if any rotation setting uses separate X, Y and Z axes. When mesh debris is still on a single angle, the script switches it to random 3D start rotations.",
       "combine": [
         "UnityEngine.ParticleSystem.MainModule.startRotation3D",
         "UnityEngine.ParticleSystem.hasNonUniformParticleSizes",
@@ -261,7 +261,7 @@
     "hasNonUniformParticleSizes": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SizeModeLabel : WasmBehaviour\n{\n    public ParticleSystem petals;\n    public TMP_Text label;\n\n    void Start()\n    {\n        bool stretched = petals.hasNonUniformParticleSizes;\n        label.text = stretched ? \"Petals use per axis sizes\" : \"Petals use one size\";\n        if (!stretched)\n        {\n            var main = petals.main;\n            main.startSizeMultiplier = 0.2f;\n        }\n    }\n}\n",
-      "explanation": "hasNonUniformParticleSizes is true when any size setting is split into separate axes. Check it before writing a single size multiplier, which only matters for uniform sizes.",
+      "explanation": "True when any size setting is split into separate axes. Check it before writing a single size multiplier, since that only matters for uniform sizes.",
       "combine": [
         "UnityEngine.ParticleSystem.has3DParticleRotations",
         "UnityEngine.ParticleSystem.MainModule.startSize3D",
@@ -271,7 +271,7 @@
     "inheritVelocity": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ThrowableTrail : WasmBehaviour\n{\n    public ParticleSystem trail;\n\n    void Start()\n    {\n        var main = trail.main;\n        main.simulationSpace = ParticleSystemSimulationSpace.World;\n\n        var inherit = trail.inheritVelocity;\n        inherit.enabled = true;\n        inherit.mode = ParticleSystemInheritVelocityMode.Initial;\n        inherit.curve = new ParticleSystem.MinMaxCurve(0.4f);\n    }\n}\n",
-      "explanation": "inheritVelocity lets particles keep part of the emitter's speed, which makes a thrown prop's trail stream behind it. It only works in World simulation space.",
+      "explanation": "Particles keep part of the emitter's speed, and a thrown prop's trail streams out behind it. Only works in World simulation space.",
       "combine": [
         "UnityEngine.ParticleSystem.InheritVelocityModule",
         "UnityEngine.ParticleSystem.MainModule.simulationSpace",
@@ -281,7 +281,7 @@
     "isEmitting": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SprinklerStatus : WasmBehaviour\n{\n    public ParticleSystem sprinkler;\n    public TMP_Text status;\n\n    void Update()\n    {\n        if (sprinkler.isEmitting) status.text = \"Spraying\";\n        else if (sprinkler.particleCount > 0) status.text = \"Draining\";\n        else status.text = \"Off\";\n    }\n}\n",
-      "explanation": "isEmitting is true while the system is still spawning new particles. It turns false after Stop even though old particles may still be alive, which particleCount shows.",
+      "explanation": "True while the system is still spawning new particles. After Stop it turns false even though older particles may still be alive, as particleCount will show.",
       "combine": [
         "UnityEngine.ParticleSystem.isPlaying",
         "UnityEngine.ParticleSystem.particleCount",
@@ -291,7 +291,7 @@
     "isPaused": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PauseButtonLabel : WasmBehaviour\n{\n    public ParticleSystem rain;\n    public TMP_Text buttonLabel;\n\n    [ExternallyVisible]\n    public void Toggle()\n    {\n        if (rain.isPaused) rain.Play();\n        else rain.Pause();\n        buttonLabel.text = rain.isPaused ? \"Resume rain\" : \"Pause rain\";\n    }\n}\n",
-      "explanation": "isPaused tells you whether Pause froze the system. The button reads it to choose between pausing and resuming and to update its label.",
+      "explanation": "Tells you whether Pause froze the system. The button reads it to decide between pausing and resuming, and to update its label.",
       "combine": [
         "UnityEngine.ParticleSystem.Pause",
         "UnityEngine.ParticleSystem.Play",
@@ -301,7 +301,7 @@
     "isPlaying": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MusicVisualizerSync : WasmBehaviour\n{\n    public ParticleSystem notes;\n    public AudioSource music;\n\n    void Update()\n    {\n        if (music.isPlaying && !notes.isPlaying) notes.Play();\n        else if (!music.isPlaying && notes.isPlaying) notes.Stop();\n    }\n}\n",
-      "explanation": "isPlaying is true from Play until the system has stopped and all particles are gone. The script keeps floating music notes running only while the speaker plays.",
+      "explanation": "True from Play until the system has stopped and every particle is gone. The floating music notes keep running only while the speaker plays.",
       "combine": [
         "UnityEngine.ParticleSystem.Play",
         "UnityEngine.ParticleSystem.Stop",
@@ -311,7 +311,7 @@
     "isStopped": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class RearmTrap : WasmBehaviour\n{\n    public ParticleSystem steam;\n    public Collider trapTrigger;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (!steam.isStopped) return;\n        trapTrigger.enabled = false;\n        steam.Play();\n    }\n\n    void Update()\n    {\n        if (!trapTrigger.enabled && steam.isStopped) trapTrigger.enabled = true;\n    }\n}\n",
-      "explanation": "isStopped becomes true once a non looping system has finished and all particles are gone. The steam trap only rearms its trigger after the last puff has vanished. Turn Looping off on the steam system.",
+      "explanation": "Turns true once a non looping system has finished and all its particles are gone. The steam trap waits for the last puff to vanish before rearming its trigger. Turn Looping off on the steam system.",
       "combine": [
         "UnityEngine.ParticleSystem.IsAlive",
         "UnityEngine.ParticleSystem.Play",
@@ -321,7 +321,7 @@
     "lifetimeByEmitterSpeed": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ExhaustSpeed : WasmBehaviour\n{\n    public ParticleSystem exhaust;\n\n    void Start()\n    {\n        var main = exhaust.main;\n        main.emitterVelocityMode = ParticleSystemEmitterVelocityMode.Rigidbody;\n\n        var bySpeed = exhaust.lifetimeByEmitterSpeed;\n        bySpeed.enabled = true;\n        bySpeed.range = new Vector2(0f, 20f);\n        bySpeed.curve = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 0.2f));\n    }\n}\n",
-      "explanation": "lifetimeByEmitterSpeed shortens or lengthens particle life based on how fast the emitter moves. A kart's exhaust leaves long puffs when idle and short ones at full speed.",
+      "explanation": "Shortens or lengthens particle life according to how fast the emitter moves. A kart's exhaust leaves long puffs while idle and short ones at full speed.",
       "combine": [
         "UnityEngine.ParticleSystem.LifetimeByEmitterSpeedModule",
         "UnityEngine.ParticleSystem.MainModule.emitterVelocityMode",
@@ -331,7 +331,7 @@
     "lights": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GlowingFireflies : WasmBehaviour\n{\n    public ParticleSystem fireflies;\n    public Light lightTemplate;\n\n    [ExternallyVisible]\n    public void SetLightsEnabled(bool on)\n    {\n        var lights = fireflies.lights;\n        lights.light = lightTemplate;\n        lights.enabled = on;\n        lights.ratio = 0.3f;\n        lights.maxLights = 8;\n        lights.useParticleColor = true;\n    }\n}\n",
-      "explanation": "The lights module attaches copies of a Light to a share of the particles. Keep ratio and maxLights low, since every real time light costs performance for everyone. This is a toggle for a quality setting.",
+      "explanation": "Attaches copies of a Light to a share of the particles. Every real time light costs performance for everyone, so keep ratio and maxLights low. Here it is a toggle for a quality setting.",
       "combine": [
         "UnityEngine.ParticleSystem.LightsModule",
         "UnityEngine.Light",
@@ -341,7 +341,7 @@
     "limitVelocityOverLifetime": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FeatherFall : WasmBehaviour\n{\n    public ParticleSystem feathers;\n\n    void Start()\n    {\n        var limit = feathers.limitVelocityOverLifetime;\n        limit.enabled = true;\n        limit.limit = new ParticleSystem.MinMaxCurve(0.8f);\n        limit.dampen = 0.2f;\n        limit.drag = new ParticleSystem.MinMaxCurve(0.5f);\n    }\n}\n",
-      "explanation": "limitVelocityOverLifetime caps or slows particle speed. Feathers from a pillow fight burst out fast and then drift down slowly.",
+      "explanation": "Caps or slows particle speed. Feathers from a pillow fight burst out fast, then drift slowly down.",
       "combine": [
         "UnityEngine.ParticleSystem.LimitVelocityOverLifetimeModule",
         "UnityEngine.ParticleSystem.forceOverLifetime",
@@ -351,7 +351,7 @@
     "main": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PartyColorPicker : WasmBehaviour\n{\n    public ParticleSystem confetti;\n    public Color[] palette;\n\n    [WasmSerialized] private int index;\n\n    [ExternallyVisible]\n    public void NextColor()\n    {\n        index = (index + 1) % palette.Length;\n        var main = confetti.main;\n        main.startColor = new ParticleSystem.MinMaxGradient(palette[index], Color.white);\n        main.startSpeed = new ParticleSystem.MinMaxCurve(3f, 6f);\n        main.maxParticles = 400;\n    }\n}\n",
-      "explanation": "main holds the core settings: duration, looping, start color, speed, size, lifetime and the particle limit. Copy it into a local variable and set properties on that copy, which still writes to the system. Each press picks the next confetti color.",
+      "explanation": "The core settings: duration, looping, start color, speed, size, lifetime and the particle limit. Copy it into a local variable and set properties on that copy; the writes still reach the system. Each press picks the next confetti color.",
       "combine": [
         "UnityEngine.ParticleSystem.MainModule",
         "UnityEngine.ParticleSystem.MinMaxGradient",
@@ -361,7 +361,7 @@
     "noise": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SpookyWisps : WasmBehaviour\n{\n    public ParticleSystem wisps;\n\n    void OnPlayerTriggerStay(Player player)\n    {\n        var noise = wisps.noise;\n        noise.enabled = true;\n        noise.strength = new ParticleSystem.MinMaxCurve(1.5f);\n        noise.frequency = 0.8f;\n        noise.scrollSpeed = new ParticleSystem.MinMaxCurve(0.6f);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        var noise = wisps.noise;\n        noise.strength = new ParticleSystem.MinMaxCurve(0.2f);\n    }\n}\n",
-      "explanation": "The noise module adds turbulent motion. Wisps in a haunted corner start swirling wildly while someone stands near them and calm down when they leave.",
+      "explanation": "Adds turbulent motion. In the haunted corner, wisps swirl wildly while someone stands near them and calm down after they leave.",
       "combine": [
         "UnityEngine.ParticleSystem.NoiseModule",
         "UnityEngine.ParticleSystem.velocityOverLifetime",
@@ -371,7 +371,7 @@
     "particleCount": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ParticleBudget : WasmBehaviour\n{\n    public ParticleSystem[] effects;\n    public int budget = 2000;\n\n    void Update()\n    {\n        int total = 0;\n        foreach (var effect in effects) total += effect.particleCount;\n\n        foreach (var effect in effects)\n        {\n            var emission = effect.emission;\n            emission.enabled = total < budget;\n        }\n    }\n}\n",
-      "explanation": "particleCount is how many particles are alive right now. The script sums several effects and pauses emission on all of them when the prop goes over its budget.",
+      "explanation": "How many particles are alive right now. The script adds up several effects and pauses emission on all of them once the prop goes over its budget.",
       "combine": [
         "UnityEngine.ParticleSystem.emission",
         "UnityEngine.ParticleSystem.MainModule.maxParticles",
@@ -381,7 +381,7 @@
     "proceduralSimulationSupported": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ProceduralCheck : WasmBehaviour\n{\n    public ParticleSystem ambient;\n\n    void Start()\n    {\n        if (!ambient.proceduralSimulationSupported)\n            Debug.Log($\"{ambient.name} runs a full simulation every frame, consider removing curves or collision\");\n    }\n}\n",
-      "explanation": "proceduralSimulationSupported tells you whether Unity can cheaply predict this system without simulating it every frame, which helps it skip offscreen work. Modules such as collision, noise and external forces turn it off. It is mainly a diagnostic.",
+      "explanation": "Whether Unity can cheaply predict this system without simulating it every frame, which lets it skip offscreen work. Collision, noise, external forces and similar modules turn it off. Treat it mainly as a diagnostic.",
       "combine": [
         "UnityEngine.ParticleSystem.main",
         "UnityEngine.ParticleSystem.MainModule.cullingMode",
@@ -391,7 +391,7 @@
     "randomSeed": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SyncedSparkle : WasmBehaviour\n{\n    public ParticleSystem sparkle;\n\n    void Start()\n    {\n        Networking.OnReceiveMessage += (sender, message) =>\n        {\n            var reader = new BufferReader(message);\n            reader.Read(out uint seed);\n            Replay(seed);\n        };\n    }\n\n    [ExternallyVisible]\n    public void Trigger()\n    {\n        uint seed = (uint)UnityEngine.Random.Range(1, int.MaxValue);\n        using var writer = new BufferWriter(4);\n        writer.Write(seed);\n        Networking.SendMessage(writer, null, SendType.Reliable, true);\n    }\n\n    private void Replay(uint seed)\n    {\n        sparkle.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);\n        sparkle.useAutoRandomSeed = false;\n        sparkle.randomSeed = seed;\n        sparkle.Play();\n    }\n}\n",
-      "explanation": "Setting randomSeed with useAutoRandomSeed off makes the system produce the same pattern every time. The script shares one seed over the network, so every player sees an identical sparkle. The seed can only change while the system is stopped.",
+      "explanation": "With useAutoRandomSeed off, a fixed randomSeed makes the system produce the same pattern every time. Sharing one seed over the network gives every player an identical sparkle. The seed can only change while the system is stopped.",
       "combine": [
         "UnityEngine.ParticleSystem.useAutoRandomSeed",
         "CVR.Networking.SendMessage",
@@ -401,7 +401,7 @@
     "rotationBySpeed": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpinningLeaves : WasmBehaviour\n{\n    public ParticleSystem leaves;\n\n    void Start()\n    {\n        var spin = leaves.rotationBySpeed;\n        spin.enabled = true;\n        spin.range = new Vector2(0f, 5f);\n        spin.z = new ParticleSystem.MinMaxCurve(4f, AnimationCurve.Linear(0f, 0f, 1f, 1f));\n    }\n}\n",
-      "explanation": "rotationBySpeed spins particles faster the faster they move, using range to map speed to the curve. Leaves caught in a gust twirl, and still ones stop turning. Values are in radians per second.",
+      "explanation": "Spins particles faster the faster they move, with range mapping speed onto the curve. Leaves caught in a gust twirl and still ones stop turning. Values are in radians per second.",
       "combine": [
         "UnityEngine.ParticleSystem.RotationBySpeedModule",
         "UnityEngine.ParticleSystem.rotationOverLifetime",
@@ -411,7 +411,7 @@
     "rotationOverLifetime": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FidgetSpinnerSparks : WasmBehaviour\n{\n    public ParticleSystem stars;\n\n    [ExternallyVisible]\n    public void OnSpinSpeed(float speed)\n    {\n        var rot = stars.rotationOverLifetime;\n        rot.enabled = speed > 0.01f;\n        rot.z = new ParticleSystem.MinMaxCurve(speed * 6f, speed * 10f);\n    }\n}\n",
-      "explanation": "rotationOverLifetime makes particles spin over their life. Here a slider or lever sets how fast the star particles twirl. Bind OnSpinSpeed to a dynamic float, and note the curve is in radians per second.",
+      "explanation": "Spins particles over their life. A slider or lever sets how fast the star particles twirl. Bind OnSpinSpeed to a dynamic float, and keep in mind the curve is in radians per second.",
       "combine": [
         "UnityEngine.ParticleSystem.RotationOverLifetimeModule",
         "UnityEngine.ParticleSystem.rotationBySpeed",
@@ -421,7 +421,7 @@
     "shape": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class AdjustableNozzle : WasmBehaviour\n{\n    public ParticleSystem spray;\n    public TMP_Text label;\n\n    [ExternallyVisible]\n    public void SetSpread(float value)\n    {\n        var shape = spray.shape;\n        shape.shapeType = ParticleSystemShapeType.Cone;\n        shape.angle = Mathf.Lerp(2f, 45f, value);\n        shape.radius = Mathf.Lerp(0.01f, 0.2f, value);\n        label.text = $\"Spread {shape.angle:0} degrees\";\n    }\n}\n",
-      "explanation": "The shape module defines where particles spawn and in which direction they leave. A hose prop's nozzle slider widens the cone from a jet to a mist.",
+      "explanation": "Where particles spawn and which direction they leave in. On the hose prop, a nozzle slider widens the cone from a jet into a mist.",
       "combine": [
         "UnityEngine.ParticleSystem.ShapeModule",
         "UnityEngine.ParticleSystem.main"
@@ -430,7 +430,7 @@
     "sizeBySpeed": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BubbleStretch : WasmBehaviour\n{\n    public ParticleSystem bubbles;\n\n    void Start()\n    {\n        var bySpeed = bubbles.sizeBySpeed;\n        bySpeed.enabled = true;\n        bySpeed.range = new Vector2(0f, 3f);\n        bySpeed.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 0.6f, 1f, 1.2f));\n    }\n}\n",
-      "explanation": "sizeBySpeed scales particles based on their current speed. Slow bubbles shrink a little and fast ones swell, which reads well for bubbles blown out of a wand.",
+      "explanation": "Scales particles by their current speed. Slow bubbles shrink a little and fast ones swell, which looks right for bubbles blown out of a wand.",
       "combine": [
         "UnityEngine.ParticleSystem.SizeBySpeedModule",
         "UnityEngine.ParticleSystem.sizeOverLifetime",
@@ -440,7 +440,7 @@
     "sizeOverLifetime": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PopInSmoke : WasmBehaviour\n{\n    public ParticleSystem smoke;\n    public float growTo = 3f;\n\n    void Start()\n    {\n        var curve = new AnimationCurve();\n        curve.AddKey(0f, 0.2f);\n        curve.AddKey(0.3f, 1f);\n        curve.AddKey(1f, 0.8f);\n\n        var size = smoke.sizeOverLifetime;\n        size.enabled = true;\n        size.size = new ParticleSystem.MinMaxCurve(growTo, curve);\n    }\n}\n",
-      "explanation": "sizeOverLifetime scales each particle across its life with a curve. The smoke pops in small, billows out and settles. The first constructor argument multiplies the whole curve.",
+      "explanation": "Scales each particle across its life with a curve. The smoke pops in small, billows out and then settles. The first constructor argument multiplies the whole curve.",
       "combine": [
         "UnityEngine.ParticleSystem.SizeOverLifetimeModule",
         "UnityEngine.AnimationCurve.AddKey",
@@ -450,7 +450,7 @@
     "subEmitters": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FireworkBuilder : WasmBehaviour\n{\n    public ParticleSystem rocket;\n    public ParticleSystem[] bursts;\n\n    [WasmSerialized] private int current;\n\n    [ExternallyVisible]\n    public void NextBurstStyle()\n    {\n        var subs = rocket.subEmitters;\n        subs.enabled = true;\n        current = (current + 1) % bursts.Length;\n        if (subs.subEmittersCount > 0)\n            subs.SetSubEmitterSystem(0, bursts[current]);\n        else\n            subs.AddSubEmitter(bursts[current], ParticleSystemSubEmitterType.Death, ParticleSystemSubEmitterProperties.InheritColor);\n    }\n}\n",
-      "explanation": "subEmitters spawns other particle systems when particles are born, collide or die. A firework launcher cycles which explosion plays when each rocket dies. The burst systems must be children of the rocket system.",
+      "explanation": "Spawns other particle systems when particles are born, collide or die. A firework launcher cycles which explosion plays when each rocket dies. The burst systems have to be children of the rocket system.",
       "combine": [
         "UnityEngine.ParticleSystem.SubEmittersModule",
         "UnityEngine.ParticleSystem.TriggerSubEmitter"
@@ -459,7 +459,7 @@
     "textureSheetAnimation": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class EmojiPicker : WasmBehaviour\n{\n    public ParticleSystem reactions;\n\n    [ExternallyVisible]\n    public void React(int tile)\n    {\n        var sheet = reactions.textureSheetAnimation;\n        sheet.enabled = true;\n        sheet.numTilesX = 4;\n        sheet.numTilesY = 4;\n        sheet.frameOverTime = new ParticleSystem.MinMaxCurve(0f);\n        sheet.startFrame = new ParticleSystem.MinMaxCurve(tile / 16f);\n        reactions.Emit(5);\n    }\n}\n",
-      "explanation": "textureSheetAnimation picks or animates frames from a grid texture. Each reaction button selects one tile from a 4 by 4 sheet of icons and emits a few of them. startFrame is a fraction of the total frame count.",
+      "explanation": "Picks or animates frames from a grid texture. Every reaction button selects one tile from a 4 by 4 sheet of icons and emits a few of them. Note that startFrame is a fraction of the total frame count.",
       "combine": [
         "UnityEngine.ParticleSystem.TextureSheetAnimationModule",
         "UnityEngine.ParticleSystem.Emit",
@@ -469,7 +469,7 @@
     "time": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SyncedLoop : WasmBehaviour\n{\n    public ParticleSystem aurora;\n\n    void Start()\n    {\n        float duration = aurora.main.duration;\n        long ms = Networking.GetServerUptime();\n        aurora.time = (ms / 1000f) % duration;\n        aurora.Play();\n    }\n\n    void Update()\n    {\n        if (aurora.time > aurora.main.duration - 0.05f)\n            Debug.Log(\"Aurora loop wrapping\");\n    }\n}\n",
-      "explanation": "time is the playback position within the current loop, in seconds, and you can set it to jump. Seeding it from the network clock starts a looping aurora at roughly the same point for everyone who joins.",
+      "explanation": "Playback position in the current loop, in seconds, and you can set it to jump around. Seeding it from the network clock starts a looping aurora at roughly the same point for everyone who joins.",
       "combine": [
         "UnityEngine.ParticleSystem.totalTime",
         "UnityEngine.ParticleSystem.MainModule.duration",
@@ -479,7 +479,7 @@
     "totalTime": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class ShowTimer : WasmBehaviour\n{\n    public ParticleSystem show;\n    public TMP_Text timer;\n\n    void Update()\n    {\n        if (!show.isPlaying) return;\n        float t = show.totalTime;\n        timer.text = $\"{(int)(t / 60f):00}:{(int)(t % 60f):00}\";\n    }\n}\n",
-      "explanation": "totalTime counts seconds since the system started playing, across every loop, unlike time which resets each loop. It drives a running clock for a light show.",
+      "explanation": "Seconds since the system started playing, counted across every loop, while time resets each loop. A light show uses it as a running clock.",
       "combine": [
         "UnityEngine.ParticleSystem.time",
         "UnityEngine.ParticleSystem.isPlaying",
@@ -489,7 +489,7 @@
     "trails": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MagicWandRibbons : WasmBehaviour\n{\n    public ParticleSystem wand;\n\n    [ExternallyVisible]\n    public void SetRibbon(bool ribbon)\n    {\n        var trails = wand.trails;\n        trails.enabled = true;\n        trails.mode = ribbon ? ParticleSystemTrailMode.Ribbon : ParticleSystemTrailMode.PerParticle;\n        trails.lifetime = new ParticleSystem.MinMaxCurve(0.4f);\n        trails.inheritParticleColor = true;\n        trails.widthOverTrail = new ParticleSystem.MinMaxCurve(0.05f);\n    }\n}\n",
-      "explanation": "The trails module draws a line behind each particle, or ribbons that connect them. The wand toggles between sparkle streaks and one connected ribbon. The renderer needs a Trail Material.",
+      "explanation": "Draws a line behind each particle, or ribbons connecting them. The wand toggles between sparkle streaks and one connected ribbon. The renderer needs a Trail Material.",
       "combine": [
         "UnityEngine.ParticleSystem.TrailModule",
         "UnityEngine.ParticleSystem.GetTrails",
@@ -499,7 +499,7 @@
     "trigger": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BubblePopZone : WasmBehaviour\n{\n    public ParticleSystem bubbles;\n    public Collider popZone;\n\n    void Start()\n    {\n        var trigger = bubbles.trigger;\n        trigger.enabled = true;\n        trigger.AddCollider(popZone);\n        trigger.enter = ParticleSystemOverlapAction.Kill;\n        trigger.inside = ParticleSystemOverlapAction.Ignore;\n    }\n}\n",
-      "explanation": "The trigger module reacts when particles enter or exit collider volumes you list. Bubbles that float into the pop zone are removed at once. Use Callback instead of Kill to get OnParticleTrigger.",
+      "explanation": "Reacts when particles enter or leave the collider volumes you list. Bubbles floating into the pop zone are removed at once. To get OnParticleTrigger, use Callback instead of Kill.",
       "combine": [
         "UnityEngine.ParticleSystem.TriggerModule",
         "UnityEngine.ParticleSystem.collision"
@@ -508,7 +508,7 @@
     "useAutoRandomSeed": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RepeatableEffect : WasmBehaviour\n{\n    public ParticleSystem fountain;\n    public uint showSeed = 1234;\n\n    void Start()\n    {\n        fountain.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);\n        fountain.useAutoRandomSeed = false;\n        fountain.randomSeed = showSeed;\n        fountain.Play();\n    }\n}\n",
-      "explanation": "With useAutoRandomSeed on, every Play picks a fresh seed. Turn it off and set randomSeed to make an effect look the same each time and on every client. Change it only while the system is stopped.",
+      "explanation": "While it is on, every Play picks a fresh seed. Turn it off and set randomSeed if an effect should look the same each time and on every client. Only change it while the system is stopped.",
       "combine": [
         "UnityEngine.ParticleSystem.randomSeed",
         "UnityEngine.ParticleSystem.Stop",
@@ -518,7 +518,7 @@
     "velocityOverLifetime": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class VortexPortal : WasmBehaviour\n{\n    public ParticleSystem vortex;\n    public float spin = 2f;\n\n    [ExternallyVisible]\n    public void Charge(float amount)\n    {\n        var vel = vortex.velocityOverLifetime;\n        vel.enabled = true;\n        vel.space = ParticleSystemSimulationSpace.Local;\n        vel.orbitalZ = new ParticleSystem.MinMaxCurve(spin * amount);\n        vel.radial = new ParticleSystem.MinMaxCurve(-0.5f * amount);\n    }\n}\n",
-      "explanation": "velocityOverLifetime adds linear, orbital and radial motion over each particle's life. A charging portal swirls faster and pulls particles inward as amount rises. Bind Charge to a dynamic float.",
+      "explanation": "Adds linear, orbital and radial motion over each particle's life. As amount rises, the charging portal swirls faster and pulls particles inward. Bind Charge to a dynamic float.",
       "combine": [
         "UnityEngine.ParticleSystem.VelocityOverLifetimeModule",
         "UnityEngine.ParticleSystem.noise",

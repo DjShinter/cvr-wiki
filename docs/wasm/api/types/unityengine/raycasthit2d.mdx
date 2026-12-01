@@ -4,15 +4,17 @@ description: "UnityEngine.RaycastHit2D for ChilloutVR WASM scripts: 9 bound memb
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: The result of a 2D raycast or shape cast. Unlike the 3D version it is returned directly; test `collider != null` to see whether it hit. It has 9 bound members and works in worlds and props. In avatars, 9 members throw in the current game build and none run.
+The result of a 2D raycast or shape cast. The 3D version comes back as an out value, but this one is returned directly; test `collider != null` to see whether anything was hit. Scripts in worlds and props can use 9 bound members. Avatar scripts are a different story in the current game build: 9 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.RaycastHit2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/raycasthit2d) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/raycasthit2d); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Ground check for a 2D character** (world script). The character only jumps when a short ray below it hits the ground layer. `normal` tells you the slope it stands on. The jump replaces the vertical speed with an `Impulse` scaled by the mass, because Rigidbody2D `velocity` is not bound in the current game build.
+### Ground check for a 2D character
+
+The character only jumps when a short ray below it hits the ground layer, and `normal` tells you the slope it is standing on. Rigidbody2D `velocity` is not bound in the current game build, so the jump replaces the vertical speed with an `Impulse` scaled by the mass. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -38,7 +40,15 @@ public partial class Ground2D : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -56,7 +66,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### centroid
 
-centroid is where the center of the cast shape is when it touches something. A shadow marker shows exactly where the ball would land. (world script)
+Where the center of the cast shape is at the moment it touches something. A shadow marker shows exactly where the ball would land. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -82,7 +92,7 @@ Combine with [`RaycastHit2D.point`](/wasm/api/types/unityengine/raycasthit2d#poi
 
 ### collider
 
-collider is the Collider2D that was hit, null when nothing was hit. Checking it is the usual way to test whether the ray hit at all. (world script)
+The Collider2D that was hit, or null when nothing was. Checking it is the usual way to find out whether the ray hit at all. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -108,7 +118,7 @@ Combine with [`RaycastHit2D.rigidbody`](/wasm/api/types/unityengine/raycasthit2d
 
 ### CompareTo
 
-CompareTo orders hits by their fraction along the ray, so sorting with it lists the closest hit first. (world script)
+Orders hits by their fraction along the ray. Sort with it and the closest hit comes first. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -135,7 +145,7 @@ Combine with [`RaycastHit2D.fraction`](/wasm/api/types/unityengine/raycasthit2d#
 
 ### distance
 
-distance is how far along the ray the hit is. A hover board pushes up harder the closer it gets to the ground. (world script)
+How far along the ray the hit is. A hover board pushes up harder the closer it gets to the ground. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -164,7 +174,7 @@ Combine with [`RaycastHit2D.fraction`](/wasm/api/types/unityengine/raycasthit2d#
 
 ### fraction
 
-fraction is the hit distance as a share of the ray length, from 0 to 1. (world script)
+The hit distance as a share of the ray's length, from 0 to 1. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -190,7 +200,7 @@ Combine with [`RaycastHit2D.distance`](/wasm/api/types/unityengine/raycasthit2d#
 
 ### normal
 
-normal is the surface direction at the hit. On slopes steeper than the limit, the player gets pushed downhill. (world script)
+The surface direction at the hit. On slopes steeper than the limit the player gets pushed downhill. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -218,7 +228,7 @@ Combine with [`RaycastHit2D.point`](/wasm/api/types/unityengine/raycasthit2d#poi
 
 ### point
 
-point is the world position where the ray hit. A dot marker follows it like a laser pointer. (world script)
+World position where the ray hit. A dot marker follows it like a laser pointer. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -245,7 +255,7 @@ Combine with [`RaycastHit2D.normal`](/wasm/api/types/unityengine/raycasthit2d#no
 
 ### rigidbody
 
-rigidbody is the Rigidbody2D of the hit collider, null for static ground. Standing on a moving platform adds some of its velocity, read with `GetPointVelocity` at the hit point, to the player. (world script)
+The hit collider's Rigidbody2D, or null for static ground. A player standing on a moving platform gets some of its velocity added, read with `GetPointVelocity` at the hit point. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -274,7 +284,7 @@ Combine with [`RaycastHit2D.collider`](/wasm/api/types/unityengine/raycasthit2d#
 
 ### transform
 
-transform is the Transform of the hit object, handy for tags, names and parents. (world script)
+The hit object's Transform, for looking at tags, names and parents. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -300,8 +310,8 @@ Combine with [`RaycastHit2D.collider`](/wasm/api/types/unityengine/raycasthit2d#
 
 ## Combine with
 
-These are often used together with this type: [`Physics2D`](/wasm/api/types/unityengine/physics2d), [`PhysicsScene2D`](/wasm/api/types/unityengine/physicsscene2d), [`Rigidbody2D`](/wasm/api/types/unityengine/rigidbody2d).
+You will often use this type together with [`Physics2D`](/wasm/api/types/unityengine/physics2d), [`PhysicsScene2D`](/wasm/api/types/unityengine/physicsscene2d) and [`Rigidbody2D`](/wasm/api/types/unityengine/rigidbody2d).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

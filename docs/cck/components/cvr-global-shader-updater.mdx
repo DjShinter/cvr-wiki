@@ -5,7 +5,7 @@ tags: [cck, components, rendering, shaders]
 source: "ABI.CCK.Components.CVRGlobalShaderUpdater (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Publishes four animatable `Vector4` globals (`CVR_CCK_Global_1` to `_4`) and optionally one global render texture under a name you choose, so any shader can read them.
+The Global Shader Updater publishes four animatable `Vector4` globals (`CVR_CCK_Global_1` to `_4`) and, if you want, one global render texture under a name you choose. Any shader can then read them.
 
 <Badge text="Whitelisted: Worlds" variant="success" />
 
@@ -24,27 +24,27 @@ TL;DR: Publishes four animatable `Vector4` globals (`CVR_CCK_Global_1` to `_4`) 
 
 ## Behaviour
 
-Vectors are only pushed from `OnDidApplyAnimationProperties`, so drive them with an animation (or a script that triggers an animation update). Each vector is written only when it changed since the last write.
+The vectors are only pushed from `OnDidApplyAnimationProperties`, so drive them with an animation, or with a script that triggers an animation update. Each one is written only if it changed since the last write.
 
-The texture is handled by the game's texture-parser manager, which the component registers with on `Start` and leaves on destroy. Each frame, for every active updater with `updateTexture` on and a valid name, it binds `renderTexture` to the global. When several updaters use the same name, only the first one each frame wins. The game no longer clears the global texture when the component is destroyed; the last bound texture stays until something else overwrites it.
+The texture is handled by the game's texture-parser manager. The component registers with it on `Start` and unregisters on destroy, and every frame the manager binds `renderTexture` to the global for each active updater that has `updateTexture` on and a valid name. If several updaters use the same name, the first one wins each frame. The game no longer clears the global texture when the component is destroyed, so the last bound texture stays until something else overwrites it.
 
 ## Allowed global names
 
-The game guards global shader writes. A name is accepted only if it starts with one of these prefixes:
+The game guards global shader writes and only accepts a name that starts with one of these prefixes:
 
 ```text
 _CVR_CCK  _AudioTexture  _VideoTexture  _Udon  _IsAVProInput
 ```
 
-Anything else is rejected with a `[ShaderGlobals] Rejected set` warning in the log. For the texture, pick a `propertyName` such as `_CVR_CCK_MyTexture`.
+Any other name is rejected with a `[ShaderGlobals] Rejected set` warning in the log. For the texture, pick a `propertyName` such as `_CVR_CCK_MyTexture`.
 
 :::caution[Vector globals in the current build]
-In the latest game build the four vector globals are looked up as `CVR_CCK_Global_1` to `_4`, without the leading underscore, and are not registered with the allowed-name list. Going by the current game build, writes to them are rejected by that guard. If your shader reads these vectors and they never change in game, this is the likely reason.
+In the latest game build the four vector globals are looked up as `CVR_CCK_Global_1` to `_4`, without the leading underscore, and they are not registered with the allowed-name list. Going by the current game build, that guard rejects writes to them. If your shader reads these vectors and they never change in game, this is the likely reason.
 :::
 
 ## Lua
 
-The vectors and fields are exposed to Lua through a scripted wrapper (`ScriptedCVRGlobalShaderUpdater`). Writes are limited to the script's own content.
+Lua sees the vectors and fields through a scripted wrapper (`ScriptedCVRGlobalShaderUpdater`), and a script can only write to its own content.
 
 ## Related
 
@@ -52,4 +52,4 @@ See [CVR Global Material Property Updater](cvr-global-material-property-updater)
 
 ## Source
 
-The code behind this page is `ABI.CCK.Components.CVRGlobalShaderUpdater`, `ABI_RC.Core.InteractionSystem.CVRTexturePropertyParserManager` and `ABI_RC.Core.CVRShaderGlobals` in `Assembly-CSharp.dll`.
+`ABI.CCK.Components.CVRGlobalShaderUpdater`, `ABI_RC.Core.InteractionSystem.CVRTexturePropertyParserManager` and `ABI_RC.Core.CVRShaderGlobals` in `Assembly-CSharp.dll`.

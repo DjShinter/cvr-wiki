@@ -4,15 +4,17 @@ description: "UnityEngine.Texture3D for ChilloutVR WASM scripts: 12 bound member
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A volume texture with width, height and depth, used for fog volumes, color grading lookups and vector fields. Worlds can create and fill one. It has 12 bound members and works in worlds and props. Of these, 1 member is world-only, so props and avatars get a stub that does nothing. In avatars, 11 members throw in the current game build and none run.
+A volume texture with width, height and depth, for fog volumes, color grading lookups and vector fields. Worlds can create one and fill it. Scripts in worlds and props can use 12 bound members, although 1 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 11 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="limited" avatar="limited" />
 
-Unity reference: [UnityEngine.Texture3D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture3d) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture3d); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Generate a fog density volume** (world script). A small 3D noise texture with fog thickest near the ground is generated once and handed to a fog shader. Keep the size small, since `SetPixel` crosses into the game per voxel.
+### Generate a fog density volume
+
+The script generates a small 3D noise texture once, with the fog thickest near the ground, and hands it to a fog shader. Keep the volume small, because every `SetPixel` call crosses into the game once per voxel. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -42,7 +44,15 @@ public partial class FogVolume : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -63,7 +73,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### Apply
 
-`Apply` uploads pixel changes to the GPU; nothing you set is visible before it. Passing false skips mipmap regeneration, which is fine for a texture without mips. (world script)
+Nothing you set is visible until `Apply` uploads the changes to the GPU. Passing false skips mipmap regeneration, fine for a texture without mips. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -96,7 +106,7 @@ Combine with [`Texture3D.SetPixel`](/wasm/api/types/unityengine/texture3d#setpix
 
 ### depth
 
-`depth` is the third dimension of the volume, next to `width` and `height` from Texture. (world script)
+Alongside `width` and `height` from Texture, `depth` is the volume's third dimension. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -120,7 +130,7 @@ Combine with [`Texture.width`](/wasm/api/types/unityengine/texture#width), [`Tex
 
 ### format
 
-`format` reports the pixel format of the volume, for example whether it can hold values above one. (world script)
+Pixel format of the volume. Check `format` to know, for example, whether the texture can hold values above one. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -145,7 +155,7 @@ Combine with [`Texture3D.isReadable`](/wasm/api/types/unityengine/texture3d#isre
 
 ### GetPixel
 
-`GetPixel` reads one voxel by integer coordinates. Mapping a probe's position into the volume box gives the fog density where it stands; the texture must be readable. (world script)
+`GetPixel` reads one voxel by integer coordinates. Map a probe's position into the volume box and you get the fog density where it stands. The texture must be readable. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -174,7 +184,7 @@ Combine with [`Texture3D.GetPixelBilinear`](/wasm/api/types/unityengine/texture3
 
 ### GetPixelBilinear
 
-`GetPixelBilinear` samples with normalised 0 to 1 coordinates and blends neighbouring voxels, like a shader would. A color lookup volume tints an object from a warmth value. (world script)
+Samples with normalised 0 to 1 coordinates and blends neighbouring voxels the way a shader would. Here a color lookup volume and `GetPixelBilinear` tint an object from a warmth value. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -200,7 +210,7 @@ Combine with [`Texture3D.GetPixel`](/wasm/api/types/unityengine/texture3d#getpix
 
 ### GetPixels
 
-`GetPixels` returns every voxel of a mip level as a flat array ordered x, then y, then z. Averaging the alpha gives the overall fog density. (world script)
+Every voxel of a mip level comes back from `GetPixels` as one flat array, ordered x, then y, then z. Averaging the alpha gives the overall fog density. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -226,7 +236,7 @@ Combine with [`Texture3D.SetPixels`](/wasm/api/types/unityengine/texture3d#setpi
 
 ### GetPixels32
 
-`GetPixels32` reads all voxels as byte colors, which is lighter than `GetPixels`. Copying them into a new texture gives a duplicate the script can edit without touching the original asset. (world script)
+Byte colors make `GetPixels32` lighter than `GetPixels`. Copy the result into a new texture and the script has a duplicate it can edit without touching the original asset. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -253,7 +263,7 @@ Combine with [`Texture3D.SetPixels32`](/wasm/api/types/unityengine/texture3d#set
 
 ### isReadable
 
-`isReadable` tells you whether CPU reads such as `GetPixel` will work. Imported volumes need Read/Write enabled. (world script)
+Imported volumes need Read/Write enabled, and `isReadable` tells you whether CPU reads such as `GetPixel` will work. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -281,7 +291,7 @@ Combine with [`Texture3D.GetPixel`](/wasm/api/types/unityengine/texture3d#getpix
 
 ### SetPixel
 
-`SetPixel` writes one voxel. A voxel drawing toy fills the touched cell and calls `Apply` so the change shows. (world script)
+In a voxel drawing toy, `SetPixel` fills the touched cell and `Apply` makes the change show. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -313,7 +323,7 @@ Combine with [`Texture3D.Apply`](/wasm/api/types/unityengine/texture3d#apply), [
 
 ### SetPixels
 
-`SetPixels` writes a whole mip level from a flat array, much faster than one `SetPixel` call per voxel. (world script)
+Writing a whole mip level from a flat array with `SetPixels` is much faster than one `SetPixel` call per voxel. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -342,7 +352,7 @@ Combine with [`Texture3D.GetPixels`](/wasm/api/types/unityengine/texture3d#getpi
 
 ### SetPixels32
 
-`SetPixels32` fills the volume from byte colors, here random white noise for a cloud shader. (world script)
+`SetPixels32` fills the volume from byte colors, in this case random white noise for a cloud shader. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -372,8 +382,8 @@ Combine with [`Texture3D.GetPixels32`](/wasm/api/types/unityengine/texture3d#get
 
 ## Combine with
 
-These are often used together with this type: [`Texture2DArray`](/wasm/api/types/unityengine/texture2darray), [`ParticleSystemForceField.vectorField`](/wasm/api/types/unityengine/particlesystemforcefield#vectorfield).
+You will often use this type together with [`Texture2DArray`](/wasm/api/types/unityengine/texture2darray) and [`ParticleSystemForceField.vectorField`](/wasm/api/types/unityengine/particlesystemforcefield#vectorfield).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

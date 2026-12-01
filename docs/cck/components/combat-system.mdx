@@ -1,16 +1,16 @@
 ---
 title: "Combat System"
-description: "Enables PvP and PvE gamemodes with health, armor, shield, regeneration, respawn behaviour, damage numbers, and combat events."
+description: "World component that gives the local player health, armor and shield for PvP and PvE modes, with regeneration, respawning, damage numbers and combat events."
 source: "ABI.CCK.Components.CombatSystem (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Add one Combat System to a world to give the local player health, armor and shield. It handles regeneration, respawning, damage numbers and combat events. It pairs with [Damage](damage) and the [Game Instance Controller](game-instance-controller).
+Put one Combat System in a world when you want players to have health, armor and shield. It takes care of regeneration, respawning, damage numbers and the combat events, and it works together with [Damage](damage) and the [Game Instance Controller](game-instance-controller).
 
 <Badge text="Whitelisted: Worlds" variant="success" />
 
 ## Health, armor and shield
 
-`CombatSystem` extends `Health` (`ABI.CCK.Scripts.Health` in `Assembly-CSharp.dll`), which [Object Health](object-health) also extends. All of these fields come from that base class.
+`CombatSystem` extends `Health` (`ABI.CCK.Scripts.Health` in `Assembly-CSharp.dll`), the same base class [Object Health](object-health) uses, and every field in this table comes from there.
 
 | Field | Default | Description |
 |-------|---------|-------------|
@@ -22,11 +22,11 @@ TL;DR: Add one Combat System to a world to give the local player health, armor a
 | `shieldBaseAmount` / `shieldMaxAmount` | `0` | Starting and maximum shield. |
 | `shieldRegenerationDelay` / `Rate` / `Cap` | `0` | Same as health regeneration, for shield. |
 
-Regeneration only runs while the player isn't down and the rate is not zero. It starts once `delay` seconds have passed since the last damage.
+Regeneration starts once `delay` seconds have passed since the last damage, and only runs while the player isn't down and the rate is not zero.
 
 ## Damage numbers
 
-The `UI` header was added to `Health` in CCK 4.0.2.
+These fields sit under the `UI` header, which was added to `Health` in CCK 4.0.2.
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
@@ -36,7 +36,7 @@ The `UI` header was added to `Health` in CCK 4.0.2.
 | `damageColor` | `Color` | red | Passed as `_DamageColor`. |
 | `healingColor` | `Color` | green | Passed as `_HealingColor`. |
 
-The sheet and colours only apply when `customDamageNumbers` is on.
+The sheet and the two colours are ignored unless `customDamageNumbers` is on.
 
 ## General and respawn
 
@@ -47,7 +47,7 @@ The sheet and colours only apply when `customDamageNumbers` is on.
 | `respawnPoint` | `Transform` | none | Target used by `RespawnOnPoint`. |
 | `respawnTime` | `float` | `10` | Seconds after being downed before the player respawns. A negative value disables automatic respawn. |
 
-`RespawnBehavior` values:
+`RespawnBehavior` has four values:
 
 | Value | Behaviour |
 |-------|-----------|
@@ -56,7 +56,7 @@ The sheet and colours only apply when `customDamageNumbers` is on.
 | `RespawnInPlace` (2) | Revives the player where they went down. |
 | `None` (3) | No automatic respawn. Call `RespawnIfNecessary()` yourself. |
 
-When the player is downed, they drop anything they hold, can't move, and can't use interactables until they respawn.
+A downed player drops whatever they are holding and can't move or use interactables until they respawn.
 
 ## Events
 
@@ -71,7 +71,7 @@ When the player is downed, they drop anything they hold, can't move, and can't u
 | `playerGotHitEvent` (PVP) | The local player is hit by a remote player's Damage component. |
 | `hitAnotherPlayerEvent` (PVP) | The local player hits a remote player with a Damage component. |
 
-The game also filters `damageReceivedEvent` from the base class. It is hidden in the inspector. Like other serialized UnityEvents, these go through the game's event filter when the world loads.
+The base class also has a `damageReceivedEvent`, which is hidden in the inspector but still filtered by the game. Like any other serialized UnityEvent, all of these go through the game's event filter when the world loads.
 
 ## Shader globals
 
@@ -85,11 +85,11 @@ The game sets these every frame:
 
 ## Notes
 
-Only one combat system is active. The game sets the static `CombatSystem.Instance` in `Start`.
+Only one combat system is active at a time, because the game sets the static `CombatSystem.Instance` in `Start`.
 
-The game-side `Health` also has a `controlMode` field (`Local` or `Server`). Regeneration and damage over time only tick in `Local` mode. The CCK doesn't serialize this field.
+The game-side `Health` also has a `controlMode` field (`Local` or `Server`), and regeneration and damage over time only tick in `Local` mode. The CCK doesn't serialize this field.
 
-`RespawnIfNecessary()` is public, so you can force a respawn while the player is down.
+`RespawnIfNecessary()` is public, so you can call it to force a respawn while the player is down.
 
 ## Related
 

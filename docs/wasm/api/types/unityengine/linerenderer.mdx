@@ -4,17 +4,19 @@ description: "UnityEngine.LineRenderer for ChilloutVR WASM scripts: 24 bound mem
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Draws a line through a list of points. In ChilloutVR it is the usual way to draw laser pointers, ropes, grapple beams, drawing pens and debug rays from a script. It has 24 bound members and works in worlds and props. In avatars, 24 members throw in the current game build and none run.
+Draws a line through a list of points. In ChilloutVR it is the usual way to draw laser pointers, ropes, grapple beams, drawing pens and debug rays from a script. Scripts in worlds and props can use 24 bound members. Avatar scripts are a different story in the current game build: 24 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on avatars, props and worlds.
 
-Unity reference: [UnityEngine.LineRenderer](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/linerenderer) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/linerenderer); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Laser pointer that stops at the first hit** (prop script). Every frame the pointer casts a ray from the muzzle and draws a two point line that ends where the ray hits. Put the script on a prop with a LineRenderer and an empty child at the tip for the muzzle.
+### Laser pointer that stops at the first hit
+
+Every frame the pointer casts a ray from the muzzle and draws a two point line that ends where the ray hits. Put the script on a prop with a LineRenderer, plus an empty child at the tip for the muzzle. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -46,7 +48,15 @@ public partial class LaserPointer : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -79,7 +89,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### alignment
 
-alignment chooses whether the line faces the camera (View) or lies flat along its transform's Z axis (TransformZ). Rotating the transform to face down lays a race track line flat on the ground. (prop script)
+alignment chooses whether the line faces the camera (View) or lies flat along its transform's Z axis (TransformZ). Rotate the transform to face down and a race track line lies flat on the ground. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -103,7 +113,7 @@ Combine with [`Transform.rotation`](/wasm/api/types/unityengine/transform#rotati
 
 ### BakeMesh
 
-BakeMesh writes the current line geometry into a mesh. With useTransform true the mesh is in the line's world position, so put the output MeshFilter at the origin. The world freezes a drawing into a static mesh and clears the pen. Creating the mesh with new Mesh is world only; the overload with a Camera bakes a camera facing line. (world script)
+BakeMesh writes the current line geometry into a mesh. With useTransform true the mesh is in the line's world position, so put the output MeshFilter at the origin. The world freezes a drawing into a static mesh and clears the pen. Creating the mesh with new Mesh is world only, and the overload with a Camera bakes a camera facing line. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -131,7 +141,7 @@ Combine with [`Mesh`](/wasm/api/types/unityengine/mesh), [`MeshFilter.sharedMesh
 
 ### colorGradient
 
-colorGradient sets colors along the whole line. Reading it returns a copy, so build a Gradient and assign it back. The line cycles through hues every few seconds. (prop script)
+Sets colors along the whole line. Reading colorGradient returns a copy, so build a Gradient and assign it back. The line cycles through hues every few seconds. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -161,7 +171,7 @@ Combine with [`Gradient.SetKeys`](/wasm/api/types/unityengine/gradient#setkeys).
 
 ### endColor
 
-endColor tints the last point. Fading the alpha to zero makes a ray dissolve at its far end, if the material is transparent and uses vertex colors. (prop script)
+endColor tints the last point. Fade its alpha to zero and the ray dissolves at its far end, provided the material is transparent and uses vertex colors. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -188,7 +198,7 @@ Combine with [`LineRenderer.startColor`](/wasm/api/types/unityengine/linerendere
 
 ### endWidth
 
-endWidth is the width at the last point. A thin tip makes a pointer look like it fades into the distance. (prop script)
+The width at the last point. Give a pointer a thin tip and it looks like it fades into the distance. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -213,7 +223,7 @@ Combine with [`LineRenderer.startWidth`](/wasm/api/types/unityengine/linerendere
 
 ### generateLightingData
 
-generateLightingData adds normals and tangents to the line mesh so lit or normal mapped materials shade it correctly. Leave it off for unlit lasers. (prop script)
+generateLightingData adds normals and tangents to the line mesh so lit or normal mapped materials shade it correctly. Leave it off for unlit lasers. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -237,7 +247,7 @@ Combine with [`LineRenderer.alignment`](/wasm/api/types/unityengine/linerenderer
 
 ### GetPosition
 
-GetPosition reads one point back. A tape measure prop sums the distance between points and shows the total on a label. (prop script)
+GetPosition reads one point back. A tape measure prop adds up the distance between points and shows the total on a label. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -265,7 +275,7 @@ Combine with [`LineRenderer.positionCount`](/wasm/api/types/unityengine/linerend
 
 ### GetPositions
 
-GetPositions copies all points into an array you allocate, and returns how many it wrote. Here a LineRenderer authored in the editor doubles as a path that a small cart follows. Turn on useWorldSpace or the points are local to the line. (prop script)
+GetPositions copies every point into an array you allocate and returns how many it wrote. A LineRenderer authored in the editor doubles as a path for a small cart to follow. Turn on useWorldSpace, otherwise the points are local to the line. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -303,7 +313,7 @@ Combine with [`LineRenderer.useWorldSpace`](/wasm/api/types/unityengine/linerend
 
 ### loop
 
-loop connects the last point back to the first. The script outlines a play area through a set of corner markers without repeating the first corner. (prop script)
+loop joins the last point back to the first. The script outlines a play area through a set of corner markers without repeating the first corner. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -330,7 +340,7 @@ Combine with [`LineRenderer.SetPosition`](/wasm/api/types/unityengine/linerender
 
 ### maskInteraction
 
-maskInteraction makes the line respect a SpriteMask, drawing only inside or only outside it. Useful for lines drawn on a 2D board that should be clipped to the board area. (prop script)
+maskInteraction makes the line respect a SpriteMask and draw only inside or only outside it. Lines drawn on a 2D board can be clipped to the board area this way. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -354,7 +364,7 @@ Combine with [`SpriteRenderer`](/wasm/api/types/unityengine/spriterenderer). [Un
 
 ### numCapVertices
 
-numCapVertices adds rounded caps at both ends of the line. Combined with numCornerVertices it turns a thick pen stroke from blocky to smooth. (prop script)
+numCapVertices adds rounded caps at both ends of the line. Together with numCornerVertices it takes a thick pen stroke from blocky to smooth. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -378,7 +388,7 @@ Combine with [`LineRenderer.numCornerVertices`](/wasm/api/types/unityengine/line
 
 ### numCornerVertices
 
-numCornerVertices rounds each bend of the line with extra vertices. Zero gives sharp, cheap corners; a few vertices hide the gaps on thick lines. (prop script)
+Rounds each bend of the line with extra vertices. Zero gives sharp, cheap corners, and a few vertices hide the gaps on thick lines. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -403,7 +413,7 @@ Combine with [`LineRenderer.numCapVertices`](/wasm/api/types/unityengine/lineren
 
 ### positionCount
 
-positionCount is how many points the line has; raising it adds points and setting it to zero erases the line. The pen adds a point whenever the tip moves far enough and stops at a cap so the line stays cheap. (prop script)
+How many points the line has. Raising it adds points, and zero erases the line. The pen adds a point whenever the tip moves far enough and stops at a cap to keep the line cheap. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -439,7 +449,7 @@ Combine with [`LineRenderer.SetPosition`](/wasm/api/types/unityengine/linerender
 
 ### SetPosition
 
-SetPosition moves one point of the line. The rope fills its points along a sagging curve between two anchors each frame, which works well for cables and swinging lamps. (prop script)
+SetPosition moves one point of the line. Each frame the rope fills its points along a sagging curve between two anchors, and the same approach works for cables and swinging lamps. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -477,7 +487,7 @@ Combine with [`LineRenderer.positionCount`](/wasm/api/types/unityengine/linerend
 
 ### SetPositions
 
-SetPositions uploads the whole array in one host call, which is much cheaper than one SetPosition per point. The pulsing ring marks a teleport pad or spawn point. (prop script)
+SetPositions uploads the whole array in one host call, much cheaper than calling SetPosition once per point. The pulsing ring marks a teleport pad or spawn point. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -518,7 +528,7 @@ Combine with [`LineRenderer.loop`](/wasm/api/types/unityengine/linerenderer#loop
 
 ### shadowBias
 
-shadowBias moves the line's shadow along the light direction, as a fraction of the line width, so a camera facing line doesn't shadow itself. It matters only when the line casts shadows. (prop script)
+Moves the line's shadow along the light direction, as a fraction of the line width, so a camera facing line does not shadow itself. It only matters when the line casts shadows. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -542,7 +552,7 @@ Combine with [`Renderer.shadowCastingMode`](/wasm/api/types/unityengine/renderer
 
 ### Simplify
 
-Simplify removes points that don't change the shape by more than the tolerance (in world units). Call it when a drawing stroke ends to keep the line light. (prop script)
+Simplify drops points that change the shape by no more than the tolerance (in world units). Call it when a drawing stroke ends to keep the line light. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -569,7 +579,7 @@ Combine with [`LineRenderer.positionCount`](/wasm/api/types/unityengine/linerend
 
 ### startColor
 
-startColor tints the first point. The tether goes from green to red as the two ends move apart, warning that it is about to break. The material must use vertex colors for this to show. (prop script)
+startColor tints the first point. As the two ends of the tether move apart it goes from green to red, warning that it is about to break. The material has to use vertex colors for this to show. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -600,7 +610,7 @@ Combine with [`LineRenderer.endColor`](/wasm/api/types/unityengine/linerenderer#
 
 ### startWidth
 
-startWidth is the width at the first point. The beam thickens as it charges and resets when Fire is called, tapering to a narrower endWidth. (prop script)
+The width at the first point. The beam thickens as it charges, tapers to a narrower endWidth, and resets when Fire is called. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -634,7 +644,7 @@ Combine with [`LineRenderer.endWidth`](/wasm/api/types/unityengine/linerenderer#
 
 ### textureMode
 
-textureMode controls how the texture runs along the line. Tile repeats it per world unit, which together with a dash texture and textureScale gives a dashed guide line. (prop script)
+textureMode controls how the texture runs along the line. Tile repeats it per world unit; combine that with a dash texture and textureScale for a dashed guide line. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -659,7 +669,7 @@ Combine with [`LineRenderer.textureScale`](/wasm/api/types/unityengine/linerende
 
 ### textureScale
 
-textureScale multiplies the texture coordinates along and across the line. Changing it over time stretches the pattern, which is handy for pulsing energy lines. (prop script)
+textureScale multiplies the texture coordinates along and across the line. Animate it to stretch the pattern for pulsing energy lines. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -683,7 +693,7 @@ Combine with [`LineRenderer.textureMode`](/wasm/api/types/unityengine/linerender
 
 ### useWorldSpace
 
-useWorldSpace false makes points relative to the line's transform, so the line moves, rotates and scales with the object. The gauge needle is drawn once and then only the transform rotates. (prop script)
+With useWorldSpace false, points are relative to the line's transform and the line moves, rotates and scales with the object. The gauge needle is drawn once, and after that only the transform rotates. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -714,7 +724,7 @@ Combine with [`Transform.localRotation`](/wasm/api/types/unityengine/transform#l
 
 ### widthCurve
 
-widthCurve defines the width along the line from 0 (start) to 1 (end). The bolt starts thick and thins out to a point. (prop script)
+widthCurve defines the width along the line from 0 (start) to 1 (end). The bolt starts thick and thins out to a point. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -741,7 +751,7 @@ Combine with [`AnimationCurve`](/wasm/api/types/unityengine/animationcurve), [`K
 
 ### widthMultiplier
 
-widthMultiplier scales the whole width curve at once. This keeps a pointer beam the same apparent thickness for players who are scaled up or down. (prop script)
+widthMultiplier scales the whole width curve at once. The example uses it to keep a pointer beam the same apparent thickness for players who are scaled up or down. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -767,8 +777,8 @@ Combine with [`LocalPlayer.GetPlaySpaceScale`](/wasm/api/types/cvr/localplayer#g
 
 ## Combine with
 
-These are often used together with this type: [`Physics.Raycast`](/wasm/api/types/unityengine/physics#raycast), [`Gradient`](/wasm/api/types/unityengine/gradient), [`TrailRenderer`](/wasm/api/types/unityengine/trailrenderer).
+You will often use this type together with [`Physics.Raycast`](/wasm/api/types/unityengine/physics#raycast), [`Gradient`](/wasm/api/types/unityengine/gradient) and [`TrailRenderer`](/wasm/api/types/unityengine/trailrenderer).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

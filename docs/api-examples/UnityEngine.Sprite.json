@@ -1,6 +1,6 @@
 {
   "type": "UnityEngine.Sprite",
-  "summary": "A 2D image region of a texture with pivot and pixels per unit. Scripts read sprite data and worlds can create sprites with `Sprite.Create`.",
+  "summary": "A region of a texture used as a 2D image, with a pivot and a pixels per unit value. Scripts read sprite data, and worlds can create sprites with `Sprite.Create`.",
   "example": {
     "title": "Make a sprite from a drawn texture",
     "target": "world",
@@ -15,7 +15,7 @@
     "GetPhysicsShapeCount": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpriteShapeInfo : WasmBehaviour\n{\n    public PolygonCollider2D outline;\n\n    void Start()\n    {\n        int shapes = outline.pathCount;\n        for (int i = 0; i < shapes; i++)\n            Debug.Log(\"Shape \" + i + \" has \" + outline.GetPath(i).Length + \" points\");\n    }\n}\n",
-      "explanation": "`GetPhysicsShapeCount` is not bound in the current game build, so the call does nothing and returns a default value. Add a PolygonCollider2D to the sprite in the editor, which copies the sprite's physics outlines into its paths, and read `pathCount` and `GetPath` from the collider instead.",
+      "explanation": "The current game build does not bind `GetPhysicsShapeCount`, so calling it does nothing and returns a default value. Add a PolygonCollider2D to the sprite in the editor instead; it copies the sprite's physics outlines into its paths, and you can read `pathCount` and `GetPath` from the collider.",
       "combine": [
         "UnityEngine.PolygonCollider2D.pathCount",
         "UnityEngine.PolygonCollider2D.GetPath"
@@ -24,7 +24,7 @@
     "GetPhysicsShapePointCount": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class OutlineComplexity : WasmBehaviour\n{\n    public PolygonCollider2D[] icons;\n\n    void Start()\n    {\n        foreach (PolygonCollider2D icon in icons)\n        {\n            int points = icon.GetTotalPointCount();\n            if (points > 64) Debug.LogWarning(icon.name + \" outline has \" + points + \" points\");\n        }\n    }\n}\n",
-      "explanation": "`GetPhysicsShapePointCount` is not bound in the current game build, so the call does nothing and returns a default value. Give each icon a PolygonCollider2D in the editor, which takes its paths from the sprite's physics outline, and count the points on the collider with `GetTotalPointCount`. The script warns about icons whose outlines are expensive for colliders.",
+      "explanation": "`GetPhysicsShapePointCount` is not bound in the current game build. The call does nothing and returns a default value. Give each icon a PolygonCollider2D in the editor (it takes its paths from the sprite's physics outline) and count the points on the collider with `GetTotalPointCount`. The script warns about icons whose outlines are expensive for colliders.",
       "combine": [
         "UnityEngine.PolygonCollider2D.GetTotalPointCount",
         "UnityEngine.PolygonCollider2D"
@@ -33,7 +33,7 @@
     "Create": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class AvatarCardSprite : WasmBehaviour\n{\n    public Texture2D sheet;\n    public Image card;\n    public int cell = 128;\n\n    [ExternallyVisible]\n    public void ShowCell(int index)\n    {\n        int perRow = sheet.width / cell;\n        Rect area = new Rect((index % perRow) * cell, (index / perRow) * cell, cell, cell);\n        card.sprite = Sprite.Create(sheet, area, new Vector2(0.5f, 0.5f), 100f);\n    }\n}\n",
-      "explanation": "`Create` cuts a sprite out of a texture at runtime. Here one cell of a sprite sheet is shown on a UI image when a button picks an index. It only works in worlds.",
+      "explanation": "`Create` cuts a sprite out of a texture at runtime, and only works in worlds. Here a button picks an index and one cell of a sprite sheet appears on a UI image.",
       "combine": [
         "UnityEngine.Sprite.rect",
         "UnityEngine.UI.Image.sprite"
@@ -51,7 +51,7 @@
     "OverrideGeometry": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class DiamondCrop : WasmBehaviour\n{\n    public Texture2D photo;\n    public Image frame;\n\n    void Start()\n    {\n        Sprite s = Sprite.Create(photo, new Rect(0, 0, photo.width, photo.height), new Vector2(0.5f, 0.5f));\n        float w = s.rect.width, h = s.rect.height;\n        Vector2[] verts = { new Vector2(w / 2, 0), new Vector2(w, h / 2), new Vector2(w / 2, h), new Vector2(0, h / 2) };\n        s.OverrideGeometry(verts, new ushort[] { 0, 1, 2, 0, 2, 3 });\n        frame.sprite = s;\n        frame.useSpriteMesh = true;\n    }\n}\n",
-      "explanation": "`OverrideGeometry` replaces the sprite mesh with your own vertices in pixel space and triangle indices. This crops a photo to a diamond. Vertices must lie inside the sprite rect.",
+      "explanation": "Replaces the sprite mesh with your own vertices in pixel space and triangle indices; here `OverrideGeometry` crops a photo to a diamond. Vertices must lie inside the sprite rect.",
       "combine": [
         "UnityEngine.Sprite.vertices",
         "UnityEngine.Sprite.triangles"
@@ -60,7 +60,7 @@
     "associatedAlphaSplitTexture": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AlphaSplitCheck : WasmBehaviour\n{\n    public Sprite icon;\n\n    void Start()\n    {\n        Texture2D alpha = icon.associatedAlphaSplitTexture;\n        Debug.Log(alpha != null ? \"Alpha is stored separately in \" + alpha.name : \"Alpha is in the main texture\");\n    }\n}\n",
-      "explanation": "`associatedAlphaSplitTexture` is the separate alpha texture used when a sprite atlas splits alpha for compression. It is usually null on PC builds.",
+      "explanation": "When a sprite atlas splits alpha for compression, `associatedAlphaSplitTexture` is the separate alpha texture. On PC builds it is usually null.",
       "combine": [
         "UnityEngine.Sprite.texture",
         "UnityEngine.Sprite.packed"
@@ -78,7 +78,7 @@
     "bounds": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpriteFit : WasmBehaviour\n{\n    public Sprite art;\n    public Transform board;\n\n    void Start()\n    {\n        Bounds b = art.bounds;\n        Vector3 size = b.size;\n        board.localScale = new Vector3(size.x, size.y, 1f);\n    }\n}\n",
-      "explanation": "`bounds` is the sprite's size in world units at its pixels per unit. Read `size` into a Vector3 and scale a backing board to match.",
+      "explanation": "The sprite's size in world units at its pixels per unit. Read `size` from `bounds` into a Vector3 and scale a backing board to match.",
       "combine": [
         "UnityEngine.Sprite.pixelsPerUnit",
         "UnityEngine.Bounds"
@@ -87,7 +87,7 @@
     "packed": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AtlasReport : WasmBehaviour\n{\n    public Sprite[] sprites;\n\n    void Start()\n    {\n        int packed = 0;\n        foreach (Sprite s in sprites) if (s.packed) packed++;\n        Debug.Log(packed + \" of \" + sprites.Length + \" sprites are in an atlas\");\n    }\n}\n",
-      "explanation": "`packed` is true when the sprite lives in a sprite atlas. Atlased sprites share one texture, which keeps draw calls down on a menu.",
+      "explanation": "`packed` is true when the sprite lives in a sprite atlas. Atlased sprites share one texture, keeping draw calls down on a menu.",
       "combine": [
         "UnityEngine.Sprite.packingMode",
         "UnityEngine.Sprite.textureRect"
@@ -96,7 +96,7 @@
     "packingMode": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TightPackCheck : WasmBehaviour\n{\n    public Sprite icon;\n\n    void Start()\n    {\n        if (icon.packed && icon.packingMode == SpritePackingMode.Tight)\n            Debug.Log(icon.name + \" is tightly packed; its textureRect is not usable\");\n    }\n}\n",
-      "explanation": "`packingMode` tells whether an atlased sprite was packed as a rectangle or tightly around its outline. With tight packing `textureRect` is not valid, so UV based effects need rectangle packing.",
+      "explanation": "For an atlased sprite, `packingMode` tells whether it was packed as a rectangle or tightly around its outline. With tight packing `textureRect` is not valid, and UV based effects need rectangle packing.",
       "combine": [
         "UnityEngine.Sprite.packed",
         "UnityEngine.Sprite.textureRect"
@@ -105,7 +105,7 @@
     "packingRotation": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RotatedInAtlas : WasmBehaviour\n{\n    public Sprite icon;\n\n    void Start()\n    {\n        if (icon.packed && icon.packingRotation != SpritePackingRotation.None)\n            Debug.Log(icon.name + \" is stored rotated: \" + icon.packingRotation);\n    }\n}\n",
-      "explanation": "`packingRotation` says whether the packer rotated or flipped the sprite inside its atlas, which matters if you sample the atlas texture yourself.",
+      "explanation": "Whether the packer rotated or flipped the sprite inside its atlas. `packingRotation` matters if you sample the atlas texture yourself.",
       "combine": [
         "UnityEngine.Sprite.packed",
         "UnityEngine.Sprite.uv"
@@ -114,7 +114,7 @@
     "pivot": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PivotMarker : WasmBehaviour\n{\n    public Sprite art;\n    public Transform marker;\n\n    void Start()\n    {\n        Vector2 p = art.pivot / art.pixelsPerUnit;\n        Vector3 size = art.bounds.size;\n        marker.localPosition = new Vector3(p.x - size.x * 0.5f, p.y - size.y * 0.5f, 0f);\n    }\n}\n",
-      "explanation": "`pivot` is the sprite's pivot in pixels from the bottom left of its rect. Dividing by pixels per unit gives the pivot in local units, here used to place a marker.",
+      "explanation": "`pivot` is measured in pixels from the bottom left of the sprite's rect. Divide by pixels per unit to get the pivot in local units, as the script does to place a marker.",
       "combine": [
         "UnityEngine.Sprite.pixelsPerUnit",
         "UnityEngine.Sprite.bounds"
@@ -123,7 +123,7 @@
     "pixelsPerUnit": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PixelScale : WasmBehaviour\n{\n    public Sprite art;\n    public TMPro.TextMeshPro label;\n\n    void Start()\n    {\n        label.text = art.name + \": \" + art.pixelsPerUnit + \" px per metre\";\n    }\n}\n",
-      "explanation": "`pixelsPerUnit` is how many sprite pixels make one world unit. A label on an art gallery prop shows it so artists can match the scale of their sprites.",
+      "explanation": "How many sprite pixels make one world unit. A label on an art gallery prop shows `pixelsPerUnit` to help artists match the scale of their sprites.",
       "combine": [
         "UnityEngine.Sprite.bounds",
         "UnityEngine.Sprite.rect"
@@ -132,7 +132,7 @@
     "rect": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class IconSize : WasmBehaviour\n{\n    public Sprite icon;\n    public RectTransform holder;\n\n    void Start()\n    {\n        Rect r = icon.rect;\n        holder.sizeDelta = new Vector2(r.width, r.height);\n    }\n}\n",
-      "explanation": "`rect` is the sprite's area in its source texture in pixels. The holder is resized so the icon shows at native pixel size.",
+      "explanation": "`rect` is the sprite's area in its source texture, in pixels. The holder is resized to show the icon at native pixel size.",
       "combine": [
         "UnityEngine.Sprite.textureRect",
         "UnityEngine.RectTransform.sizeDelta"
@@ -141,7 +141,7 @@
     "spriteAtlasTextureScale": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AtlasScaleCheck : WasmBehaviour\n{\n    public Sprite icon;\n\n    void Start()\n    {\n        float scale = icon.spriteAtlasTextureScale;\n        if (scale < 1f) Debug.Log(icon.name + \" was scaled to \" + (scale * 100f) + \"% in its atlas\");\n    }\n}\n",
-      "explanation": "`spriteAtlasTextureScale` reports the scale the atlas applied to the sprite, which is below one when the atlas was downscaled to fit.",
+      "explanation": "The scale the atlas applied to the sprite. `spriteAtlasTextureScale` drops below one when the atlas was downscaled to fit.",
       "combine": [
         "UnityEngine.Sprite.packed",
         "UnityEngine.Sprite.textureRect"
@@ -150,7 +150,7 @@
     "texture": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpriteToMaterial : WasmBehaviour\n{\n    public Sprite poster;\n    public Renderer screen;\n\n    void Start()\n    {\n        screen.material.mainTexture = poster.texture;\n        Debug.Log(\"Using \" + poster.texture.width + \"x\" + poster.texture.height + \" texture\");\n    }\n}\n",
-      "explanation": "`texture` is the texture the sprite was cut from (the whole atlas if packed). Here a poster sprite's texture is shown on a mesh screen.",
+      "explanation": "`texture` is the texture the sprite was cut from, or the whole atlas if it is packed. Here a poster sprite's texture is shown on a mesh screen.",
       "combine": [
         "UnityEngine.Sprite.textureRect",
         "UnityEngine.Material.mainTexture"
@@ -159,7 +159,7 @@
     "textureRect": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AtlasUVs : WasmBehaviour\n{\n    public Sprite icon;\n    public Renderer quad;\n\n    void Start()\n    {\n        Rect r = icon.textureRect;\n        Texture2D tex = icon.texture;\n        Material m = quad.material;\n        m.mainTexture = tex;\n        m.mainTextureScale = new Vector2(r.width / tex.width, r.height / tex.height);\n        m.mainTextureOffset = new Vector2(r.x / tex.width, r.y / tex.height);\n    }\n}\n",
-      "explanation": "`textureRect` is where the sprite sits in its actual texture, which differs from `rect` when it is packed. Scaling and offsetting a material's UVs with it shows just that icon on a quad.",
+      "explanation": "Where the sprite sits in its actual texture. For a packed sprite `textureRect` differs from `rect`. Scale and offset a material's UVs with it to show just that icon on a quad.",
       "combine": [
         "UnityEngine.Sprite.texture",
         "UnityEngine.Sprite.textureRectOffset"
@@ -168,7 +168,7 @@
     "textureRectOffset": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TrimOffset : WasmBehaviour\n{\n    public Sprite icon;\n\n    void Start()\n    {\n        Vector2 offset = icon.textureRectOffset;\n        Debug.Log(icon.name + \" trimmed by \" + offset + \" px from its original rect\");\n    }\n}\n",
-      "explanation": "`textureRectOffset` is how far the packed texture rect is shifted from the original sprite rect after transparent edges were trimmed.",
+      "explanation": "After transparent edges were trimmed, `textureRectOffset` is how far the packed texture rect is shifted from the original sprite rect.",
       "combine": [
         "UnityEngine.Sprite.textureRect",
         "UnityEngine.Sprite.rect"
@@ -177,7 +177,7 @@
     "triangles": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TriangleCount : WasmBehaviour\n{\n    public Sprite art;\n\n    void Start()\n    {\n        ushort[] tris = art.triangles;\n        Debug.Log(art.name + \" draws \" + (tris.Length / 3) + \" triangles\");\n    }\n}\n",
-      "explanation": "`triangles` holds index triplets into `vertices` for the sprite mesh. Fewer triangles mean less overdraw for tight meshes.",
+      "explanation": "`triangles` holds index triplets into `vertices` for the sprite mesh. Tight meshes with fewer triangles mean less overdraw.",
       "combine": [
         "UnityEngine.Sprite.vertices",
         "UnityEngine.Sprite.OverrideGeometry"
@@ -186,7 +186,7 @@
     "uv": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpriteUVDump : WasmBehaviour\n{\n    public Sprite art;\n\n    void Start()\n    {\n        Vector2[] uv = art.uv;\n        Vector2 min = Vector2.one, max = Vector2.zero;\n        foreach (Vector2 p in uv) { min = Vector2.Min(min, p); max = Vector2.Max(max, p); }\n        Debug.Log(\"UV range \" + min + \" to \" + max);\n    }\n}\n",
-      "explanation": "`uv` gives the texture coordinate of each sprite mesh vertex. The range shows where in the atlas the sprite is.",
+      "explanation": "`uv` gives the texture coordinate of each sprite mesh vertex. Their range shows where in the atlas the sprite is.",
       "combine": [
         "UnityEngine.Sprite.vertices",
         "UnityEngine.Sprite.textureRect"
@@ -195,7 +195,7 @@
     "vertices": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpriteOutlineGizmo : WasmBehaviour\n{\n    public Sprite art;\n    public Transform origin;\n\n    void Update()\n    {\n        Vector2[] v = art.vertices;\n        for (int i = 0; i < v.Length; i++)\n            Debug.DrawLine(origin.TransformPoint(v[i]), origin.TransformPoint(v[(i + 1) % v.Length]), Color.green);\n    }\n}\n",
-      "explanation": "`vertices` are the sprite mesh points in local units around the pivot. Drawing lines between them visualises the mesh while testing.",
+      "explanation": "The sprite mesh points, in local units around the pivot. Draw lines between the `vertices` to see the mesh while testing.",
       "combine": [
         "UnityEngine.Sprite.triangles",
         "UnityEngine.Sprite.uv"

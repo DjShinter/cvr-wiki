@@ -4,17 +4,19 @@ description: "UnityEngine.ReflectionProbe for ChilloutVR WASM scripts: 33 bound 
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Captures surroundings into a cubemap for reflections. Worlds can re-render a realtime probe on demand; props can only read and tweak its settings. It has 33 bound members and works in worlds and props. Of these, 3 members are world-only, so props and avatars get a stub that does nothing. In avatars, 30 members throw in the current game build and none run.
+Captures the surroundings into a cubemap for reflections. Worlds can re-render a realtime probe whenever they like; props can only read and tweak its settings. Scripts in worlds and props can use 33 bound members, although 3 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 30 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="limited" avatar="limited" />
 
-The game keeps this component on worlds; on other content it is stripped when the content loads.
+The game keeps this component on worlds and strips it from other content when it loads.
 
-Unity reference: [UnityEngine.ReflectionProbe](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/reflectionprobe) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/reflectionprobe); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Refresh reflections after the lights change** (world script). Realtime probes set to `ViaScripting` only render when told to, which is much cheaper than every frame. `RenderProbe` returns an id to poll with `IsFinishedRendering`.
+### Refresh reflections after the lights change
+
+A realtime probe set to `ViaScripting` only renders when told to, far cheaper than rendering every frame. `RenderProbe` returns an id you poll with `IsFinishedRendering`. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -52,7 +54,15 @@ public partial class MirrorBallProbe : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -94,7 +104,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### backgroundColor
 
-`backgroundColor` fills empty parts of the reflection when clear flags are SolidColor, so a space station's windows reflect dark space instead of the skybox. (world script)
+When clear flags are SolidColor, this color fills the empty parts of the reflection. A space station's windows reflect dark space instead of the skybox. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -121,7 +131,7 @@ Combine with [`ReflectionProbe.clearFlags`](/wasm/api/types/unityengine/reflecti
 
 ### bakedTexture
 
-`bakedTexture` is the cubemap baked in the editor. Showing it on a preview sphere material is a quick way to check what the probe captured. (world script)
+The cubemap baked in the editor. Put it on a preview sphere's material to check quickly what the probe captured. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -147,7 +157,7 @@ Combine with [`ReflectionProbe.texture`](/wasm/api/types/unityengine/reflectionp
 
 ### BlendCubemap
 
-The static `BlendCubemap` mixes two cubemaps into a cube render texture. Feeding the result to a custom probe fades the reflections from day to night with the sky. (world script)
+A static method that mixes two cubemaps into a cube render texture. Feed the result to a custom probe and the reflections fade from day to night along with the sky. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own content only and own or other content" />
 
@@ -177,7 +187,7 @@ Combine with [`ReflectionProbe.customBakedTexture`](/wasm/api/types/unityengine/
 
 ### blendDistance
 
-`blendDistance` is how far outside its box the probe fades into its neighbours, which hides hard seams in reflections between rooms. (world script)
+How far outside its box the probe fades into its neighbours. It hides hard seams in reflections between rooms. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -203,7 +213,7 @@ Combine with [`ReflectionProbe.size`](/wasm/api/types/unityengine/reflectionprob
 
 ### bounds
 
-`bounds` is the probe's box in world space. A transparent marker cube is placed and scaled to match it so builders can see the probe's reach. (world script)
+The probe's box in world space. A transparent marker cube is placed and scaled to match, letting builders see how far the probe reaches. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -230,7 +240,7 @@ Combine with [`ReflectionProbe.size`](/wasm/api/types/unityengine/reflectionprob
 
 ### boxProjection
 
-Box projection maps reflections onto the probe's box, so a shiny floor in a small room shows the walls in the right place. The box should match the room. (world script)
+Maps reflections onto the probe's box, and a shiny floor in a small room shows the walls in the right place. The box should match the room. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -257,7 +267,7 @@ Combine with [`ReflectionProbe.size`](/wasm/api/types/unityengine/reflectionprob
 
 ### center
 
-`center` is the box offset in the probe's local space. Converting a world point lets the capture point stay at eye height while the box covers the whole room. (world script)
+The box offset in the probe's local space. Converting a world point into it lets the capture point stay at eye height while the box covers the whole room. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -282,7 +292,7 @@ Combine with [`ReflectionProbe.size`](/wasm/api/types/unityengine/reflectionprob
 
 ### clearFlags
 
-`clearFlags` decides whether empty space in the capture shows the skybox or `backgroundColor`. Indoor probes usually look better with a solid color. (world script)
+Whether empty space in the capture shows the skybox or `backgroundColor`. Indoor probes usually look better with a solid color. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -308,7 +318,7 @@ Combine with [`ReflectionProbe.backgroundColor`](/wasm/api/types/unityengine/ref
 
 ### cullingMask
 
-`cullingMask` picks which layers appear in the reflection. Leaving out layers with moving props keeps a rarely refreshed probe from freezing them in place. (world script)
+Which layers show up in the reflection. Leave out layers with moving props and a rarely refreshed probe will not freeze them in place. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -334,7 +344,7 @@ Combine with [`ReflectionProbe.renderDynamicObjects`](/wasm/api/types/unityengin
 
 ### customBakedTexture
 
-In Custom mode the probe uses `customBakedTexture` as its cubemap. Cycling through pre-made cubemaps changes the mood without rendering anything. (world script)
+The cubemap a probe uses in Custom mode. Cycling through pre-made cubemaps changes the mood without rendering anything. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -363,7 +373,7 @@ Combine with [`ReflectionProbe.mode`](/wasm/api/types/unityengine/reflectionprob
 
 ### defaultTexture
 
-The static `defaultTexture` is the cubemap Unity uses where no probe applies, usually the skybox reflection. It is a good fallback for a material that samples a cube directly. (world script)
+The static cubemap Unity falls back on where no probe applies, usually the skybox reflection. A material that samples a cube directly can use it as a fallback too. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -387,7 +397,7 @@ Combine with [`ReflectionProbe.defaultTextureHDRDecodeValues`](/wasm/api/types/u
 
 ### defaultTextureHDRDecodeValues
 
-HDR cubemaps are stored encoded. A custom shader that samples `defaultTexture` also needs these decode values to show the right brightness. (world script)
+HDR cubemaps are stored encoded. A custom shader sampling `defaultTexture` needs these decode values as well to get the brightness right. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -413,7 +423,7 @@ Combine with [`ReflectionProbe.defaultTexture`](/wasm/api/types/unityengine/refl
 
 ### farClipPlane
 
-`farClipPlane` limits how far the probe sees. A short range keeps distant terrain out of an indoor probe and makes each render cheaper. (world script)
+Limits how far the probe sees. Keep it short and distant terrain stays out of an indoor probe, and each render costs less. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -439,7 +449,7 @@ Combine with [`ReflectionProbe.nearClipPlane`](/wasm/api/types/unityengine/refle
 
 ### hdr
 
-Turning `hdr` off renders the probe in low dynamic range, which uses less memory and is cheaper on standalone headsets at the cost of bright highlights. (world script)
+Turn it off and the probe renders in low dynamic range. It uses less memory and is cheaper on standalone headsets, but bright highlights suffer. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -465,7 +475,7 @@ Combine with [`ReflectionProbe.resolution`](/wasm/api/types/unityengine/reflecti
 
 ### importance
 
-Where probe boxes overlap, the one with higher `importance` wins, so the stage keeps its own reflections inside the larger hall probe. (world script)
+Where probe boxes overlap, the probe with the higher value wins. The stage keeps its own reflections inside the larger hall probe. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -491,7 +501,7 @@ Combine with [`ReflectionProbe.blendDistance`](/wasm/api/types/unityengine/refle
 
 ### intensity
 
-`intensity` scales the reflection brightness. Tying it to the main light dims reflections when the lights are switched off. (world script)
+Scales how bright reflections are. Tie it to the main light and reflections dim when the lights go off. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -516,7 +526,7 @@ Combine with [`Light.intensity`](/wasm/api/types/unityengine/light#intensity), [
 
 ### IsFinishedRendering
 
-`IsFinishedRendering` takes the id `RenderProbe` returned and is true once every face is done, which matters when time slicing spreads the work over frames. (world script)
+Takes the id `RenderProbe` gave you and turns true once every face is done. That matters when time slicing spreads the work across several frames. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -551,7 +561,7 @@ Combine with [`ReflectionProbe.RenderProbe`](/wasm/api/types/unityengine/reflect
 
 ### maxBakedCubemapResolution
 
-The static `maxBakedCubemapResolution` and `minBakedCubemapResolution` are the limits Unity allows, so a requested size can be clamped before use. (world script)
+Static limits on cubemap size, together with `minBakedCubemapResolution`. Clamp a requested size against them before you use it. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -576,7 +586,7 @@ Combine with [`ReflectionProbe.resolution`](/wasm/api/types/unityengine/reflecti
 
 ### minBakedCubemapResolution
 
-`minBakedCubemapResolution` is the smallest cubemap face size a probe may use. Log both limits when building a quality menu. (world script)
+The smallest cubemap face size a probe may use. When building a quality menu, log it along with the maximum. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -598,7 +608,7 @@ Combine with [`ReflectionProbe.maxBakedCubemapResolution`](/wasm/api/types/unity
 
 ### mode
 
-`mode` switches between Baked, Realtime and Custom. A graphics option lets players turn realtime reflections off on weaker hardware. (world script)
+Baked, Realtime or Custom. A graphics option lets players switch realtime reflections off on weaker hardware. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -624,7 +634,7 @@ Combine with [`ReflectionProbe.refreshMode`](/wasm/api/types/unityengine/reflect
 
 ### nearClipPlane
 
-`nearClipPlane` hides geometry right next to the capture point, such as the shiny statue the probe sits inside. (world script)
+Hides geometry right next to the capture point, like the shiny statue the probe sits inside. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -649,7 +659,7 @@ Combine with [`ReflectionProbe.farClipPlane`](/wasm/api/types/unityengine/reflec
 
 ### realtimeTexture
 
-`realtimeTexture` lets a realtime probe render into a cube RenderTexture you own, so another material can sample the same reflection. (world script)
+Lets a realtime probe render into a cube RenderTexture you own, and another material can then sample the same reflection. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -677,7 +687,7 @@ Combine with [`ReflectionProbe.RenderProbe`](/wasm/api/types/unityengine/reflect
 
 ### refreshMode
 
-EveryFrame keeps a disco ball's reflections live while the show runs; ViaScripting stops updates until `RenderProbe` is called. (world script)
+EveryFrame keeps a disco ball's reflections live while the show is on. ViaScripting stops updates until `RenderProbe` is called. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -702,7 +712,7 @@ Combine with [`ReflectionProbe.timeSlicingMode`](/wasm/api/types/unityengine/ref
 
 ### renderDynamicObjects
 
-With `renderDynamicObjects` off the probe only captures static geometry, so players walking past do not end up frozen in the reflection. (world script)
+With this off the probe captures only static geometry, and players walking past never end up frozen in the reflection. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -727,7 +737,7 @@ Combine with [`ReflectionProbe.cullingMask`](/wasm/api/types/unityengine/reflect
 
 ### RenderProbe
 
-With ViaScripting refresh the probe only renders when asked, so the room's reflections update when the door opens instead of every frame. An overload renders into your own RenderTexture. (world script)
+With ViaScripting refresh the probe renders only on request, and the room's reflections update when the door opens rather than every frame. One overload renders into a RenderTexture of your own. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
 
@@ -760,7 +770,7 @@ Combine with [`ReflectionProbe.refreshMode`](/wasm/api/types/unityengine/reflect
 
 ### Reset
 
-`Reset` puts every probe setting back to Unity's defaults, which is handy after experimenting with values from a debug panel. (world script)
+Puts every probe setting back to Unity's defaults, a quick way to undo experiments made from a debug panel. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -786,7 +796,7 @@ Combine with [`ReflectionProbe.size`](/wasm/api/types/unityengine/reflectionprob
 
 ### resolution
 
-`resolution` is the size of each cube face in pixels. Lower values render faster and are fine for rough surfaces. (world script)
+Size of each cube face in pixels. Lower values render faster and look fine on rough surfaces. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -814,7 +824,7 @@ Combine with [`ReflectionProbe.hdr`](/wasm/api/types/unityengine/reflectionprobe
 
 ### shadowDistance
 
-`shadowDistance` is how far shadows are drawn in the probe's capture. Zero skips shadows, which makes realtime probes much cheaper. (world script)
+How far shadows are drawn in the probe's capture. At zero shadows are skipped, and realtime probes get much cheaper. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -839,7 +849,7 @@ Combine with [`ReflectionProbe.farClipPlane`](/wasm/api/types/unityengine/reflec
 
 ### size
 
-`size` is the probe box in local units. Matching it to a scaled room box keeps box projection lined up with the walls. (world script)
+The probe box in local units. Match it to a scaled room box and box projection stays lined up with the walls. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -865,7 +875,7 @@ Combine with [`ReflectionProbe.center`](/wasm/api/types/unityengine/reflectionpr
 
 ### texture
 
-`texture` is whatever the probe currently uses: the baked, custom or realtime cubemap depending on mode. (world script)
+Whatever cubemap the probe is using right now: baked, custom or realtime, depending on mode. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -891,7 +901,7 @@ Combine with [`ReflectionProbe.bakedTexture`](/wasm/api/types/unityengine/reflec
 
 ### textureHDRDecodeValues
 
-These values decode the probe's HDR cubemap. Pass them along with the texture when a custom shader samples the probe directly. (world script)
+Decode values for the probe's HDR cubemap. When a custom shader samples the probe directly, pass them along with the texture. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -917,7 +927,7 @@ Combine with [`ReflectionProbe.texture`](/wasm/api/types/unityengine/reflectionp
 
 ### timeSlicingMode
 
-IndividualFaces spreads a realtime update over several frames, one face at a time, which avoids frame spikes in a world with a live probe. (world script)
+IndividualFaces spreads a realtime update across several frames, one face at a time. A world with a live probe avoids frame spikes that way. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -942,7 +952,7 @@ Combine with [`ReflectionProbe.refreshMode`](/wasm/api/types/unityengine/reflect
 
 ### UpdateCachedState
 
-The static `UpdateCachedState` refreshes Unity's cached probe positions and bounds so renderers pick the right probe after one moves, here a probe riding with an elevator. (world script)
+A static method that refreshes Unity's cached probe positions and bounds, letting renderers pick the right probe after one has moved. Here the probe rides along with an elevator. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -968,8 +978,8 @@ Combine with [`ReflectionProbe.center`](/wasm/api/types/unityengine/reflectionpr
 
 ## Combine with
 
-These are often used together with this type: [`RenderSettings`](/wasm/api/types/unityengine/rendersettings), [`Light`](/wasm/api/types/unityengine/light).
+You will often use this type together with [`RenderSettings`](/wasm/api/types/unityengine/rendersettings) and [`Light`](/wasm/api/types/unityengine/light).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

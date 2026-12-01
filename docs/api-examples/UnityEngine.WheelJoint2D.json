@@ -5,7 +5,7 @@
     "title": "A 2D buggy motor",
     "target": "world",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Buggy2D : WasmBehaviour\n{\n    public WheelJoint2D rearWheel;\n    public float speed = 800f;\n\n    [ExternallyVisible]\n    public void Drive(float input)\n    {\n        JointMotor2D motor = rearWheel.motor;\n        motor.motorSpeed = -input * speed;\n        motor.maxMotorTorque = 1000f;\n        rearWheel.motor = motor;\n        rearWheel.useMotor = Mathf.Abs(input) > 0.01f;\n\n        JointSuspension2D suspension = rearWheel.suspension;\n        suspension.frequency = 4f;\n        suspension.dampingRatio = 0.7f;\n        rearWheel.suspension = suspension;\n        Debug.Log($\"Wheel spinning at {rearWheel.jointSpeed:F0} deg/s\");\n    }\n}\n",
-    "explanation": "A 2D buggy minigame drives its rear wheel with a motor and softens the suspension. Motor speed is negative to roll to the right."
+    "explanation": "In a 2D buggy minigame the rear wheel is driven by a motor and the suspension is softened. The motor speed is negative to roll to the right."
   },
   "combine": [
     "UnityEngine.SliderJoint2D",
@@ -16,7 +16,7 @@
     "GetMotorTorque": {
       "target": "world",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class TorqueGauge : WasmBehaviour\n{\n    public WheelJoint2D wheel;\n    public TMP_Text gauge;\n\n    void FixedUpdate()\n    {\n        gauge.text = $\"Torque {wheel.GetMotorTorque(Time.fixedDeltaTime):F0}\";\n    }\n}\n",
-      "explanation": "`GetMotorTorque` returns the torque the motor applied over the given time step. It shows how hard the buggy's motor is working on a hill.",
+      "explanation": "`GetMotorTorque` returns the torque the motor applied over the given time step. On a hill it tells you how hard the buggy's motor is working.",
       "combine": [
         "UnityEngine.WheelJoint2D.motor",
         "UnityEngine.WheelJoint2D.jointSpeed"
@@ -25,7 +25,7 @@
     "jointAngle": {
       "target": "world",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class WheelSpinCounter : WasmBehaviour\n{\n    public WheelJoint2D wheel;\n    public TMP_Text odometer;\n\n    void Update()\n    {\n        float turns = wheel.jointAngle / 360f;\n        odometer.text = $\"{turns:F1} turns\";\n    }\n}\n",
-      "explanation": "`jointAngle` is the wheel's accumulated rotation in degrees. Dividing by 360 gives a simple odometer.",
+      "explanation": "Accumulated wheel rotation in degrees. Divide `jointAngle` by 360 for a simple odometer.",
       "combine": [
         "UnityEngine.WheelJoint2D.jointSpeed"
       ]
@@ -33,7 +33,7 @@
     "jointLinearSpeed": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SuspensionBounce : WasmBehaviour\n{\n    public WheelJoint2D wheel;\n    public AudioSource thud;\n\n    void FixedUpdate()\n    {\n        if (Mathf.Abs(wheel.jointLinearSpeed) > 3f && !thud.isPlaying) thud.Play();\n    }\n}\n",
-      "explanation": "`jointLinearSpeed` is how fast the wheel moves along the suspension axis. A sudden fast compression after a jump plays a thud.",
+      "explanation": "How fast the wheel moves along the suspension axis. A sudden fast compression after a jump, read from `jointLinearSpeed`, plays a thud.",
       "combine": [
         "UnityEngine.WheelJoint2D.jointTranslation",
         "UnityEngine.WheelJoint2D.suspension"
@@ -42,7 +42,7 @@
     "jointSpeed": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Speedometer : WasmBehaviour\n{\n    public WheelJoint2D wheel;\n    public Transform needle;\n\n    void Update()\n    {\n        float rpm = Mathf.Abs(wheel.jointSpeed) / 6f;\n        needle.localRotation = Quaternion.Euler(0f, 0f, -Mathf.Clamp(rpm, 0f, 270f));\n    }\n}\n",
-      "explanation": "`jointSpeed` is the wheel's angular speed in degrees per second; divided by 6 it is revolutions per minute, which drives a dashboard needle.",
+      "explanation": "`jointSpeed` is the wheel's angular speed in degrees per second. Divide it by 6 for revolutions per minute and drive a dashboard needle with that.",
       "combine": [
         "UnityEngine.WheelJoint2D.jointAngle",
         "UnityEngine.WheelJoint2D.GetMotorTorque"
@@ -51,7 +51,7 @@
     "jointTranslation": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SuspensionMeter : WasmBehaviour\n{\n    public WheelJoint2D wheel;\n    public Transform meter;\n\n    void Update()\n    {\n        meter.localScale = new Vector3(1f, 1f + wheel.jointTranslation, 1f);\n    }\n}\n",
-      "explanation": "`jointTranslation` is how far the wheel has moved along the suspension axis from its rest position. A meter grows as the suspension compresses.",
+      "explanation": "Distance the wheel has moved along the suspension axis from its rest position. A meter grows with `jointTranslation` as the suspension compresses.",
       "combine": [
         "UnityEngine.WheelJoint2D.jointLinearSpeed",
         "UnityEngine.WheelJoint2D.suspension"
@@ -60,7 +60,7 @@
     "motor": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ThrottleMotor : WasmBehaviour\n{\n    public WheelJoint2D wheel;\n    public float maxSpeed = 1200f;\n\n    [ExternallyVisible]\n    public void SetThrottle(float t)\n    {\n        JointMotor2D m = wheel.motor;\n        m.motorSpeed = -t * maxSpeed;\n        m.maxMotorTorque = 800f;\n        wheel.motor = m;\n        wheel.useMotor = true;\n    }\n}\n",
-      "explanation": "`motor` is a struct copy, so change it and assign it back. Negative speed drives the wheel forward in a right facing 2D vehicle.",
+      "explanation": "Reading `motor` gives you a struct copy: change it, then assign it back. In a right facing 2D vehicle a negative speed drives the wheel forward.",
       "combine": [
         "UnityEngine.JointMotor2D",
         "UnityEngine.WheelJoint2D.useMotor"
@@ -69,7 +69,7 @@
     "suspension": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SoftSuspension : WasmBehaviour\n{\n    public WheelJoint2D[] wheels;\n\n    [ExternallyVisible]\n    public void SetOffroad(bool offroad)\n    {\n        foreach (WheelJoint2D w in wheels)\n        {\n            JointSuspension2D s = w.suspension;\n            s.frequency = offroad ? 2f : 6f;\n            s.dampingRatio = offroad ? 0.4f : 0.8f;\n            w.suspension = s;\n        }\n    }\n}\n",
-      "explanation": "`suspension` holds the spring frequency, damping and axis angle. A low frequency makes an off road mode bouncy.",
+      "explanation": "`suspension` holds the spring frequency, damping and axis angle. Give it a low frequency for a bouncy off road mode.",
       "combine": [
         "UnityEngine.JointSuspension2D",
         "UnityEngine.WheelJoint2D.jointTranslation"
@@ -78,7 +78,7 @@
     "useMotor": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HandBrake : WasmBehaviour\n{\n    public WheelJoint2D wheel;\n\n    [ExternallyVisible]\n    public void SetBrake(bool on)\n    {\n        JointMotor2D m = wheel.motor;\n        m.motorSpeed = 0f;\n        m.maxMotorTorque = 5000f;\n        wheel.motor = m;\n        wheel.useMotor = on;\n    }\n}\n",
-      "explanation": "With `useMotor` on and a speed of zero the motor holds the wheel still, which works as a hand brake. Turn it off to let the wheel roll freely.",
+      "explanation": "A motor with `useMotor` on and a speed of zero holds the wheel still, effectively a hand brake. Turn it off and the wheel rolls freely.",
       "combine": [
         "UnityEngine.WheelJoint2D.motor"
       ]

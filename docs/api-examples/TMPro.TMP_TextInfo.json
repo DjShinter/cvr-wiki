@@ -1,11 +1,11 @@
 {
   "type": "TMPro.TMP_TextInfo",
-  "summary": "Everything TextMeshPro worked out when it laid out a text: counts of characters, words, lines and pages, plus the per character, word, line, link and mesh arrays. Read it from `textInfo` after `ForceMeshUpdate`.",
+  "summary": "Everything TextMeshPro worked out while laying out a text: how many characters, words, lines and pages there are, plus the per character, word, line, link and mesh arrays. Read it from `textInfo` after `ForceMeshUpdate`.",
   "example": {
     "title": "Notepad that warns when it overflows",
     "target": "prop",
     "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class NotepadStats : WasmBehaviour\n{\n    public TextMeshPro page;\n    public TextMeshPro status;\n    public int maxLines = 12;\n\n    [ExternallyVisible]\n    public void OnTextChanged(string newText)\n    {\n        page.text = newText;\n        page.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = page.textInfo;\n\n        status.text = info.wordCount + \" words, \" + info.lineCount + \"/\" + maxLines + \" lines\";\n        status.color = info.lineCount > maxLines ? Color.red : Color.white;\n    }\n}\n",
-    "explanation": "Every time the input changes the script lays the page out and reports word and line counts from `TMP_TextInfo`, turning the status red when the note is too long. Wire a `TMP_InputField` On Value Changed (string) to `OnTextChanged`."
+    "explanation": "On every input change the script lays the page out and reports word and line counts from `TMP_TextInfo`, and the status turns red when the note gets too long. Wire a `TMP_InputField` On Value Changed (string) to `OnTextChanged`."
   },
   "combine": [
     "TMPro.TMP_Text.textInfo",
@@ -16,7 +16,7 @@
     "ClearLineInfo": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class LineReset : WasmBehaviour\n{\n    public TMP_Text label;\n\n\n    [ExternallyVisible]\n    public void Refresh()\n    {\n        label.ForceMeshUpdate(false, true);\n        TMP_TextInfo info = label.textInfo;\n        Debug.Log(\"Line data rebuilt, \" + info.lineCount + \" lines\");\n    }\n}\n",
-      "explanation": "`ClearLineInfo` is not bound in the current game build, so the call does nothing and returns a default value. Call `ForceMeshUpdate` with `forceTextReparsing` set to true instead, which rebuilds the per line data from the current text.",
+      "explanation": "Not bound in the current game build, so the call does nothing and returns a default value. To rebuild the per line data from the current text, call `ForceMeshUpdate` with `forceTextReparsing` set to true.",
       "combine": [
         "TMPro.TMP_TextInfo.lineInfo",
         "TMPro.TMP_Text.ForceMeshUpdate"
@@ -25,7 +25,7 @@
     "Clear": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class InfoReset : WasmBehaviour\n{\n    public TMP_Text label;\n\n\n    [ExternallyVisible]\n    public void Refresh()\n    {\n        label.ForceMeshUpdate(false, true);\n        Debug.Log(\"Reparsed: \" + label.textInfo.characterCount + \" characters\");\n    }\n}\n",
-      "explanation": "`Clear` is not bound in the current game build, so the call does nothing and returns a default value. Forcing a reparse with `ForceMeshUpdate` rebuilds the info from the current text on its own, which helps when the counts look stale.",
+      "explanation": "`Clear` is not bound in the current game build; it does nothing and returns a default value. If the counts look stale, force a reparse with `ForceMeshUpdate`, which rebuilds the info from the current text by itself.",
       "combine": [
         "TMPro.TMP_Text.ForceMeshUpdate"
       ]
@@ -33,7 +33,7 @@
     "characterCount": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class CharLimit : WasmBehaviour\n{\n    public TMP_Text label;\n    public int maxCharacters = 140;\n    public TMP_Text counter;\n\n    [ExternallyVisible]\n    public void Refresh()\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        counter.text = info.characterCount + \"/\" + maxCharacters;\n        counter.color = info.characterCount > maxCharacters ? Color.red : Color.white;\n    }\n}\n",
-      "explanation": "characterCount is the number of characters TMP parsed, after rich text tags are removed. A message board shows a live character limit with it.",
+      "explanation": "How many characters TMP parsed, with rich text tags already removed. The message board uses it for a live character limit.",
       "combine": [
         "TMPro.TMP_TextInfo.characterInfo"
       ]
@@ -41,7 +41,7 @@
     "characterInfo": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class WaveText : WasmBehaviour\n{\n    public TMP_Text label;\n    public float amplitude = 0.02f;\n\n    void Update()\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        for (int i = 0; i < info.characterCount; i++)\n        {\n            TMP_CharacterInfo c = info.characterInfo[i];\n            if (!c.isVisible) continue;\n            Vector3[] verts = info.meshInfo[c.materialReferenceIndex].vertices;\n            Vector3 offset = Vector3.up * Mathf.Sin(Time.time * 4f + i * 0.4f) * amplitude;\n            for (int v = 0; v < 4; v++) verts[c.vertexIndex + v] += offset;\n            info.meshInfo[c.materialReferenceIndex].vertices = verts;\n        }\n        label.UpdateVertexData(TMP_VertexDataUpdateFlags.Vertices);\n    }\n}\n",
-      "explanation": "characterInfo holds per character layout data. The script reads it every frame to bob each visible letter on a wave and pushes the moved vertices back with UpdateVertexData.",
+      "explanation": "Per character layout data. Each frame the script reads it to bob every visible letter on a wave, then pushes the moved vertices back with `UpdateVertexData`.",
       "combine": [
         "TMPro.TMP_CharacterInfo.vertexIndex",
         "TMPro.TMP_Text.UpdateVertexData"
@@ -50,7 +50,7 @@
     "lineCount": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class AutoShrink : WasmBehaviour\n{\n    public TMP_Text label;\n    public int maxLines = 3;\n\n    [ExternallyVisible]\n    public void Refresh()\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        while (info.lineCount > maxLines && label.fontSize > 0.5f)\n        {\n            label.fontSize -= 0.1f;\n            label.ForceMeshUpdate(false, false);\n            info = label.textInfo;\n        }\n    }\n}\n",
-      "explanation": "lineCount is how many lines the text wrapped into. A name tag shrinks its font until the name fits in three lines.",
+      "explanation": "Number of lines the text wrapped into. The name tag keeps shrinking its font until the name fits in three lines.",
       "combine": [
         "TMPro.TMP_Text.fontSize",
         "TMPro.TMP_TextInfo.lineInfo"
@@ -59,7 +59,7 @@
     "lineInfo": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class LineWidths : WasmBehaviour\n{\n    public TMP_Text label;\n\n\n    [ExternallyVisible]\n    public void Refresh()\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        for (int i = 0; i < info.lineCount; i++)\n        {\n            TMP_LineInfo line = info.lineInfo[i];\n            Debug.Log(\"Line \" + (i + 1) + \": \" + line.characterCount + \" chars, width \" + line.width.ToString(\"F2\"));\n        }\n    }\n}\n",
-      "explanation": "lineInfo holds one entry per line with its character range, width and vertical metrics. Only the first lineCount entries are valid.",
+      "explanation": "One entry per line, with its character range, width and vertical metrics. Only the first `lineCount` entries are valid.",
       "combine": [
         "TMPro.TMP_TextInfo.lineCount"
       ]
@@ -67,7 +67,7 @@
     "linkCount": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class LinkCounter : WasmBehaviour\n{\n    public TMP_Text label;\n    public TMP_Text readout;\n\n    [ExternallyVisible]\n    public void Refresh()\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        readout.text = info.linkCount == 0 ? \"No links on this page\" : info.linkCount + \" links, tap one\";\n    }\n}\n",
-      "explanation": "linkCount is the number of link tags TMP found. A world info board tells players whether the page has tappable links.",
+      "explanation": "`linkCount` is the number of link tags TMP found. A world info board uses it to tell players whether the page has links they can tap.",
       "combine": [
         "TMPro.TMP_TextInfo.linkInfo"
       ]
@@ -75,7 +75,7 @@
     "linkInfo": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class LinkDirectory : WasmBehaviour\n{\n    public TMP_Text label;\n\n\n    [ExternallyVisible]\n    public void Refresh()\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        for (int i = 0; i < info.linkCount; i++)\n        {\n            TMP_LinkInfo link = info.linkInfo[i];\n            Debug.Log(\"Link \" + link.GetLinkID() + \" shows '\" + link.GetLinkText() + \"'\");\n        }\n    }\n}\n",
-      "explanation": "linkInfo describes each link tag with its ID and visible text. The script lists them, a first step toward mapping link IDs to teleport spots.",
+      "explanation": "Each link tag with its ID and visible text. The script lists them, which is the first step toward mapping link IDs to teleport spots.",
       "combine": [
         "TMPro.TMP_LinkInfo.GetLinkID",
         "TMPro.TMP_TextInfo.linkCount"
@@ -84,7 +84,7 @@
     "materialCount": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class FontMix : WasmBehaviour\n{\n    public TMP_Text label;\n\n\n    [ExternallyVisible]\n    public void Refresh()\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (info.materialCount > 1)\n            Debug.Log(label.name + \" needs \" + info.materialCount + \" materials, fallback fonts are in use\");\n    }\n}\n",
-      "explanation": "materialCount is how many materials the text needs. More than one means fallback fonts or sprites were pulled in, each adding a draw call.",
+      "explanation": "How many materials the text needs. Anything above one means fallback fonts or sprites were pulled in, and each adds a draw call.",
       "combine": [
         "TMPro.TMP_TextInfo.meshInfo"
       ]
@@ -92,7 +92,7 @@
     "meshInfo": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class RainbowText : WasmBehaviour\n{\n    public TMP_Text label;\n\n\n    void Update()\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        for (int m = 0; m < info.materialCount; m++)\n        {\n            Color32[] colors = info.meshInfo[m].colors32;\n            for (int i = 0; i < colors.Length; i++)\n                colors[i] = Color.HSVToRGB(Mathf.Repeat(Time.time * 0.2f + i * 0.01f, 1f), 1f, 1f);\n            info.meshInfo[m].colors32 = colors;\n        }\n        label.UpdateVertexData(TMP_VertexDataUpdateFlags.Colors32);\n    }\n}\n",
-      "explanation": "meshInfo holds the vertex arrays for each material the text uses. Editing colors32 and calling UpdateVertexData scrolls a rainbow across a sign.",
+      "explanation": "The vertex arrays for each material the text uses. Edit `colors32`, call `UpdateVertexData`, and a rainbow scrolls across the sign.",
       "combine": [
         "TMPro.TMP_MeshInfo.colors32",
         "TMPro.TMP_Text.UpdateVertexData"
@@ -101,7 +101,7 @@
     "pageCount": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PageIndicator : WasmBehaviour\n{\n    public TMP_Text label;\n    public TMP_Text pageLabel;\n\n    [ExternallyVisible]\n    public void Refresh()\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        pageLabel.text = \"Page \" + label.pageToDisplay + \" of \" + Mathf.Max(1, info.pageCount);\n    }\n}\n",
-      "explanation": "pageCount is the number of pages when the text overflow mode is Page. A book prop shows which page the reader is on.",
+      "explanation": "Number of pages when the overflow mode is Page. The book prop shows the reader which page they are on.",
       "combine": [
         "TMPro.TMP_Text.pageToDisplay",
         "TMPro.TMP_TextInfo.pageInfo"
@@ -110,7 +110,7 @@
     "pageInfo": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PageStart : WasmBehaviour\n{\n    public TMP_Text label;\n    public int page;\n\n    [ExternallyVisible]\n    public void Refresh()\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (page >= info.pageCount) return;\n        TMP_PageInfo p = info.pageInfo[page];\n        Debug.Log(\"Page \" + (page + 1) + \" covers characters \" + p.firstCharacterIndex + \" to \" + p.lastCharacterIndex);\n    }\n}\n",
-      "explanation": "pageInfo gives the character range of each page in Page overflow mode, which lets a book prop jump to the page containing a bookmark.",
+      "explanation": "In Page overflow mode, the character range of each page. A book prop uses it to jump to the page containing a bookmark.",
       "combine": [
         "TMPro.TMP_TextInfo.pageCount"
       ]
@@ -118,7 +118,7 @@
     "spaceCount": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SpaceRatio : WasmBehaviour\n{\n    public TMP_Text label;\n\n\n    [ExternallyVisible]\n    public void Refresh()\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        float ratio = info.characterCount == 0 ? 0f : (float)info.spaceCount / info.characterCount;\n        Debug.Log(\"Spaces make up \" + (ratio * 100f).ToString(\"F0\") + \"% of the text\");\n    }\n}\n",
-      "explanation": "spaceCount counts the spaces in the parsed text. A typing game uses it to estimate words typed before the player hits enter.",
+      "explanation": "`spaceCount` counts the spaces in the parsed text. The typing game estimates how many words were typed before the player hits enter.",
       "combine": [
         "TMPro.TMP_TextInfo.wordCount"
       ]
@@ -126,7 +126,7 @@
     "spriteCount": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class EmojiLimit : WasmBehaviour\n{\n    public TMP_Text label;\n    public int maxEmoji = 5;\n\n    [ExternallyVisible]\n    public void Refresh()\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (info.spriteCount > maxEmoji)\n            label.text = label.text.Replace(\"<sprite\", \"<noparse><sprite</noparse>\");\n    }\n}\n",
-      "explanation": "spriteCount is the number of inline sprites. A chat board stops rendering sprite tags when someone posts more than five emoji.",
+      "explanation": "Number of inline sprites. The chat board stops rendering sprite tags once someone posts more than five emoji.",
       "combine": [
         "TMPro.TMP_CharacterInfo.elementType"
       ]
@@ -134,7 +134,7 @@
     "textComponent": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class OwnerCheck : WasmBehaviour\n{\n    public TMP_Text label;\n\n\n    [ExternallyVisible]\n    public void Refresh()\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        TMP_Text owner = info.textComponent;\n        Debug.Log(\"Text info belongs to \" + owner.name + \", font size \" + owner.fontSize);\n    }\n}\n",
-      "explanation": "textComponent points back to the TMP text that owns this info, handy when a helper method only receives the TMP_TextInfo.",
+      "explanation": "Points back to the TMP text that owns this info. That saves you passing both around when a helper method only receives the `TMP_TextInfo`.",
       "combine": [
         "TMPro.TMP_Text"
       ]
@@ -142,7 +142,7 @@
     "wordCount": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class ReadingTime : WasmBehaviour\n{\n    public TMP_Text label;\n    public TMP_Text readout;\n    public float wordsPerMinute = 200f;\n\n    [ExternallyVisible]\n    public void Refresh()\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        float minutes = info.wordCount / wordsPerMinute;\n        readout.text = info.wordCount + \" words, about \" + Mathf.CeilToInt(minutes * 60f) + \" s to read\";\n    }\n}\n",
-      "explanation": "wordCount is the number of words TMP found. A world notice board estimates reading time from it.",
+      "explanation": "How many words TMP found. The notice board estimates reading time from it.",
       "combine": [
         "TMPro.TMP_TextInfo.wordInfo"
       ]
@@ -150,7 +150,7 @@
     "wordInfo": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class FirstWord : WasmBehaviour\n{\n    public TMP_Text label;\n    public TMP_Text readout;\n\n    [ExternallyVisible]\n    public void Refresh()\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (info.wordCount == 0) return;\n        readout.text = \"Starts with: \" + info.wordInfo[0].GetWord();\n    }\n}\n",
-      "explanation": "wordInfo holds each word's character range and text. GetWord returns the word as a string.",
+      "explanation": "Each word's character range and text. `GetWord` gives you the word as a string.",
       "combine": [
         "TMPro.TMP_WordInfo.GetWord",
         "TMPro.TMP_TextInfo.wordCount"
@@ -159,7 +159,7 @@
     "ClearAllMeshInfo": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class BlankSign : WasmBehaviour\n{\n    public TMP_Text label;\n\n\n    [ExternallyVisible]\n    public void Blank()\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        info.ClearAllMeshInfo();\n        label.UpdateVertexData();\n    }\n}\n",
-      "explanation": "ClearAllMeshInfo zeroes the vertex data of every sub mesh, so after UpdateVertexData the text disappears while keeping its string. The next text change rebuilds it.",
+      "explanation": "Zeroes the vertex data of every sub mesh. After `UpdateVertexData` the text disappears but keeps its string, and the next text change rebuilds it.",
       "combine": [
         "TMPro.TMP_TextInfo.ClearMeshInfo",
         "TMPro.TMP_Text.UpdateVertexData"
@@ -168,7 +168,7 @@
     "ClearMeshInfo": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SoftBlank : WasmBehaviour\n{\n    public TMP_Text label;\n\n\n    [ExternallyVisible]\n    public void Blank()\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        info.ClearMeshInfo(true);\n    }\n}\n",
-      "explanation": "ClearMeshInfo clears the vertex data of every sub mesh; passing true also uploads the empty mesh right away. It hides a sign until its text is set again.",
+      "explanation": "`ClearMeshInfo` clears the vertex data of every sub mesh, and passing true also uploads the empty mesh straight away. It hides a sign until its text is set again.",
       "combine": [
         "TMPro.TMP_TextInfo.ClearAllMeshInfo"
       ]
@@ -176,7 +176,7 @@
     "ClearUnusedVertices": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class TrimVertices : WasmBehaviour\n{\n    public TMP_Text label;\n\n\n    [ExternallyVisible]\n    public void Refresh()\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        MaterialReference[] refs = new MaterialReference[info.materialCount];\n        info.ClearUnusedVertices(refs);\n        label.UpdateVertexData();\n    }\n}\n",
-      "explanation": "ClearUnusedVertices zeroes vertices past what each material reference uses. TMP calls it internally; in scripts you rarely have filled MaterialReference data, so this mostly just shows the call.",
+      "explanation": "Zeroes the vertices past what each material reference uses. TMP calls it internally, and scripts rarely have filled `MaterialReference` data, so the example mostly just shows the call.",
       "combine": [
         "TMPro.TMP_TextInfo.meshInfo"
       ]
@@ -184,7 +184,7 @@
     "CopyMeshInfoVertexData": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class JitterText : WasmBehaviour\n{\n    public TMP_Text label;\n    public float amount = 0.01f;\n    private TMP_MeshInfo[] original;\n\n    void Update()\n    {\n        TMP_TextInfo info = label.textInfo;\n        if (original == null) original = info.CopyMeshInfoVertexData();\n        Vector3[] src = original[0].vertices;\n        Vector3[] dst = info.meshInfo[0].vertices;\n        for (int i = 0; i < dst.Length && i < src.Length; i++)\n            dst[i] = src[i] + (Vector3)(UnityEngine.Random.insideUnitCircle * amount);\n        info.meshInfo[0].vertices = dst;\n        label.UpdateVertexData(TMP_VertexDataUpdateFlags.Vertices);\n    }\n}\n",
-      "explanation": "CopyMeshInfoVertexData snapshots the vertex arrays so you can animate from the untouched positions each frame. A spooky sign jitters its letters around their original spots.",
+      "explanation": "Snapshots the vertex arrays, so each frame you can animate from the untouched positions. The spooky sign jitters its letters around their original spots.",
       "combine": [
         "TMPro.TMP_TextInfo.meshInfo",
         "TMPro.TMP_Text.UpdateVertexData"
@@ -193,7 +193,7 @@
     "ResetVertexLayout": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class FlatLayout : WasmBehaviour\n{\n    public TMP_Text label;\n\n\n    [ExternallyVisible]\n    public void Refresh()\n    {\n        TMP_TextInfo info = label.textInfo;\n        info.ResetVertexLayout(false);\n        label.ForceMeshUpdate(false, true);\n    }\n}\n",
-      "explanation": "ResetVertexLayout switches the vertex buffers between flat (false) and volumetric layout. TMP manages this itself, so call it only when you rebuild mesh info by hand.",
+      "explanation": "Switches the vertex buffers between the flat layout (false) and the volumetric one. TMP manages this itself, so only call it if you rebuild mesh info by hand.",
       "combine": [
         "TMPro.TMP_TextInfo.meshInfo"
       ]

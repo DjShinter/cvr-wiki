@@ -1,11 +1,11 @@
 {
   "type": "CVR.AvatarPoint",
-  "summary": "A tracked point on a player's avatar, returned by `Player.GetViewPoint()` (eyes) and `Player.GetVoicePoint()` (mouth). Read its position, rotation and axes in world, local or player relative space.",
+  "summary": "A tracked point on a player's avatar. `Player.GetViewPoint()` gives you the eyes and `Player.GetVoicePoint()` the mouth, and you can read position, rotation and axes in world, local or player relative space.",
   "example": {
     "title": "Make a prop face the spawner's view",
     "target": "prop",
     "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class FaceViewer : WasmBehaviour\n{\n    void Update()\n    {\n        AvatarPoint eyes = Prop.GetCurrentProp().GetSpawner().GetViewPoint();\n        Vector3 toEyes = eyes.GetPointPosition() - transform.position;\n        if (toEyes.sqrMagnitude < 0.0001f) return;\n        transform.rotation = Quaternion.LookRotation(-toEyes, eyes.GetPointUp());\n    }\n}\n",
-    "explanation": "Keeps a sign or screen on a prop turned toward the eyes of the player who spawned it."
+    "explanation": "A sign or screen on the prop stays turned toward the eyes of whoever spawned it."
   },
   "combine": [
     "CVR.Player.GetViewPoint",
@@ -15,7 +15,7 @@
     "GetPointTransform": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class HeadLamp : WasmBehaviour\n{\n    public Light lamp;\n\n    void LateUpdate()\n    {\n        Player owner = Prop.GetCurrentProp().GetSpawner();\n        Transform eyes = owner.GetViewPoint().GetPointTransform();\n        lamp.transform.SetPositionAndRotation(eyes.position + eyes.forward * 0.1f, eyes.rotation);\n    }\n}\n",
-      "explanation": "`GetPointTransform()` returns the transform behind the point, so you can read position and rotation together. The lamp follows its spawner's eyes.",
+      "explanation": "Returns the transform behind the point, which lets you read position and rotation in one go. The lamp uses it to follow its spawner's eyes.",
       "combine": [
         "CVR.Player.GetViewPoint",
         "UnityEngine.Transform.SetPositionAndRotation"
@@ -24,7 +24,7 @@
     "GetPointPosition": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class Speaker : WasmBehaviour\n{\n    public AudioSource source;\n\n    void Update()\n    {\n        Vector3 mouth = Prop.GetCurrentProp().GetSpawner().GetVoicePoint().GetPointPosition();\n        float d = Vector3.Distance(mouth, transform.position);\n        source.volume = Mathf.Clamp01(1f - d / 3f);\n    }\n}\n",
-      "explanation": "`GetPointPosition()` is the point's position in world space. The prop plays louder the closer its spawner's mouth is.",
+      "explanation": "World space position of the point. The prop gets louder as its spawner's mouth comes closer.",
       "combine": [
         "CVR.Player.GetVoicePoint",
         "UnityEngine.AudioSource.volume"
@@ -33,7 +33,7 @@
     "GetLocalPointPosition": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class EyeHeightReadout : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Update()\n    {\n        AvatarPoint view = LocalPlayer.PlayerObject.GetViewPoint();\n        Vector3 local = view.GetLocalPointPosition();\n        label.text = \"Eye offset \" + local.ToString(\"F2\");\n    }\n}\n",
-      "explanation": "`GetLocalPointPosition()` is the point's position relative to its parent transform. Useful for debugging where an avatar's view point sits.",
+      "explanation": "Position relative to the point's parent transform. Mostly helpful when you are debugging where an avatar's view point actually sits.",
       "combine": [
         "CVR.AvatarPoint.GetRelativePointPosition",
         "CVR.AvatarPoint.GetPointPosition"
@@ -42,7 +42,7 @@
     "GetRelativePointPosition": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class CrouchDetector : WasmBehaviour\n{\n    public float crouchRatio = 0.6f;\n    bool crouched;\n\n    void Update()\n    {\n        Player me = LocalPlayer.PlayerObject;\n        float eyeY = me.GetViewPoint().GetRelativePointPosition().y;\n        bool now = eyeY < me.GetCurrentHeight() * crouchRatio;\n        if (now == crouched) return;\n        crouched = now;\n        Debug.Log(crouched ? \"Crouching\" : \"Standing\");\n    }\n}\n",
-      "explanation": "`GetRelativePointPosition()` gives the point relative to the player's root, so its height above the feet does not depend on where the player stands. Comparing eye height with avatar height detects crouching.",
+      "explanation": "Measured from the player's root, so the height above the feet is the same wherever the player stands. Comparing eye height against avatar height is enough to detect crouching.",
       "combine": [
         "CVR.AvatarPoint.GetLocalPointPosition",
         "CVR.Player.GetCurrentHeight"
@@ -51,7 +51,7 @@
     "GetPointRotation": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class GazePicker : WasmBehaviour\n{\n    public float maxDistance = 10f;\n\n    void Update()\n    {\n        AvatarPoint view = LocalPlayer.PlayerObject.GetViewPoint();\n        Vector3 dir = view.GetPointRotation() * Vector3.forward;\n        if (Physics.Raycast(view.GetPointPosition(), dir, out RaycastHit hit, maxDistance))\n            transform.position = hit.point;\n    }\n}\n",
-      "explanation": "`GetPointRotation()` is the point's world rotation. Multiplying it by `Vector3.forward` gives a gaze ray, used here to put a cursor where the local player looks.",
+      "explanation": "The point's rotation in world space. Multiply it by `Vector3.forward` and you have a gaze ray, which places a cursor where the local player is looking.",
       "combine": [
         "CVR.AvatarPoint.GetPointForward",
         "UnityEngine.Physics.Raycast"
@@ -60,7 +60,7 @@
     "GetLocalPointRotation": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class HeadTiltLogger : WasmBehaviour\n{\n    float nextLog;\n\n    void Update()\n    {\n        if (Time.time < nextLog) return;\n        nextLog = Time.time + 1f;\n        Quaternion local = LocalPlayer.PlayerObject.GetViewPoint().GetLocalPointRotation();\n        Debug.Log(\"View point local euler \" + local.eulerAngles.ToString(\"F0\"));\n    }\n}\n",
-      "explanation": "`GetLocalPointRotation()` is the point's rotation relative to its parent. This logs it once a second while you tune an avatar or check rigs.",
+      "explanation": "Rotation relative to the point's parent. The script logs it once a second, which helps while tuning an avatar or checking a rig.",
       "combine": [
         "CVR.AvatarPoint.GetRelativePointRotation"
       ]
@@ -68,7 +68,7 @@
     "GetRelativePointRotation": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class LookUpGesture : WasmBehaviour\n{\n    public GameObject fireworks;\n\n    void Update()\n    {\n        Quaternion rel = LocalPlayer.PlayerObject.GetViewPoint().GetRelativePointRotation();\n        Vector3 forward = rel * Vector3.forward;\n        fireworks.SetActive(forward.y > 0.8f);\n    }\n}\n",
-      "explanation": "`GetRelativePointRotation()` is the point's rotation relative to the player root, so it ignores which way the player's body faces in the world. Looking straight up triggers fireworks.",
+      "explanation": "Rotation measured from the player root, so the direction the body faces in the world does not affect it. Fireworks go off when the player looks straight up.",
       "combine": [
         "CVR.AvatarPoint.GetLocalPointRotation",
         "CVR.AvatarPoint.GetPointRotation"
@@ -77,7 +77,7 @@
     "GetPointForward": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class FloatingMenu : WasmBehaviour\n{\n    public float distance = 0.6f;\n\n    [ExternallyVisible]\n    public void Summon()\n    {\n        AvatarPoint view = LocalPlayer.PlayerObject.GetViewPoint();\n        Vector3 forward = view.GetPointForward();\n        forward.y = 0f;\n        transform.position = view.GetPointPosition() + forward.normalized * distance;\n        transform.rotation = Quaternion.LookRotation(forward);\n    }\n}\n",
-      "explanation": "`GetPointForward()` is the direction the point faces in world space. The menu appears in front of the player at eye height, flattened so it stays upright.",
+      "explanation": "World space direction the point faces. The menu spawns in front of the player at eye height, with the direction flattened so the menu stays upright.",
       "combine": [
         "CVR.AvatarPoint.GetPointPosition",
         "CVR.AvatarPoint.GetPointRight"
@@ -86,7 +86,7 @@
     "GetPointRight": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class ShoulderPet : WasmBehaviour\n{\n    public float side = 0.25f;\n\n    void Update()\n    {\n        AvatarPoint view = Prop.GetCurrentProp().GetSpawner().GetViewPoint();\n        Vector3 target = view.GetPointPosition() + view.GetPointRight() * side - view.GetPointUp() * 0.2f;\n        transform.position = Vector3.Lerp(transform.position, target, 6f * Time.deltaTime);\n    }\n}\n",
-      "explanation": "`GetPointRight()` is the point's right direction in world space. The pet floats beside its spawner's head, offset to the right and slightly down.",
+      "explanation": "The point's right direction in world space. A pet floats next to its spawner's head, offset to the right and a little down.",
       "combine": [
         "CVR.AvatarPoint.GetPointUp",
         "CVR.Prop.GetSpawner"
@@ -95,7 +95,7 @@
     "GetPointUp": {
       "target": "prop",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class Halo : WasmBehaviour\n{\n    public float height = 0.25f;\n\n    void LateUpdate()\n    {\n        AvatarPoint view = Prop.GetCurrentProp().GetSpawner().GetViewPoint();\n        Vector3 up = view.GetPointUp();\n        transform.position = view.GetPointPosition() + up * height;\n        transform.rotation = Quaternion.FromToRotation(Vector3.up, up);\n    }\n}\n",
-      "explanation": "`GetPointUp()` is the point's up direction in world space, which tilts with the head. A halo stays above the spawner's head and leans with it.",
+      "explanation": "Up direction of the point in world space. Because it tilts with the head, the halo above the spawner leans whenever they do.",
       "combine": [
         "CVR.AvatarPoint.GetPointRight",
         "CVR.AvatarPoint.GetPointPosition"

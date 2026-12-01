@@ -4,15 +4,17 @@ description: "UnityEngine.PhysicsScene2D for ChilloutVR WASM scripts: 15 bound m
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: The 2D physics world of a scene. `Physics2D.defaultPhysicsScene` gives the main one, with raycasts, casts and overlap queries. It has 15 bound members and works in worlds and props. In avatars, 15 members throw in the current game build and none run.
+A scene's 2D physics world. `Physics2D.defaultPhysicsScene` gives you the main one, with raycasts, casts and overlap queries. Scripts in worlds and props can use 15 bound members. Avatar scripts are a different story in the current game build: 15 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.PhysicsScene2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicsscene2d) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicsscene2d); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Check a 2D minigame board** (world script). A 2D board game in a world checks which piece sits under the cursor with `OverlapPoint` and what lies below it with `Raycast`.
+### Check a 2D minigame board
+
+A 2D board game in a world uses `OverlapPoint` to find the piece under the cursor and `Raycast` to see what lies below it. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -37,7 +39,15 @@ public partial class BoardChecker : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -61,7 +71,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### BoxCast
 
-`BoxCast` sweeps a box through the 2D scene and returns the first hit. A Sokoban style puzzle only moves the crate one tile if nothing on the wall layers is in the way. (world script)
+Sweeps a box through the 2D scene and returns the first hit. The Sokoban style puzzle only moves a crate one tile when nothing on the wall layers blocks it. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -90,7 +100,7 @@ Combine with [`RaycastHit2D`](/wasm/api/types/unityengine/raycasthit2d), [`Physi
 
 ### CapsuleCast
 
-`CapsuleCast` sweeps a capsule, the usual character shape. The dash moves the hero up to three metres and stops just before the first obstacle. (world script)
+Sweeps a capsule, the usual character shape. The dash carries the hero up to three metres and stops just short of the first obstacle. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -119,7 +129,7 @@ Combine with [`PhysicsScene2D.BoxCast`](/wasm/api/types/unityengine/physicsscene
 
 ### CircleCast
 
-`CircleCast` sweeps a circle the size of the ball. `centroid` is where the ball's centre would be on impact, which is the right end point for a billiards aiming guide. (world script)
+Sweeps a circle as big as the ball. `centroid` is where the ball's centre would be at impact, the right end point for a billiards aiming guide. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -149,7 +159,7 @@ Combine with [`RaycastHit2D.centroid`](/wasm/api/types/unityengine/raycasthit2d#
 
 ### Equals
 
-`Equals` compares two physics scene handles. Scripts can only reach the default 2D scene, so in practice this confirms a cached handle still refers to it. (world script)
+Compares two physics scene handles. Scripts can only reach the default 2D scene, so in practice it confirms a cached handle still refers to that one. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -179,7 +189,7 @@ Combine with [`Physics2D.defaultPhysicsScene`](/wasm/api/types/unityengine/physi
 
 ### GetRayIntersection
 
-`GetRayIntersection` casts a 3D ray against 2D colliders, so a player's 3D pointer can pick pieces on a 2D board standing in the world. (world script)
+Casts a 3D ray against 2D colliders. A player's 3D pointer can pick pieces on a 2D board standing in the world. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -207,7 +217,7 @@ Combine with [`PhysicsScene2D.Raycast`](/wasm/api/types/unityengine/physicsscene
 
 ### IsEmpty
 
-`IsEmpty` is true when the physics scene contains no bodies or colliders, a cheap way to skip 2D logic in worlds without 2D content. (world script)
+True when the physics scene has no bodies or colliders. Worlds without 2D content can skip their 2D logic cheaply with it. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -230,7 +240,7 @@ Combine with [`PhysicsScene2D.IsValid`](/wasm/api/types/unityengine/physicsscene
 
 ### IsValid
 
-`IsValid` checks the handle still points to a live physics scene before querying it. (world script)
+Confirms the handle still points to a live physics scene before you query it. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -256,7 +266,7 @@ Combine with [`PhysicsScene2D.IsEmpty`](/wasm/api/types/unityengine/physicsscene
 
 ### Linecast
 
-`Linecast` checks the segment between two points. If no wall is in between, the guard sees the player and the alert icon shows. (world script)
+Checks the segment between two points. With no wall in between, the guard sees the player and the alert icon appears. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -284,7 +294,7 @@ Combine with [`PhysicsScene2D.Raycast`](/wasm/api/types/unityengine/physicsscene
 
 ### OverlapArea
 
-`OverlapArea` returns a collider inside the axis aligned rectangle between two corners, the basis of a drag selection box on a strategy table. (world script)
+Returns a collider inside the axis aligned rectangle between two corners. A drag selection box on a strategy table is built on it. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -312,7 +322,7 @@ Combine with [`PhysicsScene2D.OverlapBox`](/wasm/api/types/unityengine/physicssc
 
 ### OverlapBox
 
-`OverlapBox` checks a rotated box for colliders. The parking spot sign turns red while any car overlaps it. (world script)
+Checks a rotated box for colliders. The parking spot sign stays red while any car overlaps it. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -340,7 +350,7 @@ Combine with [`PhysicsScene2D.OverlapArea`](/wasm/api/types/unityengine/physicss
 
 ### OverlapCapsule
 
-`OverlapCapsule` checks a capsule shaped area, which matches a standing character. The door refuses to close while someone stands in it. (world script)
+Checks a capsule shaped area, a good match for a standing character. The door will not close while someone is standing in it. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -367,7 +377,7 @@ Combine with [`PhysicsScene2D.OverlapBox`](/wasm/api/types/unityengine/physicssc
 
 ### OverlapCircle
 
-`OverlapCircle` finds a collider within a radius. The bomb destroys the breakable block in range and plays the explosion sound. (world script)
+Finds a collider within a radius. The bomb destroys the breakable block in range and plays its explosion sound. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -396,7 +406,7 @@ Combine with [`PhysicsScene2D.OverlapPoint`](/wasm/api/types/unityengine/physics
 
 ### OverlapPoint
 
-`OverlapPoint` returns the collider at a single point on the given layers. The label names the map tile under the cursor. (world script)
+The collider at a single point on the given layers. A label names the map tile under the cursor. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -423,7 +433,7 @@ Combine with [`Collider2D.OverlapPoint`](/wasm/api/types/unityengine/collider2d#
 
 ### Raycast
 
-`Raycast` casts a 2D ray and returns the first hit. The laser puzzle draws its beam up to the first mirror it reaches. (world script)
+Casts a 2D ray and returns the first hit. The laser puzzle draws its beam up to the first mirror in the way. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -452,7 +462,7 @@ Combine with [`RaycastHit2D`](/wasm/api/types/unityengine/raycasthit2d), [`Physi
 
 ### Simulate
 
-`Simulate` steps the 2D physics scene by hand. It only has an effect when the 2D simulation mode is set to Script; otherwise Unity already steps it every physics frame. (world script)
+Steps the 2D physics scene by hand. It only does anything when the 2D simulation mode is Script; otherwise Unity already steps it every physics frame. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -480,8 +490,8 @@ Combine with [`Physics2D.simulationMode`](/wasm/api/types/unityengine/physics2d#
 
 ## Combine with
 
-These are often used together with this type: [`RaycastHit2D`](/wasm/api/types/unityengine/raycasthit2d), [`Physics2D`](/wasm/api/types/unityengine/physics2d), [`Collider2D`](/wasm/api/types/unityengine/collider2d).
+You will often use this type together with [`RaycastHit2D`](/wasm/api/types/unityengine/raycasthit2d), [`Physics2D`](/wasm/api/types/unityengine/physics2d) and [`Collider2D`](/wasm/api/types/unityengine/collider2d).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

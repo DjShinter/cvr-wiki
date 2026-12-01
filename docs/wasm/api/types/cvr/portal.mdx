@@ -4,13 +4,15 @@ description: "CVR.Portal for ChilloutVR WASM scripts: 8 bound members, usable in
 tags: [wasm, api, "CVR"]
 ---
 
-TL;DR: A handle to an instance portal. World scripts receive one in `OnPortalCreated` and can read who dropped it, where it is, and move or turn it. It has 8 bound members and works in worlds and props. In avatars, 2 members throw in the current game build and 6 members run.
+An instance portal. World scripts get one in `OnPortalCreated` and can see who dropped it and where it is, and move or turn it. Scripts in worlds and props can use 8 bound members. Avatar scripts are a different story in the current game build: 2 of the members throw there and only 6 run.
 
 <ApiAvailability world="works" prop="works" avatar="limited" />
 
 ## Example
 
-**Line up dropped portals** (world script). Every portal a player drops is moved into a row of eight slots starting at `rowStart`, so the plaza stays tidy. Scene portals are left alone.
+### Line up dropped portals
+
+Whenever a player drops a portal it gets moved into a row of eight slots starting at `rowStart`, which keeps the plaza tidy. Portals that are part of the scene are left alone. This one is a world script.
 
 ```csharp
 using CVR;
@@ -36,7 +38,15 @@ public partial class PortalRow : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -53,7 +63,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### GetPosition
 
-`GetPosition()` returns where a portal stands. The world floats a beacon over the newest portal so people can find it. (world script)
+Where the portal stands. A beacon floats over the newest portal so people can spot it. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -84,7 +94,7 @@ Combine with [`Portal.GetRotation`](/wasm/api/types/cvr/portal#getrotation), [`P
 
 ### GetRotation
 
-`GetRotation()` returns the portal's facing. A floor arrow is placed in front of each new portal pointing the way through it. (world script)
+The way the portal faces. In front of each new portal the world places a floor arrow pointing through it. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -110,7 +120,7 @@ Combine with [`Portal.GetPosition`](/wasm/api/types/cvr/portal#getposition).
 
 ### IsAnchored
 
-`IsAnchored()` is true for portals attached to a parent, which normally means portals placed in the world through the CCK. Use it to tell scene portals from dropped ones. (world script)
+True for portals attached to a parent, which normally means portals placed in the world through the CCK. That makes it the easy way to tell scene portals from dropped ones. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -137,7 +147,7 @@ Combine with [`Portal.Spawner`](/wasm/api/types/cvr/portal#spawner), [`Portal.Ge
 
 ### RootObject
 
-`RootObject` is the portal's root GameObject, useful for its name or for finding components on it. Portals dropped onto the stage are logged and moved off it. (world script)
+The portal's root GameObject, for when you need its name or the components on it. Any portal dropped onto the stage gets logged and moved off. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -167,7 +177,7 @@ Combine with [`Portal.RootTransform`](/wasm/api/types/cvr/portal#roottransform),
 
 ### RootTransform
 
-`RootTransform` is the portal's root transform. A world keeps portals out of a radius around the spawn point by pushing close ones outward. (world script)
+Root transform of the portal. To keep the area around the spawn point clear, the world pushes portals that are too close outward. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -194,7 +204,7 @@ Combine with [`Portal.RootObject`](/wasm/api/types/cvr/portal#rootobject), [`Por
 
 ### SetPosition
 
-`SetPosition(Vector3)` moves a portal. This world moves every player dropped portal to a dock spot, while portals placed in the scene stay put. (world script)
+Moves the portal. Player dropped portals all get moved to a dock spot here, and portals placed in the scene stay where they are. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -220,7 +230,7 @@ Combine with [`Portal.SetRotation`](/wasm/api/types/cvr/portal#setrotation), [`P
 
 ### SetRotation
 
-`SetRotation(Quaternion)` turns a portal. New portals are turned to face the plaza center so their labels are readable. (world script)
+`SetRotation(Quaternion)` turns a portal. New ones are turned toward the plaza center so their labels can be read. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -247,7 +257,7 @@ Combine with [`Portal.SetPosition`](/wasm/api/types/cvr/portal#setposition), [`P
 
 ### Spawner
 
-`Spawner` is the `Player` who dropped the portal. A world sign keeps a log of who opened portals. (world script)
+The `Player` who dropped the portal. A sign in the world keeps a running log of who opened portals. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -274,8 +284,8 @@ Combine with [`Portal.IsAnchored`](/wasm/api/types/cvr/portal#isanchored), [`Pla
 
 ## Combine with
 
-These are often used together with this type: [`Player`](/wasm/api/types/cvr/player), [`Prop`](/wasm/api/types/cvr/prop).
+You will often use this type together with [`Player`](/wasm/api/types/cvr/player) and [`Prop`](/wasm/api/types/cvr/prop).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

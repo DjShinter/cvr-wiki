@@ -4,15 +4,17 @@ description: "UnityEngine.Renderer for ChilloutVR WASM scripts: 37 bound members
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Base class of every renderer. In a ChilloutVR script you use it to show or hide meshes, swap materials, set per object overrides with property blocks, and read bounds and visibility. It has 37 bound members and works in worlds and props. In avatars, 37 members throw in the current game build and none run.
+Base class of every renderer. ChilloutVR scripts use it to show or hide meshes, swap materials, set per object overrides with property blocks, and read bounds and visibility. Scripts in worlds and props can use 37 bound members. Avatar scripts are a different story in the current game build: 37 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.Renderer](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderer) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderer); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Switch a lamp prop on and off** (prop script). A lamp prop with an interactable that calls `Toggle`. The script swaps the bulb renderer between two materials you assign in the inspector and turns its shadow off while it glows. Every renderer setter needs the renderer to belong to the prop itself.
+### Switch a lamp prop on and off
+
+A lamp prop has an interactable that calls `Toggle`. The script swaps the bulb renderer between two materials you assign in the inspector and turns its shadow off while it glows. Every renderer setter needs the renderer to belong to the prop itself. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -49,7 +51,15 @@ public partial class LampSwitch : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -95,7 +105,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### allowOcclusionWhenDynamic
 
-Dynamic renderers take part in baked occlusion culling by default. Turning `allowOcclusionWhenDynamic` off keeps large moving objects from flickering when they move through areas the occlusion data was baked without them. (world script)
+Dynamic renderers take part in baked occlusion culling by default. Large moving objects can flicker in areas the occlusion data was baked without them; turning `allowOcclusionWhenDynamic` off prevents that. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -123,7 +133,7 @@ Combine with [`Renderer.isVisible`](/wasm/api/types/unityengine/renderer#isvisib
 
 ### bounds
 
-`bounds` is the world space box around the renderer. The script keeps a name tag floating just above the top of the model no matter how the prop is scaled or rotated. (prop script)
+`bounds` is the world space box around the renderer. A name tag floats just above the top of the model here, whatever the prop's scale or rotation. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -151,7 +161,7 @@ Combine with [`Renderer.localBounds`](/wasm/api/types/unityengine/renderer#local
 
 ### enabled
 
-Setting `enabled` on a renderer hides the mesh while the GameObject, its colliders and its scripts keep running. That makes it the usual choice for a hide button on a prop. (prop script)
+A renderer with `enabled` off hides the mesh while the GameObject, its colliders and its scripts keep running. It is the usual choice for a hide button on a prop. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -185,7 +195,7 @@ Combine with [`GameObject.SetActive`](/wasm/api/types/unityengine/gameobject#set
 
 ### forceRenderingOff
 
-`forceRenderingOff` stops drawing the renderer while leaving `enabled` untouched, so other scripts that toggle `enabled` do not fight with this one. The lid vanishes for a few seconds and then returns. (prop script)
+`forceRenderingOff` stops drawing the renderer and leaves `enabled` alone, avoiding a fight with other scripts that toggle `enabled`. The lid vanishes for a few seconds and then returns. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -219,7 +229,7 @@ Combine with [`Renderer.enabled`](/wasm/api/types/unityengine/renderer#enabled),
 
 ### GetPropertyBlock
 
-`GetPropertyBlock` copies the renderer's current overrides into your block, so you can change one value without wiping values another script set. The second overload reads the block of a single material slot. (prop script)
+`GetPropertyBlock` copies the renderer's current overrides into your block. Change one value on that copy and you keep whatever another script set. The second overload reads the block of a single material slot. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -263,7 +273,7 @@ Combine with [`Renderer.SetPropertyBlock`](/wasm/api/types/unityengine/renderer#
 
 ### HasPropertyBlock
 
-`HasPropertyBlock` tells you whether a renderer carries any property block overrides. The reset button only touches renderers that have one and applies an empty block to return them to their material values. (prop script)
+`HasPropertyBlock` tells you whether a renderer carries any property block overrides. The reset button only touches renderers that have one, applying an empty block to return them to their material values. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -301,7 +311,7 @@ Combine with [`MaterialPropertyBlock.isEmpty`](/wasm/api/types/unityengine/mater
 
 ### isPartOfStaticBatch
 
-A renderer combined into a static batch no longer follows its Transform. The world script warns at load time when something you plan to animate was accidentally marked static. (world script)
+Once combined into a static batch, a renderer no longer follows its Transform. At load time the world script warns when something you plan to animate was accidentally marked static. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -328,7 +338,7 @@ Combine with [`Renderer.isVisible`](/wasm/api/types/unityengine/renderer#isvisib
 
 ### isVisible
 
-`isVisible` is true while any camera, including shadow and mirror cameras, renders the renderer. Skipping cosmetic work while it is false saves compute budget, which matters on props. (prop script)
+`isVisible` is true while any camera, including shadow and mirror cameras, renders the renderer. On props, skipping cosmetic work while it is false saves compute budget. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -355,7 +365,7 @@ Combine with [`Renderer.bounds`](/wasm/api/types/unityengine/renderer#bounds), [
 
 ### lightmapIndex
 
-`lightmapIndex` selects which baked lightmap the renderer samples. Copying it together with `lightmapScaleOffset` lets a broken or alternate version of a mesh keep the lighting baked for the original. (world script)
+`lightmapIndex` selects which baked lightmap the renderer samples. Copy it together with `lightmapScaleOffset` and a broken or alternate version of a mesh keeps the lighting baked for the original. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -384,7 +394,7 @@ Combine with [`Renderer.lightmapScaleOffset`](/wasm/api/types/unityengine/render
 
 ### lightmapScaleOffset
 
-`lightmapScaleOffset` is the region of the lightmap atlas the renderer uses, packed as scale in x and y and offset in z and w. Logging it helps when a duplicated object shows the wrong baked shadows. (world script)
+The region of the lightmap atlas the renderer uses, packed as scale in x and y and offset in z and w. When a duplicated object shows the wrong baked shadows, log `lightmapScaleOffset`. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -412,7 +422,7 @@ Combine with [`Renderer.lightmapIndex`](/wasm/api/types/unityengine/renderer#lig
 
 ### lightProbeProxyVolumeOverride
 
-`lightProbeProxyVolumeOverride` points renderers at a GameObject that has a `LightProbeProxyVolume`, so several pieces share one volume instead of each needing their own. It only takes effect with `LightProbeUsage.UseProxyVolume`. (world script)
+Several pieces can share one volume instead of each needing their own: `lightProbeProxyVolumeOverride` points renderers at a GameObject that has a `LightProbeProxyVolume`. It only takes effect with `LightProbeUsage.UseProxyVolume`. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -442,7 +452,7 @@ Combine with [`LightProbeProxyVolume`](/wasm/api/types/unityengine/lightprobepro
 
 ### lightProbeUsage
 
-`lightProbeUsage` controls whether a dynamic renderer is lit by baked light probes. Turning probes off for an emissive object keeps it looking bright inside a dark world. (prop script)
+`lightProbeUsage` controls whether baked light probes light a dynamic renderer. Turn probes off for an emissive object and it stays bright inside a dark world. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -469,7 +479,7 @@ Combine with [`Renderer.reflectionProbeUsage`](/wasm/api/types/unityengine/rende
 
 ### localBounds
 
-`localBounds` is the renderer's culling box in its own space, so a rotated box still tests correctly once you move the point into that space. The indicator lights up while the probe sits inside the box. (prop script)
+`localBounds` is the renderer's culling box in its own space. Move the point into that space first and a rotated box still tests correctly; the indicator lights up while the probe sits inside the box. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -500,7 +510,7 @@ Combine with [`Renderer.worldToLocalMatrix`](/wasm/api/types/unityengine/rendere
 
 ### localToWorldMatrix
 
-`localToWorldMatrix` turns a point in the renderer's local space into world space. The script pins a marker to the top corner of the box as the prop moves. (prop script)
+`localToWorldMatrix` turns a point in the renderer's local space into world space. The script uses it to pin a marker to the top corner of the box as the prop moves. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -525,7 +535,7 @@ Combine with [`Renderer.worldToLocalMatrix`](/wasm/api/types/unityengine/rendere
 
 ### material
 
-Reading `material` gives this renderer its own copy of the material, so changing it does not affect other objects using the same asset. Cache the instance once in `Start` rather than reading the property every frame. (prop script)
+Reading `material` gives this renderer its own copy of the material, and changes to it leave other objects using the same asset alone. Cache the instance once in `Start` rather than reading the property every frame. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -564,7 +574,7 @@ Combine with [`Material.color`](/wasm/api/types/unityengine/material#color), [`R
 
 ### materials
 
-`materials` returns instanced copies of every slot, so a multi material mesh can be animated as a whole. Read it once and keep the array, because each read returns a new array. (prop script)
+`materials` returns instanced copies of every slot, letting you animate a multi material mesh as a whole. Each read returns a new array, so read it once and keep it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -599,7 +609,7 @@ Combine with [`Material.SetFloat`](/wasm/api/types/unityengine/material#setfloat
 
 ### motionVectorGenerationMode
 
-`motionVectorGenerationMode` decides whether the renderer writes motion vectors for effects like motion blur and temporal anti aliasing. `ForceNoMotion` avoids a streak when an object teleports. (prop script)
+`motionVectorGenerationMode` decides whether the renderer writes motion vectors for effects like motion blur and temporal anti aliasing. When an object teleports, `ForceNoMotion` avoids a streak. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -633,7 +643,7 @@ Combine with [`SkinnedMeshRenderer.skinnedMotionVectors`](/wasm/api/types/unitye
 
 ### probeAnchor
 
-`probeAnchor` sets the point used to pick light and reflection probes. For a long object whose pivot sits at one end, anchoring to its middle gives more even lighting. (prop script)
+`probeAnchor` sets the point used to pick light and reflection probes. A long object with its pivot at one end gets more even lighting when anchored to its middle. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -658,7 +668,7 @@ Combine with [`Renderer.lightProbeUsage`](/wasm/api/types/unityengine/renderer#l
 
 ### realtimeLightmapIndex
 
-`realtimeLightmapIndex` is the Enlighten realtime lightmap the renderer uses, or a negative value when it has none. Most ChilloutVR worlds bake their lighting, so this is mainly useful for diagnostics. (world script)
+The Enlighten realtime lightmap the renderer uses, or a negative value when it has none. Most ChilloutVR worlds bake their lighting, and `realtimeLightmapIndex` matters mainly for diagnostics. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -687,7 +697,7 @@ Combine with [`Renderer.realtimeLightmapScaleOffset`](/wasm/api/types/unityengin
 
 ### realtimeLightmapScaleOffset
 
-`realtimeLightmapScaleOffset` is the area of the realtime lightmap atlas the renderer samples. Copying it along with the index lets a stand in mesh use the realtime GI computed for the original. (world script)
+`realtimeLightmapScaleOffset` is the area of the realtime lightmap atlas the renderer samples. Copy it along with the index and a stand in mesh can use the realtime GI computed for the original. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -712,7 +722,7 @@ Combine with [`Renderer.realtimeLightmapIndex`](/wasm/api/types/unityengine/rend
 
 ### receiveShadows
 
-`receiveShadows` turns shadows cast onto the renderer on or off. Combined with `shadowCastingMode`, a display prop can switch between a solid screen and a floating hologram. (prop script)
+`receiveShadows` turns shadows cast onto the renderer on or off. Together with `shadowCastingMode`, a display prop can switch between a solid screen and a floating hologram. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -742,7 +752,7 @@ Combine with [`Renderer.shadowCastingMode`](/wasm/api/types/unityengine/renderer
 
 ### reflectionProbeUsage
 
-`reflectionProbeUsage` picks how reflection probes are applied: off, the nearest probe only, or blended. Blending looks smoother on shiny moving objects but costs more. (world script)
+Reflection probes can be off, limited to the nearest probe, or blended, as set by `reflectionProbeUsage`. Blending looks smoother on shiny moving objects but costs more. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -770,7 +780,7 @@ Combine with [`ReflectionProbe`](/wasm/api/types/unityengine/reflectionprobe), [
 
 ### rendererPriority
 
-`rendererPriority` sorts renderers within the same render queue; higher values draw later. It fixes transparent objects drawing in the wrong order without editing materials. (prop script)
+`rendererPriority` sorts renderers within the same render queue, with higher values drawing later. Transparent objects drawing in the wrong order can be fixed this way without editing materials. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -796,7 +806,7 @@ Combine with [`Material.renderQueue`](/wasm/api/types/unityengine/material#rende
 
 ### renderingLayerMask
 
-`renderingLayerMask` is a bit mask separate from GameObject layers that render pipelines use for light layers and similar filtering. The script adds one bit to a set of stage objects. (world script)
+Separate from GameObject layers, `renderingLayerMask` is a bit mask render pipelines use for light layers and similar filtering. The script adds one bit to a set of stage objects. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -824,7 +834,7 @@ Combine with [`Light`](/wasm/api/types/unityengine/light), [`Renderer.shadowCast
 
 ### ResetBounds
 
-Shader driven animation can push vertices outside the mesh bounds and make the renderer cull too early. The script widens the world bounds while active and calls `ResetBounds` to hand control back to Unity when it is disabled. (prop script)
+Shader driven animation can push vertices outside the mesh bounds and make the renderer cull too early. While active, the script widens the world bounds; when it is disabled, `ResetBounds` hands control back to Unity. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -857,7 +867,7 @@ Combine with [`Renderer.bounds`](/wasm/api/types/unityengine/renderer#bounds), [
 
 ### ResetLocalBounds
 
-`localBounds` is the culling box in the renderer's own space, so it follows the prop as it moves. `ResetLocalBounds` drops the override once the wobble shader is idle again. (prop script)
+`localBounds` is the culling box in the renderer's own space and follows the prop as it moves. Once the wobble shader is idle again, `ResetLocalBounds` drops the override. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -890,7 +900,7 @@ Combine with [`Renderer.localBounds`](/wasm/api/types/unityengine/renderer#local
 
 ### SetMaterials
 
-`SetMaterials` replaces every material slot at once from a list and gives the renderer its own instances, the same as assigning `materials`. Use it when a script will tint the result afterwards. (prop script)
+`SetMaterials` replaces every material slot at once from a list and gives the renderer its own instances, the same as assigning `materials`. Use it when a script will tint the result afterwards. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -927,7 +937,7 @@ Combine with [`Renderer.SetSharedMaterials`](/wasm/api/types/unityengine/rendere
 
 ### SetPropertyBlock
 
-One shared material can show a different color on every tile because each renderer gets its own property block. This keeps batching friendly materials and avoids creating material instances. (prop script)
+Give each renderer its own property block and one shared material can show a different color on every tile. Materials stay batching friendly and no material instances get created. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -958,7 +968,7 @@ Combine with [`MaterialPropertyBlock`](/wasm/api/types/unityengine/materialprope
 
 ### SetSharedMaterials
 
-`SetSharedMaterials` assigns the material assets themselves to every slot, so all walls keep sharing the same materials and no instances are created. A world button switches the whole room between two themes. (world script)
+`SetSharedMaterials` assigns the material assets themselves to every slot. All walls keep sharing the same materials with no instances created, and a world button switches the whole room between two themes. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -995,7 +1005,7 @@ Combine with [`Renderer.sharedMaterials`](/wasm/api/types/unityengine/renderer#s
 
 ### shadowCastingMode
 
-`shadowCastingMode` controls whether the renderer casts shadows and whether it is drawn at all. `ShadowsOnly` hides the mesh while its shadow keeps falling on the ground, a common trick for spooky props. (prop script)
+`shadowCastingMode` controls whether the renderer casts shadows and whether it is drawn at all. With `ShadowsOnly` the mesh disappears but its shadow keeps falling on the ground, a common trick for spooky props. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1024,7 +1034,7 @@ Combine with [`Renderer.receiveShadows`](/wasm/api/types/unityengine/renderer#re
 
 ### sharedMaterial
 
-Assigning `sharedMaterial` swaps the asset without creating an instance, which is cheaper than changing `material`. Each press cycles the prop through prepared materials. (prop script)
+Assigning `sharedMaterial` swaps the asset without creating an instance and costs less than changing `material`. Each press cycles the prop through prepared materials. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1057,7 +1067,7 @@ Combine with [`Renderer.material`](/wasm/api/types/unityengine/renderer#material
 
 ### sharedMaterials
 
-`sharedMaterials` returns a copy of the slot array. To change one slot, edit the copy and assign the whole array back, as this TV does for its screen slot. (prop script)
+`sharedMaterials` returns a copy of the slot array. To change one slot, edit the copy and assign the whole array back, as the TV does for its screen slot. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1092,7 +1102,7 @@ Combine with [`Renderer.SetSharedMaterials`](/wasm/api/types/unityengine/rendere
 
 ### sortingLayerID
 
-`sortingLayerID` is the numeric id of the renderer's sorting layer, mostly used for sprites and particles. The script puts a set of renderers on the same layer as a reference and one step in front of it. (prop script)
+Mostly used for sprites and particles, `sortingLayerID` is the numeric id of the renderer's sorting layer. The script puts a set of renderers on the same layer as a reference and one step in front of it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1120,7 +1130,7 @@ Combine with [`Renderer.sortingOrder`](/wasm/api/types/unityengine/renderer#sort
 
 ### sortingLayerName
 
-`sortingLayerName` reads or sets the sorting layer by name. Only layers that exist in the project you built the content with are valid. (prop script)
+`sortingLayerName` reads or sets the sorting layer by name. Only layers that exist in the project you built the content with are valid. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1151,7 +1161,7 @@ Combine with [`Renderer.sortingLayerID`](/wasm/api/types/unityengine/renderer#so
 
 ### sortingOrder
 
-`sortingOrder` orders renderers within one sorting layer; higher values draw on top. A card table prop raises whichever card was picked last above the rest. (prop script)
+Within one sorting layer, renderers with a higher `sortingOrder` draw on top. A card table prop raises whichever card was picked last above the rest. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1179,7 +1189,7 @@ Combine with [`Renderer.sortingLayerID`](/wasm/api/types/unityengine/renderer#so
 
 ### staticShadowCaster
 
-`staticShadowCaster` marks a renderer as a caster that does not move, which lets render pipelines that cache shadows reuse it. Only set it on objects that stay still. (world script)
+`staticShadowCaster` marks a renderer as a caster that does not move, letting render pipelines that cache shadows reuse it. Set it only on objects that stay still. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1204,7 +1214,7 @@ Combine with [`Renderer.shadowCastingMode`](/wasm/api/types/unityengine/renderer
 
 ### worldToLocalMatrix
 
-`worldToLocalMatrix` moves a world position into the renderer's own space. Combined with `localBounds` it gives a 0 to 1 position across a flat canvas, the first step of a paint prop. (prop script)
+`worldToLocalMatrix` moves a world position into the renderer's own space. With `localBounds` it gives a 0 to 1 position across a flat canvas, the first step of a paint prop. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1232,8 +1242,8 @@ Combine with [`Renderer.localToWorldMatrix`](/wasm/api/types/unityengine/rendere
 
 ## Combine with
 
-These are often used together with this type: [`MeshRenderer`](/wasm/api/types/unityengine/meshrenderer), [`SkinnedMeshRenderer`](/wasm/api/types/unityengine/skinnedmeshrenderer), [`Material`](/wasm/api/types/unityengine/material), [`MaterialPropertyBlock`](/wasm/api/types/unityengine/materialpropertyblock).
+You will often use this type together with [`MeshRenderer`](/wasm/api/types/unityengine/meshrenderer), [`SkinnedMeshRenderer`](/wasm/api/types/unityengine/skinnedmeshrenderer), [`Material`](/wasm/api/types/unityengine/material) and [`MaterialPropertyBlock`](/wasm/api/types/unityengine/materialpropertyblock).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

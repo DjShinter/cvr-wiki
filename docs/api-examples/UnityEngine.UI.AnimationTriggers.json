@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.UI.AnimationTriggers",
-  "summary": "The animator trigger names a Selectable fires for normal, highlighted, pressed, selected and disabled states when its transition is set to Animation.",
+  "summary": "The animator trigger names a Selectable fires for its normal, highlighted, pressed, selected and disabled states when its transition is set to Animation.",
   "example": {
     "title": "Rename selectable animation triggers",
     "target": "world",
     "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ButtonTriggers : WasmBehaviour\n{\n    public Selectable button;\n\n    void Start()\n    {\n        button.transition = Selectable.Transition.Animation;\n        AnimationTriggers triggers = button.animationTriggers;\n        triggers.highlightedTrigger = \"Hover\";\n        triggers.pressedTrigger = \"Press\";\n        triggers.normalTrigger = \"Idle\";\n        Debug.Log($\"Disabled trigger: {triggers.disabledTrigger}\");\n    }\n}\n",
-    "explanation": "The selectable (a toggle, slider or other UI control) switches to animation transitions and its trigger names are changed to match the parameters in its animator controller."
+    "explanation": "The selectable (a toggle, slider or other UI control) is switched to animation transitions, and its trigger names are changed to match the parameters in its animator controller."
   },
   "combine": [
     "UnityEngine.UI.Selectable",
@@ -15,7 +15,7 @@
     "disabledTrigger": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class DisabledTriggerSetup : WasmBehaviour\n{\n    public Selectable button;\n    public Animator animator;\n\n    void Start()\n    {\n        button.transition = Selectable.Transition.Animation;\n        AnimationTriggers triggers = button.animationTriggers;\n        triggers.disabledTrigger = \"Greyed\";\n        animator.ResetTrigger(triggers.disabledTrigger);\n    }\n}\n",
-      "explanation": "`disabledTrigger` is the Animator trigger the selectable fires when it becomes non interactable. Set the transition to Animation so the triggers are used.",
+      "explanation": "Fired when the selectable becomes non interactable. `disabledTrigger` is only used while the transition is set to Animation.",
       "combine": [
         "UnityEngine.UI.Selectable.animationTriggers",
         "UnityEngine.Animator.SetTrigger"
@@ -24,7 +24,7 @@
     "highlightedTrigger": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class HighlightedTriggerSetup : WasmBehaviour\n{\n    public Selectable button;\n    public Animator animator;\n\n    void Start()\n    {\n        button.transition = Selectable.Transition.Animation;\n        AnimationTriggers triggers = button.animationTriggers;\n        triggers.highlightedTrigger = \"Glow\";\n        animator.ResetTrigger(triggers.highlightedTrigger);\n    }\n}\n",
-      "explanation": "`highlightedTrigger` is the Animator trigger the selectable fires when a pointer hovers it. Set the transition to Animation so the triggers are used.",
+      "explanation": "When a pointer hovers the selectable, it fires `highlightedTrigger` on its Animator. The transition must be set to Animation for any trigger to be used.",
       "combine": [
         "UnityEngine.UI.Selectable.animationTriggers",
         "UnityEngine.Animator.SetTrigger"
@@ -33,7 +33,7 @@
     "normalTrigger": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class NormalTriggerSetup : WasmBehaviour\n{\n    public Selectable button;\n    public Animator animator;\n\n    void Start()\n    {\n        button.transition = Selectable.Transition.Animation;\n        AnimationTriggers triggers = button.animationTriggers;\n        triggers.normalTrigger = \"Idle\";\n        animator.ResetTrigger(triggers.normalTrigger);\n    }\n}\n",
-      "explanation": "`normalTrigger` is the Animator trigger the selectable fires when it returns to its normal state. Set the transition to Animation so the triggers are used.",
+      "explanation": "`normalTrigger` fires as the selectable returns to its normal state, provided the transition is set to Animation.",
       "combine": [
         "UnityEngine.UI.Selectable.animationTriggers",
         "UnityEngine.Animator.SetTrigger"
@@ -42,7 +42,7 @@
     "pressedTrigger": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class PressedTriggerSetup : WasmBehaviour\n{\n    public Selectable button;\n    public Animator animator;\n\n    void Start()\n    {\n        button.transition = Selectable.Transition.Animation;\n        AnimationTriggers triggers = button.animationTriggers;\n        triggers.pressedTrigger = \"Squash\";\n        animator.ResetTrigger(triggers.pressedTrigger);\n    }\n}\n",
-      "explanation": "`pressedTrigger` is the Animator trigger the selectable fires while it is pressed. Set the transition to Animation so the triggers are used.",
+      "explanation": "The Animator trigger fired while the selectable is held down. Like the others, `pressedTrigger` needs the transition set to Animation.",
       "combine": [
         "UnityEngine.UI.Selectable.animationTriggers",
         "UnityEngine.Animator.SetTrigger"
@@ -51,7 +51,7 @@
     "selectedTrigger": {
       "target": "world",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class SelectedTriggerSetup : WasmBehaviour\n{\n    public Selectable button;\n    public Animator animator;\n\n    void Start()\n    {\n        button.transition = Selectable.Transition.Animation;\n        AnimationTriggers triggers = button.animationTriggers;\n        triggers.selectedTrigger = \"Focus\";\n        animator.ResetTrigger(triggers.selectedTrigger);\n    }\n}\n",
-      "explanation": "`selectedTrigger` is the Animator trigger the selectable fires when it is selected by navigation. Set the transition to Animation so the triggers are used.",
+      "explanation": "Navigation selecting the control fires `selectedTrigger` on its Animator. Set the transition to Animation or the triggers are ignored.",
       "combine": [
         "UnityEngine.UI.Selectable.animationTriggers",
         "UnityEngine.Animator.SetTrigger"

@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.ComputeBuffer",
-  "summary": "A GPU buffer for compute shaders and materials. World only. The WASM surface has no `SetData` or `GetData` on it, so it holds GPU side state; use a `GraphicsBuffer` when you need to upload or read back data.",
+  "summary": "A GPU buffer for compute shaders and materials, world only. The WASM surface has no `SetData` or `GetData` on it, so it can only hold GPU side state; use a `GraphicsBuffer` when you need to upload or read back data.",
   "example": {
     "title": "Persistent GPU particle state",
     "target": "world",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GpuParticles : WasmBehaviour\n{\n    public ComputeShader sim;\n    public Material drawMaterial;\n    public int particleCount = 65536;\n    private ComputeBuffer particles;\n    private int kernel;\n\n    void Start()\n    {\n        particles = new ComputeBuffer(particleCount, sizeof(float) * 6);\n        particles.name = \"Particles\";\n        kernel = sim.FindKernel(\"Simulate\");\n        sim.SetBuffer(kernel, \"_Particles\", particles);\n        drawMaterial.SetBuffer(\"_Particles\", particles);\n    }\n\n    void Update()\n    {\n        sim.SetFloat(\"_DeltaTime\", Time.deltaTime);\n        sim.Dispatch(kernel, particles.count / 64, 1, 1);\n    }\n\n    void OnDestroy()\n    {\n        if (particles != null && particles.IsValid()) particles.Release();\n    }\n}\n",
-    "explanation": "Keeps position and velocity for 65536 particles on the GPU in one buffer that the compute shader updates and the draw material reads, and releases it when the world unloads. The compute shader initialises the data itself on first run."
+    "explanation": "Keeps position and velocity for 65536 particles on the GPU in one buffer that the compute shader updates and the draw material reads, and releases it when the world unloads. The compute shader initialises the data itself on its first run."
   },
   "combine": [
     "UnityEngine.ComputeShader",
@@ -16,7 +16,7 @@
     "CopyCount": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HitCounter : WasmBehaviour\n{\n    public ComputeShader shader;\n    private ComputeBuffer hits;\n    private ComputeBuffer args;\n\n    void Start()\n    {\n        hits = new ComputeBuffer(1024, sizeof(float) * 4, ComputeBufferType.Append);\n        args = new ComputeBuffer(4, sizeof(int), ComputeBufferType.IndirectArguments);\n        int kernel = shader.FindKernel(\"FindHits\");\n        hits.SetCounterValue(0);\n        shader.SetBuffer(kernel, \"_Hits\", hits);\n        shader.Dispatch(kernel, 16, 1, 1);\n        ComputeBuffer.CopyCount(hits, args, 0);\n    }\n\n    void OnDestroy() { hits.Release(); args.Release(); }\n}\n",
-      "explanation": "`CopyCount` copies an append buffer's hidden counter into another buffer, typically the arguments buffer for `DispatchIndirect` or indirect drawing, so the GPU knows how many items were appended.",
+      "explanation": "Copies an append buffer's hidden counter into another buffer, usually the arguments buffer for `DispatchIndirect` or indirect drawing. After `CopyCount` the GPU knows how many items were appended.",
       "combine": [
         "UnityEngine.ComputeBuffer.SetCounterValue",
         "UnityEngine.ComputeShader.DispatchIndirect"
@@ -25,7 +25,7 @@
     "Dispose": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ScopedBuffer : WasmBehaviour\n{\n    public ComputeShader shader;\n\n    void Start()\n    {\n        ComputeBuffer temp = new ComputeBuffer(256, sizeof(float));\n        shader.SetBuffer(0, \"_Temp\", temp);\n        shader.Dispatch(0, 4, 1, 1);\n        temp.Dispose();\n    }\n}\n",
-      "explanation": "`Dispose` frees the GPU memory, the same as `Release`. Use it for short lived scratch buffers as soon as the dispatch that needs them is done.",
+      "explanation": "Frees the GPU memory, exactly like `Release`. Reach for `Dispose` on short lived scratch buffers as soon as the dispatch that needs them is done.",
       "combine": [
         "UnityEngine.ComputeBuffer.Release",
         "UnityEngine.ComputeShader.Dispatch"
@@ -34,7 +34,7 @@
     "IsValid": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SafeRelease : WasmBehaviour\n{\n    public ComputeShader shader;\n    private ComputeBuffer data;\n\n    void Start()\n    {\n        data = new ComputeBuffer(512, sizeof(float) * 3);\n        shader.SetBuffer(0, \"_Data\", data);\n    }\n\n    void OnDisable()\n    {\n        if (data != null && data.IsValid()) data.Release();\n    }\n}\n",
-      "explanation": "`IsValid` is false once a buffer was released, so checking it avoids releasing twice when OnDisable and OnDestroy both clean up.",
+      "explanation": "Once a buffer has been released `IsValid` returns false. Check it when OnDisable and OnDestroy both clean up, otherwise you release twice.",
       "combine": [
         "UnityEngine.ComputeBuffer.Release",
         "UnityEngine.ComputeBuffer.Dispose"
@@ -43,7 +43,7 @@
     "Release": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ParticleBuffer : WasmBehaviour\n{\n    public ComputeShader shader;\n    private ComputeBuffer particles;\n\n    void Start()\n    {\n        particles = new ComputeBuffer(4096, sizeof(float) * 8);\n        shader.SetBuffer(0, \"_Particles\", particles);\n    }\n\n    void OnDestroy()\n    {\n        particles?.Release();\n    }\n}\n",
-      "explanation": "`Release` frees the buffer's GPU memory. Always release in OnDestroy, or the memory leaks until the world unloads.",
+      "explanation": "Frees the buffer's GPU memory. Always call `Release` in OnDestroy, or the memory leaks until the world unloads.",
       "combine": [
         "UnityEngine.ComputeBuffer.IsValid",
         "UnityEngine.ComputeBuffer.Dispose"
@@ -52,7 +52,7 @@
     "SetCounterValue": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ResetAppend : WasmBehaviour\n{\n    public ComputeShader shader;\n    private ComputeBuffer found;\n\n    void Start()\n    {\n        found = new ComputeBuffer(2048, sizeof(float) * 3, ComputeBufferType.Append);\n        shader.SetBuffer(0, \"_Found\", found);\n    }\n\n    void Update()\n    {\n        found.SetCounterValue(0);\n        shader.Dispatch(0, 32, 1, 1);\n    }\n\n    void OnDestroy() { found.Release(); }\n}\n",
-      "explanation": "`SetCounterValue` resets the hidden counter of an append or counter buffer. Zeroing it each frame before the dispatch starts the list fresh.",
+      "explanation": "`SetCounterValue` resets the hidden counter of an append or counter buffer. Set it to zero each frame before the dispatch and the list starts fresh.",
       "combine": [
         "UnityEngine.ComputeBuffer.CopyCount",
         "UnityEngine.ComputeBufferType"
@@ -61,7 +61,7 @@
     "count": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DispatchSizing : WasmBehaviour\n{\n    public ComputeShader shader;\n    private ComputeBuffer points;\n\n    void Start()\n    {\n        points = new ComputeBuffer(10000, sizeof(float) * 3);\n        shader.SetBuffer(0, \"_Points\", points);\n        int groups = Mathf.CeilToInt(points.count / 64f);\n        shader.Dispatch(0, groups, 1, 1);\n    }\n\n    void OnDestroy() { points.Release(); }\n}\n",
-      "explanation": "`count` is the number of elements the buffer holds. Dividing by the kernel's thread group size gives how many groups to dispatch.",
+      "explanation": "How many elements the buffer holds. Divide `count` by the kernel's thread group size to get the number of groups to dispatch.",
       "combine": [
         "UnityEngine.ComputeBuffer.stride",
         "UnityEngine.ComputeShader.Dispatch"
@@ -70,7 +70,7 @@
     "stride": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BufferBudget : WasmBehaviour\n{\n    public ComputeShader shader;\n    private ComputeBuffer grid;\n\n    void Start()\n    {\n        grid = new ComputeBuffer(128 * 128, sizeof(float) * 4);\n        Debug.Log($\"Grid buffer uses {grid.count * grid.stride / 1024} KB of GPU memory\");\n    }\n\n    void OnDestroy() { grid.Release(); }\n}\n",
-      "explanation": "`stride` is the size of one element in bytes and must match the struct in the shader. Multiplying by `count` gives the memory the buffer takes.",
+      "explanation": "The size of one element in bytes, which must match the struct in the shader. `stride` times `count` is the memory the buffer takes.",
       "combine": [
         "UnityEngine.ComputeBuffer.count",
         "UnityEngine.ComputeBuffer.Release"
@@ -79,7 +79,7 @@
     "name": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class NamedBuffer : WasmBehaviour\n{\n    public ComputeShader shader;\n    private ComputeBuffer heights;\n\n    void Start()\n    {\n        heights = new ComputeBuffer(256 * 256, sizeof(float));\n        heights.name = \"Terrain Heights\";\n        shader.SetBuffer(0, \"_Heights\", heights);\n    }\n\n    void OnDestroy() { heights.Release(); }\n}\n",
-      "explanation": "`name` labels the buffer in graphics debuggers and the frame debugger, which helps when a world uses several buffers.",
+      "explanation": "Labels the buffer in graphics debuggers and the frame debugger. Setting `name` pays off once a world has several buffers.",
       "combine": [
         "UnityEngine.ComputeBuffer.count",
         "UnityEngine.ComputeShader.SetBuffer"

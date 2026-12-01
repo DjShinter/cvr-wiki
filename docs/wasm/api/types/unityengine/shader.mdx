@@ -4,15 +4,17 @@ description: "UnityEngine.Shader for ChilloutVR WASM scripts: 33 bound members, 
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: A compiled shader. Scripts read shader metadata such as property names, types, ranges and passes, cache property ids with `PropertyToID`, and in worlds set shader globals with names that start with `_CCK`, `_AudioTexture` or `_Udon`. It has 33 bound members and works in worlds and props. Of these, 9 members are world-only, so props and avatars get a stub that does nothing. In avatars, 24 members throw in the current game build and none run.
+A compiled shader. Scripts read shader metadata such as property names, types, ranges and passes, and cache property ids with `PropertyToID`. In worlds they can also set shader globals whose names start with `_CCK`, `_AudioTexture` or `_Udon`. Scripts in worlds and props can use 33 bound members, although 9 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 24 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="limited" avatar="limited" />
 
-Unity reference: [UnityEngine.Shader](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/shader) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/shader); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Drive a world wide shader tint** (world script). A world script drives a day and night tint that every shader in the world can read as `_CCKWorldTint` and `_CCKDayTime`. Shader globals are world only, and the game only accepts ids for names starting with `_CCK`, `_AudioTexture` or `_Udon`.
+### Drive a world wide shader tint
+
+A world script drives a day and night tint that every shader in the world can read as `_CCKWorldTint` and `_CCKDayTime`. Shader globals are world only, and the game accepts ids only for names starting with `_CCK`, `_AudioTexture` or `_Udon`. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -39,7 +41,15 @@ public partial class WorldTint : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -81,7 +91,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### FindPassTagValue
 
-`FindPassTagValue` reads a tag such as `LightMode` from a pass, optionally in a specific SubShader. An empty name means the tag is not set. (prop script)
+`FindPassTagValue` reads a tag such as `LightMode` from a pass, optionally in a specific SubShader. An empty name means the tag is not set. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -113,7 +123,7 @@ Combine with [`ShaderTagId`](/wasm/api/types/unityengine-rendering/shadertagid),
 
 ### FindPropertyIndex
 
-`FindPropertyIndex` turns a property name into its index for the `GetProperty*` queries, or -1 when the shader does not have it. Here it lets a 0 to 1 slider map onto whatever range the shader declares. (prop script)
+Turns a property name into its index for the `GetProperty*` queries, or returns -1 when the shader does not have it. Here `FindPropertyIndex` lets a 0 to 1 slider map onto whatever range the shader declares. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -150,7 +160,7 @@ Combine with [`Shader.GetPropertyRangeLimits`](/wasm/api/types/unityengine/shade
 
 ### FindSubshaderTagValue
 
-`FindSubshaderTagValue` reads a SubShader tag such as `Queue` or `RenderType` by SubShader index. Loop up to `subshaderCount` to inspect each one. (prop script)
+Reads a SubShader tag such as `Queue` or `RenderType` by SubShader index. To inspect each one, call `FindSubshaderTagValue` in a loop up to `subshaderCount`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -180,7 +190,7 @@ Combine with [`Shader.subshaderCount`](/wasm/api/types/unityengine/shader#subsha
 
 ### FindTextureStack
 
-`FindTextureStack` reports whether a texture property belongs to a streaming virtual texturing stack. ChilloutVR content rarely uses virtual texturing, so this normally finds nothing. (prop script)
+`FindTextureStack` reports whether a texture property belongs to a streaming virtual texturing stack. ChilloutVR content rarely uses virtual texturing, and in practice this normally finds nothing. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -210,7 +220,7 @@ Combine with [`Shader.GetPropertyType`](/wasm/api/types/unityengine/shader#getpr
 
 ### GetPassCountInSubshader
 
-`GetPassCountInSubshader` returns how many passes a given SubShader has, unlike `passCount` which only covers the active one. (prop script)
+How many passes a given SubShader has. Use `GetPassCountInSubshader` for any SubShader; `passCount` only covers the active one. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -235,7 +245,7 @@ Combine with [`Shader.subshaderCount`](/wasm/api/types/unityengine/shader#subsha
 
 ### GetPropertyCount
 
-`GetPropertyCount` is the number of properties in the shader's Properties block. Iterating from 0 to the count with the other `GetProperty*` methods lists every property. (prop script)
+The number of properties in the shader's Properties block. Iterate from 0 to `GetPropertyCount` with the other `GetProperty*` methods to list every property. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -263,7 +273,7 @@ Combine with [`Shader.GetPropertyName`](/wasm/api/types/unityengine/shader#getpr
 
 ### GetPropertyDefaultFloatValue
 
-`GetPropertyDefaultFloatValue` returns the default written in the shader for a float or range property. A reset button puts every float back to the shader's defaults. (prop script)
+The default written in the shader for a float or range property. A reset button uses `GetPropertyDefaultFloatValue` to put every float back to the shader's defaults. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -295,7 +305,7 @@ Combine with [`Shader.GetPropertyNameId`](/wasm/api/types/unityengine/shader#get
 
 ### GetPropertyDefaultIntValue
 
-`GetPropertyDefaultIntValue` returns the default of a property declared as `Integer`. Comparing it with the material shows which integer settings were changed. (prop script)
+For a property declared as `Integer`, `GetPropertyDefaultIntValue` returns its default. Compare it with the material to see which integer settings were changed. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -327,7 +337,7 @@ Combine with [`Material.GetInteger`](/wasm/api/types/unityengine/material#getint
 
 ### GetPropertyDefaultVectorValue
 
-`GetPropertyDefaultVectorValue` returns the default of a color or vector property as a `Vector4`. The button restores every color to the shader's own default. (prop script)
+`GetPropertyDefaultVectorValue` gives the default of a color or vector property as a `Vector4`. Pressing the button restores every color to the shader's own default. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -359,7 +369,7 @@ Combine with [`Material.SetColor`](/wasm/api/types/unityengine/material#setcolor
 
 ### GetPropertyDescription
 
-`GetPropertyDescription` returns the display name of a property, the label you see in the material inspector, which is handy for building an in world settings panel. (prop script)
+The display name of a property, the same label you see in the material inspector. `GetPropertyDescription` is what you want for an in world settings panel. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -387,7 +397,7 @@ Combine with [`Shader.GetPropertyName`](/wasm/api/types/unityengine/shader#getpr
 
 ### GetPropertyFlags
 
-`GetPropertyFlags` returns attributes such as `HideInInspector`, `MainColor` or `HDR`. The script lists only properties a user should see and marks the main color. (prop script)
+Attributes such as `HideInInspector`, `MainColor` or `HDR` come back from `GetPropertyFlags`. The script lists only properties a user should see and marks the main color. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -418,7 +428,7 @@ Combine with [`Shader.GetPropertyDescription`](/wasm/api/types/unityengine/shade
 
 ### GetPropertyName
 
-`GetPropertyName` returns the property name used in code, such as `_EmissionColor`. Searching by name lets one script work with several shaders that name their emission differently. (prop script)
+`GetPropertyName` returns the property name used in code, such as `_EmissionColor`. Search by name and one script can work with several shaders that name their emission differently. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -451,7 +461,7 @@ Combine with [`Shader.GetPropertyNameId`](/wasm/api/types/unityengine/shader#get
 
 ### GetPropertyNameId
 
-`GetPropertyNameId` returns the same id `Shader.PropertyToID` would give for that property's name, ready for the fast id overloads of `Material`. (prop script)
+Gives the same id `Shader.PropertyToID` would return for that property's name. Ids from `GetPropertyNameId` are ready for the fast id overloads of `Material`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -483,7 +493,7 @@ Combine with [`Shader.PropertyToID`](/wasm/api/types/unityengine/shader#property
 
 ### GetPropertyRangeLimits
 
-`GetPropertyRangeLimits` returns the min and max of a `Range` property as a `Vector2`. Clamping to it keeps values sent from a UI slider inside what the shader expects. (prop script)
+The min and max of a `Range` property as a `Vector2`. Clamp to what `GetPropertyRangeLimits` returns and values sent from a UI slider stay inside what the shader expects. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -518,7 +528,7 @@ Combine with [`Shader.FindPropertyIndex`](/wasm/api/types/unityengine/shader#fin
 
 ### GetPropertyTextureDefaultName
 
-`GetPropertyTextureDefaultName` returns the built in default of a texture property, such as `white` or `bump`. It tells you what the shader samples when the slot is empty. (prop script)
+The built in default of a texture property, such as `white` or `bump`. `GetPropertyTextureDefaultName` tells you what the shader samples when the slot is empty. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -548,7 +558,7 @@ Combine with [`Texture2D.whiteTexture`](/wasm/api/types/unityengine/texture2d#wh
 
 ### GetPropertyTextureDimension
 
-`GetPropertyTextureDimension` tells you whether a texture property expects a 2D texture, a cubemap, a 3D texture or an array. Assigning the wrong kind leaves the slot empty. (prop script)
+Use `GetPropertyTextureDimension` to see whether a texture property expects a 2D texture, a cubemap, a 3D texture or an array. Assign the wrong kind and the slot stays empty. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -579,7 +589,7 @@ Combine with [`Shader.GetPropertyType`](/wasm/api/types/unityengine/shader#getpr
 
 ### GetPropertyType
 
-`GetPropertyType` returns the declared type of a property: color, vector, float, range, texture or integer. It decides which `Material` setter you should call. (prop script)
+The declared type of a property: color, vector, float, range, texture or integer. Check `GetPropertyType` to pick the right `Material` setter. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -614,7 +624,7 @@ Combine with [`Shader.GetPropertyName`](/wasm/api/types/unityengine/shader#getpr
 
 ### isSupported
 
-`isSupported` is false when no SubShader of the shader can run on the current hardware. Choosing a fallback material avoids pink or invisible objects. (prop script)
+`isSupported` is false when no SubShader of the shader can run on the current hardware. Pick a fallback material in that case to avoid pink or invisible objects. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -640,7 +650,7 @@ Combine with [`Material.shader`](/wasm/api/types/unityengine/material#shader), [
 
 ### keywordSpace
 
-`keywordSpace` holds every local keyword the shader declares, so you can list them or find one with `FindKeyword` before toggling it on a material. (prop script)
+Every local keyword the shader declares lives in `keywordSpace`. List them, or find one with `FindKeyword`, before toggling it on a material. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -668,7 +678,7 @@ Combine with [`LocalKeyword`](/wasm/api/types/unityengine-rendering/localkeyword
 
 ### maximumLOD
 
-`maximumLOD` limits which SubShaders of this shader are used, based on their `LOD` value; -1 removes the limit. It only helps with shaders that ship several SubShaders. (prop script)
+Limits which SubShaders of this shader are used, based on their `LOD` value; setting `maximumLOD` to -1 removes the limit. It only helps with shaders that ship several SubShaders. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -695,7 +705,7 @@ Combine with [`Shader.subshaderCount`](/wasm/api/types/unityengine/shader#subsha
 
 ### passCount
 
-`passCount` is the number of passes in the shader's active SubShader, which is a rough measure of how expensive it is to draw. (prop script)
+`passCount` is the number of passes in the shader's active SubShader, a rough measure of how expensive it is to draw. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -719,7 +729,7 @@ Combine with [`Material.passCount`](/wasm/api/types/unityengine/material#passcou
 
 ### PropertyToID
 
-`PropertyToID` converts a property name into an int id that stays the same for the session. Cache ids in static fields and use the id overloads. In world scripts it is also the only way to get an id that `SetGlobal*` accepts. (prop script)
+`PropertyToID` converts a property name into an int id that stays the same for the session. Cache ids in static fields and use the id overloads. In world scripts it is also the only way to get an id that `SetGlobal*` accepts. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -753,7 +763,7 @@ Combine with [`MaterialPropertyBlock.SetColor`](/wasm/api/types/unityengine/mate
 
 ### renderQueue
 
-`renderQueue` on a shader is the queue its `Queue` tag declares. Comparing it with the material's queue shows which materials override the draw order. (prop script)
+On a shader, `renderQueue` is the queue its `Queue` tag declares. Compare it with the material's queue to see which materials override the draw order. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -781,7 +791,7 @@ Combine with [`Material.renderQueue`](/wasm/api/types/unityengine/material#rende
 
 ### SetGlobalColor
 
-`SetGlobalColor` sets a color every shader can read. A cave trigger changes the fog color for the local player only, since globals are per client. Global names must start with `_CCK`, `_AudioTexture` or `_Udon`; any other id throws, and written globals are reset when the world unloads. (world script)
+`SetGlobalColor` sets a color every shader can read. Globals are per client, and a cave trigger uses that to change the fog color for the local player only. Global names must start with `_CCK`, `_AudioTexture` or `_Udon`; any other id throws, and written globals are reset when the world unloads. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -815,7 +825,7 @@ Combine with [`Shader.PropertyToID`](/wasm/api/types/unityengine/shader#property
 
 ### SetGlobalFloat
 
-`SetGlobalFloat` sets one float for every shader. World materials read `_CCKRain` to fade in wet surfaces as the rain starts. Global names must start with `_CCK`, `_AudioTexture` or `_Udon`; any other id throws, and written globals are reset when the world unloads. (world script)
+One float for every shader. World materials read `_CCKRain`, set with `SetGlobalFloat`, and fade in wet surfaces as the rain starts. As with every global setter, the name has to start with `_CCK`, `_AudioTexture` or `_Udon` (other ids throw), and the value is reset when the world unloads. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -848,7 +858,7 @@ Combine with [`Shader.SetGlobalColor`](/wasm/api/types/unityengine/shader#setglo
 
 ### SetGlobalFloatArray
 
-`SetGlobalFloatArray` publishes a float array to every shader, here eight fake beat bands for dance floor effects. Global names must start with `_CCK`, `_AudioTexture` or `_Udon`; any other id throws, and written globals are reset when the world unloads. (world script)
+Dance floor effects get eight fake beat bands through `SetGlobalFloatArray`, which publishes a float array to every shader. Only names starting with `_CCK`, `_AudioTexture` or `_Udon` are allowed and any other id throws; written globals are reset when the world unloads. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -878,7 +888,7 @@ Combine with [`Shader.SetGlobalVectorArray`](/wasm/api/types/unityengine/shader#
 
 ### SetGlobalInteger
 
-`SetGlobalInteger` sets one integer for every shader. A world settings menu lets each player lower the effect quality on their own client. Global names must start with `_CCK`, `_AudioTexture` or `_Udon`; any other id throws, and written globals are reset when the world unloads. (world script)
+Sets one integer for every shader. A world settings menu calls `SetGlobalInteger` to let each player lower the effect quality on their own client. The global name must start with `_CCK`, `_AudioTexture` or `_Udon`, other ids throw, and the world unloading resets what you wrote. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -908,7 +918,7 @@ Combine with [`Shader.SetGlobalFloat`](/wasm/api/types/unityengine/shader#setglo
 
 ### SetGlobalMatrix
 
-`SetGlobalMatrix` publishes one matrix to every shader. Sending the sun's `worldToLocalMatrix` lets terrain shaders project moving cloud shadows. Global names must start with `_CCK`, `_AudioTexture` or `_Udon`; any other id throws, and written globals are reset when the world unloads. (world script)
+Publishes one matrix to every shader. Send the sun's `worldToLocalMatrix` with `SetGlobalMatrix` and terrain shaders can project moving cloud shadows. Names other than those starting with `_CCK`, `_AudioTexture` or `_Udon` throw, and written globals are reset when the world unloads. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -934,7 +944,7 @@ Combine with [`Transform.worldToLocalMatrix`](/wasm/api/types/unityengine/transf
 
 ### SetGlobalMatrixArray
 
-`SetGlobalMatrixArray` publishes an array of matrices, here one per portal frame so world shaders can draw a glow around each. Global names must start with `_CCK`, `_AudioTexture` or `_Udon`; any other id throws, and written globals are reset when the world unloads. (world script)
+`SetGlobalMatrixArray` sends an array of matrices to every shader, here one per portal frame, and world shaders draw a glow around each. Global names must start with `_CCK`, `_AudioTexture` or `_Udon`; any other id throws, and the values are reset when the world unloads. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -964,7 +974,7 @@ Combine with [`Shader.SetGlobalMatrix`](/wasm/api/types/unityengine/shader#setgl
 
 ### SetGlobalTexture
 
-`SetGlobalTexture` makes one texture available to all shaders under a name, so every minimap screen samples `_CCKMinimap` without its own material reference. Global names must start with `_CCK`, `_AudioTexture` or `_Udon`; any other id throws, and written globals are reset when the world unloads. (world script)
+Makes one texture available to all shaders under a name. After `SetGlobalTexture`, every minimap screen samples `_CCKMinimap` without needing its own material reference. The name must start with `_CCK`, `_AudioTexture` or `_Udon` or the call throws, and written globals are reset when the world unloads. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own or other content" />
 
@@ -999,7 +1009,7 @@ Combine with [`RenderTexture`](/wasm/api/types/unityengine/rendertexture), [`Cam
 
 ### SetGlobalVector
 
-`SetGlobalVector` publishes four floats to every shader. Sending the local player's position lets grass bend away from them on their own screen. Global names must start with `_CCK`, `_AudioTexture` or `_Udon`; any other id throws, and written globals are reset when the world unloads. (world script)
+Four floats for every shader. Publishing the local player's position with `SetGlobalVector` lets grass bend away from them on their own screen. Global names are limited to the `_CCK`, `_AudioTexture` and `_Udon` prefixes (any other id throws), and they are reset when the world unloads. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -1027,7 +1037,7 @@ Combine with [`LocalPlayer.PlayerObject`](/wasm/api/types/cvr/localplayer#player
 
 ### SetGlobalVectorArray
 
-`SetGlobalVectorArray` publishes an array of vectors. The array is sized for 32 players up front, because the first call fixes its length. Global names must start with `_CCK`, `_AudioTexture` or `_Udon`; any other id throws, and written globals are reset when the world unloads. (world script)
+Publishes an array of vectors. The first `SetGlobalVectorArray` call fixes the array's length, which is why it is sized for 32 players up front. Global names must start with `_CCK`, `_AudioTexture` or `_Udon`; any other id throws, and written globals are reset when the world unloads. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -1061,7 +1071,7 @@ Combine with [`Player.GetAllPlayers`](/wasm/api/types/cvr/player#getallplayers),
 
 ### subshaderCount
 
-`subshaderCount` is how many SubShaders the shader has. Only shaders with more than one can switch to a cheaper version through `maximumLOD`. (prop script)
+How many SubShaders the shader has. Only shaders whose `subshaderCount` is above one can switch to a cheaper version through `maximumLOD`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1086,8 +1096,8 @@ Combine with [`Shader.maximumLOD`](/wasm/api/types/unityengine/shader#maximumlod
 
 ## Combine with
 
-These are often used together with this type: [`Material`](/wasm/api/types/unityengine/material), [`MaterialPropertyBlock`](/wasm/api/types/unityengine/materialpropertyblock), [`ShaderTagId`](/wasm/api/types/unityengine-rendering/shadertagid).
+You will often use this type together with [`Material`](/wasm/api/types/unityengine/material), [`MaterialPropertyBlock`](/wasm/api/types/unityengine/materialpropertyblock) and [`ShaderTagId`](/wasm/api/types/unityengine-rendering/shadertagid).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

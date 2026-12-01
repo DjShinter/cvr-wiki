@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.UI.Dropdown.OptionDataList",
-  "summary": "A wrapper that holds a list of Dropdown options. Nothing bound returns one, so in scripts it is mostly a holder you build yourself before copying its `options` into a dropdown.",
+  "summary": "A wrapper that holds a list of Dropdown options. Nothing bound returns one, and in scripts it is mostly a holder you build yourself before copying its `options` into a dropdown.",
   "example": {
     "title": "Keep option sets and swap them",
     "target": "world",
     "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class OptionSets : WasmBehaviour\n{\n    public Dropdown dropdown;\n    private Dropdown.OptionDataList colors = new Dropdown.OptionDataList();\n    private Dropdown.OptionDataList sizes = new Dropdown.OptionDataList();\n\n    void Start()\n    {\n        // options returns a copy, so assign a whole list instead of adding to it\n        colors.options = new List<Dropdown.OptionData> { new Dropdown.OptionData(\"Red\"), new Dropdown.OptionData(\"Blue\") };\n        sizes.options = new List<Dropdown.OptionData> { new Dropdown.OptionData(\"Small\"), new Dropdown.OptionData(\"Large\") };\n    }\n\n    [ExternallyVisible]\n    public void ShowSizes(bool showSizes)\n    {\n        dropdown.ClearOptions();\n        dropdown.AddOptions((showSizes ? sizes : colors).options);\n    }\n}\n",
-    "explanation": "Two option lists are prepared once and the dropdown switches between them. The `options` getter returns a copy, so each list is filled by assigning a whole `List<Dropdown.OptionData>`. A plain list passed straight to `AddOptions` works just as well."
+    "explanation": "Two option lists are prepared once and the dropdown switches between them. Because the `options` getter returns a copy, each list is filled by assigning a whole `List<Dropdown.OptionData>`. A plain list passed straight to `AddOptions` works just as well."
   },
   "combine": [
     "UnityEngine.UI.Dropdown",
@@ -15,7 +15,7 @@
     "options": {
       "target": "prop",
       "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ModeMenu : WasmBehaviour\n{\n    public Dropdown dropdown;\n    public string[] modes = { \"Free play\", \"Race\", \"Tag\" };\n\n    void Start()\n    {\n        Dropdown.OptionDataList list = new Dropdown.OptionDataList();\n        List<Dropdown.OptionData> entries = new List<Dropdown.OptionData>();\n        foreach (string m in modes) entries.Add(new Dropdown.OptionData(m));\n        list.options = entries; // the getter returns a copy, so assign the whole list\n        dropdown.ClearOptions();\n        dropdown.AddOptions(list.options);\n    }\n}\n",
-      "explanation": "options is the List of OptionData entries held by the list. Its getter returns a copy, so fill a new list and assign it; passing it to AddOptions then sets up the world's game mode dropdown.",
+      "explanation": "The List of OptionData entries held by the list. Its getter returns a copy: fill a new list and assign it. Passing it to AddOptions then sets up the world's game mode dropdown.",
       "combine": [
         "UnityEngine.UI.Dropdown.AddOptions",
         "UnityEngine.UI.Dropdown.OptionData"

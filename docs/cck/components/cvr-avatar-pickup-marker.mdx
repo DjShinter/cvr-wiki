@@ -1,18 +1,18 @@
 ---
 title: "CVR Avatar Pickup Marker"
-description: "Deprecated avatar pedestal marker; the game now backs it with a CVR Content Placard. Use CVR Content Placard for new worlds."
+description: "Deprecated avatar pedestal marker that the game now backs with a CVR Content Placard; use CVR Content Placard in new worlds."
 source: "ABI.CCK.Components.CVRAvatarPickupMarker (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Marks a spot in a world where players can preview and switch to an avatar. Since CCK 4.0.2 it is deprecated in favour of [CVR Content Placard](cvr-content-placard), which the game uses behind the scenes anyway.
+An Avatar Pickup Marker marks a spot in a world where players can preview an avatar and switch to it. It has been deprecated since CCK 4.0.2 in favour of [CVR Content Placard](cvr-content-placard), which is what the game uses behind it anyway.
 
 <Badge text="Whitelisted: Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
 
 ## Status
 
-CCK 4.0.2 hides this component from the Add Component menu with the comment "Deprecated, use CVRContentPlacard instead". The inspector shows the same warning and a **Convert to CVRContentPlacard** button. The button adds (or reuses) a `CVRContentPlacard` with `contentType = Avatar` and the same GUID, then removes the marker. The conversion supports undo and multi-object editing.
+CCK 4.0.2 hides the component from the Add Component menu with the comment "Deprecated, use CVRContentPlacard instead", and the inspector shows the same warning next to a **Convert to CVRContentPlacard** button. Clicking it adds a `CVRContentPlacard` (or reuses one that is already there) with `contentType = Avatar` and the same GUID, then removes the marker. The conversion supports undo and multi-object editing.
 
-Existing markers keep working. In `Start`, the game adds a `CVRContentPlacard` to the same GameObject, set to `PlacardContentType.Avatar` with `avatarGuid`, and forwards every method to it.
+Markers you already placed keep working. In `Start`, the game adds a `CVRContentPlacard` to the same GameObject, sets it to `PlacardContentType.Avatar` with `avatarGuid`, and forwards every method call to it.
 
 ## Fields
 
@@ -30,7 +30,7 @@ Existing markers keep working. In `Start`, the game adds a `CVRContentPlacard` t
 | `SetGuid(string)` | Legacy wrapper around `TrySetGuid` that doesn't return the result. |
 
 :::tip[Details page rate limit]
-Opening a details page from a placard is rate-limited to once every three seconds. The limit is global and shared by every placard and marker.
+A placard can open a details page at most once every three seconds. The limit is global, so every placard and marker shares it.
 :::
 
 ## Related

@@ -1,19 +1,17 @@
 ---
 title: Idle Game
-description: Idle / incremental game with offline progress and FileStorage persistence. World context.
+description: An idle game for worlds that keeps earning while the player is away and saves its state with FileStorage.
 tags: [wasm, examples, world, game, idle]
 source: docs/examples/world/Idle.cs
 ---
 
-TL;DR: Resources accumulate at `perSecond` per second, even while the player isn't in the world. When they return, offline progress is calculated from a persisted Unix-ms timestamp. Uses `BufferWriter` and `BufferReader` to pack state into a compact binary save and `FileStorage` to persist it. Requires the `FileStorageApiAllowed` world permission.
-
-**Context**: World. `FileStorage` and `WorldPermissions` are only bound for worlds.
+In this idle game, resources accumulate at `perSecond` per second, even while the player isn't in the world. When they come back, offline progress is calculated from a saved Unix-ms timestamp. The state is packed into a compact binary save with `BufferWriter` and `BufferReader` and stored with `FileStorage`, so the script needs the `FileStorageApiAllowed` world permission. It only runs in a world, because `FileStorage` and `WorldPermissions` are only bound for worlds.
 
 ## Scene setup
 
 You need a world Canvas with `resourceLabel` (TMP) and `statusLabel` (TMP), and three buttons (Save, Load and Reset) wired to the `[ExternallyVisible]` methods `OnSaveClicked`, `OnLoadClicked` and `OnResetClicked`.
 
-Add an `Idle` component on the world root with the TMP fields wired, `perSecond` set to your desired rate, and `saveFileName` set to a stable path (default `idle-save.bin`).
+Add an `Idle` component on the world root, wire the TMP fields, set `perSecond` to the rate you want and set `saveFileName` to a stable path (default `idle-save.bin`).
 
 ## Save format
 
@@ -23,52 +21,40 @@ Add an `Idle` component on the world root with the TMP fields wired, `perSecond`
 [8 bytes ] lastTickUnixMs (long)
 ```
 
-17 bytes per save. The packing is plain guest code; the only host calls are one `FileStorage.WriteFile(saveFileName, w.Span)` on save and one `FileStorage.ReadFile` on load.
+That is 17 bytes per save. The packing is plain guest code, so the only host calls are one `FileStorage.WriteFile(saveFileName, w.Span)` on save and one `FileStorage.ReadFile` on load.
 
 ## Offline progress
 
-The key trick: instead of saving "current resources" and decoupling time, save `(resources, lastTickUnixMs)` together. On load:
+The trick is to save `(resources, lastTickUnixMs)` together, instead of saving the current resources on their own with no record of when. On load the script does this:
 
-1. Read persisted `(resources, lastTickUnixMs)`.
+1. Read the saved `(resources, lastTickUnixMs)`.
 2. Compute `offlineSeconds = (now - lastTickUnixMs) / 1000`.
-3. `resources += offlineSeconds * perSecond`.
+3. Add it with `resources += offlineSeconds * perSecond`.
 4. Set `lastTickUnixMs = now`.
 
-Now the live `Update` loop only needs to handle *online* progress: accumulate in real time from the last tick.
+After that the live `Update` loop only has to handle progress while the player is online, accumulating in real time from the last tick.
 
-## Dos
+## Tips and common mistakes
 
-**Use `DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()`** for wall-clock time. The module reads the clock through WASI, so UTC time is correct inside the sandbox.
+For wall-clock time use `DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()`. The module reads the clock through WASI, so UTC time is correct inside the sandbox. `Time.time` is the wrong clock here: it resets across scene loads and doesn't tick while the player is away.
 
-**Save on discrete events** (button press, upgrade, quit). Don't save every frame.
+Save on discrete events such as a button press, an upgrade or quitting, never every frame. `FileStorage.WriteFile` is a full-rewrite host call with a quota.
 
-**Version your save format.** A single byte lets you migrate silently without losing saves when you change the schema.
+Put a version byte at the start of the save. That single byte lets you migrate old saves silently when you change the schema instead of losing them. Skip JSON: reflection-based serializers need reflection, which the module disables by default, and a 17-byte binary blob is far cheaper than parsing text. Keep resources in a `double` or an integer type, because a `float` loses precision once the value passes about 16 million.
 
-**Gate every access** on `WorldPermissions.CurrentPermissions.FileStorageApiAllowed`. Fresh worlds or denial-by-user should degrade gracefully.
-
-**Handle a missing file.** A first-run player has no save; check `FileExists` and initialize cleanly. `ReadFile` on a missing file returns an empty `CVRFile`, which the length check also catches.
-
-## Don'ts
-
-**Don't use `Time.time` for wall-clock.** It resets across scene loads and doesn't tick while the player is away. Wall-clock belongs to the OS clock.
-
-**Don't write the entire state every frame.** `FileStorage.WriteFile` is a full-rewrite host call with a quota.
-
-**Don't use JSON.** Reflection-based serializers need reflection, which the module disables by default, and a 17-byte binary blob is far cheaper than parsing text.
-
-**Don't keep resources in a `float`.** Use `double` or an integer type; `float` loses precision once the value passes about 16 million.
+Gate every file access on `WorldPermissions.CurrentPermissions.FileStorageApiAllowed`, so a fresh world or a user who said no still gets a working game. Handle a missing file too. A first-run player has no save, so check `FileExists` and start cleanly. `ReadFile` on a missing file returns an empty `CVRFile`, which the length check also catches.
 
 ## Validator
 
 Paste `Idle.cs` into the [validator](../../validator.mdx) with the **World** context. Under **Avatar** or **Prop** it flags `FileStorage` and `WorldPermissions` as world-only.
 
-## Extensions
+## Extending it
 
 | Extension | How |
 | --- | --- |
-| Multiple resource types | Pack one byte of type count + per-type `(tag, value)` pairs. |
-| Manual clicks contribute | Combine with [Clicker](clicker.md): `OnClicked` adds a lump sum; `Update` continues the passive drip. |
-| Upgrades that multiply `perSecond` | Store as an `int[]` of purchased levels and recompute rate on load. |
+| Multiple resource types | Pack one byte of type count followed by `(tag, value)` pairs, one per type. |
+| Manual clicks contribute | Combine with [Clicker](clicker.md). `OnClicked` adds a lump sum while `Update` keeps the passive drip going. |
+| Upgrades that multiply `perSecond` | Store them as an `int[]` of purchased levels and recompute the rate on load. |
 | Leaderboard | Broadcast `resources` occasionally with `Networking.SendMessage` and label each entry with the sender's `GetUsername()`. |
 
 ## Full source
@@ -214,4 +200,4 @@ public partial class Idle : WasmBehaviour
 
 ## Related
 
-[File Storage](../../file-storage.md) covers the save API and [World Permissions](../../world-permissions.md) the prompt flow. See [Buffer Reader and Writer](../../api/buffer-reader-writer.md) for binary packing.
+[File Storage](../../file-storage.md) covers the save API, [World Permissions](../../world-permissions.md) the prompt flow, and [Buffer Reader and Writer](../../api/buffer-reader-writer.md) binary packing.

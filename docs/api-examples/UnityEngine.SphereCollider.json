@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.SphereCollider",
-  "summary": "A sphere shaped collider. Scripts read and change its radius and center for balls, pickup ranges and expanding trigger areas in props and worlds.",
+  "summary": "A sphere shaped collider. In props and worlds you read and change its radius and center for balls, pickup ranges and trigger areas that grow.",
   "example": {
     "title": "A balloon prop that inflates when clicked",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Balloon : WasmBehaviour\n{\n    public SphereCollider body;\n    public Transform mesh;\n    public AudioSource popSound;\n    public float startRadius = 0.1f;\n    public float popRadius = 0.6f;\n\n    void Start() { SetRadius(startRadius); }\n\n    [ExternallyVisible]\n    public void Inflate()\n    {\n        float r = body.radius + 0.05f;\n        if (r >= popRadius) { popSound.Play(); r = startRadius; }\n        SetRadius(r);\n    }\n\n    private void SetRadius(float r)\n    {\n        body.radius = r;\n        mesh.localScale = Vector3.one * r * 2f;\n    }\n}\n",
-    "explanation": "Each Inflate call grows the balloon mesh and its SphereCollider together until it pops and resets. Wire a button or interactable to Inflate and assign the balloon transform and collider."
+    "explanation": "Every call to Inflate grows the balloon mesh and its SphereCollider together until the balloon pops and resets. Wire a button or interactable to Inflate, then assign the balloon transform and the collider."
   },
   "combine": [
     "UnityEngine.Collider",
@@ -16,7 +16,7 @@
     "center": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WheelSetup : WasmBehaviour\n{\n    public SphereCollider wheel;\n    public Rigidbody body;\n    public float hubDrop = 0.15f;\n\n    void Start()\n    {\n        wheel.center = new Vector3(0f, -hubDrop, 0f);\n        body.centerOfMass = wheel.center;\n        Debug.Log($\"Wheel center {wheel.center}, radius {wheel.radius}\");\n    }\n}\n",
-      "explanation": "center offsets the sphere in local space. This wheel prop slides its sphere collider to the bottom of a hub and moves the Rigidbody center of mass to the same spot so it rolls without wobbling.",
+      "explanation": "Offsets the sphere in local space. On a wheel prop the sphere collider slides down to the bottom of the hub, and the Rigidbody center of mass moves to the same spot, letting the wheel roll without wobbling.",
       "combine": [
         "UnityEngine.SphereCollider.radius",
         "UnityEngine.Rigidbody.centerOfMass"
@@ -25,7 +25,7 @@
     "radius": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing CVR;\n\npublic partial class CampfireWarmth : WasmBehaviour\n{\n    public SphereCollider warmth;\n    public Light fireLight;\n    public float maxRadius = 5f;\n\n    void Update()\n    {\n        float flicker = 0.8f + Mathf.PerlinNoise(Time.time, 0f) * 0.4f;\n        fireLight.intensity = flicker * 2f;\n        warmth.radius = maxRadius * flicker * 0.5f;\n    }\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        Debug.Log($\"{player.GetUsername()} is warming up ({warmth.radius:F1} m)\");\n    }\n}\n",
-      "explanation": "radius sets the sphere size in local units. A world campfire grows its warmth trigger while the fire burns brighter and shrinks it as it dies down, and greets players who walk into range.",
+      "explanation": "Sphere size in local units. A world campfire grows its warmth trigger as the fire burns brighter, shrinks it as the fire dies down, and greets players who walk into range.",
       "combine": [
         "UnityEngine.SphereCollider.center",
         "UnityEngine.Collider.isTrigger",

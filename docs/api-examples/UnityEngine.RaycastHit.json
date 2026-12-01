@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.RaycastHit",
-  "summary": "Information about what a raycast hit: point, normal, distance, collider, rigidbody and texture coordinates. It comes back from `Physics.Raycast` and other casts as an `out` value.",
+  "summary": "What a raycast hit: point, normal, distance, collider, rigidbody and texture coordinates. `Physics.Raycast` and the other casts hand it back as an `out` value.",
   "example": {
     "title": "Push whatever a pointer hits",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ForcePointer : WasmBehaviour\n{\n    public Transform tip;\n    public float push = 4f;\n\n    [ExternallyVisible]\n    public void Push()\n    {\n        if (!Physics.Raycast(tip.position, tip.forward, out RaycastHit hit, 15f)) return;\n        Debug.Log($\"Hit {hit.collider.name} at {hit.distance:F1} m, normal {hit.normal}\");\n        if (hit.rigidbody != null)\n            hit.rigidbody.AddForceAtPosition(tip.forward * push, hit.point, ForceMode.Impulse);\n    }\n}\n",
-    "explanation": "The pointer prop raycasts forward and, if the collider has a rigidbody, pushes it at the exact hit `point`. Pushing a rigidbody needs it to belong to your own content."
+    "explanation": "The pointer prop raycasts forward, and when the collider has a rigidbody it pushes it at the exact hit `point`. You can only push a rigidbody that belongs to your own content."
   },
   "combine": [
     "UnityEngine.Physics.Raycast",
@@ -16,7 +16,7 @@
     "colliderInstanceID": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HitCounter : WasmBehaviour\n{\n    public Transform tip;\n    private Collider last;\n    private int streak;\n\n    [ExternallyVisible]\n    public void Fire()\n    {\n        if (!Physics.Raycast(tip.position, tip.forward, out RaycastHit hit, 20f)) return;\n        Collider target = hit.collider;\n        streak = target == last ? streak + 1 : 1;\n        last = target;\n        Debug.Log($\"{hit.collider.name} hit {streak} times in a row\");\n    }\n}\n",
-      "explanation": "`colliderInstanceID` is not bound in the current game build, so the call does nothing and returns a default value. Use `collider` instead and compare the colliders directly. The shooting gallery counts consecutive hits on the same target.",
+      "explanation": "`colliderInstanceID` is not bound in the current game build: the call does nothing and returns a default value. Use `collider` and compare the colliders directly. The shooting gallery counts consecutive hits on the same target.",
       "combine": [
         "UnityEngine.RaycastHit.collider",
         "UnityEngine.Object.GetHashCode"
@@ -25,7 +25,7 @@
     "articulationBody": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ArmPoke : WasmBehaviour\n{\n    public Transform tip;\n    public float force = 2f;\n\n    [ExternallyVisible]\n    public void Fire()\n    {\n        if (!Physics.Raycast(tip.position, tip.forward, out RaycastHit hit, 20f)) return;\n        ArticulationBody joint = hit.articulationBody;\n        if (joint == null) return;\n        joint.AddForce(tip.forward * force);\n    }\n}\n",
-      "explanation": "`articulationBody` is the ArticulationBody that owns the hit collider, or null. ArticulationBody is stripped in props, so this robot arm poke targets a world.",
+      "explanation": "The ArticulationBody that owns the hit collider, or null. ArticulationBody is stripped in props, which is why the robot arm poke targets a world.",
       "combine": [
         "UnityEngine.RaycastHit.rigidbody",
         "UnityEngine.ArticulationBody"
@@ -34,7 +34,7 @@
     "barycentricCoordinate": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class VertexColorPicker : WasmBehaviour\n{\n    public Transform tip;\n\n    [ExternallyVisible]\n    public void Fire()\n    {\n        if (!Physics.Raycast(tip.position, tip.forward, out RaycastHit hit, 20f)) return;\n        MeshCollider mc = hit.collider as MeshCollider;\n        if (mc == null) return;\n        Vector3 bary = hit.barycentricCoordinate;\n        Debug.Log($\"Hit triangle {hit.triangleIndex} at weights {bary.x:F2}, {bary.y:F2}, {bary.z:F2}\");\n    }\n}\n",
-      "explanation": "`barycentricCoordinate` gives the weights of the three triangle corners at the hit point. Together with `triangleIndex` it lets you blend per vertex data such as colors. It is only filled for MeshColliders.",
+      "explanation": "The weights of the triangle's three corners at the hit point. Combined with `triangleIndex` you can blend per vertex data such as colors. Only MeshColliders fill it in.",
       "combine": [
         "UnityEngine.RaycastHit.triangleIndex",
         "UnityEngine.MeshCollider"
@@ -43,7 +43,7 @@
     "collider": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TagScanner : WasmBehaviour\n{\n    public Transform tip;\n    public TMPro.TMP_Text readout;\n\n    [ExternallyVisible]\n    public void Fire()\n    {\n        if (!Physics.Raycast(tip.position, tip.forward, out RaycastHit hit, 20f)) return;\n        Collider c = hit.collider;\n        readout.text = c.isTrigger ? \"Trigger zone\" : \"Object: \" + c.name;\n    }\n}\n",
-      "explanation": "`collider` is the Collider that was hit. The scanner shows its name or reports a trigger zone.",
+      "explanation": "The Collider that was hit. The scanner shows its name, or reports that it found a trigger zone.",
       "combine": [
         "UnityEngine.Collider",
         "TMPro.TMP_Text.text"
@@ -52,7 +52,7 @@
     "distance": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RangeFinder : WasmBehaviour\n{\n    public Transform tip;\n    public TMPro.TMP_Text display;\n\n    [ExternallyVisible]\n    public void Fire()\n    {\n        if (!Physics.Raycast(tip.position, tip.forward, out RaycastHit hit, 20f)) return;\n        display.text = $\"{hit.distance:F2} m\";\n    }\n}\n",
-      "explanation": "`distance` is how far along the ray the hit happened, in metres. A laser range finder prop shows it on its screen.",
+      "explanation": "How far along the ray the hit happened, in metres. A laser range finder prop shows it on its screen.",
       "combine": [
         "UnityEngine.RaycastHit.point",
         "TMPro.TMP_Text"
@@ -61,7 +61,7 @@
     "lightmapCoord": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LightmapProbe : WasmBehaviour\n{\n    public Transform tip;\n\n    [ExternallyVisible]\n    public void Fire()\n    {\n        if (!Physics.Raycast(tip.position, tip.forward, out RaycastHit hit, 20f)) return;\n        Vector2 uv = hit.lightmapCoord;\n        Debug.Log($\"Lightmap UV at hit: {uv}\");\n    }\n}\n",
-      "explanation": "`lightmapCoord` is the lightmap UV at the hit point, useful for debugging baked lighting on world geometry. It needs a MeshCollider on a lightmapped mesh.",
+      "explanation": "The lightmap UV at the hit point. It helps when debugging baked lighting on world geometry, and needs a MeshCollider on a lightmapped mesh.",
       "combine": [
         "UnityEngine.RaycastHit.textureCoord2",
         "UnityEngine.Renderer.lightmapIndex"
@@ -70,7 +70,7 @@
     "normal": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DecalPlacer : WasmBehaviour\n{\n    public Transform tip;\n    public Transform decal;\n\n    [ExternallyVisible]\n    public void Fire()\n    {\n        if (!Physics.Raycast(tip.position, tip.forward, out RaycastHit hit, 20f)) return;\n        decal.position = hit.point + hit.normal * 0.005f;\n        decal.rotation = Quaternion.LookRotation(-hit.normal);\n    }\n}\n",
-      "explanation": "`normal` is the surface direction at the hit. Placing a decal slightly off the surface and facing into it is the classic bullet hole or sticker pattern.",
+      "explanation": "The direction the surface faces at the hit. Put a decal slightly off the surface and turn it to face into it, and you have the classic bullet hole or sticker.",
       "combine": [
         "UnityEngine.RaycastHit.point",
         "UnityEngine.Quaternion.LookRotation"
@@ -79,7 +79,7 @@
     "point": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MarkerPointer : WasmBehaviour\n{\n    public Transform tip;\n    public Transform marker;\n    public AudioSource whoosh;\n\n    [ExternallyVisible]\n    public void Fire()\n    {\n        if (!Physics.Raycast(tip.position, tip.forward, out RaycastHit hit, 20f)) return;\n        marker.position = hit.point;\n        whoosh.Play();\n    }\n}\n",
-      "explanation": "`point` is the world position where the ray hit. The pointer moves a marker object to that spot and plays a sound.",
+      "explanation": "World position where the ray hit. The pointer moves a marker object there and plays a sound.",
       "combine": [
         "UnityEngine.RaycastHit.normal",
         "UnityEngine.AudioSource.Play"
@@ -88,7 +88,7 @@
     "rigidbody": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ImpulseGun : WasmBehaviour\n{\n    public Transform tip;\n    public float impulse = 5f;\n\n    [ExternallyVisible]\n    public void Fire()\n    {\n        if (!Physics.Raycast(tip.position, tip.forward, out RaycastHit hit, 20f)) return;\n        Rigidbody body = hit.rigidbody;\n        if (body == null || body.isKinematic) return;\n        body.AddForceAtPosition(tip.forward * impulse, hit.point, ForceMode.Impulse);\n    }\n}\n",
-      "explanation": "`rigidbody` is the Rigidbody of the hit collider, or null. The gun pushes non kinematic objects at the exact hit point so they spin realistically.",
+      "explanation": "The hit collider's Rigidbody, or null. The gun pushes non kinematic objects at the exact hit point, and they spin the way you would expect.",
       "combine": [
         "UnityEngine.Rigidbody.AddForceAtPosition",
         "UnityEngine.RaycastHit.point"
@@ -97,7 +97,7 @@
     "textureCoord": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PaintCanvas : WasmBehaviour\n{\n    public Transform tip;\n    public Texture2D canvas;\n    public Color brush = Color.red;\n\n    [ExternallyVisible]\n    public void Fire()\n    {\n        if (!Physics.Raycast(tip.position, tip.forward, out RaycastHit hit, 20f)) return;\n        Vector2 uv = hit.textureCoord;\n        canvas.SetPixel((int)(uv.x * canvas.width), (int)(uv.y * canvas.height), brush);\n        canvas.Apply();\n    }\n}\n",
-      "explanation": "`textureCoord` is the UV at the hit point on a MeshCollider. Converting it to pixels lets players paint on a readable texture.",
+      "explanation": "The UV at the hit point on a MeshCollider. Convert it to pixels and players can paint on a readable texture.",
       "combine": [
         "UnityEngine.Texture2D.SetPixel",
         "UnityEngine.RaycastHit.textureCoord2"
@@ -106,7 +106,7 @@
     "textureCoord2": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SecondUvProbe : WasmBehaviour\n{\n    public Transform tip;\n\n    [ExternallyVisible]\n    public void Fire()\n    {\n        if (!Physics.Raycast(tip.position, tip.forward, out RaycastHit hit, 20f)) return;\n        Debug.Log($\"UV0 {hit.textureCoord}, UV1 {hit.textureCoord2}\");\n    }\n}\n",
-      "explanation": "`textureCoord2` is the hit position in the mesh's second UV channel, often a unique unwrap used for masks or baked detail. Like the first UV it needs a MeshCollider.",
+      "explanation": "The hit position in the mesh's second UV channel, often a unique unwrap used for masks or baked detail. As with the first UV, a MeshCollider is required.",
       "combine": [
         "UnityEngine.RaycastHit.textureCoord",
         "UnityEngine.RaycastHit.lightmapCoord"
@@ -115,7 +115,7 @@
     "transform": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ParentFinder : WasmBehaviour\n{\n    public Transform tip;\n\n    [ExternallyVisible]\n    public void Fire()\n    {\n        if (!Physics.Raycast(tip.position, tip.forward, out RaycastHit hit, 20f)) return;\n        Transform t = hit.transform;\n        Transform root = t.root;\n        Debug.Log($\"Hit {t.name}, part of {root.name}\");\n    }\n}\n",
-      "explanation": "`transform` is the Transform of the hit Rigidbody or, without one, of the collider. Walking up to its root finds the object a part belongs to.",
+      "explanation": "The Transform of the hit Rigidbody, or of the collider when there is no Rigidbody. Walk up to its root to find the object a part belongs to.",
       "combine": [
         "UnityEngine.RaycastHit.collider",
         "UnityEngine.Transform.root"
@@ -124,7 +124,7 @@
     "triangleIndex": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TriangleHighlighter : WasmBehaviour\n{\n    public Transform tip;\n    public MeshFilter target;\n\n    [ExternallyVisible]\n    public void Fire()\n    {\n        if (!Physics.Raycast(tip.position, tip.forward, out RaycastHit hit, 20f)) return;\n        if (hit.triangleIndex < 0) return;\n        int[] tris = target.sharedMesh.triangles;\n        int i = hit.triangleIndex * 3;\n        Debug.Log($\"Triangle vertices {tris[i]}, {tris[i + 1]}, {tris[i + 2]}\");\n    }\n}\n",
-      "explanation": "`triangleIndex` is the index of the hit triangle on a MeshCollider (-1 otherwise). Multiplying by three gives its first entry in the mesh's triangle array.",
+      "explanation": "Index of the hit triangle on a MeshCollider, and -1 for anything else. Multiply by three to get its first entry in the mesh's triangle array.",
       "combine": [
         "UnityEngine.RaycastHit.barycentricCoordinate",
         "UnityEngine.Mesh.triangles"

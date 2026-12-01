@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.AudioSource",
-  "summary": "Plays AudioClips in the scene. Scripts start, stop and seek it, change volume and pitch, and shape its 3D falloff; it works the same in world and prop scripts as long as the source belongs to your own content.",
+  "summary": "Plays AudioClips in the scene. Scripts start, stop and seek it, change volume and pitch, and shape its 3D falloff. World and prop scripts use it the same way, as long as the source belongs to your own content.",
   "example": {
     "title": "Prop jukebox with a song list",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class Jukebox : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    private int track = -1;\n\n    void Start()\n    {\n        speaker.loop = false;\n        label.text = \"Press play\";\n    }\n\n    void Update()\n    {\n        if (track >= 0 && !speaker.isPlaying) NextSong();\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void NextSong()\n    {\n        track = (track + 1) % songs.Length;\n        speaker.clip = songs[track];\n        speaker.Play();\n        label.text = \"Now playing: \" + speaker.clip.name;\n    }\n}\n",
-    "explanation": "A prop jukebox that plays a list of songs in order and moves on when one ends. Wire a Button's On Click or a CVR Interactable to `NextSong`, which must be public and carry `[ExternallyVisible]`. The label can be a TextMeshProUGUI on a canvas or a 3D TextMeshPro."
+    "explanation": "A prop jukebox plays a list of songs in order and moves on when one ends. Wire a Button's On Click or a CVR Interactable to `NextSong`, which must be public and carry `[ExternallyVisible]`. The label can be a TextMeshProUGUI on a canvas or a 3D TextMeshPro."
   },
   "combine": [
     "UnityEngine.AudioClip",
@@ -17,7 +17,7 @@
     "Play": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class PlaySong : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.clip = songs[0];\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        if (speaker.isPlaying) return;\n        speaker.Play();\n        label.text = \"Playing \" + speaker.clip.name;\n    }\n}\n",
-      "explanation": "`Play` starts the assigned clip from the beginning, restarting it if it is already playing, so this handler checks `isPlaying` first. The `Play(ulong delay)` overload takes a delay in samples; prefer `PlayDelayed` for seconds.",
+      "explanation": "`Play` starts the assigned clip from the beginning and restarts it if it is already playing, so the handler checks `isPlaying` first. The `Play(ulong delay)` overload takes a delay in samples; for seconds, use `PlayDelayed`.",
       "combine": [
         "UnityEngine.AudioSource.clip",
         "UnityEngine.AudioSource.isPlaying"
@@ -26,7 +26,7 @@
     "Stop": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class StopSong : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.clip = songs[0];\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        speaker.Stop();\n        speaker.time = 0f;\n        label.text = \"Stopped\";\n    }\n}\n",
-      "explanation": "`Stop` ends playback; the next `Play` starts from the beginning. Pair a Stop button with a Play button on the jukebox.",
+      "explanation": "`Stop` ends playback, and the next `Play` starts from the beginning. On the jukebox a Stop button sits next to the Play button.",
       "combine": [
         "UnityEngine.AudioSource.Pause",
         "UnityEngine.AudioSource.Play"
@@ -35,7 +35,7 @@
     "Pause": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class PauseSong : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.clip = songs[0];\n        speaker.Play();\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        if (speaker.isPlaying) { speaker.Pause(); label.text = \"Paused\"; }\n        else { speaker.UnPause(); label.text = \"Playing\"; }\n    }\n}\n",
-      "explanation": "`Pause` holds the playback position so `UnPause` continues from the same spot. One button toggles between the two.",
+      "explanation": "`Pause` holds the playback position, and `UnPause` continues from the same spot. One button toggles between the two.",
       "combine": [
         "UnityEngine.AudioSource.UnPause",
         "UnityEngine.AudioSource.isPlaying"
@@ -44,7 +44,7 @@
     "UnPause": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class ResumeSong : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.clip = songs[0];\n        speaker.Play();\n        speaker.Pause();\n        label.text = \"Paused at start\";\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        speaker.UnPause();\n        label.text = \"Resumed at \" + speaker.time.ToString(\"0.0\") + \"s\";\n    }\n}\n",
-      "explanation": "`UnPause` continues a paused source from where it stopped, unlike `Play` which restarts the clip.",
+      "explanation": "`UnPause` continues a paused source from where it stopped. `Play` would restart the clip instead.",
       "combine": [
         "UnityEngine.AudioSource.Pause",
         "UnityEngine.AudioSource.time"
@@ -53,7 +53,7 @@
     "PlayDelayed": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class CountdownStart : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.clip = songs[0];\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        speaker.PlayDelayed(3f);\n        label.text = \"Starting in 3...\";\n    }\n}\n",
-      "explanation": "`PlayDelayed` starts the clip after a delay in seconds, here leaving time for a countdown before the dance track begins.",
+      "explanation": "`PlayDelayed` starts the clip after a delay in seconds. The delay leaves time for a countdown before the dance track begins.",
       "combine": [
         "UnityEngine.AudioSource.PlayScheduled",
         "UnityEngine.AudioSource.Play"
@@ -62,7 +62,7 @@
     "PlayOneShot": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class ButtonClicks : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.text = \"Ready\";\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        speaker.PlayOneShot(songs[UnityEngine.Random.Range(0, songs.Length)], 0.8f);\n    }\n}\n",
-      "explanation": "`PlayOneShot` plays a clip on top of whatever the source is already playing, without changing `clip`. Picking a random clip with a volume scale makes button clicks or footsteps sound less repetitive.",
+      "explanation": "`PlayOneShot` plays a clip on top of whatever the source is already playing and leaves `clip` alone. Pick a random clip and a volume scale each time and button clicks or footsteps sound less repetitive.",
       "combine": [
         "UnityEngine.AudioSource.PlayClipAtPoint",
         "UnityEngine.Random.Range"
@@ -71,7 +71,7 @@
     "PlayClipAtPoint": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class WorldChime : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.text = \"Ring the bell\";\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        AudioSource.PlayClipAtPoint(songs[0], transform.position + Vector3.up, 1f);\n    }\n}\n",
-      "explanation": "The static `PlayClipAtPoint` spawns a temporary source at a position and removes it when the clip ends. It is handy for one off sounds where you have no AudioSource; the `speaker` field is unused here.",
+      "explanation": "The static `PlayClipAtPoint` spawns a temporary source at a position and removes it when the clip ends. Reach for it for one off sounds when you have no AudioSource; the `speaker` field is not used in the script.",
       "combine": [
         "UnityEngine.AudioSource.PlayOneShot",
         "UnityEngine.Transform.position"
@@ -80,7 +80,7 @@
     "PlayScheduled": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class BeatSync : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.clip = songs[0];\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        double start = AudioSettings.dspTime + 0.5;\n        speaker.PlayScheduled(start);\n        label.text = \"Starts on the beat\";\n    }\n}\n",
-      "explanation": "`PlayScheduled` starts the clip at an exact time on the audio DSP clock. Use `AudioSettings.dspTime` plus a short lead time for sample accurate starts, for example lining up loops.",
+      "explanation": "`PlayScheduled` starts the clip at an exact time on the audio DSP clock. For sample accurate starts, such as lining up loops, pass `AudioSettings.dspTime` plus a short lead time.",
       "combine": [
         "UnityEngine.AudioSettings.dspTime",
         "UnityEngine.AudioSource.SetScheduledEndTime"
@@ -89,7 +89,7 @@
     "SetScheduledStartTime": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class MoveStart : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.clip = songs[0];\n        speaker.PlayScheduled(AudioSettings.dspTime + 5.0);\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        speaker.SetScheduledStartTime(AudioSettings.dspTime + 0.1);\n        label.text = \"Starting now\";\n    }\n}\n",
-      "explanation": "`SetScheduledStartTime` moves the start of a clip already queued with `PlayScheduled`. A skip button here pulls a five second wait forward to almost now.",
+      "explanation": "`SetScheduledStartTime` moves the start of a clip already queued with `PlayScheduled`. The skip button pulls a five second wait forward to almost now.",
       "combine": [
         "UnityEngine.AudioSource.PlayScheduled",
         "UnityEngine.AudioSettings.dspTime"
@@ -98,7 +98,7 @@
     "SetScheduledEndTime": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class TimedPreview : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.clip = songs[0];\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        double now = AudioSettings.dspTime;\n        speaker.PlayScheduled(now + 0.1);\n        speaker.SetScheduledEndTime(now + 10.1);\n        label.text = \"10 second preview\";\n    }\n}\n",
-      "explanation": "`SetScheduledEndTime` stops a scheduled clip at an exact DSP time. Together with `PlayScheduled` it plays a ten second song preview.",
+      "explanation": "`SetScheduledEndTime` stops a scheduled clip at an exact DSP time. Combined with `PlayScheduled`, it plays a ten second song preview.",
       "combine": [
         "UnityEngine.AudioSource.PlayScheduled",
         "UnityEngine.AudioSource.SetScheduledStartTime"
@@ -107,7 +107,7 @@
     "clip": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class PickSong : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.clip = songs[0];\n    }\n\n    // Wire each song button's onClick here with its index as a static int.\n    [ExternallyVisible]\n    public void PlaySong(int index)\n    {\n        speaker.clip = songs[index];\n        speaker.Play();\n        label.text = speaker.clip.name + \" (\" + speaker.clip.length.ToString(\"0\") + \"s)\";\n    }\n}\n",
-      "explanation": "Assigning `clip` picks what `Play` will play. The int argument comes from the UnityEvent, so one method serves a row of song buttons that each pass their own index.",
+      "explanation": "Assign `clip` to choose what `Play` will play. The int argument comes from the UnityEvent, so one method can serve a whole row of song buttons that each pass their own index.",
       "combine": [
         "UnityEngine.AudioClip.length",
         "UnityEngine.AudioSource.Play"
@@ -116,7 +116,7 @@
     "isPlaying": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class PlayStopToggle : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.clip = songs[0];\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        if (speaker.isPlaying) speaker.Stop(); else speaker.Play();\n        label.text = speaker.isPlaying ? \"Stop\" : \"Play\";\n    }\n}\n",
-      "explanation": "`isPlaying` is true while the source is playing and not paused. One button reads it to toggle and updates its own caption.",
+      "explanation": "`isPlaying` is true while the source is playing and not paused. A single button reads it to toggle playback and update its own caption.",
       "combine": [
         "UnityEngine.AudioSource.Play",
         "UnityEngine.AudioSource.Stop"
@@ -125,7 +125,7 @@
     "isVirtual": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class VirtualCheck : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.clip = songs[0];\n        speaker.Play();\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void Report()\n    {\n        label.text = speaker.isVirtual ? \"Muted by voice limit\" : \"Audible\";\n    }\n}\n",
-      "explanation": "`isVirtual` is true when Unity has culled the playing source because too many voices are active or it is too quiet. Read it when a sound seems to vanish in a busy instance.",
+      "explanation": "`isVirtual` turns true when Unity has culled the playing source because too many voices are active or it is too quiet. Check it when a sound seems to vanish in a busy instance.",
       "combine": [
         "UnityEngine.AudioSource.priority",
         "UnityEngine.AudioSource.isPlaying"
@@ -134,7 +134,7 @@
     "loop": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class LoopToggle : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.clip = songs[0];\n        speaker.loop = true;\n    }\n\n    // Wire a Toggle's onValueChanged (dynamic bool) to this method.\n    [ExternallyVisible]\n    public void SetRepeat(bool on)\n    {\n        speaker.loop = on;\n        label.text = on ? \"Repeat on\" : \"Repeat off\";\n    }\n}\n",
-      "explanation": "`loop` makes the clip repeat endlessly. Wire a Toggle's On Value Changed with the dynamic bool option for a repeat switch.",
+      "explanation": "`loop` makes the clip repeat endlessly. For a repeat switch, wire a Toggle's On Value Changed with the dynamic bool option.",
       "combine": [
         "UnityEngine.UI.Toggle",
         "UnityEngine.AudioSource.clip"
@@ -143,7 +143,7 @@
     "volume": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class VolumeKnob : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.volume = 0.5f;\n    }\n\n    // Wire a Slider's onValueChanged (dynamic float) to this method.\n    [ExternallyVisible]\n    public void SetVolume(float v)\n    {\n        speaker.volume = v;\n        label.text = \"Volume \" + Mathf.RoundToInt(v * 100f) + \"%\";\n    }\n}\n",
-      "explanation": "`volume` goes from 0 to 1. A Slider set to that range drives it directly through its float event.",
+      "explanation": "`volume` goes from 0 to 1, so a Slider with that range can drive it directly through its float event.",
       "combine": [
         "UnityEngine.UI.Slider.value",
         "UnityEngine.AudioSource.mute"
@@ -152,7 +152,7 @@
     "pitch": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class PitchShift : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.clip = songs[0];\n        speaker.Play();\n    }\n\n    // Wire a Slider's onValueChanged (dynamic float) to this method.\n    [ExternallyVisible]\n    public void SetSpeed(float v)\n    {\n        speaker.pitch = Mathf.Lerp(0.5f, 2f, v);\n        label.text = \"Speed x\" + speaker.pitch.ToString(\"0.00\");\n    }\n}\n",
-      "explanation": "`pitch` changes speed and pitch together; 1 is normal, 2 is double. A Slider from 0 to 1 is mapped onto a half to double range.",
+      "explanation": "`pitch` changes speed and pitch together: 1 is normal, 2 is double. The Slider runs from 0 to 1 and is mapped onto a range from half to double.",
       "combine": [
         "UnityEngine.UI.Slider",
         "UnityEngine.AudioSource.volume"
@@ -161,7 +161,7 @@
     "mute": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class MuteButton : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.mute = false;\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        speaker.mute = !speaker.mute;\n        label.text = speaker.mute ? \"Muted\" : \"Sound on\";\n    }\n}\n",
-      "explanation": "`mute` silences the source but keeps it playing in the background, so unmuting continues in sync instead of restarting.",
+      "explanation": "`mute` silences the source but keeps it playing in the background. Unmuting picks up in sync instead of restarting.",
       "combine": [
         "UnityEngine.AudioSource.volume",
         "UnityEngine.AudioSource.Pause"
@@ -170,7 +170,7 @@
     "time": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class SkipForward : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.clip = songs[0];\n        speaker.Play();\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        speaker.time = Mathf.Min(speaker.time + 10f, speaker.clip.length - 0.1f);\n        label.text = speaker.time.ToString(\"0\") + \" / \" + speaker.clip.length.ToString(\"0\") + \"s\";\n    }\n}\n",
-      "explanation": "`time` is the playback position in seconds and can be set to seek. A skip button jumps ten seconds ahead without passing the end.",
+      "explanation": "The playback position in seconds. Set `time` to seek; the skip button jumps ten seconds ahead without going past the end.",
       "combine": [
         "UnityEngine.AudioSource.timeSamples",
         "UnityEngine.AudioClip.length"
@@ -179,7 +179,7 @@
     "timeSamples": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\nusing CVR;\n\npublic partial class SampleSync : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void OnEnable()\n    {\n        Networking.OnReceiveMessage += (sender, msg) =>\n        {\n            new BufferReader(msg).Read(out int samples);\n            speaker.timeSamples = samples;\n        };\n    }\n\n    void Start()\n    {\n        speaker.clip = songs[0];\n        speaker.Play();\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void BroadcastPosition()\n    {\n        var w = new BufferWriter();\n        w.Write(speaker.timeSamples);\n        Networking.SendMessage(w, null, SendType.Reliable);\n    }\n}\n",
-      "explanation": "`timeSamples` is the playback position in samples, exact where `time` is rounded. The owner sends it so late joiners can line up the music; receivers set it the same way.",
+      "explanation": "`timeSamples` is the playback position in samples, exact where `time` is rounded. The owner sends it so late joiners can line up the music, and receivers set it the same way.",
       "combine": [
         "UnityEngine.AudioSource.time",
         "CVR.Networking",
@@ -189,7 +189,7 @@
     "spatialBlend": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class RadioMode : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.spatialBlend = 1f;\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        speaker.spatialBlend = speaker.spatialBlend > 0.5f ? 0f : 1f;\n        label.text = speaker.spatialBlend > 0.5f ? \"3D speaker\" : \"Headphones\";\n    }\n}\n",
-      "explanation": "`spatialBlend` goes from 0 (2D, same everywhere) to 1 (fully 3D, positioned in the world). The button switches the radio between room speaker and headphone mode.",
+      "explanation": "`spatialBlend` goes from 0 (2D, the same everywhere) to 1 (fully 3D, positioned in the world). The button switches the radio between room speaker and headphone mode.",
       "combine": [
         "UnityEngine.AudioSource.minDistance",
         "UnityEngine.AudioSource.maxDistance"
@@ -198,7 +198,7 @@
     "minDistance": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class SpeakerRange : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.spatialBlend = 1f;\n        speaker.minDistance = 2f;\n        speaker.maxDistance = 15f;\n    }\n\n    // Wire a Slider's onValueChanged (dynamic float) to this method.\n    [ExternallyVisible]\n    public void SetRange(float v)\n    {\n        speaker.minDistance = Mathf.Lerp(1f, 10f, v);\n        label.text = \"Full volume within \" + speaker.minDistance.ToString(\"0\") + \" m\";\n    }\n}\n",
-      "explanation": "`minDistance` is the radius inside which a 3D source plays at full volume. A Slider makes it adjustable for party props.",
+      "explanation": "`minDistance` is the radius inside which a 3D source plays at full volume. Party props can expose it on a Slider.",
       "combine": [
         "UnityEngine.AudioSource.maxDistance",
         "UnityEngine.AudioSource.rolloffMode"
@@ -207,7 +207,7 @@
     "maxDistance": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class QuietZone : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.spatialBlend = 1f;\n        speaker.rolloffMode = AudioRolloffMode.Linear;\n        speaker.maxDistance = 20f;\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        speaker.maxDistance = speaker.maxDistance > 10f ? 6f : 20f;\n        label.text = \"Heard up to \" + speaker.maxDistance + \" m\";\n    }\n}\n",
-      "explanation": "`maxDistance` is where attenuation stops; with Linear rolloff the sound reaches silence there. A button switches between a small and a large range so the prop does not annoy the whole instance.",
+      "explanation": "`maxDistance` is where attenuation stops; with Linear rolloff the sound is silent there. A button switches between a small and a large range, and the prop no longer annoys the whole instance.",
       "combine": [
         "UnityEngine.AudioSource.rolloffMode",
         "UnityEngine.AudioSource.minDistance"
@@ -225,7 +225,7 @@
     "SetCustomCurve": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class CustomFalloff : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.spatialBlend = 1f;\n        speaker.rolloffMode = AudioRolloffMode.Custom;\n        speaker.maxDistance = 12f;\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        // Full volume up to half the range, then fade out.\n        var curve = new AnimationCurve();\n        curve.AddKey(0f, 1f);\n        curve.AddKey(0.5f, 1f);\n        curve.AddKey(1f, 0f);\n        speaker.SetCustomCurve(AudioSourceCurveType.CustomRolloff, curve);\n    }\n}\n",
-      "explanation": "`SetCustomCurve` replaces one of the distance curves; time 0 to 1 maps to 0 to `maxDistance`. This rolloff keeps the music loud near the prop and fades it out at the edge. Rolloff mode must be Custom.",
+      "explanation": "`SetCustomCurve` replaces one of the distance curves, with time 0 to 1 mapping to 0 to `maxDistance`. The rolloff in the script keeps the music loud near the prop and fades it out at the edge. Rolloff mode must be Custom.",
       "combine": [
         "UnityEngine.AnimationCurve",
         "UnityEngine.AudioSource.GetCustomCurve"
@@ -234,7 +234,7 @@
     "GetCustomCurve": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class CurveReadout : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.spatialBlend = 1f;\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void Report()\n    {\n        AnimationCurve curve = speaker.GetCustomCurve(AudioSourceCurveType.SpatialBlend);\n        label.text = \"Spatial blend at mid range: \" + curve.Evaluate(0.5f).ToString(\"0.00\");\n    }\n}\n",
-      "explanation": "`GetCustomCurve` returns a copy of a distance curve so you can evaluate or edit it, then write it back with `SetCustomCurve`.",
+      "explanation": "`GetCustomCurve` returns a copy of a distance curve. Evaluate or edit it, then write it back with `SetCustomCurve`.",
       "combine": [
         "UnityEngine.AudioSource.SetCustomCurve",
         "UnityEngine.AnimationCurve.Evaluate"
@@ -243,7 +243,7 @@
     "spread": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class WideSpeaker : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.spatialBlend = 1f;\n    }\n\n    // Wire a Slider's onValueChanged (dynamic float) to this method.\n    [ExternallyVisible]\n    public void SetSpread(float v)\n    {\n        speaker.spread = Mathf.Lerp(0f, 180f, v);\n        label.text = \"Spread \" + speaker.spread.ToString(\"0\");\n    }\n}\n",
-      "explanation": "`spread` is the stereo spread angle of a 3D source in degrees. Wider values make a big speaker stack sound less like a point.",
+      "explanation": "`spread` is the stereo spread angle of a 3D source in degrees. With wider values a big speaker stack sounds less like a single point.",
       "combine": [
         "UnityEngine.AudioSource.spatialBlend",
         "UnityEngine.AudioSource.panStereo"
@@ -252,7 +252,7 @@
     "panStereo": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class BalanceKnob : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.spatialBlend = 0f;\n    }\n\n    // Wire a Slider's onValueChanged (dynamic float) to this method.\n    [ExternallyVisible]\n    public void SetBalance(float v)\n    {\n        speaker.panStereo = v * 2f - 1f;\n        label.text = \"Balance \" + speaker.panStereo.ToString(\"0.0\");\n    }\n}\n",
-      "explanation": "`panStereo` pans a 2D sound from -1 (left) to 1 (right). It has no effect on fully 3D sources.",
+      "explanation": "`panStereo` pans a 2D sound from -1 (left) to 1 (right). Fully 3D sources ignore it.",
       "combine": [
         "UnityEngine.AudioSource.spatialBlend",
         "UnityEngine.UI.Slider"
@@ -261,7 +261,7 @@
     "dopplerLevel": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class NoDoppler : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.dopplerLevel = 0f;\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        speaker.dopplerLevel = speaker.dopplerLevel > 0f ? 0f : 1f;\n        label.text = \"Doppler \" + speaker.dopplerLevel;\n    }\n}\n",
-      "explanation": "`dopplerLevel` scales the pitch shift on moving sources. Set it to 0 on music props that players carry around, or the song wobbles.",
+      "explanation": "`dopplerLevel` scales the pitch shift on moving sources. On music props that players carry around, set it to 0 or the song wobbles.",
       "combine": [
         "UnityEngine.AudioSource.velocityUpdateMode",
         "UnityEngine.AudioSource.pitch"
@@ -270,7 +270,7 @@
     "velocityUpdateMode": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class FixedVelocity : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.velocityUpdateMode = AudioVelocityUpdateMode.Fixed;\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void Report()\n    {\n        label.text = speaker.velocityUpdateMode.ToString();\n    }\n}\n",
-      "explanation": "`velocityUpdateMode` chooses whether the doppler velocity is updated in the physics step (`Fixed`) or every frame (`Dynamic`). Use Fixed on sources attached to Rigidbodies.",
+      "explanation": "`velocityUpdateMode` chooses whether the doppler velocity updates in the physics step (`Fixed`) or every frame (`Dynamic`). Sources attached to Rigidbodies should use Fixed.",
       "combine": [
         "UnityEngine.AudioSource.dopplerLevel",
         "UnityEngine.Rigidbody"
@@ -279,7 +279,7 @@
     "priority": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class ImportantSound : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.priority = 32;\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        speaker.priority = speaker.priority == 32 ? 200 : 32;\n        label.text = \"Priority \" + speaker.priority;\n    }\n}\n",
-      "explanation": "`priority` goes from 0 (most important) to 256. When too many sources play, low priority ones are culled first, so give alarms a low number.",
+      "explanation": "`priority` goes from 0 (most important) to 256. When too many sources play, the low priority ones are culled first, so give alarms a low number.",
       "combine": [
         "UnityEngine.AudioSource.isVirtual"
       ]
@@ -287,7 +287,7 @@
     "reverbZoneMix": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class DryInReverb : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.reverbZoneMix = 1f;\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        speaker.reverbZoneMix = speaker.reverbZoneMix > 0f ? 0f : 1f;\n        label.text = speaker.reverbZoneMix > 0f ? \"Room echo on\" : \"Dry\";\n    }\n}\n",
-      "explanation": "`reverbZoneMix` sets how much of the signal goes into reverb zones. Set it to 0 so a radio stays clear inside a world cave with heavy reverb.",
+      "explanation": "`reverbZoneMix` sets how much of the signal goes into reverb zones. At 0, a radio stays clear even inside a world cave with heavy reverb.",
       "combine": [
         "UnityEngine.AudioSource.bypassReverbZones"
       ]
@@ -295,7 +295,7 @@
     "bypassReverbZones": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class SkipReverb : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.bypassReverbZones = true;\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        speaker.bypassReverbZones = !speaker.bypassReverbZones;\n        label.text = speaker.bypassReverbZones ? \"Reverb off\" : \"Reverb on\";\n    }\n}\n",
-      "explanation": "`bypassReverbZones` ignores every reverb zone for this source, a simple switch where `reverbZoneMix` gives a gradual one.",
+      "explanation": "`bypassReverbZones` ignores every reverb zone for this source. It is an on and off switch, where `reverbZoneMix` lets you go gradually.",
       "combine": [
         "UnityEngine.AudioSource.reverbZoneMix"
       ]
@@ -311,7 +311,7 @@
     "bypassListenerEffects": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class SkipListenerFx : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.bypassListenerEffects = true;\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        speaker.bypassListenerEffects = !speaker.bypassListenerEffects;\n        label.text = speaker.bypassListenerEffects ? \"Listener effects off\" : \"Listener effects on\";\n    }\n}\n",
-      "explanation": "`bypassListenerEffects` keeps this source out of filters on the AudioListener, for example so UI sounds stay clean while the world is muffled.",
+      "explanation": "`bypassListenerEffects` keeps this source out of filters on the AudioListener, for example to keep UI sounds clean while the world is muffled.",
       "combine": [
         "UnityEngine.AudioSource.bypassEffects"
       ]
@@ -319,7 +319,7 @@
     "ignoreListenerPause": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class PauseMenuMusic : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.ignoreListenerPause = true;\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void Report()\n    {\n        label.text = speaker.ignoreListenerPause ? \"Keeps playing when paused\" : \"Pauses with the listener\";\n    }\n}\n",
-      "explanation": "`ignoreListenerPause` keeps the source playing even when the AudioListener is paused. You rarely need it in ChilloutVR, since the game does not pause the listener for content.",
+      "explanation": "`ignoreListenerPause` keeps the source playing even when the AudioListener is paused. In ChilloutVR you rarely need it, since the game does not pause the listener for content.",
       "combine": [
         "UnityEngine.AudioSource.ignoreListenerVolume"
       ]
@@ -345,7 +345,7 @@
     "spatialize": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class SpatializerOn : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.spatialBlend = 1f;\n        speaker.spatialize = true;\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void Report()\n    {\n        label.text = speaker.spatialize ? \"Spatializer on\" : \"Spatializer off\";\n    }\n}\n",
-      "explanation": "`spatialize` routes the source through the spatializer plugin, which gives head related 3D audio when one is active.",
+      "explanation": "`spatialize` routes the source through the spatializer plugin, giving head related 3D audio when one is active.",
       "combine": [
         "UnityEngine.AudioSource.spatializePostEffects",
         "UnityEngine.AudioSource.spatialBlend"
@@ -354,7 +354,7 @@
     "spatializePostEffects": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class PostFxSpatial : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.spatialize = true;\n        speaker.spatializePostEffects = true;\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void Report()\n    {\n        label.text = \"Post effects: \" + speaker.spatializePostEffects;\n    }\n}\n",
-      "explanation": "`spatializePostEffects` applies the spatializer after the filter components instead of before. Only useful together with `spatialize`.",
+      "explanation": "`spatializePostEffects` applies the spatializer after the filter components instead of before. It only matters together with `spatialize`.",
       "combine": [
         "UnityEngine.AudioSource.spatialize"
       ]
@@ -362,7 +362,7 @@
     "GetSpatializerFloat": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class SpatializerParam : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.spatialize = true;\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void Report()\n    {\n        if (speaker.GetSpatializerFloat(0, out float value))\n            label.text = \"Parameter 0 = \" + value;\n        else\n            label.text = \"No spatializer parameter\";\n    }\n}\n",
-      "explanation": "`GetSpatializerFloat` reads a numbered parameter of the active spatializer plugin and returns false when there is none. Which index means what depends on the plugin.",
+      "explanation": "`GetSpatializerFloat` reads a numbered parameter of the active spatializer plugin and returns false when there is none. What each index means depends on the plugin.",
       "combine": [
         "UnityEngine.AudioSource.SetSpatializerFloat"
       ]
@@ -370,7 +370,7 @@
     "SetSpatializerFloat": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class SpatializerSet : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.spatialize = true;\n    }\n\n    // Wire a Slider's onValueChanged (dynamic float) to this method.\n    [ExternallyVisible]\n    public void SetParam(float v)\n    {\n        bool ok = speaker.SetSpatializerFloat(0, v);\n        label.text = ok ? \"Set to \" + v.ToString(\"0.00\") : \"Not supported\";\n    }\n}\n",
-      "explanation": "`SetSpatializerFloat` writes a numbered spatializer plugin parameter and returns whether it worked, so check the result before relying on it.",
+      "explanation": "`SetSpatializerFloat` writes a numbered spatializer plugin parameter and returns whether it worked. Check the result before you rely on it.",
       "combine": [
         "UnityEngine.AudioSource.GetSpatializerFloat"
       ]
@@ -387,7 +387,7 @@
     "SetAmbisonicDecoderFloat": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class AmbisonicSet : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.clip = songs[0];\n    }\n\n    // Wire a Slider's onValueChanged (dynamic float) to this method.\n    [ExternallyVisible]\n    public void SetParam(float v)\n    {\n        if (!speaker.clip.ambisonic) return;\n        label.text = speaker.SetAmbisonicDecoderFloat(0, v) ? \"Decoder updated\" : \"Not supported\";\n    }\n}\n",
-      "explanation": "`SetAmbisonicDecoderFloat` sets an ambisonic decoder parameter for ambisonic clips. It returns false when no decoder plugin is loaded.",
+      "explanation": "`SetAmbisonicDecoderFloat` sets an ambisonic decoder parameter for ambisonic clips, and returns false when no decoder plugin is loaded.",
       "combine": [
         "UnityEngine.AudioSource.GetAmbisonicDecoderFloat",
         "UnityEngine.AudioClip.ambisonic"
@@ -396,7 +396,7 @@
     "GetSpectrumData": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class Visualizer : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    public Transform[] bars;\n    private float[] spectrum = new float[64];\n\n    void Start()\n    {\n        speaker.clip = songs[0];\n        speaker.Play();\n    }\n\n    void Update()\n    {\n        speaker.GetSpectrumData(spectrum, 0, FFTWindow.BlackmanHarris);\n        for (int i = 0; i < bars.Length; i++)\n            bars[i].localScale = new Vector3(1f, 0.1f + spectrum[i] * 40f, 1f);\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        speaker.Play();\n    }\n}\n",
-      "explanation": "`GetSpectrumData` fills an array (length a power of two) with frequency band levels. Scaling a row of bars from it each frame makes a speaker visualizer.",
+      "explanation": "`GetSpectrumData` fills an array, whose length must be a power of two, with frequency band levels. Scale a row of bars from it each frame and you have a speaker visualizer.",
       "combine": [
         "UnityEngine.AudioSource.GetOutputData",
         "UnityEngine.Transform.localScale"
@@ -405,7 +405,7 @@
     "GetOutputData": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class LoudnessLight : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    public Light discoLight;\n    private float[] samples = new float[256];\n\n    void Start()\n    {\n        speaker.clip = songs[0];\n        speaker.Play();\n    }\n\n    void Update()\n    {\n        speaker.GetOutputData(samples, 0);\n        float sum = 0f;\n        foreach (float s in samples) sum += Mathf.Abs(s);\n        discoLight.intensity = sum / samples.Length * 20f;\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        speaker.Play();\n    }\n}\n",
-      "explanation": "`GetOutputData` copies the current waveform samples. Their average absolute value gives a loudness level that pulses a light with the music.",
+      "explanation": "`GetOutputData` copies the current waveform samples. Their average absolute value is a loudness level, and the light pulses with it.",
       "combine": [
         "UnityEngine.AudioSource.GetSpectrumData",
         "UnityEngine.Light.intensity"
@@ -414,7 +414,7 @@
     "outputAudioMixerGroup": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class MixerRouting : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    public UnityEngine.Audio.AudioMixerGroup musicGroup;\n    public UnityEngine.Audio.AudioMixerGroup sfxGroup;\n\n    void Start()\n    {\n        speaker.outputAudioMixerGroup = musicGroup;\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        speaker.outputAudioMixerGroup = speaker.outputAudioMixerGroup == musicGroup ? sfxGroup : musicGroup;\n        label.text = speaker.outputAudioMixerGroup.name;\n    }\n}\n",
-      "explanation": "`outputAudioMixerGroup` routes the source to a group of an AudioMixer asset in your content, so mixer effects and snapshots apply to it.",
+      "explanation": "`outputAudioMixerGroup` routes the source to a group of an AudioMixer asset in your content, after which mixer effects and snapshots apply to it.",
       "combine": [
         "UnityEngine.AudioSource.bypassEffects"
       ]

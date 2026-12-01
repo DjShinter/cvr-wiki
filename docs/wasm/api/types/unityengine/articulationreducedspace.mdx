@@ -4,15 +4,17 @@ description: "UnityEngine.ArticulationReducedSpace for ChilloutVR WASM scripts: 
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Up to three float values, one per degree of freedom of an articulation joint, as returned by `jointPosition`, `jointVelocity` and `jointForce` on an `ArticulationBody`. It has 3 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and none run.
+Up to three float values, one per degree of freedom of an articulation joint. `jointPosition`, `jointVelocity` and `jointForce` on an `ArticulationBody` return it. Scripts in worlds and props can use 3 bound members. Avatar scripts are a different story in the current game build: 3 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.ArticulationReducedSpace](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/articulationreducedspace) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/articulationreducedspace); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Read a robot joint angle** (world script). Shows a revolute joint's angle and speed on a label. Reduced space values for rotation are in radians, so the script converts them to degrees.
+### Read a robot joint angle
+
+Shows a revolute joint's angle and speed on a label. Reduced space values for rotation are in radians, and the script converts them to degrees for display. This one is a world script.
 
 ```csharp
 using TMPro;
@@ -38,7 +40,15 @@ public partial class JointGauge : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -50,7 +60,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### dofCount
 
-dofCount is how many degrees of freedom the values hold, one for a revolute joint and up to three for a spherical one. (world script)
+How many degrees of freedom the values hold: one for a revolute joint, up to three for a spherical one. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -75,7 +85,7 @@ Combine with [`ArticulationBody.jointPosition`](/wasm/api/types/unityengine/arti
 
 ### Item
 
-The Item indexer (pos[i]) reads the value for one degree of freedom, in radians for rotation. A robot arm clunks when the elbow passes 120 degrees. (world script)
+The Item indexer (pos[i]) reads the value for one degree of freedom, in radians for rotation. The robot arm clunks when the elbow passes 120 degrees. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -102,8 +112,8 @@ Combine with [`ArticulationReducedSpace.dofCount`](/wasm/api/types/unityengine/a
 
 ## Combine with
 
-These are often used together with this type: [`ArticulationBody`](/wasm/api/types/unityengine/articulationbody), [`ArticulationBody.jointPosition`](/wasm/api/types/unityengine/articulationbody#jointposition).
+You will often use this type together with [`ArticulationBody`](/wasm/api/types/unityengine/articulationbody) and [`ArticulationBody.jointPosition`](/wasm/api/types/unityengine/articulationbody#jointposition).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

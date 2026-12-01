@@ -4,11 +4,11 @@ description: "Runs Graphics.Blit through a material each frame, with optional cl
 source: "CVRBlitter (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Blits `originTexture` through `blitMaterial` once per frame, just before the main camera renders. It can clear the output first, or draw into several render textures in one pass.
+A CVR Blitter blits `originTexture` through `blitMaterial` once per frame, just before the main camera renders. It can clear the output first, or draw into several render textures in a single pass.
 
 <Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
 
-`CVRBlitter` extends `CVRRenderComponent`, so a [CVR Blitter Controller](cvr-blitter-controller) or a [CVR Render Controller](cvr-render-controller) can run it.
+`CVRBlitter` extends `CVRRenderComponent`, which is why a [CVR Blitter Controller](cvr-blitter-controller) or a [CVR Render Controller](cvr-render-controller) can run it.
 
 ## Fields
 
@@ -23,19 +23,19 @@ TL;DR: Blits `originTexture` through `blitMaterial` once per frame, just before 
 
 ## Behaviour
 
-`Execute` does nothing while the component is disabled, its GameObject is inactive, or `originTexture` or `blitMaterial` is missing.
+`Execute` does nothing while the component is disabled, while its GameObject is inactive, or when `originTexture` or `blitMaterial` is missing.
 
 ### Single-target mode (default)
 
-Without a `destinationTexture`, it calls `Graphics.Blit(originTexture, blitMaterial)`, which writes to the current render target. When the source and destination are the same texture, it blits into a temporary texture and copies the result back. Otherwise it blits `originTexture` into `destinationTexture` through `blitMaterial`.
+With no `destinationTexture`, it calls `Graphics.Blit(originTexture, blitMaterial)`, which writes to the current render target. Otherwise it blits `originTexture` into `destinationTexture` through `blitMaterial`. If the source and destination are the same texture, it blits into a temporary texture first and copies the result back.
 
 ### Multi-target mode
 
-With `_MultiTargetBlitMode` on, the component binds the colour buffers of every texture in `destinationTextures` at once, using the depth buffer of `destinationTextures[0]`. It then draws a full-screen quad with pass 0 of `blitMaterial`. During the pass, the material's `_MainTex` temporarily points at `originTexture`, then gets restored.
+Turning on `_MultiTargetBlitMode` makes the component bind the colour buffers of every texture in `destinationTextures` at once, using the depth buffer of `destinationTextures[0]`, and draw a full-screen quad with pass 0 of `blitMaterial`. For the duration of that pass the material's `_MainTex` points at `originTexture`; it is restored afterwards.
 
 ## Execution order
 
-On its own, a blitter runs in `Camera.onPreRender` for `Camera.main`. When a [CVR Blitter Controller](cvr-blitter-controller) lists it, the controller calls `SetupBlitterForExternalControl()`. The blitter then stops running itself, and the controller runs it in list order.
+A blitter on its own runs in `Camera.onPreRender` for `Camera.main`. Once a [CVR Blitter Controller](cvr-blitter-controller) lists it, the controller calls `SetupBlitterForExternalControl()`, the blitter stops running itself, and the controller runs it in list order.
 
 The content filter removes this component (rule `Removable.Cameras`) when the viewer's content filter blocks cameras for that content.
 
@@ -45,4 +45,4 @@ See [CVR Blitter Controller](cvr-blitter-controller), [CVR Render Controller](cv
 
 ## Source
 
-The code behind this page is `CVRBlitter` and `ABI.CCK.Components.CVRRenderComponent` in `Assembly-CSharp.dll`.
+`CVRBlitter` and `ABI.CCK.Components.CVRRenderComponent` in `Assembly-CSharp.dll`.

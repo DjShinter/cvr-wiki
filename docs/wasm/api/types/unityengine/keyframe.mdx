@@ -4,15 +4,17 @@ description: "UnityEngine.Keyframe for ChilloutVR WASM scripts: 8 bound members,
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: One key of an AnimationCurve: a time, a value and optional tangents. Build keys in a script to make easing curves for doors, lifts and fades. It has 8 bound members and works in worlds and props. In avatars, 8 members throw in the current game build and none run.
+One key of an AnimationCurve: a time, a value and optional tangents. Build keys in a script to get easing curves for doors, lifts and fades. Scripts in worlds and props can use 8 bound members. Avatar scripts are a different story in the current game build: 8 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.Keyframe](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/keyframe) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/keyframe); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Ease a lift with a custom curve** (prop script). Three `Keyframe` values (flat tangents at both ends) feed an `AnimationCurve`, and `Evaluate` turns the looping time into a smooth height for the platform.
+### Ease a lift with a custom curve
+
+Three `Keyframe` values with flat tangents at both ends feed an `AnimationCurve`, and `Evaluate` turns the looping time into a smooth height for the platform. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -47,7 +49,15 @@ public partial class EasedLift : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -64,7 +74,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### inTangent
 
-inTangent is the slope coming into the key. A steep negative slope makes the object slam down at the end. (prop script)
+The slope coming into the key. Make it steep and negative and the object slams down at the end. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -96,7 +106,7 @@ Combine with [`Keyframe.outTangent`](/wasm/api/types/unityengine/keyframe#outtan
 
 ### inWeight
 
-inWeight is how far the incoming tangent handle reaches, used when weightedMode includes In. Larger weights stretch the ease. (prop script)
+How far the incoming tangent handle reaches, when weightedMode includes In. Larger weights stretch the ease. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -129,7 +139,7 @@ Combine with [`Keyframe.weightedMode`](/wasm/api/types/unityengine/keyframe#weig
 
 ### outTangent
 
-outTangent is the slope leaving the key. A steep start launches a lift quickly before it settles. (prop script)
+The slope leaving the key. A steep start launches a lift quickly before it settles. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -161,7 +171,7 @@ Combine with [`Keyframe.inTangent`](/wasm/api/types/unityengine/keyframe#intange
 
 ### outWeight
 
-outWeight is how far the outgoing tangent handle reaches when weightedMode includes Out. (prop script)
+How far the outgoing tangent handle reaches when weightedMode includes Out. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -194,7 +204,7 @@ Combine with [`Keyframe.inWeight`](/wasm/api/types/unityengine/keyframe#inweight
 
 ### time
 
-time is where the key sits on the curve. Moving the peak earlier gives a quick rise and slow fall. (prop script)
+time is where the key sits on the curve. Move the peak earlier for a quick rise and a slow fall. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -226,7 +236,7 @@ Combine with [`Keyframe.value`](/wasm/api/types/unityengine/keyframe#value). [Un
 
 ### value
 
-value is the key's output. Setting it from an inspector field controls how high the bounce goes. (prop script)
+The key's output. Set it from an inspector field to control how high the bounce goes. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -258,7 +268,7 @@ Combine with [`Keyframe.time`](/wasm/api/types/unityengine/keyframe#time). [Unit
 
 ### weightedMode
 
-weightedMode chooses which tangent weights are used. Without it the weights set on the key are ignored. (prop script)
+weightedMode picks which tangent weights are used. If it is not set, the weights on the key are ignored. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -290,8 +300,8 @@ Combine with [`Keyframe.inWeight`](/wasm/api/types/unityengine/keyframe#inweight
 
 ## Combine with
 
-These are often used together with this type: [`AnimationCurve`](/wasm/api/types/unityengine/animationcurve), [`AnimationCurve.Evaluate`](/wasm/api/types/unityengine/animationcurve#evaluate), [`Time`](/wasm/api/types/unityengine/time).
+You will often use this type together with [`AnimationCurve`](/wasm/api/types/unityengine/animationcurve), [`AnimationCurve.Evaluate`](/wasm/api/types/unityengine/animationcurve#evaluate) and [`Time`](/wasm/api/types/unityengine/time).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

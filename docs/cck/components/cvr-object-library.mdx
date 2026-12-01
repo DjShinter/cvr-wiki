@@ -1,10 +1,10 @@
 ---
 title: "CVR Object Library"
-description: "Legacy object catalog component; hidden from the Add Component menu and stripped by the game."
+description: "Legacy object catalog component that is hidden from the Add Component menu and stripped by the game."
 source: "ABI.CCK.Components.CVRObjectLibrary (Assembly-CSharp.dll)"
 ---
 
-TL;DR: A legacy component that stores object catalog categories and entries. You can't add it from the menu, and the game removes it when content loads, so don't use it in new content.
+CVR Object Library is a legacy component that stores object catalog categories and entries. You can't add it from the menu and the game removes it when content loads, so leave it out of new content.
 
 <Badge text="Not whitelisted" variant="caution" />
 
@@ -15,11 +15,11 @@ TL;DR: A legacy component that stores object catalog categories and entries. You
 | `objectCatalogCategories` | `List<CVRObjectCatalogCategory>` | Categories, each with `id` (`string`), `name` (`string`) and `image` (`Texture2D`). |
 | `objectCatalogEntries`    | `List<CVRObjectCatalogEntry>`    | Entries, each with `name` (`string`), `prefab` (`GameObject`), `preview` (`Texture2D`), `categoryId` (`string`) and `guid` (`string`). |
 
-The CCK inspector still edits both lists. It assigns new categories an id of the form `b~<guid>` and only lets you add entries once at least one category exists.
+The CCK inspector can still edit both lists. New categories get an id of the form `b~<guid>`, and you can only add entries once at least one category exists.
 
 ## Status
 
-The class is registered with `[AddComponentMenu("")]`, so it doesn't appear in the Add Component menu. It isn't flagged `Deprecated` in the CCK, but it has no rule in the game's content filter, so the game destroys it on load in every content type.
+The class is registered with `[AddComponentMenu("")]`, which keeps it out of the Add Component menu. The CCK doesn't flag it `Deprecated`, but the game's content filter has no rule for it, so the game destroys it on load in every content type.
 
 ## Source
 

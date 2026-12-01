@@ -4,15 +4,17 @@ description: "UnityEngine.ParticleSystem.ExternalForcesModule for ChilloutVR WAS
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: Lets a particle system be pushed by ParticleSystemForceField components and wind zones. Get it from `particleSystem.externalForces`. It has 12 bound members and works in worlds and props. In avatars, 12 members throw in the current game build and none run.
+Lets ParticleSystemForceField components and wind zones push a particle system around. You get it from `particleSystem.externalForces`. Scripts in worlds and props can use 12 bound members. Avatar scripts are a different story in the current game build: 12 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.ParticleSystem.ExternalForcesModule](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Pull leaves into a vortex on demand** (world script). With `influenceFilter` set to `List`, only force fields added with `AddInfluence` move the particles. The button adds or removes the vortex field each time it is pressed.
+### Pull leaves into a vortex on demand
+
+With `influenceFilter` set to `List`, the only force fields that move the particles are the ones added with `AddInfluence`. Each button press adds the vortex field or takes it away again. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -39,7 +41,15 @@ public partial class VortexLeaves : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -60,7 +70,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### AddInfluence
 
-AddInfluence adds a force field to the list the particles react to when influenceFilter is List. A fan button blows the confetti around. (world script)
+When influenceFilter is List, AddInfluence puts a force field on the list the particles react to. A fan button blows the confetti around. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -88,7 +98,7 @@ Combine with [`ParticleSystem.ExternalForcesModule.influenceFilter`](/wasm/api/t
 
 ### enabled
 
-enabled turns the External Forces module on or off. Off, particles ignore every force field and wind zone. (world script)
+Turns the External Forces module on or off. While it is off, particles ignore every force field and wind zone. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -114,7 +124,7 @@ Combine with [`ParticleSystemForceField`](/wasm/api/types/unityengine/particlesy
 
 ### GetInfluence
 
-GetInfluence returns a force field from the influence list by index. (world script)
+Returns the force field at a given index in the influence list. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -140,7 +150,7 @@ Combine with [`ParticleSystem.ExternalForcesModule.influenceCount`](/wasm/api/ty
 
 ### influenceCount
 
-influenceCount is the length of the influence list, not the number of fields actually acting. (world script)
+The length of the influence list. It does not count how many fields are actually acting. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -165,7 +175,7 @@ Combine with [`ParticleSystem.ExternalForcesModule.GetInfluence`](/wasm/api/type
 
 ### influenceFilter
 
-influenceFilter chooses whether fields are picked by layer mask, by the explicit list, or both. (world script)
+Chooses how fields are picked: by layer mask, by the explicit list, or by both. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -191,7 +201,7 @@ Combine with [`ParticleSystem.ExternalForcesModule.influenceMask`](/wasm/api/typ
 
 ### influenceMask
 
-influenceMask is the layer mask used when the filter includes LayerMask. Bubbles only react to force fields on the water layer. (world script)
+The layer mask that applies when the filter includes LayerMask. Bubbles here only react to force fields on the water layer. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -217,7 +227,7 @@ Combine with [`ParticleSystem.ExternalForcesModule.influenceFilter`](/wasm/api/t
 
 ### IsAffectedBy
 
-IsAffectedBy says whether a force field affects these particles under the current filter and mask. A lamp shows whether the magnet field is active on the sparks. (world script)
+Tells you whether a force field affects these particles under the current filter and mask. A lamp lights up when the magnet field is acting on the sparks. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -243,7 +253,7 @@ Combine with [`ParticleSystem.ExternalForcesModule.AddInfluence`](/wasm/api/type
 
 ### multiplier
 
-multiplier scales how strongly every field pushes the particles. A storm slider strengthens the effect of the existing wind. (world script)
+Scales how hard every field pushes the particles. A storm slider makes the existing wind stronger. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -269,7 +279,7 @@ Combine with [`ParticleSystem.ExternalForcesModule.multiplierCurve`](/wasm/api/t
 
 ### multiplierCurve
 
-multiplierCurve scales the force over each particle's lifetime. Young particles barely move and older ones get swept away. (world script)
+Scales the force across each particle's lifetime. Young particles barely move while older ones get swept away. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -295,7 +305,7 @@ Combine with [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particle
 
 ### RemoveAllInfluences
 
-RemoveAllInfluences empties the influence list, so with a List filter no force field affects the particles anymore. (world script)
+Empties the influence list. With a List filter, no force field affects the particles after that. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -321,7 +331,7 @@ Combine with [`ParticleSystem.ExternalForcesModule.AddInfluence`](/wasm/api/type
 
 ### RemoveInfluence
 
-RemoveInfluence takes a field out of the list, by reference or by index. The fan switch stops it from pushing the particles. (world script)
+Takes a field off the list, either by reference or by index. Flipping the fan switch stops it pushing the particles. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target and own content only" />
 
@@ -347,7 +357,7 @@ Combine with [`ParticleSystem.ExternalForcesModule.AddInfluence`](/wasm/api/type
 
 ### SetInfluence
 
-SetInfluence replaces the field at an index in the list. A dial swaps between a vortex and a wind field for the same smoke. (world script)
+Replaces the field at a given index in the list. A dial swaps the same smoke between a vortex and a wind field. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -374,8 +384,8 @@ Combine with [`ParticleSystem.ExternalForcesModule.GetInfluence`](/wasm/api/type
 
 ## Combine with
 
-These are often used together with this type: [`ParticleSystemForceField`](/wasm/api/types/unityengine/particlesystemforcefield), [`ParticleSystem.ForceOverLifetimeModule`](/wasm/api/types/unityengine/particlesystem-forceoverlifetimemodule).
+You will often use this type together with [`ParticleSystemForceField`](/wasm/api/types/unityengine/particlesystemforcefield) and [`ParticleSystem.ForceOverLifetimeModule`](/wasm/api/types/unityengine/particlesystem-forceoverlifetimemodule).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

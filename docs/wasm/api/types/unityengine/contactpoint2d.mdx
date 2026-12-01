@@ -4,15 +4,17 @@ description: "UnityEngine.ContactPoint2D for ChilloutVR WASM scripts: 11 bound m
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: One contact point of a 2D collision with point, normal, impulses and the bodies involved. Get them from `Collision2D.GetContact` or `Collider2D.GetContacts`; world content only. It has 11 bound members and works in worlds and props. In avatars, 11 members throw in the current game build and none run.
+One contact point of a 2D collision, with point, normal, impulses and the bodies involved. Get them from `Collision2D.GetContact` or `Collider2D.GetContacts`; world content only. Scripts in worlds and props can use 11 bound members. Avatar scripts are a different story in the current game build: 11 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-Unity reference: [UnityEngine.ContactPoint2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/contactpoint2d) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/contactpoint2d); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Stomp enemies from above** (world script). Defeats the enemy only when a contact normal shows the player landed on top, then bounces the player upward. Contact normals point from the other body toward this one. Because `Rigidbody2D.velocity` is not bound in the current game build, the bounce sets the upward speed with an impulse of mass times the speed change, using the current speed from `GetPointVelocity`.
+### Stomp enemies from above
+
+The enemy is only defeated when a contact normal shows the player landed on top, and then the player bounces upward. Contact normals point from the other body toward this one. `Rigidbody2D.velocity` is not bound in the current game build, so the bounce sets the upward speed with an impulse of mass times the speed change, taking the current speed from `GetPointVelocity`. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -44,7 +46,15 @@ public partial class StompEnemy : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -64,7 +74,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### collider
 
-collider is this object's own Collider2D in the contact, which matters when an object has several colliders. Only a hard hit on the breakable tile collider removes it. (world script)
+This object's own Collider2D in the contact, which matters once an object has several colliders. A breakable tile is only removed by a hard hit on its breakable collider. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -89,7 +99,7 @@ Combine with [`ContactPoint2D.otherCollider`](/wasm/api/types/unityengine/contac
 
 ### enabled
 
-enabled is false when an effector such as a one way platform has disabled this contact, so the bodies pass through each other. Ignoring disabled contacts avoids reacting to collisions that had no effect. (world script)
+False when an effector such as a one way platform has disabled this contact and the bodies pass through each other. Skip disabled contacts to avoid reacting to collisions that had no effect. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -112,7 +122,7 @@ Combine with [`ContactPoint2D.point`](/wasm/api/types/unityengine/contactpoint2d
 
 ### normal
 
-normal is the surface direction at the contact, pointing away from the other collider. A mostly horizontal normal means a wall, so the player bounces off it. Because `Rigidbody2D.velocity` is not bound in the current game build, the new speed is applied as an impulse of mass times the speed change, using the current speed from `GetPointVelocity`. (world script)
+The surface direction at the contact, pointing away from the other collider. A mostly horizontal normal means a wall, and the player bounces off it. `Rigidbody2D.velocity` is not bound in the current game build, so the new speed is applied as an impulse of mass times the speed change, using the current speed from `GetPointVelocity`. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -142,7 +152,7 @@ Combine with [`ContactPoint2D.point`](/wasm/api/types/unityengine/contactpoint2d
 
 ### normalImpulse
 
-normalImpulse is how hard the bodies pushed into each other at this contact. Louder thuds for harder hits make a 2D physics game feel weighty. (world script)
+How hard the bodies pushed into each other at this contact. Louder thuds for harder hits make a 2D physics game feel weighty. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -167,7 +177,7 @@ Combine with [`ContactPoint2D.tangentImpulse`](/wasm/api/types/unityengine/conta
 
 ### otherCollider
 
-otherCollider is the collider of the other object in the contact. Comparing it with a known collider tells you exactly what was touched. (world script)
+The collider of the other object in the contact. Compare it with a collider you know to find out exactly what was touched. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -191,7 +201,7 @@ Combine with [`ContactPoint2D.collider`](/wasm/api/types/unityengine/contactpoin
 
 ### otherRigidbody
 
-otherRigidbody is the other object's Rigidbody2D, or null for static colliders. A bumper pushes whatever hit it back along the contact normal. (world script)
+The other object's Rigidbody2D, or null for static colliders. A bumper pushes whatever hit it back along the contact normal. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -216,7 +226,7 @@ Combine with [`ContactPoint2D.rigidbody`](/wasm/api/types/unityengine/contactpoi
 
 ### point
 
-point is the world position of the contact. Moving a spark effect there and playing it marks every impact. (world script)
+The world position of the contact. Move a spark effect there and play it to mark every impact. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -241,7 +251,7 @@ Combine with [`ContactPoint2D.normal`](/wasm/api/types/unityengine/contactpoint2
 
 ### relativeVelocity
 
-relativeVelocity is how fast the two bodies moved toward each other at the contact. A fast landing counts as fall damage. (world script)
+How fast the two bodies moved toward each other at the contact. A fast enough landing counts as fall damage. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -266,7 +276,7 @@ Combine with [`ContactPoint2D.normalImpulse`](/wasm/api/types/unityengine/contac
 
 ### rigidbody
 
-rigidbody is the Rigidbody2D on this object's side of the contact. Stopping it makes the goo ball stick where it lands. Because `Rigidbody2D.velocity` is not bound in the current game build, the body is stopped with an impulse that cancels the speed read from `GetPointVelocity`. (world script)
+The Rigidbody2D on this object's side of the contact. Stopping it makes the goo ball stick where it lands. `Rigidbody2D.velocity` is not bound in the current game build, so the body is stopped with an impulse that cancels the speed read from `GetPointVelocity`. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -292,7 +302,7 @@ Combine with [`ContactPoint2D.otherRigidbody`](/wasm/api/types/unityengine/conta
 
 ### separation
 
-separation is the distance between the colliders at the contact; negative values mean they overlap. Large overlaps hint at objects moving too fast for discrete collision. (world script)
+The distance between the colliders at the contact; negative values mean they overlap. Large overlaps hint at objects moving too fast for discrete collision. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -314,7 +324,7 @@ Combine with [`ContactPoint2D.point`](/wasm/api/types/unityengine/contactpoint2d
 
 ### tangentImpulse
 
-tangentImpulse is the friction impulse along the surface. A crate sliding along the floor plays a scraping sound that follows how hard it grinds. (world script)
+The friction impulse along the surface. A crate sliding across the floor plays a scraping sound that follows how hard it grinds. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -339,8 +349,8 @@ Combine with [`ContactPoint2D.normalImpulse`](/wasm/api/types/unityengine/contac
 
 ## Combine with
 
-These are often used together with this type: [`Collision2D`](/wasm/api/types/unityengine/collision2d), [`Rigidbody2D`](/wasm/api/types/unityengine/rigidbody2d), [`ContactFilter2D`](/wasm/api/types/unityengine/contactfilter2d).
+You will often use this type together with [`Collision2D`](/wasm/api/types/unityengine/collision2d), [`Rigidbody2D`](/wasm/api/types/unityengine/rigidbody2d) and [`ContactFilter2D`](/wasm/api/types/unityengine/contactfilter2d).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

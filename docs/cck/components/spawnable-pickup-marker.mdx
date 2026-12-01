@@ -5,7 +5,7 @@ tags: [cck, components, world, props, deprecated]
 source: "ABI.CCK.Components.SpawnablePickupMarker (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Marks a spot in a world where players can preview and spawn a prop. Since CCK 4.0.2 it is replaced by [CVR Content Placard](cvr-content-placard); the game turns each marker into a placard at load.
+Spawnable Pickup Marker marks a spot in a world where players can preview and spawn a prop. Since CCK 4.0.2 it is replaced by [CVR Content Placard](cvr-content-placard), and the game turns each marker into a placard when the world loads, so old worlds keep working.
 
 <Badge text="Whitelisted: Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
 
@@ -17,13 +17,13 @@ TL;DR: Marks a spot in a world where players can preview and spawn a prop. Since
 
 ## Deprecation
 
-The component is hidden from the Add Component menu (`[AddComponentMenu("/")]`, commented "Deprecated, use CVRContentPlacard instead").
+The component is hidden from the Add Component menu (`[AddComponentMenu("/")]`, commented "Deprecated, use CVRContentPlacard instead"), but existing markers still show up in the inspector.
 
-The inspector shows "This component is deprecated. Use CVRContentPlacard instead." and a **Convert to CVRContentPlacard** button. The button adds (or reuses) a `CVRContentPlacard` on the same GameObject, sets `contentType` to `Prop` and copies the GUID, then removes the marker. It supports multi-object selection and undo. The inspector also flags an empty GUID ("GUID is empty") or an unparsable one ("Invalid GUID").
+There the inspector shows "This component is deprecated. Use CVRContentPlacard instead." along with a Convert to CVRContentPlacard button. The button adds a `CVRContentPlacard` to the same GameObject (or reuses one that is already there), sets `contentType` to `Prop`, copies the GUID and removes the marker. It works on a multi-object selection and supports undo, so you can convert a whole row of pedestals in one go. The inspector also flags an empty GUID ("GUID is empty") or one it can't parse ("Invalid GUID").
 
 ## Runtime behaviour
 
-On `Start`, the game adds a `CVRContentPlacard` to the GameObject with `contentType = Prop` and `guid = spawnableGuid`. Every public method forwards to that placard.
+On `Start`, the game adds a `CVRContentPlacard` to the GameObject with `contentType = Prop` and `guid = spawnableGuid`, and every public method of the marker forwards to that placard.
 
 | Method                       | Forwards to                                  |
 |------------------------------|----------------------------------------------|
@@ -32,12 +32,8 @@ On `Start`, the game adds a `CVRContentPlacard` to the GameObject with `contentT
 | `TrySetGuid(string)`         | `CVRContentPlacard.TrySetContent(Prop, guid)`; returns `false` while the placard is still fetching the previous content. |
 | `SetGuid(string)`            | Calls `TrySetGuid` and drops the result.     |
 
-The editor gizmo draws a magenta wireframe pedestal outline.
+In the editor the marker is drawn as a magenta wireframe pedestal outline.
 
 ## Related
 
-See [CVR Content Placard](cvr-content-placard), [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) and [CVR Spawnable](cvr-spawnable).
-
-## Source
-
-The code behind this page is `ABI.CCK.Components.SpawnablePickupMarker` in `Assembly-CSharp.dll`, and `ABI.CCK.Components.CCK_SpawnablePickupMarkerEditor` in `Assembly-CSharp-Editor.dll`.
+[CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) is the avatar version and is deprecated the same way. The prop itself is a [CVR Spawnable](cvr-spawnable). The code is `ABI.CCK.Components.SpawnablePickupMarker` in `Assembly-CSharp.dll`, and `ABI.CCK.Components.CCK_SpawnablePickupMarkerEditor` in `Assembly-CSharp-Editor.dll`.

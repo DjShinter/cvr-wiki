@@ -5,7 +5,7 @@ tags: [cck, components, gameplay, world]
 source: "ABI.CCK.Components.GameInstanceController (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Put one on a world object to run a server-tracked team game: teams, a ready-up phase, rounds, an end condition, and UnityEvents for game and round start and end. Pair it with a [Score Board Controller](score-board-controller) to show state, and with [Combat System](combat-system) for elimination modes.
+The Game Instance Controller runs a team game that the server keeps track of. You put one on an object in your world, define the teams, and it handles the ready-up phase, the rounds and the end condition, firing UnityEvents when games and rounds start and end. To show the state to players, pair it with a [Score Board Controller](score-board-controller); for elimination modes, it works with the [Combat System](combat-system).
 
 <Badge text="Whitelisted: Worlds" variant="success" />
 
@@ -61,11 +61,11 @@ The CCK's `Team` class also serializes `teamMemberReadyEvent` and `teamMemberUnR
 | `roundEnded`   | A round ends, followed by the winning team's `teamWinRoundEvent`.    |
 | `gameEnded`    | The game ends, followed by the winning team's `teamWinGameEvent`.    |
 
-The game filters these serialized events with the same content filter it uses for other UnityEvents.
+These serialized events go through the same content filter the game uses for other UnityEvents.
 
 ## Methods
 
-These are public, so you can call them from a [CVR Interactable](cvr-interactable) custom event or a UnityEvent.
+The methods are public, so you can wire them to a [CVR Interactable](cvr-interactable) custom event or a UnityEvent, for example a join button for each team.
 
 | Method                     | Description                                                         |
 |----------------------------|---------------------------------------------------------------------|
@@ -77,11 +77,11 @@ These are public, so you can call them from a [CVR Interactable](cvr-interactabl
 | `OwnScore(int)`            | Adds the value to the local player's team score.                    |
 | `EnemyScore(int)`          | Adds the value to every team the local player is not in.            |
 
-Score changes go to the game server as score modifiers, so they only work while connected to an instance.
+Score changes are sent to the game server as score modifiers. They only work while you are connected to an instance, so test scoring there rather than in the editor.
 
 ## Animator integration
 
-If the same GameObject has an `Animator` with a controller assigned, the game writes these parameters:
+If the same GameObject has an `Animator` with a controller assigned, the game writes the following parameters to it, so you can drive score displays or a countdown from animations without any scripting.
 
 | Parameter                     | Value                                                     |
 |-------------------------------|-----------------------------------------------------------|
@@ -91,8 +91,4 @@ If the same GameObject has an `Animator` with a controller assigned, the game wr
 
 ## Related
 
-See [Score Board Controller](score-board-controller), [Combat System](combat-system) and [Control Point](control-point).
-
-## Source
-
-The code behind this page is `ABI.CCK.Components.GameInstanceController` and `ABI.CCK.Components.Team` in `Assembly-CSharp.dll`.
+A [Control Point](control-point) stores the settings for a capture point that belongs to this controller. The code is `ABI.CCK.Components.GameInstanceController` and `ABI.CCK.Components.Team` in `Assembly-CSharp.dll`.

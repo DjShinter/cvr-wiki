@@ -1,17 +1,16 @@
 ---
 title: UdonSharp snippet ports
-description: "Six short UdonSharp examples from the VRChat docs ported to CVR WASM: spinning cube, player settings, interact, teleport, get-players, and cross-behaviour communication."
+description: "Six short UdonSharp examples from the VRChat docs and their CVR WASM ports, from a spinning cube to cross-behaviour communication."
 tags: [wasm, ports, udonsharp, quickref]
 source: docs/examples/ports/Snippets
 ---
 
-TL;DR: Side-by-side conversions of the six UdonSharp snippets commonly used as "hello world" for VRChat world scripting. Each section shows the original, the CVR WASM port, and what changed.
+These are the six UdonSharp snippets people usually meet first when they learn VRChat world scripting, each shown next to its CVR WASM port with a note on what changed.
 
 ## 1. Spinning cube
 
-Rotate on Y at 90°/s. Trivial port: only the base class changes.
+The cube rotates on Y at 90°/s. This is the easiest port of the set, since only the base class changes. The UdonSharp original:
 
-**UdonSharp:**
 ```csharp
 using UnityEngine;
 using UdonSharp;
@@ -25,7 +24,8 @@ public class RotatingCubeBehaviour : UdonSharpBehaviour
 }
 ```
 
-**CVR WASM:**
+The CVR WASM version:
+
 ```csharp
 using UnityEngine;
 using WasmScripting;
@@ -39,15 +39,14 @@ public partial class SpinningCube : WasmBehaviour
 }
 ```
 
-Changes: `UdonSharpBehaviour` → `WasmBehaviour`, class must be `partial` (the binder emits a partial half).
+`UdonSharpBehaviour` becomes `WasmBehaviour`, and the class must be `partial` because the binder emits the other partial half.
 
 Source: [`examples/ports/Snippets/SpinningCube.cs`](/assets/examples/ports/Snippets/SpinningCube.cs).
 
 ## 2. Player settings
 
-This one now ports almost directly. VRChat world scripts tune `SetJumpImpulse`, `SetWalkSpeed`, `SetRunSpeed` and `SetGravityStrength` on `VRCPlayerApi`. CVR exposes the local character controller as `LocalPlayer.CharacterController`, with `SetJumpImpulse`, `SetMaxWalkSpeed` and `SetOverrideGravity`. There is no separate run speed setter. The port also resets the controller in `OnDestroy`.
+This one now ports almost directly. VRChat world scripts tune `SetJumpImpulse`, `SetWalkSpeed`, `SetRunSpeed` and `SetGravityStrength` on `VRCPlayerApi`. CVR exposes the local character controller as `LocalPlayer.CharacterController`, with `SetJumpImpulse`, `SetMaxWalkSpeed` and `SetOverrideGravity`, but no separate run speed setter. The port also resets the controller in `OnDestroy`. For reference, the UdonSharp calls:
 
-**UdonSharp (reference):**
 ```csharp
 playerApi.SetJumpImpulse(jumpImpulse);
 playerApi.SetWalkSpeed(walkSpeed);
@@ -55,7 +54,8 @@ playerApi.SetRunSpeed(runSpeed);
 playerApi.SetGravityStrength(gravityStrengh);
 ```
 
-**CVR WASM (best-effort analogue):**
+The closest CVR WASM equivalent:
+
 ```csharp
 void Start()
 {
@@ -75,9 +75,8 @@ Source: [`examples/ports/Snippets/PlayerSettings.cs`](/assets/examples/ports/Sni
 
 ## 3. Interact
 
-Click a GameObject to deactivate it.
+Clicking a GameObject deactivates it. In UdonSharp:
 
-**UdonSharp:**
 ```csharp
 public override void Interact()
 {
@@ -85,7 +84,8 @@ public override void Interact()
 }
 ```
 
-**CVR WASM:**
+In CVR WASM:
+
 ```csharp
 public partial class ClickMe : WasmBehaviour
 {
@@ -97,15 +97,14 @@ public partial class ClickMe : WasmBehaviour
 }
 ```
 
-CVR has no `Interact()` override. Add a CCK `CVRInteractable` to the object with an `OnInteractDown` action and a `MethodCall` operation whose UnityEvent targets `OnInteracted`. The method must be `public` and `[ExternallyVisible]`. See [Unity Events Rewiring](../../unity-events-rewiring.md) for how persistent calls reach the WASM guest.
+CVR has no `Interact()` override. Instead, add a CCK `CVRInteractable` to the object with an `OnInteractDown` action and a `MethodCall` operation whose UnityEvent targets `OnInteracted`, which must be `public` and `[ExternallyVisible]`. [Unity Events Rewiring](../../unity-events-rewiring.md) explains how persistent calls reach the WASM guest.
 
 Source: [`examples/ports/Snippets/ClickMe.cs`](/assets/examples/ports/Snippets/ClickMe.cs).
 
 ## 4. Teleport player
 
-Click to teleport the local player to a transform.
+A click teleports the local player to a transform. In UdonSharp:
 
-**UdonSharp:**
 ```csharp
 public override void Interact()
 {
@@ -117,7 +116,8 @@ public override void Interact()
 }
 ```
 
-**CVR WASM:**
+In CVR WASM:
+
 ```csharp
 [ExternallyVisible]
 public void OnInteracted()
@@ -132,15 +132,14 @@ public void OnInteracted()
 }
 ```
 
-Changes: `Networking.LocalPlayer.TeleportTo(...)` becomes `LocalPlayer.CharacterController.TeleportTo(...)`. CVR has no spawn-orientation argument; instead you choose whether to interpolate, re-snap to the ground and keep the current velocity. Wire it through a `CVRInteractable` as in the Interact example.
+`Networking.LocalPlayer.TeleportTo(...)` becomes `LocalPlayer.CharacterController.TeleportTo(...)`. CVR has no spawn-orientation argument. Instead you choose whether to interpolate, re-snap to the ground and keep the current velocity. Wire it through a `CVRInteractable` the same way as in the Interact example.
 
 Source: [`examples/ports/Snippets/TeleportPlayer.cs`](/assets/examples/ports/Snippets/TeleportPlayer.cs).
 
 ## 5. Get players
 
-Enumerate everyone in the instance.
+This lists everyone in the instance. In UdonSharp:
 
-**UdonSharp:**
 ```csharp
 VRCPlayerApi[] players = new VRCPlayerApi[20];
 VRCPlayerApi.GetPlayers(players);
@@ -150,7 +149,8 @@ foreach (VRCPlayerApi player in players) {
 }
 ```
 
-**CVR WASM:**
+In CVR WASM:
+
 ```csharp
 Player[] players = Player.GetAllPlayers();
 if (players == null) return;
@@ -162,7 +162,7 @@ for (int i = 0; i < players.Length; i++)
 }
 ```
 
-Changes:
+The differences:
 
 | UdonSharp | CVR WASM |
 | --- | --- |
@@ -170,13 +170,13 @@ Changes:
 | `.displayName` property | `.GetUsername()` method |
 | Manual null-skip | No empty slots, but a cheap guard does no harm |
 
-`Player.GetRemotePlayers()` is also available if you want to skip yourself.
+If you want everyone except yourself, use `Player.GetRemotePlayers()`.
 
 Source: [`examples/ports/Snippets/GetPlayersExample.cs`](/assets/examples/ports/Snippets/GetPlayersExample.cs).
 
 ## 6. Cross-behaviour communication
 
-The Udon example shows four idioms: reading another behaviour's field, calling its method, broadcasting to everyone, and targeting the owner. The WASM translations collapse the first two to plain C# and keep the network surface explicit.
+The Udon example shows four idioms: reading another behaviour's field, calling its method, broadcasting to everyone and targeting the owner. In WASM the first two become plain C#, and the network ones stay explicit.
 
 | Udon | CVR WASM |
 | --- | --- |
@@ -185,8 +185,8 @@ The Udon example shows four idioms: reading another behaviour's field, calling i
 | `SendCustomNetworkEvent(NetworkEventTarget.All, "X")` | `Networking.SendMessage(..., playerIds: null, SendType.Reliable, loopback: true)` + a tag byte |
 | `SendCustomNetworkEvent(NetworkEventTarget.Owner, "X")` | `Networking.SendMessage(..., new short[] { owner.GetNetworkId() }, SendType.Reliable)` |
 
-The port wires two behaviours (`CommsExample`, `AnotherExample`) in one file, each subscribing to `Networking.OnReceiveMessage` and dispatching by a leading byte tag. `CommsExample.DoStuff()` broadcasts `MSG_NETWORK_EVENT_STUFF`; on receive, `NetworkEventStuff()` mutates `other.publicBoolean`, calls `other.RunMethod()`, and sends `MSG_DO_OWNER_STUFF` to the current instance owner.
+The port puts two behaviours (`CommsExample`, `AnotherExample`) in one file. Each subscribes to `Networking.OnReceiveMessage` and dispatches on a leading byte tag. `CommsExample.DoStuff()` broadcasts `MSG_NETWORK_EVENT_STUFF`, and on receive `NetworkEventStuff()` changes `other.publicBoolean`, calls `other.RunMethod()` and sends `MSG_DO_OWNER_STUFF` to the current instance owner.
 
-This model looks more verbose than the Udon one, but it is necessary: the module has no reflection by default, so network dispatch maps a tag byte to a method in your own code instead of looking up names. Messages are built with `BufferWriter` and read with `BufferReader`.
+This is more verbose than the Udon version, but there is no way around it. The module has no reflection by default, so instead of looking up names, network dispatch maps a tag byte to a method in your own code. Messages are built with `BufferWriter` and read with `BufferReader`.
 
 Source: [`examples/ports/Snippets/CommsExample.cs`](/assets/examples/ports/Snippets/CommsExample.cs).

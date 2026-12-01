@@ -4,17 +4,19 @@ description: "UnityEngine.AudioReverbFilter for ChilloutVR WASM scripts: 15 boun
 tags: [wasm, api, "UnityEngine"]
 ---
 
-TL;DR: An audio filter that adds room reverb to one `AudioSource`, either from a preset (cave, hallway, bathroom and so on) or from individual settings. It has 15 bound members and works in worlds and props. In avatars, 15 members throw in the current game build and none run.
+An audio filter that adds room reverb to a single `AudioSource`, either from a preset (cave, hallway, bathroom and so on) or from individual settings. Scripts in worlds and props can use 15 bound members. Avatar scripts are a different story in the current game build: 15 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
-The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+The game keeps this component on avatars, props and worlds.
 
-Unity reference: [UnityEngine.AudioReverbFilter](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audioreverbfilter) (the game runs Unity 6000.3.26f1).
+Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audioreverbfilter); the game runs Unity 6000.3.26f1.
 
 ## Example
 
-**Boombox room size switch** (prop script). Cycles the boombox's reverb through off, two presets and a custom huge hall. Custom values only apply while `reverbPreset` is `User`.
+### Boombox room size switch
+
+Cycles the boombox's reverb through off, two presets and a custom huge hall. Custom values only take effect while `reverbPreset` is `User`. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -47,7 +49,15 @@ public partial class BoomboxRoom : WasmBehaviour
 
 ## Members
 
-Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+The badges show what happens when a world, prop or avatar script calls each member (hover one for details), and the Access column shows which objects the call may touch.
+
+| Badge or value | Meaning |
+| --- | --- |
+| Works | The call runs, as long as its target passes the Access rule. |
+| Does nothing | The member is world-only. In a prop or avatar it still compiles and loads, but the game stubs it, so you get zero, false, an empty value or a fake object back and no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check, because the current game build gives avatar scripts no owner context. |
+| Access | The targets that pass the check in worlds and props: your own content only, your own or other content, any target, or only the spawner's copy of a prop. Anything else throws `WasmAccessDeniedException`. |
+| None (Access) | The member runs no check, which is also why it works in avatars. |
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
@@ -71,7 +81,7 @@ Each badge says what happens when a world, prop or avatar script calls the membe
 
 ### decayHFRatio
 
-decayHFRatio is how fast high frequencies die out compared to lows. A carpet toggle makes the room sound softer by lowering it. (prop script)
+How fast high frequencies die out compared to lows. The carpet toggle lowers it and the room sounds softer. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -97,7 +107,7 @@ Combine with [`AudioReverbFilter.reverbPreset`](/wasm/api/types/unityengine/audi
 
 ### decayTime
 
-decayTime is the reverb tail length in seconds. A slider grows the echo from a small room to a huge cave. (prop script)
+Length of the reverb tail in seconds. A slider grows the echo from a small room to a huge cave. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -123,7 +133,7 @@ Combine with [`AudioReverbFilter.reverbLevel`](/wasm/api/types/unityengine/audio
 
 ### density
 
-density is the modal density of the tail in percent. Low values give a grainy, sparse echo for a metal tank. (prop script)
+The modal density of the tail in percent. Low values give the grainy, sparse echo of a metal tank. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -148,7 +158,7 @@ Combine with [`AudioReverbFilter.diffusion`](/wasm/api/types/unityengine/audiore
 
 ### diffusion
 
-diffusion is the echo density of the tail in percent. Lowering it makes separate echoes audible, like a canyon. (prop script)
+Echo density of the tail in percent. Lower it and you start hearing separate echoes, like in a canyon. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -173,7 +183,7 @@ Combine with [`AudioReverbFilter.density`](/wasm/api/types/unityengine/audioreve
 
 ### dryLevel
 
-dryLevel is the mix level of the original signal in millibels. Dropping it leaves mostly reverb, as if the speaker were behind a wall. (prop script)
+Mix level of the original signal in millibels. Drop it and mostly reverb is left, as if the speaker were behind a wall. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -199,7 +209,7 @@ Combine with [`AudioReverbFilter.reverbLevel`](/wasm/api/types/unityengine/audio
 
 ### hfReference
 
-hfReference is the frequency in Hz where roomHF and decayHFRatio start acting. Raising it keeps more treble before damping kicks in. (prop script)
+The frequency in Hz where roomHF and decayHFRatio start acting. Raise it to keep more treble before the damping kicks in. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -225,7 +235,7 @@ Combine with [`AudioReverbFilter.roomHF`](/wasm/api/types/unityengine/audiorever
 
 ### lfReference
 
-lfReference is the frequency in Hz below which roomLF applies. Together they thin out the bass in a tiled bathroom. (prop script)
+The frequency in Hz below which roomLF applies. The two together thin out the bass in a tiled bathroom. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -251,7 +261,7 @@ Combine with [`AudioReverbFilter.roomLF`](/wasm/api/types/unityengine/audiorever
 
 ### reflectionsDelay
 
-reflectionsDelay is the delay before the first reflection in seconds. The script derives it from the distance to a wall and the speed of sound. (prop script)
+Delay before the first reflection, in seconds. The script works it out from the distance to a wall and the speed of sound. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -277,7 +287,7 @@ Combine with [`AudioReverbFilter.reflectionsLevel`](/wasm/api/types/unityengine/
 
 ### reflectionsLevel
 
-reflectionsLevel is the loudness of early reflections in millibels. Hard concrete walls give strong early reflections. (prop script)
+Loudness of the early reflections in millibels. Hard concrete walls give strong ones. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -303,7 +313,7 @@ Combine with [`AudioReverbFilter.reflectionsDelay`](/wasm/api/types/unityengine/
 
 ### reverbDelay
 
-reverbDelay is the gap between the early reflections and the late reverb in seconds. A longer gap makes a space feel bigger. (prop script)
+The gap in seconds between the early reflections and the late reverb. A longer gap makes a space feel bigger. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -328,7 +338,7 @@ Combine with [`AudioReverbFilter.decayTime`](/wasm/api/types/unityengine/audiore
 
 ### reverbLevel
 
-reverbLevel is the loudness of the late reverb in millibels. A DJ booth knob fades the reverb from off to heavy. (prop script)
+Loudness of the late reverb in millibels. A DJ booth knob fades the reverb from off to heavy. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -354,7 +364,7 @@ Combine with [`AudioReverbFilter.dryLevel`](/wasm/api/types/unityengine/audiorev
 
 ### reverbPreset
 
-reverbPreset applies a built in environment like Bathroom or Hangar, or User to use your own values. A button cycles through presets set in the inspector. (prop script)
+Applies a built in environment like Bathroom or Hangar, or User for your own values. A button cycles through presets set in the inspector. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -381,7 +391,7 @@ Combine with [`AudioReverbFilter.room`](/wasm/api/types/unityengine/audioreverbf
 
 ### room
 
-room is the overall room effect level in millibels. It is the main wet level control in User mode. (prop script)
+The overall room effect level in millibels, and the main wet level control in User mode. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -407,7 +417,7 @@ Combine with [`AudioReverbFilter.roomHF`](/wasm/api/types/unityengine/audiorever
 
 ### roomHF
 
-roomHF lowers the room effect at high frequencies in millibels, making the reverb sound darker, like a room full of curtains. (prop script)
+Lowers the room effect at high frequencies, in millibels. The reverb sounds darker, like a room full of curtains. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -432,7 +442,7 @@ Combine with [`AudioReverbFilter.hfReference`](/wasm/api/types/unityengine/audio
 
 ### roomLF
 
-roomLF lowers the room effect at low frequencies, which removes boom from a small tiled room. (prop script)
+Lowers the room effect at low frequencies. That takes the boom out of a small tiled room. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -457,8 +467,8 @@ Combine with [`AudioReverbFilter.lfReference`](/wasm/api/types/unityengine/audio
 
 ## Combine with
 
-These are often used together with this type: [`AudioReverbZone`](/wasm/api/types/unityengine/audioreverbzone), [`AudioSource`](/wasm/api/types/unityengine/audiosource), [`AudioEchoFilter`](/wasm/api/types/unityengine/audioechofilter).
+You will often use this type together with [`AudioReverbZone`](/wasm/api/types/unityengine/audioreverbzone), [`AudioSource`](/wasm/api/types/unityengine/audiosource) and [`AudioEchoFilter`](/wasm/api/types/unityengine/audioechofilter).
 
 ## Related
 
-The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.
+To search every bound member at once, use the [Bindings Surface](/wasm/api/bindings-surface) explorer. The [Script Validator](/wasm/validator) checks a whole script of yours against the rules for worlds, props and avatars.

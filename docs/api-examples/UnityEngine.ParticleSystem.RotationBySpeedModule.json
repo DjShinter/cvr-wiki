@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.ParticleSystem.RotationBySpeedModule",
-  "summary": "Spins particles faster the quicker they move. Get it from `particleSystem.rotationBySpeed`; values are in radians per second.",
+  "summary": "Spins particles faster the quicker they move, with values in radians per second. You get it from `particleSystem.rotationBySpeed`.",
   "example": {
     "title": "Debris that tumbles when fast",
     "target": "prop",
     "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TumbleDebris : WasmBehaviour\n{\n    public ParticleSystem debris;\n\n    void Start()\n    {\n        ParticleSystem.RotationBySpeedModule spin = debris.rotationBySpeed;\n        spin.enabled = true;\n        spin.range = new Vector2(0f, 6f);\n        spin.z = new ParticleSystem.MinMaxCurve(Mathf.PI * 4f, AnimationCurve.Linear(0f, 0f, 1f, 1f));\n    }\n}\n",
-    "explanation": "Debris at rest does not spin and debris at 6 m/s turns two full rotations per second. The curve maps the speed range onto the rotation multiplier."
+    "explanation": "Resting debris does not spin, and debris moving at 6 m/s turns two full rotations per second. The curve maps the speed range onto the rotation multiplier."
   },
   "combine": [
     "UnityEngine.ParticleSystem.RotationOverLifetimeModule",
@@ -15,7 +15,7 @@
     "enabled": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WindSpin : WasmBehaviour\n{\n    public ParticleSystem leaves;\n\n    [ExternallyVisible]\n    public void SetWindy(bool windy)\n    {\n        ParticleSystem.RotationBySpeedModule spin = leaves.rotationBySpeed;\n        spin.enabled = windy;\n    }\n}\n",
-      "explanation": "`enabled` turns rotation by speed on, so leaves spin faster the faster the wind blows them.",
+      "explanation": "Turns rotation by speed on. Leaves then spin faster the faster the wind blows them.",
       "combine": [
         "UnityEngine.ParticleSystem.RotationBySpeedModule.z",
         "UnityEngine.ParticleSystem.rotationBySpeed"
@@ -24,7 +24,7 @@
     "range": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpinRange : WasmBehaviour\n{\n    public ParticleSystem leaves;\n\n    void Start()\n    {\n        ParticleSystem.RotationBySpeedModule spin = leaves.rotationBySpeed;\n        spin.enabled = true;\n        spin.range = new Vector2(0f, 6f);\n        spin.z = new ParticleSystem.MinMaxCurve(Mathf.PI * 2f, AnimationCurve.Linear(0f, 0f, 1f, 1f));\n    }\n}\n",
-      "explanation": "`range` maps particle speed onto the curve. Still leaves do not spin, leaves moving at 6 m/s turn once a second (rates are radians per second).",
+      "explanation": "Maps particle speed onto the curve. Leaves that are still do not spin, and at 6 m/s they turn once a second (rates are in radians per second).",
       "combine": [
         "UnityEngine.ParticleSystem.RotationBySpeedModule.z"
       ]
@@ -32,7 +32,7 @@
     "separateAxes": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TumbleLeaves : WasmBehaviour\n{\n    public ParticleSystem leaves;\n\n    void Start()\n    {\n        ParticleSystem.RotationBySpeedModule spin = leaves.rotationBySpeed;\n        spin.enabled = true;\n        spin.separateAxes = true;\n        spin.x = new ParticleSystem.MinMaxCurve(-2f, 2f);\n        spin.y = new ParticleSystem.MinMaxCurve(-2f, 2f);\n    }\n}\n",
-      "explanation": "With `separateAxes` mesh particles can tumble around x and y too, not only around z. It needs 3D start rotation or mesh particles to show.",
+      "explanation": "Lets mesh particles tumble around x and y as well as z. You only see it with 3D start rotation or mesh particles.",
       "combine": [
         "UnityEngine.ParticleSystem.RotationBySpeedModule.x",
         "UnityEngine.ParticleSystem.RotationBySpeedModule.y"
@@ -41,7 +41,7 @@
     "x": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpinX : WasmBehaviour\n{\n    public ParticleSystem leaves;\n\n    void Start()\n    {\n        ParticleSystem.RotationBySpeedModule spin = leaves.rotationBySpeed;\n        spin.enabled = true;\n        spin.separateAxes = true;\n        spin.x = new ParticleSystem.MinMaxCurve(3f, AnimationCurve.Linear(0f, 0f, 1f, 1f));\n    }\n}\n",
-      "explanation": "`x` is the rotation rate around the x axis in radians per second over the speed range. It is only used when `separateAxes` is on.",
+      "explanation": "Rotation rate around the x axis in radians per second, across the speed range. Only used when `separateAxes` is on.",
       "combine": [
         "UnityEngine.ParticleSystem.RotationBySpeedModule.xMultiplier",
         "UnityEngine.ParticleSystem.RotationBySpeedModule.range"
@@ -50,7 +50,7 @@
     "xMultiplier": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpinXBoost : WasmBehaviour\n{\n    public ParticleSystem leaves;\n    public float gust = 2f;\n    [ExternallyVisible]\n    public void Gust()\n    {\n        ParticleSystem.RotationBySpeedModule spin = leaves.rotationBySpeed;\n        spin.xMultiplier = gust;\n    }\n}\n",
-      "explanation": "`xMultiplier` scales the x rotation curve, so a gust button can make leaves spin harder without rebuilding the curve.",
+      "explanation": "Scales the x rotation curve. A gust button can make the leaves spin harder without anyone rebuilding the curve.",
       "combine": [
         "UnityEngine.ParticleSystem.RotationBySpeedModule.x"
       ]
@@ -58,7 +58,7 @@
     "y": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpinY : WasmBehaviour\n{\n    public ParticleSystem leaves;\n\n    void Start()\n    {\n        ParticleSystem.RotationBySpeedModule spin = leaves.rotationBySpeed;\n        spin.enabled = true;\n        spin.separateAxes = true;\n        spin.y = new ParticleSystem.MinMaxCurve(3f, AnimationCurve.Linear(0f, 0f, 1f, 1f));\n    }\n}\n",
-      "explanation": "`y` is the rotation rate around the y axis in radians per second over the speed range. It is only used when `separateAxes` is on.",
+      "explanation": "Rotation rate around the y axis in radians per second, across the speed range. Only used when `separateAxes` is on.",
       "combine": [
         "UnityEngine.ParticleSystem.RotationBySpeedModule.yMultiplier",
         "UnityEngine.ParticleSystem.RotationBySpeedModule.range"
@@ -67,7 +67,7 @@
     "yMultiplier": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpinYBoost : WasmBehaviour\n{\n    public ParticleSystem leaves;\n    public float gust = 2f;\n    [ExternallyVisible]\n    public void Gust()\n    {\n        ParticleSystem.RotationBySpeedModule spin = leaves.rotationBySpeed;\n        spin.yMultiplier = gust;\n    }\n}\n",
-      "explanation": "`yMultiplier` scales the y rotation curve, so a gust button can make leaves spin harder without rebuilding the curve.",
+      "explanation": "Scales the y rotation curve. A gust button can make the leaves spin harder without anyone rebuilding the curve.",
       "combine": [
         "UnityEngine.ParticleSystem.RotationBySpeedModule.y"
       ]
@@ -75,7 +75,7 @@
     "z": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpinZ : WasmBehaviour\n{\n    public ParticleSystem leaves;\n\n    void Start()\n    {\n        ParticleSystem.RotationBySpeedModule spin = leaves.rotationBySpeed;\n        spin.enabled = true;\n        spin.separateAxes = false;\n        spin.z = new ParticleSystem.MinMaxCurve(3f, AnimationCurve.Linear(0f, 0f, 1f, 1f));\n    }\n}\n",
-      "explanation": "`z` is the rotation rate around the z axis in radians per second over the speed range. Without separate axes it is the only curve used, which suits billboard particles.",
+      "explanation": "Rotation rate around the z axis in radians per second, across the speed range. Without separate axes it is the only curve in use, which is what billboard particles want.",
       "combine": [
         "UnityEngine.ParticleSystem.RotationBySpeedModule.zMultiplier",
         "UnityEngine.ParticleSystem.RotationBySpeedModule.range"
@@ -84,7 +84,7 @@
     "zMultiplier": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpinZBoost : WasmBehaviour\n{\n    public ParticleSystem leaves;\n    public float gust = 2f;\n    [ExternallyVisible]\n    public void Gust()\n    {\n        ParticleSystem.RotationBySpeedModule spin = leaves.rotationBySpeed;\n        spin.zMultiplier = gust;\n    }\n}\n",
-      "explanation": "`zMultiplier` scales the z rotation curve, so a gust button can make leaves spin harder without rebuilding the curve.",
+      "explanation": "Scales the z rotation curve. A gust button can make the leaves spin harder without anyone rebuilding the curve.",
       "combine": [
         "UnityEngine.ParticleSystem.RotationBySpeedModule.z"
       ]

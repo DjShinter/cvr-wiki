@@ -1,24 +1,22 @@
 ---
 title: "CVR Advanced Avatar Settings Trigger"
-description: "Trigger volume on the local avatar that changes advanced avatar settings parameters when a CVR Pointer enters, stays, or exits."
+description: "Trigger volume on the local avatar that changes advanced avatar settings parameters when a CVR Pointer enters, stays in or leaves it."
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger (Assembly-CSharp.dll)"
 ---
 
-TL;DR: Put this on your avatar to change an advanced avatar settings parameter when a [CVR Pointer](cvr-pointer) touches the area. It supports one simple override or lists of enter, exit and stay tasks.
+Put this on your avatar when you want a [CVR Pointer](cvr-pointer) touching an area to change one of your advanced avatar settings parameters. It can do a single simple override, or run separate lists of tasks on enter, on exit and while the pointer stays inside.
 
 <Badge text="Whitelisted: Local avatar" variant="success" />
 
-The Add Component menu lists it as "CVR Advanced Avatar Trigger". Each GameObject can have only one (`[DisallowMultipleComponent]`).
+In the Add Component menu it is listed as "CVR Advanced Avatar Trigger". A GameObject can only have one (`[DisallowMultipleComponent]`).
 
 ## How the game runs it
 
 The game class extends `CVRTrigger`. In `Start` it calls `TriggerToContact.Create`, which disables the trigger component and adds a `ContactReceiver` (local only, cyan gizmo) to the same GameObject.
 
-If the GameObject has a collider, the receiver takes that collider's shape. The game then disables the collider unless another component appears to use it. With no collider, the receiver is a box defined by `areaOffset` and `areaSize`.
+If the GameObject has a collider, the receiver copies that collider's shape, and the game then disables the collider unless another component appears to be using it. Without a collider, the receiver is a box built from `areaOffset` and `areaSize`. Either way the area moves with whatever bone or GameObject it is parented to.
 
-`isLocalInteractable` and `isNetworkInteractable` map to the receiver's `allowSelf` and `allowOthers`, and `allowedTypes` become the receiver's collision tags.
-
-The area moves with the bone or GameObject it is parented to.
+`isLocalInteractable` and `isNetworkInteractable` become the receiver's `allowSelf` and `allowOthers`, and `allowedTypes` become its collision tags.
 
 ## Fields
 
@@ -38,7 +36,7 @@ The area moves with the bone or GameObject it is parented to.
 | `stayTasks` | stay task list | empty | Run every frame while a pointer is inside (advanced mode). |
 | `sampleDirection` | `SampleDirection` | `XPositive` | Axis that `SetFromPosition` samples: `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive`, `ZNegative`. |
 
-The game-side `CVRTrigger` and task classes also have a `settingIndex`. The game resolves it at runtime, and the CCK doesn't serialize it.
+The game-side `CVRTrigger` and task classes also have a `settingIndex`, which the game resolves at runtime and the CCK doesn't serialize.
 
 ## Enter and exit tasks
 
@@ -59,7 +57,7 @@ The game-side `CVRTrigger` and task classes also have a `settingIndex`. The game
 | `updateMethod` | `SetFromPosition` | `SetFromPosition` (1) maps the pointer's position along `sampleDirection` to `minValue`..`maxValue`. `Add` (2) and `Subtract` (3) change the value by `minValue` per second. `SetFromDistance` (4) uses the pointer's proximity to the receiver. `SetFromPointer` (5) uses the pointer's value. |
 
 :::note
-In the game, `Add` and `Subtract` stay tasks scale `minValue` by `Time.deltaTime`, not `maxValue`. Set the per-second rate in `minValue`.
+For `Add` and `Subtract` stay tasks, the game scales `minValue` by `Time.deltaTime`, not `maxValue`, so put the per-second rate in `minValue`.
 :::
 
 ## Related
