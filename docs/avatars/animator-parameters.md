@@ -39,6 +39,14 @@ All 25 core parameters are read-only to every external setter (see [Parameter Se
 | `VelocityZ` | `float` | computed | World-space Z velocity. |
 | `IsAnimatorEnabled` | `bool` | computed | Set `true` when a remote avatar loads and `false` while the game culls the remote avatar (out of view, distance or rank culling). The local avatar never writes it, so give it a default of `true`. |
 
+:::note[Coming in public-nightly]
+Since build 27075534 (2026-12-02), the game keeps its own copy of every core value and writes it into the Animator when an avatar is set up, after a clip override is applied (seat or death animations), when a remote avatar's humanoid avatar is swapped, and when a hidden remote avatar becomes visible again. Controller defaults for core parameters are overwritten at those points. The copy starts with `IsAnimatorEnabled` at `true` and `DistanceTo` at `-1`, so the local avatar now gets `IsAnimatorEnabled` written as `true` on setup and no longer relies on the controller default the table above recommends.
+:::
+
+:::note[Coming in public-nightly]
+Since build 27075534 (2026-12-02), `GestureLeftIdx` and `GestureRightIdx` are tracked even when the controller does not declare them, so `Player.Core` in Lua always reports them. On remote avatars the regular per-frame update sets `CancelEmote` to `true` only while an emote is playing and the player has movement input (and not during a combat death animation), and to `false` otherwise, instead of applying the wearer's flag. The game still forces it `true` on its own when a hidden remote avatar is shown again and at the start and end of a death animation, until the regular update runs again.
+:::
+
 ### What changed
 
 `Swimming`, `AFK` and `IsAnimatorEnabled` are now core parameters. In earlier game builds `Swimming` and `AFK` were writable, local-only parameters. Now they are read-only and reach remote players through the movement flags. `IsAnimatorEnabled` is new.
@@ -50,6 +58,10 @@ Your movement packet carries `MovementX`, `MovementY`, `GestureLeft` and `Gestur
 Each receiver computes the rest from its own state: `GestureLeftIdx`, `GestureRightIdx`, `IsLocal`, `IsFriend`, `DistanceTo`, `VisemeIdx`, `VisemeLoudness`, `VelocityX/Y/Z` and `IsAnimatorEnabled`.
 
 One exception: while a combat death animation plays, remote avatars stop applying `Grounded` and `Emote` from the packet until it finishes.
+
+:::note[Coming in public-nightly]
+Since build 27075534 (2026-12-02), the `CancelEmote` bit is still sent in your movement packet, but receivers no longer apply it. Each receiver computes `CancelEmote` itself from whether your emote is playing and whether you are moving, so it belongs with the computed values above.
+:::
 
 ## Local-only `#` prefix
 

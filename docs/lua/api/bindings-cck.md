@@ -99,6 +99,23 @@ The module registers 83 CCK types. The tables below group them by purpose.
 | `CVRFaceTracking` | Face-tracking parameter access. |
 | `CVRParticleSound` | Plays sound on particle collision. |
 
+:::note[Coming in public-nightly]
+Since build 27075534 (2026-12-02), the `CVRFaceTracking` wrapper adds the members below. Avatar, prop and world scripts can read them for a component of any owner, but event scripts cannot, the same as the wrapper's existing properties. The two `PauseBuiltIn` properties can only be set on a component inside your own content (`SELF` scope), and the static helpers are reached through `CCK.CVRFaceTracking`. See [CVR Face Tracking](/cck/components/cvr-face-tracking) for what they control.
+
+| Member | Description |
+| --- | --- |
+| `PauseBuiltInBlinking : bool` | Read and write. Whether this component may pause the built-in blinking when it maps an eye-closed expression. |
+| `PauseBuiltInGaze : bool` | Read and write. Whether this component may pause the built-in eye movement when it maps an eye-look expression. |
+| `IsLocal : bool` | Read only. True when the component sits on the local player's avatar. |
+| `OverridesBlinking : bool` | Read only. True when this Unified Expressions component maps an eye-closed expression to a blendshape on `FaceMesh` or a valid parameter, as checked when the component starts. |
+| `OverridesGaze : bool` | Read only. The same check for eye-look expressions. |
+| `SyncUpdatedEyeExpressions : bool` | Read only. True when, in its last local update, this component ran its eye pass (facial tracking on, `FaceMesh` set, Unified Expressions mode) while eye tracking data was available. It does not mean any entry was written, and it stays `false` on remote copies. |
+| `SyncUpdatedMouthExpressions : bool` | Read only. The same for the mouth pass and mouth tracking data, in either mode. |
+| `AnyBlinkingOverride(components) : bool` | Static. True when any active Unified Expressions component in the list has facial tracking on, `PauseBuiltInBlinking` on and `OverridesBlinking` true. This reports the configuration only: the eye controller pauses blinking only while tracked blink data is actually driving the avatar. |
+| `AnyGazeOverride(components) : bool` | Static. The same configuration check for gaze, with `PauseBuiltInGaze` and `OverridesGaze`. |
+| `AnySyncExpressions(components, out eyes, out mouth) : bool` | Static. True when any active component in the list with facial tracking on has `SyncUpdatedEyeExpressions` or `SyncUpdatedMouthExpressions` set, with `eyes` and `mouth` saying which. |
+:::
+
 ### Combat / damage
 
 | Wrapped type | Summary |
