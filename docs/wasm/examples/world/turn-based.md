@@ -1,11 +1,11 @@
 ---
 title: Turn-Based Game
-description: A two-player tic-tac-toe game for worlds where the instance owner validates every move and broadcasts the board.
+description: A two-player tic-tac-toe game for worlds where one authority, the player with the lowest network id, validates every move and broadcasts the board.
 tags: [wasm, examples, world, game, turn-based, networking]
 source: docs/examples/world/TurnBasedGame.cs
 ---
 
-This is a 3×3 tic-tac-toe board where join order decides the players: the first two to join become X and O. The instance owner validates every move. A client who clicks a cell sends a `MSG_MOVE` to the owner, and the owner applies it if it is legal and broadcasts the new state to everyone. It is a small, complete example of turn-based play with a single authority. The script only uses calls that props have too, but a shared game board belongs in the world.
+This is a 3×3 tic-tac-toe board where network ids decide the players: the two players with the lowest network ids become X and O. One authority validates every move, and that is the player with the lowest network id (so X, while X is in the instance). A client who clicks a cell sends a `MSG_MOVE` to the authority, and the authority applies it if it is legal and broadcasts the new state to everyone. It is a small, complete example of turn-based play with a single authority. The script only uses calls that props have too, but a shared game board belongs in the world.
 
 ## Scene setup
 
@@ -21,38 +21,38 @@ MSG_STATE = 2   [1 byte tag][9 bytes board][1 byte currentTurn][1 byte winner]
 MSG_RESET = 3   [1 byte tag]
 ```
 
-All messages use `SendType.Reliable`. Moves and resets from other players go only to the owner (`new short[] { owner.GetNetworkId() }`), while snapshots from the owner go to everyone (`playerIds: null`). Each message is built with a `BufferWriter` and read with a `BufferReader`.
+All messages use `SendType.Reliable`. Moves and resets from other players go only to the authority (`new short[] { owner.GetNetworkId() }`, where `owner` is the result of `GetAuthority()`), while snapshots from the authority go to everyone (`playerIds: null`). Each message is built with a `BufferWriter` and read with a `BufferReader`.
 
 ## The authority loop
 
 ```mermaid
 sequenceDiagram
-  participant P as Player who is not the owner
-  participant O as Instance owner
+  participant P as Player who is not the authority
+  participant O as Authority (lowest network id)
   participant A as All players
   P->>O: clicks a cell, MSG_MOVE
   Note over O: Validate: correct turn, empty cell, no winner yet
   O->>A: apply, then broadcast MSG_STATE
-  Note over O: The owner's own click is applied directly, then MSG_STATE goes out
+  Note over O: The authority's own click is applied directly, then MSG_STATE goes out
 ```
 
-Players never write to their local board from a click. The board only changes through the owner or through an incoming `MSG_STATE` from the owner, which keeps the game consistent even if another player's view is a frame behind.
+Players never write to their local board from a click. The board only changes through the authority or through an incoming `MSG_STATE` from the authority, which keeps the game consistent even if another player's view is a frame behind.
 
 ## Design notes
 
-The instance owner is the only writer of shared state. Every path that changes it (`ApplyMove`, `ResetLocal`) is only called from an `IsInstanceOwner()` branch or inside a handler for a message the owner received. `OnCellClicked` only changes `board[]` directly when the clicker is the instance owner. That path exists for the owner's own clicks, so keep it closed to everyone else.
+The authority is the only writer of shared state. `Networking.GetInstanceOwner()` cannot fill that role, because in the current game build it is a placeholder that returns no real player. So every client runs `GetAuthority()`, which picks the player with the lowest network id from `Player.GetAllPlayers()`. Network ids come from the server and match on every client, so they all agree on the same player. Every path that changes the board (`ApplyMove`, `ResetLocal`) is only called from an `IsAuthority()` branch or inside a handler for a message the authority received. `OnCellClicked` only changes `board[]` directly when the clicker is the authority. That path exists for the authority's own clicks, so keep it closed to everyone else.
 
-Check the sender on every inbound message. Another client shouldn't be able to spoof a `MSG_STATE` and rewrite the board, so reject anything whose sender isn't the current owner. For `MSG_MOVE`, the marker (X or O) comes from the sender's Player identity, never from something the client claims.
+Check the sender on every inbound message. Another client shouldn't be able to spoof a `MSG_STATE` and rewrite the board, so reject anything whose sender isn't `GetAuthority()`. For `MSG_MOVE`, the marker (X or O) comes from the sender's Player identity, never from something the client claims.
 
-`MSG_STATE` goes out once per legal move rather than every frame, which for two players clicking at typical rates is a handful of messages per minute. The owner also broadcasts from `OnPlayerJoined` so late joiners get the current state straight away. Moves use `SendType.Reliable` rather than `SendType.Unreliable`, because a dropped move means a lost turn and a frustrated player.
+`MSG_STATE` goes out once per legal move rather than every frame, which for two players clicking at typical rates is a handful of messages per minute. The authority also broadcasts from `OnPlayerJoined` so late joiners get the current state straight away. When a player leaves, `OnPlayerLeft` passes them to `IsAuthority(player)` as the player to ignore (they can still be listed while the event runs), so if the authority left, the next lowest network id takes over and rebroadcasts the board right away. Moves use `SendType.Reliable` rather than `SendType.Unreliable`, because a dropped move means a lost turn and a frustrated player.
 
-Don't try to order concurrent moves by timestamp. The owner's local order is authoritative, and late arrivals are validated against the current board when they are received. `Player.GetAllPlayers()` doesn't promise a stable order either, so the script calls `BindPlayers()` again on `OnPlayerJoined`, `OnPlayerLeft` and `OnInstanceOwnerChange`.
+Don't try to order concurrent moves by timestamp. The authority's local order is what counts, and late arrivals are validated against the current board when they are received. `Player.GetAllPlayers()` returns players in a different order on each client, so never use the list position to hand out roles. `BindPlayers()` sorts by network id instead and runs again on `OnPlayerJoined` and `OnPlayerLeft`.
 
 `[WasmSerialized]` on the board array lets test state you fill in the inspector carry through to the runtime.
 
 ## Validator
 
-Paste `TurnBasedGame.cs` into the [validator](../../validator.mdx) with the **World** context. It defines the game events `OnInstanceOwnerChange`, `OnPlayerJoined` and `OnPlayerLeft`.
+Paste `TurnBasedGame.cs` into the [validator](../../validator.mdx) with the **World** context. It defines the game events `OnPlayerJoined` and `OnPlayerLeft`.
 
 ## Extending it
 
@@ -62,7 +62,7 @@ Paste `TurnBasedGame.cs` into the [validator](../../validator.mdx) with the **Wo
 | Rematch flow | After a win, show a "play again?" button that sends `MSG_RESET`. |
 | Spectator view | Non-participants see the board read-only: `MyMarker` returns 0 and their clicks do nothing. |
 | Disconnect handling | If X leaves mid-game, promote the next player from the queue and broadcast. |
-| Move timer | The owner enforces a 30-second turn timer, and the current player forfeits if they don't move in time. |
+| Move timer | The authority enforces a 30-second turn timer, and the current player forfeits if they don't move in time. |
 
 ## Full source
 
@@ -102,9 +102,13 @@ public partial class TurnBasedGame : WasmBehaviour
         Networking.OnReceiveMessage -= HandleMessage;
     }
 
-    public void OnInstanceOwnerChange(Player newOwner) { BindPlayers(); RefreshStatus(); }
-    public void OnPlayerJoined(Player player) { BindPlayers(); if (IsInstanceOwner()) BroadcastState(); }
-    public void OnPlayerLeft(Player player)   { BindPlayers(); RefreshStatus(); }
+    public void OnPlayerJoined(Player player) { BindPlayers(); if (IsAuthority()) BroadcastState(); }
+    public void OnPlayerLeft(Player player)
+    {
+        BindPlayers(player);
+        RefreshStatus();
+        if (IsAuthority(player)) BroadcastState(); // the next authority takes over
+    }
 
     // Bind each cell's Button.onClick here with a static int argument 0..8.
     [ExternallyVisible]
@@ -116,7 +120,7 @@ public partial class TurnBasedGame : WasmBehaviour
         byte me = MyMarker();
         if (me == 0 || me != currentTurn) return;
 
-        if (IsInstanceOwner())
+        if (IsAuthority())
         {
             ApplyMove(idx, me);
             BroadcastState();
@@ -130,7 +134,7 @@ public partial class TurnBasedGame : WasmBehaviour
     [ExternallyVisible]
     public void OnResetClicked()
     {
-        if (!IsInstanceOwner()) { SendReset(); return; }
+        if (!IsAuthority()) { SendReset(); return; }
         ResetLocal();
         BroadcastState();
     }
@@ -177,7 +181,7 @@ public partial class TurnBasedGame : WasmBehaviour
         {
             case MSG_MOVE:
                 r.Read(out int moveIdx);
-                if (!IsInstanceOwner()) return;
+                if (!IsAuthority()) return;
                 if (sender == null) return;
                 byte marker = (sender == _playerX) ? (byte)1 : (sender == _playerO ? (byte)2 : (byte)0);
                 if (marker != currentTurn || winner != 0) return;
@@ -186,8 +190,8 @@ public partial class TurnBasedGame : WasmBehaviour
                 break;
 
             case MSG_STATE:
-                if (IsInstanceOwner()) return;
-                Player owner = Networking.GetInstanceOwner();
+                if (IsAuthority()) return;
+                Player owner = GetAuthority();
                 if (owner == null || sender == null || sender != owner) return;
                 for (int i = 0; i < 9; i++) { r.Read(out byte v); board[i] = v; }
                 r.Read(out byte turnByte);
@@ -197,7 +201,7 @@ public partial class TurnBasedGame : WasmBehaviour
                 break;
 
             case MSG_RESET:
-                if (!IsInstanceOwner()) return;
+                if (!IsAuthority()) return;
                 if (sender != _playerX && sender != _playerO) return;
                 ResetLocal();
                 BroadcastState();
@@ -207,7 +211,7 @@ public partial class TurnBasedGame : WasmBehaviour
 
     private void SendMove(int idx)
     {
-        Player owner = Networking.GetInstanceOwner();
+        Player owner = GetAuthority();
         if (owner == null) return;
         using var w = new BufferWriter(8);
         w.Write(MSG_MOVE);
@@ -218,7 +222,7 @@ public partial class TurnBasedGame : WasmBehaviour
 
     private void SendReset()
     {
-        Player owner = Networking.GetInstanceOwner();
+        Player owner = GetAuthority();
         if (owner == null) return;
         using var w = new BufferWriter(4);
         w.Write(MSG_RESET);
@@ -238,13 +242,18 @@ public partial class TurnBasedGame : WasmBehaviour
 
     // --- players ---
 
-    private void BindPlayers()
+    // X and O are the two players with the lowest network ids, so every client agrees.
+    // GetAllPlayers lists players in a different order on each client.
+    private void BindPlayers(Player ignore = null)
     {
-        Player[] all = Player.GetAllPlayers();
         _playerX = null; _playerO = null;
-        if (all == null) return;
-        if (all.Length > 0) _playerX = all[0];
-        if (all.Length > 1) _playerO = all[1];
+        foreach (Player p in Player.GetAllPlayers())
+        {
+            if (p == null || p == ignore) continue;
+            short id = p.GetNetworkId();
+            if (_playerX == null || id < _playerX.GetNetworkId()) { _playerO = _playerX; _playerX = p; }
+            else if (_playerO == null || id < _playerO.GetNetworkId()) _playerO = p;
+        }
     }
 
     private byte MyMarker()
@@ -256,11 +265,25 @@ public partial class TurnBasedGame : WasmBehaviour
         return 0;
     }
 
-    private bool IsInstanceOwner()
+    // Networking.GetInstanceOwner() returns no player in the current game build, so every
+    // client picks the same authority itself: the player with the lowest network id.
+    // Pass the player who is leaving as ignore, because they can still be listed in OnPlayerLeft.
+    private static Player GetAuthority(Player ignore = null)
     {
-        Player owner = Networking.GetInstanceOwner();
+        Player best = null;
+        foreach (Player p in Player.GetAllPlayers())
+        {
+            if (p == null || p == ignore) continue;
+            if (best == null || p.GetNetworkId() < best.GetNetworkId()) best = p;
+        }
+        return best;
+    }
+
+    private static bool IsAuthority(Player ignore = null)
+    {
+        Player authority = GetAuthority(ignore);
         Player me = LocalPlayer.PlayerObject;
-        return owner != null && me != null && owner == me;
+        return authority != null && me != null && authority == me;
     }
 
     // --- UI ---
@@ -290,4 +313,4 @@ public partial class TurnBasedGame : WasmBehaviour
 
 ## Related
 
-[Networking](../../networking.md) covers owner-authoritative patterns, and the [networking events](../../events.md#networking-events) section explains how to use `OnInstanceOwnerChange`. For a simpler networked example with a single value, see [Example 06: Networked Counter](../06-networked-counter.md).
+[Networking](../../networking.md) covers the lowest network id authority pattern, and the [networking events](../../events.md#networking-events) section lists `OnPlayerJoined` and `OnPlayerLeft`. For a simpler networked example with a single value, see [Example 06: Networked Counter](../06-networked-counter.md).

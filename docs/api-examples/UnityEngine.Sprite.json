@@ -13,18 +13,18 @@
   ],
   "members": {
     "GetPhysicsShapeCount": {
-      "target": "prop",
+      "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpriteShapeInfo : WasmBehaviour\n{\n    public PolygonCollider2D outline;\n\n    void Start()\n    {\n        int shapes = outline.pathCount;\n        for (int i = 0; i < shapes; i++)\n            Debug.Log(\"Shape \" + i + \" has \" + outline.GetPath(i).Length + \" points\");\n    }\n}\n",
-      "explanation": "The current game build does not bind `GetPhysicsShapeCount`, so calling it does nothing and returns a default value. Add a PolygonCollider2D to the sprite in the editor instead; it copies the sprite's physics outlines into its paths, and you can read `pathCount` and `GetPath` from the collider.",
+      "explanation": "The current game build does not bind `GetPhysicsShapeCount`, so calling it does nothing and returns a default value. Add a PolygonCollider2D to the sprite in the editor instead; it copies the sprite's physics outlines into its paths, and you can read `pathCount` and `GetPath` from the collider. `PolygonCollider2D` is stripped from props, so this works in a world.",
       "combine": [
         "UnityEngine.PolygonCollider2D.pathCount",
         "UnityEngine.PolygonCollider2D.GetPath"
       ]
     },
     "GetPhysicsShapePointCount": {
-      "target": "prop",
+      "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class OutlineComplexity : WasmBehaviour\n{\n    public PolygonCollider2D[] icons;\n\n    void Start()\n    {\n        foreach (PolygonCollider2D icon in icons)\n        {\n            int points = icon.GetTotalPointCount();\n            if (points > 64) Debug.LogWarning(icon.name + \" outline has \" + points + \" points\");\n        }\n    }\n}\n",
-      "explanation": "`GetPhysicsShapePointCount` is not bound in the current game build. The call does nothing and returns a default value. Give each icon a PolygonCollider2D in the editor (it takes its paths from the sprite's physics outline) and count the points on the collider with `GetTotalPointCount`. The script warns about icons whose outlines are expensive for colliders.",
+      "explanation": "`GetPhysicsShapePointCount` is not bound in the current game build. The call does nothing and returns a default value. Give each icon a PolygonCollider2D in the editor (it takes its paths from the sprite's physics outline) and count the points on the collider with `GetTotalPointCount`. The script warns about icons whose outlines are expensive for colliders. `PolygonCollider2D` is stripped from props, so this works in a world.",
       "combine": [
         "UnityEngine.PolygonCollider2D.GetTotalPointCount",
         "UnityEngine.PolygonCollider2D"

@@ -61,7 +61,7 @@ public partial class Panel : WasmBehaviour
 }
 ```
 
-You don't need it for Unity lifecycle and physics methods (`Start`, `Update`, `OnTriggerEnter`, ...), CVR game events (`OnPlayerJoined`, `OnInstanceOwnerChange`, ...), delegate subscriptions such as `Networking.OnReceiveMessage`, or direct calls between your own behaviours. See [Unity Events Rewiring](../unity-events-rewiring.md).
+You don't need it for Unity lifecycle and physics methods (`Start`, `Update`, `OnTriggerEnter`, ...), CVR game events (`OnPlayerJoined`, `OnPlayerLeft`, ...), delegate subscriptions such as `Networking.OnReceiveMessage`, or direct calls between your own behaviours. See [Unity Events Rewiring](../unity-events-rewiring.md).
 
 ### `[WasmRuntimeInitializeOnLoadMethod]`
 

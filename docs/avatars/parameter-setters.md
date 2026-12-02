@@ -54,10 +54,6 @@ if (Parameters.TryGetValue(name, out var p) && p.isValid && !p.IsReadOnly)
 }
 ```
 
-:::note[Coming in public-nightly]
-Since build 27075534 (2026-12-02), `AvatarAnimatorManager` no longer derives from `CVRAnimatorManager`: `SetParameter` checks only that the parameter exists and is not read-only, then hands the value to the manager's own `WriteFloat`, `WriteInt`, `WriteBool` or `WriteTrigger`. The `isValid` check (true for any non-empty name) and the `ParameterChanged` flag are gone, so the same parameters stay writable.
-:::
-
 A parameter is read-only when an animation curve controls it or when it is one of the 25 [core parameters](/avatars/animator-parameters/), which now includes `Swimming`, `AFK` and `IsAnimatorEnabled` (earlier game builds left those writable). The game writes core parameters through typed properties on `AvatarAnimatorManager` (for example `MovementX = 1f`), and those skip this check.
 
 ## Sync side effects
@@ -65,7 +61,7 @@ A parameter is read-only when an animation curve controls it or when it is one o
 `AvatarAnimatorManager` overrides the float, int and bool writers. After writing the animator, it raises `OnParameterChangedFloat`/`Int`/`Bool` (which OSC uses to send outgoing values) and, on the wearer's client, updates the parameter's slot in the AAS payload and marks it changed. Parameters without a sync slot skip the payload step: local `#` names, triggers, parameters over budget, and every parameter on an avatar without Advanced Avatar Settings. Triggers never touch the payload. The layout itself is covered in [AAS Bookkeeping](/avatars/aas-bookkeeping/).
 
 :::note[Coming in public-nightly]
-Since build 27075534 (2026-12-02), the manager remembers the last float, int and bool value it wrote to each parameter and skips a repeat without reading the Animator, until the game itself resets the Animator state (for example after a clip override). If contacts, sensors or a Lua `Animator` setter change the Animator in between, writing the earlier value again through `SetParameter`, `ChangeAnimatorParam` or an animator driver does nothing. Triggers are exempt and fire on every write.
+Since build 27075534 (2026-12-02), the game remembers the last float, int and bool value it wrote to each parameter and skips writing the same value again, without looking at what the Animator currently holds, until the game itself resets the Animator (for example after a clip override). If contacts, sensors or a Lua `Animator` setter change the Animator in between, writing the earlier value again through `SetParameter`, `ChangeAnimatorParam` or an animator driver does nothing. Triggers are exempt and fire on every write.
 :::
 
 ## OSC dispatch

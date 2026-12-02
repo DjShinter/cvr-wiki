@@ -181,7 +181,7 @@ Combine with [`Sprite.rect`](/wasm/api/types/unityengine/sprite#rect), [`Image.s
 
 ### GetPhysicsShapeCount
 
-The current game build does not bind `GetPhysicsShapeCount`, so calling it does nothing and returns a default value. Add a PolygonCollider2D to the sprite in the editor instead; it copies the sprite's physics outlines into its paths, and you can read `pathCount` and `GetPath` from the collider. Written as a prop script.
+The current game build does not bind `GetPhysicsShapeCount`, so calling it does nothing and returns a default value. Add a PolygonCollider2D to the sprite in the editor instead; it copies the sprite's physics outlines into its paths, and you can read `pathCount` and `GetPath` from the collider. `PolygonCollider2D` is stripped from props, so this works in a world. Written as a world script.
 
 <ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
 
@@ -206,7 +206,7 @@ Combine with [`PolygonCollider2D.pathCount`](/wasm/api/types/unityengine/polygon
 
 ### GetPhysicsShapePointCount
 
-`GetPhysicsShapePointCount` is not bound in the current game build. The call does nothing and returns a default value. Give each icon a PolygonCollider2D in the editor (it takes its paths from the sprite's physics outline) and count the points on the collider with `GetTotalPointCount`. The script warns about icons whose outlines are expensive for colliders. Written as a prop script.
+`GetPhysicsShapePointCount` is not bound in the current game build. The call does nothing and returns a default value. Give each icon a PolygonCollider2D in the editor (it takes its paths from the sprite's physics outline) and count the points on the collider with `GetTotalPointCount`. The script warns about icons whose outlines are expensive for colliders. `PolygonCollider2D` is stripped from props, so this works in a world. Written as a world script.
 
 <ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
 

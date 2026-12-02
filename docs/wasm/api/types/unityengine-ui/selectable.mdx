@@ -14,9 +14,9 @@ Unity documents the full class in its [scripting reference](https://docs.unity3d
 
 ## Example
 
-### Lock a settings panel to the instance owner
+### Lock a settings panel to one player
 
-Only the instance owner can use the Buttons, Toggles and Sliders on this world settings panel. Because `Selectable` is their shared base class, one array holds every kind of control. Wire the apply Button's On Click to `ApplySettings`, which must be public and carry `[ExternallyVisible]`. This one is a world script.
+Only one player, the one with the lowest network id, can use the Buttons, Toggles and Sliders on this world settings panel. Every client works that player out the same way, and when they leave, `OnPlayerLeft` passes the panel to the next one. `Networking.GetInstanceOwner()` can't do this job, because in the current game build it returns no real player. Because `Selectable` is their shared base class, one array holds every kind of control. Wire the apply Button's On Click to `ApplySettings`, which must be public and carry `[ExternallyVisible]`. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -30,18 +30,20 @@ public partial class OwnerOnlyPanel : WasmBehaviour
     public Selectable[] controls;
     public TextMeshProUGUI status;
 
-    void OnInstanceOwnerChange(Player newOwner) => Refresh();
+    void Start() => Refresh(null);
+    public void OnPlayerJoined(Player player) => Refresh(null);
+    public void OnPlayerLeft(Player player) => Refresh(player);
 
-    void Refresh()
+    // The player with the lowest network id holds the panel. GetInstanceOwner() is a
+    // placeholder in this build. Skip the leaving player, who can still be listed.
+    void Refresh(Player leaving)
     {
-        bool owner = Networking.GetInstanceOwner() == LocalPlayer.PlayerObject;
-        foreach (var c in controls) c.interactable = owner;
-        status.text = owner ? "You can change settings" : "Only the instance owner can change settings";
-    }
-
-    void Start()
-    {
-        Refresh();
+        Player best = null;
+        foreach (Player p in Player.GetAllPlayers())
+            if (p != null && p != leaving && (best == null || p.GetNetworkId() < best.GetNetworkId())) best = p;
+        bool mine = best != null && best == LocalPlayer.PlayerObject;
+        foreach (var c in controls) c.interactable = mine;
+        status.text = mine ? "You can change settings" : "Another player holds the settings";
     }
 
     // Wire a Button's onClick to this method.

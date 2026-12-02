@@ -152,7 +152,7 @@ Linkers: all. C# type `WasmScripting.Networking`. None of these functions call `
 | `Networking_fn_SendMessage_1` | `SendMessage(Span<byte>` or `BufferWriter, short[] playerIds = null, SendType = Unreliable, bool loopback = false)` | The host receives `(msgPtr, msgLen, idsPtr, idsLen, sendType)`. Loopback is handled on the guest side; the host never queues a message to the local client |
 | `Networking_fn_WillMessageBeDropped_1` | `WillMessageBeDropped(int)` | True if the queue would pass 262144 bytes, or if the message alone exceeds the 8128-byte batch limit after 15 bytes of headers |
 | `Networking_fn_NetworkCloggedPercentage_1` | `NetworkCloggedPercentage()` | Current burst usage divided by 32768. Not clamped |
-| `Networking_fn_GetInstanceOwner_1` | `GetInstanceOwner()` | Placeholder in this game build: returns the raw handle `0` instead of looking up the owner, so the result is not `null` but does not reliably refer to a `Player`. Do not rely on it |
+| `Networking_fn_GetInstanceOwner_1` | `GetInstanceOwner()` | Placeholder in the current game build: returns the raw handle `0` instead of looking up the owner, so the guest gets a `Player` wrapper that is not a real player and `GetInstanceOwner() == LocalPlayer.PlayerObject` is never true. Use the lowest network id pattern on [Networking](../networking.md#authority-patterns) instead |
 | `Networking_get_Ping_1` | `Ping` | Milliseconds |
 | `Networking_fn_GetServerStartTime_1` | `GetServerStartTime()` | Returns `0` in this game build |
 | `Networking_fn_GetServerUptime_1` | `GetServerUptime()` | Current Unix time in ms minus the start time, so effectively the current Unix time in this build |

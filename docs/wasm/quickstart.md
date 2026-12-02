@@ -12,7 +12,7 @@ You need the Unity version that matches the CVR CCK, with the `CVR.CCK.Wasm` pac
 
 ## Status
 
-C# WASM scripting is currently in closed, invite-only testing. If you're reading this from a published book, you're either on the testing branch or documenting internally. The long-term plan is for this system to replace CVR's existing Lua scripting.
+WASM scripts already run in the game on the public-scripting branch, but the WASM CCK you need to build them is still in closed, invite-only testing. The long-term plan is for this system to replace CVR's Lua scripting.
 
 ## Step 1: Create the script
 

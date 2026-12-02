@@ -1,6 +1,6 @@
 {
   "type": "UnityEngine.HumanPose",
-  "summary": "A humanoid pose stored as body position, body rotation and one value per muscle. Unity fills it through `HumanPoseHandler`, which is not bound in the WASM surface, so scripts can only pass these values around.",
+  "summary": "A humanoid pose stored as body position, body rotation and one value per muscle. Unity fills it through `HumanPoseHandler`, which scripts cannot use in the current game build, so scripts can only pass these values around.",
   "example": {
     "title": "Blend two poses",
     "target": "prop",

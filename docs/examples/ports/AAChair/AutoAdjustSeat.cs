@@ -77,7 +77,7 @@ public partial class AutoAdjustSeat : WasmBehaviour
 
     public void OnPlayerJoined(Player player)
     {
-        if (!IsInstanceOwner()) return;
+        if (!IsAuthority()) return;
         Broadcast(syncedLocalPosition, inUse);
     }
 
@@ -120,11 +120,25 @@ public partial class AutoAdjustSeat : WasmBehaviour
         if (animator != null) animator.SetBool(AnimatorParam, remoteInUse);
     }
 
-    private static bool IsInstanceOwner()
+    // Networking.GetInstanceOwner() returns no player in the current game build, so every
+    // client picks the same authority itself: the player with the lowest network id.
+    // Pass the player who is leaving as ignore, because they can still be listed in OnPlayerLeft.
+    private static Player GetAuthority(Player ignore = null)
     {
-        Player owner = Networking.GetInstanceOwner();
+        Player best = null;
+        foreach (Player p in Player.GetAllPlayers())
+        {
+            if (p == null || p == ignore) continue;
+            if (best == null || p.GetNetworkId() < best.GetNetworkId()) best = p;
+        }
+        return best;
+    }
+
+    private static bool IsAuthority(Player ignore = null)
+    {
+        Player authority = GetAuthority(ignore);
         Player me = LocalPlayer.PlayerObject;
-        return owner != null && me != null && owner == me;
+        return authority != null && me != null && authority == me;
     }
 }
 

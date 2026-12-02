@@ -149,7 +149,7 @@ Prop events pass both the `Prop` handle and the Unity `Collider` or `Collision`,
 
 | Event | Signature | Notes |
 | --- | --- | --- |
-| `OnInstanceOwnerChange` | `void OnInstanceOwnerChange(Player newOwner)` | Fires when a game-server info update reports an owner change (`GSInfoHandler.OnGSInfoUpdate`). Dispatched via `CVR_WasmBehaviour_OnInstanceOwnerChanged(behavioursPtr, count, playerHandle)`. |
+| `OnInstanceOwnerChange` | `void OnInstanceOwnerChange(Player newOwner)` | Fires when a game-server info update reports an owner change (`GSInfoHandler.OnGSInfoUpdate`). Dispatched via `CVR_WasmBehaviour_OnInstanceOwnerChanged(behavioursPtr, count, playerHandle)`. It only fires on a change, and in the current game build `Networking.GetInstanceOwner()` returns no real player, so a script cannot learn who the owner is before the first change. Don't use it to pick an authority or hand one over; [Networking](networking.md#authority-patterns) shows the lowest network id pattern that works. |
 | `OnInputReady` | `void OnInputReady()` | Fires every input frame, not once. Dispatched via `CVR_WasmBehaviour_OnInputReady(behavioursPtr, count)`. Before the dispatch the host copies the current `CVRInputStruct` into guest memory. Overrides set with `CVRInput.Set*` inside this event are read back into the game only for the world VM. See [CVRInput](api/cvr-input.md). |
 | `OnWorldPermissionsChanged` | `void OnWorldPermissionsChanged()` | Fires only on world VMs (`gameObject.scene.buildIndex == -1`). Dispatched via `CVR_WorldPermissions_OnWorldPermissionsChanged(marshalStructPtr)`, a single argument, not the behaviour-list shape the others use. The guest-side dispatcher fans it out to every behaviour that defined the method. |
 
@@ -222,7 +222,7 @@ A persistent call with no argument becomes `TriggerScriptEvent("Method")`.
 | `WasmRuntimeBehaviour` | Unity `MonoBehaviour` callbacks that route into the VM. |
 | `WasmVM` | `InitializeEvents`, per-event `Call*` methods, `CallGlobalOnPlayerEvent`, `CallOnReceiveMessage`, `CallOnWorldPermissionsChanged`. |
 
-The `*Forwarder` classes in `WasmScripting.Proxies` are the engine-side forwarders for the ten Unity events (`OnAnimatorIK`, `OnAnimatorMove`, `OnAudioFilterRead`, `OnCollisionStay`, `OnParticleCollision`, `OnRenderImage`, `OnRenderObject`, `OnTriggerStay`, `OnWillRenderObject`) that `WasmRuntimeBehaviour` attaches on demand.
+The `*Forwarder` classes in `WasmScripting.Proxies` are the engine-side forwarders for the nine Unity events (`OnAnimatorIK`, `OnAnimatorMove`, `OnAudioFilterRead`, `OnCollisionStay`, `OnParticleCollision`, `OnRenderImage`, `OnRenderObject`, `OnTriggerStay`, `OnWillRenderObject`) that `WasmRuntimeBehaviour` attaches on demand.
 
 ## Related
 

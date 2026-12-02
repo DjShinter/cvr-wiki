@@ -11,7 +11,7 @@ The CCK still ships `CVR.CVRCamera` with `PlayerCamera` and `PortableCamera`, bu
 
 ## What the stub declares
 
-The CCK stub (`CVR.CVRCameraRenderingMode`) declares the following.
+The CCK stubs in the `CVR` namespace (`CVR.CVRCamera`, `CVR.CVRPlayerCamera`, `CVR.CVRPortableCamera` and the `CVR.CVRCameraRenderingMode` enum, in the CCK's `Assembly-CSharp.dll`) declare the following.
 
 ```csharp
 public abstract class CVRCamera

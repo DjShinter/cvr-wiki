@@ -4,7 +4,7 @@ description: "UnityEngine.HumanPose for ChilloutVR WASM scripts: 3 bound members
 tags: [wasm, api, "UnityEngine"]
 ---
 
-A humanoid pose stored as body position, body rotation and one value per muscle. Unity fills it through `HumanPoseHandler`, which is not bound in the WASM surface, so scripts can only pass these values around. Scripts in worlds and props can use 3 bound members. Avatar scripts are a different story in the current game build: 3 of the members throw there and none of them run.
+A humanoid pose stored as body position, body rotation and one value per muscle. Unity fills it through `HumanPoseHandler`, which scripts cannot use in the current game build, so scripts can only pass these values around. Scripts in worlds and props can use 3 bound members. Avatar scripts are a different story in the current game build: 3 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 

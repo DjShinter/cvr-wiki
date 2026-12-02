@@ -176,7 +176,7 @@ Source: [`examples/ports/Snippets/GetPlayersExample.cs`](/assets/examples/ports/
 
 ## 6. Cross-behaviour communication
 
-The Udon example shows four idioms: reading another behaviour's field, calling its method, broadcasting to everyone and targeting the owner. In WASM the first two become plain C#, and the network ones stay explicit.
+The Udon example shows four idioms: reading another behaviour's field, calling its method, broadcasting to everyone and targeting the owner (in CVR, an authority your script picks). In WASM the first two become plain C#, and the network ones stay explicit.
 
 | Udon | CVR WASM |
 | --- | --- |
@@ -185,7 +185,7 @@ The Udon example shows four idioms: reading another behaviour's field, calling i
 | `SendCustomNetworkEvent(NetworkEventTarget.All, "X")` | `Networking.SendMessage(..., playerIds: null, SendType.Reliable, loopback: true)` + a tag byte |
 | `SendCustomNetworkEvent(NetworkEventTarget.Owner, "X")` | `Networking.SendMessage(..., new short[] { owner.GetNetworkId() }, SendType.Reliable)` |
 
-The port puts two behaviours (`CommsExample`, `AnotherExample`) in one file. Each subscribes to `Networking.OnReceiveMessage` and dispatches on a leading byte tag. `CommsExample.DoStuff()` broadcasts `MSG_NETWORK_EVENT_STUFF`, and on receive `NetworkEventStuff()` changes `other.publicBoolean`, calls `other.RunMethod()` and sends `MSG_DO_OWNER_STUFF` to the current instance owner.
+The port puts two behaviours (`CommsExample`, `AnotherExample`) in one file. Each subscribes to `Networking.OnReceiveMessage` and dispatches on a leading byte tag. `CommsExample.DoStuff()` broadcasts `MSG_NETWORK_EVENT_STUFF`, and on receive `NetworkEventStuff()` changes `other.publicBoolean`, calls `other.RunMethod()` and sends `MSG_DO_OWNER_STUFF` to the authority. CVR has no per-object owner, and `Networking.GetInstanceOwner()` returns no real player in the current game build, so `GetAuthority()` picks the player with the lowest network id from `Player.GetAllPlayers()`, which is the same player on every client ([Networking](/wasm/networking#authority-patterns) explains the pattern).
 
 This is more verbose than the Udon version, but there is no way around it. The module has no reflection by default, so instead of looking up names, network dispatch maps a tag byte to a method in your own code. Messages are built with `BufferWriter` and read with `BufferReader`.
 

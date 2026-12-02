@@ -1392,7 +1392,7 @@ Combine with [`NavMesh.GetAreaFromName`](/wasm/api/types/unityengine-ai/navmesh#
 
 ### SetDestination
 
-Starts pathfinding toward a point. For this world zombie only the instance owner picks a target, otherwise every client's copy would chase a different player; the owner then sends its position to everyone else. Written as a world script.
+Starts pathfinding toward a point. For this world zombie only one client picks a target, the player with the lowest network id, because otherwise every client's copy would chase a different player. That client then sends the zombie's position to everyone else. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1409,7 +1409,7 @@ public partial class OwnerChaser : WasmBehaviour
 
     void Update()
     {
-        if (Networking.GetInstanceOwner() != LocalPlayer.PlayerObject || Time.time < nextThink) return;
+        if (!IsAuthority() || Time.time < nextThink) return;
         nextThink = Time.time + 0.5f;
 
         Player closest = null;
@@ -1424,6 +1424,15 @@ public partial class OwnerChaser : WasmBehaviour
         using var w = new BufferWriter(16);
         w.Write(transform.position);
         Networking.SendMessage(w);
+    }
+
+    // GetInstanceOwner() is a placeholder in this build, so the lowest network id is the authority.
+    static bool IsAuthority()
+    {
+        Player best = null;
+        foreach (Player p in Player.GetAllPlayers())
+            if (p != null && (best == null || p.GetNetworkId() < best.GetNetworkId())) best = p;
+        return best != null && best == LocalPlayer.PlayerObject;
     }
 }
 ```

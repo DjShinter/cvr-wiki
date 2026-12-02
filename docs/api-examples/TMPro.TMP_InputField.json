@@ -104,7 +104,7 @@
     "asteriskChar": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class PinPad : WasmBehaviour\n{\n    public TMP_InputField input;\n    public TextMeshPro sign;\n    public AudioSource submitSound;\n\n    public GameObject door;\n    public string code = \"1234\";\n\n    void Start()\n    {\n        input.contentType = TMP_InputField.ContentType.Pin;\n        input.asteriskChar = '#';\n    }\n\n    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.\n    [ExternallyVisible]\n    public void OnSubmit(string value)\n    {\n        door.SetActive(value != code);\n        input.text = \"\";\n    }\n}\n",
-      "explanation": "The character shown for each hidden digit in Password and Pin fields. On the world door keypad, the code is hidden behind hashes and checked on submit.",
+      "explanation": "The character shown for each hidden character in Password and Pin fields. On the world door keypad, the code is hidden behind hashes and checked on submit.",
       "combine": [
         "TMPro.TMP_InputField.contentType",
         "TMPro.TMP_InputField.inputType"

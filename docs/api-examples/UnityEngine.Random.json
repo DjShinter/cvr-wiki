@@ -25,7 +25,7 @@
     "InitState": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing Random = UnityEngine.Random;\n\npublic partial class SeededCrates : WasmBehaviour\n{\n    public GameObject[] crates;\n    public int seed = 1234;\n    public float areaSize = 10f;\n\n    void Start()\n    {\n        Random.InitState(seed);\n        foreach (GameObject crate in crates)\n        {\n            Vector2 p = Random.insideUnitCircle * areaSize;\n            crate.transform.position = transform.position + new Vector3(p.x, 0f, p.y);\n            crate.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);\n        }\n    }\n}\n",
-      "explanation": "Seeds the generator, and the same sequence of numbers follows every time. A fixed seed gives every player the same crate layout without any networking. World only; the instance owner can send a different seed for each round.",
+      "explanation": "Seeds the generator, and the same sequence of numbers follows every time. A fixed seed gives every player the same crate layout without any networking. World only. To change the layout each round, have one authority (the player with the lowest network id, see [Networking](/wasm/networking#authority-patterns)) send a new seed.",
       "combine": [
         "UnityEngine.Random.Range",
         "CVR.Networking.SendMessage"

@@ -8,7 +8,7 @@ These are the closed-testing preview builds, from the first WASM drop to the las
 
 ## 4.0.0-Preview.11.WASM.1
 
-First public-testing drop.
+First build handed to the WASM closed testing group.
 
 **Dev post:**
 

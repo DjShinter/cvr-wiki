@@ -33,4 +33,4 @@ AAChair is a VRChat chair whose seat height fits itself to the avatar by samplin
 
 ## Source
 
-The script is [`examples/ports/AAChair/AutoAdjustSeat.cs`](/assets/examples/ports/AAChair/AutoAdjustSeat.cs). In it, the instance owner re-broadcasts the current seat state in `OnPlayerJoined` so late joiners match.
+The script is [`examples/ports/AAChair/AutoAdjustSeat.cs`](/assets/examples/ports/AAChair/AutoAdjustSeat.cs). In it, the authority re-broadcasts the current seat state in `OnPlayerJoined` so late joiners match. `Networking.GetInstanceOwner()` returns no real player in the current game build, so every client picks the authority itself: the player with the lowest network id from `Player.GetAllPlayers()`, which is the same player everywhere.

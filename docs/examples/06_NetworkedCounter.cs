@@ -26,7 +26,7 @@ public partial class NetworkedCounter : WasmBehaviour
     [ExternallyVisible]
     public void OnClicked()
     {
-        if (!IsInstanceOwner()) return;
+        if (!IsAuthority()) return;
         count++;
         Broadcast();
         Refresh();
@@ -35,23 +35,43 @@ public partial class NetworkedCounter : WasmBehaviour
     [ExternallyVisible]
     public void OnResetClicked()
     {
-        if (!IsInstanceOwner()) return;
+        if (!IsAuthority()) return;
         count = 0;
         Broadcast();
         Refresh();
     }
 
-    public void OnInstanceOwnerChange(Player newOwner)
+    // The authority sends the count to everyone when someone joins, and the next
+    // authority takes over (and resends) when the current one leaves.
+    public void OnPlayerJoined(Player player)
     {
-        if (!IsInstanceOwner()) return;
-        Broadcast();
+        if (IsAuthority()) Broadcast();
     }
 
-    private static bool IsInstanceOwner()
+    public void OnPlayerLeft(Player player)
     {
-        Player owner = Networking.GetInstanceOwner();
+        if (IsAuthority(player)) Broadcast();
+    }
+
+    // Networking.GetInstanceOwner() returns no player in the current game build, so every
+    // client picks the same authority itself: the player with the lowest network id.
+    // Pass the player who is leaving as ignore, because they can still be listed in OnPlayerLeft.
+    private static Player GetAuthority(Player ignore = null)
+    {
+        Player best = null;
+        foreach (Player p in Player.GetAllPlayers())
+        {
+            if (p == null || p == ignore) continue;
+            if (best == null || p.GetNetworkId() < best.GetNetworkId()) best = p;
+        }
+        return best;
+    }
+
+    private static bool IsAuthority(Player ignore = null)
+    {
+        Player authority = GetAuthority(ignore);
         Player me = LocalPlayer.PlayerObject;
-        return owner != null && me != null && owner == me;
+        return authority != null && me != null && authority == me;
     }
 
     private void Broadcast()
@@ -70,7 +90,7 @@ public partial class NetworkedCounter : WasmBehaviour
         if (tag != MSG_COUNT) return;
         r.Read(out int newCount);
 
-        Player owner = Networking.GetInstanceOwner();
+        Player owner = GetAuthority();
         if (owner == null || sender == null || sender != owner) return;
 
         count = newCount;

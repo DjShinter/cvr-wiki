@@ -118,7 +118,7 @@ Combine with [`Collision.rigidbody`](/wasm/api/types/unityengine/collision#rigid
 
 ### collider
 
-The specific collider that was hit, possibly on a child of the object. Its physics material works well as a key for picking impact sounds. Written as a prop script.
+The specific collider that was hit, which can be a child of the object you collided with. Here the prop plays a metal clang when it lands on the plate you assigned and a wooden knock anywhere else. Keying sounds off the physics material would be neater, but the current game build no longer binds `PhysicMaterial`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -126,14 +126,15 @@ The specific collider that was hit, possibly on a child of the object. Its physi
 using UnityEngine;
 using WasmScripting;
 
-public partial class TagByCollider : WasmBehaviour
+public partial class ImpactSound : WasmBehaviour
 {
+    public Collider metalPlate;
     public AudioSource metal;
     public AudioSource wood;
 
     void OnCollisionEnter(Collision collision)
     {
-        if (collision.collider.sharedMaterial != null && collision.collider.sharedMaterial.name.Contains("Metal")) metal.Play();
+        if (collision.collider == metalPlate) metal.Play();
         else wood.Play();
     }
 }

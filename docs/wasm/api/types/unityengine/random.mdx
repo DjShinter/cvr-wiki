@@ -101,7 +101,7 @@ Combine with [`Light.color`](/wasm/api/types/unityengine/light#color), [`Materia
 
 ### InitState
 
-Seeds the generator, and the same sequence of numbers follows every time. A fixed seed gives every player the same crate layout without any networking. World only; the instance owner can send a different seed for each round. Written as a world script.
+Seeds the generator, and the same sequence of numbers follows every time. A fixed seed gives every player the same crate layout without any networking. World only. To change the layout each round, have one authority (the player with the lowest network id, see [Networking](/wasm/networking#authority-patterns)) send a new seed. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 

@@ -1700,7 +1700,7 @@ Combine with [`Camera.current`](/wasm/api/types/unityengine/camera#current), [`P
 
 ### nearClipPlane
 
-The closest distance the camera draws. A small value lets a handheld camera film objects right next to the lens, but very small values cost depth precision, so keep the far plane modest. Written as a prop script.
+The closest distance the camera draws. A small value lets a handheld camera film objects right next to the lens, but a very small near plane costs depth precision across the whole view, so raise it as far as the shot allows. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 

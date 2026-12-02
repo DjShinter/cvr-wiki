@@ -139,10 +139,6 @@ The game fills these in at runtime, and they aren't meant to be set in the edito
 | `boneIndex` / `boneIndexRev` | Human body bone lookups. |
 | `restMeasurements` | Hidden rest pose measurements (eye and voice height, view and voice rest points). |
 
-:::note[Coming in public-nightly]
-Since build 27075534 (2026-12-02), `HasFaceTracking` is a read-only `bool` property (`faceTrackingComponents.Count > 0`) instead of the `HasFaceTracking()` method, so code that calls it with parentheses needs updating.
-:::
-
 `GetViewWorldPosition()`, `GetViewRelativePosition()` and `GetVoiceWorldPosition()` ask the wearer's player rig first and only fall back to `viewPosition` and `voicePosition` when there is no rig.
 
 ## Related

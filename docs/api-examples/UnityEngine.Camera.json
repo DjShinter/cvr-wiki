@@ -873,7 +873,7 @@
     "nearClipPlane": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HandCamClip : WasmBehaviour\n{\n    public Camera handCam;\n\n    void Start()\n    {\n        handCam.nearClipPlane = 0.01f;\n        handCam.farClipPlane = 200f;\n    }\n}\n",
-      "explanation": "The closest distance the camera draws. A small value lets a handheld camera film objects right next to the lens, but very small values cost depth precision, so keep the far plane modest.",
+      "explanation": "The closest distance the camera draws. A small value lets a handheld camera film objects right next to the lens, but a very small near plane costs depth precision across the whole view, so raise it as far as the shot allows.",
       "combine": [
         "UnityEngine.Camera.farClipPlane"
       ]

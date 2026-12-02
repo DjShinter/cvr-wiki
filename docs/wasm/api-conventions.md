@@ -71,7 +71,7 @@ Unity code uses properties, and the bindings keep them as they are.
 ```csharp
 transform.position        // property
 transform.localPosition   // property
-rigidbody.velocity        // property
+rigidbody.mass            // property
 display.text              // property on TextMeshProUGUI
 ```
 
@@ -83,7 +83,7 @@ The helper subsystems are static classes in the `WasmScripting` namespace. They 
 
 | Type | Members |
 | --- | --- |
-| `WasmScripting.Networking` | `SendMessage(Span<byte>, short[], SendType, bool)`, `SendMessage(BufferWriter, ...)`, `WillMessageBeDropped(int)`, `NetworkCloggedPercentage()`, `GetInstanceOwner()`, `Ping` (property), `GetServerStartTime()`, `GetServerUptime()`, `OnReceiveMessage` delegate. |
+| `WasmScripting.Networking` | `SendMessage(Span<byte>, short[], SendType, bool)`, `SendMessage(BufferWriter, ...)`, `WillMessageBeDropped(int)`, `NetworkCloggedPercentage()`, `GetInstanceOwner()` (a placeholder that returns no real player in the current game build, see [Networking](networking.md#authority-patterns)), `Ping` (property), `GetServerStartTime()`, `GetServerUptime()`, `OnReceiveMessage` delegate. |
 | `WasmScripting.FileStorage` | `ReadFile`, `WriteFile`, `DeleteFile`, `RenameFile`, `FileExists`, `GetFiles`, `GetFileSize`, `GetTotalSize`, `GetTotalCapacity`. No `CanUseFileStorage` / `RequestUseFileStorage` helpers; call `WorldPermissions.Request` directly. |
 | `WasmScripting.WorldPermissions` | `Request(WorldPermissions)`, `CurrentPermissions` static property. |
 | `WasmScripting.WasmUtils` | `GetObjectContext()` (no host import; answered inside the guest module), `GetScopeContext(UnityEngine.Object)` and `GetOwnerContext()` (both cross to the host). |

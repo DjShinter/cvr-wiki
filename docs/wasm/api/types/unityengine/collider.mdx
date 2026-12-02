@@ -257,12 +257,11 @@ Combine with [`Physics.defaultContactOffset`](/wasm/api/types/unityengine/physic
 
 ### enabled
 
-Set enabled to false and the collider leaves physics while the object stays visible. The world opens a gate for everyone this way: the instance owner flips the collider and broadcasts the state so all clients match. Written as a world script.
+Set enabled to false and the collider leaves physics while the object stays visible. The world opens a gate for everyone this way: one authority, the player with the lowest network id, flips the collider and broadcasts the state so all clients match. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
 ```csharp
-using System;
 using UnityEngine;
 using WasmScripting;
 using CVR;
@@ -277,20 +276,30 @@ public partial class SharedGate : WasmBehaviour
     [ExternallyVisible]
     public void ToggleGate()
     {
-        if (Networking.GetInstanceOwner() != LocalPlayer.PlayerObject) return;
+        if (!IsAuthority()) return;
         gateCollider.enabled = !gateCollider.enabled;
         using var w = new BufferWriter(1);
         w.Write(gateCollider.enabled);
         Networking.SendMessage(w, null, SendType.Reliable);
     }
 
-    private void OnMessage(Player sender, Span<byte> data)
+    private void OnMessage(Player sender, System.Span<byte> data)
     {
-        if (sender != Networking.GetInstanceOwner()) return;
+        if (sender != GetAuthority()) return;
         var r = new BufferReader(data);
         r.Read(out bool on);
         gateCollider.enabled = on;
     }
+
+    // GetInstanceOwner() is a placeholder in this build, so the lowest network id is the authority.
+    static Player GetAuthority()
+    {
+        Player best = null;
+        foreach (Player p in Player.GetAllPlayers())
+            if (p != null && (best == null || p.GetNetworkId() < best.GetNetworkId())) best = p;
+        return best;
+    }
+    static bool IsAuthority() { Player a = GetAuthority(); return a != null && a == LocalPlayer.PlayerObject; }
 }
 ```
 

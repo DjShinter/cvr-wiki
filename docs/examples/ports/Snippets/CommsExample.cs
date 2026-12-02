@@ -59,7 +59,7 @@ public partial class CommsExample : WasmBehaviour
             other.RunMethod();
         }
 
-        Player owner = Networking.GetInstanceOwner();
+        Player owner = GetAuthority();
         if (owner != null)
         {
             using var w = new BufferWriter(4);
@@ -77,6 +77,20 @@ public partial class CommsExample : WasmBehaviour
         var r = new BufferReader(message);
         r.Read(out byte tag);
         if (tag == MSG_NETWORK_EVENT_STUFF) NetworkEventStuff();
+    }
+
+    // Networking.GetInstanceOwner() returns no player in the current game build, so every
+    // client picks the same authority itself: the player with the lowest network id.
+    // Pass the player who is leaving as ignore, because they can still be listed in OnPlayerLeft.
+    private static Player GetAuthority(Player ignore = null)
+    {
+        Player best = null;
+        foreach (Player p in Player.GetAllPlayers())
+        {
+            if (p == null || p == ignore) continue;
+            if (best == null || p.GetNetworkId() < best.GetNetworkId()) best = p;
+        }
+        return best;
     }
 }
 
@@ -103,7 +117,7 @@ public partial class AnotherExample : WasmBehaviour
 
     public void DoOwnerStuff()
     {
-        Debug.Log("Only the instance owner runs this.");
+        Debug.Log("Only the authority runs this.");
     }
 
     private void HandleMessage(Player sender, Span<byte> message)

@@ -21,7 +21,7 @@ Unity structs (`Vector3`, `Quaternion`, `Color`, `Bounds`, ...) are supported th
 
 ## The attributes
 
-Both are defined in `WasmScripting.allow`.
+Both live in the `WasmScripting` namespace, as `WasmScripting.WasmSerializedAttribute` and `WasmScripting.NonWasmSerializedAttribute`.
 
 ```csharp
 [AttributeUsage(AttributeTargets.Field | AttributeTargets.Class)]

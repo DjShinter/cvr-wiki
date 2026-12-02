@@ -26,7 +26,7 @@ It cannot create portals or spawn props, and it cannot reach the raw filesystem 
 
 Request permissions once in `Start` and re-check them in `OnWorldPermissionsChanged`.
 
-For shared state such as score, turn or game phase, make the instance owner authoritative by comparing `Networking.GetInstanceOwner()` with `LocalPlayer.PlayerObject`, and check on every incoming message that the sender is the authority you expect (the instance owner or a specific player). Pack messages with `BufferWriter` and read them with `BufferReader`. A 1-byte tag plus a few primitives beats JSON for size and determinism.
+For shared state such as score, turn or game phase, give one player authority. `Networking.GetInstanceOwner()` can't do that in the current game build, because it returns no real player, so every client picks the player with the lowest network id from `Player.GetAllPlayers()` and they all land on the same one ([Networking](/wasm/networking#authority-patterns) has the helper). Check on every incoming message that the sender is the authority you expect (that player or a specific one). Pack messages with `BufferWriter` and read them with `BufferReader`. A 1-byte tag plus a few primitives beats JSON for size and determinism.
 
 `FileStorage.WriteFile` rewrites the whole file, so save on meaningful events or on a debounced timer, never every frame. The same goes for the HUD: write TMP text when the state changes, not every frame. When your gameplay ends, reset what you changed on the player with `LocalPlayer.CharacterController.Reset()` or `ResetOverrideGravity()`.
 
@@ -45,9 +45,9 @@ Avoid unbounded per-frame work such as searching player lists or creating tempor
 | [Clicker](/wasm/examples/world/clicker/) | One-button incremental with unlock thresholds. |
 | [Idle](/wasm/examples/world/idle/) | Time-based resource generation including offline progress. |
 | [Visual Novel](/wasm/examples/world/visual-novel/) | Branching dialog tree with text reveal. |
-| [Turn-based](/wasm/examples/world/turn-based/) | Two-player grid game with owner-authoritative move validation. |
+| [Turn-based](/wasm/examples/world/turn-based/) | Two-player grid game where one authority validates every move. |
 | [RPG](/wasm/examples/world/rpg/) | Single-player stats, level-up and save/load. |
-| [Networked RPG](/wasm/examples/world/networked-rpg/) | Multi-player version with an owner-authoritative party. |
+| [Networked RPG](/wasm/examples/world/networked-rpg/) | Multi-player version where one authority runs the party. |
 
 ## Related
 

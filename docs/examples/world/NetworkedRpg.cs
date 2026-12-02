@@ -30,7 +30,7 @@ public partial class NetworkedRpg : WasmBehaviour
     void Start()
     {
         Networking.OnReceiveMessage += HandleMessage;
-        if (IsInstanceOwner()) EnsureSelfInParty();
+        if (IsAuthority()) EnsureSelfInParty();
         else SendJoinRequest();
         Refresh();
     }
@@ -38,24 +38,22 @@ public partial class NetworkedRpg : WasmBehaviour
 
     public void OnPlayerJoined(Player player)
     {
-        if (!IsInstanceOwner()) return;
+        if (!IsAuthority()) return;
         BroadcastState();
     }
     public void OnPlayerLeft(Player player)
     {
-        if (!IsInstanceOwner() || player == null) return;
+        // If the authority left, the next lowest network id takes over here.
+        if (player == null || !IsAuthority(player)) return;
+        EnsureSelfInParty();
         RemoveMember(player.GetNetworkId());
         BroadcastState();
-    }
-    public void OnInstanceOwnerChange(Player newOwner)
-    {
-        if (IsInstanceOwner()) { EnsureSelfInParty(); BroadcastState(); }
     }
 
     [ExternallyVisible]
     public void OnAttackClicked()
     {
-        if (IsInstanceOwner())
+        if (IsAuthority())
         {
             DoAttackLocally(LocalPlayer.PlayerObject);
             BroadcastState();
@@ -69,7 +67,7 @@ public partial class NetworkedRpg : WasmBehaviour
     [ExternallyVisible]
     public void OnRestClicked()
     {
-        if (IsInstanceOwner())
+        if (IsAuthority())
         {
             DoRestLocally(LocalPlayer.PlayerObject);
             BroadcastState();
@@ -147,26 +145,26 @@ public partial class NetworkedRpg : WasmBehaviour
         switch (tag)
         {
             case MSG_JOIN_REQUEST:
-                if (!IsInstanceOwner()) return;
+                if (!IsAuthority()) return;
                 EnsureMember(sender.GetNetworkId());
                 BroadcastState();
                 break;
 
             case MSG_ATTACK:
-                if (!IsInstanceOwner()) return;
+                if (!IsAuthority()) return;
                 DoAttackLocally(sender);
                 BroadcastState();
                 break;
 
             case MSG_REST:
-                if (!IsInstanceOwner()) return;
+                if (!IsAuthority()) return;
                 DoRestLocally(sender);
                 BroadcastState();
                 break;
 
             case MSG_STATE:
-                if (IsInstanceOwner()) return;
-                Player owner = Networking.GetInstanceOwner();
+                if (IsAuthority()) return;
+                Player owner = GetAuthority();
                 if (owner == null || sender != owner) return;
                 r.Read(out int count);
                 if (count < 0 || count > 64) return;
@@ -187,7 +185,7 @@ public partial class NetworkedRpg : WasmBehaviour
 
     private void SendTag(byte tag)
     {
-        Player owner = Networking.GetInstanceOwner();
+        Player owner = GetAuthority();
         if (owner == null) return;
         using var w = new BufferWriter(4);
         w.Write(tag);
@@ -215,11 +213,25 @@ public partial class NetworkedRpg : WasmBehaviour
         Refresh();
     }
 
-    private bool IsInstanceOwner()
+    // Networking.GetInstanceOwner() returns no player in the current game build, so every
+    // client picks the same authority itself: the player with the lowest network id.
+    // Pass the player who is leaving as ignore, because they can still be listed in OnPlayerLeft.
+    private static Player GetAuthority(Player ignore = null)
     {
-        Player owner = Networking.GetInstanceOwner();
+        Player best = null;
+        foreach (Player p in Player.GetAllPlayers())
+        {
+            if (p == null || p == ignore) continue;
+            if (best == null || p.GetNetworkId() < best.GetNetworkId()) best = p;
+        }
+        return best;
+    }
+
+    private static bool IsAuthority(Player ignore = null)
+    {
+        Player authority = GetAuthority(ignore);
         Player me = LocalPlayer.PlayerObject;
-        return owner != null && me != null && owner == me;
+        return authority != null && me != null && authority == me;
     }
 
     // --- UI ---

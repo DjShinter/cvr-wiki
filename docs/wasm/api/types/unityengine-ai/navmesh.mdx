@@ -667,7 +667,7 @@ Combine with [`NavMesh.CreateSettings`](/wasm/api/types/unityengine-ai/navmesh#c
 
 ### SamplePosition
 
-Snaps any point to the closest walkable spot. The instance owner chooses random wander targets for a world NPC and snaps each one onto the NavMesh before sending the NPC off. Written as a world script.
+Snaps any point to the closest walkable spot. One client, the player with the lowest network id, chooses random wander targets for a world NPC and snaps each one onto the NavMesh before sending the NPC off. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -687,12 +687,21 @@ public partial class Wanderer : WasmBehaviour
 
     void Update()
     {
-        if (Networking.GetInstanceOwner() != LocalPlayer.PlayerObject) return;
+        if (!IsAuthority()) return;
         if (npc.pathPending || npc.remainingDistance > 0.5f) return;
 
         Vector3 guess = home + UnityEngine.Random.insideUnitSphere * wanderRadius;
         NavMeshHit hit;
         if (NavMesh.SamplePosition(guess, out hit, 2f, -1)) npc.SetDestination(hit.position);
+    }
+
+    // GetInstanceOwner() is a placeholder in this build, so the lowest network id is the authority.
+    static bool IsAuthority()
+    {
+        Player best = null;
+        foreach (Player p in Player.GetAllPlayers())
+            if (p != null && (best == null || p.GetNetworkId() < best.GetNetworkId())) best = p;
+        return best != null && best == LocalPlayer.PlayerObject;
     }
 }
 ```

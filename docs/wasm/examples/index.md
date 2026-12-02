@@ -25,7 +25,7 @@ Each one adds a little to the one before it, so if you are new to WASM scripting
 | 03 | [Timed Animator](/wasm/examples/03-timed-animator/) | world, prop | `Update`-driven transform animation, runtime control methods, `Self` scope writes |
 | 04 | [Racing System with Laps](/wasm/examples/04-racing-system/) | world | Multi-script setup, `OnPlayerTriggerEnter`, `LocalPlayer.PlayerObject`, lap validation, HUD |
 | 05 | [File-Storage Notepad](/wasm/examples/05-file-storage-notepad/) | world | `WorldPermissions.Request`, `FileStorage`, `TMP_InputField`, graceful degradation |
-| 06 | [Networked Counter](/wasm/examples/06-networked-counter/) | world | `Networking.SendMessage` + `OnReceiveMessage`, `BufferWriter` / `BufferReader`, owner authority, `OnInstanceOwnerChange` |
+| 06 | [Networked Counter](/wasm/examples/06-networked-counter/) | world | `Networking.SendMessage` + `OnReceiveMessage`, `BufferWriter` / `BufferReader`, lowest network id authority, `OnPlayerJoined` / `OnPlayerLeft` handoff |
 
 ## Context packs
 

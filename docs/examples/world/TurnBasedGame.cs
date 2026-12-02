@@ -33,9 +33,13 @@ public partial class TurnBasedGame : WasmBehaviour
         Networking.OnReceiveMessage -= HandleMessage;
     }
 
-    public void OnInstanceOwnerChange(Player newOwner) { BindPlayers(); RefreshStatus(); }
-    public void OnPlayerJoined(Player player) { BindPlayers(); if (IsInstanceOwner()) BroadcastState(); }
-    public void OnPlayerLeft(Player player)   { BindPlayers(); RefreshStatus(); }
+    public void OnPlayerJoined(Player player) { BindPlayers(); if (IsAuthority()) BroadcastState(); }
+    public void OnPlayerLeft(Player player)
+    {
+        BindPlayers(player);
+        RefreshStatus();
+        if (IsAuthority(player)) BroadcastState(); // the next authority takes over
+    }
 
     // Bind each cell's Button.onClick here with a static int argument 0..8.
     [ExternallyVisible]
@@ -47,7 +51,7 @@ public partial class TurnBasedGame : WasmBehaviour
         byte me = MyMarker();
         if (me == 0 || me != currentTurn) return;
 
-        if (IsInstanceOwner())
+        if (IsAuthority())
         {
             ApplyMove(idx, me);
             BroadcastState();
@@ -61,7 +65,7 @@ public partial class TurnBasedGame : WasmBehaviour
     [ExternallyVisible]
     public void OnResetClicked()
     {
-        if (!IsInstanceOwner()) { SendReset(); return; }
+        if (!IsAuthority()) { SendReset(); return; }
         ResetLocal();
         BroadcastState();
     }
@@ -108,7 +112,7 @@ public partial class TurnBasedGame : WasmBehaviour
         {
             case MSG_MOVE:
                 r.Read(out int moveIdx);
-                if (!IsInstanceOwner()) return;
+                if (!IsAuthority()) return;
                 if (sender == null) return;
                 byte marker = (sender == _playerX) ? (byte)1 : (sender == _playerO ? (byte)2 : (byte)0);
                 if (marker != currentTurn || winner != 0) return;
@@ -117,8 +121,8 @@ public partial class TurnBasedGame : WasmBehaviour
                 break;
 
             case MSG_STATE:
-                if (IsInstanceOwner()) return;
-                Player owner = Networking.GetInstanceOwner();
+                if (IsAuthority()) return;
+                Player owner = GetAuthority();
                 if (owner == null || sender == null || sender != owner) return;
                 for (int i = 0; i < 9; i++) { r.Read(out byte v); board[i] = v; }
                 r.Read(out byte turnByte);
@@ -128,7 +132,7 @@ public partial class TurnBasedGame : WasmBehaviour
                 break;
 
             case MSG_RESET:
-                if (!IsInstanceOwner()) return;
+                if (!IsAuthority()) return;
                 if (sender != _playerX && sender != _playerO) return;
                 ResetLocal();
                 BroadcastState();
@@ -138,7 +142,7 @@ public partial class TurnBasedGame : WasmBehaviour
 
     private void SendMove(int idx)
     {
-        Player owner = Networking.GetInstanceOwner();
+        Player owner = GetAuthority();
         if (owner == null) return;
         using var w = new BufferWriter(8);
         w.Write(MSG_MOVE);
@@ -149,7 +153,7 @@ public partial class TurnBasedGame : WasmBehaviour
 
     private void SendReset()
     {
-        Player owner = Networking.GetInstanceOwner();
+        Player owner = GetAuthority();
         if (owner == null) return;
         using var w = new BufferWriter(4);
         w.Write(MSG_RESET);
@@ -169,13 +173,18 @@ public partial class TurnBasedGame : WasmBehaviour
 
     // --- players ---
 
-    private void BindPlayers()
+    // X and O are the two players with the lowest network ids, so every client agrees.
+    // GetAllPlayers lists players in a different order on each client.
+    private void BindPlayers(Player ignore = null)
     {
-        Player[] all = Player.GetAllPlayers();
         _playerX = null; _playerO = null;
-        if (all == null) return;
-        if (all.Length > 0) _playerX = all[0];
-        if (all.Length > 1) _playerO = all[1];
+        foreach (Player p in Player.GetAllPlayers())
+        {
+            if (p == null || p == ignore) continue;
+            short id = p.GetNetworkId();
+            if (_playerX == null || id < _playerX.GetNetworkId()) { _playerO = _playerX; _playerX = p; }
+            else if (_playerO == null || id < _playerO.GetNetworkId()) _playerO = p;
+        }
     }
 
     private byte MyMarker()
@@ -187,11 +196,25 @@ public partial class TurnBasedGame : WasmBehaviour
         return 0;
     }
 
-    private bool IsInstanceOwner()
+    // Networking.GetInstanceOwner() returns no player in the current game build, so every
+    // client picks the same authority itself: the player with the lowest network id.
+    // Pass the player who is leaving as ignore, because they can still be listed in OnPlayerLeft.
+    private static Player GetAuthority(Player ignore = null)
     {
-        Player owner = Networking.GetInstanceOwner();
+        Player best = null;
+        foreach (Player p in Player.GetAllPlayers())
+        {
+            if (p == null || p == ignore) continue;
+            if (best == null || p.GetNetworkId() < best.GetNetworkId()) best = p;
+        }
+        return best;
+    }
+
+    private static bool IsAuthority(Player ignore = null)
+    {
+        Player authority = GetAuthority(ignore);
         Player me = LocalPlayer.PlayerObject;
-        return owner != null && me != null && owner == me;
+        return authority != null && me != null && authority == me;
     }
 
     // --- UI ---

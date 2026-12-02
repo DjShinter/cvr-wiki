@@ -13,7 +13,7 @@ The Global Shader Updater publishes four animatable `Vector4` globals (`CVR_CCK_
 
 | Name               | Type            | Default        | Description |
 |--------------------|-----------------|----------------|-------------|
-| `updateValues`     | `bool`          | `true`         | When on, changed vector values are written as globals whenever an animation updates the component. |
+| `updateValues`     | `bool`          | `true`         | When on, changed vector values are meant to be written as globals whenever an animation updates the component. The current game build rejects those writes; see [Allowed global names](#allowed-global-names). |
 | `CVR_CCK_Global_1` | `Vector4`       | `(0, 0, 0, 0)` | Global vector `CVR_CCK_Global_1`. |
 | `CVR_CCK_Global_2` | `Vector4`       | `(0, 0, 0, 0)` | Global vector `CVR_CCK_Global_2`. |
 | `CVR_CCK_Global_3` | `Vector4`       | `(0, 0, 0, 0)` | Global vector `CVR_CCK_Global_3`. |
@@ -30,16 +30,16 @@ The texture is handled by the game's texture-parser manager. The component regis
 
 ## Allowed global names
 
-The game guards global shader writes and only accepts a name that starts with one of these prefixes:
+The game routes global shader writes through a guard that only lets through names registered with it first. What counts as an acceptable name depends on the branch. On the public branch any non-empty name is accepted, so the texture works under whatever `propertyName` you choose. The public-scripting and public-nightly branches enforce a prefix list, and a write under any other name is dropped with a `[ShaderGlobals] Rejected set` warning in the log:
 
 ```text
 _CVR_CCK  _AudioTexture  _VideoTexture  _Udon  _IsAVProInput
 ```
 
-Any other name is rejected with a `[ShaderGlobals] Rejected set` warning in the log. For the texture, pick a `propertyName` such as `_CVR_CCK_MyTexture`.
+Naming the texture something like `_CVR_CCK_MyTexture` works on every branch, so use that.
 
-:::caution[Vector globals in the current build]
-In the latest game build the four vector globals are looked up as `CVR_CCK_Global_1` to `_4`, without the leading underscore, and they are not registered with the allowed-name list. Going by the current game build, that guard rejects writes to them. If your shader reads these vectors and they never change in game, this is the likely reason.
+:::caution[The vector globals are never written]
+The component looks up its four vector globals as `CVR_CCK_Global_1` to `_4` directly through Unity instead of registering them with the guard, so the guard rejects every write to them on all current branches, whatever their name. If your shader reads these vectors and they never change in game, this is why. The global texture is registered properly and is not affected.
 :::
 
 ## Lua

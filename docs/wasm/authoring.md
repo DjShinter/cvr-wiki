@@ -63,6 +63,8 @@ void OnInstanceOwnerChange(Player newOwner) { }
 void OnWorldPermissionsChanged() { }
 ```
 
+`OnInstanceOwnerChange` only fires when the owner changes, and `Networking.GetInstanceOwner()` returns no real player in the current game build, so neither tells a script who the owner is. To give one player authority over shared state, use the lowest network id pattern from [Networking](networking.md#authority-patterns).
+
 ### Disallowed Unity events
 
 `WasmBehaviour` stubs out `OnServerInitialized`, `OnConnectedToServer`, `OnGUI`, `OnApplicationQuit`, `OnApplicationFocus(bool)` and `OnApplicationPause(bool)`, so these never run even if you define them. The stubs are in the `#if !CVR_SCRIPTING_ENVIRONMENT` block of `WasmScripting.WasmBehaviour`.

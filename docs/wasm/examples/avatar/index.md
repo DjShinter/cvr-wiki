@@ -22,7 +22,7 @@ Each [Type Reference](/wasm/api/types/) page marks which members run in avatars.
 
 This is the design, not current behaviour: in the current game build the hierarchy calls below throw and `WasmUtils.GetOwnerContext()` returns `None` on every client.
 
-An avatar script reads and writes its own hierarchy, meaning `transform`, child `GameObject`s and their components. It responds to Unity lifecycle events (`Awake`, `Start`, `Update`, `LateUpdate`, `FixedUpdate`, `OnEnable`, `OnDisable`) and to trigger and collision events on its own colliders, and it can listen to CVR game events such as `OnPlayerJoined`, `OnPlayerLeft`, `OnPlayerRespawned`, `OnInstanceOwnerChange` and `OnInputReady`.
+An avatar script reads and writes its own hierarchy, meaning `transform`, child `GameObject`s and their components. It responds to Unity lifecycle events (`Awake`, `Start`, `Update`, `LateUpdate`, `FixedUpdate`, `OnEnable`, `OnDisable`) and to trigger and collision events on its own colliders, and it can listen to CVR game events such as `OnPlayerJoined`, `OnPlayerLeft`, `OnPlayerRespawned`, `OnInstanceOwnerChange` (which fires on a change of instance owner, though `Networking.GetInstanceOwner()` returns no real player in the current game build) and `OnInputReady`.
 
 It tells the wearer apart from everyone else with `WasmUtils.GetOwnerContext()`, which is meant to return `Self` on the wearer's client and `Other` on remote viewers. It sends and receives network messages with `WasmScripting.Networking`, which in the current game build does not connect the wearer's copy with the others. It reads input with `CVR.CVRInput`; the values are always the local user's input, and writes through `CVRInput.Set*` only take effect in world VMs.
 

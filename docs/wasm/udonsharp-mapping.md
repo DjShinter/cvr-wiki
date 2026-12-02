@@ -17,7 +17,7 @@ The comparison is based on UdonSharp (https://github.com/vrchat-community/UdonSh
 | Base class | `UdonSharpBehaviour : MonoBehaviour` | `WasmBehaviour : MonoBehaviour` (must be `partial`) |
 | Runtime | Udon VM (custom, stack-based) | Wasmtime 34 with epoch preemption |
 | Language subset | C# subset; no generics, no delegates (mostly), no LINQ, no try/catch | Full C# via NativeAOT (generics, LINQ, try/catch, async on single thread) |
-| Compile output | Udon bytecode assembly (`.uasset`) | `Assets/WasmModule.wasm` |
+| Compile output | Udon assembly, stored in a `UdonSharpProgramAsset` (`.asset`) | `Assets/WasmModule.wasm` |
 | Per-object script count | One `UdonSharpBehaviour` per component | One VM per content root (avatar/prop/world), shared by many behaviours |
 | Reflection | Emulated via compiler-generated stubs | Disabled by default (`<IlcDisableReflection>true</IlcDisableReflection>`); opt-in per project |
 | Threading | Single-thread | Single-thread (WASM threads disabled) |
@@ -64,8 +64,8 @@ The one thing people forget is `partial`. It is required on `WasmBehaviour` subc
 | Persistent user ID | `player.userId` (deprecated in public; not stable across sessions) | `player.GetUserId()`, requires `AccessUserIdentity` world permission |
 | Network ID | `player.playerId` (int) | `player.GetNetworkId()` (short) |
 | World / scene | `VRC.SDKBase.Utilities.IsValid(...)` | Scene is always "Self" scope from a world script; world getters on `CVR.World` |
-| Is owner? | `Networking.IsOwner(gameObject)` or `Networking.GetOwner(gameObject) == Networking.LocalPlayer` | No per-GameObject ownership. Use `Networking.GetInstanceOwner() == LocalPlayer.PlayerObject` for instance-level authority, or `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` for prop-level (the spawner) |
-| Transfer ownership | `Networking.SetOwner(player, gameObject)` | No first-class equivalent. Design around instance-owner authority + `OnInstanceOwnerChange`. |
+| Is owner? | `Networking.IsOwner(gameObject)` or `Networking.GetOwner(gameObject) == Networking.LocalPlayer` | No per-GameObject ownership. In a world, every client picks the same authority itself, the player with the lowest network id (see [Authority patterns](networking.md#authority-patterns)); `Networking.GetInstanceOwner()` returns no real player in the current game build. In a prop, `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` (the spawner) |
+| Transfer ownership | `Networking.SetOwner(player, gameObject)` | No first-class equivalent. With the lowest network id authority, the handoff happens on its own in `OnPlayerLeft` when the authority leaves. |
 | Log | `Debug.Log(...)` | `Debug.Log(...)` (bound manually by `WasmScripting.Bindings.Manual.DebugLinks`) |
 
 The full player API is under [Player in CVR Host Functions](api/cvr-bindings.md#player), and the ownership and scope rules are on [Permissions](permissions.md).
@@ -84,7 +84,7 @@ The full player API is under [Player in CVR Host Functions](api/cvr-bindings.md#
 | `OnCollisionEnter(Collision)` | Same | |
 | `OnPickup`, `OnDrop` (VRCPickup) | No direct equivalent | CVR interaction is wired via `CVRPointer` / `CVRInteractable` + persistent UnityEvents |
 | `OnPreSerialization`, `OnDeserialization` | No equivalent | Udon has auto-sync; CVR uses explicit `Networking.SendMessage` / `OnReceiveMessage` |
-| `OnOwnershipTransferred(VRCPlayerApi)` | `OnInstanceOwnerChange(CVR.Player)` | CVR tracks instance-level ownership, not per-GameObject |
+| `OnOwnershipTransferred(VRCPlayerApi)` | `OnPlayerLeft(CVR.Player)` | `OnInstanceOwnerChange(CVR.Player)` exists, but `Networking.GetInstanceOwner()` returns no real player in the current game build, so build authority on the lowest network id and hand it over in `OnPlayerLeft` |
 | `OnInputJump(bool, UdonInputEventArgs)` | `CVRInput`: read `CVRInput.GetButtonDown(CVRButton.Jump)` in `Update`, or subscribe to `OnInputReady` |
 | `OnAvatarEyeHeightChanged` | No direct equivalent | Read `LocalPlayer.PlayerObject.GetCurrentHeight()` and diff it yourself |
 | `OnStationEntered(VRCPlayerApi)` | No direct equivalent | CVR uses chair / seat components, not a built-in station API |
@@ -140,13 +140,37 @@ public partial class Counter : WasmBehaviour
     void Start()   { Networking.OnReceiveMessage += OnNet; }
     void OnDestroy() { Networking.OnReceiveMessage -= OnNet; }
 
+    [ExternallyVisible]
     public void OnClicked()
     {
-        Player owner = Networking.GetInstanceOwner();
-        Player me    = LocalPlayer.PlayerObject;
-        if (owner != me) return;                 // instance-owner authority
+        if (!IsAuthority()) return;              // only the authority writes
         count++;
         Broadcast();
+    }
+
+    // The authority sends the count to newcomers, and the next one takes over
+    // when it leaves (the leaving player can still be listed here).
+    public void OnPlayerJoined(Player player) { if (IsAuthority()) Broadcast(); }
+    public void OnPlayerLeft(Player player)   { if (IsAuthority(player)) Broadcast(); }
+
+    // GetInstanceOwner() returns no real player in the current game build,
+    // so every client picks the player with the lowest network id.
+    private static Player GetAuthority(Player ignore = null)
+    {
+        Player best = null;
+        foreach (Player p in Player.GetAllPlayers())
+        {
+            if (p == null || p == ignore) continue;
+            if (best == null || p.GetNetworkId() < best.GetNetworkId()) best = p;
+        }
+        return best;
+    }
+
+    private static bool IsAuthority(Player ignore = null)
+    {
+        Player authority = GetAuthority(ignore);
+        Player me = LocalPlayer.PlayerObject;
+        return authority != null && me != null && authority == me;
     }
 
     private void Broadcast()
@@ -162,7 +186,8 @@ public partial class Counter : WasmBehaviour
         var r = new BufferReader(msg);
         r.Read(out byte tag);
         if (tag != MSG_COUNT) return;
-        if (sender != Networking.GetInstanceOwner()) return;
+        Player authority = GetAuthority();
+        if (authority == null || sender != authority) return;
         r.Read(out count);
     }
 }
@@ -174,11 +199,13 @@ You design the protocol, pick the SendType and check that the sender has authori
 
 | | UdonSharp | CVR WASM |
 | --- | --- | --- |
-| Granularity | Per-`GameObject` | Per-instance (one "instance owner" for the whole session) |
-| Take ownership | `Networking.SetOwner(player, gameObject)` | Can't; the instance owner is assigned by CVR's matchmaker |
-| Release ownership | Implicit on disconnect | Implicit on disconnect; new owner is chosen by CVR |
-| Query | `Networking.GetOwner(gameObject)` / `IsOwner(gameObject)` | `Networking.GetInstanceOwner()` |
-| Handoff event | `OnOwnershipTransferred(VRCPlayerApi newOwner)` | `OnInstanceOwnerChange(Player newOwner)` |
+| Granularity | Per-`GameObject` | None built in; your script picks one authority for the whole instance |
+| Take ownership | `Networking.SetOwner(player, gameObject)` | Can't; the authority is whoever has the lowest network id |
+| Release ownership | Implicit on disconnect | Implicit on disconnect; the next lowest network id takes over in `OnPlayerLeft` |
+| Query | `Networking.GetOwner(gameObject)` / `IsOwner(gameObject)` | Your own `GetAuthority()` / `IsAuthority()` helper over `Player.GetAllPlayers()` |
+| Handoff event | `OnOwnershipTransferred(VRCPlayerApi newOwner)` | `OnPlayerLeft(Player player)`, passing the leaving player as the one to ignore |
+
+CVR does have an instance owner, but the script API can't read it in the current game build. `Networking.GetInstanceOwner()` is a placeholder that returns no real player, and `OnInstanceOwnerChange` only fires on a change, so neither works for authority. [Authority patterns](networking.md#authority-patterns) explains the lowest network id helper that replaces them. Network ids are the same on every client, but the order of `Player.GetAllPlayers()` is not, so never hand out roles by list position.
 
 For props, "is this my prop?" becomes `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`, meaning you spawned it. Avatar scripts resolve to owner context `None` in the current client (see [Permissions](permissions.md)).
 
@@ -200,7 +227,7 @@ Networking.SendMessage(w,
     sendType: SendType.Reliable);
 ```
 
-To send only to the owner, resolve their `short` network ID and pass `new short[] { owner.GetNetworkId() }` as `playerIds`.
+To send only to the authority, take the player from your `GetAuthority()` helper and pass `new short[] { owner.GetNetworkId() }` as `playerIds`.
 
 ## Input
 
@@ -259,7 +286,7 @@ As a rule of thumb, if you hit a limitation in UdonSharp, the plain C# version p
 | `[RecursiveMethod]` | Not needed, WASM supports ordinary recursion |
 | `[SerializeField]` | Works the same as in Unity |
 | `[HideInInspector]`, `[Header]`, `[Tooltip]`, `[Range]`, `[Space]` | Supported, but stripped from the WASM module unless `UNITY_EDITOR_ATTRIBUTES` is added to the project defines. See [Available Attributes](api/available-attributes.md). |
-| `[ExternallyVisible]` | Required on any method the host calls by name: UnityEvent persistent listeners (Button.onClick etc.), `CVRInteractable`, animation events. Leave it off and the call silently does nothing. Lifecycle events (`Start`, `Update`, ...) and game events (`OnPlayerJoined`, `OnInstanceOwnerChange`, ...) are found by enum-name scans and do not need it. See [Unity Events Rewiring](unity-events-rewiring.md#externallyvisible-is-required). |
+| `[ExternallyVisible]` | Required on any method the host calls by name: UnityEvent persistent listeners (Button.onClick etc.), `CVRInteractable`, animation events. Leave it off and the call silently does nothing. Lifecycle events (`Start`, `Update`, ...) and game events (`OnPlayerJoined`, `OnPlayerLeft`, ...) are found by enum-name scans and do not need it. See [Unity Events Rewiring](unity-events-rewiring.md#externallyvisible-is-required). |
 
 ## Common porting patterns
 
@@ -283,7 +310,7 @@ public class Counter : UdonSharpBehaviour
 }
 ```
 
-CVR (owner-authoritative):
+CVR (one authority, the lowest network id):
 
 ```csharp
 public partial class Counter : WasmBehaviour
@@ -295,15 +322,16 @@ public partial class Counter : WasmBehaviour
     void Start() { Networking.OnReceiveMessage += OnNet; Refresh(); }
     void OnDestroy() { Networking.OnReceiveMessage -= OnNet; }
 
+    [ExternallyVisible]
     public void Bump()
     {
-        if (Networking.GetInstanceOwner() != LocalPlayer.PlayerObject) return;
+        if (!IsAuthority()) return;   // lowest network id helper from the Networking page
         count++;
         Broadcast();
         Refresh();
     }
 
-    void OnNet(System.Player sender, System.Span<byte> msg) { /* verify + apply */ }
+    void OnNet(Player sender, System.Span<byte> msg) { /* accept only from GetAuthority(), then apply */ }
     void Broadcast() { /* pack + Networking.SendMessage */ }
     void Refresh()   { display.text = $"{count}"; }
 }
@@ -362,7 +390,7 @@ Udon has built-in stations (`VRCStation`) and CVR does not. Instead you use CVR'
 
 ## Is a "translation layer" feasible?
 
-A literal code translator from UdonSharp to WASM is not practical, because the runtimes differ in fundamental ways. Udon's per-GameObject ownership has no clean WASM equivalent, and the right replacement depends on whether you want instance-owner authority, spawner authority or distributed peer-to-peer. Each `[UdonSynced]` field needs design choices (broadcast cadence, delta or snapshot, late-joiner handling) that a translator cannot guess. And since Udon disables generics, LINQ and try/catch, Udon code never exercises them; going the other direction risks breakage.
+A literal code translator from UdonSharp to WASM is not practical, because the runtimes differ in fundamental ways. Udon's per-GameObject ownership has no clean WASM equivalent, and the right replacement depends on whether you want a single authority (the lowest network id), spawner authority or distributed peer-to-peer. Each `[UdonSynced]` field needs design choices (broadcast cadence, delta or snapshot, late-joiner handling) that a translator cannot guess. And since Udon disables generics, LINQ and try/catch, Udon code never exercises them; going the other direction risks breakage.
 
 What is practical is porting by hand, with this page as the guide and the examples alongside. The [examples](/wasm/examples/) show patterns you will recognise from Udon (click counter, turn-based, networked state, file storage), and the [script validator](validator.mdx) flags the most common slips when porting from UdonSharp: property access (`player.displayName` instead of `player.GetUsername()`), ownership calls and unbound types.
 

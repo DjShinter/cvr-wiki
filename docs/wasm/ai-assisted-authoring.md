@@ -54,6 +54,14 @@ inside Wasmtime under the ChilloutVR client. Constraints you MUST respect:
    + Networking.OnReceiveMessage. Pack with BufferWriter, unpack with
    BufferReader, and dispatch by a leading byte tag. There is NO automatic
    field sync. A single message must stay under 8113 bytes.
+   Networking.GetInstanceOwner() is a placeholder in the current game
+   build and returns no real player, so never use it (or
+   OnInstanceOwnerChange) to pick an authority. Every client picks the
+   player with the lowest GetNetworkId() from Player.GetAllPlayers()
+   instead; ids match on every client but the list order does not, so
+   never assign roles by list position. In a prop the spawner
+   (WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self) is the
+   authority.
 8. [WasmSerialized] persists private state across save/load — NOT runtime
    state between callbacks. Use plain fields for runtime state.
 9. Worlds get the full API. Props and avatars link against a smaller
@@ -131,7 +139,7 @@ Each table shows just enough to know that a member exists, what it takes and wha
 | `SendMessage` | `(Span<byte> message, short[] playerIds = null, SendType sendType = Unreliable, bool loopback = false) → void` |
 | `WillMessageBeDropped` | `(int messageSize) → bool` |
 | `NetworkCloggedPercentage` | `() → float` |
-| `GetInstanceOwner` | `() → Player` |
+| `GetInstanceOwner` | `() → Player` (placeholder in the current game build: returns no real player, so use the [lowest network id pattern](/wasm/networking/#authority-patterns) instead) |
 | `Ping` | property `int` |
 | `GetServerStartTime` | `() → long` (unix ms) |
 | `GetServerUptime` | `() → long` (ms) |
@@ -364,7 +372,7 @@ The most common silent failure is a missing `[ExternallyVisible]` on a Button ta
 
 `UnityEngine.Input.GetKey(...)` is bound only for world scripts. In props and avatars use `CVR.CVRInput.GetButtonDown(CVRButton.X)` or read the `CVRInput.Movement` and `Look` axes.
 
-`System.IO.File`, `StreamReader` and `Path.Combine` are not available, and persistence goes through `WasmScripting.FileStorage` instead. Some AIs invent a `FileStorage.WriteAllText` helper, but only `WriteFile(name, ReadOnlySpan<byte>)` exists. `HttpClient` and `UnityWebRequest` are not in the binder either; CVR has HTTP gated by a world permission, described on `/wasm/world-permissions/`.
+`System.IO.File`, `StreamReader` and `Path.Combine` are not available, and persistence goes through `WasmScripting.FileStorage` instead. Some AIs invent a `FileStorage.WriteAllText` helper, but only `WriteFile(name, Span<byte>)` (plus an overload with an `offset`) exists. `HttpClient` and `UnityWebRequest` are not in the binder either; CVR has HTTP gated by a world permission, described on `/wasm/world-permissions/`.
 
 Putting `async Task` everywhere doesn't help, because the guest is single-threaded. `async/await` works but gives you no parallelism, and worker threads are out. `UnityEngine.Object.Find` and `GameObject.Find` at runtime are bound, but they are slow and discouraged, and references wired in the inspector work better.
 
@@ -378,7 +386,7 @@ Assistants also assume `[WasmSerialized]` keeps runtime state between method cal
 2. Every method that a UnityEvent persistent listener targets is `public` and has `[ExternallyVisible]`, and the inspector wiring matches the names in the script exactly.
 3. There are no imports of `System.IO`, `System.Net` or `System.Reflection.Emit`, and no heavy `System.Threading.Tasks` patterns.
 4. Every Unity and CVR API call has a matching entry in `/wasm/api/cvr-bindings/` or `/wasm/api/unity-surface/`. A quick way to spot-check is to give the AI the script with the bindings pages in context and ask it to flag any call it can't trace.
-5. Networked code uses `BufferWriter` and `BufferReader` and, on receive, checks `sender` against the expected source (instance owner, target id and so on).
+5. Networked code uses `BufferWriter` and `BufferReader` and, on receive, checks `sender` against the expected source (the lowest network id authority, the prop spawner, a target id and so on).
 6. `[WasmSerialized]` is only on fields that really need to survive a save and load, not on counters or selected[] arrays.
 7. There are no hardcoded secrets. The threat model is the same as Lua: every byte of your script ships to every client.
 

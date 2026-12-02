@@ -14,9 +14,9 @@ Unity documents the full class in its [scripting reference](https://docs.unity3d
 
 ## Example
 
-### 3D name tag that shows the instance owner
+### 3D name tag that shows who spawned the prop
 
-A 3D TextMeshPro label on a prop, no canvas needed. Pressing the interactable writes the instance owner's name onto it. Wire the interactable action to `ShowOwner`, which has to be public and carry `[ExternallyVisible]`. This one is a prop script.
+A 3D TextMeshPro label on a prop, no canvas needed. Pressing the interactable writes the name of the player who spawned the prop onto it. Wire the interactable action to `ShowOwner`, which has to be public and carry `[ExternallyVisible]`. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -38,7 +38,7 @@ public partial class OwnerNameTag : WasmBehaviour
     [ExternallyVisible]
     public void ShowOwner()
     {
-        nameTag.text = Networking.GetInstanceOwner().GetUsername();
+        nameTag.text = Prop.GetCurrentProp().GetSpawner().GetUsername();
         chime.Play();
     }
 }
@@ -107,7 +107,7 @@ public partial class TagFit : WasmBehaviour
     [ExternallyVisible]
     public void ShowOwner()
     {
-        nameTag.text = Networking.GetInstanceOwner().GetUsername();
+        nameTag.text = Prop.GetCurrentProp().GetSpawner().GetUsername();
     }
 }
 ```
@@ -143,7 +143,7 @@ public partial class BlankTag : WasmBehaviour
     [ExternallyVisible]
     public void ShowOwner()
     {
-        nameTag.text = Networking.GetInstanceOwner().GetUsername();
+        nameTag.text = Prop.GetCurrentProp().GetSpawner().GetUsername();
         chime.Play();
     }
 }
@@ -177,7 +177,7 @@ public partial class TagWidth : WasmBehaviour
     [ExternallyVisible]
     public void ShowOwner()
     {
-        nameTag.text = Networking.GetInstanceOwner().GetUsername();
+        nameTag.text = Prop.GetCurrentProp().GetSpawner().GetUsername();
         nameTag.ForceMeshUpdate(false, false);
         Debug.Log("Width " + nameTag.GetRenderedValues(true).x);
     }
@@ -188,7 +188,7 @@ Combine with [`TMP_Text.GetRenderedValues`](/wasm/api/types/tmpro/tmp-text#getre
 
 ### GetTextInfo
 
-`GetTextInfo` lays out a string without displaying it. When the owner's name would wrap onto a second line, the tag shortens it. Written as a prop script.
+`GetTextInfo` lays out a string without displaying it. When the spawner's name would wrap onto a second line, the tag shortens it. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -212,7 +212,7 @@ public partial class ShortName : WasmBehaviour
     [ExternallyVisible]
     public void ShowOwner()
     {
-        string name = Networking.GetInstanceOwner().GetUsername();
+        string name = Prop.GetCurrentProp().GetSpawner().GetUsername();
         TMP_TextInfo info = nameTag.GetTextInfo(name);
         nameTag.text = info.lineCount > 1 ? name.Substring(0, 10) + "..." : name;
     }
@@ -247,7 +247,7 @@ public partial class TagMaskOff : WasmBehaviour
     [ExternallyVisible]
     public void ShowOwner()
     {
-        nameTag.text = Networking.GetInstanceOwner().GetUsername();
+        nameTag.text = Prop.GetCurrentProp().GetSpawner().GetUsername();
     }
 }
 ```
@@ -282,7 +282,7 @@ public partial class TagBounds : WasmBehaviour
     [ExternallyVisible]
     public void ShowOwner()
     {
-        nameTag.text = Networking.GetInstanceOwner().GetUsername();
+        nameTag.text = Prop.GetCurrentProp().GetSpawner().GetUsername();
         nameTag.ForceMeshUpdate(false, false);
         backPlate.localScale = new Vector3(nameTag.mesh.bounds.size.x + 0.05f, 0.1f, 1f);
     }
@@ -317,7 +317,7 @@ public partial class TagMeshInfo : WasmBehaviour
     [ExternallyVisible]
     public void ShowOwner()
     {
-        nameTag.text = Networking.GetInstanceOwner().GetUsername();
+        nameTag.text = Prop.GetCurrentProp().GetSpawner().GetUsername();
         nameTag.ForceMeshUpdate(false, false);
         Debug.Log("Mesh size " + nameTag.meshFilter.sharedMesh.bounds.size);
     }
@@ -352,7 +352,7 @@ public partial class HideTag : WasmBehaviour
     [ExternallyVisible]
     public void ShowOwner()
     {
-        nameTag.text = Networking.GetInstanceOwner().GetUsername();
+        nameTag.text = Prop.GetCurrentProp().GetSpawner().GetUsername();
         nameTag.renderer.enabled = true;
     }
 }
@@ -386,7 +386,7 @@ public partial class TagColor : WasmBehaviour
     [ExternallyVisible]
     public void ShowOwner()
     {
-        nameTag.text = Networking.GetInstanceOwner().GetUsername();
+        nameTag.text = Prop.GetCurrentProp().GetSpawner().GetUsername();
         nameTag.color = Color.yellow;
         nameTag.SetAllDirty();
     }
@@ -421,7 +421,7 @@ public partial class TagResize : WasmBehaviour
     [ExternallyVisible]
     public void ShowOwner()
     {
-        nameTag.text = Networking.GetInstanceOwner().GetUsername();
+        nameTag.text = Prop.GetCurrentProp().GetSpawner().GetUsername();
         nameTag.SetLayoutDirty();
     }
 }
@@ -455,7 +455,7 @@ public partial class TagReveal : WasmBehaviour
     [ExternallyVisible]
     public void ShowOwner()
     {
-        nameTag.text = Networking.GetInstanceOwner().GetUsername();
+        nameTag.text = Prop.GetCurrentProp().GetSpawner().GetUsername();
         nameTag.SetMask(MaskingTypes.MaskSoft, new Vector4(0f, 0f, 1f, 0.3f), 0.1f, 0.1f);
     }
 }
@@ -489,7 +489,7 @@ public partial class TagGlow : WasmBehaviour
     [ExternallyVisible]
     public void ShowOwner()
     {
-        nameTag.text = Networking.GetInstanceOwner().GetUsername();
+        nameTag.text = Prop.GetCurrentProp().GetSpawner().GetUsername();
         nameTag.fontMaterial.SetFloat("_FaceDilate", 0.2f);
         nameTag.SetMaterialDirty();
     }
@@ -530,7 +530,7 @@ public partial class TagPulse : WasmBehaviour
     [ExternallyVisible]
     public void ShowOwner()
     {
-        nameTag.text = Networking.GetInstanceOwner().GetUsername();
+        nameTag.text = Prop.GetCurrentProp().GetSpawner().GetUsername();
     }
 }
 ```
@@ -563,7 +563,7 @@ public partial class TagLayer : WasmBehaviour
     [ExternallyVisible]
     public void ShowOwner()
     {
-        nameTag.text = Networking.GetInstanceOwner().GetUsername();
+        nameTag.text = Prop.GetCurrentProp().GetSpawner().GetUsername();
     }
 }
 ```
@@ -596,7 +596,7 @@ public partial class TagOnTop : WasmBehaviour
     [ExternallyVisible]
     public void ShowOwner()
     {
-        nameTag.text = Networking.GetInstanceOwner().GetUsername();
+        nameTag.text = Prop.GetCurrentProp().GetSpawner().GetUsername();
     }
 }
 ```
@@ -635,7 +635,7 @@ public partial class FaceCamera : WasmBehaviour
     [ExternallyVisible]
     public void ShowOwner()
     {
-        nameTag.text = Networking.GetInstanceOwner().GetUsername();
+        nameTag.text = Prop.GetCurrentProp().GetSpawner().GetUsername();
     }
 }
 ```
@@ -644,7 +644,7 @@ Combine with [`Transform.LookAt`](/wasm/api/types/unityengine/transform#lookat),
 
 ### UpdateFontAsset
 
-Reloads the font and its material after `font` changes, which is what makes the owner's name show in the fancy font. Written as a prop script.
+Reloads the font and its material after `font` changes, which is what makes the spawner's name show in the fancy font. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -670,7 +670,7 @@ public partial class TagFont : WasmBehaviour
     [ExternallyVisible]
     public void ShowOwner()
     {
-        nameTag.text = Networking.GetInstanceOwner().GetUsername();
+        nameTag.text = Prop.GetCurrentProp().GetSpawner().GetUsername();
         nameTag.font = fancyFont;
         nameTag.UpdateFontAsset();
     }
@@ -705,7 +705,7 @@ public partial class TagGeometry : WasmBehaviour
     [ExternallyVisible]
     public void ShowOwner()
     {
-        nameTag.text = Networking.GetInstanceOwner().GetUsername();
+        nameTag.text = Prop.GetCurrentProp().GetSpawner().GetUsername();
         nameTag.ForceMeshUpdate(false, false);
         nameTag.UpdateGeometry(nameTag.mesh, 0);
     }
@@ -741,7 +741,7 @@ public partial class TagOutline : WasmBehaviour
     [ExternallyVisible]
     public void ShowOwner()
     {
-        nameTag.text = Networking.GetInstanceOwner().GetUsername();
+        nameTag.text = Prop.GetCurrentProp().GetSpawner().GetUsername();
     }
 }
 ```
@@ -774,7 +774,7 @@ public partial class TagFirstLetter : WasmBehaviour
     [ExternallyVisible]
     public void ShowOwner()
     {
-        nameTag.text = Networking.GetInstanceOwner().GetUsername();
+        nameTag.text = Prop.GetCurrentProp().GetSpawner().GetUsername();
         nameTag.ForceMeshUpdate(false, false);
         var c = nameTag.textInfo.characterInfo[0];
         Color32[] colors = nameTag.textInfo.meshInfo[c.materialReferenceIndex].colors32;

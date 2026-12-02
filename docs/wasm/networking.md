@@ -41,7 +41,7 @@ All of these live in module `CVR` and come from `NetworkingBindings`. None of th
 | `Networking_fn_SendMessage_1` | `(msgPtr, msgLen, idsPtr, idsLen, sendType)` | `ids` is an array of `short` network IDs; length 0 broadcasts |
 | `Networking_fn_WillMessageBeDropped_1` | `(size) -> i32` | see [Size budget](#size-budget) |
 | `Networking_fn_NetworkCloggedPercentage_1` | `() -> f32` | `bytesSent / 32768` |
-| `Networking_fn_GetInstanceOwner_1` | `() -> i64` | placeholder that returns the raw handle `0` in this build, not a looked-up `Player` |
+| `Networking_fn_GetInstanceOwner_1` | `() -> i64` | placeholder that returns the raw handle `0` in this build, so the guest gets a `Player` wrapper that is not a real player; see [Authority patterns](#authority-patterns) for what to use instead |
 | `Networking_get_Ping_1` | `() -> i32` | ping in ms from the game server connection |
 | `Networking_fn_GetServerStartTime_1` | `() -> i64` | returns 0 in this build |
 | `Networking_fn_GetServerUptime_1` | `() -> i64` | current Unix time in ms minus the start time, so it is just the current time in this build |
@@ -115,7 +115,36 @@ Players are addressed by the `short` network ID from `Player.GetNetworkId()`, an
 
 ## Authority patterns
 
-The simplest pattern is a single owner who writes the shared state. In a world, pick one authoritative sender and handle the handoff in `OnInstanceOwnerChange`. Do not compare `Networking.GetInstanceOwner()` with `LocalPlayer.PlayerObject` yet, because in this game build it is a placeholder that returns the raw handle `0`. In a prop the spawner is the natural owner, and you can check for it with `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`.
+The simplest pattern is a single authority who writes the shared state while everyone else only reads it. The obvious candidate in a world is the instance owner, but `Networking.GetInstanceOwner()` is a placeholder in the current game build. The host function in `WasmScripting.NetworkingBindings` (`Assembly-CSharp.dll`) returns the raw handle `0`, so the guest gets a `Player` wrapper that is not a real player, and `GetInstanceOwner() == LocalPlayer.PlayerObject` is never true on any client. `OnInstanceOwnerChange` does not help either, because it only fires when the owner changes and nothing tells a script who the owner is before that.
+
+What works is letting every client pick the same authority on its own. `Player.GetAllPlayers()` lists the remote players plus the local player, and network ids are assigned by the server, so they are the same on every client. Take the player with the lowest network id and every client agrees without sending a single message:
+
+```csharp
+static Player GetAuthority(Player ignore = null)
+{
+    Player best = null;
+    foreach (Player p in Player.GetAllPlayers())
+    {
+        if (p == null || p == ignore) continue;
+        if (best == null || p.GetNetworkId() < best.GetNetworkId()) best = p;
+    }
+    return best;
+}
+
+static bool IsAuthority(Player ignore = null)
+{
+    Player authority = GetAuthority(ignore);
+    Player me = LocalPlayer.PlayerObject;
+    return authority != null && me != null && authority == me;
+}
+
+public void OnPlayerJoined(Player player) { if (IsAuthority()) Broadcast(); }
+public void OnPlayerLeft(Player player) { if (IsAuthority(player)) Broadcast(); }
+```
+
+Gate every local write on `IsAuthority()`, and on the receiving side accept state only when `sender == GetAuthority()`. `OnPlayerJoined` is where the authority sends the current state to the newcomer. In `OnPlayerLeft` the leaving player can still be listed by `GetAllPlayers()`, so pass them as `ignore`: if they were the authority, the player with the next lowest id passes the check right away and rebroadcasts what it has, which keeps everyone on the same state. `GetAllPlayers()` returns players in a different order on each client, so never use the list position to assign roles such as teams or turn order. Sort or compare by network id instead. The [Networked Counter](examples/06-networked-counter.md), [Turn-Based](examples/world/turn-based.md) and [Networked RPG](examples/world/networked-rpg.md) examples use this pattern in full.
+
+In a prop you don't need any of this, because the spawner is the natural owner. Check for it with `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`, and on the receiving side compare the sender with `Prop.GetCurrentProp().GetSpawner()`.
 
 The second pattern is for every player to write only their own state. It is cheap but racy, so include a timestamp or sequence number. The third is to send discrete actions reliably and let every client apply them itself.
 
@@ -146,4 +175,4 @@ Since every copy can send, gate authoritative messages on `WasmUtils.GetOwnerCon
 
 ## Related
 
-[BufferWriter and BufferReader](api/buffer-reader-writer.md) covers packing payloads, [Events](events.md) has `OnInstanceOwnerChange` and authority handoff, and [Limits](limits.md) lists every budget in one place.
+[BufferWriter and BufferReader](api/buffer-reader-writer.md) covers packing payloads, [Events](events.md) lists `OnPlayerJoined` and `OnPlayerLeft`, which drive the authority handoff, and [Limits](limits.md) lists every budget in one place.

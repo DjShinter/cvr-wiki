@@ -61,6 +61,8 @@ Every trigger has the settings below, except the APF triggers, which take a Key 
 
 The buffered types sync to players who join late, with the server keeping the execution count.
 
+The instance owner in the owner-only types is the one the game server tracks. A WASM script has no way to read it in the current game build, because `Networking.GetInstanceOwner()` returns no real player, so if a script behind the interactable needs its own authority, use the lowest network id pattern on [Networking](/wasm/networking#authority-patterns).
+
 ## Triggers
 
 | Trigger | Fires when | Extra settings |

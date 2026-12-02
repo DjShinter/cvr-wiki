@@ -126,7 +126,6 @@ using UnityEngine;
 using WasmScripting;
 using CVR;
 
-[DefaultExecutionOrder(-100)]
 public partial class Whitelist : WasmBehaviour
 {
     [SerializeField] private string[] _whitelist;
@@ -206,7 +205,7 @@ public partial class AdminPanel : WasmBehaviour
 
 ## Permissions reminder
 
-The Gimmicks world's `NetworkManager` and `TextWall` (once they use `GetUsername()`) and the Whitelist pattern (through `GetUserId()`) both touch identity-gated APIs, so make sure the world requests the right flag. `GetUsername()` needs no permission. `GetUserId()` needs `AccessUserIdentity`, and without it you get the all-zero GUID. [World Permissions](world-permissions.md) describes the whole request and approval flow.
+Only the Whitelist pattern needs a permission. The Gimmicks world's `NetworkManager` and `TextWall` call `GetUsername()`, which works without one. The Whitelist uses `GetUserId()`, which needs `AccessUserIdentity`; without it you get the all-zero GUID, so the world has to request that flag. [World Permissions](world-permissions.md) describes the whole request and approval flow.
 
 ## Related
 

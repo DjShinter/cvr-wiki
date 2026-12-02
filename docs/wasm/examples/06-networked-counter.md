@@ -1,11 +1,11 @@
 ---
 title: "06: Networked Counter"
-description: A counter shared by everyone in an instance, where the instance owner holds authority and sends Reliable updates packed with BufferWriter and BufferReader.
+description: A counter shared by everyone in an instance, where the player with the lowest network id holds authority and sends Reliable updates packed with BufferWriter and BufferReader.
 tags: [wasm, examples, networking]
 source: docs/examples/06_NetworkedCounter.cs
 ---
 
-This takes the Click Counter and shares its value with everyone in the instance. Only the instance owner changes `count` and broadcasts it, and every other client applies the `Reliable` updates it receives from the owner. Along the way it uses `Networking.SendMessage`, `Networking.OnReceiveMessage`, `BufferWriter` / `BufferReader` packing and the `OnInstanceOwnerChange` handoff.
+This takes the Click Counter and shares its value with everyone in the instance. One player, the authority, changes `count` and broadcasts it, and every other client applies the `Reliable` updates it receives from that player. Along the way it uses `Networking.SendMessage`, `Networking.OnReceiveMessage`, `BufferWriter` / `BufferReader` packing and an authority handoff through `OnPlayerLeft`.
 
 ## Scene setup (World context)
 
@@ -42,7 +42,7 @@ public partial class NetworkedCounter : WasmBehaviour
     [ExternallyVisible]
     public void OnClicked()
     {
-        if (!IsInstanceOwner()) return;
+        if (!IsAuthority()) return;
         count++;
         Broadcast();
         Refresh();
@@ -51,23 +51,43 @@ public partial class NetworkedCounter : WasmBehaviour
     [ExternallyVisible]
     public void OnResetClicked()
     {
-        if (!IsInstanceOwner()) return;
+        if (!IsAuthority()) return;
         count = 0;
         Broadcast();
         Refresh();
     }
 
-    public void OnInstanceOwnerChange(Player newOwner)
+    // The authority sends the count to everyone when someone joins, and the next
+    // authority takes over (and resends) when the current one leaves.
+    public void OnPlayerJoined(Player player)
     {
-        if (!IsInstanceOwner()) return;
-        Broadcast();
+        if (IsAuthority()) Broadcast();
     }
 
-    private static bool IsInstanceOwner()
+    public void OnPlayerLeft(Player player)
     {
-        Player owner = Networking.GetInstanceOwner();
+        if (IsAuthority(player)) Broadcast();
+    }
+
+    // Networking.GetInstanceOwner() returns no player in the current game build, so every
+    // client picks the same authority itself: the player with the lowest network id.
+    // Pass the player who is leaving as ignore, because they can still be listed in OnPlayerLeft.
+    private static Player GetAuthority(Player ignore = null)
+    {
+        Player best = null;
+        foreach (Player p in Player.GetAllPlayers())
+        {
+            if (p == null || p == ignore) continue;
+            if (best == null || p.GetNetworkId() < best.GetNetworkId()) best = p;
+        }
+        return best;
+    }
+
+    private static bool IsAuthority(Player ignore = null)
+    {
+        Player authority = GetAuthority(ignore);
         Player me = LocalPlayer.PlayerObject;
-        return owner != null && me != null && owner == me;
+        return authority != null && me != null && authority == me;
     }
 
     private void Broadcast()
@@ -86,7 +106,7 @@ public partial class NetworkedCounter : WasmBehaviour
         if (tag != MSG_COUNT) return;
         r.Read(out int newCount);
 
-        Player owner = Networking.GetInstanceOwner();
+        Player owner = GetAuthority();
         if (owner == null || sender == null || sender != owner) return;
 
         count = newCount;
@@ -106,11 +126,14 @@ Source file: `examples/06_NetworkedCounter.cs`.
 
 The two hardest bugs in networked scripts are everyone changing the state, which leads to conflicts, divergence or last-writer-wins races, and clients without authority broadcasting noise that other clients accept.
 
-This script avoids both by making the instance owner the only writer. The instance owner is a property of the CVR instance, not of the script, and three parts of the code depend on it:
+This script avoids both by giving the state a single writer. `Networking.GetInstanceOwner()` looks like the obvious choice, but in the current game build it is a placeholder that returns no real player, so comparing it with `LocalPlayer.PlayerObject` is never true on any client. Instead every client works out the authority on its own: `GetAuthority` walks `Player.GetAllPlayers()` (the remote players plus you) and returns the one with the lowest network id. The server assigns network ids and they are the same everywhere, so every client lands on the same player without sending a message. The list order is not the same on every client, which is why the script compares ids instead of taking the first entry.
 
-1. Local writes are gated. `OnClicked` and `OnResetClicked` return early unless `IsInstanceOwner()`, so clicking on another client does nothing.
-2. Incoming messages are checked. `HandleMessage` drops anything whose `sender` is not the current `Networking.GetInstanceOwner()`.
-3. A handoff re-syncs. When `OnInstanceOwnerChange` fires, the new owner re-broadcasts the current value so every client converges on it.
+Four parts of the code depend on it:
+
+1. Local writes are gated. `OnClicked` and `OnResetClicked` return early unless `IsAuthority()`, so clicking on any other client does nothing.
+2. Incoming messages are checked. `HandleMessage` drops anything whose `sender` is not `GetAuthority()`.
+3. Newcomers get the value. In `OnPlayerJoined` the authority broadcasts the current count, so the player who just arrived picks it up.
+4. A handoff re-syncs. `OnPlayerLeft` calls `IsAuthority(player)` with the leaving player as `ignore`, because that player can still be listed while the event runs. The client that becomes the new authority re-broadcasts at once, so everyone converges on its value.
 
 ## Serialization with BufferWriter and BufferReader
 
@@ -130,14 +153,14 @@ Button clicks are discrete events, so `SendType.Reliable` is used to make sure e
 
 ## Permission model
 
-`Networking.SendMessage`, `Networking.GetInstanceOwner`, `Networking.OnReceiveMessage` and `LocalPlayer.PlayerObject` run no access check and are bound for worlds and props. Outgoing traffic is rate-limited per VM, and [Networking](../networking.md) lists the limits along with send types and addressing.
+`Networking.SendMessage`, `Networking.OnReceiveMessage`, `Player.GetAllPlayers`, `Player.GetNetworkId` and `LocalPlayer.PlayerObject` run no access check and are bound for worlds and props. Outgoing traffic is rate-limited per VM, and [Networking](../networking.md) lists the limits along with send types and addressing.
 
 ## Extending it
 
-Per-player counters need no owner authority at all: switch to a `Dictionary<short, int>` keyed by `Player.GetNetworkId()` and have each player broadcast their own value.
+Per-player counters need no authority at all: switch to a `Dictionary<short, int>` keyed by `Player.GetNetworkId()` and have each player broadcast their own value.
 
-To give late joiners the current value, have the owner send `MSG_COUNT` to `new short[] { player.GetNetworkId() }` in `OnPlayerJoined(Player player)`. The joiner's world may still be loading at that point, so a more reliable version has the joiner request the value from its own `Start`.
+The script broadcasts to everyone when someone joins, which is cheap for one integer. With larger state, have the authority send `MSG_COUNT` only to `new short[] { player.GetNetworkId() }` in `OnPlayerJoined(Player player)`. The joiner's world may still be loading at that point, so a more reliable version has the joiner request the value from its own `Start`.
 
-If people click quickly, add a `Time.time` debounce so rapid clicks coalesce into fewer messages. And for an optimistic UI, let other clients send an "I clicked" request to the owner, who applies it and broadcasts the result.
+If people click quickly, add a `Time.time` debounce so rapid clicks coalesce into fewer messages. And for an optimistic UI, let other clients send an "I clicked" request to the authority, which applies it and broadcasts the result.
 
-[Events](../events.md) documents `OnInstanceOwnerChange` and the `Networking.OnReceiveMessage` delegate.
+[Events](../events.md) documents `OnPlayerJoined`, `OnPlayerLeft` and the `Networking.OnReceiveMessage` delegate, and [Networking](../networking.md) explains the authority pattern in more detail.

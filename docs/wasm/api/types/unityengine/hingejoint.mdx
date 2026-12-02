@@ -75,7 +75,7 @@ The badges show what happens when a world, prop or avatar script calls each memb
 
 ### angle
 
-angle is the current hinge angle in degrees, measured from the rest pose. When the instance owner sees the vault door swing past ninety degrees, the world turns on a light and sends a reliable message. Written as a world script.
+angle is the current hinge angle in degrees, measured from the rest pose. When the vault door swings past ninety degrees, every client turns on the alarm, and only the authority (the player with the lowest network id) sends a reliable message, so it goes out once. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -96,10 +96,19 @@ public partial class VaultDoorOpened : WasmBehaviour
         if (reported || Mathf.Abs(door.angle) < 90f) return;
         reported = true;
         alarm.SetBool("Open", true);
-        if (Networking.GetInstanceOwner() != LocalPlayer.PlayerObject) return;
+        if (!IsAuthority()) return;
         using var w = new BufferWriter(1);
         w.Write((byte)1);
         Networking.SendMessage(w, null, SendType.Reliable);
+    }
+
+    // GetInstanceOwner() is a placeholder in this build, so the lowest network id is the authority.
+    static bool IsAuthority()
+    {
+        Player best = null;
+        foreach (Player p in Player.GetAllPlayers())
+            if (p != null && (best == null || p.GetNetworkId() < best.GetNetworkId())) best = p;
+        return best != null && best == LocalPlayer.PlayerObject;
     }
 }
 ```

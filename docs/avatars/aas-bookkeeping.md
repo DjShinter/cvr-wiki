@@ -11,10 +11,6 @@ Advanced Avatar Settings (AAS) is how your custom animator parameters reach othe
 
 When the avatar loads, `AvatarAnimatorManager.CreateParameterDefinition` runs once for each animator parameter. A parameter joins the sync layout only if all of these hold: the avatar's `CVRAvatar` has Advanced Avatar Settings enabled (`avatarUsesAdvancedSettings`), the name is valid and does not start with `#`, the parameter is not a `Trigger`, it is neither a [core parameter](/avatars/animator-parameters/) nor controlled by an animation curve, and it still fits in the budget.
 
-:::note[Coming in public-nightly]
-Since build 27075534 (2026-12-02), `CreateParameterDefinition` is gone. `AvatarAnimatorManager.SetupManager` builds an `AvatarParam` for each parameter itself and adds it to the layout when `IsSynced` is true (not `#`, not a trigger, not core, not curve-controlled), Advanced Avatar Settings are on and it fits the budget. There is no separate name check any more, which changes nothing in practice because every Animator parameter has a name.
-:::
-
 The AAS menu has nothing to do with whether a parameter syncs. Any qualifying parameter on the controller counts, which means leftover parameters you no longer use still eat budget. On an avatar with Advanced Avatar Settings turned off, no custom parameters sync at all.
 
 ## Bit budget
@@ -65,10 +61,6 @@ Being named by a menu entry marks a parameter as `IsAAS`, and that is what makes
 ```csharp
 public bool CanSaveToProfile => isValid && !isCore && !IsReadOnly && IsAAS;
 ```
-
-:::note[Coming in public-nightly]
-Since build 27075534 (2026-12-02), `AvatarParam` has no `isValid` field, and `CanSaveToProfile` checks only that the parameter is not core, not read-only and belongs to an AAS menu entry. The set of saved parameters stays the same.
-:::
 
 Only valid, non-core, non-curve parameters that belong to an AAS menu entry are saved. A parameter you drive only from scripts, drivers or OSC still syncs if it fits the budget, but it is never persisted.
 

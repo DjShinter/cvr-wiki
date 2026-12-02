@@ -124,7 +124,7 @@ Rewired UnityEvents and `TriggerScriptEvent` use these:
 | `CVR_WasmBehaviour_OnPropTriggerEvent(handle, propHandle, colliderHandle, scriptEventId)` | prop trigger events |
 | `CVR_WasmBehaviour_OnPropCollisionEvent(handle, propHandle, collisionHandle, scriptEventId)` | prop collision events |
 | `CVR_WasmBehaviour_OnPortalEvent(behavioursPtr, count, portalHandle, scriptEventId)` | `OnPortalCreated`, `OnPortalDestroyed` |
-| `CVR_WasmBehaviour_OnInstanceOwnerChanged(behavioursPtr, count, playerHandle)` | `OnInstanceOwnerChange` |
+| `CVR_WasmBehaviour_OnInstanceOwnerChanged(behavioursPtr, count, playerHandle)` | `OnInstanceOwnerChange`, only on a change; `Networking.GetInstanceOwner()` returns no real player in the current game build, so don't build authority on it (see [Networking](networking.md#authority-patterns)) |
 | `CVR_WasmBehaviour_OnInputReady(behavioursPtr, count)` | `OnInputReady` |
 | `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)` | incoming network message |
 | `CVR_WorldPermissions_OnWorldPermissionsChanged(structPtr)` | world VMs only |

@@ -101,7 +101,9 @@ Depending on which it is, split the payload into chunks, send less often, or ref
 
 ### Handlers fire on the wrong client
 
-Logic you meant as "only the instance owner authorizes" runs on every client. Every client runs the same script, and only your code decides who is authoritative. Early-return in the handler unless `Networking.GetInstanceOwner() == LocalPlayer.PlayerObject`.
+Logic you meant to run on one client runs on every client, or on none. Every client runs the same script, and only your code decides who is authoritative. If you gate it with `Networking.GetInstanceOwner() == LocalPlayer.PlayerObject`, it never runs anywhere: in the current game build `GetInstanceOwner()` is a placeholder that returns no real player, so the comparison is false on every client.
+
+Pick the authority yourself instead. Every client takes the player with the lowest network id from `Player.GetAllPlayers()`, which gives the same answer everywhere, and early-returns unless that player is `LocalPlayer.PlayerObject`. On receive, accept state only from that player. [Networking](networking.md#authority-patterns) has the helper and the join and leave handling. In a prop, gate on `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` so the spawner is the authority.
 
 ## File storage
 
@@ -109,7 +111,7 @@ Logic you meant as "only the instance owner authorizes" runs on every client. Ev
 
 In a prop or avatar the functions do not exist (empty stubs, no exception). In a world they throw "File Storage API is currently not permitted." until the user approves `FileStorageApiAllowed`.
 
-From an avatar or prop script, move the file storage to a world script, or network a "save this" message to the world instance owner. In a world script, call `WorldPermissions.Request(...)` once in `Start` and gate `FileStorage` calls on `CurrentPermissions.FileStorageApiAllowed`.
+From an avatar or prop script, move the file storage to a world script and let that script decide which client saves. In a world script, call `WorldPermissions.Request(...)` once in `Start` and gate `FileStorage` calls on `CurrentPermissions.FileStorageApiAllowed`.
 
 ### Quota exceeded
 

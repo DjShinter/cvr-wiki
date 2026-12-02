@@ -1685,12 +1685,11 @@ Combine with [`Rigidbody2D.bodyType`](/wasm/api/types/unityengine/rigidbody2d#bo
 
 ### velocity
 
-`velocity` is not bound in the current game build, so the call does nothing and returns a default value. The two helpers here read it with `GetPointVelocity` at the `worldCenterOfMass` and change it with `AddForce((target - current) * mass, ForceMode2D.Impulse)`. The instance owner sends the ball's position and velocity a few times a second, and other players apply them to keep their copy simulating smoothly between updates. Written as a world script.
+`velocity` is not bound in the current game build, so the call does nothing and returns a default value. The two helpers here read it with `GetPointVelocity` at the `worldCenterOfMass` and change it with `AddForce((target - current) * mass, ForceMode2D.Impulse)`. The authority, the player with the lowest network id, sends the ball's position and velocity a few times a second, and other players apply them to keep their copy simulating smoothly between updates. Written as a world script.
 
 <ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
 
 ```csharp
-using System;
 using UnityEngine;
 using WasmScripting;
 using CVR;
@@ -1699,39 +1698,36 @@ public partial class BallSync2D : WasmBehaviour
 {
     public Rigidbody2D ball;
     private float nextSend;
-
     void Start() { Networking.OnReceiveMessage += OnMessage; }
     void OnDestroy() { Networking.OnReceiveMessage -= OnMessage; }
 
     void FixedUpdate()
     {
-        if (Networking.GetInstanceOwner() != LocalPlayer.PlayerObject || Time.time < nextSend) return;
+        if (!IsAuthority() || Time.time < nextSend) return;
         nextSend = Time.time + 0.2f;
         using var w = new BufferWriter(16);
-        w.Write(ball.position);
-        w.Write(Velocity(ball));
+        w.Write(ball.position); w.Write(Velocity(ball));
         Networking.SendMessage(w, null, SendType.Unreliable);
     }
 
-    private void OnMessage(Player sender, Span<byte> message)
+    private void OnMessage(Player sender, System.Span<byte> message)
     {
-        if (sender != Networking.GetInstanceOwner()) return;
+        if (sender != GetAuthority()) return;
         var r = new BufferReader(message);
-        r.Read(out Vector2 pos);
-        r.Read(out Vector2 vel);
-        ball.position = pos;
-        SetVelocity(ball, vel);
+        r.Read(out Vector2 pos); r.Read(out Vector2 vel);
+        ball.position = pos; SetVelocity(ball, vel);
     }
 
-    Vector2 Velocity(Rigidbody2D body)
+    Vector2 Velocity(Rigidbody2D body) => body.GetPointVelocity(body.worldCenterOfMass);
+    void SetVelocity(Rigidbody2D body, Vector2 v) => body.AddForce((v - Velocity(body)) * body.mass, ForceMode2D.Impulse);
+    static Player GetAuthority() // lowest network id; GetInstanceOwner() is a placeholder in this build
     {
-        return body.GetPointVelocity(body.worldCenterOfMass);
+        Player best = null;
+        foreach (Player p in Player.GetAllPlayers())
+            if (p != null && (best == null || p.GetNetworkId() < best.GetNetworkId())) best = p;
+        return best;
     }
-
-    void SetVelocity(Rigidbody2D body, Vector2 velocity)
-    {
-        body.AddForce((velocity - Velocity(body)) * body.mass, ForceMode2D.Impulse);
-    }
+    static bool IsAuthority() { Player a = GetAuthority(); return a != null && a == LocalPlayer.PlayerObject; }
 }
 ```
 

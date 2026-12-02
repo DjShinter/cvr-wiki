@@ -51,8 +51,8 @@
     },
     "collider": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TagByCollider : WasmBehaviour\n{\n    public AudioSource metal;\n    public AudioSource wood;\n\n    void OnCollisionEnter(Collision collision)\n    {\n        if (collision.collider.sharedMaterial != null && collision.collider.sharedMaterial.name.Contains(\"Metal\")) metal.Play();\n        else wood.Play();\n    }\n}\n",
-      "explanation": "The specific collider that was hit, possibly on a child of the object. Its physics material works well as a key for picking impact sounds.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ImpactSound : WasmBehaviour\n{\n    public Collider metalPlate;\n    public AudioSource metal;\n    public AudioSource wood;\n\n    void OnCollisionEnter(Collision collision)\n    {\n        if (collision.collider == metalPlate) metal.Play();\n        else wood.Play();\n    }\n}\n",
+      "explanation": "The specific collider that was hit, which can be a child of the object you collided with. Here the prop plays a metal clang when it lands on the plate you assigned and a wooden knock anywhere else. Keying sounds off the physics material would be neater, but the current game build no longer binds `PhysicMaterial`.",
       "combine": [
         "UnityEngine.Collider.sharedMaterial",
         "UnityEngine.Collision.gameObject"

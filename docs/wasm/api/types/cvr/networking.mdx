@@ -71,7 +71,7 @@ The badges show what happens when a world, prop or avatar script calls each memb
 
 ### GetInstanceOwner
 
-Returns the `Player` who owns the instance. If only that client starts rounds, you avoid every player sending the same event, and `OnInstanceOwnerChange` takes care of the handoff. Written as a world script.
+Meant to return the `Player` who owns the instance, but in the current game build it is a placeholder. The host returns the raw handle `0`, so you get a `Player` wrapper that is not a real player, and the log in `Start` prints False on every client. To have only one client start rounds, pick the authority yourself as `IsAuthority` does: the player with the lowest network id, which is the same player on every client. [Networking](/wasm/networking#authority-patterns) shows how to hand over when that player leaves. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -85,7 +85,13 @@ public partial class RoundTimer : WasmBehaviour
     public float roundLength = 120f;
     float endsAt;
 
-    bool IsAuthority() => Networking.GetInstanceOwner() == LocalPlayer.PlayerObject;
+    void Start()
+    {
+        // Placeholder in the current game build: the host returns handle 0,
+        // so this wrapper is not a real player and never equals you.
+        Player owner = Networking.GetInstanceOwner();
+        Debug.Log("GetInstanceOwner is me: " + (owner == LocalPlayer.PlayerObject));
+    }
 
     void Update()
     {
@@ -96,7 +102,14 @@ public partial class RoundTimer : WasmBehaviour
         Networking.SendMessage(writer, null, SendType.Reliable, loopback: true);
     }
 
-    void OnInstanceOwnerChange(Player newOwner) => endsAt = Time.time + roundLength;
+    // Every client picks the same authority: the player with the lowest network id.
+    static bool IsAuthority()
+    {
+        Player best = null;
+        foreach (Player p in Player.GetAllPlayers())
+            if (p != null && (best == null || p.GetNetworkId() < best.GetNetworkId())) best = p;
+        return best != null && best == LocalPlayer.PlayerObject;
+    }
 }
 ```
 

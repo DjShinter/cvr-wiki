@@ -52,7 +52,7 @@ base.AnimatorManager.SetOverrideAnimation("LocSitting", clip);
 The stock controller has no default clip with this name. The slot exists only as an override target.
 
 :::note[Coming in public-nightly]
-Since build 27075534 (2026-12-02), `PlayerSetup.SetSittingAnimation` is gone: a seat calls `SetSeat` on `ABI_RC.Core.Player.PlayerBase`, whose `ApplySeatAnimation` sets or restores the `LocSitting` override from the seat's clip. Remote avatars go through the same path, so other players see the custom sit animation, and it is reapplied when an avatar loads or is replaced while its player stays seated.
+Since build 27075534 (2026-12-02), a seat's custom sit animation goes into the `LocSitting` slot on everyone's copy of your avatar, not just your own, so other players see it too. It is also put back if your avatar loads or is swapped while you stay seated.
 :::
 
 ### `Emote3` (death animation)
@@ -101,10 +101,6 @@ The game never changes the weight of the `Toggles` layer. The constant is there 
 ## Controller setup
 
 When the avatar loads, `AvatarAnimatorManager.SetupManager` checks the Animator's controller. If it is an `AnimatorOverrideController`, the game fills in its default animations for any slots you did not override (`CVRAnimatorManager.ReplaceDefaultAnimations`). Any other controller is replaced with the game's default avatar controller.
-
-:::note[Coming in public-nightly]
-Since build 27075534 (2026-12-02), `ReplaceDefaultAnimations` is a static method of `ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager` instead of `CVRAnimatorManager`, and `SetupManager` calls it from there.
-:::
 
 ## Legacy emote layer-weight gating
 
