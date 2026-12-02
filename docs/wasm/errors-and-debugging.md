@@ -98,7 +98,7 @@ In CCK test mode the module runs inside the editor and its `Debug.Log` output ap
 
 ## Runtime debugging in the game
 
-Once the content is in the game, everything the host and your script report goes to Unity's player log.
+Once the content is in the game, everything the host and your script report goes to Unity's player log. [Game Logs](/logs/) covers the log in general; this section focuses on what WASM scripts leave in it.
 
 ### Where the log is
 

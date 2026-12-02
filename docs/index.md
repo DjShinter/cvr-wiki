@@ -14,6 +14,7 @@ cvr.wiki is an unofficial reference for people making ChilloutVR content, whethe
 | [Avatars](/avatars/) | Animator parameters, hand gestures, override slots, OSC face tracking, parameter streams and Advanced Avatar Settings sync. |
 | [WASM Scripting](/wasm/) | The sandboxed WASM runtime: API reference, examples, UdonSharp ports and the validator. |
 | [Lua Scripting](/lua/) | The MoonSharp Lua runtime: globals, events, bindings, permissions, examples and a changelog. |
+| [Game Logs](/logs/) | Where the game writes `Player.log`, how to open it and what to look for, plus the Unity editor log for CCK builds. |
 
 ## Sources
 
