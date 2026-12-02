@@ -44,6 +44,10 @@ float4 _CVR_PlayerRightFootPositions[255];
 
 If you are porting an old shader, watch the `_CVR_` prefix: the old default property names didn't have it.
 
+:::note[Coming in public-nightly]
+Since build 27075534 (2026-12-02), remote players no longer report real bone positions: their chest, hand and foot entries have zero XYZ (the hands keep the gesture value in `w`). For a remote avatar that is shown, the head entry is the root position moved up the root's own axis by the network eye height, and the hip entry comes from the network pose instead of the rendered hip bone. A remote avatar the game has disabled keeps only its root entry, with zero head and hip, so a shader that reads remote limbs gets the origin instead.
+:::
+
 ## Source
 
 The code is `ABI.CCK.Components.PlayerMaterialParser` and `ABI_RC.Systems.PlayerParser.BetterPlayerShaderPositionsProvider` in `Assembly-CSharp.dll`.

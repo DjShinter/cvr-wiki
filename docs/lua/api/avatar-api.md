@@ -57,6 +57,10 @@ You get an `Avatar` either from `AvatarAPI` or from `Player.Avatar` on a [Player
 
 `SetParameter` follows the same rules as every other [parameter setter](/avatars/parameter-setters/), so [core parameters](/avatars/animator-parameters/) such as `MovementX` or `GestureLeft` are read-only and silently ignored. On the local player's avatar the call goes through `PlayerSetup.ChangeAnimatorParam`, which means synced parameters reach other players and the AAS menu updates. On a remote player's avatar the value only changes on your client.
 
+:::note[Coming in public-nightly]
+Since build 27075534 (2026-12-02), `SetParameter` on a float, int or bool parameter does nothing when the value equals the last value the game wrote to it, even if the Animator was changed directly in between (for example with a Lua `Animator` setter). Trigger parameters are exempt and fire again on every call. Don't mix the two kinds of write on the same parameter if you need a repeated value to take effect. [Parameter Setters](/avatars/parameter-setters/) has the details.
+:::
+
 The permission check allows any script type and any owner, so a world or prop script can set parameters on the local avatar too.
 
 ### Avatar picture

@@ -17,7 +17,13 @@ CVR Face Tracking maps face-tracking data onto the blendshapes of a `SkinnedMesh
 | `BlendShapeStrength` | `float`                          | `100`   | Blend Shape Weight | Multiplier applied to tracked values. The inspector slider runs from 50 to 500. |
 | `FaceMesh`           | `SkinnedMeshRenderer`            | none    | Face Mesh       | Mesh holding the face-tracking blendshapes. |
 | `expressionsMode`    | `CVRFaceTrackingExpressionsMode` | `Legacy` | Expression Mode | Shape set to use. A newly added component is reset to `UnifiedExpressions`. Not keyable. |
+| `PauseBuiltInBlinking` | `bool`                         | `true`  | none            | (coming in public-nightly) Game-side field. While on, a Unified Expressions component that maps an eye-closed expression stops the game's built-in blinking from writing the avatar's blink blendshapes while tracked blink data is in use. Not keyable. |
+| `PauseBuiltInGaze`   | `bool`                           | `true`  | none            | (coming in public-nightly) Game-side field. While on, a Unified Expressions component that maps an eye-look expression stops the game's built-in eye movement from rotating the eyes while tracked gaze data is in use. Not keyable. |
 | `FaceBlendShapes`    | `string[]`                       | empty   | Blend Shapes    | Blendshape name per slot. Resized automatically to 37 (Legacy) or 88 (Unified Expressions) when the mode changes. Empty slots are skipped. |
+
+:::note[Coming in public-nightly]
+Since build 27075534 (2026-12-02), the game's `CVRFaceTracking` has two new fields, `PauseBuiltInBlinking` and `PauseBuiltInGaze`, both `true` by default. They decide whether a Unified Expressions component that drives the eyes itself pauses the built-in blinking and eye movement, as described under Runtime behaviour.
+:::
 
 ### CVRFaceTrackingExpressionsMode
 
@@ -39,6 +45,14 @@ The game's data layout has moved ahead of the CCK's. It keeps a `version` number
 On `Start` each entry looks up its blendshape index on `FaceMesh`, and entries whose blendshape isn't found are skipped.
 
 For the local player, mouth shapes update in both modes but eye shapes only update in Unified Expressions mode. Each value is the tracked weight times `BlendShapeStrength`. Remote players' values arrive over the network and are applied the same way.
+
+:::note[Coming in public-nightly]
+Since build 27075534 (2026-12-02), an active Unified Expressions component whose entries map an eye-closed expression (`EyeClosedRight`, `EyeClosedLeft` or the blended `EyeClosed`) or an eye-look expression (the eight `EyeLook` directions) to a blendshape on `FaceMesh` or a valid parameter pauses the built-in blinking or eye movement while tracked eye data drives that avatar, locally and on remote copies. Set `PauseBuiltInBlinking` or `PauseBuiltInGaze` to `false` to keep the built-in behaviour. The 88 slots of the current CCK convert to expression IDs that include neither group, so a component set up only through the CCK inspector is not affected.
+:::
+
+:::note[Coming in public-nightly]
+Since build 27075534 (2026-12-02), whether face tracking data is sent at all is decided across every active face tracking component on the avatar, counting both eye and mouth updates. On an avatar that mixes modes with a Legacy component first, eye updates from a later Unified Expressions component now also turn sending on. The first component still decides whether the legacy or the unified data set is sent.
+:::
 
 If an entry has an animator parameter name that exists on the avatar and isn't synced, the game also writes the value, scaled to 0 to 1, to that parameter. Disabling the component or turning `UseFacialTracking` off resets the mapped shapes and parameters to `0`.
 
