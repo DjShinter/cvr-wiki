@@ -4,8 +4,8 @@
   "example": {
     "title": "Ask for storage and wait for the answer",
     "target": "world",
-    "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SaveGate : WasmBehaviour\n{\n    public GameObject saveButton;\n\n    void Start()\n    {\n        saveButton.SetActive(false);\n        if (!WorldPermissions.CurrentPermissions.FileStorageApiAllowed)\n            WorldPermissions.Request(new WorldPermissions { FileStorageApiAllowed = true });\n    }\n\n    void OnWorldPermissionsChanged()\n    {\n        saveButton.SetActive(WorldPermissions.CurrentPermissions.FileStorageApiAllowed);\n    }\n}\n",
-    "explanation": "The save button stays hidden until the user grants file storage. The request goes out once, on start."
+    "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SaveGate : WasmBehaviour\n{\n    public GameObject saveButton;\n\n    void Start()\n    {\n        saveButton.SetActive(false);\n        if (!CanSave())\n            WorldPermissions.Request(new WorldPermissions { FileStorageApiAllowed = true, FileStorageReadRawFiles = true });\n    }\n\n    void OnWorldPermissionsChanged()\n    {\n        saveButton.SetActive(CanSave());\n    }\n\n    bool CanSave()\n    {\n        var p = WorldPermissions.CurrentPermissions;\n        return p.FileStorageApiAllowed && p.FileStorageReadRawFiles;\n    }\n}\n",
+    "explanation": "The save button stays hidden until the user grants file storage. The request goes out once, on start, and also asks for raw file reads, because the current game build cannot create a new file without them."
   },
   "combine": [
     "CVR.FileStorage",
@@ -14,7 +14,7 @@
   "members": {
     "Request": {
       "target": "world",
-      "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class Leaderboard : WasmBehaviour\n{\n    public TMP_Text status;\n\n    void Start()\n    {\n        WorldPermissions.Request(new WorldPermissions\n        {\n            AccessUserIdentity = true,\n            FileStorageApiAllowed = true,\n            FileStorageStorageLimit = 256 * 1024,\n        });\n    }\n\n    void OnWorldPermissionsChanged()\n    {\n        var p = WorldPermissions.CurrentPermissions;\n        status.text = \"Identity \" + (p.AccessUserIdentity ? \"on\" : \"off\")\n            + \", storage \" + (p.FileStorageApiAllowed ? (p.FileStorageStorageLimit / 1024) + \" KB\" : \"off\");\n    }\n}\n",
+      "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class Leaderboard : WasmBehaviour\n{\n    public TMP_Text status;\n\n    void Start()\n    {\n        WorldPermissions.Request(new WorldPermissions\n        {\n            AccessUserIdentity = true,\n            FileStorageApiAllowed = true,\n            FileStorageReadRawFiles = true,\n            FileStorageStorageLimit = 256 * 1024,\n        });\n    }\n\n    void OnWorldPermissionsChanged()\n    {\n        var p = WorldPermissions.CurrentPermissions;\n        status.text = \"Identity \" + (p.AccessUserIdentity ? \"on\" : \"off\")\n            + \", storage \" + (p.FileStorageApiAllowed ? (p.FileStorageStorageLimit / 1024) + \" KB\" : \"off\");\n    }\n}\n",
       "explanation": "Asks the user for extra capabilities. The prompt opens at most once per world load, and the answer arrives in `OnWorldPermissionsChanged`, which also fires at load with the decision the user saved earlier.",
       "combine": [
         "CVR.FileStorage.WriteFile",

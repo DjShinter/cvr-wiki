@@ -24,7 +24,7 @@ When dotnet publish complains about the target framework, the installed dotnet v
 
 ### `WasmCompilationException: Failed To Compile Wasm`
 
-The CCK build fails with this exception and one or more `error CS*` lines just above it. It means your script has compile errors on the WASM side, so scroll up in the Unity console to the `error CS*` lines and fix those. The usual ones are an unbound API (see above), an unresolved generic method needing reflection under `IlcDisableReflection=true`, and `async void` methods returning `Task` out of `Update` / event handler scope.
+The CCK build fails with this exception and one or more `error` lines just above it, usually `error CS*`. The exception text also gives the exit code of `dotnet publish` and repeats every output line that is not a warning. It means your script has compile errors on the WASM side, so scroll up in the Unity console to the error lines and fix those. The usual ones are an unbound API (see above), an unresolved generic method needing reflection under `IlcDisableReflection=true`, and `async void` methods returning `Task` out of `Update` / event handler scope.
 
 ### ILC complains about reflection
 
@@ -112,6 +112,10 @@ Pick the authority yourself instead. Every client takes the player with the lowe
 In a prop or avatar the functions do not exist (empty stubs, no exception). In a world they throw "File Storage API is currently not permitted." until the user approves `FileStorageApiAllowed`.
 
 From an avatar or prop script, move the file storage to a world script and let that script decide which client saves. In a world script, call `WorldPermissions.Request(...)` once in `Start` and gate `FileStorage` calls on `CurrentPermissions.FileStorageApiAllowed`.
+
+### The first save throws `ArgumentNullException`
+
+The user granted file storage, but writing a file that does not exist yet throws `ArgumentNullException`, and so do `ReadFile`, `GetFileSize` and `DeleteFile` on a missing name. In the current game build the lookup for a name with no file comes back empty unless `FileStorageReadRawFiles` is also granted. Request `FileStorageReadRawFiles = true` together with `FileStorageApiAllowed`, and check `FileExists` before reading. CCK test mode in the editor does not show the problem, because CCK 4.0.3-Preview.2-WASM ships newer storage code than the game build. [File Storage](file-storage.md#differences-in-the-current-game-build) lists every difference.
 
 ### Quota exceeded
 

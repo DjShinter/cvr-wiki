@@ -23,7 +23,13 @@ The inspector guides you through each step.
 4. Click **Create LTCGI Controller** to add the controller (from `Packages/at.pimaker.ltcgi/LTCGI Controller.prefab`) to the same GameObject.
 5. Configure the LTCGI Controller as you normally would, for example by assigning your video player texture.
 
-Keep to one adapter per scene. If you add a second one, a dialog offers to delete the new one and ping the existing one, and the build step also warns about duplicates.
+Keep to one adapter per scene. If you add a second one, a dialog offers to delete the new one and ping the existing one, and the build step also warns when it finds more than one.
+
+## Build step
+
+Since CCK 4.0.3-Preview.2-WASM a world build processor, `CVR.CCKEditor.ContentBuilder.Processors.LTCGIAdapterProcessor`, fills the adapter on every world build except the Play Mode test build. CCK 4.0.2 Preview.3-Wasm.44 already had this step in the adapter's editor code, but nothing called it, so update the CCK and rebuild if an upload made with it has LTCGI that never turns on.
+
+The step does nothing unless the `LTCGI_INCLUDED` define is set and the scene has an LTCGI Controller. It then updates the LTCGI materials and, when the controller's `PrecomputeOnBuild` is on, builds the LOD texture arrays. The controller needs an `LTCGI_UdonAdapter` on the same GameObject; without one the step logs a warning that LTCGI won't work and stops. Otherwise it takes the first CVR LTCGI Adapter in the scene (adding one next to the `LTCGI_UdonAdapter` if there is none), sets `version` to `V1`, copies the data into `serializedDataV1` and records the package version.
 
 ## Fields
 
@@ -83,4 +89,4 @@ See [CVR Mirror](cvr-mirror), [CVR Global Shader Updater](cvr-global-shader-upda
 
 ## Source
 
-`ABI.CCK.Components.CVRLTCGIAdapter` and `ABI_RC.Systems.LTCGI.CVRLTCGIAdapterRuntime` in `Assembly-CSharp.dll`, plus the editor code in namespace `ABI.CCK.Components` in `Assembly-CSharp-Editor.dll`.
+`ABI.CCK.Components.CVRLTCGIAdapter` and `ABI_RC.Systems.LTCGI.CVRLTCGIAdapterRuntime` in `Assembly-CSharp.dll`, plus the editor code in namespace `ABI.CCK.Components` and `CVR.CCKEditor.ContentBuilder.Processors.LTCGIAdapterProcessor` in `Assembly-CSharp-Editor.dll`.

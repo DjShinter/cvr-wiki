@@ -1,6 +1,6 @@
 ---
 title: Not Exposed
-description: The APIs a CVR WASM script cannot reach in CCK 4.0.2 Preview.3-Wasm.44, what happens when you call one anyway, and what to use instead.
+description: The APIs a CVR WASM script cannot reach in CCK 4.0.3-Preview.2-WASM, what happens when you call one anyway, and what to use instead.
 tags: [wasm, api, security]
 source: "WasmScripting.WasmStubs (Assembly-CSharp.dll)"
 ---

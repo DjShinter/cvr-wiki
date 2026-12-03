@@ -115,7 +115,7 @@ and follow https://cvr.wiki/wasm/errors-and-debugging.md to read it.
 
 ## CVR-specific binding surface (snapshot)
 
-> This snapshot is for CCK 4.0.2 Preview.3-Wasm.44 (WASM module 0.0.86), so check it again after each new CCK. The Unity side is listed on [Bindings Surface](/wasm/api/bindings-surface/), with world-only types marked.
+> This snapshot is for CCK 4.0.3-Preview.2-WASM (WASM module 0.0.86), so check it again after each new CCK. The Unity side is listed on [Bindings Surface](/wasm/api/bindings-surface/), with world-only types marked.
 
 Most of the API is Unity. Camera, Mesh, Animator, NavMeshAgent, RectTransform, AudioSource, Material, Texture2D and the rest behave as the Unity docs describe, except that world-only members do nothing in props and avatars. The classes below are the ones CVR added, which is why they are not in the Unity docs; for everything else an AI tool should go by the Unity docs.
 
@@ -159,7 +159,7 @@ Each table shows just enough to know that a member exists, what it takes and wha
 | `BufferReader.Read` | `(out string value, Encoding encoding = null)`, `(out string[] value, Encoding encoding = null)` |
 | `BufferReader.Length` / `Position` / `Remaining` / `EndOfMessage` | `int` / `int` / `int` / `bool` |
 
-`FileStorage` is a world-only API that works much like a key-value store, gated by `WorldPermissions.FileStorageApiAllowed`. Files live in `ChilloutVR/WorldData/<worldId>/LocalStorage/` under the local application data folder.
+`FileStorage` is a world-only API that works much like a key-value store, gated by `WorldPermissions.FileStorageApiAllowed`. Files live in `ChilloutVR/WorldData/<worldId>/LocalStorage/` under the local application data folder. In the current game build, creating a file also needs `FileStorageReadRawFiles`, `ReadFile` on a missing name throws, and `WriteFile` with an offset above 0 appends to the whole file; [File Storage](/wasm/file-storage/) has the details.
 
 | Member | Signature |
 |---|---|

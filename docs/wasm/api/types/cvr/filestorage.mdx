@@ -12,7 +12,7 @@ Per world file storage that persists between visits, for world scripts, with fil
 
 ### Save and load a counter
 
-On start the script asks for file storage. Once the permission arrives it loads the saved count, and each time the button calls `Increment` the new value is written. The count is still there after rejoining the world on the same machine. This one is a world script.
+On start the script asks for file storage and raw file reads, because the current game build cannot create a new file without both. Loading only needs storage. Each time the button calls `Increment` the new value is written if both were granted, and otherwise the label says it was not saved. The count is still there after rejoining the world on the same machine. This one is a world script.
 
 ```csharp
 using CVR;
@@ -25,7 +25,15 @@ public partial class PersistentCounter : WasmBehaviour
     public TMP_Text label;
     int count;
 
-    void Start() => WorldPermissions.Request(new WorldPermissions { FileStorageApiAllowed = true });
+    // The current game build needs raw reads too before it can create count.bin.
+    static bool CanSave => WorldPermissions.CurrentPermissions.FileStorageApiAllowed
+        && WorldPermissions.CurrentPermissions.FileStorageReadRawFiles;
+
+    void Start()
+    {
+        if (!CanSave)
+            WorldPermissions.Request(new WorldPermissions { FileStorageApiAllowed = true, FileStorageReadRawFiles = true });
+    }
 
     void OnWorldPermissionsChanged()
     {
@@ -39,8 +47,8 @@ public partial class PersistentCounter : WasmBehaviour
     public void Increment()
     {
         count++;
-        label.text = count.ToString();
-        if (WorldPermissions.CurrentPermissions.FileStorageApiAllowed)
+        label.text = CanSave ? count.ToString() : count + " (not saved)";
+        if (CanSave)
             FileStorage.WriteFile("count.bin", System.BitConverter.GetBytes(count));
     }
 }
@@ -102,7 +110,7 @@ Combine with [`FileStorage.FileExists`](/wasm/api/types/cvr/filestorage#fileexis
 
 ### FileExists
 
-Checks whether a file is there without reading it. A tutorial that should only appear on the first visit is the typical case. Written as a world script.
+Checks whether a file is there without reading it. A tutorial that should only appear on the first visit is the typical case. Checking only needs storage permission, while creating the marker file also needs `FileStorageReadRawFiles` in the current game build. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -117,10 +125,12 @@ public partial class FirstVisit : WasmBehaviour
 
     void OnWorldPermissionsChanged()
     {
-        if (!WorldPermissions.CurrentPermissions.FileStorageApiAllowed) return;
+        var granted = WorldPermissions.CurrentPermissions;
+        if (!granted.FileStorageApiAllowed) return;
         bool seen = FileStorage.FileExists("tutorial_done");
         tutorial.SetActive(!seen);
-        if (!seen) FileStorage.WriteFile("tutorial_done", new byte[] { 1 });
+        // Creating the marker also needs raw reads in the current game build.
+        if (!seen && granted.FileStorageReadRawFiles) FileStorage.WriteFile("tutorial_done", new byte[] { 1 });
     }
 }
 ```
@@ -159,7 +169,7 @@ Combine with [`FileStorage.GetFileSize`](/wasm/api/types/cvr/filestorage#getfile
 
 ### GetFileSize
 
-`GetFileSize(name)` returns the file's length in bytes. The logger appends at the current end and starts a fresh file once it passes a size cap. Written as a world script.
+`GetFileSize(name)` returns the file's size in bytes. In the current game build that is the size on disk, which includes a header of 129 bytes plus the file name, so treat it as an upper bound. The logger appends at the current end and starts a fresh file with `WriteFile(name, bytes)` when there is none yet or it would pass the size cap. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -174,15 +184,15 @@ public partial class LogTrimmer : WasmBehaviour
 
     public void AppendLog(string line)
     {
-        if (!WorldPermissions.CurrentPermissions.FileStorageApiAllowed) return;
+        var granted = WorldPermissions.CurrentPermissions;
+        // Creating a file also needs raw reads in the current game build.
+        if (!granted.FileStorageApiAllowed || !granted.FileStorageReadRawFiles) return;
         byte[] bytes = System.Text.Encoding.UTF8.GetBytes(line + "\n");
         int size = FileStorage.FileExists("log.txt") ? FileStorage.GetFileSize("log.txt") : 0;
-        if (size + bytes.Length > maxLogBytes)
-        {
-            FileStorage.DeleteFile("log.txt");
-            size = 0;
-        }
-        FileStorage.WriteFile("log.txt", bytes, size);
+        if (size == 0 || size + bytes.Length > maxLogBytes)
+            FileStorage.WriteFile("log.txt", bytes);
+        else
+            FileStorage.WriteFile("log.txt", bytes, size);
     }
 }
 ```
@@ -191,7 +201,7 @@ Combine with [`FileStorage.WriteFile`](/wasm/api/types/cvr/filestorage#writefile
 
 ### GetTotalCapacity
 
-The quota the user approved for this world. Before a large write the script checks the free space, and if the data would not fit it asks for a bigger limit. Written as a world script.
+The quota the user approved for this world. Before a large write the script checks the free space, and if the data would not fit it asks for a bigger limit. The script checks both storage and raw reads first, because the current game build needs both to create the file, and makes one `FileExists` call so that `GetTotalSize()` does not throw on fresh storage. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -204,7 +214,11 @@ public partial class ScreenshotStore : WasmBehaviour
 {
     public void Store(string name, byte[] data)
     {
-        if (!WorldPermissions.CurrentPermissions.FileStorageApiAllowed) return;
+        var granted = WorldPermissions.CurrentPermissions;
+        // Creating a file also needs raw reads in the current game build.
+        if (!granted.FileStorageApiAllowed || !granted.FileStorageReadRawFiles) return;
+        // GetTotalSize throws until a name lookup has created the storage folder.
+        FileStorage.FileExists("probe");
         long free = FileStorage.GetTotalCapacity() - FileStorage.GetTotalSize();
         if (data.Length > free)
         {
@@ -212,6 +226,7 @@ public partial class ScreenshotStore : WasmBehaviour
             WorldPermissions.Request(new WorldPermissions
             {
                 FileStorageApiAllowed = true,
+                FileStorageReadRawFiles = true,
                 FileStorageStorageLimit = FileStorage.GetTotalCapacity() * 2,
             });
             return;
@@ -225,7 +240,7 @@ Combine with [`FileStorage.GetTotalSize`](/wasm/api/types/cvr/filestorage#gettot
 
 ### GetTotalSize
 
-How many bytes this world is storing right now. Paired with `GetTotalCapacity()`, it is all a settings menu needs for a storage bar. Written as a world script.
+How many bytes this world is storing right now. Paired with `GetTotalCapacity()`, it is all a settings menu needs for a storage bar. In the current game build `GetTotalSize()` throws until the world's storage folder exists, and any name lookup such as `FileExists` creates it, so the meter makes one first. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -244,6 +259,8 @@ public partial class StorageMeter : WasmBehaviour
     public void Refresh()
     {
         if (!WorldPermissions.CurrentPermissions.FileStorageApiAllowed) return;
+        // GetTotalSize throws until a name lookup has created the storage folder.
+        FileStorage.FileExists("meter.probe");
         long used = FileStorage.GetTotalSize();
         long cap = FileStorage.GetTotalCapacity();
         float fill = cap > 0 ? (float)used / cap : 1f;
@@ -300,7 +317,9 @@ public partial class SafeSave : WasmBehaviour
 {
     public void Save(byte[] data)
     {
-        if (!WorldPermissions.CurrentPermissions.FileStorageApiAllowed) return;
+        var granted = WorldPermissions.CurrentPermissions;
+        // Creating a file also needs raw reads in the current game build.
+        if (!granted.FileStorageApiAllowed || !granted.FileStorageReadRawFiles) return;
         FileStorage.WriteFile("save.new", data);
         if (FileStorage.FileExists("save.bak")) FileStorage.DeleteFile("save.bak");
         if (FileStorage.FileExists("save.dat")) FileStorage.RenameFile("save.dat", "save.bak");
@@ -313,7 +332,7 @@ Combine with [`FileStorage.WriteFile`](/wasm/api/types/cvr/filestorage#writefile
 
 ### WriteFile
 
-There are two forms: `WriteFile(name, bytes)` replaces the file, and `WriteFile(name, bytes, offset)` writes at an offset, which the example uses to append a timestamp to a history file. Every write counts against the approved quota. Written as a world script.
+There are two forms: `WriteFile(name, bytes)` creates or replaces the file, and `WriteFile(name, bytes, offset)` is meant to write at an offset. In the current game build the offset form appends to the whole file for any offset above 0 and throws on a file that does not exist yet, so the example creates the history file with the first form and appends with the second. Every write counts against the approved quota. The current game build also needs `FileStorageReadRawFiles` to create a file, so the script checks both permissions first. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -331,10 +350,15 @@ public partial class ScoreSaver : WasmBehaviour
     {
         if (score <= best) return;
         best = score;
-        if (!WorldPermissions.CurrentPermissions.FileStorageApiAllowed) return;
+        var granted = WorldPermissions.CurrentPermissions;
+        // Creating a file also needs raw reads in the current game build.
+        if (!granted.FileStorageApiAllowed || !granted.FileStorageReadRawFiles) return;
         FileStorage.WriteFile("best.bin", System.BitConverter.GetBytes(best));
         byte[] stamp = System.BitConverter.GetBytes(System.DateTime.UtcNow.Ticks);
-        FileStorage.WriteFile("history.bin", stamp, FileStorage.FileExists("history.bin") ? FileStorage.GetFileSize("history.bin") : 0);
+        if (FileStorage.FileExists("history.bin"))
+            FileStorage.WriteFile("history.bin", stamp, FileStorage.GetFileSize("history.bin"));
+        else
+            FileStorage.WriteFile("history.bin", stamp);
     }
 }
 ```

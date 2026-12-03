@@ -23,13 +23,17 @@ public partial class RpgGame : WasmBehaviour
 
     private const byte SAVE_VERSION = 1;
 
+    // The current game build needs both flags before it can create the save file.
+    static bool StorageReady() => WorldPermissions.CurrentPermissions.FileStorageApiAllowed
+        && WorldPermissions.CurrentPermissions.FileStorageReadRawFiles;
+
     void Start()
     {
-        if (!WorldPermissions.CurrentPermissions.FileStorageApiAllowed)
+        if (!StorageReady())
         {
             if (!permissionRequested)
             {
-                WorldPermissions.Request(new WorldPermissions { FileStorageApiAllowed = true });
+                WorldPermissions.Request(new WorldPermissions { FileStorageApiAllowed = true, FileStorageReadRawFiles = true });
                 permissionRequested = true;
             }
             SetStatus("waiting for storage permission...");
@@ -43,7 +47,7 @@ public partial class RpgGame : WasmBehaviour
 
     public void OnWorldPermissionsChanged()
     {
-        if (WorldPermissions.CurrentPermissions.FileStorageApiAllowed && !loaded)
+        if (StorageReady() && !loaded)
         {
             Load();
             Refresh();
@@ -122,7 +126,7 @@ public partial class RpgGame : WasmBehaviour
 
     private void Save()
     {
-        if (!WorldPermissions.CurrentPermissions.FileStorageApiAllowed) return;
+        if (!StorageReady()) return;
         try
         {
             using var w = new BufferWriter(48);

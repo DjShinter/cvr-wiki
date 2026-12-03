@@ -4,7 +4,7 @@ description: WASM projects shared by CVR creators, what each one shows, and the 
 tags: [wasm, examples, community]
 ---
 
-These are WASM projects that creators shared in CVR's testing community, with notes on what each one shows and which calls need updating for the current CCK, 4.0.2 Preview.3-Wasm.44. Most older scripts break in the same places. Property-style members became methods (`Player.Username` is now `GetUsername()`), `BufferReaderWriter` was split into `BufferWriter` and `BufferReader`, and local player movement moved to `LocalPlayer.CharacterController`.
+These are WASM projects that creators shared in CVR's testing community, with notes on what each one shows and which calls need updating for the current CCK, 4.0.3-Preview.2-WASM. Most older scripts break in the same places. Property-style members became methods (`Player.Username` is now `GetUsername()`), `BufferReaderWriter` was split into `BufferWriter` and `BufferReader`, and local player movement moved to `LocalPlayer.CharacterController`.
 
 ## API moves to check
 

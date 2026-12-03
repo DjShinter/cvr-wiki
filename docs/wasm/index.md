@@ -7,7 +7,7 @@ source: "WasmScripting (Assembly-CSharp.dll)"
 
 CVR runs your C# scripts as WebAssembly modules inside an embedded Wasmtime runtime. The CCK compiles them with the .NET 10 preview NativeAOT toolchain and WASI SDK 25, and the client loads one module per content root, meaning one per world, prop or avatar. Worlds get the full API surface. Props and avatars get a smaller one that leaves out object creation, global settings and the world services.
 
-Everything in this section is written against CCK 4.0.2 Preview.3-Wasm.44 (WASM module 0.0.86) and the game build public-scripting 2026-11-28 (build 27001621).
+Everything in this section is written against CCK 4.0.3-Preview.2-WASM (WASM module 0.0.86) and the game build public-scripting 2026-11-28 (build 27001621).
 
 > Status: WASM content already runs on the public-scripting branch, but the WASM CCK that builds it is still in closed testing. The plan is for it to replace CVR's Lua scripting, and both the API surface and the toolchain still change between CCK releases.
 
@@ -44,6 +44,7 @@ Not every Unity member is bound, and a missing or world-only member does not fai
 | What can an avatar script call? | Only members without an access check: the CVR getters (`Player`, `Avatar`, `AvatarPoint`, `Prop`, `Portal`, the `CharacterController` getters), `Networking`, `WasmUtils.GetOwnerContext` and `Debug.Log*`. Everything else, including `transform.position` and `SetActive`, throws `WasmAccessDeniedException` in the current game build. `GetOwnerContext()` is `None`, and messages from the wearer's copy never reach other clients, so put visible or networked logic in an attached prop. See [Accessory Toggle](/wasm/examples/avatar/accessory-toggle/). |
 | Does `Rigidbody.velocity` work? | No. The current game build dropped the Unity 2022 names the CCK module still offers (`velocity`, `drag`, `angularDrag`, `Object.GetInstanceID`, `TMP_Text.enableWordWrapping` and about 110 more), and the Unity 6 names such as `linearVelocity` are not bound either. The calls compile but do nothing and return defaults, in worlds too. Read velocity with `rb.GetPointVelocity(rb.worldCenterOfMass)` and change it with `AddForce(..., ForceMode.VelocityChange)`. See [Not Exposed](/wasm/api/not-exposed/#unity-2022-names-the-game-no-longer-binds). |
 | Can a script drive a CVR Wheel Hub Controller? | Not directly: the CCK vehicle components have no WASM binding. Drive their inputs through an animator, read speed through a CVR Parameter Stream, or drive `WheelCollider` yourself. See [CVR Wheel Hub Controller](/cck/components/cvr-wheel-hub-controller/#from-a-wasm-script). |
+| Can a world save files? | Yes, with `FileStorage` once the user grants `FileStorageApiAllowed`. In the current game build, creating a file also needs `FileStorageReadRawFiles`, and test mode in the editor runs newer storage code that hides the problem. See [File Storage](/wasm/file-storage/#differences-in-the-current-game-build). |
 | Do late joiners get earlier network messages? | No. Ask the owner for the current state in `Start`. See [Networking](/wasm/networking/). |
 
 ## Reading these pages as plain text

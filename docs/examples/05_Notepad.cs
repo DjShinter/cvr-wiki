@@ -21,6 +21,8 @@ public partial class Notepad : WasmBehaviour
             WorldPermissions.Request(new WorldPermissions
             {
                 FileStorageApiAllowed = true,
+                // The current game build cannot create a file without this.
+                FileStorageReadRawFiles = true,
                 FileStorageStorageLimit = 64 * 1024,
             });
             permissionsRequested = true;

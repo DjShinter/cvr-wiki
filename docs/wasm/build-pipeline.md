@@ -21,17 +21,17 @@ private const string CCKWasmModuleVersion   = "0.0.86";
 |------|------|
 | .NET SDK 10.0.100-preview | The NativeAOT compiler (ILC), targeting WASI/WASM. |
 | WASI SDK 25.0 | The `clang`/`wasm-ld` toolchain. |
-| CCK WASM module 0.0.86 (CCK 4.0.2 Preview.3-Wasm.44) | `WasmModule.props` and the shim assemblies your scripts compile against. |
+| CCK WASM module 0.0.86 (CCK 4.0.3-Preview.2-WASM) | `WasmModule.props` and the shim assemblies your scripts compile against. |
 
 ## Tool install location
 
 The tools go into `ChilloutVR/CVRBuildTools/` under `Environment.SpecialFolder.LocalApplicationData`, which is `%LOCALAPPDATA%` on Windows.
 
 ```text
-CVRBuildTools/
-  local-dotnet/      dotnet SDK 10 preview
-  wasi-sdk/          clang and sysroot, version pinned in .version
-  CCKWasmModule/     WasmModule.props and shim assemblies, version pinned in .version
+CVRBuildTools
+  local-dotnet       dotnet SDK 10 preview
+  wasi-sdk           clang and sysroot, version pinned in .version
+  CCKWasmModule      WasmModule.props and shim assemblies, version pinned in .version
 ```
 
 `EnsureDotnetInstalled`, `EnsureWasiInstalled` and `EnsureCCKWasmModuleInstalled` in `WasmBuildUtility` each check the installed version and download the pinned one if it differs. The .NET SDK comes from the official `dotnet-install.ps1` or `dotnet-install.sh` script (x64), the WASI SDK from the `github.com/WebAssembly/wasi-sdk` releases, and the CCK WASM module as `release-0.0.86.zip` from `files.chilloutvr.net/wasm_module/`. If the `UseDevWasmModule` editor preference is set, the module download is skipped and the csproj imports `CCKWasmModule-dev` instead.
@@ -70,8 +70,8 @@ Most of the real configuration comes from the `WasmModule.props` import: the WAS
 3. Reflect over every resulting type. `ScanForUnityEvents` looks for a method whose name matches each `UnityEvents` enum flag and sets that bit, and `ScanForGameEvents` does the same for `GameEvents`. The result is stored in `WasmBehaviourInfo { behaviourId, definedEvents, definedGameEvents }`.
 4. Sort the classes by `WasmBuildUtility.GetHash` (FNV-1a of the class name) and number them from 0. That index is the `behaviourId`.
 5. Generate `UnityEventRegister.cs` from the `UnityEventSerializationContext` and put it next to the csproj. It registers every persistent event listener found in the scene.
-6. Run `dotnet publish -c Release`, or `-c Debug` when debugging or in Play Mode. The output is read line by line and logged as `Debug.LogWarning`, `Debug.LogError` or plain `Debug.Log` depending on the `error CS`/`warning CS`/`error NETSDK` markers.
-7. Import the resulting `Assets/WasmModule.wasm`, add a `WasmVMAnchor` to the root if it has none, and set `moduleAsset`, `behaviourInfos`, the union of all `definedGameEvents`, and `bindingVersion` (`WasmBuildProcessor.CurrentBindingInterfaceVersion`, currently `1`).
+6. Run `dotnet publish -c Release`, or `-c Debug` when debugging or in Play Mode, with `--source https://api.nuget.org/v3/index.json` added for the generated project. Standard output and standard error are read line by line and logged as `Debug.LogWarning` (lines containing `: warning `), `Debug.LogError` (lines containing `: error `) or, with verbose builds on, plain `Debug.Log`. An error line or a nonzero exit code fails the build with `WasmCompilationException`.
+7. Import the resulting `Assets/WasmModule.wasm` (the build throws `FileNotFoundException` if it is missing or fails to import), add a `WasmVMAnchor` to the root if it has none, and set `moduleAsset`, `behaviourInfos`, the union of all `definedGameEvents`, and `bindingVersion` (`WasmBuildProcessor.CurrentBindingInterfaceVersion`, currently `1`).
 
 If no script paths were collected, the processor stops before compiling and the content ships without a module.
 
@@ -85,7 +85,9 @@ Apart from the `CVR_SCRIPTING_CONTEXT_*` define, the build is the same for every
 
 ## External project path
 
-If `CCKWasmProjectDescriptor.externalProjectPath` is set, the pipeline skips csproj generation entirely and runs `dotnet publish` on your own project. That is the route to take when you want NuGet packages (you add the `<PackageReference>` lines yourself), your own folder layout, or a WASM module project that non-Unity tooling can also use.
+If `CCKWasmProjectDescriptor.externalProjectPath` is set, the pipeline skips csproj generation entirely and runs `dotnet publish` on your own project. That is the route to take when you want NuGet packages (you add the `<PackageReference>` lines yourself), your own folder layout, or a WASM module project that non-Unity tooling can also use. Your own project is published without the `--source` argument, so its restore uses the package sources from your NuGet configuration, while the generated project always restores from nuget.org.
+
+Before starting `dotnet`, the CCK removes any `MSBuildSDKsPath` variable from the environment the process inherits from the editor, so an SDK path set elsewhere on your machine does not redirect the build.
 
 ## Debug vs Release
 

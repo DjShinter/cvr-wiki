@@ -254,7 +254,26 @@ In the table below, `value` is the streamed value, `current` is the target's cur
 On `Animator` targets the game reads the parameter but throws the result away, so every "Current" operation treats `current` as `0`. They work as expected with Variable Buffer, Avatar Animator and Custom Float targets.
 :::
 
-The game-side entry also knows a `DateTimeSecondsUtc` stream type, the `Clamp`, `Remap` and `ClampRemap` application types, and extra `staticValue2` to `staticValue4` fields. CCK 4.0.2 doesn't serialize or expose any of them, so they can't be used from the CCK yet.
+The game-side entry also knows a `DateTimeSecondsUtc` stream type, the `Clamp`, `Remap` and `ClampRemap` application types, and extra `staticValue2` to `staticValue4` fields. CCK 4.0.3-Preview.2-WASM still doesn't serialize or expose any of them, so they can't be used from the CCK yet.
+
+## Types the game does not read yet
+
+CCK 4.0.3-Preview.2-WASM adds the stream types below to the inspector. The tracked game build (public-scripting, build 27001621) has no case for any of them, so an entry using one streams `0` and then applies it like any other value. Don't rely on them until a game build supports them. The descriptions are the CCK's help texts.
+
+| Stream type | Inspector group | Value (CCK help text) |
+|---|---|---|
+| Local Player Eye Tracking | General | `1` if you are getting eye tracking data, including from the desktop ray pointer or Tobii, else `0`. |
+| Local Player Mouth Tracking | General | `1` if you are getting mouth tracking data, else `0`. |
+| Input Gesture Left / Right | Input | The hand's gesture: `-1` Open Hand, `0` Neutral, `1` Fist, `2` Thumbs Up, `3` Gun, `4` Point, `5` Peace, `6` Rock n Roll. |
+| Transform Global Scale X / Y / Z | Transform | World-space scale of the transform. |
+| Transform Local Scale X / Y / Z | Transform | Local scale of the transform. |
+| Owner Primary Color R / G / B | User | A component of the spawner's player primary colour. |
+| Owner Secondary Color R / G / B | User | A component of the spawner's player secondary colour. |
+| Owner Emission Color R / G / B | User | A component of the spawner's player emission colour. |
+
+:::note[Coming in public-nightly]
+Since build 27075534 (2026-12-02), the game reads Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left and Right, and the six Transform scale types. The nine Owner colour types are not read by any game build yet.
+:::
 
 ## Related
 

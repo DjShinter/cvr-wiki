@@ -6,7 +6,7 @@ tags: [wasm, examples, avatar]
 
 An avatar script runs on every client that loads the avatar, not only on the wearer's. Avatar modules use the same binding set as props, so `FileStorage`, `WorldPermissions`, `WorldSettings` and `World` are empty stubs there. More importantly, in the current game build avatar roots get no script context at all, so every call that runs an access check throws. Read the next section before you build anything on an avatar.
 
-## Current state on 4.0.2 Preview.3-Wasm.44
+## Current state on 4.0.3-Preview.2-WASM
 
 In the current game build, `CVRScriptContext` assigns contexts only for `CVRSpawnable` roots (prop) and `CVRWorld` roots (world). An avatar root (`CVRAvatar`) gets `None` for both the object and the owner context. Every binding that runs an access check therefore throws `WasmAccessDeniedException`, because `None` matches no required owner, not even `Any`.
 
