@@ -25,20 +25,25 @@ jobs:
         if: github.event_name == 'pull_request_target'
         run: python3 scripts/pr_policy.py check-pr "$GITHUB_EVENT_PATH"
 
+      # The PR's commits are fetched by actions/checkout into a side folder (it
+      # authenticates on its own, which a private repository needs) and only read
+      # with git log; nothing from that folder is run.
+      - name: Fetch the pull request's commits
+        if: github.event_name == 'pull_request_target'
+        uses: actions/checkout@v4
+        with:
+          ref: refs/pull/${{ github.event.pull_request.number }}/head
+          path: pr-commits
+          fetch-depth: 0
+          persist-credentials: false
+
       - name: Check the commits in the pull request
         if: github.event_name == 'pull_request_target'
         env:
-          PR_NUMBER: ${{ github.event.pull_request.number }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          # The checkout keeps no credentials, so a private repository needs the
-          # read-only job token for this one fetch. It is passed per command and
-          # never written to the git config; no code from the PR is run.
-          FETCH_TOKEN: ${{ github.token }}
         run: |
-          auth="$(printf 'x-access-token:%s' "$FETCH_TOKEN" | base64 -w0)"
-          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${auth}" \
-            fetch --no-tags origin "+refs/pull/${PR_NUMBER}/head:refs/remotes/pr/head"
+          git fetch --no-tags ./pr-commits "+HEAD:refs/remotes/pr/head"
           python3 scripts/pr_policy.py check-commits "$BASE_SHA" "$HEAD_SHA"
 
       # After a merge, audit what actually landed. This catches trailers added
