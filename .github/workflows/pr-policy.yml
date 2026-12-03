@@ -1,10 +1,15 @@
 name: pr-policy
 
-# Runs from the base branch (pull_request_target), so a pull request cannot
-# weaken the check by editing scripts/pr_policy.py. The PR's commits are only
-# fetched as git objects and read with git log; no code from the PR is run.
+# Checks pull request descriptions and commits against CONTRIBUTING.md and
+# AGENTS.md. On a pull request the checker script is taken from the base branch
+# (the commit the PR targets), so a pull request cannot weaken the check by
+# editing scripts/pr_policy.py. The PR's commits are only fetched as git
+# objects and read with git log; no code from the PR is run.
+#
+# This uses the pull_request event: pull_request_target runs stopped starting
+# on this repository (startup_failure) in December 2026.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, reopened, synchronize, ready_for_review]
   push:
     branches: [main]
@@ -18,27 +23,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          # the base branch's code on a pull request, the pushed commit on main
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
 
       - name: Check the pull request description
-        if: github.event_name == 'pull_request_target'
+        if: github.event_name == 'pull_request'
         run: python3 scripts/pr_policy.py check-pr "$GITHUB_EVENT_PATH"
 
-      # The PR's commits are fetched by actions/checkout into a side folder (it
-      # authenticates on its own, which a private repository needs) and only read
-      # with git log; nothing from that folder is run.
+      # actions/checkout fetches the PR's head into a side folder with its own
+      # authentication; the check only reads the commits from there.
       - name: Fetch the pull request's commits
-        if: github.event_name == 'pull_request_target'
+        if: github.event_name == 'pull_request'
         uses: actions/checkout@v4
         with:
-          ref: refs/pull/${{ github.event.pull_request.number }}/head
+          ref: ${{ github.event.pull_request.head.sha }}
           path: pr-commits
           fetch-depth: 0
           persist-credentials: false
 
       - name: Check the commits in the pull request
-        if: github.event_name == 'pull_request_target'
+        if: github.event_name == 'pull_request'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
