@@ -4,7 +4,7 @@ description: An unofficial reference for making ChilloutVR content, from CCK com
 tags: [cvr, overview]
 ---
 
-cvr.wiki is an unofficial reference for people making ChilloutVR content, whether that is an avatar, a prop, a world or a script. The pages are checked against the current CCK (4.0.2) and the current game build. Pick the section that matches what you are building.
+cvr.wiki is an unofficial reference for people making ChilloutVR content, whether that is an avatar, a prop, a world or a script. The pages are checked against the current CCK (4.0.3) and the current game build. Pick the section that matches what you are building.
 
 ## Sections
 

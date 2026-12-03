@@ -6,7 +6,7 @@ tags: [wasm, api, conventions]
 
 The APIs CVR provides use explicit `Get*()` and `Set*()` methods, as a hint that every call pays an interop marshalling cost, while UnityEngine and library APIs keep their usual property access. The surface still shifts during closed testing and breaking changes come along every so often. If an API you used as a property is suddenly a method, this page is where to check.
 
-## Author-facing surface as of CCK 4.0.2 Preview.3-Wasm.44
+## Author-facing surface as of CCK 4.0.3-Preview.2-WASM
 
 ### Methods, not properties, on CVR types
 

@@ -127,6 +127,10 @@ The `SettingsType` values are `Toggle`, `Dropdown`, `Color`, `Slider`, `Joystick
 
 The CCK still has `enableCustomFPR` and `fprSettingsList` (`List<CVRAvatarFPREntry>`, each with `visibility` and `transform`). They are compiled only in the editor and labelled deprecated by the CCK, so they never reach a build. Use [FPR Exclusion](fpr-exclusion) instead.
 
+## Animator update mode
+
+Since CCK 4.0.3-Preview.2-WASM the build checks the `Animator` on the avatar root and stops with an error when its Update Mode is anything other than Normal. The CCK's message says other modes are not supported and break some of the game's systems. The error has an autofix that sets the mode back to Normal (with Undo). Older CCKs built such avatars without a word.
+
 ## Runtime-only data
 
 The game fills these in at runtime, and they aren't meant to be set in the editor:

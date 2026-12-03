@@ -15,7 +15,7 @@ On the guest side the set is `WasmScripting.WorldPermissions` (`WasmScripting.Wo
 | --- | --- | --- |
 | `AccessUserIdentity` | `false` | Without it, `Player.GetUserId()` returns `Guid.Empty` as a string. `GetUsername()` is not gated. |
 | `FileStorageApiAllowed` | `false` | Without it, every `FileStorage` call throws. |
-| `FileStorageReadRawFiles` | `false` | Lets file reads fall through to plain files the user placed in the world's `LocalStorage` folder. |
+| `FileStorageReadRawFiles` | `false` | Lets file reads fall through to plain files the user placed in the world's `LocalStorage` folder. In the current game build it is also needed to create a new file, see [File Storage](file-storage.md#differences-in-the-current-game-build). |
 | `FileStorageStorageLimit` | `4194304` (4 MB) | Quota in bytes. |
 | `HttpApiAllowed` | `false` | Stored and broadcast. No HTTP host binding exists in this build. |
 | `HttpAllowedDomains` | none | Each entry must start with `https://`, otherwise the request throws "only https protocol is allowed in http api". |
@@ -62,6 +62,7 @@ public partial class SaveSystem : WasmBehaviour
     {
         WorldPermissions.Request(new WorldPermissions {
             FileStorageApiAllowed = true,
+            FileStorageReadRawFiles = true,
             FileStorageStorageLimit = 1024 * 1024,
         });
     }

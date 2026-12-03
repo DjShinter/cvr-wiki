@@ -10,7 +10,7 @@ World scripts get the full binding set: everything props have, plus `FileStorage
 
 A world script can do everything a prop script can, and it can also move and tune the local player through `LocalPlayer.CharacterController`, with `TeleportTo`, `SetPosition`, `SetVelocity`, `AddForce`, `LaunchCharacter`, `SetImmobilized`, `SetJumpImpulse`, `SetMaxWalkSpeed`, `SetOverrideGravity`, `IgnoreCollision` and more. `LocalPlayer.Respawn()` respawns the player.
 
-For per-world save data there is `FileStorage` (it needs `FileStorageApiAllowed`), and `WorldPermissions.Request(...)` asks the user for identity, HTTP or storage access. `WorldSettings.SetPropVisibility` and `WorldSettings.SetPlayerVisibility` work. The other `WorldSettings` methods in the CCK stubs (`SetPropUsability`, `SetPenVisibility`, `SetPenUsability`) have no host binding yet and do nothing. A world script can also read `World.GetCurrentWorld().Name` and `ContentId`.
+For per-world save data there is `FileStorage` (it needs `FileStorageApiAllowed`, plus `FileStorageReadRawFiles` to create files in the current game build), and `WorldPermissions.Request(...)` asks the user for identity, HTTP or storage access. `WorldSettings.SetPropVisibility` and `WorldSettings.SetPlayerVisibility` work. The other `WorldSettings` methods in the CCK stubs (`SetPropUsability`, `SetPenVisibility`, `SetPenUsability`) have no host binding yet and do nothing. A world script can also read `World.GetCurrentWorld().Name` and `ContentId`.
 
 It can read and write transforms in the world scene (scope `Self`), move portals with `Portal.SetPosition` / `SetRotation`, and use `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader` and `RenderParams`.
 

@@ -1,11 +1,11 @@
 ---
 title: "CVR Face Tracking"
-description: "Drives face, eye and mouth blendshapes from face-tracking hardware using the legacy or Unified Expressions shape set."
+description: "Drives face, eye and mouth blendshapes and local animator parameters from face-tracking hardware using the legacy or Unified Expressions set."
 tags: [cck, components, avatars, face-tracking]
 source: "ABI.CCK.Components.CVRFaceTracking (Assembly-CSharp.dll)"
 ---
 
-CVR Face Tracking maps face-tracking data onto the blendshapes of a `SkinnedMeshRenderer` on your avatar. You choose either the legacy shape set (SRanipal style, 37 shapes) or Unified Expressions, then assign a blendshape to each slot.
+CVR Face Tracking maps face-tracking data onto the blendshapes of a `SkinnedMeshRenderer` on your avatar, and optionally onto local float parameters of the avatar animator. You choose either the legacy shape set (SRanipal style, 37 expressions) or Unified Expressions, then pick a blendshape and a parameter for each expression you want to drive.
 
 <Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
 
@@ -13,55 +13,91 @@ CVR Face Tracking maps face-tracking data onto the blendshapes of a `SkinnedMesh
 
 | Name                 | Type                             | Default | Inspector label | Description |
 |----------------------|----------------------------------|---------|-----------------|-------------|
-| `UseFacialTracking`  | `bool`                           | `true`  | Enable Facial Tracking | Master toggle. When off, every mapped blendshape is reset to `0`. Can be animated. |
+| `UseFacialTracking`  | `bool`                           | `true`  | Enable Facial Tracking | Master toggle. When off, every mapped blendshape and parameter is reset to `0`. Can be animated. |
 | `BlendShapeStrength` | `float`                          | `100`   | Blend Shape Weight | Multiplier applied to tracked values. The inspector slider runs from 50 to 500. |
-| `FaceMesh`           | `SkinnedMeshRenderer`            | none    | Face Mesh       | Mesh holding the face-tracking blendshapes. |
-| `expressionsMode`    | `CVRFaceTrackingExpressionsMode` | `Legacy` | Expression Mode | Shape set to use. A newly added component is reset to `UnifiedExpressions`. Not keyable. |
-| `PauseBuiltInBlinking` | `bool`                         | `true`  | none            | (coming in public-nightly) Game-side field. While on, a Unified Expressions component that maps an eye-closed expression stops the game's built-in blinking from writing the avatar's blink blendshapes while tracked blink data is in use. Not keyable. |
-| `PauseBuiltInGaze`   | `bool`                           | `true`  | none            | (coming in public-nightly) Game-side field. While on, a Unified Expressions component that maps an eye-look expression stops the game's built-in eye movement from rotating the eyes while tracked gaze data is in use. Not keyable. |
-| `FaceBlendShapes`    | `string[]`                       | empty   | Blend Shapes    | Blendshape name per slot. Resized automatically to 37 (Legacy) or 88 (Unified Expressions) when the mode changes. Empty slots are skipped. |
+| `FaceMesh`           | `SkinnedMeshRenderer`            | none    | Face Mesh       | Mesh holding the face-tracking blendshapes. Without it the component does nothing, parameters included. |
+| `expressionsMode`    | `CVRFaceTrackingExpressionsMode` | `Legacy` | Expression Mode | Expression set to use. A newly added component is reset to `UnifiedExpressions`. Not keyable. |
+| `PauseBuiltInBlinking` | `bool`                         | `true`  | Pause Built-in Blinking | Shown only in Unified Expressions mode. Stops the built-in blinking while eye tracking is on, so your eye-closed shapes do the blinking. Not read by the tracked game build yet (coming in public-nightly). |
+| `PauseBuiltInGaze`   | `bool`                           | `true`  | Pause Built-in Eye Movement | Shown only in Unified Expressions mode. Stops the built-in eye movement while eye tracking is on, so your eye-look shapes move the eyes. Turn it off if those shapes only move the eyelids. Not read by the tracked game build yet (coming in public-nightly). |
+| `version`            | `int`                            | `0`     | none            | `0` is the old format, which only has `FaceBlendShapes`. `1` is the entries format. A newly added component starts at `1`. Not keyable. |
+| `ExpressionEntries`  | `List<CVRFaceTrackingExpressionEntry>` | empty | the expression list | The expressions this component drives, used when `version` is `1`. Not keyable. |
+| `FaceBlendShapes`    | `string[]`                       | empty   | Blend Shapes (old format only) | Blendshape name per slot: 37 slots in Legacy, 88 in Unified Expressions. In the entries format the CCK keeps it filled from the entries in the old slot layout, for game builds that only read the old format. |
+
+Each `CVRFaceTrackingExpressionEntry` holds three fields, none of them keyable.
+
+| Name | Type | Description |
+|------|------|-------------|
+| `expressionID` | `int` | Game ID of the expression, from the list of the current mode. |
+| `blendshapeName` | `string` | Blendshape on `FaceMesh` the expression sets, empty for none. |
+| `machineName` | `string` | Local float parameter on the avatar animator the expression sets, empty for none. |
 
 :::note[Coming in public-nightly]
-Since build 27075534 (2026-12-02), the game's `CVRFaceTracking` has two new fields, `PauseBuiltInBlinking` and `PauseBuiltInGaze`, both `true` by default. They decide whether a Unified Expressions component that drives the eyes itself pauses the built-in blinking and eye movement, as described under Runtime behaviour.
+Since build 27075534 (2026-12-02), the game's `CVRFaceTracking` has two new fields, `PauseBuiltInBlinking` and `PauseBuiltInGaze`, both `true` by default. They decide whether a Unified Expressions component that drives the eyes itself pauses the built-in blinking and eye movement, as described under Runtime behaviour. CCK 4.0.3-Preview.2-WASM already serializes both, but the tracked game build ignores them.
 :::
 
 ### CVRFaceTrackingExpressionsMode
 
 | Value                | Description |
 |----------------------|-------------|
-| `Legacy`             | 37 SRanipal-style shapes (`Jaw_Right`, `Mouth_Smile_Left`, `Tongue_Roll`, ...). Mouth and lip only. |
-| `UnifiedExpressions` | Unified Expressions names: 16 eye and brow shapes (`EyeWideRight`, `BrowInnerUpLeft`, ...) followed by 72 mouth, jaw, cheek, nose and tongue shapes. |
+| `Legacy`             | 37 SRanipal-style expressions (`Jaw_Right`, `Mouth_Smile_Left`, `Tongue_Roll`, ...). Mouth and lip only. |
+| `UnifiedExpressions` | Unified Expressions names. The entries format lists all 144: 26 eye and brow expressions (including the eight `EyeLook` directions and `EyeClosedRight` / `EyeClosedLeft`), 76 nose, cheek, jaw, lip, mouth, tongue, throat and neck expressions, and 42 blended ones such as `EyeClosed`, `BrowDown` and `MouthSmile`. The old format has 88 slots: 16 eye and brow shapes (`EyeWideRight`, `BrowInnerUpLeft`, ...) followed by 72 mouth, jaw, cheek, nose and tongue shapes. |
+
+## Old format and entries format
+
+Components built with CCK 4.0.2 or older use the old format: one blendshape per fixed slot, with no parameters. The CCK inspector still shows these slots with a message that the component keeps working as it is, plus a Convert to new format button. Converting turns every set slot into an entry, using the same slot to expression mapping the game applies when it loads an old-format component, and sets `version` to `1`. Use Undo if you want the old layout back.
+
+Every component added with CCK 4.0.3-Preview.2-WASM starts in the entries format.
 
 ## Editor helpers
 
-The Auto select Blendshapes button fills each slot with the first blendshape on the mesh whose name contains the expected shape name. Matching is case-insensitive, and as a fallback it ignores underscores.
+In the entries format the inspector lists every expression of the mode in foldout groups named after the first word of the expression (`Eye`, `Brow`, `Mouth`, `Tongue`, ...). `Nasal` expressions go under `Nose`, `SoftPalateClose`, `ThroatSwallow` and the `NeckFlex` pair under `Throat & Neck`, and the blended Unified Expressions under `Blended`. Each row has a Blendshape dropdown with the blendshapes on `FaceMesh` and a Parameter dropdown with the local float parameters (names starting with `#`) of the controller in the CVR Avatar's `overrides` field. A dropdown turns red when its value won't work in game (a blendshape that is not on the mesh, or a parameter that is not local or not a float on the animator), and hovering it shows the reason. A search field and a Mapped only toggle filter the list, and the header shows how many expressions are mapped.
+
+Auto select Blendshapes maps each expression to the blendshape named after it. Names are compared in lower case with `_`, spaces, `.`, `/` and `-` removed, so `Jaw_Open` and `jawOpen` match `JawOpen`. An exact match wins over a blendshape whose name only ends with the expression, which is how prefixed names such as `v2/JawOpen` are accepted while `EyeWide` does not take `EyeWideRight`. When some already mapped expressions would get a different blendshape, a dialog asks whether to fill only the unmapped ones or replace the mapped ones too; parameters are never changed. Clear all removes every entry after a confirmation.
+
+Changing the Expression Mode in the entries format asks first and removes all entries, because an expression ID points at a different expression in the other mode. Entries whose ID is outside the current mode's list are hidden from the list, and a warning with a Remove them button tells you how many there are. The game clamps such IDs onto the first or last expression of the mode.
+
+In the old format the Auto select Blendshapes button fills each slot with the first blendshape on the mesh whose name contains the slot name. Matching is case-insensitive, and as a fallback it ignores underscores.
 
 Open Blendshape Generator (Experimental) opens the face-tracking utilities window, which can generate simple tracking shapes on a copy of the mesh, and Reset to original Mesh puts back the mesh you started from. In Unified Expressions mode the inspector also links to the Unified Expressions documentation.
 
+## Validation
+
+The CCK checks every face tracking component on an avatar when you build it. Errors stop the build.
+
+| Problem | Severity |
+|---------|----------|
+| Face tracking components on the avatar use different Expression Modes. The game sends one set of face data for the whole avatar. | Error |
+| A component has no Face Mesh. | Error |
+| An entry drives a parameter whose name does not start with `#`. Face tracking does not sync through the Advanced Avatar Settings, so only local parameters can be driven. | Error |
+| An entry drives a local parameter that is missing from the avatar's animator or is not a float. | Error |
+| A component uses a blendshape that is not on its Face Mesh. | Error |
+| A blendshape used by face tracking is also animated by a clip in the avatar's animator. The animation overrides face tracking on it, which can be intended. The result lists the clips, and each clip expands to the blendshapes it animates. | Info |
+| The avatar's animator has synced parameters starting with `v2/` (or containing `/v2/`), so VRCFaceTracking uses its older parameter mode for this avatar. Parameters driven by an animation curve are not counted. The result lists them. | Warning |
+
 ## Runtime behaviour
 
-The game's data layout has moved ahead of the CCK's. It keeps a `version` number and a list of `ExpressionEntries`, each holding an expression ID, a blendshape name and an optional animator parameter name. When it loads a component built with the current CCK (`version` 0), `Awake` converts `FaceBlendShapes` into entries once, remapping the legacy and unified slot indices to its own expression IDs. None of these fields are set from the CCK.
+The tracked game build reads `version` and `ExpressionEntries`. When it loads an old-format component (`version` 0), `Awake` converts `FaceBlendShapes` into entries once, remapping the legacy and unified slot indices to its own expression IDs. A component built in the entries format is used as it is.
 
-On `Start` each entry looks up its blendshape index on `FaceMesh`, and entries whose blendshape isn't found are skipped.
+On `Start` the game drops entries beyond the 37 Legacy or 144 Unified expressions, clamps each `expressionID` into that range, and looks up the blendshape index on `FaceMesh`. Entries whose blendshape isn't found still drive their parameter.
 
-For the local player, mouth shapes update in both modes but eye shapes only update in Unified Expressions mode. Each value is the tracked weight times `BlendShapeStrength`. Remote players' values arrive over the network and are applied the same way.
+For the local player, mouth expressions update in both modes but eye expressions only update in Unified Expressions mode. A blendshape gets the tracked weight times `BlendShapeStrength`, so at the default strength of 100 a weight of 1 sets the blendshape to 100. Remote players' values arrive over the network and are applied the same way.
 
 :::note[Coming in public-nightly]
-Since build 27075534 (2026-12-02), an active Unified Expressions component whose entries map an eye-closed expression (`EyeClosedRight`, `EyeClosedLeft` or the blended `EyeClosed`) or an eye-look expression (the eight `EyeLook` directions) to a blendshape on `FaceMesh` or a valid parameter pauses the built-in blinking or eye movement while tracked eye data drives that avatar, locally and on remote copies. Set `PauseBuiltInBlinking` or `PauseBuiltInGaze` to `false` to keep the built-in behaviour. The 88 slots of the current CCK convert to expression IDs that include neither group, so a component set up only through the CCK inspector is not affected.
+Since build 27075534 (2026-12-02), an active Unified Expressions component whose entries map an eye-closed expression (`EyeClosedRight`, `EyeClosedLeft` or the blended `EyeClosed`) or an eye-look expression (the eight `EyeLook` directions) to a blendshape on `FaceMesh` or a valid parameter pauses the built-in blinking or eye movement while tracked eye data drives that avatar, locally and on remote copies. Set `PauseBuiltInBlinking` or `PauseBuiltInGaze` to `false` to keep the built-in behaviour. The 88 old-format slots convert to expression IDs that include neither group, so an old-format component is not affected, but an entries-format component that maps one of these expressions is.
 :::
 
 :::note[Coming in public-nightly]
 Since build 27075534 (2026-12-02), whether face tracking data is sent at all is decided across every active face tracking component on the avatar, counting both eye and mouth updates. On an avatar that mixes modes with a Legacy component first, eye updates from a later Unified Expressions component now also turn sending on. The first component still decides whether the legacy or the unified data set is sent.
 :::
 
-If an entry has an animator parameter name that exists on the avatar and isn't synced, the game also writes the value, scaled to 0 to 1, to that parameter. Disabling the component or turning `UseFacialTracking` off resets the mapped shapes and parameters to `0`.
+If an entry has an animator parameter name that exists on the avatar and isn't synced, the game also writes the tracked weight times `BlendShapeStrength` times `0.01` to that parameter. At the default strength the parameter gets the tracked weight itself (0 to 1), while a higher strength pushes it past 1 in the same proportion as the blendshape. Disabling the component or turning `UseFacialTracking` off resets the mapped shapes and parameters to `0`.
 
 For what each shape means, see the [VIVE Eye and Facial Tracking SDK](https://developer.vive.com/resources/vive-sense/sdk/vive-eye-and-facial-tracking-sdk/) and the Unified Expressions reference.
 
 ## Related
 
-See [CVR Avatar](cvr-avatar) and [CVR Parameter Stream](cvr-parameter-stream).
+See [CVR Avatar](cvr-avatar), [CVR Parameter Stream](cvr-parameter-stream) and [OSC Face Tracking](/avatars/osc-face-tracking/).
 
 ## Source
 
-`ABI.CCK.Components.CVRFaceTracking` in `Assembly-CSharp.dll`, with its inspector `ABI.CCK.Components.CCK_CVRFaceTrackingEditor` in `Assembly-CSharp-Editor.dll`.
+`ABI.CCK.Components.CVRFaceTracking` and `ABI.CCK.Components.CVRFaceTrackingExpressions` in `Assembly-CSharp.dll`, with the inspector `ABI.CCK.Components.CCK_CVRFaceTrackingEditor` and the validation step `CVR.CCKEditor.Validations.Steps.FaceTrackingStep` in `Assembly-CSharp-Editor.dll`.

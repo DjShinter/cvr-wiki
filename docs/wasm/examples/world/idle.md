@@ -5,7 +5,7 @@ tags: [wasm, examples, world, game, idle]
 source: docs/examples/world/Idle.cs
 ---
 
-In this idle game, resources accumulate at `perSecond` per second, even while the player isn't in the world. When they come back, offline progress is calculated from a saved Unix-ms timestamp. The state is packed into a compact binary save with `BufferWriter` and `BufferReader` and stored with `FileStorage`, so the script needs the `FileStorageApiAllowed` world permission. It only runs in a world, because `FileStorage` and `WorldPermissions` are only bound for worlds.
+In this idle game, resources accumulate at `perSecond` per second, even while the player isn't in the world. When they come back, offline progress is calculated from a saved Unix-ms timestamp. The state is packed into a compact binary save with `BufferWriter` and `BufferReader` and stored with `FileStorage`, so the script needs the `FileStorageApiAllowed` world permission, and in the current game build `FileStorageReadRawFiles` as well. It only runs in a world, because `FileStorage` and `WorldPermissions` are only bound for worlds.
 
 ## Scene setup
 
@@ -42,7 +42,7 @@ Save on discrete events such as a button press, an upgrade or quitting, never ev
 
 Put a version byte at the start of the save. That single byte lets you migrate old saves silently when you change the schema instead of losing them. Skip JSON: reflection-based serializers need reflection, which the module disables by default, and a 17-byte binary blob is far cheaper than parsing text. Keep resources in a `double` or an integer type, because a `float` loses precision once the value passes about 16 million.
 
-Gate every file access on `WorldPermissions.CurrentPermissions.FileStorageApiAllowed`, so a fresh world or a user who said no still gets a working game. Handle a missing file too. A first-run player has no save, so check `FileExists` and start cleanly. `ReadFile` on a missing file returns an empty `CVRFile`, which the length check also catches.
+Gate every file access on `StorageReady()`, which checks both `FileStorageApiAllowed` and `FileStorageReadRawFiles`, so a fresh world or a user who said no still gets a working game. Handle a missing file too. A first-run player has no save, so check `FileExists` and start cleanly, because in the current game build `ReadFile` on a missing file throws instead of returning an empty `CVRFile`. The request goes out when either flag is missing, since the current game build cannot create the save file without both (see [File Storage](../../file-storage.md#differences-in-the-current-game-build)).
 
 ## Validator
 
@@ -78,13 +78,17 @@ public partial class Idle : WasmBehaviour
 
     private const byte SAVE_VERSION = 1;
 
+    // The current game build needs both flags before it can create the save file.
+    static bool StorageReady() => WorldPermissions.CurrentPermissions.FileStorageApiAllowed
+        && WorldPermissions.CurrentPermissions.FileStorageReadRawFiles;
+
     void Start()
     {
-        if (!WorldPermissions.CurrentPermissions.FileStorageApiAllowed)
+        if (!StorageReady())
         {
             if (!permissionRequested)
             {
-                WorldPermissions.Request(new WorldPermissions { FileStorageApiAllowed = true });
+                WorldPermissions.Request(new WorldPermissions { FileStorageApiAllowed = true, FileStorageReadRawFiles = true });
                 permissionRequested = true;
             }
             SetStatus("waiting for storage permission...");
@@ -98,7 +102,7 @@ public partial class Idle : WasmBehaviour
 
     public void OnWorldPermissionsChanged()
     {
-        if (WorldPermissions.CurrentPermissions.FileStorageApiAllowed)
+        if (StorageReady())
         {
             Load();
             ApplyOfflineProgress();
@@ -108,7 +112,7 @@ public partial class Idle : WasmBehaviour
 
     void Update()
     {
-        if (!WorldPermissions.CurrentPermissions.FileStorageApiAllowed) return;
+        if (!StorageReady()) return;
         long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         double delta = (now - lastTickUnixMs) / 1000.0;
         if (delta <= 0.0) return;

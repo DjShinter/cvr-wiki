@@ -29,6 +29,10 @@ While the component is detached, you type or paste an id into the field and atta
 
 Once attached, the inspector shows the current GUID with a **Detach** button (it asks for confirmation) and a **Copy** button. Detaching clears `objectId` but leaves the old value in the text field so you can edit it. Copy puts the GUID on the clipboard, which is handy when you want to upload the same asset again from another project.
 
+## When the build panel refuses the GUID
+
+When the content API answers that the attached GUID can't be used, the build panel shows an error with a button to detach it instead of the content details. Since CCK 4.0.3-Preview.2-WASM the message tells the two cases apart. If the content behind the GUID was deleted, it says the GUID was deleted and that you should detach it to upload as new content. Otherwise it says the GUID does not belong to the account you are logged in with, and that you need to switch to the owner account or detach the GUID.
+
 ## Finding your asset's GUID
 
 On the Hub, open **My Content** and manage the matching asset type to see the GUIDs of everything you have uploaded.

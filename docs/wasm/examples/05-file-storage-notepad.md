@@ -45,6 +45,8 @@ public partial class Notepad : WasmBehaviour
             WorldPermissions.Request(new WorldPermissions
             {
                 FileStorageApiAllowed = true,
+                // The current game build cannot create a file without this.
+                FileStorageReadRawFiles = true,
                 FileStorageStorageLimit = 64 * 1024,
             });
             permissionsRequested = true;
@@ -171,7 +173,7 @@ Source file: `examples/05_Notepad.cs`.
 
 ## Permission flow
 
-1. On first run, `Start` calls `WorldPermissions.Request(...)`. The permissions page opens and the user approves, adjusts the quota or denies.
+1. On first run, `Start` calls `WorldPermissions.Request(...)`. The permissions page opens and the user approves, adjusts the quota or denies. The request includes `FileStorageReadRawFiles` because in the current game build the first save of a new file throws without it (see [File Storage](../file-storage.md#differences-in-the-current-game-build)); the `try`/`catch` around the save reports that case in the status line.
 2. The host fires the `OnWorldPermissionsChanged` game event. The method is found by name, so it needs no attribute. The script re-reads `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` and updates its status line.
 3. In later sessions the saved permissions are loaded from `WasmPermissions.json` before the script runs, so `FileStorageApiAllowed` is already true. `permissionsRequested` only stops a second prompt within one session.
 

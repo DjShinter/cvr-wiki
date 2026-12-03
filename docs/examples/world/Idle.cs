@@ -16,13 +16,17 @@ public partial class Idle : WasmBehaviour
 
     private const byte SAVE_VERSION = 1;
 
+    // The current game build needs both flags before it can create the save file.
+    static bool StorageReady() => WorldPermissions.CurrentPermissions.FileStorageApiAllowed
+        && WorldPermissions.CurrentPermissions.FileStorageReadRawFiles;
+
     void Start()
     {
-        if (!WorldPermissions.CurrentPermissions.FileStorageApiAllowed)
+        if (!StorageReady())
         {
             if (!permissionRequested)
             {
-                WorldPermissions.Request(new WorldPermissions { FileStorageApiAllowed = true });
+                WorldPermissions.Request(new WorldPermissions { FileStorageApiAllowed = true, FileStorageReadRawFiles = true });
                 permissionRequested = true;
             }
             SetStatus("waiting for storage permission...");
@@ -36,7 +40,7 @@ public partial class Idle : WasmBehaviour
 
     public void OnWorldPermissionsChanged()
     {
-        if (WorldPermissions.CurrentPermissions.FileStorageApiAllowed)
+        if (StorageReady())
         {
             Load();
             ApplyOfflineProgress();
@@ -46,7 +50,7 @@ public partial class Idle : WasmBehaviour
 
     void Update()
     {
-        if (!WorldPermissions.CurrentPermissions.FileStorageApiAllowed) return;
+        if (!StorageReady()) return;
         long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         double delta = (now - lastTickUnixMs) / 1000.0;
         if (delta <= 0.0) return;

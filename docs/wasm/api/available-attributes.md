@@ -5,7 +5,7 @@ tags: [wasm, api, attributes]
 source: "WasmScripting (Assembly-CSharp.dll)"
 ---
 
-CVR adds four attributes of its own in the `WasmScripting` namespace: `[WasmSerialized]`, `[NonWasmSerialized]`, `[ExternallyVisible]` and the placeholder `[WasmRuntimeInitializeOnLoadMethod]`. You use the first three to control what gets serialized into your module and which methods the host can call by name. Unity's inspector attributes keep working in the editor, but CVR's runtime never reads them. None of this changed in CCK 4.0.2 Preview.3-Wasm.44.
+CVR adds four attributes of its own in the `WasmScripting` namespace: `[WasmSerialized]`, `[NonWasmSerialized]`, `[ExternallyVisible]` and the placeholder `[WasmRuntimeInitializeOnLoadMethod]`. You use the first three to control what gets serialized into your module and which methods the host can call by name. Unity's inspector attributes keep working in the editor, but CVR's runtime never reads them. None of this changed in CCK 4.0.3-Preview.2-WASM.
 
 ## CVR attributes
 

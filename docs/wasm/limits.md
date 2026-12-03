@@ -80,7 +80,7 @@ The full API is on [File Storage](file-storage.md). The limits are:
 | Limit | Value |
 | --- | --- |
 | Default quota | `4194304` bytes (4 MB) per world (`WorldPermissions.FileStorageStorageLimit`). The user can change the quota on the world permissions page. |
-| Permission | Requires the world permission `FileStorageApiAllowed`, and the API exists only in the world linker. |
+| Permission | Requires the world permission `FileStorageApiAllowed`, and the API exists only in the world linker. Creating a file in the current game build also needs `FileStorageReadRawFiles`. |
 | File names and count | `MaxFileNameCharacterLimit` is 100 and `MaxFileLimit` is 1000 files (`FileStorageManager`). Characters from `Path.GetInvalidFileNameChars()` are removed before the length check. |
 
 ## Networking

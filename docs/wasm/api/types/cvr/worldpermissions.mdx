@@ -12,7 +12,7 @@ What a world can ask the user for: real user IDs, file storage and its quota, ra
 
 ### Ask for storage and wait for the answer
 
-The save button stays hidden until the user grants file storage. The request goes out once, on start. This one is a world script.
+The save button stays hidden until the user grants file storage. The request goes out once, on start, and also asks for raw file reads, because the current game build cannot create a new file without them. This one is a world script.
 
 ```csharp
 using CVR;
@@ -26,13 +26,19 @@ public partial class SaveGate : WasmBehaviour
     void Start()
     {
         saveButton.SetActive(false);
-        if (!WorldPermissions.CurrentPermissions.FileStorageApiAllowed)
-            WorldPermissions.Request(new WorldPermissions { FileStorageApiAllowed = true });
+        if (!CanSave())
+            WorldPermissions.Request(new WorldPermissions { FileStorageApiAllowed = true, FileStorageReadRawFiles = true });
     }
 
     void OnWorldPermissionsChanged()
     {
-        saveButton.SetActive(WorldPermissions.CurrentPermissions.FileStorageApiAllowed);
+        saveButton.SetActive(CanSave());
+    }
+
+    bool CanSave()
+    {
+        var p = WorldPermissions.CurrentPermissions;
+        return p.FileStorageApiAllowed && p.FileStorageReadRawFiles;
     }
 }
 ```
@@ -77,6 +83,7 @@ public partial class Leaderboard : WasmBehaviour
         {
             AccessUserIdentity = true,
             FileStorageApiAllowed = true,
+            FileStorageReadRawFiles = true,
             FileStorageStorageLimit = 256 * 1024,
         });
     }

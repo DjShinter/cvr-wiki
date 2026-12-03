@@ -1,10 +1,10 @@
 ---
 title: WASM CCK Changelog
-description: Full history of the CVR WASM CCK from the first test preview to 4.0.2 Preview.3-Wasm.44, cross-checked against the shipped packages.
+description: Full history of the CVR WASM CCK from the first test preview to 4.0.3-Preview.2-WASM, cross-checked against the shipped packages.
 tags: [wasm, changelog, history]
 ---
 
-Every CVR WASM CCK build released on the closed-testing branch is recorded here, from the `Preview.N-WASM.M` and `Release-WASM.M` builds through the `4.0.2 Preview.N` builds (newest: `4.0.2 Preview.3-Wasm.44`). 4.0.2 Preview.3 rewrote the binder and breaks previously built content, so read that entry before you upgrade.
+Every CVR WASM CCK build released on the closed-testing branch is recorded here, from the `Preview.N-WASM.M` and `Release-WASM.M` builds through the `4.0.2 Preview.N` and `4.0.3` builds (newest: `4.0.3-Preview.2-WASM`). 4.0.2 Preview.3 rewrote the binder and breaks previously built content, so read that entry before you upgrade.
 
 Each entry shows the changelog the developers posted and the Steam build ID when there was one. Steam branch keys are redacted, while branch names and build IDs are kept. Entries tagged **[verified]** or **[unposted]** are observations from cross-checking the package contents against the developers' chat posts.
 
@@ -12,7 +12,8 @@ Each entry shows the changelog the developers posted and the Steam build ID when
 
 | Page | Covers |
 | --- | --- |
-| [4.0.2 builds](./4-0-2.md) | Preview.1 to Preview.3-Wasm.44 (newest) |
+| [4.0.3 builds](./4-0-3.md) | 4.0.3-Preview.2-WASM (newest) |
+| [4.0.2 builds](./4-0-2.md) | Preview.1 to Preview.3-Wasm.44 |
 | [4.0.1 builds](./4-0-1.md) | Release-WASM.35 to Release-WASM.38 |
 | [4.0.0 Release builds](./4-0-0-release.md) | Release-WASM.28 to Release-WASM.34 |
 | [4.0.0 Preview builds](./4-0-0-preview.md) | Preview.11.WASM.1 to Preview.27-WASM.27 |
@@ -64,6 +65,7 @@ Each entry shows the changelog the developers posted and the Steam build ID when
 | 4.0.2 Preview.2 | 25082814 | CCK-only. World builds no longer need Force Text serialization; binary-scene lighting data cloning. |
 | 4.0.2 Preview.3 | 25084587 | **Breaking: binder rewrite.** Separate World and Prop linkers, every host function renamed, UTF-8 strings, versioned handles, compute-time budget, guards, CVR-built Wasmtime binding. Old uploads must be rebuilt. |
 | 4.0.2 Preview.3-Wasm.44 | 25090977 | **Breaking for props:** `GameObject.AddComponent` becomes world-only. `RenderParams` back (world-only). Object-argument `TriggerScriptEvent` fixed. Runtime module 0.0.86. |
+| 4.0.3-Preview.2-WASM | not recorded | CCK 4.0.3, no binding changes. Face tracking expression entries and validation, Animator Update Mode check, new Parameter Stream types, stricter WASM build error handling, FileStorage rewrite in the CCK copy only. Runtime module stays 0.0.86. |
 
 All `Preview.27-WASM.2x` builds shipped on the `feature_wasm` Steam branch. Earlier builds preceded the consolidation to this branch. `Release-WASM.28` is the first build to drop the `Preview.N` prefix in its filename (`CCK_4.0.0_Release-WASM.28.unitypackage`), dropping the preview branding even though the underlying APIs were still being designed. From Release-WASM.35 the filename carries `4.0.1`. The 4.0.2 line went back to preview branding as `CCK_WASM_4.0.2_Preview.N.unitypackage` and then `CCK_4.0.2_Preview.3-Wasm.44.unitypackage`. No developer changelogs were posted for Release-WASM.34 onward, so those entries come entirely from the package contents. No `Release-WASM.37` package is in the archive.
 

@@ -52,6 +52,8 @@ Each level-up grants +10 max HP, refills HP and raises the next-level cost by 50
 
 Here every button press triggers a save, because the cost is trivial (25 bytes once per click). In general, save on meaningful state changes only, and never read or write on `Update`: a save per frame exceeds the quota quickly and does nothing useful. Don't call `FileStorage.GetTotalSize()` on every save to check the quota either. A write that would exceed it fails, and the `catch` reports it.
 
+`StorageReady()` checks both `FileStorageApiAllowed` and `FileStorageReadRawFiles`, and the request goes out when either is missing, because the current game build cannot create the save file without both (see [File Storage](../../file-storage.md#differences-in-the-current-game-build)).
+
 If the save is corrupt, missing or has a different version, start fresh. The user's progress is lost, but the game stays playable.
 
 Keep state in primitives. `int` and `byte` pack densely with `BufferWriter`, so avoid serializable custom classes unless they really help authoring, and store HP as an integer rather than a `float` to avoid precision bugs and save bytes. Keep the save a snapshot instead of a format that grows without bound (for example "append every action"), and derive history from events or separate logs. Reflection-based serializers such as `Newtonsoft.Json` are out, because the module disables reflection by default; `BufferWriter` and `BufferReader` are the usual path.
@@ -99,13 +101,17 @@ public partial class RpgGame : WasmBehaviour
 
     private const byte SAVE_VERSION = 1;
 
+    // The current game build needs both flags before it can create the save file.
+    static bool StorageReady() => WorldPermissions.CurrentPermissions.FileStorageApiAllowed
+        && WorldPermissions.CurrentPermissions.FileStorageReadRawFiles;
+
     void Start()
     {
-        if (!WorldPermissions.CurrentPermissions.FileStorageApiAllowed)
+        if (!StorageReady())
         {
             if (!permissionRequested)
             {
-                WorldPermissions.Request(new WorldPermissions { FileStorageApiAllowed = true });
+                WorldPermissions.Request(new WorldPermissions { FileStorageApiAllowed = true, FileStorageReadRawFiles = true });
                 permissionRequested = true;
             }
             SetStatus("waiting for storage permission...");
@@ -119,7 +125,7 @@ public partial class RpgGame : WasmBehaviour
 
     public void OnWorldPermissionsChanged()
     {
-        if (WorldPermissions.CurrentPermissions.FileStorageApiAllowed && !loaded)
+        if (StorageReady() && !loaded)
         {
             Load();
             Refresh();
@@ -198,7 +204,7 @@ public partial class RpgGame : WasmBehaviour
 
     private void Save()
     {
-        if (!WorldPermissions.CurrentPermissions.FileStorageApiAllowed) return;
+        if (!StorageReady()) return;
         try
         {
             using var w = new BufferWriter(48);

@@ -7,7 +7,7 @@ source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
 
 Your C# script calls Unity types and a small set of CVR types (`CVR.Player`, `CVR.Prop`, `WasmScripting.Networking`, ...). Each of those calls compiles to a WASM import, and the game resolves the import against one of two linkers: the world linker for world scripts, or the prop linker for props and avatars. The world linker has everything the prop linker has, plus object creation, global render and physics state, compute, `Input`, and the World, WorldSettings, WorldPermissions and FileStorage APIs.
 
-This section describes CCK 4.0.2 Preview.3-Wasm.44 (WASM module 0.0.86) against game build public-scripting 2026-11-28 (build 27001621).
+This section describes CCK 4.0.3-Preview.2-WASM (WASM module 0.0.86) against game build public-scripting 2026-11-28 (build 27001621).
 
 ## Pages in this section
 
