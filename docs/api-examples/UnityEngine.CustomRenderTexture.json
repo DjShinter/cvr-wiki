@@ -148,17 +148,17 @@
     },
     "updateMode": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PauseSimulation : WasmBehaviour\n{\n    public CustomRenderTexture sim;\n\n    [ExternallyVisible]\n    public void SetPaused(bool paused)\n    {\n        sim.updateMode = paused ? CustomRenderTextureUpdateMode.OnDemand : CustomRenderTextureUpdateMode.Realtime;\n    }\n}\n",
-      "explanation": "Realtime updates the texture on its own, while OnDemand waits for `Update`. A pause button switches `updateMode` between the two.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PauseSimulation : WasmBehaviour\n{\n    public CustomRenderTexture sim;\n    private bool paused;\n\n    void Start()\n    {\n        sim.updateMode = CustomRenderTextureUpdateMode.OnDemand;\n    }\n\n    [ExternallyVisible]\n    public void SetPaused(bool value)\n    {\n        paused = value;\n    }\n\n    void Update()\n    {\n        if (!paused) sim.Update();\n    }\n}\n",
+      "explanation": "Realtime updates the texture on its own, while OnDemand waits for `Update`. Set the texture asset to OnDemand in your project, and the script decides when the simulation steps, so a pause button only has to stop calling `Update`. From public-nightly build 27128313 (2026-12-03), an avatar or prop copy of a texture whose asset is set to Realtime gets switched to OnDemand and updated by the game on its own schedule, and changing `updateMode` from a script doesn't stop those updates, so a texture you pause this way has to be OnDemand before the content loads.",
       "combine": [
         "UnityEngine.CustomRenderTexture.updatePeriod",
         "UnityEngine.CustomRenderTexture.Update"
       ]
     },
     "updatePeriod": {
-      "target": "prop",
+      "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SlowTick : WasmBehaviour\n{\n    public CustomRenderTexture sim;\n    public float stepsPerSecond = 10f;\n\n    void Start()\n    {\n        sim.updateMode = CustomRenderTextureUpdateMode.Realtime;\n        sim.updatePeriod = 1f / stepsPerSecond;\n    }\n}\n",
-      "explanation": "The time between realtime updates, in seconds. Setting `updatePeriod` for ten steps per second keeps a cellular automaton readable and cheap.",
+      "explanation": "The time between realtime updates, in seconds. Setting `updatePeriod` for ten steps per second keeps a cellular automaton readable and cheap. A world's textures aren't copied per instance, so the setting takes effect there. From public-nightly build 27128313 (2026-12-03), an avatar or prop copy of a texture whose asset is set to Realtime is updated by the game at the period the asset had when it loaded, and a later `updatePeriod` change from a script doesn't retime it.",
       "combine": [
         "UnityEngine.CustomRenderTexture.updateMode"
       ]

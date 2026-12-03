@@ -154,6 +154,10 @@ These only work on avatars and props.
 | Seed Instance | Int | A number derived from the prop's instance id. |
 | Is Owner | Bool | `1` if you spawned the prop, or if the avatar is your own. |
 
+:::note[Coming in public-nightly]
+Since build 27128313 (2026-12-03), the game also streams the owner's player colors on avatars and props: Owner Primary Color, Owner Secondary Color and Owner Emission Color, each as separate R, G and B floats from `0` to `1`. The owner is the wearer or the spawner, and the emission color is the owner's primary color if they chose to use it as emission, otherwise their secondary color. [Parameter Streams](/avatars/parameter-streams/) lists their IDs.
+:::
+
 ### Transform
 
 These read the transform the Parameter Stream is on.
@@ -272,7 +276,7 @@ CCK 4.0.3-Preview.2-WASM adds the stream types below to the inspector. The track
 | Owner Emission Color R / G / B | User | A component of the spawner's player emission colour. |
 
 :::note[Coming in public-nightly]
-Since build 27075534 (2026-12-02), the game reads Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left and Right, and the six Transform scale types. The nine Owner colour types are not read by any game build yet.
+Since build 27075534 (2026-12-02), the game reads Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left and Right, and the six Transform scale types. Since build 27128313 (2026-12-03) it also reads the nine Owner colour types (see the note on owner colours earlier on this page).
 :::
 
 ## Related

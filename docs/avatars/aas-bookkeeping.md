@@ -39,6 +39,10 @@ Once setup finishes, the game sorts the synced parameters into floats, then ints
 
 On the wearer's client, every write to a synced parameter updates the payload and marks that entry as changed. What goes out is either the full payload with its layout hash, or a delta listing only the changed entries by index. A receiver accepts a full payload only when the layout hash and size match its own, and applies deltas entry by entry. Remote copies never send changes back.
 
+:::note[Coming in public-nightly]
+Since build 27128313 (2026-12-03), when a remote avatar has to wait for its wearer's first pose and settings, the receiver keeps it inactive and not set up during that wait, instead of activating it and hiding it again. A full payload that arrives in the meantime is held and checked during setup, before the game announces that the remote avatar has loaded, and it is applied only if its layout hash and size match. The avatar is activated before setup, so `Awake` and `OnEnable` on its components and scripts still run before those values are applied, and the loaded notification also goes out when the payload was rejected.
+:::
+
 ## AAS menu entries and parameter names
 
 During setup the game reads every `CVRAdvancedSettingsEntry` and records which animator parameter names it drives, based on its `machineName`:

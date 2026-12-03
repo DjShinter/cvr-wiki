@@ -27,6 +27,10 @@ Event functions have to be global, and another script cannot call them through `
 | `OnRemotePlayerAvatarLoaded(avatar, remotePlayer)` <br>(Args: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Called when a remote player's avatar loads.  |
 | `OnRemotePlayerAvatarClear(avatar, remotePlayer)` <br>(Args: [Avatar](avatar-api#avatar), [Player](player-api#player))  | Called when a remote player's avatar is cleared. |
 
+:::note[Coming in public-nightly]
+Since build 27128313 (2026-12-03), a remote avatar that waits for its wearer's first pose and avatar settings stays inactive while the game waits for them, and `OnRemotePlayerAvatarLoaded` fires only once that wait is over. A full set of synced parameters that came in during the wait is checked against the avatar's layout before the event runs and applied only if it matches, so the event doesn't tell you that the parameters synced.
+:::
+
 ### Instances events
 
 | Event                             | Description                                           |
