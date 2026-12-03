@@ -482,7 +482,7 @@ Combine with [`CustomRenderTexture.updateMode`](/wasm/api/types/unityengine/cust
 
 ### updateMode
 
-Realtime updates the texture on its own, while OnDemand waits for `Update`. A pause button switches `updateMode` between the two. Written as a prop script.
+Realtime updates the texture on its own, while OnDemand waits for `Update`. Set the texture asset to OnDemand in your project, and the script decides when the simulation steps, so a pause button only has to stop calling `Update`. From public-nightly build 27128313 (2026-12-03), an avatar or prop copy of a texture whose asset is set to Realtime gets switched to OnDemand and updated by the game on its own schedule, and changing `updateMode` from a script doesn't stop those updates, so a texture you pause this way has to be OnDemand before the content loads. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -493,11 +493,22 @@ using WasmScripting;
 public partial class PauseSimulation : WasmBehaviour
 {
     public CustomRenderTexture sim;
+    private bool paused;
+
+    void Start()
+    {
+        sim.updateMode = CustomRenderTextureUpdateMode.OnDemand;
+    }
 
     [ExternallyVisible]
-    public void SetPaused(bool paused)
+    public void SetPaused(bool value)
     {
-        sim.updateMode = paused ? CustomRenderTextureUpdateMode.OnDemand : CustomRenderTextureUpdateMode.Realtime;
+        paused = value;
+    }
+
+    void Update()
+    {
+        if (!paused) sim.Update();
     }
 }
 ```
@@ -506,7 +517,7 @@ Combine with [`CustomRenderTexture.updatePeriod`](/wasm/api/types/unityengine/cu
 
 ### updatePeriod
 
-The time between realtime updates, in seconds. Setting `updatePeriod` for ten steps per second keeps a cellular automaton readable and cheap. Written as a prop script.
+The time between realtime updates, in seconds. Setting `updatePeriod` for ten steps per second keeps a cellular automaton readable and cheap. A world's textures aren't copied per instance, so the setting takes effect there. From public-nightly build 27128313 (2026-12-03), an avatar or prop copy of a texture whose asset is set to Realtime is updated by the game at the period the asset had when it loaded, and a later `updatePeriod` change from a script doesn't retime it. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 

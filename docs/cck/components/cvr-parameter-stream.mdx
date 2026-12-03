@@ -154,6 +154,10 @@ These only work on avatars and props.
 | Seed Instance | Int | A number derived from the prop's instance id. |
 | Is Owner | Bool | `1` if you spawned the prop, or if the avatar is your own. |
 
+:::note[Coming in public-nightly]
+Since build 27128313 (2026-12-03), the game also streams the owner's player colors on avatars and props: Owner Primary Color, Owner Secondary Color and Owner Emission Color, each as separate R, G and B floats from `0` to `1`. The owner is the wearer or the spawner, and the emission color is the owner's primary color if they chose to use it as emission, otherwise their secondary color. [Parameter Streams](/avatars/parameter-streams/) lists their IDs.
+:::
+
 ### Transform
 
 These read the transform the Parameter Stream is on.

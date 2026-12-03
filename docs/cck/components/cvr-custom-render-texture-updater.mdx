@@ -13,8 +13,17 @@ This component calls [`Update()`](https://docs.unity3d.com/ScriptReference/Custo
 | Name                  | Type                  | Description |
 |-----------------------|-----------------------|-------------|
 | `customRenderTexture` | `CustomRenderTexture` | Texture to update each frame. The game skips the update while it is unassigned. |
+| `updatePeriod`        | `float`               | (coming in public-nightly) Seconds between updates, default `0`. At `0` or below the texture still updates every frame. |
+
+:::note[Coming in public-nightly]
+Since build 27128313 (2026-12-03), the component has an `updatePeriod` field. With a positive value it updates the texture at most once per period, measured in game time (`Time.time`). Lua scripts other than event scripts can read `updatePeriod` on any updater and set it on one in their own content.
+:::
 
 When the viewer's content filter blocks cameras for that content, the content filter removes this component (rule `Removable.Cameras`).
+
+:::note[Coming in public-nightly]
+Since build 27128313 (2026-12-03), when an avatar or prop loads and the game gives it its own copy of a Custom Render Texture, the copy's update and initialization materials also get their own copies if they reference a render texture, and those point at this content's render texture copies instead of the shared originals. A copy whose texture asset is set to Realtime is switched to OnDemand and updated by the game from the content's root object at the texture's `updatePeriod`, so it stops updating while that root is inactive. Changing that copy's `updateMode` or `updatePeriod` from a script afterwards doesn't stop or retime those updates.
+:::
 
 ## Related
 
