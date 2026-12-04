@@ -1,6 +1,6 @@
 ---
 title: "ChilloutVR on Linux"
-description: "Fixes for the problems Linux players and creators run into with ChilloutVR under Proton: video players, the yt-dlp breakage, VR runtimes, the CCK and more."
+description: "Fixes for the common problems Linux players and creators have with ChilloutVR under Proton: video players, videos that stop working after a yt-dlp update, VR, building with the CCK and more."
 tags: [linux, proton, troubleshooting]
 source: "ABI_RC.Core.Savior.CheckVR (Assembly-CSharp.dll)"
 ---
@@ -74,7 +74,16 @@ The game turns text-to-speech off when it detects Wine, because it relies on Win
 
 ## Building content with the CCK on Linux
 
-The CCK works in the native Linux Unity editor. Use the Unity version the CCK asks for (Unity 2022.3.58f1 for CCK 4), import the CCK and log in as usual. Uploads from Linux work since CCK 3.11 Preview 146, which fixed the API connection failing on Linux; if you are on an older CCK and uploads silently do nothing, update the CCK. For build problems, read the Unity editor log described on [Game Logs](/logs/#the-unity-editor-log-cck-builds).
+The CCK works in the native Linux Unity editor. Use the Unity version the CCK asks for (Unity 2022.3.58f1 for CCK 4), import the CCK and log in as usual.
+
+The one thing Linux users usually miss is the build target. ChilloutVR runs on Windows (under Proton too), so your avatars, props and worlds have to be built for Windows, but a Unity project on Linux starts out with Linux as its build target. The CCK only builds for Windows or Android, and won't build while the project targets Linux. To set it up:
+
+1. In Unity Hub, open Installs, pick the gear next to Unity 2022.3.58f1, choose Add modules and install Windows Build Support (Mono). Without this module Unity can't switch to Windows.
+2. Back in your project, switch the build target to Windows. The quickest way is the menu ChilloutVR CCK, then Utilities, then Switch Target Platform, then PC Windows. You can also pick Windows from the build target button in the CCK control panel's builder, or in Unity's own File, Build Settings window.
+
+The switch reimports the project once, which can take a while on a big project. After that, uploads from Linux work like they do on Windows.
+
+Uploads from Linux have worked since CCK 3.11 Preview 146, which fixed the API connection failing on Linux; if you are on an older CCK and uploads silently do nothing, update the CCK. For build problems, read the Unity editor log described on [Game Logs](/logs/#the-unity-editor-log-cck-builds).
 
 ## Related
 

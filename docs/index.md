@@ -15,7 +15,7 @@ cvr.wiki is an unofficial reference for people making ChilloutVR content, whethe
 | [WASM Scripting](/wasm/) | The sandboxed WASM runtime: API reference, examples, UdonSharp ports and the validator. |
 | [Lua Scripting](/lua/) | The MoonSharp Lua runtime: globals, events, bindings, permissions, examples and a changelog. |
 | [Game Logs](/logs/) | Where the game writes `Player.log`, how to open it and what to look for, plus the Unity editor log for CCK builds. |
-| [ChilloutVR on Linux](/linux/) | Fixes for playing and building under Proton: video players, the yt-dlp breakage, VR runtimes and the CCK. |
+| [ChilloutVR on Linux](/linux/) | Fixes for playing and building under Proton: video players, videos that stop working after a yt-dlp update, VR and the CCK. |
 
 ## Sources
 
