@@ -1,12 +1,12 @@
 {
   "pages": [
     "index",
-    "cck",
-    "avatars",
-    "lua",
-    "wasm",
-    "logs",
+    "about",
     "linux",
-    "about"
+    "logs",
+    "avatars",
+    "cck",
+    "lua",
+    "wasm"
   ]
 }
