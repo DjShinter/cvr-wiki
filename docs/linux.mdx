@@ -38,11 +38,27 @@ ChilloutVR resolves video links with yt-dlp, stored as `youtube-dl.exe` in the g
 
 The fix is to pin an older release that works and stop the game from replacing it:
 
-1. Download `yt-dlp.exe` from the last release that worked, for example [yt-dlp 2026.10.26](https://github.com/yt-dlp/yt-dlp/releases/tag/2026.10.26).
-2. Rename it to `youtube-dl.exe` and put it in `ChilloutVR_Data` inside the game folder (Steam's Manage, then Browse local files), replacing the one there.
-3. Make it read-only, for example with `chmod a-w youtube-dl.exe`. Wine reports a read-only file to the game, and the game skips its update for a read-only `youtube-dl.exe`.
+1. Download `yt-dlp.exe` from the last release that worked, for example [yt-dlp 2026.10.26](https://github.com/yt-dlp/yt-dlp/releases/tag/2026.10.26). Open Assets on the release page and pick the file named exactly `yt-dlp.exe`, the Windows build of about 22.5 MB. The game runs under Proton, so it needs the Windows build, not `yt-dlp_linux`.
 
-Remember to undo this once yt-dlp ships a release that works again (`chmod u+w youtube-dl.exe`), because a pinned old version eventually stops resolving YouTube links too. The game treats its JavaScript runtime bundle, `js-runtime.zip` in the same folder, the same way, so a read-only copy of that is left alone as well.
+   <img className="guide-shot light-only" src="/images/linux/ytdlp-step1-light.webp" alt="The Assets list of the yt-dlp 2026.10.26 release on GitHub, with the yt-dlp.exe row highlighted and magnified. Its size is about 22.5 MB." width="1200" height="619" loading="lazy" />
+   <img className="guide-shot dark-only" src="/images/linux/ytdlp-step1-dark.webp" alt="The Assets list of the yt-dlp 2026.10.26 release on GitHub, with the yt-dlp.exe row highlighted and magnified. Its size is about 22.5 MB." width="1200" height="619" loading="lazy" />
+
+2. Open the game folder. In your Steam library, right click ChilloutVR, then pick Manage, then Browse local files.
+
+   <img className="guide-shot light-only" src="/images/linux/ytdlp-step2-light.webp" alt="A Steam library with ChilloutVR right clicked and the menu open at Manage, then Browse local files." width="1200" height="662" loading="lazy" />
+   <img className="guide-shot dark-only" src="/images/linux/ytdlp-step2-dark.webp" alt="A Steam library with ChilloutVR right clicked and the menu open at Manage, then Browse local files." width="1200" height="662" loading="lazy" />
+
+3. Rename the download to `youtube-dl.exe` and move it into the `ChilloutVR_Data` folder there, replacing the file that is already in it.
+
+   <img className="guide-shot light-only" src="/images/linux/ytdlp-step3-light.webp" alt="A file manager open in ChilloutVR_Data, with youtube-dl.exe highlighted in the file list." width="1200" height="675" loading="lazy" />
+   <img className="guide-shot dark-only" src="/images/linux/ytdlp-step3-dark.webp" alt="A file manager open in ChilloutVR_Data, with youtube-dl.exe highlighted in the file list." width="1200" height="675" loading="lazy" />
+
+4. Make it read-only, either with `chmod a-w youtube-dl.exe` in a terminal or by setting Owner to Can View Content in the file's Properties, under Permissions. Wine reports a read-only file to the game, and the game skips its update for a read-only `youtube-dl.exe`.
+
+   <img className="guide-shot light-only" src="/images/linux/ytdlp-step4-light.webp" alt="A terminal running chmod a-w youtube-dl.exe, and a Properties window with Owner set to Can View Content." width="1200" height="498" loading="lazy" />
+   <img className="guide-shot dark-only" src="/images/linux/ytdlp-step4-dark.webp" alt="A terminal running chmod a-w youtube-dl.exe, and a Properties window with Owner set to Can View Content." width="1200" height="498" loading="lazy" />
+
+Remember to undo this once yt-dlp ships a release that works again (`chmod u+w youtube-dl.exe`, or Owner back to Can View & Modify Content), because a pinned old version eventually stops resolving YouTube links too. The game treats its JavaScript runtime bundle, `js-runtime.zip` in the same folder, the same way, so a read-only copy of that is left alone as well.
 
 ## VR with SteamVR, WiVRn or Monado
 
