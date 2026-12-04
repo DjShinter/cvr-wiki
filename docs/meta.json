@@ -6,6 +6,7 @@
     "lua",
     "wasm",
     "logs",
+    "linux",
     "about"
   ]
 }

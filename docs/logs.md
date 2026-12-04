@@ -58,4 +58,4 @@ Like the player log, Unity keeps the previous session next to it as `Editor-prev
 
 ## Related
 
-For script problems, [Compiler Errors and Debugging](/wasm/errors-and-debugging/) walks through WASM errors from the build to the game, and the [Lua section](/lua/) covers Lua scripting.
+On Linux, [ChilloutVR on Linux](/linux/) has fixes for the common Proton problems. For script problems, [Compiler Errors and Debugging](/wasm/errors-and-debugging/) walks through WASM errors from the build to the game, and the [Lua section](/lua/) covers Lua scripting.
