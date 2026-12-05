@@ -1,0 +1,18 @@
+{
+  "title": "Esimerkit",
+  "pages": [
+    "---Vaiheittaiset esimerkit---",
+    "01-hello-world",
+    "02-click-counter",
+    "03-timed-animator",
+    "04-racing-system",
+    "05-file-storage-notepad",
+    "06-networked-counter",
+    "---Kontekstin mukaan---",
+    "avatar",
+    "prop",
+    "world",
+    "---UdonSharp-sovitukset---",
+    "ports"
+  ]
+}

@@ -1,0 +1,36 @@
+---
+title: "CVR Material Updater"
+description: "Skriver hastighet og vinkelhastighet til shaderegenskaper på materialet til objektets Renderer."
+tags: [cck, components, rendering, materials]
+source: "ABI.CCK.Components.CVRMaterialUpdater (Assembly-CSharp.dll)"
+sourceHash: "fd5c19284b86"
+---
+
+CVR Material Updater skriver objektets bevegelse til to shadervektorer, `_CVR_Velocity` og `_CVR_Angular_Velocity`, på materialet til Renderer-komponenten på samme GameObject. Bruk den når en shader skal reagere på bevegelse.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+Ved `Start` ser komponenten etter en [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) på samme GameObject. Uten en Renderer gjør den ingenting.
+
+## Felt
+
+| Navn | Type | Standardverdi | Beskrivelse |
+|---|---|---|---|
+| `updateType` | `UpdateType` | `Update` | `Update` (0) kjører for hvert bilde og deler på `Time.deltaTime`. `FixedUpdate` (1) kjører for hvert fysikksteg og deler på `Time.fixedDeltaTime`. |
+
+## Shaderegenskaper
+
+| Egenskap | Verdi |
+|---|---|
+| `_CVR_Velocity` | `(lastPosition - position) / deltaTime`, i verdensenheter per sekund. Legg merke til fortegnet. Vektoren peker fra den gjeldende posisjonen tilbake til den forrige. |
+| `_CVR_Angular_Velocity` | Endringen i `rotation.eulerAngles` siden forrige oppdatering, i grader og uten å dele på tid. Overgangen mellom 359 og 0 grader gir for eksempel et stort hopp i verdien. |
+
+Komponenten skriver begge verdiene med `Renderer.material.SetVector`, slik at Renderer-komponenten får sin egen materialinstans. Deklarer dem som `float4`-egenskaper i shaderen. Ved første oppdatering er den forrige posisjonen i origo, så regn med en stor verdi rett etter at objektet er satt ut.
+
+## Relatert
+
+Se [CVR Material Driver](cvr-material-driver) og [CVR Global Shader Updater](cvr-global-shader-updater).
+
+## Kilde
+
+`ABI.CCK.Components.CVRMaterialUpdater` i `Assembly-CSharp.dll`.

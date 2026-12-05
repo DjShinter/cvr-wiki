@@ -1,0 +1,32 @@
+---
+title: "CVR Blitter Controller"
+description: "複数の CVR Blitter を指定した順序で実行します。"
+source: "ABI.CCK.Components.CVRBlitterController (Assembly-CSharp.dll)"
+sourceHash: "00862896d278"
+---
+
+複数の [CVR Blitter](cvr-blitter) の間に依存関係があるときは、CVR Blitter Controller を使います。メインカメラの描画直前に、各 CVR Blitter を指定された順序で実行します。
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## フィールド
+
+| 名前          | 型               | 説明 |
+|---------------|--------------------|-------------|
+| `cvrBlitters` | `List<CVRBlitter>` | 実行する CVR Blitter を順に並べたリストです。空の項目はスキップされます。 |
+
+## 動作
+
+`Awake` で、コントローラーはリスト内の各 CVR Blitter の `SetupBlitterForExternalControl()` を呼び出します。呼び出された CVR Blitter は自身の `Camera.onPreRender` ハンドラーを解除します。コントローラーは有効な間、自身のハンドラーを `Camera.onPreRender` に登録します。描画するカメラが `Camera.main` の場合に、リストの順序で各 CVR Blitter の `Execute` を呼び出します。
+
+閲覧側のコンテンツフィルターが対象コンテンツのカメラをブロックすると、ゲームはこのコンポーネントも除去します（`Removable.Cameras` ルール）。
+
+[CVR Material Data Provider](cvr-material-data-provider) など、ほかの描画コンポーネントも含めて順序を指定する場合は、[CVR Render Controller](cvr-render-controller) を使ってください。
+
+## 関連項目
+
+[CVR Blitter](cvr-blitter)、[CVR Render Controller](cvr-render-controller)、[CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) を参照してください。
+
+## ソース
+
+`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRBlitterController` です。

@@ -1,0 +1,32 @@
+---
+title: "CVR Advanced Avatar Settings Pointer"
+description: "Puntero antiguo para los activadores de Advanced Avatar Settings. Es una subclase vacía de CVR Pointer que está oculta del menú Add Component."
+source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsPointer (Assembly-CSharp.dll)"
+sourceHash: "3b32c18bc315"
+---
+
+Este puntero antiguo es una subclase vacía de [CVR Pointer](cvr-pointer). Los punteros que ya tengas seguirán funcionando. El componente está oculto del menú Add Component, así que para contenido nuevo usa CVR Pointer directamente.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Comportamiento
+
+Tanto en el CCK como en el juego, la clase se limita a heredar de `CVRPointer`.
+
+```csharp
+public class CVRAdvancedAvatarSettingsPointer : CVRPointer
+```
+
+Todos los campos y todo el comportamiento durante la ejecución vienen de [CVR Pointer](cvr-pointer). La versión del CCK solo añade un gizmo en el editor, una esfera pequeña de color cian con un radio de `0.015` que se dibuja en la posición del puntero.
+
+:::note[Legacy]
+El CCK oculta este componente del menú Add Component (`[AddComponentMenu("/")]`) sin marcarlo como obsoleto, así que los punteros que ya tengas siguen funcionando. Para contenido nuevo, usa [CVR Pointer](cvr-pointer).
+:::
+
+## Véase también
+
+Consulta [CVR Pointer](cvr-pointer) y [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
+
+## Código fuente
+
+`ABI.CCK.Components.CVRAdvancedAvatarSettingsPointer` en `Assembly-CSharp.dll`.

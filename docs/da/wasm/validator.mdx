@@ -1,0 +1,106 @@
+---
+title: Scriptvalidator
+description: Editor, der tjekker et C#-script skrevet med WasmBehaviour mod CVR's WASM-sandbox og viser, om det virker i verdener, props og avatarer.
+tags: [wasm, tool, validator]
+full: true
+sourceHash: "0e169378b0bc"
+---
+
+Indsæt eller indlæs dit C#-script her for at tjekke det, før du bygger. Validatoren finder alle de bundne API'er, scriptet bruger. For hver brug viser den, om den virker, ingen effekt har, fejler eller kræver en komponent, som spillet fjerner. Du får separate resultater for verdener, props og avatarer. Validatoren kompilerer også scriptet med CCK's eget WASM-buildmodul. Du får derfor de samme C#-kompileringsfejl som i Unity. AI-klienter kan køre de samme kontroller via et API eller MCP-serveren.
+
+API-dataene dækker de tilgængelige bindinger i det nuværende klientbuild (Unity 6000.3.26f1) og stubs fra CCK 4.0.3-Preview.2-WASM (WASM-modul 0.0.86). Dataene er kontrolleret mod klientbuildet public-scripting 2026-11-28 (build 27001621). Du bygger med en Unity-version fra 2021.3.19f1 til 2022.3.61f1, som er det interval, CCK understøtter. Selve spillet kører med 6000.3.26f1, så både de tilgængelige API'er og dokumentationslinkene følger den version.
+
+<ScriptValidator />
+
+## Sådan læser du resultatet
+
+De tre kort øverst viser, om scriptet virker i en verden, på en prop og på en avatar. Hvert kort viser, hvad der ligger bag resultatet. Klik på en forklaring for at flytte tekstmarkøren til den pågældende linje. Den valgte tilstand afgør, hvad der tæller som en fejl. Auto viser alle tre indholdstyper og markerer kun problemer, der forhindrer scriptet i at blive bygget eller indlæst, som fejl. Når du vælger World, Prop eller Avatar, markeres alle problemer for den valgte indholdstype som fejl. Brug den tilstand, når du ved, hvor scriptet skal køre.
+
+| Status | Betydning |
+| --- | --- |
+| Virker | Medlemmet er bundet for denne indholdstype, og adgangskontrollen kan godkende kaldet. |
+| Gør ingenting | Medlemmet er forbeholdt verdener. På en prop eller avatar kompileres og indlæses kaldet, men spillet bruger en stub. Kaldet returnerer nul, false, en tom værdi eller et objekt, der ikke er null, med referencen `0`. Der udløses ingen fejl. Validatoren markerer også konstruktører, der er forbeholdt verdener, f.eks. `new Material(...)` på props. |
+| Kaster en undtagelse | I det nuværende klientbuild gælder det alle medlemmer med adgangskontrol, når de bruges på en avatar, fordi avatarscripts mangler en ejerkontekst. Det gælder også de få medlemmer, der altid kaster `NotImplementedException` (`World.Name`, `Player.SetOriginPosition`), samt typer, som CCK-modulet mangler (`PhysicsMaterial`). |
+| Fjernes | Komponenttypen står ikke på tilladelseslisten for denne indholdstype. Spillet fjerner derfor komponenten fra det indlæste indhold, så `GetComponent` aldrig finder den. |
+| Begrænset | Medlemmet virker delvist her. Enten er kun nogle overbelastninger bundet for props og avatarer (f.eks. én overbelastning af `new Texture2D(...)`), eller også beholder spillet kun komponenten på din egen avatar. |
+
+Hold markøren over et API i editoren for at se typen af API, de tre statusmærker for tilgængelighed, adgangskontrollen forklaret i almindeligt sprog, komponentens tilladelsesliste og et link til siden i Unitys dokumentation. Tryk på Ctrl+Space, eller skriv et punktum, for at få forslag fra de tilgængelige bindinger. Tabellen under editoren viser alle de API'er, scriptet bruger, med de samme statusmærker.
+
+## Det kontrollerer validatoren
+
+Hver diagnose har et fast id. Andre værktøjer, der kører de samme kontroller, bruger de samme id'er.
+
+| Id | Alvorlighedsgrad | Kontrol |
+| --- | --- | --- |
+| `CVR0001` | Fejl | Klammer eller parenteser (`{` `(` `[`), der ikke er parret korrekt, eller en uafsluttet streng, interpoleret streng, tegnliteral eller blokkommentar. |
+| `CVR0002` | Fejl | En `using` for et navnerum, der mangler i sandboxen, f.eks. `System.IO` eller `System.Net`. |
+| `CVR0003` | Fejl | En type, der mangler i sandboxen, f.eks. `UnityEngine.Application` eller `System.IO.File`. |
+| `CVR0004` | Fejl | `[DllImport]`. Modulet kan ikke indlæse platformsafhængige biblioteker. |
+| `CVR0005` | Advarsel | Refleksion (`Activator.CreateInstance`, `Type.GetType`, `GetMethod`, `Reflection.Emit`, `dynamic`). Refleksion er slået fra i standardbuildet. |
+| `CVR0006` | Fejl | En scriptklasse nedarver fra `MonoBehaviour`, hvor den skal nedarve fra `WasmBehaviour`. |
+| `CVR0007` | Advarsel | Ingen klasser nedarver fra `WasmBehaviour`. |
+| `CVR0008` | Advarsel | En `WasmBehaviour`-klasse eller en type med `[WasmSerialized]` mangler `partial`. |
+| `CVR0009` | Advarsel | En Unity-hændelse, som WASM aldrig udløser, f.eks. `OnGUI` eller `OnApplicationQuit`. |
+| `CVR0010`, `CVR0011` | Info | De Unity- og spilhændelser, scriptet implementerer. |
+| `CVR0012` | Fejl | Et kald til et CVR API-medlem, der mangler i CCK's stubs. Validatoren viser det nærmeste match. |
+| `CVR0013` | Advarsel | Et medlem, som bindingerne for en bundet Unity-type ikke giver adgang til. Validatoren viser det nærmeste match. |
+| `CVR0014`, `CVR0015` | Advarsel | En variabel eller et felt med en type, der hverken er bundet, findes i CCK eller er deklareret i scriptet. |
+| `CVR0016` | Info | Et privat felt uden `[WasmSerialized]`. Feltet bevares ikke ved serialisering. |
+| `CVR0017` | Advarsel | En type til brugerfladen uden egen bindingsklasse, f.eks. `UnityEngine.UI.Button`. |
+| `CVR0018` til `CVR0021` | Info, advarsel | Kontroller af `[ExternallyVisible]`. En offentlig hændelsesmetode kan have brug for attributten. Validatoren gør også opmærksom på attributten på en metode, der ikke er offentlig eller tager mere end ét argument, samt på metoder, der kaldes ved navn og mangler attributten. |
+| `CVR0101` | Advarsel eller fejl | Et API, der er forbeholdt verdener, bruges et sted, hvor det ingen effekt har. |
+| `CVR0102` | Advarsel eller fejl | En komponent, som spillet fjerner fra indhold af en bestemt type. |
+| `CVR0103` | Info eller fejl | Et API, der fejler for en bestemt indholdstype. |
+| `CVR0104` | Advarsel | En komponent, som spillet kun beholder på din egen avatar. |
+| `CVR0105` | Info eller advarsel | Et medlem, hvor kun nogle af overbelastningerne er bundet for props og avatarer. I det nuværende klientbuild gælder det ingen medlemmer. |
+
+[Kompileringsfejl og fejlfinding](errors-and-debugging.md) forklarer hvert id og den tilhørende rettelse, gennemgår de mest almindelige C#-kompileringsfejl og viser, hvordan du finder fejl i et script, der kompilerer, men fejler i spillet.
+
+For at finde de API'er, scriptet bruger, udleder validatoren variablernes typer fra deklarationer, parametre, felter, egenskaber, `foreach`-løkker, `var x = new T()`, `GetComponent<T>()` og CVR-metodernes returtyper. Den følger kæder som `hit.collider.attachedRigidbody` og slår medlemmer op i de bundne basistyper. Når du skriver `camera.transform`, finder den derfor `Component.transform`. Den skelner mellem læsning og skrivning af en egenskab, fordi de to handlinger ofte har hver sin adgangskontrol.
+
+## Begrænsninger
+
+C#-kompileringsfejlene (id'er, der begynder med `CS`, samt `WASM`-id'er fra CCK's kildegenerator) kommer fra en kompilering mod CCK's WASM-modul. Kompilatoren kontrollerer derfor overbelastninger, argumenttyper og generiske typebegrænsninger. ChilloutVR-kontrollerne (id'er, der begynder med `CVR`) gennemgår ét script ad gangen. Derfor vises en type fra et af dine andre scripts som ukendt i editoren. API'et kan modtage flere filer på én gang. Hvis validatoren ikke kan afgøre typen af et udtryk, f.eks. en LINQ-kæde eller de fleste returværdier fra metoder på Unity-typer, stopper den gennemgangen af kæden dér uden at vise en diagnose.
+
+Unity-værdityper som `Vector3`, `Quaternion` og `Color` kopieres gennem den lineære hukommelse og er implementeret i gæsten. Validatoren hverken viser eller kontrollerer dem. Værdier af enumtyper overføres som heltal og bliver heller ikke kontrolleret.
+
+Validatoren kontrollerer konstruktører på samme måde som andre medlemmer. I et prop-script vises `new Material(...)` eller `new GameObject()` derfor med status Gør ingenting. Et kald til `new` uden parametre for en værditype som `Vector3` kalder ingen funktion i selve spillet og bliver derfor aldrig markeret.
+
+## Del et script
+
+Når du ændrer noget i editoren, gemmes scriptet i sidens adresse. Den, der åbner adressen, ser derfor det samme som dig. Brug Copy link til at kopiere adressen til udklipsholderen. Scriptet ligger komprimeret i delen efter `#`.
+
+Brug `?example=<key>` for at åbne et eksempel direkte. Nøglerne er `hello`, `counter`, `animator`, `notepad`, `netcounter`, `clicker`, `idle`, `visual-novel`, `turn-based`, `rpg`, `networked-rpg`, `avatar-toggle`, `prop-dice` og `bad`. Eksemplerne til avatarer og props vælger også den tilsvarende indholdstype. F.eks. åbner `/wasm/validator?example=rpg` et grundeksempel på et rollespil for én spiller.
+
+## Dine scripts bliver ikke gemt
+
+Hvert script, du tjekker her, sendes til cvr.wikis server til kompilering. Serveren kompilerer det i hukommelsen og kasserer det sammen med svaret. Hverken scripts eller resultater bliver gemt eller logget.
+
+## API til AI-klienter
+
+AI-assistenter og kodeagenter kan køre de samme kontroller, hvis de kan nå cvr.wiki. Mange AI-sandboxe giver kun adgang til en fast liste over websteder. Hvis assistenten ikke kan nå siden, kan den give dig scriptet og bede dig indsætte det i validatoren ovenfor. Du kan også give adgang til `cvr.wiki` i assistentens indstillinger eller tilføje MCP-serveren som en forbindelse.
+
+På MCP-serveren `https://cvr.wiki/api/mcp` ligger værktøjet `validate_script` sammen med dokumentationsværktøjerne. Tilføj serveren i din klient som en MCP-server med Streamable HTTP.
+
+Send en JSON-anmodning til `POST https://cvr.wiki/api/validate`. Brug `GET` på samme adresse for at få en kort vejledning.
+
+| Felt | Betydning |
+| --- | --- |
+| `code` | C#-kildekoden til ét script. |
+| `files` | `[{ "name": "Foo.cs", "code": "..." }]` til scripts, der refererer til hinanden. De kompileres sammen. |
+| `target` | `auto` (standard), `world`, `prop` eller `avatar`. Auto viser resultater for alle tre indholdstyper og kompilerer scriptet som et verdensscript. |
+
+Svaret indeholder `success`, et `summary` for World, Prop og Avatar og `diagnostics`. Hver diagnose har felterne `id`, `source` (`roslyn` for C#-kompilatoren og `cvr` for ChilloutVR-kontrollerne), `severity`, `message`, `file`, `line`, `column`, `endLine` og `endColumn`.
+
+API'et er beregnet til AI-klienter. Anmodninger skal derfor enten angive en AI-klient i `User-Agent` (f.eks. Claude, ChatGPT, Gemini eller Copilot) eller gå via MCP-serveren. Hver klient kan køre 60 kontroller pr. minut og 2.000 pr. dag, og en enkelt anmodning må højst indeholde 20 filer og 200.000 tegn.
+
+```bash title="Example request"
+curl -s https://cvr.wiki/api/validate \
+  -H 'content-type: application/json' \
+  -H 'user-agent: Claude-User (+https://claude.ai)' \
+  -d '{"target":"prop","code":"using WasmScripting; public partial class Hello : WasmBehaviour { void Start() { UnityEngine.Debug.Log(\"hi\"); } }"}'
+```
+
+## Se også
+
+I [Bindingskataloget](api/bindings-surface.mdx) kan du slå alle bundne typer og medlemmer op og se de samme statusmærker. Hvis du skal undersøge et problem nærmere, så brug [Kompileringsfejl og fejlfinding](errors-and-debugging.md) og [Fejlfinding](troubleshooting.md). Reglerne bag validatorens kontroller er beskrevet under [API'er uden bindinger](api/not-exposed.md), [Hændelser](events.md), [Tilladelser](permissions.md) og [API-konventioner](api-conventions.md).

@@ -1,0 +1,36 @@
+---
+title: "Force Applicator"
+description: "Utövar en konstant kraft på ett objekt med Rigidbody längs en lokal vektor. Kraften kan begränsas till insidan av en Fluid Volume."
+tags: [cck, components, physics]
+source: "ABI.CCK.Components.ForceApplicator (Assembly-CSharp.dll)"
+sourceHash: "610e3d2947d0"
+---
+
+En Force Applicator utövar kraft på en Rigidbody i en lokal riktning vid varje fysiksteg. Använd komponenten för raketmotorer, vattenjet eller propellrar. Om du kryssar i Only While Submerged verkar kraften bara när komponenten befinner sig i en [Fluid Volume](fluid-volume).
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Fält
+
+| Namn | Typ | Beskrivning |
+|------|-----|-------------|
+| `target` | `Rigidbody` | Den Rigidbody som kraften verkar på. |
+| `forceVector` | `Vector3` | Kraftens riktning i spelobjektets lokala koordinater. |
+| `strength` | `float` | Multiplikator för `forceVector`. Ett negativt värde vänder kraftens riktning. |
+| `onlyWhenSubmerged` | `bool` | Kraften verkar bara när spelobjektet befinner sig i en Fluid Volume. |
+
+## Beteende
+
+Vid varje `FixedUpdate` kontrollerar komponenten om `target` är angivet och om objektet är nedsänkt eller `onlyWhenSubmerged` är av. Om båda villkoren är uppfyllda anropar den `target.AddForceAtPosition(transform.TransformDirection(forceVector) * strength, transform.position)`. Kraften verkar vid spelobjektets position. Om du placerar komponenten vid sidan av målets masscentrum får kraften alltså också målet att rotera. Placera den på mittlinjen om du bara vill få målet att röra sig rakt fram.
+
+Komponenten håller reda på vilka vätskevolymer objektet befinner sig i genom händelser vid inträde och utträde. Bara volymens huvudutlösare räknas (`FluidVolume.IsMainTrigger`). Volymer som har förstörts tas bort från listan vid varje fysiksteg. Om `onlyWhenSubmerged` är på och spelobjektet saknar Collider lägger `Start` till en `SphereCollider` med radien `0.0125` som utlösare så att komponenten kan ta emot händelserna.
+
+Force Applicator ger bara drivkraft. Använd [Physics Influencer](physics-influencer) för att ge objektet lyftkraft.
+
+## Gizmos
+
+I redigeraren visar en gul linje `forceVector` multiplicerad med `max(strength * 0.001, 0.25)`. I spelet visas en gul pil i kraftens riktning. Pilen vänder när `strength` är negativt.
+
+## Relaterat
+
+Se [Gravity Zone](gravity-zone) om du vill ändra gravitationen för allt inom ett område. Koden finns i `ABI.CCK.Components.ForceApplicator` i `Assembly-CSharp.dll`.

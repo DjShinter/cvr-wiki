@@ -1,0 +1,95 @@
+---
+title: "Game Instance Controller"
+description: "Permite criar modos de jogo em equipe com contagem regressiva após a confirmação, rodadas, condições de encerramento e eventos de equipe."
+tags: [cck, components, gameplay, world]
+source: "ABI.CCK.Components.GameInstanceController (Assembly-CSharp.dll)"
+sourceHash: "68f4211e4bd2"
+---
+
+O Game Instance Controller gerencia partidas em equipe acompanhadas pelo servidor. Adicione o componente a um objeto no mundo e defina as equipes. Ele cuida da confirmação de que os jogadores estão prontos, das rodadas e da condição de encerramento, e dispara UnityEvents no início e no fim de cada partida e rodada. Para mostrar o estado da partida aos jogadores, use também um [Score Board Controller](score-board-controller). Para modos de eliminação, use o [Combat System](combat-system).
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Campos globais
+
+| Nome | Tipo | Padrão | Descrição |
+| --- | --- | --- | --- |
+| `referenceID` | `string` | novo GUID | Gerado em `Reset()`. O servidor usa esse ID para identificar o controle. Deixe o valor gerado automaticamente. |
+| `teams` | `List<Team>` | vazio | Lista de equipes. Veja os campos abaixo. |
+| `balanceTeamJoin` | `bool` | `false` | Novos jogadores entram na equipe com menos integrantes. |
+| `autoBalanceTeams` | `bool` | `false` | Jogadores podem mudar de equipe conforme outros jogadores entram. |
+| `readyPercentage` | `float` | `0.5` | Fração de jogadores que precisam estar prontos para iniciar a contagem regressiva. |
+| `readyTimer` | `int` | `60` | Segundos entre atingir a fração de jogadores prontos e começar a partida. |
+| `gameControllerType` | `GameControllerType` | `Default` | Use `Default` (0) para partidas por pontos e `CombatSystemController` (128) para partidas com [Combat System](combat-system). |
+| `gameType` | `GameType` | `Single` | `Single` (0) usa uma rodada por partida. `Rounds` (1) continua até uma equipe ganhar `roundsToWin` rodadas. |
+| `roundsToWin` | `int` | `1` | Número de rodadas que uma equipe precisa ganhar para vencer a partida. |
+| `endCondition` | `EndCondition` | `Score` | Condição de encerramento. Veja os valores abaixo. |
+| `endScore` | `int` | `0` | Pontuação que encerra uma rodada. |
+| `endTime` | `int` | `0` | Duração da rodada em segundos. |
+
+### Condições de encerramento
+
+| Valor | Significado |
+| --- | --- |
+| `Score` (0) | A rodada termina quando uma equipe atinge `endScore`. |
+| `Time` (1) | A rodada termina após `endTime` segundos. |
+| `TimeOrScore` (2) | A rodada termina quando o tempo acaba ou a pontuação é atingida, o que acontecer primeiro. |
+| `Elimination` (3) | Só no Combat System. A rodada termina quando resta uma única equipe. |
+| `TimeOrElimination` (4) | Só no Combat System. A rodada termina por tempo ou eliminação, o que acontecer primeiro. |
+
+## Campos de equipe
+
+| Nome | Tipo | Descrição |
+| --- | --- | --- |
+| `index` | `int` | ID da equipe enviado ao servidor. |
+| `name` | `string` | Nome exibido. |
+| `color` | `Color` | Cor da equipe. |
+| `playerLimit` | `int` | Número máximo de jogadores na equipe. |
+| `startingScore` | `int` | Pontuação inicial da equipe. |
+| `teamJoinedEvent`, `teamLeaveEvent` | `UnityEvent` | Um jogador entrou ou saiu da equipe. |
+| `teamWinRoundEvent`, `teamWinGameEvent` | `UnityEvent` | Disparam na equipe vencedora ao fim de uma rodada ou partida, respectivamente. |
+
+:::note
+A classe `Team` do CCK também serializa `teamMemberReadyEvent` e `teamMemberUnReadyEvent`. Esses eventos nunca disparam porque a classe `Team` do jogo não tem esses campos.
+:::
+
+## Eventos globais
+
+| Nome | Quando dispara |
+| --- | --- |
+| `gameStarted` | O servidor inicia a partida. |
+| `roundStarted` | Uma rodada começa. Antes disso, a pontuação de todas as equipes volta a `0` e o Combat System faz os jogadores reaparecerem, se necessário. |
+| `roundEnded` | A rodada termina. Em seguida, dispara o `teamWinRoundEvent` da equipe vencedora. |
+| `gameEnded` | A partida termina. Em seguida, dispara o `teamWinGameEvent` da equipe vencedora. |
+
+Esses eventos serializados passam pelo mesmo filtro de conteúdo que o jogo usa para outros UnityEvents.
+
+## Métodos
+
+Os métodos são públicos e você pode ligá-los a um evento personalizado de um [CVR Interactable](cvr-interactable) ou a um UnityEvent. Por exemplo, você pode criar um botão para entrar em cada equipe.
+
+| Método | Descrição |
+| --- | --- |
+| `TryJoinTeam(int)` | Entra na equipe que ocupa a posição indicada na lista, se ela existir. |
+| `JoinTeamAutoBalance()` | Deixa o servidor escolher uma equipe. |
+| `LeaveTeam()` | Sai da equipe atual. |
+| `StartGame()` | Pede ao servidor que inicie a partida sem esperar a confirmação dos jogadores. |
+| `ToggleReady()` | Alterna o estado de prontidão do jogador local. A tecla F4 também chama esse método. |
+| `OwnScore(int)` | Soma o valor à pontuação da equipe do jogador local. |
+| `EnemyScore(int)` | Soma o valor à pontuação de todas as equipes das quais o jogador local não faz parte. |
+
+O jogo envia as alterações de pontuação ao servidor como modificadores de pontuação. Elas só funcionam enquanto você está conectado a uma instância. Entre em uma instância para testar a pontuação.
+
+## Integração com o Animator
+
+Se o mesmo GameObject tiver um `Animator` com um controlador atribuído, o jogo escreve os parâmetros abaixo nele. Você pode usar animações para exibir a pontuação ou uma contagem regressiva sem escrever scripts.
+
+| Parâmetro | Valor |
+| --- | --- |
+| `teamScore0`, `teamScore1`, ... | Pontuação atual de cada equipe, conforme sua posição em `teams`. |
+| `status` | Estado atual da partida. `0` indica espera por jogadores, `5` indica a fase de confirmação, `7` marca o início da rodada e `10` indica uma partida em andamento. |
+| `timer` | Temporizador da rodada em segundos. |
+
+## Veja também
+
+Um [Control Point](control-point) armazena as configurações de um ponto de captura associado a esse controle. O código fica em `ABI.CCK.Components.GameInstanceController` e `ABI.CCK.Components.Team`, em `Assembly-CSharp.dll`.

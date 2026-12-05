@@ -1,0 +1,32 @@
+---
+title: "CVR Line Renderer Helper"
+description: "Définit la position des sommets d’un LineRenderer à partir d’une liste de Transform à chaque LateUpdate."
+tags: [cck, components, rendering]
+source: "ABI.CCK.Components.CVRLineRendererHelper (Assembly-CSharp.dll)"
+sourceHash: "f1c1b856c261"
+---
+
+CVR Line Renderer Helper copie à chaque image les positions d’une liste de Transform dans un [LineRenderer](https://docs.unity3d.com/ScriptReference/LineRenderer.html). Utilisez-le pour tracer une ligne entre des os ou des objets mobiles sans écrire de script.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Champs
+
+| Nom | Type | Description |
+|----------------|-------------------|-------------|
+| `lineRenderer` | `LineRenderer` | Ligne cible. Si le champ est vide, le composant ne fait rien. |
+| `points` | `List<Transform>` | Liste de Transform dont les positions forment les sommets de la ligne, dans l’ordre. |
+
+## Comportement
+
+Dans `Start`, le composant fixe le `positionCount` de la ligne au nombre d’entrées dans `points`. Puis, à chaque `LateUpdate`, il écrit la position de chaque entrée renseignée dans le sommet suivant. Si la ligne n’utilise pas le repère du monde, il convertit d’abord les positions dans le repère local du LineRenderer.
+
+Les entrées vides sont ignorées, mais elles comptent tout de même dans `positionCount`. Les derniers sommets gardent donc leur ancienne position. Renseignez chaque entrée ou supprimez les entrées vides de la liste.
+
+## Voir aussi
+
+Voir [CVR Material Updater](cvr-material-updater).
+
+## Source
+
+`ABI.CCK.Components.CVRLineRendererHelper` dans `Assembly-CSharp.dll`.

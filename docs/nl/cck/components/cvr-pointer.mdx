@@ -1,0 +1,44 @@
+---
+title: "CVR Pointer"
+description: "Maakt van een Transform een pointer die triggers voor geavanceerde avatarinstellingen en schakelstanden, interactables en contacten activeert."
+source: "ABI.CCK.Components.CVRPointer (Assembly-CSharp.dll)"
+sourceHash: "9796a4c8069d"
+---
+
+Met CVR Pointer maak je van een GameObject een pointer die triggers kan activeren. Je geeft de pointer een tekenreeks `type` en een `value`. Elke trigger of interactable die dit type toestaat, reageert wanneer de pointer het gebied binnenkomt, erin blijft of het verlaat.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+Je kunt maar één CVR Pointer per GameObject toevoegen (`DisallowMultipleComponent`). De editor tekent de pointer als een kleine blauwe bol.
+
+## Velden
+
+| Naam    | Type     | Standaard | Beschrijving |
+|---------|----------|---------|-------------|
+| `type`  | `string` |         | Vrij te kiezen label. Triggers hebben een lijst met toegestane pointertypen en reageren alleen op pointers met een type op die lijst. |
+| `value` | `float`  | `0`     | Waarde die de pointer meegeeft. Triggers en contactontvangers kunnen deze uitlezen. Je kunt de waarde animeren, waarna het spel de wijzigingen overneemt. |
+
+## Gedrag
+
+Bij `Start` zet het spel de pointer om in een of meer contactzenders (`PointerToContact.Create`). Elke zender krijgt het `type` en de `value` van de pointer mee.
+
+De vorm van de zender hangt af van de andere componenten op het GameObject. Met een collider neemt de zender de vorm daarvan over. Het spel schakelt de collider uit, tenzij een andere component die nog nodig kan hebben. Zonder collider gebruikt het spel een kleine puntzender. Bij een Particle System dienen de deeltjes als pointer via een pool van twee bolvormige zenders (straal `0.5`). Onder een [CVR Spawnable](cvr-spawnable) koppelt het spel de eigenaar van de pointer aan die spawnable.
+
+Verandert de `value` van een pointer, bijvoorbeeld door een animatie, dan krijgen de zenders de nieuwe waarde. Het spel vult de eigenschappen `OwnerId` en `SourceContentType` zelf in wanneer het de pointer aanmaakt. Laat die waarden staan.
+
+:::caution[MagicaCloth]
+De Inspector van de CCK toont een fout als er een MagicaCloth-component op hetzelfde GameObject of een bovenliggend object zit. De pointer werkt dan mogelijk anders dan bedoeld.
+:::
+
+## Componenten die pointers gebruiken
+
+| Component | Gebruik van pointers |
+|-----------|----------------------|
+| [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) | Filtert op toegestane pointertypen. |
+| [CVR Toggle State Trigger](cvr-toggle-state-trigger) | Gebruikt hetzelfde filter voor interacties die schakelstanden wijzigen. |
+| [CVR Spawnable Trigger](cvr-spawnable-trigger) | Gebruikt hetzelfde filter voor synchronisatiewaarden van spawnables. |
+| [CVR Interactable](cvr-interactable) | Pointertriggers kunnen zich beperken tot een lijst `allowedPointer`. |
+
+## Zie ook
+
+De code staat in `ABI.CCK.Components.CVRPointer` en `NAK.Contacts.PointerToContact` in `Assembly-CSharp.dll`. Zie ook [CVR Interactable](cvr-interactable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) en [CVR Toggle State Trigger](cvr-toggle-state-trigger).

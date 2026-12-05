@@ -1,0 +1,36 @@
+---
+title: "CVR Material Updater"
+description: "Schreibt die Geschwindigkeit und Winkeländerung eines Spielobjekts in Shader-Eigenschaften am Material seines Renderers."
+tags: [cck, components, rendering, materials]
+source: "ABI.CCK.Components.CVRMaterialUpdater (Assembly-CSharp.dll)"
+sourceHash: "fd5c19284b86"
+---
+
+Der CVR Material Updater schreibt die Bewegung des Spielobjekts in zwei Shader-Vektoren am Renderer desselben Spielobjekts, `_CVR_Velocity` und `_CVR_Angular_Velocity`. Verwende ihn, wenn ein Shader auf Bewegung reagieren soll.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+Bei `Start` sucht die Komponente einen [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) am eigenen Spielobjekt. Ohne Renderer bleibt sie wirkungslos.
+
+## Felder
+
+| Name | Typ | Standardwert | Beschreibung |
+|--------------|--------------|----------|-------------|
+| `updateType` | `UpdateType` | `Update` | `Update` (0) läuft in jedem Frame und teilt durch `Time.deltaTime`. `FixedUpdate` (1) läuft bei jedem Physik-Tick und teilt durch `Time.fixedDeltaTime`. |
+
+## Shader-Eigenschaften
+
+| Eigenschaft | Wert |
+|-------------------------|-------|
+| `_CVR_Velocity` | `(lastPosition - position) / deltaTime`, in Welteinheiten pro Sekunde. Achte auf das Vorzeichen. Der Vektor zeigt von der aktuellen Position zurück zur vorherigen. |
+| `_CVR_Angular_Velocity` | Differenz von `rotation.eulerAngles` seit dem letzten Tick in Grad, ohne Division durch die Zeit. Beim Umschlag der Eulerwinkel, etwa von 359 auf 0, entsteht ein großer Sprung. |
+
+Die Komponente schreibt beide Werte mit `Renderer.material.SetVector`. Dadurch erhält der Renderer eine eigene Materialinstanz. Deklariere die beiden Eigenschaften im Shader als `float4`. Beim ersten Tick gilt der Koordinatenursprung als vorherige Position. Rechne deshalb direkt nach dem Spawnen mit einem einmalig großen Wert.
+
+## Siehe auch
+
+Siehe [CVR Material Driver](cvr-material-driver) und [CVR Global Shader Updater](cvr-global-shader-updater).
+
+## Quelle
+
+`ABI.CCK.Components.CVRMaterialUpdater` in `Assembly-CSharp.dll`.

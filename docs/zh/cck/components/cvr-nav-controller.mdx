@@ -1,0 +1,38 @@
+---
+title: "CVR Nav Controller"
+description: "让 Unity 的 NavMeshAgent 前往指定目标，或沿巡逻路线移动。"
+source: "ABI.CCK.Components.CVRNavController (Assembly-CSharp.dll)"
+sourceHash: "ad071e3e4495"
+---
+
+CVR Nav Controller 每帧设置 [NavMeshAgent](https://docs.unity3d.com/ScriptReference/AI.NavMeshAgent.html) 的目的地。你可以让它前往选定的目标，也可以让它依次经过列表中的巡逻点，走完后从头开始。
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## 字段
+
+| 名称 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `navMeshAgent` | `NavMeshAgent` | | 受此组件控制的导航代理。留空时组件不会执行导航。 |
+| `navTargetList` | `Transform[]` | | 导航代理可以前往的目标。 |
+| `navTargetIndex` | `int` | `0` | 当前目标在 `navTargetList` 中的索引。 |
+| `patrolPoints` | `Transform[]` | | 按顺序经过的巡逻点。 |
+| `patrolPointIndex` | `int` | `0` | 当前巡逻点的索引。巡逻时会自动推进，你也可以手动设置。 |
+| `patrolPointCheckDistance` | `float` | `0.5` | 判定到达巡逻点的距离，单位为米。 |
+| `patrolEnabled` | `bool` | `false` | 启用巡逻模式。开启时会忽略 `navTargetList`。 |
+
+## 运行方式
+
+开启 Patrol Enabled 后，每次 `Update` 都会把目的地设为 `patrolPoints[patrolPointIndex]`。当 CVR Nav Controller 自身的 Transform 与巡逻点的距离进入 `patrolPointCheckDistance` 范围时，索引就会移到下一项。到达最后一项后，索引会回到 `0`。距离以控制器的 Transform 为准，所以请把组件放在导航代理所在的 GameObject 上。
+
+关闭巡逻后，目的地为 `navTargetList[navTargetIndex]`。这个索引不会自动变化，请用动画、[CVR Interactable](cvr-interactable) 或脚本设置它。
+
+如果当前索引越界或指向空条目，这一帧就不会更新目的地，巡逻模式下的索引也会停止推进。请确保两个列表都没有空项。
+
+## 相关组件
+
+参见 [CVR Movement Driver](cvr-movement-driver) 和 [CVR Parameter Stream](cvr-parameter-stream)。
+
+## 源码
+
+`ABI.CCK.Components.CVRNavController` 位于 `Assembly-CSharp.dll`。

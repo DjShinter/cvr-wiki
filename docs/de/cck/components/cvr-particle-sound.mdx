@@ -1,0 +1,42 @@
+---
+title: "CVR Particle Sound"
+description: "Spielt einen zufällig ausgewählten Audioclip an der Position eines Partikels ab, sobald es entsteht oder verschwindet."
+source: "ABI.CCK.Components.CVRParticleSound (Assembly-CSharp.dll)"
+sourceHash: "616a68c44156"
+---
+
+CVR Particle Sound überwacht eine Particle System-Komponente und spielt bei jedem neu erzeugten oder verschwundenen Partikel einen zufällig ausgewählten [Audioclip](https://docs.unity3d.com/ScriptReference/AudioClip.html) an dessen Position ab. Verwende die Komponente, wenn der Ton direkt von den Partikeln ausgehen soll, etwa bei Funken oder Einschlägen.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+Die Komponente gehört zur ausblendbaren Kategorie `Audio`. Spieler, deren Inhaltsfilter Audio entfernt, hören sie daher gar nicht.
+
+## Felder
+
+| Name | Typ | Standardwert | Beschreibung |
+|------|-----|--------------|--------------|
+| `particleSystem` | `ParticleSystem` | | Partikelsystem, das überwacht wird. Pflichtfeld. |
+| `spawnSound` | `AudioClip[]` | | Clips, aus denen für jedes neue Partikel zufällig einer ausgewählt wird. Lass die Liste leer, wenn beim Erzeugen kein Ton erklingen soll. |
+| `spawnPlaybackVolume` | `float` | `1` | Lautstärke beim Erzeugen eines Partikels. |
+| `spawnAudioSourceReference` | `AudioSource` | | Optionale AudioSource, deren Einstellungen für Rolloff, Spatial Blend und 3D beim Erzeugen eines Partikels übernommen werden. |
+| `minSpawnAudioPitch` | `float` | `1` | Untergrenze für die zufällige Tonhöhe beim Erzeugen eines Partikels. |
+| `maxSpawnAudioPitch` | `float` | `1` | Obergrenze für die zufällige Tonhöhe beim Erzeugen eines Partikels. |
+| `dieSound` | `AudioClip[]` | | Clips, aus denen beim Verschwinden eines Partikels zufällig einer ausgewählt wird. Lass die Liste leer, wenn dabei kein Ton erklingen soll. |
+| `diePlaybackVolume` | `float` | `1` | Lautstärke beim Verschwinden eines Partikels. |
+| `dieAudioSourceReference` | `AudioSource` | | Optionale AudioSource als Vorlage für den Ton beim Verschwinden eines Partikels. |
+| `minDieAudioPitch` | `float` | `1` | Untergrenze für die zufällige Tonhöhe beim Verschwinden eines Partikels. |
+| `maxDieAudioPitch` | `float` | `1` | Obergrenze für die zufällige Tonhöhe beim Verschwinden eines Partikels. |
+
+Die Spielklasse hat außerdem das boolesche Feld `simulateSpeedOfSound`, das die Wiedergabe je nach Entfernung verzögert. Das CCK serialisiert es nicht, deshalb bleibt es bei hochgeladenen Inhalten auf `false`.
+
+## Verhalten
+
+In `Start` legt das Spiel fest, wie es den Ton zuordnet. Unter einem [CVR Avatar](cvr-avatar) verwendet es `Avatar`, unter einem [CVR Spawnable](cvr-spawnable) verwendet es `Spawnable` und andernfalls `World`. Sind beide Komponenten vorhanden, hat das Spawnable Vorrang. Die Zuordnung bestimmt, welche Lautstärkekategorie und welche Audiofilter gelten. Danach entfernt sich die Komponente selbst, wenn `particleSystem` fehlt oder das Partikelsystem den Simulationsraum `Custom` ohne zugewiesenen Transform nutzt.
+
+Bei jedem `Update` vergleicht die Komponente die Zufallsseeds der aktuellen Partikel mit denen aus dem vorigen Frame. Über den Audio-Manager des Spiels spielt sie für jedes neue oder verschwundene Partikel einen einzelnen Ton ab. Die Tonhöhe wählt sie zufällig zwischen dem jeweiligen Minimum und Maximum. Im Simulationsraum `Local` oder `Custom` hängt der Ton am zugehörigen Transform und folgt den Partikeln. Bei `World` erklingt er an einer festen Position in der Welt.
+
+Du kannst die Töne im Play Mode vorhören, weil das CCK im Editor in `Update` die Methode `AudioSource.PlayClipAtPoint` verwendet. Die Tonhöhe und die Einstellungen der als Vorlage zugewiesenen AudioSources greifen erst im Spiel. Nach dem Upload kann es daher anders klingen als in der Vorschau.
+
+## Siehe auch
+
+Die Komponente ist `ABI.CCK.Components.CVRParticleSound` in `Assembly-CSharp.dll`. Weitere Möglichkeiten, Ton aus deinen Inhalten zu steuern, findest du unter [CVR Audio Driver](cvr-audio-driver) und [CVR Audio Material Parser](cvr-audio-material-parser).

@@ -1,0 +1,20 @@
+---
+title: "Promptgenerator"
+description: "Lav en prompt til en AI-assistent, der skal skrive CVR WASM-kode til en bestemt opgave. Vælg målet, de krav koden skal opfylde, og det værktøj, du bruger. Kopiér derefter prompten."
+tags: [wasm, ai, prompt, tool]
+sourceHash: "e3b1b8230297"
+---
+
+Udfyld formularen nedenfor, og indsæt den genererede prompt i Claude, Gemini, ChatGPT eller din lokale model. Prompten indeholder altid adressen til dokumentationen, så AI-assistenten ved, hvor den kan finde aktuelle oplysninger om API'et.
+
+<Aside type="tip">
+Du finder systemprompten på siden [Skriv scripts med AI](/wasm/ai-assisted-authoring/). Du skal kun sætte den op én gang pr. projekt, Gem eller sæt tilpassede instruktioner. Brug denne side til at lave den brugerbesked, du sender for hver opgave, når systemprompten er på plads.
+</Aside>
+
+<PromptBuilder />
+
+## Sammenhæng med resten af dokumentationen
+
+Sæt systemprompten op én gang i dit værktøj som projektinstruktioner, tilpassede instruktioner eller en Modelfile med `SYSTEM`. Følg vejledningen i [Skriv scripts med AI](/wasm/ai-assisted-authoring/#what-the-ai-must-understand-before-it-writes-a-line). Derefter bruger du formularen ovenfor til at lave den brugerbesked, du sender for hvert script.
+
+Hvis AI-assistenten er i tvivl om et medlem, slår den det op i [bindingskataloget](/wasm/api/bindings-surface/), som har versionsangivelser og i øjeblikket svarer til CCK 4.0.3-Preview.2-WASM. For funktioner uden for Unitys standard-API bruger den afsnittet om [CVR's eget API](/wasm/ai-assisted-authoring/#cvr-specific-binding-surface-snapshot) på vejledningssiden.

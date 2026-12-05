@@ -1,0 +1,70 @@
+---
+title: "CVR Wheel Controller"
+description: "Controla um WheelCollider e mantém os transforms do modelo da roda, do eixo e do ponto de contato em sincronia com ele."
+tags: [cck, components, vehicles, physics]
+source: "ABI.CCK.Components.CVRWheelController (Assembly-CSharp.dll)"
+sourceHash: "b8e044bab300"
+---
+
+O CVR Wheel Controller precisa de um `WheelCollider` no mesmo GameObject. Ele aplica o torque do motor, o torque de frenagem e o ângulo de direção ao collider e atualiza o modelo da roda, o eixo e o ponto de contato. Em geral, você deixa o [CVR Wheel Hub Controller](cvr-wheel-hub-controller) definir esses valores para cada roda que ele gerencia.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Controle
+
+Quando você atribui um CVR Wheel Hub Controller, ele gerencia estes valores.
+
+| Nome | Tipo | Padrão | Descrição |
+| --- | --- | --- | --- |
+| `motorTorque` | `float` | `0` | Valor gravado em `WheelCollider.motorTorque`. |
+| `brakeTorque` | `float` | `0` | Valor gravado em `WheelCollider.brakeTorque`. |
+| `steerAngle` | `float` | `0` | Ângulo em graus gravado em `WheelCollider.steerAngle`. |
+| `applyMinimalHoldingTorque` | `bool` | `false` | Quando o torque do motor está próximo de zero, eleva o torque de frenagem para pelo menos `1` para manter a roda parada. |
+| `stopTorqueInMidAir` | `bool` | `false` | Vale só na prévia do CCK no editor. Zera o torque do motor quando a roda perde contato com o chão. A build do jogo não tem esse campo. |
+
+## Transforms vinculados à roda
+
+| Nome | Tipo | Descrição |
+| --- | --- | --- |
+| `viewModel` | `Transform` | Modelo da roda. Recebe a posição e a rotação da roda no espaço do mundo. |
+| `viewModelRotationOffset` | `Vector3` | Deslocamento em ângulos de Euler aplicado à rotação para corrigir a orientação do modelo. |
+| `axle` | `Transform` | Recebe apenas a posição da roda. |
+| `contactPoint` | `Transform` | Fica no ponto de contato com o chão ou na posição da roda quando ela está no ar. |
+
+## Configurações para o CVR Wheel Hub Controller
+
+O CVR Wheel Hub Controller lê estas configurações. Elas não alteram a roda por conta própria.
+
+| Nome | Tipo | Padrão | Descrição |
+| --- | --- | --- | --- |
+| `isSteerable` | `bool` | `false` | Permite que o controlador vire esta roda. |
+| `steerMultiplier` | `float` | `1` | Multiplicador do ângulo de direção definido pelo controlador. Valores negativos viram a roda no sentido oposto, por exemplo em um eixo traseiro. |
+| `isMotorized` | `bool` | `false` | O controlador aplica torque do motor a esta roda. |
+| `isBraking` | `bool` | `false` | O controlador aplica torque de frenagem a esta roda. |
+| `isOnLeftSide` | `bool` | `false` | Marca a roda como sendo do lado esquerdo para a direção por derrapagem. |
+| `sidewaysFriction` | `float` | `1` | Rigidez do atrito lateral na condução normal. |
+| `skidSteerSidewaysFriction` | `float` | `0.2` | Rigidez do atrito lateral abaixo do limiar de baixa velocidade definido pelo controlador para a direção por derrapagem. |
+
+Em tempo de execução, o jogo também mantém a referência `managingHub`, preenchida pelo CVR Wheel Hub Controller.
+
+## Comportamento
+
+A cada passo da física, os valores de controle da roda são copiados para o `WheelCollider`. A quantidade de subpassos do veículo acompanha a frequência da física, com cerca de 250 subpassos por segundo e um limite de 1 a 20 por passo.
+
+A cada quadro, os transforms vinculados acompanham a pose da roda. A atualização é suspensa enquanto o Rigidbody gerenciado pelo CVR Wheel Hub Controller estiver em modo cinemático. Assim, a animação do veículo é preservada. Se os gizmos em tempo de execução estiverem ativados, o jogo também desenha a roda com indicações de torque do motor, frenagem, ângulo, RPM e contato com o chão.
+
+## Métodos e propriedades
+
+| Membro | Descrição |
+| --- | --- |
+| `IsGrounded()` | Retorna `true` enquanto a roda toca uma superfície. |
+| `GetRPM()` | RPM atual da roda. |
+| `sidewaysFrictionStiffness` | Propriedade que lê ou define a rigidez do atrito lateral do WheelCollider. |
+
+## Relacionados
+
+Veja [CVR Wheel Hub Controller](cvr-wheel-hub-controller) e [CVR Parameter Stream](cvr-parameter-stream).
+
+## Código-fonte
+
+O componente é `ABI.CCK.Components.CVRWheelController` em `Assembly-CSharp.dll`.

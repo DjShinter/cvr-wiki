@@ -1,0 +1,63 @@
+---
+title: "CVR Attachment"
+description: "Fastgør et GameObject til en knogle på en avatar, en tracker eller et fastgørelsespunkt inden for en maksimal afstand."
+source: "ABI.CCK.Components.CVRAttachment (Assembly-CSharp.dll)"
+sourceHash: "2351bf5a1b25"
+---
+
+CVR Attachment fastgør et GameObject til en knogle på en avatar, en tracker eller et [CVR Snapping Point](cvr-snapping-point) inden for den maksimale afstand. Brug den til hatte, briller eller andre props, der skal sidde på en bestemt del af en avatar eller en anden prop. Kald `Attach()` og `DeAttach()` fra interaktive objekter, animationshændelser eller scripts.
+
+<Badge text="Tilladt på props og i verdener" variant="success" />
+
+Komponenten har en høj `DefaultExecutionOrder (16000)`, så den først opdateres, når det meste af IK- og animationsarbejdet er færdigt.
+
+## Felter
+
+| Felt | Type | Beskrivelse |
+|-------|------|-------------|
+| Attachment Type | `AttachmentType`-flag | Hvad objektet kan fastgøres til. Vælg en vilkårlig kombination. Som standard er intet valgt. Se nedenfor. |
+| Bone Type | `BoneType`-flag | Knogler, komponenten kan vælge mellem. Hvis du vælger flere, bruges den nærmeste. |
+| Tracker Type | `TrackerType`-flag | `MainCamera`, `RightHand`, `LeftHand`, `AdditionalTracker`. Komponenten vælger den nærmeste transform, der passer til valget. |
+| Snapping Point Types | `List<string>` | Filtrerer, hvilke værdier af `CVRSnappingPoint.type` komponenten accepterer. |
+| Max Attachment Distance | `float` | Den største afstand, hvor komponenten kan fastgøre objektet til en egnet transform. Med `0` ser komponenten bort fra afstanden. |
+| Normalize Bone Attachment | `bool` | Ved fastgørelse til en humanoid knogle bruger komponenten IK-systemets `BoneCalibrationData` til at omregne forskydningerne for position og rotation fra Inspector til knoglens lokale koordinater og skalere dem efter spilleområdets skala. Det giver en ensartet placering på avatarer med forskellige proportioner. |
+| Use Fixed Position Offset | `bool` | Bruger `positionOffset` direkte. Ellers måler komponenten objektets nuværende forskydning fra fastgørelsespunktet. |
+| Use Fixed Rotation Offset | `bool` | Bruger fastgørelsespunktets rotation ganget med `Quaternion.Euler(rotationOffset)`. Ellers bevarer objektet sin nuværende rotation. |
+| Position Offset / Rotation Offset | `Vector3` | Forskydninger i forhold til knoglen, trackeren eller fastgørelsespunktet. |
+| Collision With Player | `CollisionWithPlayer` | Standardværdien er `DisableWhileHeld`. Samme værdier som på [CVR Pickup Object](cvr-pickup-object), dvs. `DisableWhileHeldAndColliding`, `DisableWhileHeld` og `DontDisable`. |
+| On Attach / On DeAttach | `UnityEvent` | Kaldes, når objektet fastgøres eller frigøres. Ved `Start` slår `UnityEventsHelper.DisableCallsToSelf` kald tilbage til komponenten selv fra. |
+
+`AttachmentType` har følgende værdier.
+
+| Værdi | Passer til |
+|-------|-----------------|
+| `Bone` | En knogle i en avatars humanoide rig. |
+| `Tracker` | Et kamera, en controller eller en ekstra tracker. |
+| `SnappingPoint` | Et `CVRSnappingPoint`. |
+
+Når komponenten vælger et mål, prioriterer den først `SnappingPoint`, derefter `Tracker` og til sidst `Bone`.
+
+De gyldige `BoneType`-knogler er `Hips`, `Spine`, `Chest`, `UpperChest`, `Neck`, `Head`, `LeftUpperLeg`, `LeftLowerLeg`, `LeftFoot`, `RightUpperLeg`, `RightLowerLeg`, `RightFoot`, `LeftShoulder`, `LeftArm`, `LeftForearm`, `LeftHand`, `RightShoulder`, `RightArm`, `RightForearm`, `RightHand` og `Root` (avatarens rodtransform).
+
+## API under kørsel
+
+| Medlem | Beskrivelse |
+|--------|-------------|
+| `Attach()` | Anmoder om fastgørelse. Komponenten behandler anmodningen i næste sene opdatering. |
+| `Attach(InteractionContext)` | Variant, som interaktionshandlinger bruger. Returnerer `bool`. |
+| `DeAttach()` | Frigør objektet, nulstiller referencen til den transform, det var fastgjort til, og udløser `onDeattach`. |
+| `IsAttached()` | Returnerer sand, mens objektet er fastgjort. Ved fastgørelse til `SnappingPoint` skal målet også være aktivt og slået til. |
+| `ShouldSync(int depth = 0)` | Bruges af `CVRSpawnable` til at afgøre, om denne klient styrer synkroniseringen af den prop, objektet sidder på. Følger kæder af `SnappingPoint` ned til en dybde på 10. |
+| `AnimEventAttach(AnimationEvent)` / `AnimEventDeAttach(AnimationEvent)` | Metoder til animationshændelser, hvor kald kontrolleres af `InteractionContext.ShouldExecuteAttachment`. |
+
+Der er også fire skrivebeskyttede egenskaber, `AttachedTransform`, `AttachedSnappingPoint`, `AttachedBone` (`HumanBodyBones?`) og `IsOnTracker`.
+
+Når indholdet indlæses, sender spillet også `onAttach` og `onDeattach` gennem sit filter for serialiserede hændelser.
+
+## Se også
+
+Se [CVR Pickup Object](cvr-pickup-object), [CVR Avatar](cvr-avatar) og [CVR Snapping Point](cvr-snapping-point).
+
+## Kilde
+
+`ABI.CCK.Components.CVRAttachment` i `Assembly-CSharp.dll`.

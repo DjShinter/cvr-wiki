@@ -1,0 +1,48 @@
+---
+title: "CVR Object Sync"
+description: "Synkroniserer et verdensobjekts position, rotation og oplysninger om, hvem der holder eller bærer det, mellem klienterne i instansen."
+source: "ABI.CCK.Components.CVRObjectSync (Assembly-CSharp.dll)"
+sourceHash: "72949239d5ef"
+---
+
+Tilføj CVR Object Sync til et objekt i en verden, hvis du vil synkronisere objektets Transform over netværket, og objektet ikke er en [CVR Spawnable](cvr-spawnable). Hvis objektet også kan gribes eller sættes på en spiller, synkroniseres det også, hvem der holder eller bærer det.
+
+<Badge text="Tilladt i verdener" variant="success" />
+
+## Felter
+
+| Navn | Type | Beskrivelse |
+|---|---|---|
+| `guid` | `string` | Objektets netværks-id. Det genereres, når du tilføjer komponenten (`Reset`). Inspector viser det i feltet Network ID. Det skal være entydigt i verdenen. |
+| `syncOwner` | `string` | Skjult i Inspector. Klassen i spillet bruger det ikke i det aktuelle build. |
+
+Inspector viser kun netværks-id'et og en bemærkning om, at objektets position og rotation synkroniseres.
+
+## Sådan virker komponenten
+
+I `Start` gør spillet to ting.
+
+1. Tilføjer en [CVR Shared Physics Controller](cvr-shared-physics-controller) til objektets GameObject, hvis der ikke allerede er en.
+2. Registrerer objektet hos spillets `SyncedObjectManager`. Hvis `guid` er tomt, springer spillet registreringen over.
+
+Synkroniseringslayoutet for CVR Object Sync omfatter kun Transform på det GameObject, komponenten sidder på. Underobjekter er ikke med. Hvis samme GameObject har en [CVR Pickup Object](cvr-pickup-object) eller en [CVR Attachment](cvr-attachment), bruges en ekstra plads til at synkronisere, hvem der holder eller bærer objektet. Hvis spillet ikke kan oprette layoutet, skriver det `<name> cannot be synced: <reason>` i loggen, og objektet forbliver lokalt.
+
+Objektet afregistrerer sig selv, når det destrueres.
+
+## Medlemmer under kørsel
+
+| Navn | Type | Beskrivelse |
+|---|---|---|
+| `SyncedByMe` | `bool` | Sand, når den lokale klient styrer objektet. |
+| `SyncedBy` | `string` | Id'et på den bruger, der styrer objektet. Feltet er tomt, hvis ingen styrer det. Spillet sætter værdien. |
+| `tasks` | `List<CVRObjectSyncTask>` | Liste i spillet over ekstra synkroniseringsopgaver. CCK-komponenten serialiserer den ikke, så den er tom i uploadet indhold. |
+
+`CVRObjectSyncTask.TaskType` kan have værdierne `Position` (1), `Rotation` (2), `ActivityState` (3), `PickupOwner` (4), `AnimatorParameter` (5), `AnimatorAnimationProgress` (6) og `VariableBufferValue` (7).
+
+## Relaterede sider
+
+Se [CVR Pickup Object](cvr-pickup-object), [CVR Shared Physics Controller](cvr-shared-physics-controller), [CVR Variable Buffer](cvr-variable-buffer) og [CVR Movement Parent](cvr-movement-parent).
+
+## Kilde
+
+`ABI.CCK.Components.CVRObjectSync`, `ABI.CCK.Components.CVRObjectSyncTask` og `ABI_RC.Systems.SyncedObjects.SyncLayoutBuilder` i `Assembly-CSharp.dll`.

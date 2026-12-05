@@ -1,0 +1,36 @@
+---
+title: "Force Applicator"
+description: "지정한 Rigidbody에 로컬 벡터 방향으로 일정한 힘을 가합니다. Fluid Volume에 잠겨 있을 때만 작동하도록 설정할 수 있습니다."
+tags: [cck, components, physics]
+source: "ABI.CCK.Components.ForceApplicator (Assembly-CSharp.dll)"
+sourceHash: "610e3d2947d0"
+---
+
+Force Applicator는 물리 스텝마다 로컬 방향을 따라 Rigidbody를 밀어 줍니다. 추진기, 제트, 프로펠러를 만들 때 사용합니다. Only While Submerged를 켜면 [Fluid Volume](fluid-volume)에 들어가 있을 때만 힘을 가합니다.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## 필드
+
+| 이름 | 타입 | 설명 |
+|---|---|---|
+| `target` | `Rigidbody` | 힘을 가할 Rigidbody입니다. |
+| `forceVector` | `Vector3` | 이 GameObject의 로컬 좌표계에서 힘을 가할 방향입니다. |
+| `strength` | `float` | `forceVector`에 곱할 배율입니다. 음수면 반대 방향으로 밉니다. |
+| `onlyWhenSubmerged` | `bool` | 이 GameObject가 Fluid Volume 안에 있을 때만 힘을 가합니다. |
+
+## 동작 방식
+
+`FixedUpdate`마다 `target`이 지정된 경우에만 힘을 가할 수 있습니다. 이 GameObject가 유체 영역 안에 있거나 `onlyWhenSubmerged`가 꺼져 있으면 컴포넌트가 `target.AddForceAtPosition(transform.TransformDirection(forceVector) * strength, transform.position)`을 호출합니다. 힘은 이 GameObject의 위치에 가해집니다. 힘의 작용선이 대상의 질량 중심을 비껴가면 대상이 회전하기도 합니다. 직선으로만 밀려면 힘의 작용선이 질량 중심을 지나도록 배치하세요.
+
+잠겼는지 확인할 때는 트리거 진입 및 이탈 이벤트로 오브젝트가 어느 Fluid Volume 안에 있는지 추적합니다. 각 유체 영역의 주 트리거만 인정하며(`FluidVolume.IsMainTrigger`), 이미 제거된 영역은 물리 스텝마다 목록에서 지웁니다. `onlyWhenSubmerged`가 켜져 있고 GameObject에 Collider가 없으면, 트리거 이벤트가 발생할 수 있도록 `Start`에서 반지름이 `0.0125`인 트리거 `SphereCollider`를 추가합니다.
+
+Force Applicator는 미는 힘만 가합니다. 오브젝트가 부력으로 뜨게 하려면 [Physics Influencer](physics-influencer)를 사용하세요.
+
+## 기즈모
+
+에디터에서 노란색 선은 `forceVector`에 `max(strength * 0.001, 0.25)`를 곱한 결과를 표시합니다. 게임에서는 노란색 기즈모 화살표가 힘의 방향을 가리킵니다. `strength`가 음수면 화살표가 반대 방향을 가리킵니다.
+
+## 관련 문서
+
+특정 영역 안의 모든 대상에 적용되는 중력을 바꾸려면 [Gravity Zone](gravity-zone)을 참고하세요. 이 컴포넌트의 타입은 `ABI.CCK.Components.ForceApplicator`이며 `Assembly-CSharp.dll`에 있습니다.

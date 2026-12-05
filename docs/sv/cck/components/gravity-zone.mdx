@@ -1,0 +1,77 @@
+---
+title: "Gravity Zone"
+description: "Skapar gravitationsfält som kan läggas ihop, åsidosätta varandra, vända gravitationens riktning och vrida spelare och fysikobjekt inom volymen."
+tags: [cck, components, physics]
+source: "ABI.CCK.Components.GravityZone (Assembly-CSharp.dll)"
+sourceHash: "40efe98ff7e9"
+---
+
+Med Gravity Zone ger du en volym egen gravitation. Du kan välja bland elva former och låta gravitationen dra längs en axel eller in mot mitten. Om zoner överlappar varandra kan de åsidosätta varandra enligt prioritet eller bidra till den sammanlagda gravitationen. Varje zon kan påverka spelare, objekt eller båda. Du kan också låta zonen vrida spelarna så att fötterna pekar nedåt enligt den nya gravitationsriktningen.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+Om du använder Gravity Zone på en prop kan spelarna filtrera bort komponenten med sitt innehållsfilter för props.
+
+Fysikobjekt påverkas bara om de har en [Physics Influencer](physics-influencer) med lokal gravitation aktiverad. Kontrollera det först om ett objekt med Rigidbody inte reagerar på zonen.
+
+## Zonens form och storlek
+
+| Namn | Typ | Standardvärde | Beskrivning |
+|------|-----|---------------|-------------|
+| `zoneShape` | `ZoneShape` | `Box` | Zonens form, se nedan. |
+| `center` | `Vector3` | noll | Formens förskjutning i lokala koordinater. Fältet visas inte för `Custom`. |
+| `size` | `Vector3` | `(1, 1, 1)` | För en låda anger värdet hela storleken längs X, Y och Z. För en sfär är `x` radien. För en kapsel eller cylinder är `x` radien och `y` höjden. Inspector visar fälten Radius och Height för de formerna. |
+| `gravityDirection` | `GravityDirection` | `DirectionY` | Bara för lådor. `DirectionX` (1), `DirectionY` (2), `DirectionZ` (3) eller `TowardsCenter` (4). |
+| `customZoneShapeMesh` | `Mesh` | inget | Bara för `Custom`. Mesh för zonen. |
+
+### Former
+
+| `ZoneShape` | Colliders som skapas som utlösare |
+|-------------|-----------------------------------|
+| `Box` (1) | `BoxCollider` med storleken `size`. |
+| `Sphere` (2) | `SphereCollider` med radien `size.x`. |
+| `Capsule` (3) | `CapsuleCollider` med radien `size.x` och höjden `size.y`, mätt mellan spetsarna. |
+| `Cylinder` (4) | `CapsuleCollider` med höjden `size.y + 2 * size.x` och en `BoxCollider` som skär av de rundade ändarna. Avståndet mellan cylinderns plana ändar blir då `size.y`. |
+| `HalfSphere` (5), `QuarterSphere` (6) | En sfär och en `BoxCollider` som bara behåller den övre halvan eller en övre fjärdedel. |
+| `HalfCapsule` (7), `QuarterCapsule` (8) | En kapsel och en `BoxCollider` som skär av en del av den. |
+| `HalfCylinder` (9), `QuarterCylinder` (10) | En kapsel och en `BoxCollider` som skär av en del av den. |
+| `Custom` (11) | Konvex `MeshCollider` som fungerar som utlösare och skapas från `customZoneShapeMesh`. |
+
+Zonen skapar barnobjektet `trigger` på lager 2 och lägger sina colliders där. Ett objekt räknas som innanför zonen först när det vidrör alla dess colliders. Därför kan lådorna avgränsa formen till en halva eller en fjärdedel.
+
+Om `Custom` saknar en mesh visar Inspector felet "Custom Mesh cannot be null!". I spelet skriver zonen en varning i loggen och förstör sig själv.
+
+## Allmänna inställningar
+
+| Namn | Typ | Standardvärde | Beskrivning |
+|------|-----|---------------|-------------|
+| `gravityMix` | `GravityMix` | `Override` | `Override` (1) åsidosätter zoner med lägre prioritet. `Additive` (2) lägger till zonens gravitation till resultatet från de zoner som den inte åsidosätter. |
+| `priority` | `int` | `0` | Högre prioritet vinner när åsidosättande zoner överlappar. En åsidosättande zon tar även bort bidraget från additiva zoner med samma eller lägre prioritet. |
+| `useStrictMode` | `bool` | `false` | Heter Strict Collision i Inspector. Använder en mindre form för att avgöra om en spelare är inne i zonen. Det hjälper vid snäva övergångar, till exempel en kvartscylinder mellan golv och vägg. Låt inställningen vara av i andra fall. |
+| `gravityType` | `GravityType` | `Absolute` | Med `Absolute` (1) anger `strength` accelerationen i m/s². Med `Relative` (2) multipliceras världens gravitation med `strength`. |
+| `strength` | `float` | `9.81` | Acceleration. Negativa värden vänder riktningen. Värdet begränsas till intervallet från minus 10000 till plus 10000. |
+| `gravityEffect` | Flaggor av typen `GravityEffect` | Objects, Players | Heter Effected Objects i Inspector. Välj `Objects` (1), `Players` (2), båda eller inget. |
+| `gravityFalloff` | `AnimationCurve` | konstant 1 | Serialiseras men är dolt i Inspector och används ännu inte av spelet. |
+| `playerGravityAlignmentMode` | `PlayerAlignmentMode` | `Auto` | Hur spelaren vrids för att följa gravitationen. Se nedan. |
+| `playerGravityCustomAlignmentValue` | `float` | `0` | Bara i läget `Custom`. Heter Rotation Speed (Degrees/Second) i Inspector. Värdet begränsas till intervallet 0 till 3600. |
+
+Med `Relative` multipliceras världens grundgravitation. Det är gravitationen för spelare respektive gravitationen för objekt (9,81 som standard). Multiplikatorn påverkar aldrig resultatet från andra zoner.
+
+### Lägen för spelarens orientering
+
+| Värde | Beteende |
+|-------|----------|
+| `Auto` (0) | Vrider spelaren med en fart som beror på gravitationens styrka. Spelaren kan välja en bekvämare fart i sina inställningar. Rekommenderas. |
+| `Disabled` (1) | Spelaren vrids inte och behåller samma styrning som i tyngdlöshet. |
+| `Instantly` (2) | Vrider spelaren direkt efter gravitationens riktning. |
+| `Custom` (3) | Vrider spelaren `playerGravityCustomAlignmentValue` grader per sekund. |
+
+Bara `Auto` tar hänsyn till spelarens egen inställning. Om du väljer ett annat läge varnar Inspector för att påtvingad rotation kan orsaka åksjuka.
+
+## Gizmos i redigeraren
+
+I den utfällbara delen Editor Gizmos finns inställningar som bara gäller i redigeraren och påverkar alla zoner samtidigt. Draw Gizmos slår på eller av visningen och Gravity Visual Animation styr flödesanimationen. Kanten visas även när animationen är av. Med Opacity ställer du in opaciteten från 0 till 1.
+
+## Relaterat
+
+Se [Fluid Volume](fluid-volume) för vatten och lyftkraft. Med [Force Applicator](force-applicator) kan du utöva kraft på en enskild Rigidbody. Du ställer in världens grundgravitation på [CVR World](cvr-world). Koden finns i `ABI.CCK.Components.GravityZone` och `ABI_RC.Systems.Gravity.GravitySystem` i `Assembly-CSharp.dll`, samt i `ABI.CCK.Components.CCK_GravityZoneEditor` i `Assembly-CSharp-Editor.dll`.

@@ -1,0 +1,30 @@
+---
+title: "CVR Toggle State Pointer"
+description: "Älterer Pointer für CVR Toggle State Trigger, der heute als ausgeblendete Unterklasse von CVR Pointer vorliegt."
+source: "ABI.CCK.Components.CVRToggleStatePointer (Assembly-CSharp.dll)"
+sourceHash: "3b84291b4de9"
+---
+
+CVR Toggle State Pointer ist ein älterer Pointer-Typ und verhält sich genau wie [CVR Pointer](cvr-pointer). Er ist inzwischen im Menü Add Component ausgeblendet. Verwende für neue Inhalte CVR Pointer.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Felder
+
+Die Komponente hat keine eigenen Felder und erbt `type` und `value` von [CVR Pointer](cvr-pointer).
+
+```csharp
+public class CVRToggleStatePointer : CVRPointer
+```
+
+## Status
+
+Das CCK registriert die Komponente mit `[AddComponentMenu("")]`, sodass sie im Menü ausgeblendet ist. Vorhandene Instanzen funktionieren weiterhin und der Inhaltsfilter des Spiels lässt sie zu. Das gesamte Verhalten zur Laufzeit stammt von `CVRPointer`. Der einzige sichtbare Unterschied liegt in der Darstellung im Editor. Dort erscheint die Komponente als kleine grüne Kugel, während CVR Pointer blau dargestellt wird.
+
+## Siehe auch
+
+Siehe [CVR Pointer](cvr-pointer) und [CVR Toggle State Trigger](cvr-toggle-state-trigger).
+
+## Quelle
+
+Die Komponente ist `ABI.CCK.Components.CVRToggleStatePointer` in `Assembly-CSharp.dll`.

@@ -1,0 +1,36 @@
+---
+title: "Force Applicator"
+description: "Applique à un Rigidbody cible une force constante suivant un vecteur local, avec la possibilité de limiter son action à l’immersion dans un Fluid Volume."
+tags: [cck, components, physics]
+source: "ABI.CCK.Components.ForceApplicator (Assembly-CSharp.dll)"
+sourceHash: "610e3d2947d0"
+---
+
+Force Applicator applique à chaque pas de simulation physique une poussée à un Rigidbody dans une direction définie dans le repère local. Utilisez ce composant pour un propulseur, un jet ou une hélice. Cochez Only While Submerged pour limiter la poussée à l’intérieur d’un [Fluid Volume](fluid-volume).
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Champs
+
+| Nom | Type | Description |
+| --- | --- | --- |
+| `target` | `Rigidbody` | Rigidbody auquel la force s’applique. |
+| `forceVector` | `Vector3` | Direction de la force dans le repère local de ce GameObject. |
+| `strength` | `float` | Multiplicateur de `forceVector`. Une valeur négative inverse la poussée. |
+| `onlyWhenSubmerged` | `bool` | Applique la force seulement quand ce GameObject se trouve dans un Fluid Volume. |
+
+## Fonctionnement
+
+À chaque appel de `FixedUpdate`, si `target` est renseigné et que la condition d’immersion est remplie (ou que `onlyWhenSubmerged` est désactivé), le composant appelle `target.AddForceAtPosition(transform.TransformDirection(forceVector) * strength, transform.position)`. La force s’applique à la position de ce GameObject. Si la ligne de poussée est décalée par rapport au centre de masse de la cible, elle la fait aussi tourner. Pour obtenir une poussée en ligne droite, placez le composant sur l’axe qui passe par le centre de masse.
+
+Les événements d’entrée et de sortie permettent de suivre les Fluid Volume dans lesquels se trouve l’objet. Seul le déclencheur principal de chaque volume compte (`FluidVolume.IsMainTrigger`). Les volumes détruits sont retirés du suivi à chaque pas de simulation physique. Si `onlyWhenSubmerged` est activé et que le GameObject n’a aucun Collider, `Start` ajoute un `SphereCollider` de rayon `0.0125` configuré en déclencheur pour que ces événements se produisent.
+
+Force Applicator fournit uniquement la poussée. Pour faire flotter un objet, utilisez [Physics Influencer](physics-influencer).
+
+## Gizmos
+
+Dans l’éditeur, une ligne jaune représente `forceVector` multiplié par `max(strength * 0.001, 0.25)`. En jeu, un gizmo en forme de flèche jaune indique la direction de la force. La flèche s’inverse lorsque `strength` est négatif.
+
+## Voir aussi
+
+Pour modifier la gravité de tout ce qui se trouve dans une zone, consultez [Gravity Zone](gravity-zone). Le code se trouve dans `ABI.CCK.Components.ForceApplicator` dans `Assembly-CSharp.dll`.

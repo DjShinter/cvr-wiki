@@ -1,0 +1,33 @@
+---
+title: "CVR Animator Driver"
+description: "يضبط حتى 16 معاملًا من معاملات Animator باستخدام خانات قيم عشرية تتحكّم فيها الحركة، لتتمكّن من تشغيل مكوّن Animator آخر أو أكثر من خلال Animator الرئيسي."
+source: "ABI.CCK.Components.CVRAnimatorDriver (Assembly-CSharp.dll)"
+sourceHash: "ce556e963f80"
+---
+
+ينسخ مكوّن CVR Animator Driver القيم من 16 خانة عشرية إلى معاملات في مكوّنات [Animator](https://docs.unity3d.com/ScriptReference/Animator.html) أخرى. اضبط قيم الخانات بالحركة من Animator الرئيسي، وسيمرّرها المكوّن إلى وجهاتها. هذه هي الطريقة المعتادة للتحكّم في مكوّنات Animator الفرعية.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## الحقول
+
+| الاسم | النوع | الوصف |
+|---|---|---|
+| `animatorParameter01` ... `animatorParameter16` | `float` | خانات تتحكّم فيها الحركة، بواقع خانة لكل مدخل في `animators`. |
+| `animators` | `List<Animator>` | مكوّن Animator المستهدف في كل خانة. يحدّد CCK طول القائمة بحد أقصى 16 في `OnValidate`. |
+| `animatorParameters` | `List<string>` | اسم المعامل في كل خانة. تُتخطّى الخانة إذا تركت الاسم فارغًا أو اخترت `-none-`. يظلّ طول القائمة مساويًا لطول `animators`. |
+| `animatorParameterType` | `List<int>` | نوع المعامل في كل خانة، ويحدّده المحرر من وحدة التحكم المستهدفة. `0` للنوع Float، و`1` للنوع Int (مع التقريب بواسطة `Mathf.RoundToInt`)، و`2` للنوع Bool (`value > 0.5`)، و`3` للنوع Trigger (يُفعّل عند تحقّق `value > 0.5`). تشير `-1` إلى خانة غير صالحة. |
+
+## السلوك
+
+تفحص اللعبة كل خانة في `Update` و`OnDidApplyAnimationProperties`، ولا تكتب القيمة إلا إذا اختلفت عن آخر قيمة طُبّقت على الخانة. تتخطّى اللعبة الخانة إذا غاب مكوّن Animator عنها، أو كان معطّلًا أو بلا وحدة تحكم، أو إذا كان اسم المعامل فارغًا أو `-none-`.
+
+إذا كان الهدف Animator الخاص بشخصية اللاعب المحلي، تمرّ القيمة عبر `PlayerSetup.Instance.AnimatorManager.SetParameter` وتُعامل كأي معامل آخر للشخصية الافتراضية. وفي سائر مكوّنات Animator، تُكتب القيمة مباشرةً بواسطة `SetFloat` أو `SetInteger` أو `SetBool` أو `SetTrigger`. وتتخطّى اللعبة في هذه المكوّنات كتابة معاملات Float وInt إذا كان منحنى حركة يتحكّم في المعامل (`IsParameterControlledByCurve`).
+
+## صفحات ذات صلة
+
+راجع [CVR Parameter Stream](cvr-parameter-stream) و[CVR Texture Property Parser](cvr-texture-property-parser).
+
+## المصدر
+
+النوع `ABI.CCK.Components.CVRAnimatorDriver` في `Assembly-CSharp.dll`.

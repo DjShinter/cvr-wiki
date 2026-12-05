@@ -1,0 +1,85 @@
+---
+title: "CVR Data Store"
+description: "Inspector でキーと値を設定します。実行時には型付きの辞書として読み込まれ、コードから値を読み書きできます。"
+tags: [cck, components, data, scripting]
+source: "ABI.CCK.Components.CVRDataStore (Assembly-CSharp.dll)"
+sourceHash: "7f9fe35120ff"
+---
+
+`CVRDataStore` には、キーと型を指定して値を登録できます。Inspector で数値、文字列、ベクトル、色、オブジェクト参照と、それぞれの配列を設定できます。実行時にはゲームがリストをコンポーネント上の辞書に変換し、コードから値を読み書きできるようにします。値の保存や同期は行われません。
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Inspector
+
+Inspector には Data Store Items という並べ替え可能なリストが表示されます。各エントリーには以下のフィールドがあります。
+
+| フィールド | 説明 |
+| --- | --- |
+| `key` | 値を識別するキーです。新しいエントリーには `NewKey` が入ります。 |
+| `type` | 下の表にある対応型から選びます。 |
+| `isArray` | Array トグルです。オフの場合は単一の値を、オンの場合はその型の配列を保持します。 |
+| value | 値または配列の要素です。Unity オブジェクトの場合は、GameObject またはそのコンポーネントを選択できます。 |
+
+このリストを編集できるのはエディター内だけです。コンポーネントの検証時に、各エントリーが `serializedBytes` にまとめられます。オブジェクト参照には `serializedUnityObjects` も使われます。
+
+### 対応する型
+
+| 型 | 単一の値 | 配列 |
+| --- | --- | --- |
+| `UnityObject` | `Object` | `Object[]` |
+| `String` | `string` | `string[]` |
+| `Int` | `int` | `int[]` |
+| `Float` | `float` | `float[]` |
+| `Bool` | `bool` | `bool[]` |
+| `Vector2` | `Vector2` | `Vector2[]` |
+| `Vector2Int` | `Vector2Int` | `Vector2Int[]` |
+| `Vector3` | `Vector3` | `Vector3[]` |
+| `Vector3Int` | `Vector3Int` | `Vector3Int[]` |
+| `Vector4` | `Vector4` | `Vector4[]` |
+| `Quaternion` | `Quaternion` | `Quaternion[]` |
+| `Rect` | `Rect` | `Rect[]` |
+| `RectInt` | `RectInt` | `RectInt[]` |
+| `Bounds` | `Bounds` | `Bounds[]` |
+| `BoundsInt` | `BoundsInt` | `BoundsInt[]` |
+| `Color` | `Color` | `Color[]` |
+| `LayerMask` | `LayerMask` | `LayerMask[]` |
+
+## ランタイム API
+
+コンポーネントのデシリアライズ時に、データが型付きの値を持つ辞書に展開されます。辞書の操作には以下の公開メソッドを使います。
+
+| メソッド | 説明 |
+| --- | --- |
+| `bool SetValue<T>(string key, T value)` | キーがなければ追加し、既存の値の型が `T` と完全に一致する場合は更新します。型が一致しない場合は `false` を返します。 |
+| `bool SetValueForce<T>(string key, T value)` | キーに値を設定します。型が異なる場合は、型も置き換えます。 |
+| `bool TryGetValue<T>(string key, out T value)` | キーが存在し、型が一致する場合に値を読み取ります。 |
+| `bool HasKey(string key)` | キーが存在するかを返します。 |
+| `bool HasKey<T>(string key)` | キーが存在し、その値が `T` 型かを返します。 |
+| `bool RemoveKey(string key)` | キーを削除します。 |
+| `void Clear()` | すべてのキーを削除します。 |
+| `string[] GetAllKeys()` | 現在のキーをすべて返します。 |
+| `Type GetValueType(string key)` | キーに対応する値の型を返します。キーが存在しない場合は `null` を返します。 |
+
+Unity オブジェクト以外の値では、型が完全に一致する必要があります。登録した Unity オブジェクトはどの `UnityEngine.Object` 型にも一致するため、必要な具体型を指定して読み出せます。
+
+```csharp
+if (store.TryGetValue("spawnHeight", out float height))
+    target.position += Vector3.up * height;
+
+store.SetValue("score", 10);      // creates an int key
+store.SetValue("score", 10f);     // false: stored type is int
+store.SetValueForce("score", 10f); // replaces it with a float
+```
+
+## 動作
+
+値はコンポーネントのインスタンスごとに保持されます。変更はネットワークで同期されず、コンテンツがアンロードされると失われます。
+
+コンテンツのディスクリプターからは、同じ GameObject 上のストアに直接アクセスできます。[CVR Avatar](cvr-avatar)、[CVR Spawnable](cvr-spawnable)、[CVR World](cvr-world)（`CVRAvatar`、`CVRSpawnable`、`CVRWorld`）には、それぞれ `DataStore` プロパティがあります。同じ GameObject に `CVRDataStore` があればそれを返し、なければ `null` を返します。
+
+ゲームには、Lua の値と保存される型を相互変換する Lua 向けのオーバーロードもあります。対象は `TryGetValue`、`SetValue`、`SetValueForce`、`GetValueType`、`HasKey`、`RemoveKey`、`GetAllKeys`、`Clear` で、配列は Lua のテーブルとして返ります。ただし、現在のビルドで `CVRDataStore` の Lua ラッパー型が公開するのは標準のコンポーネントメンバーだけです。使う前に Lua のバインディングを確認してください。
+
+## 関連項目
+
+インタラクタブルやパラメーターストリームから 1 つの浮動小数点値を読み書きするには、[CVR Variable Buffer](cvr-variable-buffer) を参照してください。関連する型は、`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRDataStore` と `ABI_RC.Core.Base.UGCDescriptor`、`Assembly-CSharp-Editor.dll` の `CVRDataStoreEditor` です。

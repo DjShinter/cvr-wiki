@@ -1,0 +1,61 @@
+---
+title: "CVR Spawnable Trigger"
+description: "Version du composant Advanced Avatar Trigger pour les props. Elle modifie une valeur synchronisée lorsqu’un pointeur entre dans la zone, y reste ou en sort."
+source: "ABI.CCK.Components.CVRSpawnableTrigger (Assembly-CSharp.dll)"
+sourceHash: "5f4c63654b60"
+---
+
+CVR Spawnable Trigger est un volume de déclenchement qui modifie une valeur synchronisée d’un [CVR Spawnable](cvr-spawnable) quand un [CVR Pointer](cvr-pointer) y entre, y reste ou en sort. Si vous avez déjà configuré des déclencheurs d’avatar, vous retrouverez l’essentiel du fonctionnement de [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger), appliqué aux props.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+Le déclencheur a besoin d’un CVR Spawnable sur le même GameObject ou sur un de ses parents. Il cible les valeurs synchronisées par leur index dans la liste `syncValues` de ce composant.
+
+## Champs
+
+| Nom | Type | Valeur par défaut | Description |
+| --- | --- | --- | --- |
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Dimensions de la boîte de déclenchement en l’absence de collider. |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | Décalage de la boîte de déclenchement. |
+| `settingIndex` | `int` | `-1` | En mode simple, index de la valeur synchronisée à modifier à l’entrée. |
+| `settingValue` | `float` | `0` | En mode simple, valeur à appliquer. |
+| `useAdvancedTrigger` | `bool` | `false` | Active les listes de tâches et le filtre de types de pointeurs décrits ci-dessous. |
+| `allowedTypes` | `string[]` | vide | En mode avancé, types de pointeurs qui activent le déclencheur. Seuls les 16 premiers sont utilisés. Une liste vide accepte tous les pointeurs. |
+| `allowParticleInteraction` | `bool` | `false` | Permet aux particules munies d’un pointeur d’activer le déclencheur. |
+| `enterTasks` | `List<CVRSpawnableTriggerTask>` | vide | En mode avancé, tâches exécutées quand un pointeur entre. |
+| `exitTasks` | `List<CVRSpawnableTriggerTask>` | vide | En mode avancé, tâches exécutées quand un pointeur sort. |
+| `stayTasks` | `List<CVRSpawnableTriggerTaskStay>` | vide | En mode avancé, tâches exécutées à chaque image tant qu’un pointeur reste dans la zone. |
+| `sampleDirection` | `SampleDirection` | `XPositive` | Direction mesurée par les tâches de présence `SetFromPosition`, parmi `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive` et `ZNegative`. |
+
+### Tâches à l’entrée et à la sortie
+
+| Nom | Type | Valeur par défaut | Description |
+| --- | --- | --- | --- |
+| `settingIndex` | `int` | `-1` | Index de la valeur synchronisée à modifier. |
+| `settingValue` | `float` | `0` | Valeur utilisée par la méthode de mise à jour. |
+| `delay` | `float` | `0` | Délai en secondes avant l’exécution de la tâche. |
+| `holdTime` | `float` | `0` | Nombre de secondes pendant lesquelles le pointeur doit rester dans la zone avant l’exécution de la tâche. |
+| `updateMethod` | `UpdateMethod` | `Override` | `Override` (1) fixe la valeur. `Add` (2) et `Subtract` (3) ajoutent ou soustraient `settingValue`. `Toggle` (4) bascule entre `0` et `settingValue`. `SetFromPointer` (5) copie la `value` du pointeur. |
+
+### Tâches de présence
+
+| Nom | Type | Valeur par défaut | Description |
+| --- | --- | --- | --- |
+| `settingIndex` | `int` | `-1` | Index de la valeur synchronisée à modifier. |
+| `minValue` | `float` | `0` | Borne inférieure pour `SetFromPosition`, ou variation par seconde pour `Add` et `Subtract`. |
+| `maxValue` | `float` | `1` | Borne supérieure pour `SetFromPosition`. |
+| `updateMethod` | `UpdateMethod` | `SetFromPosition` | `SetFromPosition` (1) interpole entre le minimum et le maximum selon la position du pointeur le long de `sampleDirection`. `Add` (2) et `Subtract` (3) ajoutent ou soustraient `minValue` par seconde. `SetFromDistance` (4) utilise la proximité du pointeur. `SetFromPointer` (5) copie la `value` du pointeur. |
+
+## Fonctionnement
+
+Dans `Start`, le jeu désactive le composant et le remplace par un récepteur de contact (`TriggerToContact.Create`). Si le GameObject possède un collider, le récepteur en reprend la forme et le jeu désactive le collider, sauf si un autre composant peut en avoir besoin. Sans collider, le récepteur utilise la boîte définie par `areaOffset` et `areaSize`. La classe du jeu partage ses champs avec `CVRTrigger`.
+
+En mode simple (`useAdvancedTrigger` désactivé), quand un pointeur entre dans le volume, le composant se contente de remplacer la valeur synchronisée à l’index `settingIndex` par `settingValue`. En mode avancé, les listes de tâches à l’entrée, à la sortie et de présence s’exécutent comme indiqué dans les tableaux. `allowedTypes` filtre les pointeurs pris en compte.
+
+Une valeur ne change que si le jeu estime que votre client a probablement autorité sur le prop. C’est le cas si vous tenez ou synchronisez le prop auquel appartient le pointeur, si le pointeur est sur votre avatar ou si un pointeur du monde touche un prop que vous synchronisez. Si le déclencheur semble inactif pendant vos essais, vérifiez d’abord ce point.
+
+Dans l’éditeur, lorsque vous sélectionnez le déclencheur, il affiche sa boîte en cyan, ou une sphère s’il ne comporte que des tâches de présence `SetFromDistance`. Des flèches indiquent la direction de mesure.
+
+## Voir aussi
+
+Le code se trouve dans `ABI.CCK.Components.CVRSpawnableTrigger`, `ABI.CCK.Components.CVRTrigger` et `NAK.Contacts.TriggerToContact` dans `Assembly-CSharp.dll`. Consultez aussi [CVR Spawnable](cvr-spawnable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) et [CVR Pointer](cvr-pointer).

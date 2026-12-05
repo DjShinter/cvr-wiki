@@ -1,0 +1,93 @@
+---
+title: "CVR Spawnable"
+description: "Rotkomponenten på en rekvisitt styrer plasseringshøyde, tilgang, synkroniserte verdier og synkronisering av underordnede Transform-komponenter."
+source: "ABI.CCK.Components.CVRSpawnable (Assembly-CSharp.dll)"
+sourceHash: "60014696e11b"
+---
+
+Hver rekvisitt har en CVR Spawnable på rotobjektet. Den styrer hvor høyt rekvisitten plasseres når du setter den ut, og hvem som kan bruke den. Komponenten holder også orden på flyttallene og de underordnede Transform-komponentene som synkroniseres over nettverket.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+Merket over gjelder ekstra `CVRSpawnable`-komponenter. Innholdsfilteret tillater disse i verdener, for objekter som kan settes ut der, og fjerner dem fra annet innhold. På en rekvisitts rotobjekt beskriver komponenten selve innholdet og beholdes alltid. Når du legger til komponenten, får objektet også en [CVR Asset Info](cvr-asset-info) av typen `Spawnable` hvis den mangler.
+
+## Felt
+
+| Navn | Type | Standardverdi | Beskrivelse |
+|---|---|---|---|
+| `spawnHeight` | `float` | `0` | Høyde over gulvet der rekvisitten plasseres. Når du velger den, tegner gizmoen en strek ned til en ring på gulvet. |
+| `useAdditionalValues` | `bool` | `false` | Viser delen for synkroniserte verdier og delsynkroniseringer i Inspector. |
+| `syncValues` | `List<CVRSpawnableValue>` | tom | Synkroniserte flyttall, se nedenfor. |
+| `propPrivacy` | `PropPrivacy` | `everyone` | `everyone` (`1`) eller `owner` (`2`). |
+| `subSyncs` | `List<CVRSpawnableSubSync>` | tom | Underordnede Transform-komponenter som får posisjon og rotasjon synkronisert. |
+| `spawnableType` | `SpawnableType` | `StandaloneSpawnable` | Skjult. `StandaloneSpawnable` (`0`), eller `WorldSpawnable` (`1`) for en rekvisitt som er bakt inn i en verden. |
+| `preGeneratedInstanceId` | `string` | tom | Skjult. Fast instans-ID for objekter som kan settes ut i verdenen. |
+
+## Synkroniseringsbudsjett
+
+Inspector i CCK tillater totalt 40 synkroniserte verdier (`CVRCommon.SPAWNABLE_BIT_LIMIT`). En synkronisert verdi koster 1. Hver synkroniserte akse i en delsynkronisering koster `precision / 4`, som blir 1 for `Full`, 0,5 for `Half` og 0,25 for `Quarter`. Summen for delsynkroniseringene rundes opp, og knappene for å legge til flere oppføringer forsvinner når totalen passerer 39. Med lavere presisjon kan du derfor få plass til flere akser innenfor samme budsjett.
+
+Spillet godtar høyst 160 synkroniserte verdier og 160 delsynkroniseringer. Hvis en liste er for lang, forkaster spillet alle oppføringene i den. Delsynkroniseringer med ugyldig presisjon hoppes over.
+
+## Synkroniserte verdier
+
+Hver oppføring i `syncValues` er av typen `CVRSpawnableValue`.
+
+| Navn | Type | Standardverdi | Beskrivelse |
+|---|---|---|---|
+| `name` | `string` | | Navn. [CVR Parameter Stream](cvr-parameter-stream) og andre komponenter bruker det til å finne verdien. |
+| `startValue` | `float` | `0` | Verdien når objektet settes ut. |
+| `updatedBy` | `UpdatedBy` | `None` | Valgfri kilde for automatisk oppdatering, se nedenfor. |
+| `updateMethod` | `UpdateMethod` | `Override` | Hvordan kildeverdien brukes. Velg mellom `Override` (`1`), `AddToDefault` (`2`), `AddToCurrent` (`3`), `SubtractFromDefault` (`4`), `SubtractFromCurrent` (`5`), `MultiplyWithDefault` (`6`) og `DefaultDividedByCurrent` (`7`). |
+| `animator` | `Animator` | | Animator som verdien skrives til. |
+| `animatorParameterName` | `string` | | Parameter som verdien skrives til. La feltet stå tomt eller bruk `-none-` for å slå av skrivingen. Spillet finner parametertypen (Float, Int, Bool eller Trigger) i `Start`. |
+
+Feltet `updatedBy` kan bruke følgende kilder.
+
+| Gruppe | Verdier |
+|---|---|
+| Tid | `SystemTime` (1), `WorldTime` (2) |
+| Posisjon for spilleren som satte ut objektet | `SpawnerPositionX` (3), `SpawnerPositionY` (4), `SpawnerPositionZ` (5), `SpawnerDistance` (6) |
+| Retninger for spilleren som satte ut objektet | `SpawnerLookDirectionX/Y/Z` (7-9), `SpawnerLeftHandDirectionX/Y/Z` (10-12), `SpawnerRightHandDirectionX/Y/Z` (13-15) |
+| Inndata fra spilleren som satte ut objektet | `SpawnerLeftGrip` (16), `SpawnerRightGrip` (17), `SpawnerLeftTrigger` (18), `SpawnerRightTrigger` (19) |
+| Inndata fra spilleren som holder objektet | `OwnerLeftGrip` (20), `OwnerRightGrip` (21), `OwnerLeftTrigger` (22), `OwnerRightTrigger` (23), `OwnerCurrentGrip` (24), `OwnerCurrentTrigger` (25), `OwnerOppositeGrip` (26), `OwnerOppositeTrigger` (27) |
+
+Tidskildene og `Spawner*`-kildene beregnes bare på klienten til spilleren som satte ut rekvisitten. `Owner*`-kildene krever en [CVR Pickup Object](cvr-pickup-object) på rekvisittens rotobjekt. Klienten din beregner dem så lenge ingen andre holder rekvisitten. Når du slipper rekvisitten, finner spillet `OwnerCurrentGrip`-verdiene som bruker `Override` og setter dem til `0`.
+
+## Delsynkroniseringer
+
+Hver oppføring i `subSyncs` er av typen `CVRSpawnableSubSync`.
+
+| Navn | Type | Standardverdi | Beskrivelse |
+|---|---|---|---|
+| `transform` | `Transform` | | Underordnet Transform som skal synkroniseres. |
+| `syncedValues` | `SyncFlags` | alle seks akser | Flaggene er `TransformX` (2), `TransformY` (4), `TransformZ` (8), `RotationX` (16), `RotationY` (32) og `RotationZ` (64). |
+| `precision` | `SyncPrecision` | `Full` | `Quarter` (1 byte), `Half` (2 byte) eller `Full` (4 byte) per akse. |
+| `syncBoundary` | `float` | `0.5` | Med `Half` og `Quarter` begrenses lokale posisjoner til intervallet fra minus til pluss denne verdien. |
+
+Når du velger rekvisitten, tegner gizmoen grensen for hver delsynkronisering med redusert presisjon som en kube rundt det overordnede objektet. Kuben er blå når den synkroniserte Transform er innenfor, og blir rød når den er utenfor.
+
+## Virkemåte i kjøremiljøet
+
+I `Start` legger spillet til en [CVR Shared Physics Controller](cvr-shared-physics-controller) hvis den mangler, og registrerer rekvisitten. Deretter setter det alle synkroniserte verdier tilbake til `startValue`, ser etter CVR Pickup Object på rotobjektet og CVR Attachment på underordnede objekter, og tar i bruk den opprinnelige nettverkstilstanden.
+
+I kjøremiljøet gir komponenten også tilgang til `ownerId`, `guid`, `instanceId`, `customData`, `SpawnedByMe`, `SpawnedByFriend` og `ContentType` (alltid `Spawnable`). Den har også disse metodene.
+
+| Metode | Beskrivelse |
+|---|---|
+| `SetValue(int index, float value)` | Setter en synkronisert verdi lokalt. |
+| `GetValue(int index)` | Returnerer gjeldende verdi, eller `0` ved ugyldig indeks. |
+| `UpdateValueIfNecessary(string name, float value)` | Setter alle synkroniserte verdier der `animatorParameterName` samsvarer med navnet. Virker bare for spilleren som satte ut objektet. |
+| `IsMine()` | Sann hvis du satte ut rekvisitten. |
+| `IsSyncedByMe()` | Sann hvis du holder rekvisitten, eller hvis et av de festede objektene skal synkroniseres fra klienten din. |
+| `CheckTransformInSync(Transform t)` | Sann hvis `t` er en Transform som er satt opp for delsynkronisering. |
+| `Delete()` | Ber om å få rekvisitten fjernet. |
+| `AnimEventDestroyProp`, `AnimEventDestroyThis` | Animasjonshendelser som fjerner rekvisitten. |
+
+## Relatert
+
+Se [CVR Asset Info](cvr-asset-info), [CVR Spawnable Trigger](cvr-spawnable-trigger), [CVR Pickup Object](cvr-pickup-object) og [Spawnable Pickup Marker](spawnable-pickup-marker).
+
+## Kilde
+
+Koden er `ABI.CCK.Components.CVRSpawnable`, `ABI.CCK.Components.CVRSpawnableValue` og `ABI.CCK.Components.CVRSpawnableSubSync` i `Assembly-CSharp.dll`. Inspector-koden er `ABI.CCK.Components.CCK_CVRSpawnableEditor` i `Assembly-CSharp-Editor.dll`.

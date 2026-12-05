@@ -1,0 +1,289 @@
+---
+title: "CVR Parameter Stream"
+description: "Geeft spelwaarden zoals tijd, invoer, oogtracking, Rigidbody-snelheid en schade door aan Animator-parameters, aangepaste floatwaarden of variabelenbuffers."
+source: "ABI.CCK.Components.CVRParameterStream (Assembly-CSharp.dll)"
+sourceHash: "6f73da23f48b"
+---
+
+Met een parameterstream gebruik je actuele spelwaarden in je content zonder scripts. Elke koppeling leest één waarde uit, zoals tijd, invoer, oogtracking, Rigidbody-snelheid of gezondheid. Je kunt die waarde combineren met een constante en het resultaat schrijven naar een Animator-parameter, een Variable Buffer, de Animator van je eigen avatar of een synchronisatiewaarde van een spawnable.
+
+<Badge text="Whitelisted: Local avatar, Props, Worlds" variant="success" />
+
+Let op waar je CVR Parameter Stream plaatst. Sommige streamtypen lezen een component op hetzelfde GameObject of op een bovenliggend GameObject uit. Bij elke categorie hieronder staat wat je nodig hebt.
+
+## Velden
+
+| Naam | Type | Standaard | Beschrijving |
+|------|------|-----------|--------------|
+| `referenceType` | `ReferenceType` | `World` | `World`, `Avatar` of `Spawnable`. Bepaalt bij welk bovenliggend contenttype de stream hoort. Je kunt hiervoor geen keyframes instellen. |
+| `entries` | `List<CVRParameterStreamEntry>` | leeg | Elke koppeling verbindt één bron met één doel. |
+| `onlyUpdateWhenHeld` | `bool` | `false` | Werkt alleen zolang je een bovenliggend [CVR Pickup Object](cvr-pickup-object) vasthoudt. |
+| `onlyUpdateWhenAttached` | `bool` | `false` | Werkt alleen zolang een bovenliggende [CVR Attachment](cvr-attachment) bevestigd is. |
+| `onlyUpdateWhenControlled` | `bool` | `false` | Werkt alleen zolang je op een onderliggende zitplaats zit. De component zoekt een `CVRSeat` met `lockControls`, eerst onder de stream en dan onder de spawnable. |
+| `onlyUpdateWhenOwner` | `bool` | `false` | Staat ook updates toe zolang je eigenaar bent van de bovenliggende [CVR Spawnable](cvr-spawnable). |
+
+### Velden per koppeling
+
+| Naam | Type | Standaard | Beschrijving |
+|------|------|-----------|--------------|
+| `type` | `Type` | `TimeSeconds` | Waarde die je wilt uitlezen. Zie de categorieën hieronder. |
+| `targetType` | `TargetType` | `Animator` | `Animator` (een Animator op `target`), `VariableBuffer` (een [CVR Variable Buffer](cvr-variable-buffer) op `target`), `AvatarAnimator` (de Animator van de avatar van de lokale speler) of `CustomFloat` (een synchronisatiewaarde van een spawnable, opgezocht op naam). |
+| `applicationType` | `ApplicationType` | `Override` | Bewerking die de component vóór het schrijven op de waarde toepast. Zie [Bewerkingen op waarden](#value-application). |
+| `staticValue` | `float` | `0` | Constante voor bewerkingen met een vaste waarde en voor vergelijkingen. |
+| `target` | `GameObject` | | GameObject met de Animator of Variable Buffer. |
+| `parameterName` | `string` | | Naam van de Animator-parameter of synchronisatiewaarde. Hoofdlettergevoelig. |
+
+## Voorwaarden voor bijwerken
+
+De updatevoorwaarden gelden alleen bij `Spawnable` en `World` en pas als je minstens één optie voor vasthouden, bevestigen of besturen aanvinkt. Zodra minstens één aangevinkte voorwaarde klopt, werkt de stream zijn doelen bij. `onlyUpdateWhenOwner` telt mee als extra voorwaarde, maar schakelt deze controle op zichzelf niet in.
+
+De component slaat `CustomFloat`-koppelingen over als er geen updatevoorwaarde is aangevinkt. Zo voorkom je dat elke client naar dezelfde synchronisatiewaarde schrijft. `VariableBuffer`-koppelingen worden alleen tijdens de langzame updatecyclus bijgewerkt, ongeveer twee keer per seconde. De overige doelen worden elk frame bijgewerkt.
+
+Een stream met `Avatar` werkt alleen als die onder een `CVRAvatar` staat. Voor `Spawnable` moet de stream onder een `CVRSpawnable` staan. Naar `AvatarAnimator`-doelen wordt alleen voor je eigen avatar geschreven.
+
+Bij `Animator`-doelen stelt de component Float- en Int-parameters rechtstreeks in. Voor Bool-parameters gebruikt hij `value >= 0.5`. Trigger-parameters en parameters die door een animatiecurve worden aangestuurd, slaat hij over.
+
+De stream overschrijft bij elke update handmatige wijzigingen. Stuur dezelfde parameter dus nergens anders aan.
+
+## Streamtypen
+
+### Algemeen
+
+Voor deze typen heb je geen andere component nodig.
+
+| Streamtype | Parameter | Beschrijving |
+|---|---|---|
+| Time Seconds | Float | Lokale systeemtijd in seconden sinds middernacht, met milliseconden als fractie. |
+| Time Seconds Utc | Float | UTC-tijd in seconden sinds middernacht. |
+| Device Mode | Bool | `1` in VR, `0` op desktop. |
+| Headset On Head | Bool | Of je de headset op hebt. |
+| Game Focused | Bool | Of het spelvenster de focus heeft. |
+| Zoom Factor | Float | Zoominvoer op desktop (`0` voor geen zoom, `1` voor maximale zoom). |
+| Zoom Factor Curve | Float | Zoomniveau op desktop. In het huidige spel geeft dit dezelfde waarde als Zoom Factor. |
+| Time Since Headset Removed | Float | Seconden sinds je de headset hebt afgezet. |
+| Time Since Game Unfocused | Float | Seconden sinds het venster de focus verloor. |
+| Time Since AFK | Float | Seconden sinds je AFK ging. `0` zolang je actief bent. |
+| Time Since Local Avatar Loaded | Float | Seconden sinds je avatar klaar is met laden. |
+| Local World Download Percentage | Float | Voortgang van de download van de volgende wereld (`0` tot `1`). |
+| Local FPS | Float | Je huidige FPS. |
+| Local Ping | Int | Je ping naar de spelserver. |
+| Local Player Count | Int | Aantal spelers in de huidige online instantie. |
+| Local Time Since First World Join | Float | Seconden sinds je na het starten van het spel voor het eerst een wereld betrad. |
+| Local Time Since World Join | Float | Seconden sinds je voor het laatst een wereld betrad. |
+| Local Player Muted | Bool | Of je microfoon gedempt is. |
+| Local Player Hud Enabled | Bool | Of je HUD aanstaat. |
+| Local Player Nameplates Enabled | Bool | Of je naamplaatjes kunt zien. |
+| Local Player Height | Float | Je spelerslengte in centimeters, zoals ingesteld in het menu. |
+| Local Player Left Controller Type | Int | Type van de linkercontroller. Zie [Controllertypen](#controller-types). |
+| Local Player Right Controller Type | Int | Type van de rechtercontroller. |
+| Local Player Full Body Enabled | Bool | Of full-bodytracking aanstaat en er genoeg trackers zijn. |
+| ChatBox Is Typing | Bool | Of je in de ChatBox typt. |
+
+#### Controllertypen [#controller-types]
+
+`0` None, `1` Other, `2` Vive, `3` MixedReality, `4` HpMotion, `5` Index, `6` Oculus, `7` Pico, `8` XRHand, `9` ViveCosmos.
+
+### Instantie
+
+Voor deze typen heb je geen andere component nodig.
+
+| Streamtype | Parameter | Beschrijving |
+|---|---|---|
+| Current Instance Type | Int | `0` Public, `1` Friends of Friends, `2` Friends, `3` Group Members Only, `4` Everyone Can Invite, `5` Owner Must Invite, `6` Group Friends Of Members, `7` Group Public. |
+| Is Private Instance | Bool | Of de instantie privé is. |
+| Is Public Instance | Bool | Omgekeerde waarde van Is Private Instance. |
+| Is Group Instance | Bool | Of de instantie bij een groep hoort. |
+
+### Oogtracking en lipsynchronisatie
+
+Voor deze typen heb je geen andere component nodig.
+
+| Streamtype | Parameter | Beschrijving |
+|---|---|---|
+| Eye Movement Left X / Left Y | Float | Beweging van het linkeroog, tussen `-1` en `1`, met `0` in het midden. |
+| Eye Movement Right X / Right Y | Float | Beweging van het rechteroog, tussen `-1` en `1`. |
+| Eye Blinking Left / Right | Float | Hoe ver het oog dicht is bij het knipperen. `0` is open, `1` is dicht. |
+| Viseme Level | Float | Stemvolume bij lipsynchronisatie met één blendshape of met de kaakbone. Bij andere modi wordt de huidige viseemindex omgezet naar een waarde van `0` tot `1` (sil `0.000`, PP `0.071`, FF `0.143`, TH `0.214`, DD `0.286`, kk `0.357`, CH `0.429`, SS `0.500`, nn `0.571`, RR `0.643`, aa `0.714`, E `0.786`, ih `0.857`, oh `0.929`, ou `1.000`). |
+
+### Invoer
+
+Voor deze typen heb je geen andere component nodig.
+
+| Streamtype | Parameter | Beschrijving |
+|---|---|---|
+| Trigger Left Value | Float | Linkertrekker, van `0` tot `1`. |
+| Trigger Right Value | Float | Rechtertrekker, linkermuisknop of rechtertrekker op een gamepad. |
+| Grip Left Value | Float | Linkergreepknop, van `0` tot `1`. |
+| Grip Right Value | Float | Rechtergreepknop, rechtermuisknop of linkertrekker op een gamepad. |
+| Gripped Object Left | Bool | Of je met je linkerhand een object vasthoudt. |
+| Gripped Object Right | Bool | Of je met je rechterhand of op desktop een object vasthoudt. |
+| Input Movement X / Y | Float | Bewegingsinvoer, van `-1` tot `1`. |
+| Input Look X / Y | Float | Invoer voor rondkijken, van `-1` tot `1`. |
+| Input Jump | Bool | Of je de springknop indrukt. |
+
+### Voertuigbesturing
+
+Voor deze typen heb je geen andere component nodig. De waarden worden ook ingesteld als je niet in een voertuig zit.
+
+| Streamtype | Parameter | Beschrijving |
+|---|---|---|
+| Input Car Steering | Float | `-1` tot `1`. Gebruik de linkerstick in VR of op een gamepad, of A/D op het toetsenbord. |
+| Input Car Accelerate | Float | In VR en op een gamepad geeft de rechtertrekker `0` tot `1` en de linkertrekker `0` tot `-1`. Op het toetsenbord geeft W `1` en S `-1`. |
+| Input Car Brake | Float | `0` tot `1`. Gebruik de linkertrekker in VR of op een gamepad, of S op het toetsenbord. |
+| Input Car Handbrake | Float | `0` tot `1`. Duw de rechterstick in VR omlaag, gebruik de spatiebalk op het toetsenbord of druk op de onderste actieknop van de gamepad. |
+| Input Car Boost | Float | `0` tot `1`. Duw de rechterstick in VR omhoog, gebruik F op het toetsenbord of druk op de rechteractieknop van de gamepad. |
+
+### Avatar en menu
+
+Voor deze typen heb je geen andere component nodig.
+
+| Streamtype | Parameter | Beschrijving |
+|---|---|---|
+| Avatar Height | Float | Hoogte van het oogpunt van je huidige avatar in meters. |
+| Avatar Upright | Float | `0` als je op de grond ligt, `1` als je volledig rechtop staat. |
+| Is Any Menu Open | Bool | Of er een menu openstaat. |
+| Is Main Menu Open | Bool | Of het Main Menu openstaat. |
+| Is Quick Menu Open | Bool | Of het Quick Menu openstaat. |
+
+### Seed en gebruiker
+
+Deze typen werken alleen op avatars en props.
+
+| Streamtype | Parameter | Beschrijving |
+|---|---|---|
+| Seed Owner | Int | Een CRC32 van de gebruikers-ID van de speler die de avatar draagt of de prop heeft gespawnd. |
+| Seed Instance | Int | Getal dat is afgeleid van de instantie-ID van de prop. |
+| Is Owner | Bool | `1` als je de prop hebt gespawnd of als het je eigen avatar is. |
+
+:::note[Coming in public-nightly]
+Sinds build 27128313 (2026-12-03) geeft het spel op avatars en props ook de spelerkleuren van de eigenaar door. Owner Primary Color, Owner Secondary Color en Owner Emission Color hebben elk afzonderlijke floatwaarden voor R, G en B van `0` tot `1`. De eigenaar is de speler die de avatar draagt of de prop heeft gespawnd. De emissiekleur is de primaire kleur van de eigenaar als die speler ervoor heeft gekozen die voor emissie te gebruiken. Anders is het de secundaire kleur. De ID's staan op de pagina [Parameterstreams](/avatars/parameter-streams/).
+:::
+
+### Transform
+
+Deze typen lezen de Transform uit waarop CVR Parameter Stream staat.
+
+| Streamtype | Parameter | Beschrijving |
+|---|---|---|
+| Transform Global Position X / Y / Z | Float | Positie in wereldruimte. |
+| Transform Global Rotation X / Y / Z | Float | Eulerhoeken in wereldruimte, van `0` tot `360`. |
+| Transform Local Position X / Y / Z | Float | Positie in lokale ruimte. |
+| Transform Local Rotation X / Y / Z | Float | Eulerhoeken in lokale ruimte, van `0` tot `360`. |
+
+### Vloeistofvolumes
+
+Bij `Avatar` gelden de waarden voor je speler. Bij andere referentietypen komen ze van een [Physics Influencer](physics-influencer) op hetzelfde of een bovenliggend GameObject.
+
+| Streamtype | Parameter | Beschrijving |
+|---|---|---|
+| Fluid Volume Submerged | Bool | Of de schouders van de speler of de influencer ondergedompeld zijn. |
+| Fluid Volume Depth | Float | Hoe ver de speler of influencer ondergedompeld is, van `0` tot `1`. |
+| Fluid Volume Time Since Entered | Float | Seconden sinds de speler of influencer het vloeistofvolume binnenkwam. |
+| Fluid Volume Time Since Exit | Float | Seconden sinds de speler of influencer het vloeistofvolume verliet. |
+
+### Rigidbody
+
+Deze typen lezen de eerste Rigidbody op hetzelfde of een bovenliggend GameObject uit. De versnelling wordt berekend in `FixedUpdate`.
+
+| Streamtype | Parameter | Beschrijving |
+|---|---|---|
+| Speed | Float | Snelheid in m/s. |
+| Velocity X / Y / Z | Float | Snelheid in wereldruimte in m/s. |
+| Local Velocity X / Y / Z | Float | Snelheid in lokale ruimte in m/s. |
+| Acceleration | Float | Grootte van de versnelling in m/s². |
+| Acceleration X / Y / Z | Float | Versnelling in wereldruimte. |
+| Local Acceleration X / Y / Z | Float | Versnelling in lokale ruimte. |
+
+### Wielen
+
+Deze typen lezen een [CVR Wheel Hub Controller](cvr-wheel-hub-controller) of [CVR Wheel Controller](cvr-wheel-controller) op hetzelfde of een bovenliggend GameObject uit.
+
+| Streamtype | Parameter | Beschrijving |
+|---|---|---|
+| WheelHubController Current Speed | Float | Snelheid vooruit in m/s. De waarde is negatief als je achteruitrijdt. |
+| WheelHubController Speed Factor | Float | `0` tot `1`, waarbij `1` de ingestelde maximumsnelheid is. |
+| WheelHubController Is Grounded | Bool | Minstens één wiel raakt de grond. |
+| WheelController Is Grounded | Bool | Dit wiel raakt de grond. |
+| WheelController RPM | Float | Omwentelingen van het wiel per minuut. Vermenigvuldig met `0.016667` voor omwentelingen per seconde. |
+
+### Schadesysteem
+
+Deze typen werken op avatars en props. Bij `Avatar` komen de gezondheidswaarden van je speler uit het [Combat System](combat-system). Bij `Spawnable` komen ze van een [Object Health](object-health) op hetzelfde of een bovenliggend GameObject. Combat System of Object Health bepaalt de maximale waarden.
+
+| Streamtype | Parameter | Beschrijving |
+|---|---|---|
+| Current Health | Float | Gezondheid. |
+| Current Armor | Float | Pantser. |
+| Current Shield | Float | Schild. |
+
+### NavMeshAgent
+
+Deze typen lezen een NavMeshAgent op hetzelfde of een bovenliggend GameObject uit.
+
+| Streamtype | Parameter | Beschrijving |
+|---|---|---|
+| Speed | Float | Huidige snelheid. |
+| Remaining Distance | Float | Resterende afstand tot het doel. |
+| Has Path | Bool | Of er een pad is. |
+| On OffMeshLink | Bool | Of de agent zich op een OffMeshLink bevindt. |
+| OffMeshLink Type | Int | `0` Manual, `1` DropDown, `2` JumpAcross. |
+
+### CVR Leg
+
+Dit type leest een [CVR Leg](cvr-leg) op hetzelfde of een bovenliggend GameObject uit.
+
+| Streamtype | Parameter | Beschrijving |
+|---|---|---|
+| Is on ground | Bool | Of het been de grond raakt. |
+
+## Bewerkingen op waarden [#value-application]
+
+In de tabel is `value` de waarde die de stream uitleest, `current` de huidige waarde van het doel en `static` de waarde van `staticValue` voor die koppeling.
+
+| Bewerking | Resultaat |
+|---|---|
+| Override | `value` |
+| Add To Current | `current + value` |
+| Add To Static | `static + value` |
+| Subtract From Current | `current - value` |
+| Subtract From Static | `static - value` |
+| Subtract With Current | `value - current` |
+| Subtract With Static | `value - static` |
+| Multiply With Current | `value * current` |
+| Multiply With Static | `value * static` |
+| Compare Less Than / Less Than Equals / Equals / More Than Equals / More Than | `1` als de vergelijking van `value` met `static` klopt, anders `0` |
+| Mod | `value % abs(static)` (geheeltallige modulo voor seedwaarden) |
+| Pow | `value ^ static` |
+
+:::caution[Current value on Animator targets]
+Bij `Animator`-doelen leest het spel de parameter uit, maar gebruikt het die waarde niet. Elke bewerking met "Current" behandelt `current` daardoor als `0`. Bij Variable Buffer, Avatar Animator en Custom Float werken die bewerkingen zoals in de tabel.
+:::
+
+De koppeling in het spel kent ook het streamtype `DateTimeSecondsUtc`, de bewerkingen `Clamp`, `Remap` en `ClampRemap` en de extra velden `staticValue2` tot en met `staticValue4`. CCK 4.0.3-Preview.2-WASM serialiseert deze opties nog niet en toont ze ook nog niet, dus je kunt ze nog niet via de CCK gebruiken.
+
+## Streamtypen die het spel nog niet uitleest
+
+CCK 4.0.3-Preview.2-WASM voegt de onderstaande streamtypen toe aan de Inspector. De beschreven build van het spel (public-scripting, build 27001621) ondersteunt ze nog niet. Een koppeling met een van deze typen leest daarom `0` uit en verwerkt die zoals elke andere waarde. Gebruik ze pas zodra een build van het spel ze ondersteunt. De beschrijvingen komen uit de helpteksten van de CCK.
+
+| Streamtype | Groep in de Inspector | Waarde (helptekst van de CCK) |
+|---|---|---|
+| Local Player Eye Tracking | General | `1` als je gegevens voor oogtracking ontvangt, ook via de raypointer op desktop of Tobii, anders `0`. |
+| Local Player Mouth Tracking | General | `1` als je gegevens voor mondtracking ontvangt, anders `0`. |
+| Input Gesture Left / Right | Input | Handgebaar `-1` Open Hand, `0` Neutral, `1` Fist, `2` Thumbs Up, `3` Gun, `4` Point, `5` Peace, `6` Rock n Roll. |
+| Transform Global Scale X / Y / Z | Transform | Schaal van de Transform in wereldruimte. |
+| Transform Local Scale X / Y / Z | Transform | Schaal van de Transform in lokale ruimte. |
+| Owner Primary Color R / G / B | User | Een kleurkanaal uit de primaire kleur van de speler die de prop heeft gespawnd. |
+| Owner Secondary Color R / G / B | User | Een kleurkanaal uit de secundaire kleur van de speler die de prop heeft gespawnd. |
+| Owner Emission Color R / G / B | User | Een kleurkanaal uit de emissiekleur van de speler die de prop heeft gespawnd. |
+
+:::note[Coming in public-nightly]
+Sinds build 27075534 (2026-12-02) leest het spel Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left en Right en de zes typen voor de schaal van de Transform uit. Sinds build 27128313 (2026-12-03) leest het ook de negen Owner-kleurtypen uit. Zie de opmerking over de kleuren van de eigenaar eerder op deze pagina.
+:::
+
+## Zie ook
+
+Zie [CVR Animator Driver](cvr-animator-driver), [CVR Variable Buffer](cvr-variable-buffer) en [CVR Leg](cvr-leg).
+
+## Bron
+
+`ABI.CCK.Components.CVRParameterStream` en `ABI.CCK.Components.CVRParameterStreamEntry` in `Assembly-CSharp.dll` en `ABI.CCK.Components.CCK_CVRParameterStreamEditor` in `Assembly-CSharp-Editor.dll`.

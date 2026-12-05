@@ -1,0 +1,44 @@
+---
+title: "CVR Distance LOD"
+description: "Aktivoi GameObjectit tai poistaa ne käytöstä sen mukaan, kuinka kaukana ne ovat paikallisesta pelaajasta."
+tags: [cck, components, rendering, optimization]
+source: "ABI.CCK.Components.CVRDistanceLod (Assembly-CSharp.dll)"
+sourceHash: "77cfac7be2b6"
+---
+
+CVR Distance LOD pitää GameObjectin aktiivisena, kun paikallinen pelaaja on määritetyllä etäisyysvälillä, ja poistaa sen käytöstä välin ulkopuolella. Luo jokaiselle GameObjectille oma ryhmä ja määritä ryhmälle vähimmäis- ja enimmäisetäisyys.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Kentät
+
+| Kenttä | Tyyppi | Oletus | Kuvaus |
+|--------------|-----------------------------|---------|-------------|
+| `distance3D` | `bool` | `false` | Kun asetus on päällä, käytetään koko kolmiulotteista etäisyyttä. Muuten molemmat sijainnit projisoidaan paikallisen pelaajan yläsuuntaa vastaan kohtisuoralle tasolle. Etäisyys mitataan tällä tasolla, joten korkeuserot eivät vaikuta siihen. |
+| `Groups` | `List<CVRDistanceLodGroup>` | tyhjä | Etäisyysvälit. |
+
+### CVRDistanceLodGroup
+
+| Kenttä | Tyyppi | Kuvaus |
+|---------------|--------------|-------------|
+| `GameObject` | `GameObject` | Objekti, jonka aktiivisuutta ohjataan. Tyhjät kohdat ohitetaan. |
+| `MinDistance` | `float` | Etäisyysvälin alaraja. |
+| `MaxDistance` | `float` | Etäisyysvälin yläraja. |
+
+Ryhmän GameObject on aktiivinen, kun mitattu etäisyys on `>= MinDistance` ja `<= MaxDistance`. Muulloin se on poissa käytöstä. Ryhmät tarkistetaan erikseen, joten etäisyysvälit voivat limittyä tai niiden väliin voi jäädä aukkoja.
+
+## Päivitysväli
+
+Etäisyys tarkistetaan kerran `Start`-metodissa. Sen jälkeen pelin ajastin tarkistaa sen kerran sekunnissa, kun komponentti on käytössä. Etäisyys tarkistetaan myös aina, kun paikallinen pelaaja teleporttaa. Kun kävelet etäisyysvälin rajan yli, muutos voi siksi näkyä vasta sekunnin kuluttua.
+
+## Gizmot
+
+Kun objekti on valittuna, komponentti piirtää jokaiselle ryhmälle rautalankapallon, jonka säde on `MaxDistance`. Kolme ensimmäistä palloa ovat järjestyksessä vihreä, keltainen ja punainen. Neljännestä alkaen pallot ovat valkoisia. Kun `distance3D` on pois päältä, pallot näkyvät ympyröinä.
+
+## Katso myös
+
+[CVR Distance Constrain](cvr-distance-constrain) ja [CVR Movement Parent](cvr-movement-parent).
+
+## Lähdekoodi
+
+`ABI.CCK.Components.CVRDistanceLod` on tiedostossa `Assembly-CSharp.dll`. Sen ryhmätyyppi `ABI.CCK.Components.CVRDistanceLodGroup` on samassa tiedostossa.

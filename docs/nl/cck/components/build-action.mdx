@@ -1,0 +1,59 @@
+---
+title: "CCK Build Action"
+description: "Component voor de Unity-editor die objecten aan- of uitzet, wijzigt, verwijdert of instantieert terwijl de CCK je content bouwt, met aparte instellingen per doelplatform."
+tags: [cck, components, editor, build]
+source: "CCK.CE.Runtime.BuildActions.CCKBuildAction (Assembly-CSharp.dll)"
+sourceHash: "11a950828c6d"
+---
+
+`CCKBuildAction` voert een reeks wijzigingen uit op je scène of prefab terwijl de CCK die bouwt. Gebruik de component als je vanuit hetzelfde project verschillende versies voor Windows en Android wilt maken. De CCK verwijdert de component vóór het uploaden.
+
+<Badge text="Editor only" variant="note" />
+
+Voeg de component toe via **Add Component > ChilloutVR Editor > CCK Build Action**. Alle wijzigingen gebeuren in de kopie voor de build, zodat de scène waarin je werkt intact blijft.
+
+## Velden
+
+| Naam | Type | Standaard | Beschrijving |
+|------|------|-----------|--------------|
+| `platformType` | `PlatformType` | `Windows, Android` | Vlaggen voor de doelplatforms waarop de acties worden uitgevoerd. |
+| `buildActions` | `BuildAction[]` | leeg | Acties in de volgorde waarin ze worden uitgevoerd. |
+
+### PlatformType (vlaggen)
+
+| Waarde | Doelplatform |
+|--------|-------------|
+| `Windows` | `StandaloneWindows64` |
+| `Android` | `Android` |
+
+## BuildAction
+
+Elk item heeft een `actionType` en een `targetObject`. De overige velden gelden alleen voor bepaalde actietypen. De Inspector toont de velden die bij het gekozen type horen.
+
+| Actietype | Doelobject | Gebruikte velden | Effect |
+|-----------|------------|------------------|--------|
+| `SetGameObjectOrBehaviourState` | `GameObject` of `Behaviour` | `boolValue` (Enabled) | Roept `SetActive` aan op een GameObject of stelt `enabled` in op een Behaviour. |
+| `SetPropertyValue` | elk object | `propertyName` en één waardeveld | Stelt op naam een openbare, schrijfbare eigenschap of een openbaar veld in. |
+| `DestroyObject` | `GameObject` of `Component` in de scène | geen | Verwijdert het doelobject. Assets buiten de scène worden geweigerd. |
+| `InstantiateObject` | `GameObject` van een prefab | geen | Maakt een instantie van de prefab en voert daarna de bouwacties op het hoofdobject van de nieuwe kopie uit. |
+| `SetGameObjectLayer` | `GameObject` | `layerValue` (Layer), `boolValue` (Include Children) | Stelt de laag in. Met Include Children aan gebeurt dat ook voor de directe onderliggende objecten. |
+
+`SetPropertyValue` leest de waarde uit het veld dat overeenkomt met het type van de eigenschap. Dat is `intValue`, `floatValue`, `stringValue`, `boolPropertyValue`, `vector3Value` of `colorValue`. Bij elk ander type meldt de Inspector dat het type niet wordt ondersteund.
+
+## Gedrag
+
+Bij de voorbereiding van avatars, spawnables en werelden voert de CCK elke `CCKBuildAction` in de content uit. Acties worden alleen uitgevoerd als het actieve doelplatform overeenkomt met `platformType`. Vink je de component uit in de Inspector, dan wordt die overgeslagen en worden de velden grijs weergegeven.
+
+Je kunt `InstantiateObject`-acties nesten tot een diepte van 10, waar de keten stopt met een foutmelding. Alleen de acties op het hoofdobject van de nieuwe instantie worden uitgevoerd.
+
+Bij een uitzondering schrijft de CCK een logregel en slaat hij de resterende acties van die component over.
+
+De component implementeert `ICCKEditorOnly`, de markerinterface waarmee de CCK weet dat de component alleen voor de editor is. Daarom verwijdert de CCK de component vóór het uploaden.
+
+## Zie ook
+
+Zie [CVR Description](cvr-description).
+
+## Bron
+
+`CCK.CE.Runtime.BuildActions.CCKBuildAction` in `Assembly-CSharp.dll` en `CVR.CCKEditor.ContentBuilder.Processors.CCKBuildActionProcessor` in `Assembly-CSharp-Editor.dll`.

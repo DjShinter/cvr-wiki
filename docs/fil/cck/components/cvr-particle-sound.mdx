@@ -1,0 +1,42 @@
+---
+title: "CVR Particle Sound"
+description: "Nagpapatugtog ng random na audio clip sa posisyon ng particle kapag lumitaw o nawala ito."
+source: "ABI.CCK.Components.CVRParticleSound (Assembly-CSharp.dll)"
+sourceHash: "616a68c44156"
+---
+
+Sinusubaybayan ng CVR Particle Sound ang isang Particle System. Tuwing may particle na lumilitaw o nawawala, nagpapatugtog ito ng random na [Audio Clip](https://docs.unity3d.com/ScriptReference/AudioClip.html) sa posisyon ng particle. Gamitin ito kapag gusto mong sa particle mismo manggaling ang tunog, gaya ng sa mga tilamsik ng apoy o sa pagtama ng particle.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+Kasama ang component sa kategoryang `Audio` na puwedeng alisin ng content filter. Kung inaalis ng filter ng isang manlalaro ang audio, wala siyang maririnig mula rito.
+
+## Mga field
+
+| Pangalan | Type | Default | Paglalarawan |
+|---|---|---|---|
+| `particleSystem` | `ParticleSystem` | | Particle System na susubaybayan. Kailangan ito. |
+| `spawnSound` | `AudioClip[]` | | Mga clip na pagpipilian nang random sa bawat bagong particle. Iwanang walang laman kung ayaw mong may tunog kapag lumitaw ang particle. |
+| `spawnPlaybackVolume` | `float` | `1` | Volume ng tunog sa paglitaw ng particle. |
+| `spawnAudioSourceReference` | `AudioSource` | | Opsyonal na AudioSource na pagkukunan ng settings (rolloff, spatial blend, 3D settings) para sa tunog sa paglitaw ng particle. |
+| `minSpawnAudioPitch` | `float` | `1` | Pinakamababang pitch na puwedeng mapili para sa tunog sa paglitaw ng particle. |
+| `maxSpawnAudioPitch` | `float` | `1` | Pinakamataas na pitch na puwedeng mapili para sa tunog sa paglitaw ng particle. |
+| `dieSound` | `AudioClip[]` | | Mga clip na pagpipilian nang random kapag nawala ang particle. Iwanang walang laman kung ayaw mong may tunog kapag nawala ang particle. |
+| `diePlaybackVolume` | `float` | `1` | Volume ng tunog sa pagkawala ng particle. |
+| `dieAudioSourceReference` | `AudioSource` | | Opsyonal na reference na AudioSource para sa tunog sa pagkawala ng particle. |
+| `minDieAudioPitch` | `float` | `1` | Pinakamababang pitch na puwedeng mapili para sa tunog sa pagkawala ng particle. |
+| `maxDieAudioPitch` | `float` | `1` | Pinakamataas na pitch na puwedeng mapili para sa tunog sa pagkawala ng particle. |
+
+May bool ding `simulateSpeedOfSound` sa class sa laro na nagdadagdag ng delay sa tunog ayon sa distansya. Hindi ito sine-serialize ng CCK kaya laging `false` ito sa anumang i-upload mo.
+
+## Paano ito gumagana
+
+Sa `Start`, pinipili ng laro kung saan dadaan ang audio. Ginagamit nito ang `Avatar` sa ilalim ng [CVR Avatar](cvr-avatar), ang `Spawnable` sa ilalim ng [CVR Spawnable](cvr-spawnable), at ang `World` sa ibang lugar. Kung pareho silang naroon, ang spawnable ang masusunod. Dito nakabatay kung anong kategorya ng volume at mga audio filter ang gagamitin. Pagkatapos, inaalis ng component ang sarili nito kung walang naka-assign na `particleSystem`, o kung `Custom` ang simulation space ng Particle System pero wala itong transform para sa custom simulation space.
+
+Sa bawat `Update`, ginagamit ng laro ang random seed para itugma ang mga particle ngayon sa mga particle noong nakaraang frame. May tunog kapag may bagong particle o may nawala. Pinapatugtog ang bawat tunog sa one-shot audio manager ng laro na may random na pitch sa pagitan ng minimum at maximum. Kung nasa `Local` o `Custom` space ang simulation, nakakabit ang tunog sa transform na iyon at sumusunod sa mga particle. Sa `World` space, tumutunog ito sa isang nakapirming posisyon sa world.
+
+Puwede mong i-preview ang mga tunog sa play mode dahil gumagamit ang `Update` ng CCK sa editor ng `AudioSource.PlayClipAtPoint`. Sa laro lang ginagamit ang pitch at ang mga reference na AudioSource, kaya may pagkakaiba ang tunog ng preview at ng in-upload mo.
+
+## Kaugnay na mga page
+
+Ang component ay `ABI.CCK.Components.CVRParticleSound` sa `Assembly-CSharp.dll`. Para sa iba pang paraan ng pagkontrol ng audio mula sa content mo, tingnan ang [CVR Audio Driver](cvr-audio-driver) at [CVR Audio Material Parser](cvr-audio-material-parser).

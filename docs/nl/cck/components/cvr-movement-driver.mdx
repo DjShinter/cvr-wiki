@@ -1,0 +1,71 @@
+---
+title: "CVR Movement Driver"
+description: "Stuurt een Rigidbody aan als een wezen met benen of een voertuig, met CVR Legs en PID-regeling voor de snelheid."
+tags: [cck, components, locomotion, physics]
+source: "ABI.CCK.Components.CVRMovementDriver (Assembly-CSharp.dll)"
+sourceHash: "b6ef8e32b8e9"
+---
+
+Movement Driver stuurt een Rigidbody aan op basis van invoer voor gas geven, zijwaarts bewegen en sturen. PID-regelaars bouwen de snelheid geleidelijk op en [CVR Legs](cvr-leg) houden het lichaam overeind. Als je een zitplaats met Lock Controls aan bij de driver plaatst, kan de speler het geheel vanaf die zitplaats besturen.
+
+<Badge text="Whitelisted: Props" variant="success" />
+
+Je hebt een [Rigidbody](https://docs.unity3d.com/ScriptReference/Rigidbody.html) op hetzelfde GameObject nodig (`[RequireComponent(typeof(Rigidbody))]`). De component heeft geen eigen menu-item in **Add Component**. Zoek hem op naam om hem toe te voegen.
+
+## Velden
+
+### Opbouw
+
+| Naam | Type | Standaard | Beschrijving |
+|------|------|-----------|--------------|
+| `Legs` | `List<CVRLeg>` | leeg | Benen die elke simulatiestap steunkracht uitoefenen op deze Rigidbody. |
+
+### Snelheid
+
+| Naam | Type | Standaard | Beschrijving |
+|------|------|-----------|--------------|
+| `MaxForwardSpeed` | `float` | `10` | Maximumsnelheid vooruit in m/s. |
+| `MaxBackwardSpeed` | `float` | `10` | Maximumsnelheid achteruit in m/s. |
+| `MaxSidewaysSpeed` | `float` | `10` | Maximumsnelheid zijwaarts (lokale X-as) in m/s. |
+| `timeToTopSpeed` | `float` | `2` | Tijd in seconden waarin de doelsnelheid oploopt van nul tot het maximum. |
+| `timeToZeroSpeed` | `float` | `1` | Tijd in seconden waarin de doelsnelheid terugloopt naar nul zodra de invoer stopt. |
+| `steerForce` | `float` | `100` | Draaimoment rond de lokale opwaartse as per eenheid stuurinvoer. |
+
+### Invoer
+
+| Naam | Type | Standaard | Beschrijving |
+|------|------|-----------|--------------|
+| `inputAccelerate` | `float` | `0` | `-1` tot `1`. Positief stuurt vooruit, negatief achteruit. |
+| `inputSteering` | `float` | `0` | `-1` tot `1`. Werkt rechtstreeks als draaimoment. |
+| `inputStrafe` | `float` | `0` | `-1` tot `1`. Zijwaartse beweging. |
+| `useDefaultCarControls` | `bool` | `false` | Leest de invoer van de lokale speler op de zitplaats (zie hieronder). |
+
+Stel de invoer in vanuit een animatie, een [CVR Interactable](cvr-interactable) of een script.
+
+## Besturing vanaf een zitplaats
+
+Een zitplaats met Lock Controls aan op dit GameObject of een onderliggend GameObject meldt zich aan als bestuurdersplaats. Als er meerdere zijn, krijgt de eerste voorrang. Met `useDefaultCarControls` aan werkt de component de invoer elk frame bij zolang de lokale speler op die zitplaats zit.
+
+| Invoer | Bron |
+|--------|------|
+| `inputAccelerate` | Invoer voor gas geven min invoer voor remmen. |
+| `inputSteering` | Stuurinvoer. |
+| `inputStrafe` | De X-as van de stick waarmee je rondkijkt in VR, of `Q` (links) en `E` (rechts) op desktop. |
+
+## Gedrag
+
+Bij elke `FixedUpdate` doorloopt de component deze stappen.
+
+1. Zet de snelheid van de Rigidbody om naar lokale ruimte.
+2. Roep `ApplyForce` met deze Rigidbody aan op elk been in `Legs`.
+3. Laat de doelsnelheid vooruit en zijwaarts afzonderlijk naar `input * max speed` bewegen over `timeToTopSpeed`, of terug naar nul over `timeToZeroSpeed` wanneer de invoer voor die richting `0` is.
+4. Zet het verschil tussen de doel- en de huidige snelheid om in een kracht met een PID-regelaar. Elke as heeft een aparte regelaar voor versnellen en remmen. Begrens de uitvoer tot `-10..10` en vermenigvuldig die met de massa van de Rigidbody.
+5. Pas die kracht toe in wereldruimte en oefen een draaimoment van `inputSteering * steerForce` uit rond `transform.up`.
+
+## Zie ook
+
+Zie [CVR Leg](cvr-leg), [CVR Movement Parent](cvr-movement-parent), [CVR Nav Controller](cvr-nav-controller) en [CVR Wheel Hub Controller](cvr-wheel-hub-controller).
+
+## Bron
+
+`ABI.CCK.Components.CVRMovementDriver` en `ABI_RC.Core.InteractionSystem.CVRSeat` in `Assembly-CSharp.dll`.

@@ -1,0 +1,36 @@
+---
+title: "CVR Builder Spawnable"
+description: "Utfasad spawnable för ett byggläge. Den färgar bara sina renderare, implementerades aldrig i klienten och finns inte på listan över tillåtna komponenter."
+source: "ABI.CCK.Components.CVRBuilderSpawnable (Assembly-CSharp.dll)"
+sourceHash: "fe7b888283e4"
+---
+
+CVR Builder Spawnable är en utfasad rest från ett byggläge som aldrig släpptes. Använd [CVR Spawnable](cvr-spawnable) för props.
+
+<Badge text="Not whitelisted" variant="caution" /> <Badge text="Deprecated" variant="caution" />
+
+## Status
+
+CCK märker klassen med `[CVRComponent(ComponentStatus.Deprecated)]` och döljer den från menyn Add Component med kommentaren "Not implemented". Den saknar serialiserade fält och har bara logik i `Reset()`. Där tar komponenten bort sig själv om samma GameObject redan har en `CVRSpawnable`. Komponenten saknas på innehållsfiltrets lista över tillåtna komponenter.
+
+## Fält i spelklassen
+
+Klassen i spelet deklarerar fortfarande fälten nedan. CCK-versionen serialiserar dem inte, så du kan inte ställa in dem i CCK.
+
+| Namn                   | Typ      | Standardvärde | Beskrivning |
+|------------------------|----------|------------|-------------|
+| `allowGenerateTrigger` | `bool`   | `true`     | Flagga för byggläget. Värdet läses aldrig i klassen. |
+| `PrimaryColour`        | `string` | `#E100FF`  | HTML-färg som skrivs till `_PrimaryColor` och `_Color`. |
+| `SecondaryColour`      | `string` | `#E100FF`  | HTML-färg som skrivs till `_SecondaryColor` och `_EmissionColor`. |
+| `guid`                 | `string` | `""`       | Resursens ID. Värdet läses aldrig i klassen. |
+| `instanceId`           | `string` | `""`       | Instansens ID. Värdet läses aldrig i klassen. |
+
+`SetColours(string primary, string secondary)` tolkar båda strängarna med `ColorUtility.TryParseHtmlString`, kastar ett undantag om någon är ogiltig och tillämpar ett `MaterialPropertyBlock` på varje underordnad renderare. `Start()` anropar metoden med de sparade färgerna. Spelklassen har ingen kod kvar för nätverk eller synkronisering.
+
+## Se även
+
+Se [CVR Spawnable](cvr-spawnable).
+
+## Källa
+
+`ABI.CCK.Components.CVRBuilderSpawnable` i `Assembly-CSharp.dll`.

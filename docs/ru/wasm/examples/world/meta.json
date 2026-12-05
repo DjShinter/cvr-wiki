@@ -1,0 +1,11 @@
+{
+  "title": "Мир",
+  "pages": [
+    "clicker",
+    "idle",
+    "visual-novel",
+    "turn-based",
+    "rpg",
+    "networked-rpg"
+  ]
+}

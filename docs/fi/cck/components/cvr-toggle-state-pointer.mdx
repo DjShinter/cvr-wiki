@@ -1,0 +1,30 @@
+---
+title: "CVR Toggle State Pointer"
+description: "Vanha vaihtovalinnan tilan vaihtoon tarkoitettu osoitin, nykyään CVR Pointerin piilotettu aliluokka."
+source: "ABI.CCK.Components.CVRToggleStatePointer (Assembly-CSharp.dll)"
+sourceHash: "3b84291b4de9"
+---
+
+CVR Toggle State Pointer on vanha osoitin, joka toimii samoin kuin [CVR Pointer](cvr-pointer). Se on piilotettu Add Component -valikosta, joten käytä uuteen sisältöön CVR Pointeria.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Kentät
+
+Komponentilla ei ole omia kenttiä. Se perii kentät `type` ja `value` [CVR Pointer](cvr-pointer) -komponentilta.
+
+```csharp
+public class CVRToggleStatePointer : CVRPointer
+```
+
+## Tila
+
+CCK piilottaa komponentin valikosta attribuutilla `[AddComponentMenu("")]`. Vanhat instanssit toimivat yhä, ja pelin sisältösuodatin sallii ne edelleen. Kaikki ajonaikainen toiminta tulee luokasta `CVRPointer`. Ainoa näkyvä ero on editorissa, jossa CVR Toggle State Pointer näkyy pienenä vihreänä pallona ja CVR Pointer sinisenä pallona.
+
+## Katso myös
+
+Katso [CVR Pointer](cvr-pointer) ja [CVR Toggle State Trigger](cvr-toggle-state-trigger).
+
+## Lähde
+
+`ABI.CCK.Components.CVRToggleStatePointer` tiedostossa `Assembly-CSharp.dll`.

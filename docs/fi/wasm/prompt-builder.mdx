@@ -1,0 +1,20 @@
+---
+title: "Kehotteen luonti"
+description: "Luo CVR:n WASM-koodia kirjoittavalle tekoälyavustajalle tehtäväkohtainen kehote. Valitse tavoite, noudatettavat toimintatavat ja työkalusi. Kopioi sitten valmis kehote."
+tags: [wasm, ai, prompt, tool]
+sourceHash: "e3b1b8230297"
+---
+
+Täytä alla oleva lomake ja liitä sen luoma kehote Claudeen, Geminiin, ChatGPT:hen tai paikallisen mallisi käyttöliittymään. Kehote sisältää aina dokumentaation osoitteen, josta tekoäly voi hakea ajantasaiset rajapintatiedot.
+
+<Aside type="tip">
+Löydät järjestelmäkehotteen sivulta [Skriptien kirjoittaminen tekoälyn avulla](/wasm/ai-assisted-authoring/). Ota se kerran käyttöön projektin ohjeissa, Gem-kontekstissa tai mukautetuissa ohjeissa. Tällä sivulla luot tehtäväkohtaisen käyttäjäviestin, jonka lähetät järjestelmäkehotteen käyttöönoton jälkeen.
+</Aside>
+
+<PromptBuilder />
+
+## Miten lomake liittyy muihin ohjeisiin
+
+Määritä ensin työkalusi järjestelmäkehote projektin ohjeissa, mukautetuissa ohjeissa tai Modelfile-tiedoston `SYSTEM`-kohdassa sivun [Skriptien kirjoittaminen tekoälyn avulla](/wasm/ai-assisted-authoring/#what-the-ai-must-understand-before-it-writes-a-line) mukaan. Luo sen jälkeen yllä olevalla lomakkeella kullekin skriptille oma käyttäjäviesti.
+
+Kun tekoäly tarvitsee tietoa jostakin jäsenestä, se hakee version mukaan ylläpidetyn sidontaviitteen sivulta [Rajapinnan sidonnat](/wasm/api/bindings-surface/). Viite vastaa tällä hetkellä versiota CCK 4.0.3-Preview.2-WASM. Tavalliseen Unity-rajapintaan kuulumattomat jäsenet tekoäly tarkistaa kirjoitusohjeen kohdasta [CVR:n omat rajapintasidonnat](/wasm/ai-assisted-authoring/#cvr-specific-binding-surface-snapshot).

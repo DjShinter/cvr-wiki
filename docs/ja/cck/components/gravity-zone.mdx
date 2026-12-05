@@ -1,0 +1,77 @@
+---
+title: "Gravity Zone"
+description: "領域内のプレイヤーや物理オブジェクトに独自の重力を適用します。重力の加算、上書き、反転や、プレイヤーの向きの変更ができます。"
+tags: [cck, components, physics]
+source: "ABI.CCK.Components.GravityZone (Assembly-CSharp.dll)"
+sourceHash: "40efe98ff7e9"
+---
+
+Gravity Zone は、指定した軸方向や領域の中心へ引き寄せる独自の重力を設定するコンポーネントです。領域の形状は 11 種類から選べます。領域が重なる場合は、優先度に従って上書きするか、重力を加算します。領域ごとにプレイヤー、オブジェクト、またはその両方を対象にでき、領域内のプレイヤーの足が新しい下方向を向くようにも設定できます。
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+プロップに付けた Gravity Zone は、プレイヤーがプロップのコンテンツフィルターで取り除けます。
+
+物理オブジェクトに Gravity Zone の重力が適用されるのは、[Physics Influencer](physics-influencer) が付き、ローカル重力が有効になっている場合だけです。Rigidbody が反応しないときは、たいていこの条件を満たしていません。
+
+## 領域の設定
+
+| 名前 | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `zoneShape` | `ZoneShape` | `Box` | 領域の形状です。詳細は後述します。 |
+| `center` | `Vector3` | ゼロ | ローカル座標系での形状のオフセットです。`Custom` では表示されません。 |
+| `size` | `Vector3` | `(1, 1, 1)` | 箱形では X、Y、Z 各軸方向の全長です。球形では `x` が半径です。カプセル形と円柱形では `x` が半径、`y` が高さです。Inspector では、これらの値が Radius や Height として表示されます。 |
+| `gravityDirection` | `GravityDirection` | `DirectionY` | 箱形の場合にだけ使います。`DirectionX`（1）、`DirectionY`（2）、`DirectionZ`（3）、`TowardsCenter`（4）から選びます。 |
+| `customZoneShapeMesh` | `Mesh` | なし | `Custom` の場合にだけ使う領域のメッシュです。 |
+
+### 形状
+
+| `ZoneShape` | 生成されるトリガーコライダー |
+| --- | --- |
+| `Box`（1） | 大きさが `size` の `BoxCollider` です。 |
+| `Sphere`（2） | 半径が `size.x` の `SphereCollider` です。 |
+| `Capsule`（3） | 半径が `size.x`、両端を含む高さが `size.y` の `CapsuleCollider` です。 |
+| `Cylinder`（4） | 高さが `size.y + 2 * size.x` の `CapsuleCollider` と、丸い両端を切り落とす `BoxCollider` です。`size.y` は平らな両端面の間の長さになります。 |
+| `HalfSphere`（5）、`QuarterSphere`（6） | 球のコライダーに、上半分または上側の 4 分の 1 だけを残す `BoxCollider` を組み合わせます。 |
+| `HalfCapsule`（7）、`QuarterCapsule`（8） | カプセルのコライダーに、範囲を切り取る `BoxCollider` を組み合わせます。 |
+| `HalfCylinder`（9）、`QuarterCylinder`（10） | カプセルのコライダーに、範囲を切り取る `BoxCollider` を組み合わせます。 |
+| `Custom`（11） | `customZoneShapeMesh` から生成する凸形状のトリガー用 `MeshCollider` です。 |
+
+コライダーは、レイヤー 2 に生成される `trigger` という名前の子オブジェクトに付きます。領域内と判定されるのは、オブジェクトがその領域のすべてのコライダーに接触している場合だけです。この判定を利用して、箱形のコライダーで形状を半分や 4 分の 1 に切り取っています。
+
+`Custom` でメッシュを指定していない場合、Inspector に「Custom Mesh cannot be null!」というエラーが表示されます。ゲーム内では領域が警告をログに記録し、自身を破棄します。
+
+## 一般設定
+
+| 名前 | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `gravityMix` | `GravityMix` | `Override` | `Override`（1）は優先度の低い領域の重力を上書きします。`Additive`（2）は、上書きで除外されなかった領域の計算結果に、この領域の重力を加えます。 |
+| `priority` | `int` | `0` | 上書きする領域が重なった場合は、値が大きい方が優先されます。上書きする領域は、優先度が同じか低い加算領域も計算から除外します。 |
+| `useStrictMode` | `bool` | `false` | Inspector での表示は Strict Collision です。プレイヤーの判定に小さめの形状を使います。床と壁の間に置く 4 分の 1 円柱など、面の切り替わりが狭い箇所に役立ちます。通常はオフのままにしてください。 |
+| `gravityType` | `GravityType` | `Absolute` | `Absolute`（1）では `strength` が加速度（m/s²）になります。`Relative`（2）ではワールドの重力に `strength` を掛けます。 |
+| `strength` | `float` | `9.81` | 加速度です。負の値を指定すると方向が反転します。範囲は −10000 から 10000 に制限されます。 |
+| `gravityEffect` | `GravityEffect` フラグ | Objects、Players | Inspector での表示は Effected Objects です。`Objects`（1）、`Players`（2）、両方、対象なしのいずれかを選べます。 |
+| `gravityFalloff` | `AnimationCurve` | 常に 1 | シリアライズされますが、Inspector には表示されず、現在のゲームでは使われていません。 |
+| `playerGravityAlignmentMode` | `PlayerAlignmentMode` | `Auto` | 重力方向にプレイヤーの向きを合わせる方法です。詳細は後述します。 |
+| `playerGravityCustomAlignmentValue` | `float` | `0` | `Custom` の場合にだけ使います。Inspector での表示は Rotation Speed (Degrees/Second) です。範囲は 0 から 3600 に制限されます。 |
+
+`Relative` の倍率はワールドの基準重力に掛かります。プレイヤーにはプレイヤー用の重力、オブジェクトにはオブジェクト用の重力（既定では 9.81）が使われます。ほかの領域で計算された重力に倍率が掛かることはありません。
+
+### プレイヤーの向きの調整モード
+
+| 値 | 動作 |
+| --- | --- |
+| `Auto`（0） | 重力の強さに応じた速度で向きを合わせます。プレイヤーは快適さに合わせて、自分の設定で速度を上書きできます。推奨の設定です。 |
+| `Disabled`（1） | 向きを調整しません。プレイヤーは無重力時と同じ操作方法のままです。 |
+| `Instantly`（2） | 重力方向にすぐ向きを合わせます。 |
+| `Custom`（3） | `playerGravityCustomAlignmentValue` で指定した速度で回転します。単位は度毎秒です。 |
+
+プレイヤー自身の設定が反映されるのは `Auto` だけです。ほかのモードを選ぶと Inspector に警告が表示されます。プレイヤーの向きを強制的に変えると、酔いを引き起こすことがあるためです。
+
+## エディターのギズモ
+
+Editor Gizmos を展開すると、すべての領域に一括で適用されるエディター専用の設定が表示されます。Draw Gizmos でギズモ表示を切り替え、Gravity Visual Animation で流れのアニメーションを切り替えます。アニメーションをオフにしても輪郭は表示されます。Opacity では不透明度を 0 から 1 の範囲で設定できます。
+
+## 関連項目
+
+水や浮力については [Fluid Volume](fluid-volume)、単一の Rigidbody に力を加える方法については [Force Applicator](force-applicator) を参照してください。ワールドの基準重力は [CVR World](cvr-world) で設定します。関連する型は、`Assembly-CSharp.dll` の `ABI.CCK.Components.GravityZone` と `ABI_RC.Systems.Gravity.GravitySystem`、`Assembly-CSharp-Editor.dll` の `ABI.CCK.Components.CCK_GravityZoneEditor` です。

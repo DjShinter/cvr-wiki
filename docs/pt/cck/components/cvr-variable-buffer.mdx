@@ -1,0 +1,38 @@
+---
+title: "CVR Variable Buffer"
+description: "Armazena um único valor de ponto flutuante que objetos interativos, fluxos de parâmetros e scripts podem ler, alterar e comparar."
+source: "ABI.CCK.Components.CVRVariableBuffer (Assembly-CSharp.dll)"
+sourceHash: "e3a57097e014"
+---
+
+O CVR Variable Buffer armazena um único valor de ponto flutuante em um GameObject de um mundo. Você pode ler e gravar esse valor com ações e operações do [CVR Interactable](cvr-interactable), entradas do [CVR Parameter Stream](cvr-parameter-stream) e scripts Lua. Cada objeto interativo que referencia o buffer recebe uma notificação quando o valor muda.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Campos
+
+| Nome | Tipo | Padrão | Descrição |
+| --- | --- | --- | --- |
+| `defaultValue` | `float` | `0` | Valor inicial do buffer. |
+
+O CCK serializa apenas `defaultValue`. A classe no jogo acrescenta o campo `value` para guardar o valor atual. Esse campo recebe `defaultValue` em `Start`.
+
+## Comportamento
+
+Cada `CVRInteractable` se registra com `AddInteracteable` em todos os buffers indicados nos slots de buffer de variáveis de suas ações ou operações. Ao processar um registro, o buffer também remove da lista os objetos interativos que deixaram de referenciá-lo.
+
+`SetValue(float)` armazena o novo valor e chama `OnVariableBufferChange()` em todos os objetos interativos registrados. Depois de uma rodada de notificações, as chamadas seguintes a `SetValue` apenas armazenam o valor até que uma tarefa agendada reative as notificações, o que acontece a cada 0,1 segundo. As gravações feitas nesse intervalo ficam sem notificação. Para que a próxima chamada a `SetValue` ocorra sem notificação, chame `SuppressNextUpdate()`. As notificações ficam desativadas até a próxima reativação agendada.
+
+As entradas do [CVR Parameter Stream](cvr-parameter-stream) que têm um buffer como alvo gravam nele no ciclo mais lento do fluxo, cerca de duas vezes por segundo.
+
+## Uso em scripts
+
+Scripts Lua do cliente executados no contexto de um mundo podem acessar a classe em `CVR.CCK`, incluindo `defaultValue`, `value` e `SetValue`.
+
+## Relacionados
+
+Veja [CVR Interactable](cvr-interactable), [CVR Parameter Stream](cvr-parameter-stream) e [CVR Object Sync](cvr-object-sync).
+
+## Código-fonte
+
+O componente é `ABI.CCK.Components.CVRVariableBuffer` em `Assembly-CSharp.dll`.

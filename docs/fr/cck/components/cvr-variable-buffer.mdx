@@ -1,0 +1,38 @@
+---
+title: "CVR Variable Buffer"
+description: "Stocke un seul flottant que les éléments interactifs, les flux de paramètres et les scripts peuvent lire, écrire et comparer."
+source: "ABI.CCK.Components.CVRVariableBuffer (Assembly-CSharp.dll)"
+sourceHash: "e3a57097e014"
+---
+
+CVR Variable Buffer stocke un seul flottant sur un GameObject dans un monde. Les actions et les opérations de [CVR Interactable](cvr-interactable), les entrées de [CVR Parameter Stream](cvr-parameter-stream) et les scripts Lua peuvent lire et écrire cette valeur. Tout élément interactif qui référence le tampon reçoit une notification quand la valeur change.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Champs
+
+| Nom | Type | Valeur par défaut | Description |
+| --- | --- | --- | --- |
+| `defaultValue` | `float` | `0` | Valeur initiale du tampon. |
+
+Le CCK sérialise uniquement `defaultValue`. La classe côté jeu ajoute un champ `value` pour la valeur actuelle et l’initialise à `defaultValue` dans `Start`.
+
+## Comportement
+
+Chaque `CVRInteractable` s’inscrit (`AddInteracteable`) auprès de tous les tampons référencés dans les emplacements de tampon de variables de ses actions ou opérations. Lors d’une inscription, le tampon retire aussi de son registre les éléments interactifs qui ne le référencent plus.
+
+`SetValue(float)` stocke la nouvelle valeur et appelle `OnVariableBufferChange()` sur chaque élément interactif inscrit. La fréquence de ces notifications est limitée. Après un envoi, les appels suivants à `SetValue` stockent seulement la valeur jusqu’à ce qu’une tâche planifiée réinitialise l’indicateur, ce qu’elle fait toutes les 0,1 seconde. Les écritures effectuées dans cet intervalle ne déclenchent aucune notification ultérieure. Si vous souhaitez que le prochain appel à `SetValue` avant la réinitialisation passe sans notification, appelez `SuppressNextUpdate()`. Cette méthode coupe les notifications jusqu’à la prochaine réinitialisation planifiée.
+
+Les entrées de [CVR Parameter Stream](cvr-parameter-stream) qui ciblent un tampon y écrivent au rythme du cycle lent du flux, environ deux fois par seconde.
+
+## Scripts
+
+Les scripts clients Lua exécutés dans le contexte d’un monde ont accès à la classe sous `CVR.CCK`, notamment à `defaultValue`, à `value` et à `SetValue`.
+
+## Voir aussi
+
+Consultez [CVR Interactable](cvr-interactable), [CVR Parameter Stream](cvr-parameter-stream) et [CVR Object Sync](cvr-object-sync).
+
+## Source
+
+Le composant est `ABI.CCK.Components.CVRVariableBuffer` dans `Assembly-CSharp.dll`.

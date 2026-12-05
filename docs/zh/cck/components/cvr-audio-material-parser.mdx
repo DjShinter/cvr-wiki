@@ -1,0 +1,44 @@
+---
+title: "CVR Audio Material Parser（音频材质解析器）"
+description: "将 AudioSource 的频谱或输出数据复制到着色器参数，让世界中的画面随声音变化。"
+source: "ABI.CCK.Components.CVRAudioMaterialParser (Assembly-CSharp.dll)"
+sourceHash: "4ac45ad5f268"
+---
+
+如果你想让世界中的画面随音乐或视频播放器的声音变化，可以用 CVR Audio Material Parser。它每帧将 AudioSource 的输出或频谱采样写入材质的浮点数数组，并将音源的音量、距离、音高、多普勒效果强度和空间混合分别写入单个浮点数参数。
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## 字段
+
+| 名称 | 类型 | 默认值 | 说明 |
+|------|------|---------|-------------|
+| `useSeparateAudioSources` | `bool` | `false` | 关闭时，从 `sourceAudio` 读取两个声道。开启时，分别读取 `sourceAudioL` 和 `sourceAudioR` 的第 0 声道。 |
+| `sourceAudio` | `AudioSource` | | 关闭 `useSeparateAudioSources` 时使用的音源。 |
+| `sourceAudioL` / `sourceAudioR` | `AudioSource` | | 开启 `useSeparateAudioSources` 时使用的左右音源。 |
+| `audioDataType` | `AudioDataType` | `OutputData` | `OutputData`（0）调用 `GetOutputData`。`SpectrumData`（1）调用 `GetSpectrumData`，FFT 使用矩形窗。 |
+| `processingMaterial` | `Material` | | 接收数据的材质。 |
+| `fragmentSize` | `int` | `1024` | 传给着色器的每个浮点数数组的长度。 |
+| `fragmentParameterNameL1`..`L4` | `string` | `_leftSamples1`..`4` | 左声道数组的名称。 |
+| `fragmentParameterNameR1`..`R4` | `string` | `_rightSamples1`..`4` | 右声道数组的名称。 |
+| `volumeParameterName` | `string` | `_volume` | 音源音量。 |
+| `distanceParameterName` | `string` | `_distance` | 本地玩家的旋转中心到音源的距离。 |
+| `pitchParameterName` | `string` | `_pitch` | 音源音高。 |
+| `dopplerParameterName` | `string` | `_doppler` | 音源的多普勒效果强度。 |
+| `spatialParameterName` | `string` | `_spatial` | 音源的空间混合。 |
+
+CCK 默认的左声道名称以小写字母开头，例如 `_leftSamples1`。游戏类的默认值是 `_LeftSamples1`，实际加载时使用 CCK 序列化保存的值。参数名留空时，组件会跳过该参数。
+
+## 运行方式
+
+游戏每帧为每个声道采集 4096 个值，再按顺序分成四个长度为 `fragmentSize` 的浮点数数组（`L1`..`L4`、`R1`..`R4`）。因此，`fragmentSize * 4` 不应超过 4096。默认值 `1024` 刚好用完整个缓冲区。
+
+左右声道使用独立音源时，标量参数取两个音源的平均值，距离则量到两个音源的中点。任何必需的音源未指定时，组件会暂停更新全部参数。
+
+## 相关组件
+
+参见 [CVR Audio Driver](cvr-audio-driver)、[CVR Material Driver](cvr-material-driver) 和 [CVR Video Player](cvr-video-player)。
+
+## 源码
+
+`Assembly-CSharp.dll` 中的 `ABI.CCK.Components.CVRAudioMaterialParser`。

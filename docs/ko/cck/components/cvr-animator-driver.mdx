@@ -1,0 +1,33 @@
+---
+title: "CVR Animator Driver"
+description: "애니메이션으로 제어하는 float 슬롯에서 최대 16개의 Animator 파라미터에 값을 씁니다. 메인 Animator 하나로 다른 Animator를 하나 이상 제어할 수 있습니다."
+source: "ABI.CCK.Components.CVRAnimatorDriver (Assembly-CSharp.dll)"
+sourceHash: "ce556e963f80"
+---
+
+CVR Animator Driver는 float 슬롯 16개의 값을 다른 [Animator](https://docs.unity3d.com/ScriptReference/Animator.html)의 파라미터에 복사합니다. 메인 Animator에서 슬롯의 값을 애니메이션으로 바꾸면 이 컴포넌트가 그 값을 전달합니다. 보조 Animator를 제어할 때 주로 사용하는 방식입니다.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## 필드
+
+| 이름 | 타입 | 설명 |
+|-------------------------|------------------|-------------|
+| `animatorParameter01` ... `animatorParameter16` | `float` | 애니메이션으로 제어하는 슬롯입니다. `animators` 항목마다 하나씩 대응합니다. |
+| `animators` | `List<Animator>` | 슬롯별 대상 Animator입니다. CCK가 `OnValidate`에서 목록을 최대 16개로 제한합니다. |
+| `animatorParameters` | `List<string>` | 슬롯별 파라미터 이름입니다. `-none-`이거나 비어 있으면 해당 슬롯을 건너뜁니다. 목록 길이는 `animators`와 같게 유지됩니다. |
+| `animatorParameterType` | `List<int>` | 슬롯별 파라미터 타입입니다. 에디터가 대상 컨트롤러에서 읽어 채웁니다. `0`은 Float, `1`은 Int(`Mathf.RoundToInt`로 반올림), `2`는 Bool(`value > 0.5`), `3`은 Trigger(`value > 0.5`일 때 발동)입니다. `-1`은 유효하지 않은 슬롯을 나타냅니다. |
+
+## 동작
+
+게임은 `Update`와 `OnDidApplyAnimationProperties` 양쪽에서 모든 슬롯을 확인합니다. 해당 슬롯에 마지막으로 적용한 값과 달라졌을 때만 다시 씁니다. Animator가 없거나 비활성화되어 있거나 컨트롤러가 없으면 슬롯을 건너뜁니다. 파라미터 이름이 비어 있거나 `-none-`인 슬롯도 건너뜁니다.
+
+대상이 로컬 플레이어의 아바타 Animator이면 값이 `PlayerSetup.Instance.AnimatorManager.SetParameter`를 거쳐 다른 아바타 파라미터와 같은 방식으로 처리됩니다. 그 밖의 Animator에는 `SetFloat`, `SetInteger`, `SetBool`, `SetTrigger`로 직접 씁니다. 이 경우 애니메이션 커브가 Float나 Int 파라미터를 제어하고 있으면 값을 쓰지 않습니다(`IsParameterControlledByCurve`).
+
+## 관련 문서
+
+[CVR Parameter Stream](cvr-parameter-stream)과 [CVR Texture Property Parser](cvr-texture-property-parser)를 참고하세요.
+
+## 소스
+
+`ABI.CCK.Components.CVRAnimatorDriver`는 `Assembly-CSharp.dll`에 있습니다.

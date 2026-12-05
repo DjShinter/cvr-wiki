@@ -1,0 +1,38 @@
+---
+title: "CVR Description"
+description: "Показывает в Inspector форматированную заметку, значок и необязательную ссылку. Работает только в редакторе."
+tags: [cck, components, editor]
+source: "ABI.CCK.Components.CVRDescription (Assembly-CSharp.dll)"
+sourceHash: "cdc9b67631e6"
+---
+
+С помощью `CVRDescription` можно оставить на GameObject заметку для себя или для тех, кто будет использовать ваш префаб. Заметка видна только в редакторе. При сборке компонент исключается из контента, который будет загружен.
+
+<Badge text="Editor only" variant="note" />
+
+## Поля
+
+| Поле | Тип | Описание |
+|---------------|----------|-------------------------------------------------------------------------------------|
+| `description` | `string` | Текст заметки. Поддерживает теги форматирования. |
+| `url` | `string` | Необязательная ссылка. В Inspector поле называется Documentation Url. |
+| `type` | `int` | Значок рядом с заметкой. Доступны `0` None, `1` Info, `2` Warning и `3` Error. В Inspector поле называется Icon Type. |
+| `locked` | `bool` | При `true` Inspector показывает готовую заметку и скрывает поля редактирования. |
+
+## Поведение
+
+Пока заметка разблокирована, Inspector показывает область для ввода текста, поле ссылки, список значков и кнопку **Lock info**. После блокировки Inspector показывает текст заметки в информационном блоке с выбранным значком. Если задано `url`, появляется кнопка **Read more about this topic**, которая открывает ссылку. Для повторного редактирования `locked` переключите Inspector в режим Debug. Отдельной кнопки разблокировки нет.
+
+Компонент реализует интерфейс-маркер CCK `ICCKEditorOnly`, поэтому проверка его пропускает, а сборка удаляет его перед загрузкой. В игру компонент не попадает.
+
+## См. также
+
+См. [CCK Build Action](build-action).
+
+## Исходный код
+
+| Тип | Сборка |
+|------|----------|
+| `ABI.CCK.Components.CVRDescription` | `Assembly-CSharp.dll` |
+| `ABI.CCK.Scripts.Editor.CCK_CVRDescriptionEditor` | `Assembly-CSharp-Editor.dll` |
+| `ICCKEditorOnly` | `Assembly-CSharp.dll` |

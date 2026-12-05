@@ -1,0 +1,48 @@
+---
+title: "Score Board Controller"
+description: "Affiche l’état de Game Instance Controller dans des libellés Text de l’interface Unity, avec les chronomètres, l’état de la partie, les scores et les listes de joueurs."
+tags: [cck, components, gameplay, ui, world]
+source: "ABI.CCK.Components.ScoreBoardController (Assembly-CSharp.dll)"
+sourceHash: "96ee2794f355"
+---
+
+Score Board Controller relie les libellés `Text` de l’ancienne interface Unity à un [Game Instance Controller](game-instance-controller). Le jeu y affiche ensuite le chronomètre de la manche, l’état de la partie, le score de chaque équipe et la liste de ses joueurs.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Champs
+
+| Nom | Type | Description |
+| --- | --- | --- |
+| `gameInstanceController` | `GameInstanceController` | Contrôleur qui alimente ce tableau des scores. |
+| `roundTimers` | `List<Text>` | Libellés qui affichent le chronomètre de la manche au format `mm:ss`. |
+| `roundStatus` | `List<Text>` | Libellés qui affichent l’état de la partie. |
+| `teamElements` | `List<ScoreBoardDisplayElementsTeam>` | Une entrée par équipe, dans le même ordre que dans la liste `teams` du contrôleur. |
+
+Chaque entrée `ScoreBoardDisplayElementsTeam` contient les champs suivants.
+
+| Nom | Type | Description |
+| --- | --- | --- |
+| `playerLists` | `List<Text>` | Liste des joueurs de l’équipe, avec un nom par ligne, précédé de `[R] ` si le joueur est prêt ou de `[_] ` sinon. |
+| `teamScore` | `List<Text>` | Score actuel de l’équipe. |
+
+## Comportement
+
+Le contrôleur se charge de mettre le tableau des scores à jour. À l’appel de `Start`, le tableau s’ajoute à la liste `ScoreBoardControllers` du contrôleur. Le contrôleur renseigne ensuite les libellés chaque fois que la liste des équipes, les scores ou l’état de la partie changent.
+
+Le texte affiché dépend de `GameInstanceController.GameStates`.
+
+| État | Texte |
+| --- | --- |
+| `0` | `waiting for players` |
+| `5` | `ready up` |
+| `7` | `Round starting` |
+| `10` | `game in progress` |
+
+:::note
+Ces champs acceptent uniquement les libellés `UnityEngine.UI.Text` de l’ancienne interface Unity. Les libellés TextMeshPro sont incompatibles.
+:::
+
+## Voir aussi
+
+Pour configurer le reste de la partie, consultez [Combat System](combat-system) et [Control Point](control-point). Le code se trouve dans `ABI.CCK.Components.ScoreBoardController`, `ABI.CCK.Components.ScoreBoardDisplayElementsTeam` et `ABI.CCK.Components.GameInstanceController`, dans `Assembly-CSharp.dll`.

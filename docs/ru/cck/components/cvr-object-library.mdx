@@ -1,0 +1,32 @@
+---
+title: "CVR Object Library"
+description: "Устаревший каталог объектов. Компонент скрыт в меню Add Component, и игра удаляет его при загрузке."
+source: "ABI.CCK.Components.CVRObjectLibrary (Assembly-CSharp.dll)"
+sourceHash: "2eb2e66d2a07"
+---
+
+CVR Object Library хранит категории и записи каталога объектов. Этот компонент устарел. Добавить его через меню нельзя, а при загрузке контента игра его удаляет. В новом контенте он не нужен.
+
+<Badge text="Not whitelisted" variant="caution" />
+
+## Поля
+
+| Поле | Тип | Описание |
+|------|-----|----------|
+| `objectCatalogCategories` | `List<CVRObjectCatalogCategory>` | Категории. У каждой есть `id` (`string`), `name` (`string`) и `image` (`Texture2D`). |
+| `objectCatalogEntries` | `List<CVRObjectCatalogEntry>` | Записи. У каждой есть `name` (`string`), `prefab` (`GameObject`), `preview` (`Texture2D`), `categoryId` (`string`) и `guid` (`string`). |
+
+В Inspector CCK по-прежнему можно редактировать оба списка. Новые категории получают идентификатор вида `b~<guid>`. Добавлять записи можно, если есть хотя бы одна категория.
+
+## Статус
+
+Класс зарегистрирован с атрибутом `[AddComponentMenu("")]`, который скрывает его из меню Add Component. CCK не помечает компонент как `Deprecated`, но у игрового фильтра контента нет правила для него. Поэтому игра удаляет компонент при загрузке контента любого типа.
+
+## Исходный код
+
+| Тип | Сборка |
+|-----|--------|
+| `ABI.CCK.Components.CVRObjectLibrary` | `Assembly-CSharp.dll` |
+| `ABI.CCK.Scripts.Editor.CCK_CVRObjectLibraryEditor` | `Assembly-CSharp-Editor.dll` |
+| `ABI.CCK.Components.CVRObjectCatalogCategory` | `Assembly-CSharp.dll` |
+| `ABI.CCK.Components.CVRObjectCatalogEntry` | `Assembly-CSharp.dll` |

@@ -1,0 +1,42 @@
+---
+title: "CVR Input Field Keyboard Handler"
+description: "ワールド内の Input Field または TMP Input Field をクリックしたときに、ChilloutVR の内蔵キーボードを表示するかどうかを設定します。"
+tags: [cck, components, ui]
+source: "ABI.CCK.Components.CVRInputFieldKeyboardHandler (Assembly-CSharp.dll)"
+sourceHash: "a402ad7a3ef6"
+---
+
+ワールド内の `InputField` または `TMP_InputField` と同じゲームオブジェクトにこのコンポーネントを付けると、クリック時の動作を選べます。ChilloutVR の画面キーボードを開くか、画面キーボードを開かずにプレイヤーが入力欄に直接入力するかを設定します。
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## フィールド
+
+| 名前 | 型 | 既定値 | 説明 |
+|----------------|----------------|----------------|-------------|
+| `keyboardMode` | `KeyboardMode` | `OpenKeyboard` | 入力欄をクリックしたときに、内蔵キーボードを開くかどうかを指定します。 |
+
+### KeyboardMode
+
+| 値 | 動作 |
+|----------------|-----------|
+| `OpenKeyboard` | 入力欄をクリックすると、現在のテキストが入った状態で ChilloutVR のキーボードが開きます。キーボードで入力を確定すると、結果が入力欄に書き戻されます。 |
+| `Disabled` | キーボードは開きません。カーソルのロックが解除され、移動やショートカットなどのゲーム側のキー入力は無効になるため、押したキーは入力欄に送られます。編集を終了すると（`onEndEdit`）、カーソルとキー入力の制御は元に戻ります。 |
+
+## 動作
+
+このコンポーネントは、同じゲームオブジェクトを左クリックしたときだけ反応します。
+
+`Start` で、入力欄の設定が Multi Line Newline の場合は Multi Line Submit に切り替わります。Enter キーを押すと、改行を挿入せずに入力を確定します。TMP と従来の入力欄の両方で同じように動作します。
+
+`OpenKeyboard` モードでは、入力欄のテキスト、複数行入力の設定、文字数の上限がキーボードに渡されます。プレースホルダーに従来の `Text` を使っている場合は、そのテキストも渡されます。キーボードが開くと、入力欄の選択が解除されます。
+
+同じゲームオブジェクトに両方の種類の入力欄がある場合は、`TMP_InputField` が優先されます。どちらの場合も、入力欄はアクティブかつ有効である必要があります。
+
+## 関連項目
+
+[CVR Canvas Wrapper](cvr-canvas-wrapper) と [CVR Interactable](cvr-interactable) を参照してください。
+
+## ソース
+
+`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRInputFieldKeyboardHandler` です。

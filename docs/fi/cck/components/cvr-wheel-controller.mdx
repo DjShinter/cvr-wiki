@@ -1,0 +1,70 @@
+---
+title: "CVR Wheel Controller"
+description: "Ohjaa yhtä WheelCollider-komponenttia ja päivittää pyörän mallin, akselin ja kosketuspisteen Transform-komponentit sen mukaan."
+tags: [cck, components, vehicles, physics]
+source: "ABI.CCK.Components.CVRWheelController (Assembly-CSharp.dll)"
+sourceHash: "b8e044bab300"
+---
+
+Lisää CVR Wheel Controller samaan objektiin sen tarvitseman `WheelCollider`-komponentin kanssa. Se välittää moottorin vääntömomentin, jarrutusmomentin ja ohjauskulman törmäyttimelle ja siirtää pyörän mallin, akselin ja kosketuspisteen vastaamaan pyörän liikettä. Tavallisesti [CVR Wheel Hub Controller](cvr-wheel-hub-controller) asettaa ajoarvot kaikille hallitsemilleen pyörille.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Ohjaus
+
+Kun liität pyörän CVR Wheel Hub Controlleriin, ohjain asettaa nämä arvot.
+
+| Nimi | Tyyppi | Oletus | Kuvaus |
+|------|--------|--------|--------|
+| `motorTorque` | `float` | `0` | Kirjoitetaan kenttään `WheelCollider.motorTorque`. |
+| `brakeTorque` | `float` | `0` | Kirjoitetaan kenttään `WheelCollider.brakeTorque`. |
+| `steerAngle` | `float` | `0` | Ohjauskulma asteina. Kirjoitetaan kenttään `WheelCollider.steerAngle`. |
+| `applyMinimalHoldingTorque` | `bool` | `false` | Kun moottorin vääntömomentti on lähellä nollaa, nostaa jarrutusmomentin vähintään arvoon `1`, jotta pyörä pysyy paikallaan. |
+| `stopTorqueInMidAir` | `bool` | `false` | Poistaa moottorin vääntömomentin, kun pyörä on ilmassa CCK:n editoriesikatselussa. Peliversiossa ei ole tätä kenttää, joten se ei vaikuta pelissä. |
+
+## Näkyviin osiin liitetyt Transform-komponentit
+
+| Nimi | Tyyppi | Kuvaus |
+|------|--------|--------|
+| `viewModel` | `Transform` | Pyörän näkyvä malli. Saa pyörän sijainnin ja kierron maailmakoordinaatistossa. |
+| `viewModelRotationOffset` | `Vector3` | Euler-kulmina annettu kierron siirtymä, jolla voit korjata mallin suuntaa. |
+| `axle` | `Transform` | Seuraa vain pyörän sijaintia. |
+| `contactPoint` | `Transform` | Sijoitetaan osumakohtaan maassa tai ilmassa olevan pyörän sijaintiin. |
+
+## CVR Wheel Hub Controllerin käyttämät asetukset
+
+CVR Wheel Hub Controller lukee nämä asetukset. Ne eivät yksin muuta pyörän toimintaa.
+
+| Nimi | Tyyppi | Oletus | Kuvaus |
+|------|--------|--------|--------|
+| `isSteerable` | `bool` | `false` | CVR Wheel Hub Controller voi kääntää pyörää. |
+| `steerMultiplier` | `float` | `1` | Pyörän ohjauskulman kerroin. Negatiivinen arvo kääntää pyörää vastakkaiseen suuntaan, esimerkiksi taka-akselilla. |
+| `isMotorized` | `bool` | `false` | CVR Wheel Hub Controller välittää pyörälle moottorin vääntömomentin. |
+| `isBraking` | `bool` | `false` | CVR Wheel Hub Controller välittää pyörälle jarrutusmomentin. |
+| `isOnLeftSide` | `bool` | `false` | Merkitsee pyörän vasemmalle puolelle luisto-ohjausta varten. |
+| `sidewaysFriction` | `float` | `1` | Sivuttaiskitkan jäykkyys tavallisessa ajossa. |
+| `skidSteerSidewaysFriction` | `float` | `0.2` | Sivuttaiskitkan jäykkyys, kun nopeus on alle CVR Wheel Hub Controllerin luisto-ohjauksen nopeusrajan. |
+
+Ajon aikana pelissä on lisäksi viite `managingHub`, jonka CVR Wheel Hub Controller asettaa.
+
+## Toiminta
+
+Jokaisella fysiikka-askeleella ajoarvot kopioidaan `WheelCollider`-komponenttiin. Ajoneuvon fysiikan osa-askelten määrä mukautuu fysiikan päivitystiheyteen. Pelin tavoite on noin 250 osa-askelta sekunnissa, ja yhdellä fysiikka-askeleella niitä voi olla vähintään yksi ja enintään 20.
+
+Näkyvien osien Transform-komponentit seuraavat pyörän sijaintia ja asentoa joka ruudulla. Jos ohjaavan CVR Wheel Hub Controllerin Rigidbody on kinemaattinen, peli jättää arvot animaation ohjattaviksi. Kun ajonaikaiset gizmot ovat käytössä, peli piirtää pyörän ja näyttää moottorin vääntömomentin, jarrutusmomentin, ohjauskulman, kierrosluvun ja tiedon maakosketuksesta.
+
+## Metodit ja ominaisuudet
+
+| Jäsen | Kuvaus |
+|-------|--------|
+| `IsGrounded()` | `true`, kun pyörä koskettaa pintaa. |
+| `GetRPM()` | Pyörän nykyinen kierrosluku minuutissa. |
+| `sidewaysFrictionStiffness` | Ominaisuus, jolla luet tai asetat WheelColliderin sivuttaiskitkan jäykkyyden. |
+
+## Katso myös
+
+Katso [CVR Wheel Hub Controller](cvr-wheel-hub-controller) ja [CVR Parameter Stream](cvr-parameter-stream).
+
+## Lähde
+
+`ABI.CCK.Components.CVRWheelController` tiedostossa `Assembly-CSharp.dll`.

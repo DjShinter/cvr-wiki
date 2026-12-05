@@ -1,0 +1,54 @@
+---
+title: "Player Material Parser"
+description: "Componente obsoleto que escrevia as posições dos jogadores em um material. Hoje, o jogo disponibiliza essas posições em arrays globais de shader."
+tags: [cck, components, rendering, deprecated]
+source: "ABI.CCK.Components.PlayerMaterialParser (Assembly-CSharp.dll)"
+sourceHash: "fe4aaff44643"
+---
+
+O Player Material Parser está obsoleto e não tem efeito no jogo. A classe do CCK ainda guarda o material de destino e os nomes das propriedades, mas a implementação de `PlayerMaterialParser` no jogo é vazia. Hoje, as posições dos jogadores chegam aos shaders por meio de propriedades globais.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+
+## Campos (CCK)
+
+| Nome | Tipo | Padrão |
+| --- | --- | --- |
+| `targetMaterial` | `Material` | |
+| `playerRootPositions` | `string` | `_PlayerRootPositions` |
+| `playerHipPositions` | `string` | `_PlayerHipPositions` |
+| `playerHeadPositions` | `string` | `_PlayerHeadPositions` |
+| `playerLeftHandPositions` | `string` | `_PlayerLeftHandPositions` |
+| `playerRightHandPositions` | `string` | `_PlayerRightHandPositions` |
+| `playerChestPositions` | `string` | `_PlayerChestPositions` |
+| `playerLeftFootPositions` | `string` | `_PlayerLeftFootPositions` |
+| `playerRightFootPositions` | `string` | `_PlayerRightFootPositions` |
+
+## Comportamento
+
+O CCK marca a classe com `[CVRComponent(ComponentStatus.Deprecated)]` e a oculta do menu com `[AddComponentMenu("/")]`. No jogo, a classe não tem campos nem lógica. Ela continua na lista de permissões apenas para que o conteúdo antigo possa ser carregado.
+
+## Substituição
+
+O jogo agora define arrays globais de `Vector4` com 255 elementos cada. Qualquer shader pode ler esses arrays.
+
+```hlsl
+float4 _CVR_PlayerRootPositions[255];
+float4 _CVR_PlayerHipPositions[255];
+float4 _CVR_PlayerHeadPositions[255];
+float4 _CVR_PlayerLeftHandPositions[255];
+float4 _CVR_PlayerRightHandPositions[255];
+float4 _CVR_PlayerChestPositions[255];
+float4 _CVR_PlayerLeftFootPositions[255];
+float4 _CVR_PlayerRightFootPositions[255];
+```
+
+Se você estiver adaptando um shader antigo, acrescente o prefixo `_CVR_`, que os nomes padrão das propriedades antigas não tinham.
+
+:::note[Coming in public-nightly]
+Desde a build 27075534 (2026-12-02), os jogadores remotos deixaram de informar as posições reais dos ossos. As entradas do peito, das mãos e dos pés têm XYZ zerados (as das mãos mantêm o valor do gesto em `w`). Quando um avatar remoto está visível, a entrada da cabeça corresponde à posição da raiz deslocada para cima no eixo da própria raiz pela altura dos olhos recebida pela rede. A entrada do quadril vem da pose recebida pela rede em vez do osso do quadril renderizado. Se o jogo desativar um avatar remoto, só a entrada da raiz é mantida, com a cabeça e o quadril zerados. Assim, um shader que lê os membros remotos recebe a origem.
+:::
+
+## Código-fonte
+
+O código fica em `ABI.CCK.Components.PlayerMaterialParser` e `ABI_RC.Systems.PlayerParser.BetterPlayerShaderPositionsProvider`, em `Assembly-CSharp.dll`.

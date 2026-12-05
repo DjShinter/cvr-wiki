@@ -1,0 +1,64 @@
+---
+title: "CVR Content Placard"
+description: "GUID で指定したアバター、プロップ、ワールド、グループ、またはプロファイルを表示するカードをゲーム内に生成します。"
+tags: [cck, components, world, ui]
+source: "ABI.CCK.Components.CVRContentPlacard (Assembly-CSharp.dll)"
+sourceHash: "4b273a74650d"
+---
+
+CVR Content Placard は、アバター、プロップ、ワールド、グループ、プロファイルをカードで紹介し、プレイヤーがそのカードを操作できるようにするワールド用コンポーネントです。`CVRContentPlacard` を配置し、コンテンツの種類を選んで GUID を貼り付けてください。実行時に、ゲームがそのゲームオブジェクトの子としてカードを生成します。
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+CCK 4.0.2 で、非推奨になった [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) と [Spawnable Pickup Marker](spawnable-pickup-marker) の後継として追加されました。どちらのマーカーも Inspector のボタンから CVR Content Placard に変換できます。カード本体はゲーム側のプレハブです。配置したゲームオブジェクトでカードの位置と表示内容を指定します。シーン上のギズモは、カードが占める範囲を示す 1 × 1.5 ユニットのマゼンタ色の枠で、ピボットは下辺の中央にあります。
+
+## フィールド
+
+| 名前          | 型                  | 既定値  | 説明 |
+|---------------|-----------------------|----------|----------------------------------------------------------------------|
+| `contentType` | `PlacardContentType`  | `Avatar` | `guid` が指すコンテンツの種類です。Inspector では Content Type と表示されます。 |
+| `guid`        | `string`              | 空    | 表示するコンテンツの GUID です。有効な GUID でなければ、Inspector にエラーが表示されます。 |
+
+### PlacardContentType
+
+| 値     | 意味 |
+|-----------|----------------------|
+| `Avatar`  | アバター |
+| `Prop`    | プロップ（スポーン可能なアイテム） |
+| `World`   | ワールド |
+| `Group`   | グループ |
+| `Profile` | ユーザーのプロファイル |
+
+## 公開メソッド
+
+以下はすべてコンポーネントの公開メソッドです。UnityEvent やスクリプトから呼び出せます。
+
+| メソッド | 説明 |
+|-------------------------------------------------------|---------------------------------------------------------------------------|
+| `SetAvatar(string guid)`                              | アバターを表示します。 |
+| `SetProp(string guid)`                                | プロップを表示します。 |
+| `SetWorld(string guid)`                               | ワールドを表示します。 |
+| `SetGroup(string guid)`                               | グループを表示します。 |
+| `SetProfile(string guid)`                             | ユーザーのプロファイルを表示します。 |
+| `TrySetContent(PlacardContentType type, string guid)` | 種類と GUID をまとめて設定します。変更を適用できなければ `false` を返します。 |
+| `Clear()`                                             | GUID を消去してカードを空にします。 |
+| `PrimaryAction()`                                     | プレイヤーがカードのメインボタンを押したときと同じ動作を実行します。 |
+| `OpenDetails()`                                       | 表示しているコンテンツの詳細画面を開きます。 |
+
+## 動作
+
+`Start` で、ゲームは配置したゲームオブジェクトの子としてカードのプレハブをインスタンス化し、`contentType` と `guid` を適用します。
+
+前に指定したコンテンツを取得している間に `TrySetContent` を呼ぶと、`false` が返り、警告がログに出ます。続けて切り替えるときは間隔を空けてください。有効な GUID は、ハイフン付きの小文字表記に統一して保存されます。
+
+ゲームオブジェクトが約 67 秒間無効のままだと、カードが空になり、データが解放されます。再び有効にすると、保存された種類と GUID をもとにカードの内容が復元されます。
+
+CCK にあるメソッドはエディター用のスタブです。実際に動作するのはゲーム内だけです。
+
+## 関連項目
+
+[CVR Avatar Pickup Marker](cvr-avatar-pickup-marker)、[Spawnable Pickup Marker](spawnable-pickup-marker)、[CVR Portal Marker](cvr-portal-marker) を参照してください。
+
+## ソース
+
+`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRContentPlacard` と、`Assembly-CSharp-Editor.dll` の `ABI.CCK.Components.CCK_CVRContentPlacardEditor` です。

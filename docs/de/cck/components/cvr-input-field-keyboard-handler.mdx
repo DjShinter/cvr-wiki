@@ -1,0 +1,42 @@
+---
+title: "CVR Input Field Keyboard Handler"
+description: "Legt fest, ob sich beim Klick auf ein Input Field oder TMP Input Field in der Welt die eingebaute CVR-Tastatur öffnet."
+tags: [cck, components, ui]
+source: "ABI.CCK.Components.CVRInputFieldKeyboardHandler (Assembly-CSharp.dll)"
+sourceHash: "a402ad7a3ef6"
+---
+
+Füge diese Komponente dort hinzu, wo sich in deiner Welt ein `InputField` oder `TMP_InputField` befindet. Damit legst du fest, ob sich beim Klick die Bildschirmtastatur von ChilloutVR öffnet oder der Spieler direkt ins Feld tippt.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Felder
+
+| Name           | Typ            | Standardwert   | Beschreibung |
+|----------------|----------------|----------------|--------------|
+| `keyboardMode` | `KeyboardMode` | `OpenKeyboard` | Legt fest, ob ein Klick auf das Feld die eingebaute Tastatur öffnet. |
+
+### KeyboardMode
+
+| Wert           | Verhalten |
+|----------------|-----------|
+| `OpenKeyboard` | Ein Klick auf das Feld öffnet die ChilloutVR-Tastatur mit dem aktuellen Feldinhalt. Wenn du die Eingabe bestätigst, wird der Text ins Feld zurückgeschrieben. |
+| `Disabled`     | Du tippst direkt ins Feld. Das Spiel gibt den Mauszeiger frei und sperrt die Tastatureingaben für Bewegung und Tastenkürzel, damit deine Eingaben im Feld landen. Sobald du die Bearbeitung beendest (`onEndEdit`), setzt das Spiel beide Änderungen zurück. |
+
+## Verhalten
+
+Die Komponente reagiert nur auf Linksklicks, die ihr eigenes Spielobjekt treffen.
+
+Bei `Start` stellt die Komponente ein Feld mit Multi Line Newline auf Multi Line Submit um. Mit der Eingabetaste bestätigst du dann die Eingabe, ohne einen Zeilenumbruch einzufügen. Das gilt für TMP und ältere Eingabefelder.
+
+Im Modus `OpenKeyboard` erhält die Tastatur den Feldinhalt, die Einstellung für mehrzeilige Eingaben und die maximale Zeichenzahl. Wenn für den Platzhalter die ältere Komponente `Text` verwendet wird, erhält sie auch den Platzhaltertext. Sobald sich die Tastatur öffnet, verliert das Feld den Fokus.
+
+Hat das Spielobjekt beide Feldtypen, hat `TMP_InputField` Vorrang. In beiden Fällen muss das Feld aktiv und die Komponente aktiviert sein.
+
+## Siehe auch
+
+Siehe [CVR Canvas Wrapper](cvr-canvas-wrapper) und [CVR Interactable](cvr-interactable).
+
+## Quelle
+
+`ABI.CCK.Components.CVRInputFieldKeyboardHandler` in `Assembly-CSharp.dll`.

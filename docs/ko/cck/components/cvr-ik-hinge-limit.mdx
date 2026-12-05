@@ -1,0 +1,35 @@
+---
+title: "CVR IK Hinge Limit"
+description: "IK 본이 한 축을 중심으로만 회전하도록 제한합니다."
+tags: [cck, components, ik]
+source: "ABI.CCK.Components.CVRIKHingeLimit (Assembly-CSharp.dll)"
+sourceHash: "e23214941849"
+---
+
+CVR IK Hinge Limit은 본이 한 축을 중심으로만 회전하도록 합니다. 필요하면 최소 각도와 최대 각도를 지정해 회전 범위도 제한할 수 있습니다. 게임에서는 같은 GameObject에 Final IK의 `RotationLimitHinge`를 설정합니다.
+
+<Badge text="Whitelisted: Props" variant="success" />
+
+## 필드
+
+| 이름 | 타입 | 기본값 | 설명 |
+|------|------|--------|------|
+| `axis` | `Vector3` | `Vector3.forward` | 힌지의 로컬 회전축입니다. |
+| `useLimits` | `bool` | `true` | 회전 각도를 `minAngle`과 `maxAngle` 사이로 제한합니다. 끄면 한 축으로만 회전하는 제약만 적용됩니다. |
+| `minAngle` | `float` | `-45` | 회전 각도의 하한입니다. 단위는 도입니다. |
+| `maxAngle` | `float` | `45` | 회전 각도의 상한입니다. 단위는 도입니다. |
+| `displayRotation` | `float` | `0` | CCK 전용입니다. 에디터의 기즈모를 회전시키며 실제 제약에는 영향을 주지 않습니다. |
+
+## 동작
+
+게임은 `Awake`에서 같은 GameObject에 Final IK의 `RotationLimitHinge`를 추가하고 `axis`, `useLimits`, `minAngle`, `maxAngle`의 값을 복사합니다. 매 `LateUpdate`에서 값을 다시 복사하므로 애니메이션으로 바꿀 수 있습니다.
+
+오브젝트를 선택하면 에디터가 축을 그립니다. 허용 범위는 청록색 부채꼴로, `displayRotation`은 흰색 선으로 표시합니다.
+
+## 관련 문서
+
+[CVR IK Angle Limit](cvr-ik-angle-limit)과 [CVR Leg](cvr-leg)를 참고하세요.
+
+## 소스
+
+`ABI.CCK.Components.CVRIKHingeLimit`은 `Assembly-CSharp.dll`에 있습니다.

@@ -1,0 +1,53 @@
+---
+title: "Fluid Volume"
+description: "밀도를 지정하고 필요하면 흐름도 추가할 수 있는 상자형 또는 구형 유체 영역입니다. Physics Influencer가 붙은 오브젝트에 부력을 적용하거나 플레이어가 헤엄칠 수 있게 합니다."
+tags: [cck, components, physics]
+source: "ABI.CCK.Components.FluidVolume (Assembly-CSharp.dll)"
+sourceHash: "72edf24a98e4"
+---
+
+Fluid Volume은 상자나 구 형태의 공간을 물 또는 밀도를 지정한 다른 유체로 채웁니다. [Physics Influencer](physics-influencer)가 붙은 Rigidbody는 유체에 뜨고 흐름을 따라 움직입니다. 플레이어는 영역에 들어가면 헤엄칠 수 있습니다.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+프롭에 붙인 Fluid Volume은 플레이어의 프롭 콘텐츠 필터 설정에 따라 제거될 수 있습니다.
+
+## 필드
+
+| 이름 | 타입 | 기본값 | 설명 |
+|---|---|---|---|
+| `volumeType` | `VolumeType` | `Box` | `Box`(1) 또는 `Sphere`(2)입니다. |
+| `extend` | `Vector2` | `(10, 10)` | 상자 전용입니다. 로컬 X축 방향의 너비와 로컬 Z축 방향의 길이입니다. |
+| `depth` | `float` | `5` | 상자에서는 로컬 Y축 방향의 높이, 구에서는 반지름입니다. |
+| `placeFromCenter` | `bool` | `false` | 상자 전용입니다. `false`이면 윗면을 GameObject 위치에 맞춰 유체가 아래로 펼쳐집니다. `true`이면 상자의 중심을 그 위치에 맞춥니다. |
+| `density` | `float` | `1` | 유체 밀도(kg/L)입니다. 물의 밀도는 `1`입니다. 부력을 계산할 때는 1000을 곱합니다. |
+| `streamType` | `StreamType` | `Directional` | `Directional`(1)은 영역 전체에서 한 방향으로 흐릅니다. `Outwards`(2)는 GameObject 위치에서 바깥쪽으로 흐릅니다. |
+| `streamAngle` | `float` | `0` | Directional 전용입니다. 로컬 Y축을 중심으로 한 각도이며 단위는 도입니다. `0`은 로컬 +Z 방향입니다. |
+| `streamStrength` | `float` | `0` | 유체 흐름이 가하는 힘입니다. Physics Influencer가 붙은 오브젝트에는 잠긴 부분의 부피를 곱해 적용합니다. 음수 값은 흐름의 방향을 뒤집습니다. |
+| `splashParticleSystem` | `ParticleSystem` | 없음 | 오브젝트가 들어올 때 그 위치에서 파티클 하나를 방출합니다. 오브젝트의 바운드를 기준으로 `startSize`를 설정합니다. |
+
+## 동작 방식
+
+콜라이더는 직접 추가할 필요가 없습니다. `Start`에서 Fluid Volume은 4번 레이어(Water)에 `FluidTrigger`라는 자식 GameObject를 만들고 트리거 콜라이더를 붙입니다. 상자에는 크기가 `(extend.x, depth, extend.y)`인 `BoxCollider`를 붙입니다. `placeFromCenter`에 따라 중심을 맞추거나 깊이의 절반만큼 아래로 옮깁니다. 구에는 반지름이 `depth`인 `SphereCollider`를 붙입니다. 구형을 유지하도록 부모 스케일에서 가장 큰 축의 값에 자식 스케일을 맞춥니다.
+
+이렇게 생성된 콜라이더만 유체 영역의 트리거로 인정됩니다(`IsMainTrigger`). 같은 GameObject의 다른 콜라이더는 무시합니다. 오브젝트의 레이어나 콜라이더가 이 영역과 충돌하지 않도록 설정되어 있으면 유체의 영향을 받지 않습니다.
+
+`IsInside(point)`는 지정한 점이 영역 안에 있는지 검사합니다. 상자에서 `placeFromCenter`를 끄면 점이 윗면 아래에 있고 X축과 Z축 범위 안에 있는 한, 아무리 깊어도 내부로 판단합니다. `GetStreamForce(position)`는 한 방향으로 흐를 때 흐름의 방향에 `streamStrength`를 곱해 반환합니다. 바깥쪽으로 흐를 때는 영역 위치에서 지정한 위치까지의 오프셋을 정규화한 뒤 `streamStrength`를 곱합니다.
+
+유체 영역을 비활성화하면 플레이어가 영역에서 나간 것으로 처리합니다. 물속에서만 작동하는 추진기나 프로펠러를 만들려면 [Force Applicator](force-applicator)가 Fluid Volume 내부에서만 힘을 가하도록 설정하세요.
+
+## 셰이더 속성
+
+GameObject에 Renderer가 있으면 게임은 매 프레임 `MaterialPropertyBlock`으로 다음 속성을 전달합니다. 물 셰이더에서 이 값으로 흐름에 맞춰 애니메이션을 재생할 수 있습니다.
+
+| 속성 | 타입 | 값 |
+|---|---|---|
+| `_StreamDirection` | `Vector` | 월드 좌표계에서의 흐름 방향입니다. 한 방향으로 흐를 때 사용합니다. |
+| `_StreamStrength` | `Float` | `streamStrength` 값입니다. |
+| `_StreamTime` | `Float` | 텍스처를 스크롤할 때 쓰는 값으로, `streamStrength * deltaTime`을 누적합니다. |
+
+에디터에서 기즈모를 그릴 때는 Renderer의 공유 머티리얼에 같은 값을 기록합니다. 그래서 플레이 모드에 들어가지 않고도 흐름을 미리 볼 수 있습니다. 기즈모는 유체 영역을 반투명한 상자나 구로 표시합니다. `streamStrength`가 0이 아니면 화살표로 흐름의 방향도 표시합니다.
+
+## 관련 문서
+
+특정 영역의 중력을 바꾸려면 [Gravity Zone](gravity-zone)을 참고하세요. 이 컴포넌트의 타입은 `ABI.CCK.Components.FluidVolume`이며 `Assembly-CSharp.dll`에 있습니다.

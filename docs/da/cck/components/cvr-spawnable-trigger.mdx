@@ -1,0 +1,61 @@
+---
+title: "CVR Spawnable Trigger"
+description: "Svarer til Advanced Avatar Trigger for props og ændrer synkroniseringsværdier på en spawnable, når en pointer kommer ind, bliver inde eller forlader zonen."
+source: "ABI.CCK.Components.CVRSpawnableTrigger (Assembly-CSharp.dll)"
+sourceHash: "5f4c63654b60"
+---
+
+CVR Spawnable Trigger er en triggerzone, der ændrer en synkroniseringsværdi på en [CVR Spawnable](cvr-spawnable), når en [CVR Pointer](cvr-pointer) kommer ind, bliver inde eller forlader zonen. Hvis du har bygget triggere til avatarer før, vil du genkende den fra [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger). Den fungerer stort set på samme måde for props.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+Triggeren kræver en CVR Spawnable på samme GameObject eller på et overordnet objekt. Den finder synkroniseringsværdierne efter deres indeks i den pågældende spawnables liste `syncValues`.
+
+## Felter
+
+| Navn | Type | Standard | Beskrivelse |
+|---|---|---|---|
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Triggerboksens størrelse, når der ikke er nogen collider. |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | Triggerboksens forskydning. |
+| `settingIndex` | `int` | `-1` | I simpel tilstand angiver feltet den synkroniseringsværdi, der sættes, når en pointer kommer ind. |
+| `settingValue` | `float` | `0` | Den værdi, der sættes i simpel tilstand. |
+| `useAdvancedTrigger` | `bool` | `false` | Slår opgavelisterne og filteret for pointertyper nedenfor til. |
+| `allowedTypes` | `string[]` | tom | I avanceret tilstand angiver listen, hvilke pointertyper der kan aktivere triggeren. Kun de første 16 bruges. En tom liste accepterer alle pointere. |
+| `allowParticleInteraction` | `bool` | `false` | Partikler med en pointer kan aktivere triggeren. |
+| `enterTasks` | `List<CVRSpawnableTriggerTask>` | tom | I avanceret tilstand køres opgaverne, når en pointer kommer ind. |
+| `exitTasks` | `List<CVRSpawnableTriggerTask>` | tom | I avanceret tilstand køres opgaverne, når en pointer forlader zonen. |
+| `stayTasks` | `List<CVRSpawnableTriggerTaskStay>` | tom | I avanceret tilstand køres opgaverne for hvert billede, mens en pointer er inde i zonen. |
+| `sampleDirection` | `SampleDirection` | `XPositive` | Den akseretning, som opholdsopgaver med `SetFromPosition` måler langs. Vælg mellem `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive` og `ZNegative`. |
+
+### Opgaver ved indgang og udgang
+
+| Navn | Type | Standard | Beskrivelse |
+|---|---|---|---|
+| `settingIndex` | `int` | `-1` | Den synkroniseringsværdi, der skal ændres. |
+| `settingValue` | `float` | `0` | Værdien, som opdateringsmetoden bruger. |
+| `delay` | `float` | `0` | Antal sekunder, der ventes, før opgaven køres. |
+| `holdTime` | `float` | `0` | Antal sekunder, pointeren skal blive i zonen, før opgaven køres. |
+| `updateMethod` | `UpdateMethod` | `Override` | `Override` (1) sætter værdien. `Add` (2) og `Subtract` (3) lægger henholdsvis `settingValue` til og trækker den fra. `Toggle` (4) skifter mellem `0` og `settingValue`. `SetFromPointer` (5) kopierer pointerens `value`. |
+
+### Opholdsopgaver
+
+| Navn | Type | Standard | Beskrivelse |
+|---|---|---|---|
+| `settingIndex` | `int` | `-1` | Den synkroniseringsværdi, der skal ændres. |
+| `minValue` | `float` | `0` | Nedre grænse for `SetFromPosition` eller ændring pr. sekund for `Add` og `Subtract`. |
+| `maxValue` | `float` | `1` | Øvre grænse for `SetFromPosition`. |
+| `updateMethod` | `UpdateMethod` | `SetFromPosition` | `SetFromPosition` (1) interpolerer mellem minimum og maksimum ud fra pointerens position langs `sampleDirection`. `Add` (2) og `Subtract` (3) ændrer værdien med `minValue` pr. sekund. `SetFromDistance` (4) bruger pointerens afstand, og `SetFromPointer` (5) kopierer pointerens `value`. |
+
+## Sådan virker komponenten
+
+Ved `Start` slår spillet komponenten fra og erstatter den med en kontaktmodtager (`TriggerToContact.Create`). Hvis GameObject har en collider, overtager modtageren dens form. Spillet slår collideren fra, medmindre en anden komponent kan have brug for den. Uden en collider bruger spillet boksen defineret af `areaOffset` og `areaSize`. Klassen i spillet deler felter med `CVRTrigger`.
+
+I simpel tilstand, hvor `useAdvancedTrigger` er slået fra, sætter triggeren synkroniseringsværdien ved `settingIndex` til `settingValue`, når en pointer kommer ind i zonen. I avanceret tilstand kører opgaverne ved indgang, udgang og ophold som beskrevet i tabellerne, og `allowedTypes` afgør, hvilke pointere der tæller med.
+
+En værdi ændres kun, når din klient sandsynligvis har autoritet over proppen. Det gælder, når du holder eller synkroniserer den prop, som pointeren tilhører, når pointeren sidder på din egen avatar, eller når en pointer i verden rammer en prop, du synkroniserer. Kontrollér det først, hvis en trigger ser ud til at være uden virkning, når du tester den.
+
+Når du vælger triggeren i editoren, vises boksen i cyan og pile for måleretningen. Hvis dens eneste opholdsopgaver bruger `SetFromDistance`, vises en kugle i cyan.
+
+## Se også
+
+Koden er `ABI.CCK.Components.CVRSpawnableTrigger`, `ABI.CCK.Components.CVRTrigger` og `NAK.Contacts.TriggerToContact` i `Assembly-CSharp.dll`. Se også [CVR Spawnable](cvr-spawnable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) og [CVR Pointer](cvr-pointer).

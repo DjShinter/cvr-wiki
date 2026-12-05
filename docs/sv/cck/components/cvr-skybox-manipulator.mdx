@@ -1,0 +1,55 @@
+---
+title: "CVR Skybox Manipulator"
+description: "Anpassar material, mesh, origo och lokal transform för en kameras skybox."
+source: "ABI.CCK.Components.CVRSkyboxManipulator (Assembly-CSharp.dll)"
+sourceHash: "2674d0865092"
+---
+
+CVR Skybox Manipulator ritar om skyboxen för en kamera med hjälp av en kommandobuffert. Du kan ge skyboxen eget material och egen mesh, ett origo för parallaxeffekten och lokal position, rotation och skala. Använd komponenten när flera kameror renderar ovanpå varandra och skyboxen måste ritas om utan att djupbufferten töms. Komponenten körs även i redigeringsläget, så du kan förhandsgranska resultatet i redigeraren.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+:::note
+Komponenten påverkar varken scenens ljussättning eller den globala belysningen (GI). Om du bara vill byta skyboxmaterial använder du Unity-komponenten [Skybox](https://docs.unity3d.com/ScriptReference/Skybox.html).
+:::
+
+## Fält
+
+| Namn | Typ | Standardvärde | Beskrivning |
+|-----|-----|--------------|-------------|
+| `targetCamera` | `Camera` | Kameran på samma GameObject när komponenten läggs till | Kameran vars skybox ändras. Välj referenskameran i [CVR World](cvr-world) för att påverka spelarens kamera. Fältet är obligatoriskt. Utan kamera stänger komponenten av sig själv. |
+| `useCustomSkyboxMaterial` | `bool` | `false` | Använder `skyboxMaterial` i stället för kamerans nuvarande skyboxmaterial. |
+| `skyboxMaterial` | `Material` | | Eget skyboxmaterial. |
+| `useCustomSkyboxMesh` | `bool` | `false` | Använder `skyboxMesh` i stället för den inbyggda sfär- eller kubmeshen. |
+| `skyboxMesh` | `Mesh` | | Egen skyboxmesh. |
+| `centerOnEye` | `float` | `1` | `0` centrerar skyboxen vid origo och `1` vid kamerans ögonposition. Värden däremellan ger en blandning. Intervallet är `0` till `1`. |
+| `originTransform` | `Transform` | | Origo för parallaxeffekten. Om fältet är tomt används världsorigo. |
+| `alignToWorldSpace` | `bool` | `true` | Orienterar skyboxen efter världskoordinaterna i stället för att följa kamerans rotation. |
+| `localPosition` | `Vector3` | `(0, 0, 0)` | Positionsförskjutning relativt kameran och origo. |
+| `localRotation` | `Vector3` | `(0, 0, 0)` | Rotation i eulervinklar relativt kameran och origo. |
+| `localScale` | `Vector3` | `(0.5, 0.5, 0.5)` | Skyboxens skala. |
+
+## Renderingslägen
+
+Fälten avgör vilken mesh som ritas och hur den renderas.
+
+| Läge | Villkor | Rendering |
+|---|---|---|
+| Sex sidor (egen mesh) | En egen mesh används och har exakt sex delmeshar. | Varje delmesh `i` ritas med shaderpass `i`, upp till materialets antal pass. |
+| Egen mesh | En egen mesh används och har något annat antal delmeshar. | Den första delmeshen ritas med det första passet. |
+| Sex sidor (kub) | Ingen egen mesh används, materialets shadernamn innehåller `6 Sided` eller `6Sided` och shadern har minst sex pass. | Den inbyggda kubmeshen ritas med ett pass per sida. |
+| Sfär | I övriga fall. | Den inbyggda skyboxsfären ritas med det första passet. |
+
+## Beteende
+
+Om `targetCamera` är referenskameran i [CVR World](cvr-world) byter spelet till spelarens aktiva kamera när komponenten aktiveras.
+
+Skyboxen ritas med en kommandobuffert vid `CameraEvent.BeforeForwardOpaque`. Så länge komponenten är aktiv sätter den målkamerans `clearFlags` till `Nothing`. När du stänger av komponenten återställs det ursprungliga värdet. I VR med Single Pass Instanced-rendering ritas skyboxen en gång per öga med det ögats förskjutning, så att skyboxen fortfarande ser ut att ligga oändligt långt bort.
+
+## Egenskaper för skript
+
+Egenskaperna `SkyboxMaterial`, `UseCustomSkyboxMaterial`, `SkyboxMesh`, `UseCustomSkyboxMesh`, `CenterOnEye` (begränsad till `0` till `1`), `OriginTransform`, `AlignToWorldSpace`, `LocalPosition`, `LocalRotation` och `LocalScale` ger åtkomst till fälten ovan. När du ändrar någon av dem markeras kommandobufferten för ombyggnad. När du ändrar material eller mesh rensas dessutom det cachade värdet för respektive egenskap. Om du behöver bygga om bufferten utan att ändra något kan du anropa `ForceUpdate()`. Det rensar båda cacharna och bygger om bufferten vid nästa rendering.
+
+## Relaterat
+
+Komponenten är `ABI.CCK.Components.CVRSkyboxManipulator` i `Assembly-CSharp.dll`. Se även [CVR Mirror](cvr-mirror), [CVR Camera Helper](cvr-camera-helper) och [CVR World](cvr-world).

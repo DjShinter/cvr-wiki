@@ -1,0 +1,44 @@
+---
+title: "CVR Pointer"
+description: "Transform을 상호작용 포인터로 지정해 고급 아바타 설정 트리거, 토글 트리거, 상호작용 오브젝트, 접촉 시스템을 작동시킵니다."
+source: "ABI.CCK.Components.CVRPointer (Assembly-CSharp.dll)"
+sourceHash: "9796a4c8069d"
+---
+
+CVR Pointer는 GameObject를 트리거를 작동시킬 수 있는 포인터로 지정합니다. `type` 문자열과 `value`를 지정하면 해당 타입을 허용하는 트리거와 상호작용 오브젝트가 포인터의 진입, 체류, 이탈에 반응합니다.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+GameObject 하나에 CVR Pointer를 하나만 추가할 수 있습니다(`DisallowMultipleComponent`). 에디터에서는 작은 파란색 구체로 표시됩니다.
+
+## 필드
+
+| 이름 | 타입 | 기본값 | 설명 |
+|---|---|---|---|
+| `type` | `string` | | 자유롭게 정하는 이름입니다. 트리거는 허용 목록에 있는 타입과 일치하는 포인터에만 반응합니다. |
+| `value` | `float` | `0` | 포인터가 전달하는 값입니다. 트리거와 접촉 수신기가 읽을 수 있습니다. 애니메이션으로 바꾸면 게임에도 변경된 값이 반영됩니다. |
+
+## 동작
+
+게임은 `Start`에서 포인터를 하나 이상의 접촉 송신기로 변환합니다(`PointerToContact.Create`). 각 송신기에는 포인터의 `type`이 태그로 붙으며 포인터의 `value`도 전달됩니다.
+
+송신기의 모양은 같은 GameObject에 있는 다른 컴포넌트에 따라 달라집니다. Collider가 있으면 송신기가 그 모양을 사용합니다. 다른 컴포넌트에서 Collider를 쓸 가능성이 없으면 Collider는 비활성화됩니다. Collider가 없으면 작은 점 모양의 송신기를 사용합니다. Particle System이 있으면 반지름이 `0.5`인 구형 송신기 두 개를 재사용해 파티클이 포인터 역할을 합니다. [CVR Spawnable](cvr-spawnable) 아래에 있는 포인터의 소유자는 해당 소환 가능 오브젝트에 연결됩니다.
+
+애니메이션 등으로 포인터의 `value`가 바뀔 때마다 새 값이 송신기에 전달됩니다. `OwnerId`와 `SourceContentType`은 게임이 포인터를 만들 때 채우는 런타임 속성이므로 그대로 두세요.
+
+:::caution[MagicaCloth]
+포인터의 GameObject나 그 부모에 MagicaCloth 컴포넌트가 있으면 포인터가 의도대로 동작하지 않을 수 있어 CCK Inspector에 오류가 표시됩니다.
+:::
+
+## 포인터를 사용하는 컴포넌트
+
+| 컴포넌트 | 포인터 사용 방식 |
+|---|---|
+| [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) | 허용된 타입의 포인터에만 반응합니다. |
+| [CVR Toggle State Trigger](cvr-toggle-state-trigger) | 토글 상호작용에서 같은 방식으로 포인터를 걸러냅니다. |
+| [CVR Spawnable Trigger](cvr-spawnable-trigger) | 소환 가능 오브젝트의 동기화 값을 바꿀 때 같은 방식으로 포인터를 걸러냅니다. |
+| [CVR Interactable](cvr-interactable) | 포인터 트리거에 반응할 포인터를 `allowedPointer` 목록으로 제한할 수 있습니다. |
+
+## 관련 문서
+
+관련 코드는 `Assembly-CSharp.dll`의 `ABI.CCK.Components.CVRPointer`와 `NAK.Contacts.PointerToContact`입니다. [CVR Interactable](cvr-interactable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger), [CVR Toggle State Trigger](cvr-toggle-state-trigger)도 참고하세요.

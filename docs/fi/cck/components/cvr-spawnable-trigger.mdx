@@ -1,0 +1,61 @@
+---
+title: "CVR Spawnable Trigger"
+description: "Esineille tarkoitettu versio avatarin lisäasetusten laukaisimesta. Muuttaa esineen synkronointiarvoja, kun osoitin tulee alueelle, pysyy siellä tai poistuu."
+source: "ABI.CCK.Components.CVRSpawnableTrigger (Assembly-CSharp.dll)"
+sourceHash: "5f4c63654b60"
+---
+
+CVR Spawnable Trigger on laukaisualue, joka muuttaa [CVR Spawnable](cvr-spawnable) -komponentin synkronointiarvoa, kun [CVR Pointer](cvr-pointer) saapuu alueelle, pysyy siellä tai poistuu. Jos olet tehnyt laukaisimia avatareille, toimintatapa on tuttu. Tämä on esineille tarkoitettu vastine [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) -komponentille ja toimii pitkälti samalla tavalla.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+Laukaisin tarvitsee CVR Spawnable -komponentin samalle GameObjectille tai sen yläpuolelle hierarkiassa. Se valitsee synkronointiarvot niiden indeksin perusteella komponentin `syncValues`-luettelosta.
+
+## Kentät
+
+| Nimi | Tyyppi | Oletus | Kuvaus |
+|---|---|---|---|
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Suorakulmaisen laukaisualueen koko, kun törmäytintä ei ole. |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | Suorakulmaisen laukaisualueen siirtymä. |
+| `settingIndex` | `int` | `-1` | Perustilassa asetettava synkronointiarvo, kun osoitin saapuu alueelle. |
+| `settingValue` | `float` | `0` | Perustilassa asetettava arvo. |
+| `useAdvancedTrigger` | `bool` | `false` | Ottaa käyttöön alla kuvatut tehtäväluettelot ja osoitintyyppien suodatuksen. |
+| `allowedTypes` | `string[]` | tyhjä | Tarkennetussa tilassa laukaisimen aktivoivat osoitintyypit. Vain 16 ensimmäistä otetaan huomioon. Tyhjä luettelo hyväksyy kaikki osoittimet. |
+| `allowParticleInteraction` | `bool` | `false` | Osoittimella varustetun hiukkasjärjestelmän hiukkaset voivat aktivoida laukaisimen. |
+| `enterTasks` | `List<CVRSpawnableTriggerTask>` | tyhjä | Tarkennetussa tilassa suoritettavat tehtävät, kun osoitin saapuu alueelle. |
+| `exitTasks` | `List<CVRSpawnableTriggerTask>` | tyhjä | Tarkennetussa tilassa suoritettavat tehtävät, kun osoitin poistuu alueelta. |
+| `stayTasks` | `List<CVRSpawnableTriggerTaskStay>` | tyhjä | Tarkennetussa tilassa joka ruudussa suoritettavat tehtävät, kun osoitin on alueella. |
+| `sampleDirection` | `SampleDirection` | `XPositive` | Oleskelutehtävien `SetFromPosition` käyttämä mittaussuunta. Vaihtoehdot ovat `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive` ja `ZNegative`. |
+
+### Saapumis- ja poistumistehtävät
+
+| Nimi | Tyyppi | Oletus | Kuvaus |
+|---|---|---|---|
+| `settingIndex` | `int` | `-1` | Muutettava synkronointiarvo. |
+| `settingValue` | `float` | `0` | Päivitystavan käyttämä arvo. |
+| `delay` | `float` | `0` | Viive sekunteina ennen suoritusta. |
+| `holdTime` | `float` | `0` | Sekuntimäärä, jonka osoittimen on pysyttävä alueella ennen tehtävän suoritusta. |
+| `updateMethod` | `UpdateMethod` | `Override` | `Override` (1) asettaa arvon. `Add` (2) lisää ja `Subtract` (3) vähentää määrän `settingValue`. `Toggle` (4) vaihtaa arvojen `0` ja `settingValue` välillä. `SetFromPointer` (5) kopioi osoittimen arvon `value`. |
+
+### Oleskelutehtävät
+
+| Nimi | Tyyppi | Oletus | Kuvaus |
+|---|---|---|---|
+| `settingIndex` | `int` | `-1` | Muutettava synkronointiarvo. |
+| `minValue` | `float` | `0` | Toiminnon `SetFromPosition` alaraja tai toimintojen `Add` ja `Subtract` muutos sekunnissa. |
+| `maxValue` | `float` | `1` | Toiminnon `SetFromPosition` yläraja. |
+| `updateMethod` | `UpdateMethod` | `SetFromPosition` | `SetFromPosition` (1) interpoloi ala- ja ylärajan välillä osoittimen sijainnin mukaan suunnassa `sampleDirection`. `Add` (2) lisää ja `Subtract` (3) vähentää määrän `minValue` sekunnissa. `SetFromDistance` (4) käyttää osoittimen etäisyyttä. `SetFromPointer` (5) kopioi osoittimen arvon `value`. |
+
+## Toiminta
+
+Metodissa `Start` peli poistaa komponentin käytöstä ja korvaa sen kontaktivastaanottimella (`TriggerToContact.Create`). Jos GameObjectilla on törmäytin, vastaanotin saa sen muodon ja törmäytin poistetaan käytöstä, ellei jokin muu komponentti mahdollisesti tarvitse sitä. Ilman törmäytintä käytetään kenttien `areaOffset`/`areaSize` määrittämää suorakulmaista aluetta. Pelin luokassa on samat kentät kuin luokassa `CVRTrigger`.
+
+Perustilassa (kun `useAdvancedTrigger` on pois käytöstä) alueelle saapuva osoitin asettaa synkronointiarvon indeksissä `settingIndex` arvoon `settingValue`. Tarkennetussa tilassa saapumis-, poistumis- ja oleskelutehtävät suoritetaan yllä olevien taulukoiden mukaan. Kenttä `allowedTypes` rajaa, mitkä osoittimet huomioidaan.
+
+Arvo muuttuu vain, kun peli arvioi, että peliasiakkaasi määrää esineen tilasta. Näin on, jos pidät kädessäsi tai synkronoit esinettä, johon osoitin kuuluu, jos osoitin on omalla avatarillasi tai jos maailman osoitin osuu synkronoimaasi esineeseen. Jos laukaisin ei näytä toimivan testissä, tarkista ensin nämä ehdot.
+
+Kun valitset laukaisimen editorissa, se piirtää alueen syaanina laatikkona tai pallona, jos sillä on vain tyypin `SetFromDistance` oleskelutehtäviä. Nuolet näyttävät mittaussuunnan.
+
+## Katso myös
+
+Tyypit `ABI.CCK.Components.CVRSpawnableTrigger`, `ABI.CCK.Components.CVRTrigger` ja `NAK.Contacts.TriggerToContact` ovat tiedostossa `Assembly-CSharp.dll`. Katso myös [CVR Spawnable](cvr-spawnable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) ja [CVR Pointer](cvr-pointer).

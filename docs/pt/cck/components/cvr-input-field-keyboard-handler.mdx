@@ -1,0 +1,42 @@
+---
+title: "CVR Input Field Keyboard Handler"
+description: "Controla se o teclado do ChilloutVR aparece quando alguém clica em um Input Field ou TMP Input Field no mundo."
+tags: [cck, components, ui]
+source: "ABI.CCK.Components.CVRInputFieldKeyboardHandler (Assembly-CSharp.dll)"
+sourceHash: "a402ad7a3ef6"
+---
+
+Adicione este componente ao mesmo objeto que um `InputField` ou `TMP_InputField` no mundo para definir o que acontece ao clicar no campo. Você pode abrir o teclado na tela do ChilloutVR ou deixar o jogador digitar direto no campo.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Campos
+
+| Nome | Tipo | Padrão | Descrição |
+|----------------|----------------|----------------|-------------|
+| `keyboardMode` | `KeyboardMode` | `OpenKeyboard` | Define se o teclado do jogo abre quando alguém clica no campo. |
+
+### KeyboardMode
+
+| Valor | Comportamento |
+|----------------|-----------|
+| `OpenKeyboard` | Clicar no campo abre o teclado do ChilloutVR com o texto atual. Ao confirmar no teclado, o texto editado volta para o campo. |
+| `Disabled` | O teclado na tela fica fechado. O jogo libera o cursor e bloqueia os controles por teclado, como movimento e atalhos, para que as teclas sejam usadas na digitação. Ao terminar a edição (`onEndEdit`), o cursor e o teclado voltam ao estado anterior. |
+
+## Comportamento
+
+O componente só reage ao botão esquerdo do mouse e apenas quando o clique atinge o próprio GameObject.
+
+Em `Start`, o componente muda de Multi Line Newline para Multi Line Submit qualquer campo configurado com a primeira opção. Assim, Enter confirma o texto em vez de inserir uma quebra de linha. Isso vale tanto para os campos TMP quanto para os legados.
+
+No modo `OpenKeyboard`, o teclado recebe o texto do campo, o sinalizador que indica se ele aceita várias linhas, o limite de caracteres e, quando o texto de orientação usa um `Text` legado, o conteúdo desse texto. O campo perde a seleção assim que o teclado abre.
+
+Se o GameObject tiver os dois tipos de campo, `TMP_InputField` tem prioridade. Em ambos os casos, o campo precisa estar ativo e habilitado.
+
+## Veja também
+
+Veja [CVR Canvas Wrapper](cvr-canvas-wrapper) e [CVR Interactable](cvr-interactable).
+
+## Código-fonte
+
+`ABI.CCK.Components.CVRInputFieldKeyboardHandler` em `Assembly-CSharp.dll`.

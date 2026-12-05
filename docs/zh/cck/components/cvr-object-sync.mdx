@@ -1,0 +1,48 @@
+---
+title: "CVR Object Sync"
+description: "在同一实例的客户端之间同步世界对象的位置、旋转以及拾取或附着状态。"
+source: "ABI.CCK.Components.CVRObjectSync (Assembly-CSharp.dll)"
+sourceHash: "72949239d5ef"
+---
+
+要在网络上同步世界对象的变换，如果该对象不属于 [CVR Spawnable](cvr-spawnable)，可以给它添加 CVR Object Sync。如果对象还有拾取或附着组件，游戏也会同步由哪位玩家抓取或佩戴它。
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## 字段
+
+| 名称 | 类型 | 说明 |
+| --- | --- | --- |
+| `guid` | `string` | 对象的网络 ID，在添加组件时由 `Reset` 生成。Inspector 中有对应的网络 ID 字段。这个 ID 在同一世界内必须唯一。 |
+| `syncOwner` | `string` | 在 Inspector 中隐藏。当前游戏端的类不使用此字段。 |
+
+Inspector 只显示网络 ID，以及关于同步对象位置和旋转的说明。
+
+## 运行方式
+
+游戏在 `Start` 时执行以下两步。
+
+1. 如果 GameObject 上还没有 [CVR Shared Physics Controller](cvr-shared-physics-controller)，就添加一个。
+2. 将对象注册到游戏的 `SyncedObjectManager`。`guid` 为空时跳过注册。
+
+CVR Object Sync 的同步布局只包含组件所在对象的变换，子对象不在同步范围内。如果同一 GameObject 上有 [CVR Pickup Object](cvr-pickup-object) 或 [CVR Attachment](cvr-attachment)，游戏会额外加入一个槽位，同步由哪位玩家抓取或佩戴该对象。如果无法构建同步布局，游戏会记录 `<name> cannot be synced: <reason>`，对象只在本地更新。
+
+对象销毁时会自行注销。
+
+## 运行时成员
+
+| 名称 | 类型 | 说明 |
+| --- | --- | --- |
+| `SyncedByMe` | `bool` | 当前由本地客户端驱动该对象时为真。 |
+| `SyncedBy` | `string` | 当前驱动对象的用户 ID，没有时为空。由游戏设置。 |
+| `tasks` | `List<CVRObjectSyncTask>` | 游戏端的额外同步任务列表。CCK 不会序列化这个字段，因此上传后的内容中该列表为空。 |
+
+`CVRObjectSyncTask.TaskType` 的取值为 `Position`（1）、`Rotation`（2）、`ActivityState`（3）、`PickupOwner`（4）、`AnimatorParameter`（5）、`AnimatorAnimationProgress`（6）和 `VariableBufferValue`（7）。
+
+## 相关组件
+
+参见 [CVR Pickup Object](cvr-pickup-object)、[CVR Shared Physics Controller](cvr-shared-physics-controller)、[CVR Variable Buffer](cvr-variable-buffer) 和 [CVR Movement Parent](cvr-movement-parent)。
+
+## 源码
+
+`ABI.CCK.Components.CVRObjectSync`、`ABI.CCK.Components.CVRObjectSyncTask` 和 `ABI_RC.Systems.SyncedObjects.SyncLayoutBuilder` 位于 `Assembly-CSharp.dll`。

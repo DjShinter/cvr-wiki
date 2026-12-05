@@ -1,0 +1,110 @@
+---
+title: "CVR World"
+description: "Pangunahing component ng bawat world na ina-upload mo. Dito mo itinatakda ang mga spawn point, respawn height, reference camera at mga opsyonal na setting para sa mga patakaran, galaw, gravity at collision."
+tags: [cck, components, world]
+source: "ABI.CCK.Components.CVRWorld (Assembly-CSharp.dll)"
+sourceHash: "6731adc1e799"
+---
+
+Kailangan ng bawat world ng eksaktong isang `CVRWorld`. Dito nakatakda kung saan mag-spawn at mag-respawn ang mga manlalaro at kung anong mga setting ng camera ang gagamitin nila. I-on ang Use Advanced Settings para maitakda mo rin ang mga patakaran, value ng galaw, gravity at layer collision matrix ng world.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+Kapag in-edit mo ang component, nagdaragdag ito sa GameObject nito ng [CVR Asset Info](cvr-asset-info) na may type na World, na kailangan din ng laro. Tumatakbo ang `CVRWorld` sa execution order na `int.MinValue` para ma-initialize ito bago ang ibang script. Kapag may pangalawa sa scene, inaalis ng laro ang sobrang component.
+
+## Mga pangkalahatang setting
+
+| Pangalan | Type | Default (CCK) | Paglalarawan |
+| --- | --- | --- | --- |
+| `referenceCamera` | `GameObject` | wala | Camera na pinagmumulan ng mga setting ng camera ng mga manlalaro. Kinokopya rin ang mga Steam Audio listener component nito. Kapag walang nakatakda, ginagamit ang mga default na value ng camera. |
+| `spawns` | `GameObject[]` | walang laman | Mga spawn point (posisyon at rotation). Inaalis ang mga bakanteng entry sa pag-load. Kapag walang natira, ginagamit ang transform ng `CVRWorld`. |
+| `spawnRule` | `SpawnRule` | `Random` | `Sequential` (1) o `Random` (2). |
+| `spawnRadius` | `float` | `0.5` | Random na offset sa palibot ng spawn point. Itinatakda sa `0.5` kapag idinagdag ang component. Ang pinakamababang value ay 0. |
+| `respawnHeightY` | `int` | `-25` | Nagre-respawn ang mga manlalarong nahulog sa ibaba ng Y na ito sa world (tingnan sa ibaba). |
+| `objectRespawnBehaviour` | `RespawnBehaviour` | `Respawn` | Para sana sa mga object na nasa ibaba ng respawn height, na puwedeng `Respawn` (1) o `Destroy` (2). Hindi ito binabasa ng kasalukuyang build ng laro. |
+
+May `portalReferenceTransform` din sa editor para sa preview ng portal. Sa editor lang ito ginagamit. Kapag wala itong laman, ginagamit ng preview ang unang spawn point. Kung wala ring spawn point, ginagamit nito ang world object.
+
+:::note
+Iba ang mga panimulang value ng mga field sa class ng laro (`-100` at `Destroy`). May epekto lang ang mga ito sa content na hindi na-serialize ang mga field na ito. Ginagamit ng content na binuo gamit ang kasalukuyang CCK ang mga value sa table.
+:::
+
+Ang aktuwal na respawn height na ginagamit ng player controller ay ang mas mababa sa `respawnHeightY` at sa taas na isang metro sa ibaba ng pinakamababang spawn point (o isang metro sa ibaba ng `y = 0` kung walang spawn point). Ilagay ang mga spawn point nang bahagyang mas mataas sa sahig.
+
+## Mga advanced na setting para sa mga patakaran ng world
+
+Gumagana lang ang mga setting na ito kapag naka-on ang `useAdvancedSettings`. Kung naka-off ito, pinapayagan ng mga default na setting ng laro ang paglipad, mga prop, mga portal at mga nameplate. Ginagamit din ang default na highlight profile at collision matrix.
+
+| Pangalan | Type | Default | Paglalarawan |
+| --- | --- | --- | --- |
+| `useAdvancedSettings` | `bool` | `false` | Pangunahing toggle. |
+| `allowSpawnables` | `bool` | `true` | Puwedeng mag-spawn ng mga prop ang mga manlalaro. |
+| `allowPortals` | `bool` | `true` | Puwedeng maglagay ng mga portal ang mga manlalaro. |
+| `allowFlying` | `bool` | `true` | Puwedeng lumipad ang mga manlalaro. Kapag naka-off, ibinababa sa lupa ang mga lumilipad. |
+| `showNamePlates` | `bool` | `true` | Ipinapakita ang mga nameplate ng mga manlalaro. |
+| `enableZoom` | `bool` | `true` | Zoom sa desktop mode. Gumagana kahit naka-off ang mga advanced na setting. |
+| `enableDepthNormals` | `bool` | `false` | Para sana mag-render ng depth normals para sa mga shader. Hindi ito binabasa ng kasalukuyang build ng laro. |
+| `allowExtremeFarClippingPlane` | `bool` | `false` | Kinokopya ang far clip plane ng reference camera nang walang karaniwang limitasyon. Dati itong `allowCustomFarClippingPlane`. |
+| `highlightProfile` | `HighlightProfile` | wala | Highlight Plus profile para sa outline ng mga interactable. Lumalabas lang kapag may Highlight Plus add-in. Kung walang nakatalagang profile, ginagamit ang default. |
+
+Makikita ng mga manlalaro sa menu ng laro ang mga patakarang umiiral, gaya ng pagbabawal sa paglipad, prop, portal, nameplate o zoom, pati kung binago ang physics.
+
+Sine-serialize pa rin ang `enableBuilder`, pero nakatago ito at hindi ginagamit. Inalis na ang lumang `fov` field dahil nasa accessibility settings na ng manlalaro ang field of view.
+
+## Mga advanced na setting para sa galaw at gravity
+
+| Pangalan | Default | Paglalarawan |
+| --- | --- | --- |
+| `baseMovementSpeed` | `2` | Bilis ng paglakad. |
+| `sprintMultiplier` | `2` | Multiplier sa pagtakbo. |
+| `strafeMultiplier` | `1` | Multiplier sa paggalaw patagilid. |
+| `crouchMultiplier` | `0.5` | Multiplier sa bilis habang nakayuko. |
+| `proneMultiplier` | `0.3` | Multiplier sa bilis habang nakadapa. |
+| `flyMultiplier` | `5` | Multiplier sa bilis ng paglipad. |
+| `inAirMovementMultiplier` | `1` | Multiplier sa kontrol ng galaw habang nasa ere. |
+| `jumpHeight` | `1` | Impulse ng pagtalon. |
+| `airFriction` | `0.3` | Friction habang nasa ere, nahuhulog o lumulutang sa zero gravity. |
+| `gravity` | `18` | Gravity para sa mga manlalaro. |
+| `objectGravity` | `9.81` | Gravity para sa mga physics object. Itinatakda rin ang `Physics.gravity`. |
+| `playerGravityAlignmentMode` | `Auto` | Default na alignment ng manlalaro. Pareho ang mga opsyon sa [Gravity Zone](gravity-zone). |
+| `playerGravityCustomAlignmentValue` | `0` | Degrees kada segundo para sa `Custom`. Nililimitahan sa range na 0 hanggang 3600. |
+
+Kapag may value na NaN o infinite, naglalagay ang laro ng warning sa log at ginagamit ang mga default para sa lahat ng value sa table. Kapag may value na naiiba sa default nito, nilalagyan ang world ng flag na nagsasabing binago ang physics.
+
+## Mga advanced na setting para sa collision matrix
+
+| Pangalan | Type | Paglalarawan |
+| --- | --- | --- |
+| `useCustomCollisionMatrix` | `bool` | Gamitin ang `collisionMatrix` bilang kapalit ng default. |
+| `collisionMatrix` | `List<CVRCollisionListWrapper>` | Triangular na table na nagsasaad kung aling mga layer ang may collision sa mga content layer 16 hanggang 31. Lahat ay `true` sa default. |
+
+Pinupunan ng `CaptureCollisionMatrix()` ang table mula sa kasalukuyang physics settings ng project. Ina-update din ng mga collision sa layer 8 (ang lokal na manlalaro) ang mga collision layer ng player controller. Kapag walang custom na matrix, walang collision ang layer 5 at 15 sa mga layer 16 hanggang 31.
+
+## Catalog ng mga object
+
+Nasa `objectCatalogCategories` (`List<CVRObjectCatalogCategory>`) at `objectCatalogEntries` (`List<CVRObjectCatalogEntry>`) ang data ng catalog ng builder. Naka-disable na ang builder at hindi na ginagamit ang `enableBuilder`.
+
+## Mga method
+
+Binabago ng bawat setter ang value nito at saka tinatawag ang `ApplyMovementSettings()`. Puwede mong gamitin ang mga ito para baguhin ang galaw sa runtime mula sa isang UnityEvent, [CVR Interactable](cvr-interactable) o script.
+
+`SetBaseMovementSpeed`, `SetSprintMultiplier`, `SetStrafeMultiplier`, `SetCrouchMultiplier`, `SetProneMultiplier`, `SetFlyMultiplier`, `SetInAirMovementMultiplier`, `SetJumpHeight`, `SetAirFriction`, `SetGravity`, `SetObjectGravity`, `SetPlayerGravityAlignmentMode(int)`, `SetPlayerGravityCustomAlignmentValue`.
+
+Idinaragdag ng build ng laro ang mga method na ito.
+
+| Method | Paglalarawan |
+| --- | --- |
+| `ApplyMovementSettings()` | Muling ina-apply ang mga value ng galaw at gravity. |
+| `SetPlayerRemotePlayerVisibility(bool)` | Ipinapakita o itinatago ang mga remote na manlalaro. |
+| `SetPlayerPropVisibility(bool)` | Ipinapakita o itinatago ang mga prop. |
+| `GetVideoPlayer(...)`, `RegisterVideoPlayer`, `UnregisterVideoPlayer`, `ClearRegisteredVideoPlayers`, `ReannounceVideoPlayers` | Sinusubaybayan ang mga instance ng [CVR Video Player](cvr-video-player). |
+| `GetRespawnHeight()`, `GetSafeRespawnHeight()` | Ibinabalik ang mga nakalkulang threshold para sa respawn. |
+| `GetReferenceCamera()` | Ibinabalik ang `Camera` sa `referenceCamera` kung mayroon (CCK). |
+
+## Kaugnay na mga page
+
+Tingnan ang [CVR Asset Info](cvr-asset-info), [CVR Portal Marker](cvr-portal-marker), [Gravity Zone](gravity-zone) at [CVR Warp Point](cvr-warp-point).
+
+## Pinagmulan
+
+Ang component ay `ABI.CCK.Components.CVRWorld` sa `Assembly-CSharp.dll`.

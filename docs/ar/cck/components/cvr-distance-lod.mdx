@@ -1,0 +1,44 @@
+---
+title: "CVR Distance LOD"
+description: "يفعّل كائنات GameObject أو يعطّلها بحسب بعدها عن اللاعب المحلي."
+tags: [cck, components, rendering, optimization]
+source: "ABI.CCK.Components.CVRDistanceLod (Assembly-CSharp.dll)"
+sourceHash: "77cfac7be2b6"
+---
+
+يفعّل CVR Distance LOD كائنات GameObject ما دام اللاعب المحلي على مسافة تقع ضمن النطاق المحدّد، ويعطّلها حين يخرج منه. أضف مجموعة لكل كائن GameObject وحدّد فيها الحدّ الأدنى والحدّ الأقصى للمسافة.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## الحقول
+
+| الحقل | النوع | القيمة الافتراضية | الوصف |
+|---|---|---|---|
+| `distance3D` | `bool` | `false` | عند تفعيله، يُقاس البعد في الأبعاد الثلاثة. عند تعطيله، يُسقط الموضعان على المستوى العمودي على متّجه الأعلى للاعب المحلي، فتُقاس المسافة في بُعدين ويُتجاهل فرق الارتفاع. |
+| `Groups` | `List<CVRDistanceLodGroup>` | فارغة | نطاقات المسافة. |
+
+### CVRDistanceLodGroup
+
+| الحقل | النوع | الوصف |
+|---|---|---|
+| `GameObject` | `GameObject` | الكائن المراد تفعيله أو تعطيله. يتخطّى المكوّن الخانات الفارغة. |
+| `MinDistance` | `float` | الحدّ الأدنى للنطاق. |
+| `MaxDistance` | `float` | الحدّ الأقصى للنطاق. |
+
+يكون كائن GameObject في المجموعة نشطًا إذا حقّقت المسافة الشرطين `>= MinDistance` و`<= MaxDistance`، ويُعطّل في ما عدا ذلك. تُفحص كل مجموعة على حدة، لذا يمكنك جعل النطاقات تتداخل أو ترك فجوات بينها.
+
+## وتيرة التحديث
+
+تُقاس المسافة مرة عند `Start`، ثم مرة كل ثانية عبر مجدول اللعبة ما دام المكوّن مفعّلًا، وكذلك كلما انتقل اللاعب المحلي انتقالًا آنيًا. لذلك قد يستغرق ظهور التغيير بعد اجتياز حدّ النطاق مشيًا ما يصل إلى ثانية.
+
+## العلامات المرئية في المحرر
+
+عندما تحدّد الكائن، يرسم المكوّن لكل مجموعة كرة شبكية بنصف قطر `MaxDistance`. تظهر المجموعات الثلاث الأولى بالأخضر ثم الأصفر ثم الأحمر، وتظهر المجموعة الرابعة وما بعدها بالأبيض. عند تعطيل `distance3D`، تظهر دوائر مكان الكرات.
+
+## صفحات ذات صلة
+
+راجع [CVR Distance Constrain](cvr-distance-constrain) و[CVR Movement Parent](cvr-movement-parent).
+
+## المصدر
+
+النوع `ABI.CCK.Components.CVRDistanceLod` في `Assembly-CSharp.dll`، ومعه نوع المجموعة `ABI.CCK.Components.CVRDistanceLodGroup` في التجميعة نفسها.

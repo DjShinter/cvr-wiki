@@ -1,0 +1,33 @@
+---
+title: "CVR Animator Driver"
+description: "Escribe hasta 16 parámetros a partir de ranuras animadas de coma flotante para que tu Animator principal pueda controlar otros Animator."
+source: "ABI.CCK.Components.CVRAnimatorDriver (Assembly-CSharp.dll)"
+sourceHash: "ce556e963f80"
+---
+
+CVR Animator Driver copia los valores de 16 ranuras de coma flotante a parámetros de otros [Animator](https://docs.unity3d.com/ScriptReference/Animator.html). Anima las ranuras desde tu Animator principal y el componente transmitirá los valores. Es la forma habitual de controlar Animator secundarios.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Campos
+
+| Nombre | Tipo | Descripción |
+|-------------------------|------------------|-------------|
+| `animatorParameter01` ... `animatorParameter16` | `float` | Ranuras animadas, una por entrada de `animators`. |
+| `animators` | `List<Animator>` | Animator de destino de cada ranura. El CCK limita la lista a 16 entradas en `OnValidate`. |
+| `animatorParameters` | `List<string>` | Nombre del parámetro de cada ranura. Si es `-none-` o está vacío, se omite la ranura. La lista se mantiene con la misma longitud que `animators`. |
+| `animatorParameterType` | `List<int>` | Tipo de parámetro de cada ranura. El editor lo toma del controlador de destino. `0` es Float, `1` es Int (redondeado con `Mathf.RoundToInt`), `2` es Bool (`value > 0.5`) y `3` es Trigger (se dispara cuando `value > 0.5`). `-1` indica que la ranura no es válida. |
+
+## Comportamiento
+
+El juego comprueba cada ranura tanto en `Update` como en `OnDidApplyAnimationProperties` y solo escribe un valor si difiere del último que aplicó a esa ranura. Omite la ranura si falta su Animator, si está desactivado o no tiene controlador, o si el nombre del parámetro está vacío o es `-none-`.
+
+Si el destino es el Animator del avatar del jugador local, el valor pasa por `PlayerSetup.Instance.AnimatorManager.SetParameter` y se trata como cualquier otro parámetro de avatar. En los demás Animator, el juego escribe directamente con `SetFloat`, `SetInteger`, `SetBool` o `SetTrigger`. En esos Animator se omite la escritura de valores Float e Int si el parámetro está controlado por una curva de animación (`IsParameterControlledByCurve`).
+
+## Véase también
+
+Consulta [CVR Parameter Stream](cvr-parameter-stream) y [CVR Texture Property Parser](cvr-texture-property-parser).
+
+## Código fuente
+
+`ABI.CCK.Components.CVRAnimatorDriver` en `Assembly-CSharp.dll`.

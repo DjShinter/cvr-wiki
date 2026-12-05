@@ -1,0 +1,79 @@
+---
+title: "Gun Controller"
+description: "Configura armas a distancia con cargadores, modos de disparo, impactos por partículas o rayos, sonidos y parámetros del Animator."
+tags: [cck, components, gameplay, combat]
+source: "ABI.CCK.Components.GunController (Assembly-CSharp.dll)"
+sourceHash: "71c7b93e7e79"
+---
+
+Gun Controller convierte un sistema de partículas en un arma sincronizada por red para el [Combat System](combat-system). Lleva la cuenta de la munición del cargador y de la reserva, gestiona el modo de disparo, reproduce los sonidos de disparo y recarga y escribe parámetros del Animator que puedes usar para animar el arma. Un componente [Damage](damage) en el sistema de partículas se encarga de infligir el daño.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Campos
+
+| Campo | Tipo | Valor predeterminado | Descripción |
+|-------|------|----------------------|-------------|
+| `referenceID` | `string` | GUID nuevo | Se genera en `Reset()`. Identifica el arma al transmitir los disparos por la red. Déjalo como está. |
+| `particleSystem` | `ParticleSystem` | ninguno | Sistema de partículas que emite los proyectiles. El arma solo funciona si le asignas uno. |
+| `shootSounds` | `List<AudioClip>` | vacío | Elige un sonido al azar con cada disparo. |
+| `reloadSounds` | `List<AudioClip>` | vacío | Elige un sonido al azar al iniciar una recarga. |
+| `emptyShootSounds` | `List<AudioClip>` | vacío | Elige un sonido al azar al intentar disparar con el cargador vacío. |
+| `magazineSize` | `int` | `1` | Cartuchos por cargador. |
+| `ammoCapacity` | `int` | `10` | Munición de reserva. |
+| `firingMode` | `FiringMode` | `HalfAuto` | Consulta los modos de disparo más abajo. |
+| `firingRate` | `float` | `1` | Disparos por segundo. El intervalo mínimo entre disparos es de `1 / firingRate` segundos. |
+| `reloadTime` | `float` | `1` | Segundos que dura una recarga. |
+| `hitDetection` | `HitDetection` | `Particle` | `Particle` (0) o `Raycast` (1). Consulta la detección de impactos más abajo. |
+| `hitMask` | `LayerMask` | capas 0 y 8 | Capas en las que el rayo puede detectar impactos. |
+
+### Modos de disparo
+
+| Valor | Comportamiento al llamar a `ShootDown()` |
+|-------|------------------------------------------|
+| `Single` (0) | Dispara una vez si ya pasó el intervalo mínimo entre disparos e inicia la recarga de inmediato. |
+| `HalfAuto` (1) | Dispara una vez si ya pasó el intervalo mínimo entre disparos. Vuelve a llamar a `ShootDown()` para el siguiente disparo. |
+| `FullAuto` (2) | Dispara cada `1 / firingRate` segundos hasta que llames a `ShootUp()` o se vacíe el cargador. |
+
+### Detección de impactos
+
+Con `Particle`, el juego habilita las colisiones en el sistema de partículas, añade la capa 8 a las capas de colisión y activa los mensajes de colisión. Las partículas que chocan con un jugador o con un [Object Health](object-health) infligen daño al impactar.
+
+Con `Raycast`, cada disparo lanza un rayo hacia delante desde la transformación del sistema de partículas y comprueba los impactos con la máscara `hitMask`. La máscara siempre incluye la capa 8 y el rayo ignora los colisionadores configurados como activadores. Si alcanza a un jugador o a un Object Health, inflige daño en el punto de impacto. El sistema sigue emitiendo partículas como efecto visual, con los mensajes de colisión desactivados.
+
+En ambos modos, el arma controla la emisión. Se desactivan las tasas de emisión por tiempo y por distancia, así como las ráfagas del propio sistema de partículas. Solo se emiten partículas al disparar.
+
+## Métodos
+
+Puedes llamar a estos métodos desde un [CVR Interactable](cvr-interactable), desde los eventos de entrada de un objeto agarrable o desde cualquier UnityEvent.
+
+| Método | Descripción |
+|--------|-------------|
+| `Shoot()` | Dispara una vez de inmediato y consume munición. Ignora el modo de disparo y el intervalo entre disparos. |
+| `ShootDown()` | Indica que se ha pulsado el gatillo e inicia el disparo según `firingMode`. En VR también inicia la recarga si el cargador está vacío. |
+| `ShootUp()` | Indica que se ha soltado el gatillo y detiene el disparo automático. |
+| `Reload()` | Inicia la recarga. Pasa hasta `magazineSize - current` cartuchos de la reserva al cargador al cabo de `reloadTime` segundos. Si disparas durante una recarga, se cancela. |
+| `GrantMagazineAmmo(int)` | Añade cartuchos al cargador hasta el límite de `magazineSize`. |
+| `GrantReserveAmmo(int)` | Añade cartuchos a la reserva hasta el límite de `ammoCapacity`. |
+
+Si intentas disparar con el cargador vacío y no hay una recarga en curso, el arma reproduce uno de los sonidos de cargador vacío y activa `dryFire`. Los disparos, los intentos de disparo sin munición y las recargas se transmiten por la red, así que los demás jugadores también los ven y los oyen.
+
+## Parámetros del Animator
+
+Si el GameObject de Gun Controller tiene un `Animator` con un controlador asignado, el juego escribe en él estos parámetros. Los nombres distinguen entre mayúsculas y minúsculas.
+
+| Parámetro | Tipo | Valor |
+|-----------|------|-------|
+| `clipAmmoMax` | `int` | Capacidad del cargador. Se establece una sola vez al inicio. |
+| `clipAmmo` | `int` | Cartuchos en el cargador. |
+| `reserveAmmoMax` | `int` | Capacidad de la reserva. Se establece una sola vez al inicio. |
+| `reserveAmmo` | `int` | Cartuchos en la reserva. |
+| `reloading` | `bool` | `true` mientras dure la recarga. |
+| `fire` | `bool` | Pasa a `true` con cada disparo. |
+| `dryFire` | `bool` | Pasa a `true` al intentar disparar sin munición. |
+
+El juego pone `fire` y `dryFire` en `true` y nunca los vuelve a poner en `false`. Configúralos como parámetros Trigger o restablécelos en el Animator para que no se queden en `true` tras el primer disparo.
+
+## Véase también
+
+[CVR Damage Raycaster](cvr-damage-raycaster) te sirve si solo necesitas un rayo de daño por partícula y puedes prescindir de la munición y la lógica de disparo. El componente es `ABI.CCK.Components.GunController` en `Assembly-CSharp.dll`.

@@ -1,0 +1,45 @@
+---
+title: "FPR Exclusion"
+description: "Styr vilka benkedjor som visas eller döljs i din egen förstapersonsvy på avatarer av typen Humanoid och Generic."
+tags: [cck, components, avatar]
+source: "ABI.CCK.Components.FPRExclusion (Assembly-CSharp.dll)"
+sourceHash: "503201d1023f"
+---
+
+ChilloutVR döljer avatarens huvud när du spelar i förstaperson. Med FPR Exclusion kan du själv välja vilka benkedjor som ska visas. På så sätt kan du till exempel visa en hjälm eller håret, eller dölja fler delar.
+
+<Badge text="Whitelisted: Local avatar" variant="success" />
+
+Komponenten påverkar bara din egen vy av den avatar du använder. Andra spelare ser alltid hela avataren.
+
+## Fält
+
+| Namn | Typ | Standardvärde | Beskrivning |
+|------|-----|---------------|-------------|
+| `isShown` | `bool` | `true` | Visar (`true`) eller döljer (`false`) kedjan i förstapersonsvyn. Kan animeras. |
+| `target` | `Transform` | ingen | Benkedjans rot. Omfattar alla barnobjekt fram till nästa FPR Exclusion. |
+| `shrinkToZero` | `bool` | `true` | Avgör hur kedjan döljs. I Inspector visas läget som Shrink (`true`, skalar ner transformkomponenterna till noll) eller Cut (`false`, döljer meshens vertexar). |
+
+Du kan ha en FPR Exclusion per spelobjekt (`DisallowMultipleComponent`). Inspector listar de transformkomponenter som påverkas och ritar gizmos för dem.
+
+## Dölj huvudet automatiskt
+
+Spelet använder också FPR Exclusion för att dölja huvudet som standard. När spelet läser in en giltig Humanoid-avatar vars huvudben saknar komponenten lägger spelet till en. Det sätter `target` till huvudet och `isShown = false`. Lägg till en egen FPR Exclusion på huvudbenet om du vill ändra standardbeteendet.
+
+## Beteende
+
+Vid inläsning lägger spelet till den beteendekomponent som skalar ner eller döljer delarna. Startläget tillämpas en gång och bara om `isShown` är `false`.
+
+Du kan växla synligheten med Animator utan att skriva kod. När en animation ändrar `isShown` fångar spelet upp ändringen via `OnDidApplyAnimationProperties` och uppdaterar vilka delar som visas. `UpdateExclusions()` tillämpar det aktuella tillståndet på nytt.
+
+## Den äldre namntaggen `[FPR]`
+
+Den äldre metoden fungerar fortfarande. Om namnet på ett spelobjekt innehåller `[FPR]` hoppar spelet över dess Renderer när det samlar in de renderare som ska hanteras för förstapersonsvyn. Funktionen som döljer huvudet påverkar därför inte den renderaren.
+
+## Felsökning i spelet
+
+I inställningarna för Portable Camera finns avsnittet First Person Render Debug med alternativet Display FPR Exclusions. Slå på det och rikta kameran mot dig själv för att se avataren så som den visas i förstapersonsvyn.
+
+## Relaterat
+
+Du lägger FPR Exclusion på skelettben under en [CVR Avatar](cvr-avatar). Koden finns i `ABI.CCK.Components.FPRExclusion`, `ABI.CCK.Components.IExclusionBehaviour` och `ABI_RC.Core.Player.AvatarClone` i `Assembly-CSharp.dll`.

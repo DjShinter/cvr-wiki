@@ -1,0 +1,80 @@
+---
+title: "CVR Leg"
+description: "Patte à marche procédurale pilotée par Final IK, avec des pas calculés par lancer de rayon, un pied aligné sur le sol et une force de soutien pour un Rigidbody associé."
+tags: [cck, components, ik, locomotion]
+source: "ABI.CCK.Components.CVRLeg (Assembly-CSharp.dll)"
+sourceHash: "1f3e1aeccb43"
+---
+
+CVR Leg anime les pattes de vos créatures et engins marcheurs de façon procédurale. Le composant résout une chaîne d’os avec Final IK, cherche où poser le pied par lancer de rayon et avance le pied lorsque le corps s’en éloigne trop. Il peut aussi soutenir un Rigidbody via un [CVR Movement Driver](cvr-movement-driver).
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Champs de configuration
+
+| Nom | Type | Valeur par défaut | Description |
+|-------------------|-------------------|---------|-------------|
+| `Segments` | `List<Transform>` | vide | Chaîne IK, de la hanche au pied dans cet ordre. Elle est ajoutée à un solveur `CCDIK` dans `Awake`. |
+| `HasFoot` | `bool` | `false` | Traite le dernier segment comme un pied et l’aligne sur le sol après le calcul de l’IK. |
+| `FootThickness` | `float` | `0` | Décale la cible IK depuis le point d’impact vers le haut, le long de l’axe vertical local du pied. |
+| `layerMask` | `LayerMask` | aucun | Couches prises en compte par les lancers de rayon pour les pas et le soutien. Les colliders de déclenchement sont ignorés. |
+| `LinkedRigidBody` | `Rigidbody` | aucun | Corps dont la vitesse sert à placer le pied en avant. |
+
+## Champs de placement des pas
+
+| Nom | Type | Valeur par défaut | Description |
+|---------------------------|------------------|-----------------|-------------|
+| `LegForce` | `float` | `10000` | Force ascendante maximale appliquée au Rigidbody piloté lorsque le pied est au sol et que la patte ne fait pas de pas. |
+| `StepAreaOffset` | `Vector3` | `Vector3.down` | Décalage dans le repère local entre la racine de la patte et la position de repos du pied. Il donne aussi la direction du lancer de rayon. Sa longueur fixe la hauteur du corps au-dessus du sol. |
+| `StepAreaRadius` | `float` | `0.5` | Distance maximale entre le pied et sa position de repos avant le début d’un nouveau pas. |
+| `StepSpeed` | `float` | `5` | Progression du pas par seconde. Plus la valeur est élevée, plus le pas est rapide. |
+| `StepHeight` | `float` | `0.25` | Hauteur maximale d’un pas, en mètres. |
+| `YOffset` | `AnimationCurve` | voir ci-dessous | Courbe de la trajectoire du pas. Dans `Awake`, le composant la remplace par `(0,0) (0.5,1) (1,0)`. La courbe sérialisée est donc sans effet. |
+| `minDelay` | `float` | `0.2` | Délai minimal en secondes entre deux pas de cette patte. |
+| `footRotationSpeed` | `float` | `10` | Vitesse à laquelle le pied s’oriente selon la normale au sol. |
+| `SpeedCompensationFactor` | `float` | `0.1` | Facteur appliqué à la vitesse de `LinkedRigidBody` pour placer le pas suivant. |
+| `BipedalMode` | `bool` | `false` | Lance aussi un pas dès que la distance entre le pied et le nouveau point au sol dépasse 25 % de `StepAreaRadius`, ce qui resserre la démarche d’un bipède. |
+
+## Champs de coordination
+
+| Nom | Type | Description |
+|---------------|----------|-------------|
+| `OppositSide` | `CVRLeg` | Cette patte attend que la patte opposée ait terminé son pas avant d’en commencer un. |
+| `NeighbourA` | `CVRLeg` | Même règle pour une patte voisine. |
+| `NeighbourB` | `CVRLeg` | Même règle pour une deuxième patte voisine. |
+
+## Champs de cible externe
+
+| Nom | Type | Description |
+|------------------------|-------------|-------------|
+| `useTargetLocation` | `bool` | Désactive les pas automatiques et suit `inputTargetLocation`. |
+| `inputTargetLocation` | `Transform` | Cible IK lorsque `useTargetLocation` est activé, par exemple un Transform animé. |
+| `outputTargetLocation` | `Transform` | En mode automatique, le composant le déplace sur la cible IK actuelle à chaque pas de simulation physique. Vous pouvez y attacher des effets pour qu’ils suivent le pied. |
+
+## Comportement
+
+À chaque `FixedUpdate`, la patte lance un rayon depuis sa racine dans la direction donnée par `StepAreaOffset` additionné à la vitesse pondérée. Le rayon peut atteindre quatre fois la longueur du décalage. Lorsque la cible actuelle du pied s’écarte de la position attendue de plus de `StepAreaRadius`, la patte entame un pas vers le point d’impact. Elle attend si elle est déjà en train de faire un pas, si le dernier pas remonte à moins de `minDelay` ou si une patte liée est en train de faire un pas.
+
+Pendant le pas, le composant interpole linéairement la cible entre l’ancienne et la nouvelle position. Il ajoute le produit de `YOffset` et de `StepHeight` pour former l’arc du pas. Si `HasFoot` est activé, il oriente ensuite le pied selon une normale au sol lissée, après le calcul de l’IK.
+
+Un [CVR Movement Driver](cvr-movement-driver) appelle `ApplyForce` sur chacune de ses pattes. Lorsque le pied est au sol et qu’aucun pas n’est en cours, la patte pousse le corps vers le haut avec une force qui peut atteindre `LegForce`. Un régulateur PID cherche à maintenir la distance jusqu’au point d’impact à la longueur de `StepAreaOffset`.
+
+Un [CVR Parameter Stream](cvr-parameter-stream) peut lire `LegIsOnGround` sur une patte située parmi ses parents dans la hiérarchie.
+
+## Méthodes
+
+| Membre | Description |
+|----------------------------|-------------|
+| `isStepping` | Vrai pendant un pas. |
+| `IsFootOnGround()` | Vrai une fois le pas terminé et le pied posé. |
+| `SetUseTargetLocation(bool)` | Active ou désactive `useTargetLocation`, par exemple depuis un UnityEvent. |
+| `ApplyForce(Rigidbody)` | Applique la force de soutien. Appelée par le pilote de déplacement. |
+| `UpdateIK(Vector3)` | Gère les pas. Appelée à chaque `FixedUpdate`. |
+
+## Voir aussi
+
+Voir [CVR Movement Driver](cvr-movement-driver), [CVR Parameter Stream](cvr-parameter-stream), [CVR IK Angle Limit](cvr-ik-angle-limit) et [CVR IK Hinge Limit](cvr-ik-hinge-limit).
+
+## Source
+
+`ABI.CCK.Components.CVRLeg` dans `Assembly-CSharp.dll`.

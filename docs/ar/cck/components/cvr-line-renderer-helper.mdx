@@ -1,0 +1,32 @@
+---
+title: "CVR Line Renderer Helper"
+description: "يضبط مواضع رؤوس الخط في LineRenderer من قائمة مكوّنات Transform عند كل LateUpdate."
+tags: [cck, components, rendering]
+source: "ABI.CCK.Components.CVRLineRendererHelper (Assembly-CSharp.dll)"
+sourceHash: "f1c1b856c261"
+---
+
+ينسخ CVR Line Renderer Helper مواضع مكوّنات Transform من قائمة إلى [LineRenderer](https://docs.unity3d.com/ScriptReference/LineRenderer.html) في كل إطار. استخدمه لرسم خط بين عظام أو كائنات متحرّكة من دون كتابة نص برمجي.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## الحقول
+
+| الاسم | النوع | الوصف |
+|-------|-------|-------|
+| `lineRenderer` | `LineRenderer` | الخط المستهدف. إذا تركت الحقل فارغًا، فلن ينفّذ المكوّن أي عمل. |
+| `points` | `List<Transform>` | مكوّنات Transform التي تصبح مواضعها رؤوس الخط بحسب ترتيبها في القائمة. |
+
+## السلوك
+
+عند `Start`، يضبط المكوّن `positionCount` للخط على عدد الإدخالات في `points`. ثم عند كل `LateUpdate`، يكتب موضع كل إدخال غير فارغ في رأس الخط التالي. إذا كان الخط لا يستخدم إحداثيات العالم، يحوّل الموضع أولًا إلى الإحداثيات المحلية لمكوّن LineRenderer.
+
+يتجاوز المكوّن الإدخالات الفارغة عند كتابة المواضع، لكنه يحتسبها ضمن `positionCount`، فتبقى الرؤوس الأخيرة في مواضعها السابقة. املأ الخانات كلها أو احذف الخانات الفارغة من القائمة.
+
+## صفحات ذات صلة
+
+راجع [CVR Material Updater](cvr-material-updater).
+
+## المصدر
+
+النوع `ABI.CCK.Components.CVRLineRendererHelper` في `Assembly-CSharp.dll`.

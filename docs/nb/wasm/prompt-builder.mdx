@@ -1,0 +1,20 @@
+---
+title: "Instruksjonsbygger"
+description: "Lag en instruks til en KI-assistent som skriver WASM-kode for CVR. Velg oppgave, krav til skriptet og verktøy, og kopier teksten."
+tags: [wasm, ai, prompt, tool]
+sourceHash: "e3b1b8230297"
+---
+
+Fyll ut skjemaet nedenfor, og lim inn instruksen det lager, i Claude, Gemini, ChatGPT eller den lokale modellen din. Instruksen inneholder alltid adressen til dokumentasjonen, slik at assistenten kan hente oppdatert informasjon om API-et.
+
+<Aside type="tip">
+Du finner systeminstruksen på siden [Skriptskriving med KI](/wasm/ai-assisted-authoring/). Sett den opp én gang per prosjekt, per Gem eller under egendefinerte instruksjoner. Bruk deretter skjemaet på denne siden til å lage brukermeldingen for hver oppgave.
+</Aside>
+
+<PromptBuilder />
+
+## Slik henger skjemaet sammen med resten av dokumentasjonen
+
+Legg inn systeminstruksen én gang i verktøyet ditt, som prosjektinstruksjoner, egendefinerte instruksjoner eller som `SYSTEM` i en Modelfile. Følg [Skriptskriving med KI](/wasm/ai-assisted-authoring/#what-the-ai-must-understand-before-it-writes-a-line). Deretter lager skjemaet ovenfor brukermeldingen du sender for hvert skript.
+
+Når assistenten er usikker på et medlem, slår den det opp i den versjonerte [bindingsoversikten](/wasm/api/bindings-surface/). Den følger for tiden CCK 4.0.3-Preview.2-WASM. For funksjoner som ligger utenfor standard-API-et til Unity, bruker assistenten [oversikten over CVR-spesifikke bindinger](/wasm/ai-assisted-authoring/#cvr-specific-binding-surface-snapshot) på siden om skriptskriving.

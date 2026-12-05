@@ -1,0 +1,47 @@
+---
+title: "CVR Asset Info"
+description: "아바타, 월드, 소환 가능 오브젝트에 GUID를 연결해 업로드 시 백엔드가 갱신할 레코드를 찾도록 하는 컴포넌트입니다."
+source: "ABI.CCK.Components.CVRAssetInfo (Assembly-CSharp.dll)"
+sourceHash: "eca4433a7cc7"
+---
+
+CVR Asset Info는 아바타, 월드 또는 소환 가능 오브젝트의 업로드 GUID(`objectId`)와 빌드에 사용한 Unity 및 CCK의 버전을 저장합니다. CCK가 자동으로 추가하므로 GUID를 연결하거나 연결을 해제하거나 복사할 때만 직접 다루면 됩니다.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+
+CCK는 이 클래스에 `[CVRComponent(ComponentStatus.Deprecated)]`를 붙이고 Add Component 메뉴에서 숨기지만, 컴포넌트는 여전히 사용됩니다. `CVRAvatar`, `CVRWorld`, `CVRSpawnable`이 자신의 GameObject에 이 컴포넌트를 추가하고 `type`을 설정합니다. GameObject 하나에 하나만 추가할 수 있습니다(`[DisallowMultipleComponent]`). 소스에는 대체 컴포넌트가 명시되어 있지 않습니다.
+
+## 필드
+
+| 이름 | 타입 | 설명 |
+|------|------|-------------|
+| `type` | `AssetType` | `Avatar` (1), `World` (2), `Spawnable` (3) 중 하나입니다. 에디터에서는 `Reset`과 `OnValidate`가 같은 GameObject의 디스크립터를 읽어 이 값을 설정합니다. |
+| `objectId` | `string` | 에셋의 GUID입니다. 백엔드는 이 값으로 업로드 시 갱신할 레코드를 찾습니다. 게임은 기존 에셋을 위해 `FormerlySerializedAs("guid")`를 유지합니다. |
+| `unityVersion` | `string` | 숨김 필드입니다. 에디터에서 `Application.unityVersion`으로 설정합니다. |
+| `cckVersion` | `string` | 숨김 필드입니다. 에디터에서 CCK의 에셋 정보 버전으로 설정합니다. |
+| `randomNum` | `string` | 숨김 필드이며 CCK에서만 사용합니다. |
+| `localEditorIdentifier` | `string` | 에디터 전용입니다. 빌드 패널이 씬을 다시 불러와도 같은 콘텐츠를 식별할 수 있도록 로컬에서 생성하는 ID입니다. |
+
+게임에서 `GetVersion()`은 `cckVersion`을 `CCKVersion`으로 변환하고, `GetUnityVersion()`은 `unityVersion`을 반환합니다. 값이 비어 있으면 `2019.4` 또는 `2021.3`을 대신 반환합니다. Lua 스크립트에서 `type`, `objectId`, `unityVersion`, `cckVersion`을 읽을 수 있습니다.
+
+## Inspector
+
+GUID가 연결되어 있지 않으면 입력란에 ID를 입력하거나 붙여넣어 연결하세요. 연결 시 어떤 일이 일어나는지 경고문으로 안내하며, GUID 형식으로 해석할 수 있는 ID만 받아들입니다.
+
+연결하면 Inspector에 현재 GUID와 **Detach**, **Copy** 버튼이 표시됩니다. **Detach**를 누르면 확인을 요청합니다. 연결을 해제하면 `objectId`는 비워지지만, 기존 값은 수정할 수 있도록 입력란에 남습니다. **Copy**는 GUID를 클립보드에 복사합니다. 다른 프로젝트에서 같은 에셋을 다시 업로드할 때 쓰면 됩니다.
+
+## 빌드 패널이 GUID를 거부하는 경우
+
+콘텐츠 API가 연결된 GUID를 사용할 수 없다고 응답하면, 빌드 패널은 콘텐츠 상세 정보 대신 오류와 연결 해제 버튼을 표시합니다. CCK 4.0.3-Preview.2-WASM부터는 원인에 따라 안내가 달라집니다. GUID에 해당하는 콘텐츠가 삭제되었다면 GUID가 삭제되었다고 표시하며, 연결을 해제한 뒤 새 콘텐츠로 업로드하라고 안내합니다. 그 외에는 현재 로그인한 계정이 GUID의 소유자가 아니라고 표시하며, 소유자 계정으로 전환하거나 GUID 연결을 해제하라고 안내합니다.
+
+## 에셋의 GUID 확인하기
+
+Hub에서 **My Content**를 열고 해당 에셋 유형의 관리 화면으로 이동하면, 업로드한 에셋의 GUID를 모두 확인할 수 있습니다.
+
+## 관련 문서
+
+[CVR Avatar](cvr-avatar), [CVR World](cvr-world), [CVR Spawnable](cvr-spawnable)을 참고하세요.
+
+## 소스
+
+`ABI.CCK.Components.CVRAssetInfo`는 `Assembly-CSharp.dll`에, `ABI.CCK.Scripts.Editor.CCK_CVRAssetInfoEditor`는 `Assembly-CSharp-Editor.dll`에 있습니다.

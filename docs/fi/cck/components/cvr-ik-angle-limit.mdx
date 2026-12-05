@@ -1,0 +1,33 @@
+---
+title: "CVR IK Angle Limit"
+description: "Rajoittaa IK-luun kallistusta ja kiertoa."
+tags: [cck, components, ik]
+source: "ABI.CCK.Components.CVRIKAngleLimit (Assembly-CSharp.dll)"
+sourceHash: "4e1c83a0811a"
+---
+
+CVR IK Angle Limit pitää luun suunnan akselin ympärille muodostuvan kartion sisällä. Voit lisäksi rajoittaa luun kiertoa akselin ympäri. Pelissä komponentti lisää samaan GameObjectiin Final IK:n `RotationLimitAngle`-komponentin.
+
+<Badge text="Whitelisted: Props" variant="success" />
+
+## Kentät
+
+| Kenttä | Tyyppi | Oletus | Arvoväli | Kuvaus |
+|--------------|-----------|------------------|----------|-------------|
+| `axis` | `Vector3` | `Vector3.down` | | Paikallinen akseli, jonka ympärille kartio avautuu. |
+| `limit` | `float` | `45` | 0:sta 180:een | Kallistusraja asteina. Määrittää, kuinka paljon luu voi kallistua poispäin akselista `axis`. |
+| `twistLimit` | `float` | `180` | 0:sta 180:een | Kiertoraja asteina akselin `axis` ympäri. Arvo `180` sallii vapaan kierron. |
+
+## Toiminta
+
+`Awake`-metodissa peli lisää samaan GameObjectiin Final IK:n `RotationLimitAngle`-komponentin ja kopioi siihen kaikki kolme arvoa. Peli kopioi arvot uudelleen joka `LateUpdate`-kerralla, joten voit animoida niitä.
+
+Kun objekti on valittuna, editori piirtää akselin ja syaanin kartion, joka näyttää kallistusrajan.
+
+## Katso myös
+
+[CVR IK Hinge Limit](cvr-ik-hinge-limit) ja [CVR Leg](cvr-leg).
+
+## Lähdekoodi
+
+`ABI.CCK.Components.CVRIKAngleLimit` tiedostossa `Assembly-CSharp.dll`.

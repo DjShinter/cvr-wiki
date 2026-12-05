@@ -1,0 +1,30 @@
+---
+title: "CVR Warp Point"
+description: "古いシーンとの互換性のため CCK に残っている旧式のワープ地点マーカーです。Add Component メニューには表示されず、ゲームでは読み込まれません。"
+tags: [cck, components, world, legacy]
+source: "CVRWarpPoint (Assembly-CSharp.dll)"
+sourceHash: "84cae5c57609"
+---
+
+CVR Warp Point は、ワールド内のテレポート先に名前を付けるために使われていた旧式のマーカーです。古いシーンをデシリアライズできるよう CCK にクラスが残っていますが、Add Component メニューには表示されず、ゲーム側に対応するクラスもありません。古いプレハブに付いていれば、削除して構いません。
+
+<Badge text="Not whitelisted" variant="caution" />
+
+## フィールド
+
+| 名前 | 型 | 説明 |
+| --- | --- | --- |
+| `warpPointName` | `string` | ワープ地点の表示名です。 |
+| `warpPointDescription` | `string` | 表示名と一緒に表示する説明です。 |
+
+Inspector の見出しには「Will teleport you to the position of this object on ui interaction.」と表示されます。
+
+## 動作
+
+クラスに `[AddComponentMenu("")]` が付いているため、現在の CCK ではメニューから追加できません。`CVRWorld` に非表示の `warpPoints` 配列（`CVRWarpPoint[]`）が残っていますが、シリアライズのためだけに保持されています。
+
+ゲームには `CVRWarpPoint` がなく、コンテンツフィルターにも対応するルールがないため、ゲーム内では機能しません。代わりに [CVR World](cvr-world) のスポーン地点か、[CVR Portal Marker](cvr-portal-marker) を使ってください。
+
+## ソース
+
+`Assembly-CSharp.dll` の `CVRWarpPoint` が該当します。

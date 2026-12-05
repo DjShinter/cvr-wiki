@@ -1,0 +1,36 @@
+---
+title: "Force Applicator"
+description: "Naglalapat ng pare-parehong puwersa sa target na Rigidbody ayon sa isang lokal na vector. Puwede mong itakda na gumana lang ito habang nakalubog sa Fluid Volume."
+tags: [cck, components, physics]
+source: "ABI.CCK.Components.ForceApplicator (Assembly-CSharp.dll)"
+sourceHash: "610e3d2947d0"
+---
+
+Itinutulak ng Force Applicator ang isang Rigidbody sa isang lokal na direksyon kada physics step. Gamitin ito para sa mga thruster, jet at propeller. Kapag ni-check mo ang Only While Submerged, tututulak lang ito habang nasa loob ng [Fluid Volume](fluid-volume).
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Mga field
+
+| Pangalan | Type | Paglalarawan |
+| --- | --- | --- |
+| `target` | `Rigidbody` | Rigidbody na lalapatan ng puwersa. |
+| `forceVector` | `Vector3` | Direksyon ng puwersa sa lokal na space ng GameObject na ito. |
+| `strength` | `float` | Multiplier ng `forceVector`. Kapag negatibo ang value, sa kabilang direksyon ang tulak. |
+| `onlyWhenSubmerged` | `bool` | Maglapat lang ng puwersa habang nasa loob ng Fluid Volume ang GameObject na ito. |
+
+## Paano ito gumagana
+
+Kada `FixedUpdate`, tinitingnan ng component kung nakatakda ang `target` at kung nakalubog ang object o naka-off ang `onlyWhenSubmerged`. Kapag pasok sa mga kondisyong iyon, tinatawag nito ang `target.AddForceAtPosition(transform.TransformDirection(forceVector) * strength, transform.position)`. Sa posisyon ng GameObject na ito inilalapat ang puwersa, kaya paiikutin din nito ang target kung lihis ang tulak sa center of mass. Ilagay ito sa linyang dumaraan sa center of mass kung gusto mo ng diretsong tulak lang.
+
+Sinusubaybayan ng mga event ng pagpasok at paglabas sa trigger kung nasaang Fluid Volume ang object. Pangunahing trigger lang ng volume ang binibilang (`FluidVolume.IsMainTrigger`). Inaalis sa talaan ang mga na-delete na volume kada physics step. Kung naka-on ang `onlyWhenSubmerged` at walang Collider ang GameObject, nagdaragdag ang `Start` ng trigger na `SphereCollider` na may radius na `0.0125` para gumana ang mga trigger event.
+
+Tulak lang ang ibinibigay ng Force Applicator, kaya wala itong epekto sa buoyancy. Gamitin ang [Physics Influencer](physics-influencer) para lumutang ang object.
+
+## Mga gizmo
+
+Sa editor, ipinapakita ng dilaw na linya ang `forceVector` na minultiply sa `max(strength * 0.001, 0.25)`. Sa laro, nakaturo ang dilaw na runtime gizmo na arrow sa direksyon ng puwersa. Bumabaling ito sa kabilang direksyon kapag negatibo ang `strength`.
+
+## Kaugnay na mga page
+
+Para baguhin ang gravity ng lahat ng nasa loob ng isang lugar, tingnan ang [Gravity Zone](gravity-zone). Ang code ay `ABI.CCK.Components.ForceApplicator` sa `Assembly-CSharp.dll`.

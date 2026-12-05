@@ -1,0 +1,48 @@
+---
+title: "Score Board Controller"
+description: "Game Instance Controller が管理するタイマー、ゲームの状態、チームの得点、プレイヤー一覧を Unity UI の Text ラベルに表示します。"
+tags: [cck, components, gameplay, ui, world]
+source: "ABI.CCK.Components.ScoreBoardController (Assembly-CSharp.dll)"
+sourceHash: "96ee2794f355"
+---
+
+Score Board Controller は、旧式の UI `Text` ラベルを [Game Instance Controller](game-instance-controller) に接続します。接続すると、ゲームがラウンドタイマー、ゲームの状態、チームの得点、プレイヤー一覧をラベルに書き込みます。
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## フィールド
+
+| 名前 | 型 | 説明 |
+| --- | --- | --- |
+| `gameInstanceController` | `GameInstanceController` | スコアボードを更新するコントローラーです。 |
+| `roundTimers` | `List<Text>` | ラウンドタイマーを `mm:ss` 形式で表示するラベルです。 |
+| `roundStatus` | `List<Text>` | ゲームの状態を示すテキストを表示するラベルです。 |
+| `teamElements` | `List<ScoreBoardDisplayElementsTeam>` | チームごとに 1 エントリーを設定します。順序はコントローラーの `teams` リストとそろえてください。 |
+
+各 `ScoreBoardDisplayElementsTeam` エントリーには、次のフィールドがあります。
+
+| 名前 | 型 | 説明 |
+| --- | --- | --- |
+| `playerLists` | `List<Text>` | チームのプレイヤー一覧です。1 行に 1 人ずつ表示し、名前の前に準備完了なら `[R] `、準備が済んでいなければ `[_] ` が付きます。 |
+| `teamScore` | `List<Text>` | チームの現在の得点です。 |
+
+## 動作
+
+スコアボードは自分で表示を更新する処理を持ちません。`Start` でコントローラーの `ScoreBoardControllers` リストに自分を登録します。以降はチームの一覧、得点、ゲームの状態が変わるたびに、コントローラーがラベルに書き込みます。
+
+ゲームの状態を示す表示は `GameInstanceController.GameStates` に対応します。
+
+| 状態 | 表示テキスト |
+| --- | --- |
+| `0` | `waiting for players` |
+| `5` | `ready up` |
+| `7` | `Round starting` |
+| `10` | `game in progress` |
+
+:::note
+各フィールドが受け付ける型は旧式の UI テキストである `UnityEngine.UI.Text` です。TextMeshPro のラベルは割り当てられません。
+:::
+
+## 関連項目
+
+ゲームのほかの設定については、[Combat System](combat-system) と [Control Point](control-point) を参照してください。該当する型は `Assembly-CSharp.dll` の `ABI.CCK.Components.ScoreBoardController`、`ABI.CCK.Components.ScoreBoardDisplayElementsTeam`、`ABI.CCK.Components.GameInstanceController` です。

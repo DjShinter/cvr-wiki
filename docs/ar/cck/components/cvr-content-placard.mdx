@@ -1,0 +1,64 @@
+---
+title: "CVR Content Placard"
+description: "يضيف إلى عالمك بطاقة داخل اللعبة تعرض شخصية افتراضية أو عنصرًا قابلًا للاستدعاء أو عالمًا أو مجموعة أو ملفًا شخصيًا بحسب معرّف GUID."
+tags: [cck, components, world, ui]
+source: "ABI.CCK.Components.CVRContentPlacard (Assembly-CSharp.dll)"
+sourceHash: "4b273a74650d"
+---
+
+يضع CVR Content Placard في عالمك بطاقة تعرض شخصية افتراضية أو عنصرًا قابلًا للاستدعاء أو عالمًا أو مجموعة أو ملفًا شخصيًا وتتيح للاعبين التفاعل مع المعروض. ضع `CVRContentPlacard` في المشهد، واختر نوع المحتوى والصق معرّف GUID. عند التشغيل، تنشئ اللعبة بطاقة العرض بوصفها كائنًا تابعًا لكائن GameObject هذا.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+ظهر المكوّن في CCK 4.0.2 ليحلّ محلّ [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) و[Spawnable Pickup Marker](spawnable-pickup-marker) بعد توقّف دعمهما. ستجد في Inspector لكلٍّ منهما زرًا يحوّله إلى بطاقة عرض. البطاقة نفسها أصل من نوع Prefab في اللعبة. يحدّد كائن GameObject موضع البطاقة وما تعرضه، وتبيّن العلامة المرئية في المشهد المساحة التي تشغلها على هيئة إطار أرجواني أبعاده 1 x 1.5 وحدة ونقطة ارتكازه في منتصف الحافة السفلية.
+
+## الحقول
+
+| الحقل | النوع | القيمة الافتراضية | الوصف |
+|---|---|---|---|
+| `contentType` | `PlacardContentType` | `Avatar` | نوع المحتوى الذي يشير إليه `guid`. يظهر في Inspector باسم Content Type. |
+| `guid` | `string` | فارغة | معرّف GUID للمحتوى الذي تريد عرضه. يعرض Inspector خطأً إذا كانت القيمة غير صالحة كمعرّف GUID. |
+
+### PlacardContentType
+
+| القيمة | المعنى |
+|---|---|
+| `Avatar` | شخصية افتراضية |
+| `Prop` | عنصر قابل للاستدعاء |
+| `World` | عالم |
+| `Group` | مجموعة |
+| `Profile` | ملف شخصي لمستخدم |
+
+## الدوال العامة
+
+جميع هذه الدوال عامة في المكوّن، لذا يمكنك استدعاؤها من UnityEvents والنصوص البرمجية.
+
+| الدالة | الوصف |
+|---|---|
+| `SetAvatar(string guid)` | تعرض شخصية افتراضية. |
+| `SetProp(string guid)` | تعرض عنصرًا قابلًا للاستدعاء. |
+| `SetWorld(string guid)` | تعرض عالمًا. |
+| `SetGroup(string guid)` | تعرض مجموعة. |
+| `SetProfile(string guid)` | تعرض ملفًا شخصيًا لمستخدم. |
+| `TrySetContent(PlacardContentType type, string guid)` | تضبط النوع ومعرّف GUID معًا. تعيد `false` إذا تعذّر تطبيق التغيير. |
+| `Clear()` | تمسح معرّف GUID وتفرغ البطاقة. |
+| `PrimaryAction()` | تنفّذ الإجراء الرئيسي للبطاقة كما لو أن اللاعب ضغط زرّها الرئيسي. |
+| `OpenDetails()` | تفتح عرض التفاصيل للمحتوى المعروض. |
+
+## السلوك
+
+في `Start`، تنشئ اللعبة نسخة من أصل بطاقة العرض من نوع Prefab وتجعلها تابعة لكائن GameObject، ثم تطبّق `contentType` و`guid`.
+
+إذا كانت البطاقة لا تزال تجلب المحتوى السابق، تعيد `TrySetContent` القيمة `false` وتسجّل تحذيرًا، فاترك فاصلًا بين التغييرات المتتالية. إذا نجح تحليل معرّف GUID، تحوّله اللعبة إلى صيغة تستخدم الأحرف الصغيرة والواصلات قبل تخزينه.
+
+إذا ظلّ كائن GameObject معطّلًا نحو 67 ثانية، تفرغ اللعبة البطاقة لتحرير بياناتها. وعندما تعيد تفعيله، تملؤها من النوع ومعرّف GUID المخزّنين.
+
+تأتي الدوال في محرر CCK بتنفيذ صوري، ولا تعمل إلا داخل اللعبة.
+
+## صفحات ذات صلة
+
+راجع [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) و[Spawnable Pickup Marker](spawnable-pickup-marker) و[CVR Portal Marker](cvr-portal-marker).
+
+## المصدر
+
+النوع `ABI.CCK.Components.CVRContentPlacard` في `Assembly-CSharp.dll`، والنوع `ABI.CCK.Components.CCK_CVRContentPlacardEditor` في `Assembly-CSharp-Editor.dll`.

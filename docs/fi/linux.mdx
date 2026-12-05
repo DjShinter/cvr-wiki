@@ -1,0 +1,107 @@
+---
+title: "ChilloutVR Linuxissa"
+description: "Ratkaisuja yleisiin ongelmiin, kun pelaat Protonilla tai teet sisältöä Linuxissa. Aiheina ovat videosoittimet, yt-dlp-päivityksen jälkeiset toisto-ongelmat, VR ja CCK-koonnot."
+tags: [linux, proton, troubleshooting]
+source: "ABI_RC.Core.Savior.CheckVR (Assembly-CSharp.dll)"
+sourceHash: "b2c6b3f2ea00"
+---
+
+ChilloutVR:stä ei ole Linux-koontiversiota, mutta Windows-koontiversio toimii hyvin Protonilla. Peli tunnistaa Winen ja mukauttaa toimintaansa sen mukaan. ChilloutVR-tiimi ei tue Linuxia virallisesti, joten ratkaisut ongelmiin löytyvät yleensä yhteisöltä. Tälle sivulle on koottu ratkaisut yleisimpiin ongelmiin.
+
+Jos sivun ohjeista ei ole apua, tarkista ensin pelin loki. [Pelin lokit](/logs/) kertoo, mistä löydät sen Protonilla.
+
+## Käyttöönotto
+
+Asenna ChilloutVR Steamista ja valitse Proton-versio pelin Ominaisuudet-ikkunan Yhteensopivuus-kohdassa. Sekä Proton Experimental että uudehkot GE-Proton-koontiversiot toimivat. Jos peli kaatuu yhdellä Proton-versiolla, kun liityt maailmaan, kokeile ensin toista. Moni ilmoitettu ongelma ratkeaa jo sillä.
+
+Lisää käynnistysasetukset pelin Ominaisuudet-ikkunan Yleistä-kohdassa. Merkintä `%command%` tarkoittaa itse peliä. Näistä käynnistysasetuksista on hyötyä Linuxissa.
+
+| Käynnistysasetus | Vaikutus |
+| --- | --- |
+| `--force-libvlc` | Käyttää videoiden toistoon aina VLC:tä pelin asetuksesta riippumatta. |
+| `--force-avpro` | Käyttää videoiden toistoon aina AVProta. |
+| `--disable-videoplayers` | Poistaa kaikki videosoittimet käytöstä. Käytä viimeisenä keinona, jos videot kaatavat pelin. |
+| `--disable-vphd` | Poistaa videoiden laitteistopurun käytöstä. |
+| `--xrloader=openxr` | Käynnistää pelin VR-tilaan OpenXR:n kautta SteamVR:n OpenVR:n sijaan. |
+| `-vr` | Käynnistää pelin VR-tilaan. |
+
+## Videot eivät toistu, ääni on liian kovalla tai säätimet eivät toimi
+
+Vaihda videosoittimien taustajärjestelmäksi VLC. Oletuksena käytettävä AVPro oireilee Protonilla. Kuva voi jäädä mustaksi ja ääni kuulua täydellä voimakkuudella pelin liukusäätimestä riippumatta. Myös toisto-, tauko- ja kelauspainikkeet voivat lakata toimimasta. Avaa pelin asetukset, etsi videosoittimen dekooderiasetus ja valitse VLC. Voit myös pakottaa VLC:n käyttöön lisäämällä käynnistysasetuksen `--force-libvlc`. Peli poistaa VLC:n laitteistopurun Protonilla automaattisesti käytöstä.
+
+Suorat lähetykset voivat temppuilla VLC:lläkin. Jos lähetys ei toistu, RTSP:tä tukeva GE-Proton-koontiversio (jonka nimessä on `-rtsp`) auttaa yleensä. Jos videosoitin jumittuu lähetyksen jälkeen, liity maailmaan uudelleen. Se palauttaa soittimen toimintaan.
+
+Jos videot kaatavat pelin edelleen, lisää `--disable-videoplayers`, kunnes ongelma korjataan. Asetus poistaa videosoittimet käytöstä, ja muu peli toimii edelleen.
+
+## Videot lakkasivat toimimasta yt-dlp-päivityksen jälkeen
+
+ChilloutVR selvittää videolinkit yt-dlp:llä, joka löytyy nimellä `youtube-dl.exe` pelin `ChilloutVR_Data`-kansiosta. Peli korvaa tiedoston uusimmalla koontiversiolla aina käynnistyessään. Aina välillä yt-dlp:stä julkaistaan versio, joka ei käynnisty Winellä lainkaan. Silloin kaikki pelin videot lakkaavat toimimasta kerralla. Näin kävi marraskuun 2026 julkaisulle. Sen Windows-koontiversio sulkeutuu Winellä heti, ja lokiin tulee virhe `[PYI-252:ERROR] Security validation failure`.
+
+Ota käyttöön vanhempi toimiva julkaisu ja estä peliä korvaamasta sitä.
+
+1. Lataa `yt-dlp.exe` viimeisimmästä toimivasta julkaisusta, esimerkiksi julkaisusta [yt-dlp 2026.10.26](https://github.com/yt-dlp/yt-dlp/releases/tag/2026.10.26). Avaa julkaisusivulta Assets ja valitse tiedosto nimeltä `yt-dlp.exe`. Se on noin 22,5 Mt:n kokoinen Windows-koontiversio. Protonilla toimiva peli tarvitsee Windows-koontiversion. Ohita `yt-dlp_linux`.
+
+   <img className="guide-shot light-only" src="/images/linux/fi/ytdlp-step1-light.webp" alt="yt-dlp:n julkaisun 2026.10.26 Assets-luettelo GitHubissa. Rivi yt-dlp.exe on korostettu ja suurennettu. Tiedoston koko on noin 22,5 Mt." width="1200" height="619" loading="lazy" />
+   <img className="guide-shot dark-only" src="/images/linux/fi/ytdlp-step1-dark.webp" alt="yt-dlp:n julkaisun 2026.10.26 Assets-luettelo GitHubissa. Rivi yt-dlp.exe on korostettu ja suurennettu. Tiedoston koko on noin 22,5 Mt." width="1200" height="619" loading="lazy" />
+
+2. Avaa pelikansio. Napsauta ChilloutVR:ää Steam-kirjastossa hiiren kakkospainikkeella. Valitse Hallinnoi ja sitten Selaa paikallisia tiedostoja.
+
+   <img className="guide-shot light-only" src="/images/linux/fi/ytdlp-step2-light.webp" alt="Steam-kirjastossa on avattu ChilloutVR:n pikavalikko. Hallinnoi-valikossa näkyy Selaa paikallisia tiedostoja." width="1200" height="662" loading="lazy" />
+   <img className="guide-shot dark-only" src="/images/linux/fi/ytdlp-step2-dark.webp" alt="Steam-kirjastossa on avattu ChilloutVR:n pikavalikko. Hallinnoi-valikossa näkyy Selaa paikallisia tiedostoja." width="1200" height="662" loading="lazy" />
+
+3. Anna ladatulle tiedostolle nimeksi `youtube-dl.exe`, siirrä se pelikansion `ChilloutVR_Data`-kansioon ja korvaa siellä oleva tiedosto.
+
+   <img className="guide-shot light-only" src="/images/linux/fi/ytdlp-step3-light.webp" alt="Tiedostonhallinnassa on auki ChilloutVR_Data-kansio. Tiedostoluettelossa on korostettu youtube-dl.exe." width="1200" height="675" loading="lazy" />
+   <img className="guide-shot dark-only" src="/images/linux/fi/ytdlp-step3-dark.webp" alt="Tiedostonhallinnassa on auki ChilloutVR_Data-kansio. Tiedostoluettelossa on korostettu youtube-dl.exe." width="1200" height="675" loading="lazy" />
+
+4. Poista tiedostolta kirjoitusoikeus komennolla `chmod a-w youtube-dl.exe` tai avaa tiedoston Ominaisuudet, siirry Oikeudet-välilehdelle ja valitse Omistaja-kenttään Voi vain katsoa sisältöä. Wine ilmoittaa pelille, että tiedosto on vain luettavissa. Silloin peli jättää `youtube-dl.exe`-tiedoston päivittämättä.
+
+   <img className="guide-shot light-only" src="/images/linux/fi/ytdlp-step4-light.webp" alt="Päätteessä suoritetaan komento chmod a-w youtube-dl.exe. Ominaisuudet-ikkunan Omistaja-kentässä on valittu Voi vain katsoa sisältöä." width="1200" height="498" loading="lazy" />
+   <img className="guide-shot dark-only" src="/images/linux/fi/ytdlp-step4-dark.webp" alt="Päätteessä suoritetaan komento chmod a-w youtube-dl.exe. Ominaisuudet-ikkunan Omistaja-kentässä on valittu Voi vain katsoa sisältöä." width="1200" height="498" loading="lazy" />
+
+Palauta kirjoitusoikeus, kun yt-dlp:stä julkaistaan taas toimiva versio (`chmod u+w youtube-dl.exe` tai Omistaja-kenttään takaisin Voi katsoa ja muuttaa sisältöä). Myös vanha versio lakkaa lopulta selvittämästä YouTube-linkkejä. Peli käsittelee samassa kansiossa olevaa JavaScript-ajoympäristön pakettia `js-runtime.zip` samalla tavalla. Jos paketti on vain luettavissa, peli jättää senkin päivittämättä.
+
+## VR SteamVR:llä, WiVRn:llä tai Monadolla
+
+SteamVR:llä VR toimii kuten Windowsissa. Käynnistä ensin SteamVR ja sitten peli VR-tilassa.
+
+Jos käytät OpenXR-ajoympäristöä, kuten WiVRn:ää tai Monadoa, määritä peli käyttämään OpenXR:ää ja anna Steamin kontin käyttää ajoympäristöä. Aseta käynnistysasetukset näin.
+
+```text
+PRESSURE_VESSEL_IMPORT_OPENXR_1_RUNTIMES=1 %command% --xrloader=openxr
+```
+
+Käynnistä ensin ajoympäristö ja sitten peli. Pelin nykyinen koontiversio siirtyy työpöytätilasta VR-tilaan aina SteamVR:n kautta. Jos käytät WiVRn:ää tai Monadoa, käynnistä peli suoraan VR-tilassa. Muissa ajoympäristöissä peli voi myös määrittää ohjainten syötteen SteamVR-ohjaimille, jolloin lasit toimivat mutta ohjaimet eivät reagoi. Jos näin käy, käynnistä peli uudelleen suoraan VR-tilassa. Jos ongelma toistuu, luotettava ratkaisu on yhteisön modi, joka asettaa oikean syötetilan.
+
+## Varjostimien esivälimuisti lataa gigatavuja
+
+Steamin varjostimien esivälimuisti voi viedä monta kertaa enemmän tilaa kuin itse ChilloutVR, koska mukana on myös muiden pelaajien pelien lataamia videotiedostoja. Saat lataukset loppumaan poistamalla asetuksen Käytä varjostimen esivälimuistia käytöstä Steamin asetusten Lataukset-osiossa. Peli toimii ilmankin. Kun käyt maailmassa ensimmäistä kertaa, peli voi nykiä hieman enemmän varjostimien kääntämisen aikana.
+
+## Kuvan lähettäminen vetämällä ja pudottamalla ei onnistu
+
+Jos kuvan vetäminen ryhmän kuvakkeeseen tai profiilikuvaan ei tee mitään, vaihda tiedostopääte muodosta `.jpeg` muotoon `.jpg` ja yritä uudelleen. Peli hyväksyy vain päätteen `.jpg`, myös Windowsissa.
+
+## Steam Deck
+
+Tekstikentät eivät avaa Steam Deckin näppäimistöä automaattisesti. Avaa se painamalla Steam- ja X-painikkeita yhtä aikaa. Videosoittimet toimivat kuten muissakin Linux-kokoonpanoissa, joten vaihda ne käyttämään VLC:tä yllä olevan ohjeen mukaan.
+
+## Tekstistä puheeksi -toiminto puuttuu
+
+Peli poistaa tekstistä puheeksi -toiminnon käytöstä, kun se tunnistaa Winen, sillä toiminto käyttää Windowsin puheääniä. Protonilla tähän ei vielä ole ratkaisua.
+
+## Sisällön koonti CCK:lla Linuxissa
+
+CCK toimii Unity-editorin Linux-versiossa. Käytä CCK:n edellyttämää Unity-versiota (CCK 4:llä Unity 2022.3.58f1), tuo CCK projektiin ja kirjaudu sisään tavalliseen tapaan.
+
+Kohdealusta jää Linuxissa helposti vaihtamatta. ChilloutVR käyttää myös Protonilla pelin Windows-koontiversiota, joten avatarit, esineet ja maailmat on koottava Windowsille. Linuxissa uuden Unity-projektin oletuskohdealusta on kuitenkin Linux. CCK:n tukemat kohdealustat ovat Windows ja Android. Vaihda kohdealustaksi Windows näin.
+
+1. Avaa Unity Hubissa Installs, napsauta Unity 2022.3.58f1:n vieressä olevaa rataskuvaketta, valitse Add modules ja asenna Windows Build Support (Mono). Unity tarvitsee moduulin, jotta se voi vaihtaa kohdealustaksi Windowsin.
+2. Palaa projektiisi ja vaihda kohdealustaksi Windows. Nopeimmin se käy valitsemalla ChilloutVR CCK -valikosta Utilities, sitten Switch Target Platform ja lopuksi PC Windows. Voit valita Windowsin myös CCK:n ohjauspaneelin koontinäkymän kohdealustapainikkeesta tai Unityn File-valikon Build Settings -ikkunasta.
+
+Kohdealustan vaihto tuo projektin resurssit kerran uudelleen. Suuressa projektissa se voi kestää jonkin aikaa. Sen jälkeen sisällön lähettäminen Linuxista toimii samoin kuin Windowsista.
+
+Sisällön lähettäminen Linuxista on toiminut versiosta CCK 3.11 Preview 146 lähtien. Versiossa korjattiin Linuxin yhteysongelma rajapintaan. Jos käytät vanhempaa versiota eikä lähettäminen tee mitään tai näytä virhettä, päivitä CCK. Jos koonnissa on ongelmia, tarkista Unity-editorin loki sivun [Pelin lokit](/logs/#the-unity-editor-log-cck-builds) ohjeiden mukaan.
+
+## Aiheesta lisää
+
+[Pelin lokit](/logs/) kertoo, mistä löydät pelin lokin Protonilla ja mitä lokista kannattaa etsiä.

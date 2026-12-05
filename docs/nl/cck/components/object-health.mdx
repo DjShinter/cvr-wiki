@@ -1,0 +1,90 @@
+---
+title: "Object Health"
+description: "Geeft een GameObject gezondheid, pantser en een schild zodat het schade kan krijgen van Damage-componenten, met regeneratie, respawnopties en schadegetallen."
+tags: [cck, components, gameplay, combat]
+source: "ABI.CCK.Components.ObjectHealth (Assembly-CSharp.dll)"
+sourceHash: "178e2a1dfd68"
+---
+
+Met Object Health kan een object schade oplopen, bijvoorbeeld een schietdoel, een kist of een prop die kapot kan. Het object krijgt schade van [Damage](damage)-componenten, kan regenereren en wordt uitgeschakeld zodra zijn gezondheid nul bereikt. Met Down Behavior bepaal je wat er daarna gebeurt. Je kunt het object bijvoorbeeld vernietigen of laten respawnen na een wachttijd of bij een nieuwe ronde.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+`ObjectHealth` erft van de CCK-basisklasse `Health` (`ABI.CCK.Scripts.Health`). Het [Combat System](combat-system) gebruikt dezelfde klasse voor spelers. De velden hieronder voor de waarden van gezondheid, pantser en schild, hun regeneratie en de UI komen allemaal uit `Health`.
+
+## Gezondheid, pantser en schild
+
+| Naam | Standaard | Beschrijving |
+|------|-----------|--------------|
+| `referenceID` | nieuwe GUID | Wordt gegenereerd in `Reset()`. Bij het laden vervangt het spel deze waarde door een eigen ID per instantie. |
+| `healthBaseAmount` | `100` | Gezondheid bij de start en na een respawn. |
+| `healthMaxAmount` | `100` | Maximale gezondheid. |
+| `healthRegenerationDelay` | `0` | Seconden tussen de laatste schade en het begin van de regeneratie. |
+| `healthRegenerationRate` | `0` | Hoeveel gezondheid er per seconde bijkomt. `0` schakelt regeneratie uit. |
+| `healthRegenerationCap` | `0` | Bij deze waarde stopt de regeneratie. |
+| `armorBaseAmount`, `armorMaxAmount` | `0` | De beginwaarde en maximale waarde voor pantser. |
+| `armorRegenerationDelay`, `armorRegenerationRate`, `armorRegenerationCap` | `0` | Regeneratie van het pantser. |
+| `shieldBaseAmount`, `shieldMaxAmount` | `0` | De beginwaarde en maximale waarde voor het schild. |
+| `shieldRegenerationDelay`, `shieldRegenerationRate`, `shieldRegenerationCap` | `0` | Regeneratie van het schild. |
+
+Al deze waarden zijn van het type `float`. Regeneratie werkt alleen zolang het object nog niet is uitgeschakeld.
+
+## Schadegetallen (UI)
+
+Toegevoegd in CCK 4.0.2.
+
+| Naam | Type | Standaard | Beschrijving |
+|------|------|-----------|--------------|
+| `enableDamageNumbers` | `bool` | `false` | Toont bij schade een zwevend getal op het trefpunt. |
+| `customDamageNumbers` | `bool` | `false` | Maakt per object een deeltjessysteem voor schadegetallen met de cijfertextuur en kleuren hieronder. |
+| `damageNumberSheet` | `Texture2D` | geen | Cijfertextuur. De CCK levert `numbers.png` en `numbers_alternative.png` als voorbeelden in `Assets/CVR.CCK/Assets/Textures/`. |
+| `damageColor` | `Color` | rood | Kleur voor schade. |
+| `healingColor` | `Color` | groen | Kleur voor genezing (negatieve schade). |
+
+## Gedrag bij uitschakeling
+
+| Naam | Type | Standaard | Beschrijving |
+|------|------|-----------|--------------|
+| `downBehavior` | `DownBehavior` | `Destroy` | Bepaalt wat er gebeurt zodra de gezondheid nul bereikt. |
+| `respawnTime` | `float` | `10` | Seconden tot de respawn met `RespawnAfterTime`. |
+| `respawnPoint` | `Transform` | geen | Plek waar het object naartoe gaat bij een respawn. Laat je het veld leeg, dan blijft het op zijn plek. |
+| `connectedGameInstance` | `GameInstanceController` | geen | Nodig voor opties die afhangen van een ronde of spel. |
+
+| `DownBehavior` | Effect |
+|----------------|--------|
+| `Destroy` (0) | Vernietigt het GameObject wanneer `Respawn()` draait. In deze stand roep je `Respawn()` zelf aan, bijvoorbeeld vanuit `downEvent`. |
+| `RespawnAfterTime` (1) | Het object respawnt `respawnTime` seconden nadat het is uitgeschakeld. |
+| `RespawnOnRoundStart` (2) | Het object respawnt wanneer de gekoppelde controller een ronde start. |
+| `RespawnOnRoundEnd` (3) | Het object respawnt wanneer een ronde eindigt. |
+| `RespawnOnGameStart` (4) | Het object respawnt wanneer een spel begint. |
+| `RespawnOnGameEnd` (5) | Het object respawnt wanneer een spel eindigt. |
+| `Manual` (6) | Het object respawnt alleen wanneer je `Respawn()` aanroept. |
+
+:::note
+Als een object wordt uitgeschakeld, zet het spel alleen de status op uitgeschakeld en vuurt het `downEvent` af. De rest gebeurt in `Respawn()`. Die methode zet gezondheid, pantser en schild terug op hun beginwaarden. Bij `Destroy` vernietigt ze het GameObject. Bij een respawn op tijd of bij een ronde of spel verplaatst ze het object naar `respawnPoint`. Bij `Manual` blijft het object op zijn plek. Tot slot vuurt de methode `respawnEvent` af.
+:::
+
+## Gebeurtenissen
+
+| Naam | Wanneer |
+|------|---------|
+| `downEvent` | De gezondheid heeft nul bereikt. |
+| `respawnEvent` | Het object is gerespawnd. |
+
+`Health` heeft ook `damageReceivedEvent`. Dat veld is verborgen in de Inspector. Het spel roept het aan zodra het object een positieve hoeveelheid schade krijgt. Alle drie de gebeurtenissen doorlopen de UnityEvent-controles van het contentfilter.
+
+## Methoden
+
+| Naam | Beschrijving |
+|------|--------------|
+| `Respawn()` | Laat het object respawnen zoals hierboven beschreven. Roep deze methode aan vanuit een [CVR Interactable](cvr-interactable) of een UnityEvent. |
+
+## Opmerkingen
+
+`Damage` kan het object alleen bereiken via een collider, door triggercontact of een botsing met een deeltje. Zorg dus dat het object er een heeft. Het spel neemt de eigen `Collider` van het object ook op in een index, zodat raycasts van een [CVR Damage Raycaster](cvr-damage-raycaster) het object kunnen raken.
+
+Elke client past schade lokaal toe.
+
+## Zie ook
+
+Voor respawnopties die afhangen van een ronde of spel heb je een [Game Instance Controller](game-instance-controller) nodig. De code staat in `ABI.CCK.Components.ObjectHealth` en `ABI.CCK.Scripts.Health` in `Assembly-CSharp.dll`.

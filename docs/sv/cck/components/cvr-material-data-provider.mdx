@@ -1,0 +1,67 @@
+---
+title: "CVR Material Data Provider"
+description: "Matar materialegenskaper eller UAV-platser med transformmatriser, meshbuffertar, skinnade vertexbuffertar eller renderingstexturer varje bildruta."
+tags: [cck, components, rendering, shaders]
+source: "ABI.CCK.Components.CVRMaterialDataProvider (Assembly-CSharp.dll)"
+sourceHash: "f052645b63ef"
+---
+
+`CVRMaterialDataProvider` ger en shader tillgång till data som den normalt inte kommer åt, till exempel transformmatriser, råa vertex- eller indexbuffertar eller en renderingstextur. Data skickas via en materialegenskap eller en UAV-plats för skrivning till valfri position. Lägg till komponenten i listan på en [CVR Render Controller](cvr-render-controller) så att den körs varje bildruta.
+
+<Badge text="Whitelisted: Avatars, Props" variant="success" />
+
+## Fält
+
+| Namn | Typ | Standardvärde | Beskrivning |
+|------|-----|---------------|-------------|
+| `dataMode` | `DataMode` | `TransformWorldToLocal` | Vilka data komponenten ska tillhandahålla. Fältet heter Data Source Type i Inspector. |
+| `dataType` | `DataType` | `ReadOnly` | Skrivskyddad bindning till materialet eller UAV-bindning med läs- och skrivåtkomst. Fältet heter Type of Access i Inspector. |
+| `uavSlot` | `UAVslot` | `U2` | UAV-registret som används när `dataType` är `ReadWrite`. Fältet heter UAV Register i Inspector. |
+| `shaderPropertyName` | `string` | `_ShaderData` | Materialegenskapen som tar emot data. |
+| `materials` | `Material[]` | tom | Materialen som ska få data. Poster utan material tas bort. |
+| `transforms` | `Transform[]` | tom | Transformkomponenter för matrislägena. |
+| `Renderer` | `Renderer` | ingen | Källa till meshen i meshbuffertlägena (`MeshRenderer` med `MeshFilter` eller `SkinnedMeshRenderer`). |
+| `smr` | `SkinnedMeshRenderer` | ingen | Källa för lägena med skinnade vertexbuffertar. |
+| `rt` | `RenderTexture` | ingen | Källa för `RenderTextureData`. |
+| `BufferSize`, `StrideSize` | `int` | `0` | Används bara för felsökning. |
+
+Fälten `dataMode`, `dataType` och `uavSlot` saknar stöd för nyckelbilder och kan därför inte animeras.
+
+### DataMode
+
+| Värde | Heltal | Data som tillhandahålls |
+|-------|--------|-------------------------|
+| `TransformWorldToLocal` | 0 | `worldToLocalMatrix` för varje transformkomponent, samlade i en matrisarray. |
+| `TransformLocalToWorld` | 1 | `localToWorldMatrix` för varje transformkomponent, samlade i en matrisarray. |
+| `MeshVertexBuffer` | 2 | Meshens första vertexbuffert som rå buffert. |
+| `MeshIndexBuffer` | 3 | Meshens indexbuffert som rå buffert. |
+| `SkinnedMeshRendererVertexBuffer` | 4 | Den skinnade (deformerade) vertexbufferten i `smr`, uppdaterad varje bildruta. |
+| `SkinnedMeshRendererPreviousVertexBuffer` | 5 | Den skinnade vertexbufferten i `smr` från föregående bildruta. |
+| `RenderTextureData` | 6 | `rt` som textur vid skrivskyddad åtkomst eller som mål för skrivning till valfri position vid läs- och skrivåtkomst. |
+| `LastFrameTransformWorldToLocal` | 7 | Samma som läge 0 med matriserna från föregående bildruta. |
+| `LastFrameTransformLocalToWorld` | 8 | Samma som läge 1 med matriserna från föregående bildruta. |
+
+### DataType
+
+| Värde | Effekt |
+|-------|--------|
+| `ReadOnly` | Binder bufferten eller texturen till `shaderPropertyName` på varje material. |
+| `ReadWrite` | Binder bufferten eller texturen till `uavSlot` (`U2` till `U7`) som mål för skrivning till valfri position. |
+
+Matrislägena och `SkinnedMeshRendererPreviousVertexBuffer` ignorerar `dataType` och skriver alltid till materialegenskapen.
+
+## Beteende
+
+I spelet har komponenten ingen egen uppdateringsloop. Den initieras och körs av en `CVRRenderController` som har den i sin lista. Vid initieringen kontrolleras datakällan. Komponenten tas bort om källan för det valda läget saknas, till exempel om en renderare, en mesh, `smr` eller `rt` saknas.
+
+Lägena för meshbuffertar och skinnade vertexbuffertar sätter en flagga för rå buffert på meshen eller renderaren så att bufferten kan bindas. Lägg till renderaren i CVR Render Controllers `renderersToInstantiate` om du vill undvika att en delad meshresurs ändras. `RenderTextureData` aktiverar skrivning till valfri position för `rt` om den är avstängd. Då återskapas texturen.
+
+När den lokala spelaren bär avataren sätter lägena för skinnade vertexbuffertar `updateWhenOffscreen` på `smr`. Det håller bufferten uppdaterad även när meshen är utanför bilden. Läget för föregående bildruta kopierar vertexbufferten varje bildruta och växlar mellan två buffertar.
+
+## Se även
+
+Se [CVR Render Controller](cvr-render-controller), [CVR Blitter](cvr-blitter) och [CVR Material Driver](cvr-material-driver).
+
+## Källa
+
+`ABI.CCK.Components.CVRMaterialDataProvider` i `Assembly-CSharp.dll` och `ABI.CCK.Components.CCK_CVRMaterialDataProviderEditor` i `Assembly-CSharp-Editor.dll`.

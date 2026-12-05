@@ -1,0 +1,63 @@
+---
+title: "CVR Attachment（附着组件）"
+description: "将 GameObject 附着到指定距离内的角色骨骼、追踪器或吸附点。"
+source: "ABI.CCK.Components.CVRAttachment (Assembly-CSharp.dll)"
+sourceHash: "2351bf5a1b25"
+---
+
+CVR Attachment 可以将 GameObject 吸附到最大距离内的角色骨骼、追踪器或 [CVR Snapping Point](cvr-snapping-point)。帽子、眼镜等道具如果需要跟着角色或另一个道具的特定部位移动，就可以用这个组件。你可以通过可交互对象、动画事件或脚本调用 `Attach()` 和 `DeAttach()`。
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+该组件的 `DefaultExecutionOrder (16000)` 较高，因此会在大部分 IK 和动画处理完成后更新。
+
+## 字段
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| Attachment Type | `AttachmentType` 标志位 | 可吸附的目标类型。可以任意组合，默认不选，见下表。 |
+| Bone Type | `BoneType` 标志位 | 候选骨骼。你可以选择多个，组件会选择最近的一个。 |
+| Tracker Type | `TrackerType` 标志位 | `MainCamera`、`RightHand`、`LeftHand`、`AdditionalTracker`。组件会选择最近的匹配 Transform。 |
+| Snapping Point Types | `List<string>` | 按 `CVRSnappingPoint.type` 筛选此组件可接受的吸附点。 |
+| Max Attachment Distance | `float` | 启用附着时与候选 Transform 之间允许的最大距离。`0` 表示忽略距离。 |
+| Normalize Bone Attachment | `bool` | 附着到人形骨骼时，利用 IK 系统的 `BoneCalibrationData` 将 Inspector 中的位置和旋转偏移换算到骨骼局部空间，并应用游玩空间的缩放比例，使道具在不同身材比例的角色上保持一致的位置和朝向。 |
+| Use Fixed Position Offset | `bool` | 直接应用 `positionOffset`。关闭时，取对象当前相对于附着点的位置偏移。 |
+| Use Fixed Rotation Offset | `bool` | 将附着目标的旋转乘以 `Quaternion.Euler(rotationOffset)`，作为对象旋转。关闭时，保留对象当前的旋转。 |
+| Position Offset / Rotation Offset | `Vector3` | 相对于骨骼、追踪器或吸附点的偏移。 |
+| Collision With Player | `CollisionWithPlayer` | 默认为 `DisableWhileHeld`。可用值与 [CVR Pickup Object](cvr-pickup-object) 相同，包括 `DisableWhileHeldAndColliding`、`DisableWhileHeld` 和 `DontDisable`。 |
+| On Attach / On DeAttach | `UnityEvent` | 在附着或解除附着时调用。组件会在 `Start` 中通过 `UnityEventsHelper.DisableCallsToSelf` 禁止这些事件回调该组件本身。 |
+
+`AttachmentType` 的取值如下。
+
+| 值 | 匹配目标 |
+|-------|-----------------|
+| `Bone` | 角色的人形骨骼。 |
+| `Tracker` | 摄像机、手柄或额外的追踪器。 |
+| `SnappingPoint` | 一个 `CVRSnappingPoint`。 |
+
+处理附着时，组件按 `SnappingPoint`、`Tracker`、`Bone` 的顺序查找目标。
+
+`BoneType` 支持的骨骼有 `Hips`、`Spine`、`Chest`、`UpperChest`、`Neck`、`Head`、`LeftUpperLeg`、`LeftLowerLeg`、`LeftFoot`、`RightUpperLeg`、`RightLowerLeg`、`RightFoot`、`LeftShoulder`、`LeftArm`、`LeftForearm`、`LeftHand`、`RightShoulder`、`RightArm`、`RightForearm`、`RightHand` 和 `Root`（角色的根 Transform）。
+
+## 运行时 API
+
+| 成员 | 说明 |
+|--------|-------------|
+| `Attach()` | 请求附着，等到下一次后期更新阶段再处理。 |
+| `Attach(InteractionContext)` | 供交互操作调用的重载，返回 `bool`。 |
+| `DeAttach()` | 解除附着，清空已附着的 Transform 引用，并触发 `onDeattach`。 |
+| `IsAttached()` | 已附着时返回真。附着类型为 `SnappingPoint` 时，还要求目标处于激活且启用状态。 |
+| `ShouldSync(int depth = 0)` | 供 `CVRSpawnable` 判断承载道具的同步是否以此客户端为准。沿 `SnappingPoint` 链最多追溯 10 层。 |
+| `AnimEventAttach(AnimationEvent)`／`AnimEventDeAttach(AnimationEvent)` | 动画事件的调用入口，由 `InteractionContext.ShouldExecuteAttachment` 检查是否允许执行。 |
+
+组件还有四个只读属性，分别是 `AttachedTransform`、`AttachedSnappingPoint`、`AttachedBone`（`HumanBodyBones?`）和 `IsOnTracker`。
+
+加载内容时，`onAttach` 和 `onDeattach` 也会经过游戏的序列化事件过滤器。
+
+## 相关组件
+
+参见 [CVR Pickup Object](cvr-pickup-object)、[CVR Avatar](cvr-avatar) 和 [CVR Snapping Point](cvr-snapping-point)。
+
+## 源码
+
+`ABI.CCK.Components.CVRAttachment` 位于 `Assembly-CSharp.dll`。

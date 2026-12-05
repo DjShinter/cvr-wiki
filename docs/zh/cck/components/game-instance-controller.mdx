@@ -1,0 +1,95 @@
+---
+title: "Game Instance Controller"
+description: "支持团队对局，可配置准备倒计时、回合、结束条件和队伍事件。"
+tags: [cck, components, gameplay, world]
+source: "ABI.CCK.Components.GameInstanceController (Assembly-CSharp.dll)"
+sourceHash: "68f4211e4bd2"
+---
+
+Game Instance Controller 用于运行由服务器维护状态的团队对局。你只需将它挂到世界里的对象上并定义队伍，它就会处理准备阶段、回合和结束条件，并在对局或回合开始和结束时触发 UnityEvent。要向玩家显示对局状态，可搭配 [Score Board Controller](score-board-controller)。要制作淘汰制玩法，可搭配 [Combat System](combat-system)。
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## 全局字段
+
+| 名称 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `referenceID` | `string` | 新建 GUID | 在 `Reset()` 中生成。服务器通过此 ID 跟踪控制器，请勿手动修改。 |
+| `teams` | `List<Team>` | 空 | 队伍列表，见下文。 |
+| `balanceTeamJoin` | `bool` | `false` | 新玩家加入人数最少的队伍。 |
+| `autoBalanceTeams` | `bool` | `false` | 有新玩家加入时，已在队伍中的玩家可能被调到其他队伍。 |
+| `readyPercentage` | `float` | `0.5` | 开始准备倒计时所需的已准备玩家比例。 |
+| `readyTimer` | `int` | `60` | 达到所需的准备比例后，再过多少秒开始对局。 |
+| `gameControllerType` | `GameControllerType` | `Default` | 计分玩法使用 `Default`（0），[Combat System](combat-system) 玩法使用 `CombatSystemController`（128）。 |
+| `gameType` | `GameType` | `Single` | `Single`（0）每局只打一回合。`Rounds`（1）会继续进行，直到有队伍赢下 `roundsToWin` 个回合。 |
+| `roundsToWin` | `int` | `1` | 队伍赢得整场对局所需的胜利回合数。 |
+| `endCondition` | `EndCondition` | `Score` | 回合的结束条件，见下文。 |
+| `endScore` | `int` | `0` | 触发回合结束所需的分数。 |
+| `endTime` | `int` | `0` | 回合结束前可进行的秒数。 |
+
+### 结束条件
+
+| 值 | 含义 |
+| --- | --- |
+| `Score`（0） | 有队伍达到 `endScore` 时，回合结束。 |
+| `Time`（1） | 经过 `endTime` 秒后，回合结束。 |
+| `TimeOrScore`（2） | 达到时间或分数条件时结束，以先达到的为准。 |
+| `Elimination`（3） | 仅适用于 Combat System。只剩一支队伍时结束。 |
+| `TimeOrElimination`（4） | 仅适用于 Combat System。达到时间或淘汰条件时结束，以先达到的为准。 |
+
+## 队伍字段
+
+| 名称 | 类型 | 说明 |
+| --- | --- | --- |
+| `index` | `int` | 发送给服务器的队伍 ID。 |
+| `name` | `string` | 显示名称。 |
+| `color` | `Color` | 队伍颜色。 |
+| `playerLimit` | `int` | 队伍人数上限。 |
+| `startingScore` | `int` | 队伍的初始分数。 |
+| `teamJoinedEvent`、`teamLeaveEvent` | `UnityEvent` | 玩家加入或离开队伍时触发。 |
+| `teamWinRoundEvent`、`teamWinGameEvent` | `UnityEvent` | 回合或对局结束时，在获胜队伍上触发。 |
+
+:::note
+CCK 的 `Team` 类还会序列化 `teamMemberReadyEvent` 和 `teamMemberUnReadyEvent`，但游戏端的 `Team` 类没有这两个字段，所以这两个事件不会触发。
+:::
+
+## 全局事件
+
+| 名称 | 触发时机 |
+| --- | --- |
+| `gameStarted` | 服务器开始对局时。 |
+| `roundStarted` | 回合开始时。触发前，所有队伍的分数都会重置为 `0`，Combat System 也会视需要让玩家重生。 |
+| `roundEnded` | 回合结束时，随后触发获胜队伍的 `teamWinRoundEvent`。 |
+| `gameEnded` | 对局结束时，随后触发获胜队伍的 `teamWinGameEvent`。 |
+
+这些序列化事件会经过游戏对其他 UnityEvent 使用的同一套内容过滤器。
+
+## 方法
+
+这些都是公开方法，你可以把它们接到 [CVR Interactable](cvr-interactable) 的自定义事件或 UnityEvent 上，例如给每支队伍做一个加入按钮。
+
+| 方法 | 说明 |
+| --- | --- |
+| `TryJoinTeam(int)` | 加入列表中指定位置的队伍，前提是该队伍存在。 |
+| `JoinTeamAutoBalance()` | 让服务器选择要加入的队伍。 |
+| `LeaveTeam()` | 离开当前队伍。 |
+| `StartGame()` | 请求服务器跳过准备阶段，直接开始对局。 |
+| `ToggleReady()` | 切换本地玩家的准备状态。按 F4 也会调用此方法。 |
+| `OwnScore(int)` | 将指定数值加到本地玩家所在队伍的分数上。 |
+| `EnemyScore(int)` | 将指定数值加到本地玩家所在队伍以外的所有队伍的分数上。 |
+
+分数变动会作为分数增量发送给游戏服务器。只有连上实例后才能改分，因此请进入实例测试计分。
+
+## Animator 集成
+
+如果同一个 GameObject 上有已分配控制器的 `Animator`，游戏就会向它写入以下参数。你可以直接用动画控制比分或倒计时显示，省去脚本。
+
+| 参数 | 值 |
+| --- | --- |
+| `teamScore0`、`teamScore1` 等 | 各队伍的当前分数，编号对应队伍在 `teams` 中的位置。 |
+| `status` | 当前对局状态。`0` 等待玩家，`5` 准备阶段，`7` 回合即将开始，`10` 对局进行中。 |
+| `timer` | 回合计时器，以秒为单位。 |
+
+## 相关内容
+
+[Control Point](control-point) 保存归此控制器管理的占领点设置。相关类型为 `ABI.CCK.Components.GameInstanceController` 和 `ABI.CCK.Components.Team`，均位于 `Assembly-CSharp.dll` 中。

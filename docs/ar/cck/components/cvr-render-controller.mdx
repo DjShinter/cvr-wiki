@@ -1,0 +1,38 @@
+---
+title: "CVR Render Controller"
+description: "يشغّل قائمة من مكوّنات CVR Blitter وCVR Material Data Provider بترتيب ثابت مرة لكل إطار، ويمكنه تخصيص نسخ من المجسّمات الشبكية لمكوّنات التصيير."
+tags: [cck, components, rendering, shaders]
+source: "ABI.CCK.Components.CVRRenderController (Assembly-CSharp.dll)"
+sourceHash: "892853bd7e4a"
+---
+
+يشغّل `CVRRenderController` مكوّنات التصيير (`CVRBlitter` و`CVRMaterialDataProvider`) من مكان واحد، مرة لكل إطار وبالترتيب الذي تدرجها به. استخدمه عندما تنفّذ عمليات نسخ الأنسجة بالتتابع أو تمرّر مخازن بيانات إلى المظلّلات في شخصية افتراضية أو عنصر قابل للاستدعاء، لأن ترتيب التنفيذ يؤثّر في النتيجة.
+
+<Badge text="مسموح به في الشخصيات الافتراضية والعناصر القابلة للاستدعاء" variant="success" />
+
+## الحقول
+
+| الاسم | النوع | الوصف |
+|---|---|---|
+| `cvrRenderComponents` | `List<CVRRenderComponent>` | مكوّنات التصيير بترتيب تشغيلها. يقبل `CVRBlitter` و`CVRMaterialDataProvider`. |
+| `renderersToInstantiate` | `List<Renderer>` | مكوّنات تصيير المجسّمات الشبكية، بما فيها المجسّمات الشبكية المشوّهة بالعظام، التي يحلّ فيها عند بدء التشغيل مجسّم شبكي خاص محلّ المجسّم المشترك. |
+
+## السلوك
+
+عند بدء التشغيل وعند كل تفعيل، تنسخ وحدة التحكّم المجسّم الشبكي المشترك لكل مكوّن تصيير في `renderersToInstantiate`. بذلك تقتصر تغييرات المخازن على هذه النسخ، وتبقى الكائنات الأخرى التي تستخدم أصل المجسّم الشبكي كما هي. تشترك مكوّنات التصيير التي تستخدم المجسّم نفسه في نسخة واحدة، وتُزال النسخ عند إزالة وحدة التحكّم.
+
+في مرحلة الإعداد نفسها، ينتقل كل `CVRBlitter` مدرج إلى التحكّم الخارجي. يتوقّف عن العمل تلقائيًا عند الاستدعاء السابق لتصيير الكاميرا، ويعمل فقط عندما تستدعيه وحدة التحكّم. في اللعبة يُتحقّق أيضًا من كل `CVRMaterialDataProvider` مدرج، وتُحذف الإدخالات العديمة القيمة من `cvrRenderComponents`.
+
+تحدّث اللعبة جميع وحدات التحكّم النشطة في كل إطار. تستدعي كل وحدة `Execute` لكل مكوّن في القائمة بالترتيب، ثم تمسح أهداف الكتابة العشوائية (UAVs) وتتخلّص من مخازن الرسوميات المؤقتة التي حرّرتها المكوّنات. تتوقّف هذه الدورة عند تعطيل الوحدة، وتتكرّر مرحلة الإعداد عند إعادة تفعيلها.
+
+## التحقّق من خانة UAV
+
+تتحقّق لوحة Inspector أيضًا من تعارض في الربط. إذا كتب `CVRBlitter` في وضع الأهداف المتعدّدة إلى عدد من أهداف التصيير يتجاوز أدنى خانة UAV يستخدمها `CVRMaterialDataProvider` للقراءة والكتابة، تعرض اللوحة خطأً. يجب أن يكون أدنى فهرس لربط UAV أكبر من عدد أهداف التصيير. لإصلاح ذلك، اختر قيمة أعلى في UAV Register في مكوّن توفير البيانات أو قلّل عدد الأنسجة الوجهة.
+
+## صفحات ذات صلة
+
+تعمل وحدة التحكّم مع [CVR Blitter](cvr-blitter) و[CVR Blitter Controller](cvr-blitter-controller) و[CVR Material Data Provider](cvr-material-data-provider).
+
+## المصدر
+
+النوعان المعنيّان هما `ABI.CCK.Components.CVRRenderController` و`ABI.CCK.Components.CVRRenderComponent` في `Assembly-CSharp.dll`، وتنفّذ `ABI.CCK.Components.CCK_CVRRenderController` في `Assembly-CSharp-Editor.dll` واجهة المكوّن في Inspector.

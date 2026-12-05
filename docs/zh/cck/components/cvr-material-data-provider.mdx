@@ -1,0 +1,67 @@
+---
+title: "CVR Material Data Provider"
+description: "每帧将变换矩阵、网格缓冲区、蒙皮顶点缓冲区或渲染纹理传给材质属性或 UAV 槽位。"
+tags: [cck, components, rendering, shaders]
+source: "ABI.CCK.Components.CVRMaterialDataProvider (Assembly-CSharp.dll)"
+sourceHash: "f052645b63ef"
+---
+
+`CVRMaterialDataProvider` 通过材质属性或可随机写入的 UAV 槽位，将着色器通常无法直接读取的数据传给它，例如变换矩阵、原始顶点缓冲区、原始索引缓冲区或渲染纹理。要让它每帧运行，请把它加入 [CVR Render Controller](cvr-render-controller) 的列表。
+
+<Badge text="Whitelisted: Avatars, Props" variant="success" />
+
+## 字段
+
+| 名称 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `dataMode` | `DataMode` | `TransformWorldToLocal` | 要提供的数据。Inspector 中显示为 Data Source Type。 |
+| `dataType` | `DataType` | `ReadOnly` | 选择只读材质绑定或可读写的 UAV 绑定。Inspector 中显示为 Type of Access。 |
+| `uavSlot` | `UAVslot` | `U2` | `dataType` 为 `ReadWrite` 时使用的 UAV 寄存器。Inspector 中显示为 UAV Register。 |
+| `shaderPropertyName` | `string` | `_ShaderData` | 接收数据的材质属性。 |
+| `materials` | `Material[]` | 空 | 要写入数据的材质。空条目会被移除。 |
+| `transforms` | `Transform[]` | 空 | 矩阵模式使用的 Transform。 |
+| `Renderer` | `Renderer` | 无 | 网格缓冲区模式的网格来源，可用带 `MeshFilter` 的 `MeshRenderer`，或用 `SkinnedMeshRenderer`。 |
+| `smr` | `SkinnedMeshRenderer` | 无 | 蒙皮顶点缓冲区模式的数据源。 |
+| `rt` | `RenderTexture` | 无 | `RenderTextureData` 的数据源。 |
+| `BufferSize`、`StrideSize` | `int` | `0` | 仅用于显示调试信息。 |
+
+`dataMode`、`dataType` 和 `uavSlot` 无法设置关键帧，因此不能由动画控制。
+
+### DataMode
+
+| 取值 | 整数值 | 提供的数据 |
+| --- | --- | --- |
+| `TransformWorldToLocal` | 0 | 由各 Transform 的 `worldToLocalMatrix` 组成的矩阵数组。 |
+| `TransformLocalToWorld` | 1 | 由各 Transform 的 `localToWorldMatrix` 组成的矩阵数组。 |
+| `MeshVertexBuffer` | 2 | 网格的第一个顶点缓冲区，以原始缓冲区形式提供。 |
+| `MeshIndexBuffer` | 3 | 网格的索引缓冲区，以原始缓冲区形式提供。 |
+| `SkinnedMeshRendererVertexBuffer` | 4 | `smr` 蒙皮变形后的顶点缓冲区，每帧更新。 |
+| `SkinnedMeshRendererPreviousVertexBuffer` | 5 | `smr` 上一帧的蒙皮顶点缓冲区。 |
+| `RenderTextureData` | 6 | `rt`，作为只读纹理或可读写的随机写入目标。 |
+| `LastFrameTransformWorldToLocal` | 7 | 与模式 0 相同，但提供上一帧的矩阵。 |
+| `LastFrameTransformLocalToWorld` | 8 | 与模式 1 相同，但提供上一帧的矩阵。 |
+
+### DataType
+
+| 取值 | 效果 |
+| --- | --- |
+| `ReadOnly` | 将缓冲区或纹理绑定到每个材质的 `shaderPropertyName` 指定的属性。 |
+| `ReadWrite` | 将缓冲区或纹理作为随机写入目标绑定到 `uavSlot`（`U2` 至 `U7`）。 |
+
+矩阵模式和 `SkinnedMeshRendererPreviousVertexBuffer` 会忽略 `dataType`，始终写入材质属性。
+
+## 运行方式
+
+游戏中，只有将此组件加入 `CVRRenderController` 的列表，控制器才会初始化并更新它。初始化时，组件会检查所选模式的数据源。如果缺少所需的 Renderer、网格、`smr` 或 `rt`，游戏会移除此组件。
+
+网格和蒙皮模式会给网格或 Renderer 添加原始缓冲区标志，以便绑定缓冲区。如果你想避免修改共享的网格资源，请把 Renderer 加入控制器的 `renderersToInstantiate`。`RenderTextureData` 会在 `rt` 尚未启用随机写入时开启该功能，这会重建纹理。
+
+本地玩家使用该角色时，蒙皮模式会为 `smr` 启用 `updateWhenOffscreen`，让网格离开视野后也能继续更新缓冲区。读取上一帧蒙皮数据的模式会每帧把顶点缓冲区复制到两个交替使用的缓冲区之一。
+
+## 相关组件
+
+另请参阅 [CVR Render Controller](cvr-render-controller)、[CVR Blitter](cvr-blitter) 和 [CVR Material Driver](cvr-material-driver)。
+
+## 来源
+
+`ABI.CCK.Components.CVRMaterialDataProvider` 位于 `Assembly-CSharp.dll`，`ABI.CCK.Components.CCK_CVRMaterialDataProviderEditor` 位于 `Assembly-CSharp-Editor.dll`。

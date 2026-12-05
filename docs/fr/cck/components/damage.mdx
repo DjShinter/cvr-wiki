@@ -1,0 +1,55 @@
+---
+title: "Damage"
+description: "Associe des dégâts à un collider ou à un système de particules pour Combat System, avec des multiplicateurs, une atténuation selon la distance et des dégâts sur la durée."
+tags: [cck, components, gameplay, combat]
+source: "ABI.CCK.Components.Damage (Assembly-CSharp.dll)"
+sourceHash: "635423b43261"
+---
+
+Le composant `Damage` définit les dégâts infligés au contact. Ajoutez-le à un collider de déclenchement, à un système de particules avec collisions ou au même GameObject qu’un [CVR Damage Raycaster](cvr-damage-raycaster), qui l’exige. Il peut toucher les joueurs qui utilisent [Combat System](combat-system) et les objets équipés d’un [Object Health](object-health).
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Champs
+
+| Nom | Type | Valeur par défaut | Description |
+| --- | --- | --- | --- |
+| `damageType` | `DamageType` | `Stack` | Réserve touchée par les dégâts. Voir ci-dessous. |
+| `damageAmount` | `float` | `10` | Dégâts infligés une fois au contact. Une valeur négative soigne. |
+| `damageOverTimeAmount` | `float` | `0` | Dégâts par seconde. |
+| `damageOverTimeDuration` | `float` | `0` | Durée en secondes pendant laquelle les dégâts continuent après le contact. |
+| `damageOverTimeContact` | `bool` | `false` | Applique aussi les dégâts sur la durée à chaque image tant que le collider de déclenchement reste en contact. |
+| `healthMultiplier` | `float` | `1` | Multiplicateur des dégâts infligés aux points de vie. |
+| `armorMultiplier` | `float` | `1` | Multiplicateur des dégâts infligés à l’armure. |
+| `shieldMultiplier` | `float` | `1` | Multiplicateur des dégâts infligés au bouclier. |
+| `enableFalloff` | `bool` | `false` | Réduit les dégâts avec la distance. |
+| `falloffDistance` | `float` | `5` | Distance à laquelle la courbe d’atténuation atteint son extrémité. |
+| `falloffCurve` | `AnimationCurve` | linéaire de 1 à 0 | Multiplicateur lu sur la courbe à la valeur `distance / falloffDistance`. |
+| `falloffEffectDamageOverTime` | `bool` | `false` | Applique aussi l’atténuation aux dégâts sur la durée. |
+
+### Types de dégâts
+
+| Valeur | Effet |
+| --- | --- |
+| `Stack` (0) | Touche d’abord le bouclier, puis l’armure et enfin les points de vie. Chaque réserve a son propre multiplicateur. |
+| `Shield` (1) | Touche uniquement le bouclier. |
+| `Armor` (2) | Touche uniquement l’armure. |
+| `Health` (3) | Touche uniquement les points de vie. |
+
+## Fonctionnement
+
+Le composant `Damage` définit les dégâts. C’est le composant `Health` de la cible (Combat System ou Object Health) qui les applique. Il recherche `Damage` avec `GetComponentInParent` sur le collider ou le système de particules à l’origine du contact.
+
+| Événement | Effet |
+| --- | --- |
+| Entrée dans le collider de déclenchement | Inflige `damageAmount` une fois. Déclenche aussi des dégâts sur la durée pendant `damageOverTimeDuration` secondes si `damageOverTimeAmount` est différent de zéro. |
+| Présence dans le collider de déclenchement | Si `damageOverTimeContact` est activé, inflige `damageOverTimeAmount * deltaTime` à chaque image. |
+| Collision de particules | Les particules qui touchent la cible infligent des dégâts au point de collision. |
+
+Pour calculer l’atténuation, le jeu mesure la distance entre la source des dégâts et la cible, puis la limite à `falloffDistance`. Si la cible utilise Combat System, le jeu prend la position du joueur local.
+
+Une cible hors combat ne subit aucun dégât. Avec Combat System, les dégâts infligés par vos coéquipiers sont pris en compte uniquement si le tir allié est activé.
+
+## Voir aussi
+
+Utilisez généralement [Gun Controller](gun-controller) pour lancer des projectiles équipés de ce composant. Le code se trouve dans les types `ABI.CCK.Components.Damage` et `ABI.CCK.Scripts.Health` dans `Assembly-CSharp.dll`.

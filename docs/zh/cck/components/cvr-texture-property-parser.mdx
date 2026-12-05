@@ -1,0 +1,69 @@
+---
+title: "CVR Texture Property Parser（纹理属性解析器）"
+description: "读取渲染纹理中一个像素的颜色通道，将重新映射后的值写入另一个组件的属性。"
+source: "ABI.CCK.Components.CVRTexturePropertyParser (Assembly-CSharp.dll)"
+sourceHash: "b05cec57e3b2"
+---
+
+CVR Texture Property Parser 让你用渲染纹理驱动组件的数值。它读取一个像素的单个颜色通道，把 `0` 到 `1` 之间的值映射到指定的最小值和最大值之间，再写入任意组件的公共字段或属性。列表中的每项任务对应一个像素和一个写入目标。
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+你可以在 Add Component 菜单的 ChilloutVR/Texture Property Parser 下找到它。在角色和道具上，它属于可移除的 `Cameras` 类别，因此其他玩家的内容过滤设置可能会把它连同摄像机一起移除。
+
+## 字段
+
+| 名称 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `textureType` | `TextureType` | `LocalTexture` | `LocalTexture`（`0`）读取 `texture`，`GlobalTexture`（`1`）读取 `globalTextureName` 指定的全局纹理。 |
+| `texture` | `RenderTexture` | | 使用 `LocalTexture` 时要读取的纹理。 |
+| `globalTextureName` | `string` | 空 | 全局纹理的名称，例如由 [CVR Global Shader Updater](cvr-global-shader-updater) 设置的纹理名。该名称必须指向一张渲染纹理。 |
+| `tasks` | `List<CVRTexturePropertyParserTask>` | 空 | 要执行的读写任务。 |
+
+### 任务字段
+
+| 名称 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `x`、`y` | `int` | `0` | 像素坐标。`(0, 0)` 是左下角的像素。 |
+| `channel` | `Channel` | `r` | `r`、`g`、`b` 或 `a`。 |
+| `minValue` | `float` | `0` | 通道值为 `0` 时写入的值。 |
+| `maxValue` | `float` | `1` | 通道值为 `1` 时写入的值。 |
+| `target` | `GameObject` | | 挂有目标组件的 GameObject。 |
+| `component` | `Component` | | 要写入的组件。Inspector 会列出 `target` 上的所有组件。 |
+| `propertyName` | `string` | 空 | 要设置的公共字段或可写的公共属性。 |
+| `typeIndex` | `int` | `0` | 属性的类型，由游戏在 `Start` 时识别。 |
+| `targetIndex` | `int` | `0` | 指定要写入向量或颜色的哪个分量。 |
+
+## 支持的属性类型
+
+写入前，组件先把通道值限制在 `0` 到 `1` 之间，再映射到 `minValue` 和 `maxValue` 之间。映射结果不会再被限制。如果你想反转数值变化的方向，可以让 `minValue` 大于 `maxValue`。
+
+| 类型 | `targetIndex` | 写入方式 |
+| --- | --- | --- |
+| `float` | | 直接写入该值。 |
+| `int` | | 将数值强制转换为 `int` 后写入。 |
+| `bool` | | 数值大于或等于 `0.5` 时写入 `true`。 |
+| `Vector2` | `0` 到 `1` | 写入 X 或 Y，其余分量保留原值。 |
+| `Vector3` | `0` 到 `2` | 写入 X、Y 或 Z。 |
+| `Vector4` | `0` 到 `3` | 写入 X、Y、Z 或 W。 |
+| `Color` | `0` 到 `3` | 写入 R、G、B 或 A。 |
+
+:::tip[Animator parameters]
+要驱动 Animator 参数，把任务的写入目标设为 [CVR Animator Driver](cvr-animator-driver) 的一个参数。
+:::
+
+## 运行方式
+
+在 `Start` 时，每项任务都会在目标组件上查找 `propertyName`，先查公共实例字段，再查可写的公共属性。如果组件缺失，或目标对象或组件属于尚未实例化的预制件，该任务就不会执行。
+
+游戏通过纹理解析管理器读取纹理。管理器从 GPU 异步回读纹理（`AsyncGPUReadback`），使用同一张纹理的解析器共用一次回读。因此，纹理变化后至少要过一帧才能得到新值。在不支持异步回读的系统上，管理器改用 `ReadPixels` 同步拷贝。
+
+在 `GlobalTexture` 模式下，每当全局纹理发生变化，管理器都会重新查找它。要在运行时切换纹理，请调用 `SwapTexture(RenderTexture)`。
+
+## 相关组件
+
+这个解析器通常与 [CVR Global Shader Updater](cvr-global-shader-updater) 或 [CVR Animator Driver](cvr-animator-driver) 搭配使用。另见 [CVR Global Material Property Updater](cvr-global-material-property-updater)。
+
+## 源代码
+
+相关代码是 `Assembly-CSharp.dll` 中的 `ABI.CCK.Components.CVRTexturePropertyParser`、`ABI.CCK.Components.CVRTexturePropertyParserTask` 和 `ABI_RC.Core.InteractionSystem.CVRTexturePropertyParserManager`。

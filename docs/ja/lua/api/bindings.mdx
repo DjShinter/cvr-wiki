@@ -1,0 +1,115 @@
+---
+title: "バインディング一覧"
+description: "ChilloutVR が .NET の型を Lua 向けにラップする仕組みと、_CVRSpecial、System、CVR、TextMeshPro の各モジュールで使える型、共通のコンポーネントヘルパーを紹介します。"
+tags: [lua, api, bindings, reference]
+source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
+sourceHash: "11b2091a008b"
+---
+
+Lua から使える .NET の型は、ラッパーが生成され、いずれかのモジュールに登録された型だけです。`_CVRSpecial` はすべてのスクリプトに登録されます。`System`、`UnityEngine`、`UnityEngine.AI`、`UnityEngine.UI`、`CVR`、`CVR.CCK`、`TextMeshPro`、`RCC` は、モジュールごとに `require()` で読み込んだときに登録されます。どのモジュールにも載っていない型は Lua から利用できません。
+
+モジュールの一覧は 3 ページに分かれています。このページではラッパーの仕組み、`_CVRSpecial`、`System`、`CVR`、`TextMeshPro`、コンポーネントヘルパー、廃止された `CVR.Network` モジュールを扱います。`UnityEngine`、`UnityEngine.AI`、`UnityEngine.UI` は [UnityEngine のバインディング](./bindings-unityengine)、`CVR.CCK` と `RCC` は [CCK と RCC のバインディング](./bindings-cck)を参照してください。
+
+## ラッパーの仕組み
+
+各モジュールクラス（たとえば `ABI.Scripting.CVRSTL.Common.Modules.UnityEngineLuaModule`、収録先は `Assembly-CSharp.dll`）には `RegisteredTypes` という集合があり、登録された型ごとに最大 3 種類のラッパークラスがあります。
+
+| ラッパー | 用途 |
+| --- | --- |
+| `_LUAINSTANCE_Scripted<Name>` | インスタンスごとのラッパーです。メソッドを呼び出す対象の値に使われます。 |
+| `_LUASTATIC_Scripted<Name>` | 静的メンバー用のラッパーです。`Module.Name.StaticMember` の形式でアクセスするには、先に `require` でモジュールを読み込みます。 |
+| `_LUASTRUCT_Scripted<Name>` | `Vector3` や `Bounds` など、Unity の構造体を扱う値型のラッパーです。値渡しで扱われます。 |
+
+ラッパーでプロパティの読み取りや書き込み、メソッドの呼び出しを行うと、まず `CheckIfCanAccessProperty` または `CheckIfCanAccessMethod` が実行されます。これらのチェックによるアクセス制限は[実行コンテキストと権限](./context-and-permissions)で説明しています。ある型のメソッドを Lua から呼び出せるか知りたい場合は、ラッパークラスを確認してください。Unity 側にあるメンバーでも、ラッパーになければ Lua からは使えません。
+
+各ページの一覧では、スクリプトでよく使うメンバーを紹介しています。オーバーロードを含む全メンバーを確認するには、ラッパークラスを参照してください。
+
+## `_CVRSpecial`（常に読み込み済み）
+
+`LuaScriptFactory.ForLuaBehaviour` がすべてのスクリプトにこのモジュールを登録し、API オブジェクトを[グローバル名](./globals)として公開するため、`require` で読み込む必要はありません。
+
+| ラップされる型 | 用途 | ページ |
+| --- | --- | --- |
+| `ABI_RC.API.PlayerAPI` | `LocalPlayer`、`AllPlayers`、`RemotePlayers`、`PlayerCount`、`FindPlayerByUserId`、`FindPlayerByUsername`、`GetClosestPlayer`、`IsFriendsWith` | [PlayerAPI](./player-api) |
+| `ABI_RC.API.Player` | ローカルまたはリモートのプレイヤー 1 人を表します。識別情報、コアパラメーター、位置、移動、テレポート、飛行、IK のウェイト、プロフィール画像を扱えます。 | [PlayerAPI](./player-api#player) |
+| `ABI_RC.API.Player.CoreParameters` | Animator の読み取り専用のコアパラメーター値です（`Player.Core`）。 | [PlayerAPI](./player-api#core-parameters) |
+| `ABI_RC.API.AvatarAPI` | `LocalAvatar`、`CurrentAvatar` | [AvatarAPI](./avatar-api) |
+| `ABI_RC.API.Avatar` | アバター 1 体を表します。ID、装着しているプレイヤー、身長、ボーン、Animator パラメーター、画像を扱えます。 | [AvatarAPI](./avatar-api#avatar) |
+| `ABI_RC.API.InstancesAPI` | `InstanceID`、`InstanceName`、`InstancePrivacy`、`IsConnected`、`IsHomeInstance`、`Ping` | [InstancesAPI](./instances-api) |
+| `ABI_RC.API.SpawnableAPI` | `AllSpawnables`、`MySpawnables`、`OthersSpawnables` | [SpawnableAPI](./spawnable-api) |
+| `ABI_RC.API.Spawnable` | プロップ 1 個を表します。各種 ID、スポーンしたプレイヤー、ルートオブジェクト、画像を扱えます。 | [SpawnableAPI](./spawnable-api#spawnable) |
+| `ABI_RC.API.WorldAPI` | `CurrentWorld` | [WorldAPI](./world-api) |
+| `ABI_RC.API.World` | `WorldID` と画像を扱えます。 | [WorldAPI](./world-api#world) |
+| `ABI_RC.API.DebugAPI` | `RuntimeGizmos` | [DebugAPI](./debug-api) |
+| `ABI_RC.API.RuntimeGizmosAPI` | 線、矢印、形状、コライダー、メッシュ、テキストのギズモを扱えます。 | [DebugAPI](./debug-api#runtimegizmos) |
+| `ABI_RC.Scripting.Persistence.PersistenceCollection` | グローバル変数 `Storage` です。`Public`、`Private`、`GetPublicStorage` を利用できます。 | [Storage](./storage) |
+| `ABI_RC.Scripting.Persistence.BasePersistentStorage` | 各ストレージの共通の基底クラスです。 | [Storage](./storage#bin-members) |
+| `ABI_RC.Scripting.Persistence.PublicPersistentStorage` | 公開ストレージです。平文の JSON で保存され、ほかのコンテンツからも読み取れます。 | [Storage](./storage#public-bin) |
+| `ABI_RC.Scripting.Persistence.PrivatePersistentStorage` | 非公開ストレージです。暗号化され、オーナーだけがアクセスできます。 | [Storage](./storage#private-bin) |
+| `ABI_RC.Scripting.Persistence.PublicPersistentStorageReadonly` | 別のアセットの公開ストレージに読み取り専用でアクセスできます。 | [Storage](./storage#read-only-public-bin) |
+
+## `System`
+
+```lua
+System = require("System")
+```
+
+| ラップされる型 | 概要 |
+| --- | --- |
+| `System.ValueType` | .NET の値型の基底クラスです。Unity の構造体を Lua との間でやり取りできるように登録されています。このクラス固有のメンバーはありません。 |
+
+## `CVR`
+
+```lua
+CVR = require("CVR")
+```
+
+| ラップされる型 | 概要 |
+| --- | --- |
+| `ABI_RC.Core.InteractionSystem.ControllerRay` | コントローラーやデスクトップ操作で使うインタラクション用のレイです。Transform、方向、反対の手のレイ、一般的なコンポーネントのメンバーを利用できます。 |
+| `ABI_RC.Core.CVRLayers` | CVR で使う静的なレイヤーインデックスです。たとえば `CVR.CVRLayers.PlayerNetwork`、`PlayerLocal`、`MirrorReflection`、`UI`、`CVRContent1` から `CVRContent16` までのレイヤーがあります。`bit32.lshift` を使って組み合わせ、レイヤーマスクを作成できます。 |
+
+このモジュールからは、次の 2 つの列挙型にも直接アクセスできます。
+
+| 列挙型 | 値 |
+| --- | --- |
+| `CVR.CVRContentType` | `Avatar`、`World`、`Spawnable`。`Storage.GetPublicStorage` が使います。 |
+| `CVR.CVRHand` | インタラクションを行った手を表します。 |
+
+## `TextMeshPro`
+
+```lua
+TMP = require("TextMeshPro")
+```
+
+| ラップされる型 | 概要 |
+| --- | --- |
+| `TMP_Text` | テキストの基底クラスです。`text`、`fontSize`、`fontStyle`、`color`、`alignment`、間隔を調整するプロパティ、`richText`、`maxVisibleCharacters`、`maxVisibleWords`、`maxVisibleLines`、`pageToDisplay`、`margin`、`textInfo`、推奨サイズと描画サイズ、`ForceMeshUpdate`、`SetText` を扱えます。 |
+| `TMPro.TextMeshPro` | ワールド空間にテキストを表示するコンポーネントです。上記のメンバーをすべて継承します。 |
+| `TextMeshProUGUI` | uGUI のテキストコンポーネントです。上記のメンバーをすべて継承します。 |
+
+`SetText(string)` では `syncTextInputBox` フラグを指定できなくなりました。ほかのオーバーロードでは、数値を最大 8 個まで書式に従ってテキストに埋め込むか、`StringBuilder` または文字配列を渡せます。
+
+## コンポーネントヘルパー
+
+`Component` や `GameObject` の各ラッパーでは、`ABI.Scripting.CVRSTL.StaticOverrides.ComponentHelpers`（`Assembly-CSharp.dll` 内）が提供する、型名の文字列でコンポーネントを検索するメソッドを使えます。型名は `"UnityEngine.Transform"` や `"TMPro.TextMeshPro"` のように完全修飾名で渡してください。
+
+| メソッド | 戻り値 |
+| --- | --- |
+| `GetComponent(typeName)` | 指定した型の最初のコンポーネントです。見つからなければ `nil` を返します。 |
+| `GetComponentInChildren(typeName, includeInactive)` | オブジェクト自身とその子の中で最初に見つかったコンポーネントです。 |
+| `GetComponentInParent(typeName, includeInactive)` | オブジェクト自身とその親階層の中で最初に見つかったコンポーネントです。 |
+| `GetComponents(typeName)` | ラップされたコンポーネントの配列です。 |
+| `GetComponentsInChildren(typeName, includeInactive)` | オブジェクト自身とその子にある、一致したコンポーネントの配列です。 |
+| `GetComponentsInParent(typeName, includeInactive)` | オブジェクト自身とその親階層にある、一致したコンポーネントの配列です。 |
+| `TryGetComponent(typeName)` | 見つかれば `true` とコンポーネントを、見つからなければ `false` と `nil` を返します。 |
+
+`includeInactive` は省略でき、既定値は `false` です。型名を解決できない場合は、スクリプトログに警告を出して `nil` または空の配列を返します。使い方は[コンポーネントの取得](../recipes/getting-components)の実装例を参照してください。
+
+## `CVR.Network`（廃止）
+
+以前のゲームビルドには `CVR.Network` モジュールがあり、`IncomingScriptNetworkMessage`、`OutgoingScriptNetworkMessage`、`SubscribeToScriptMessages` を利用できました。現行のゲームビルドでは、このモジュールは型を登録せず、`require("CVR.Network")` は `nil` を返します。Lua から利用できるネットワーク API はありません。
+
+## 関連ページ
+
+[グローバル名](./globals)には `require` なしで利用できる名前を掲載しています。[実行コンテキストと権限](./context-and-permissions)では、メンバーへのアクセスがどのようにチェックされるかを説明しています。[イベント](./events)には、スクリプトに通知される Unity と CVR のイベントを掲載しています。

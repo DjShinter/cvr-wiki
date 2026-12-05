@@ -1,0 +1,35 @@
+---
+title: "CVR Snapping Point"
+description: "手に持ったオブジェクトや取り付け対象がスナップする位置です。スナップ時と解除時のイベントを設定できます。"
+source: "ABI.CCK.Components.CVRSnappingPoint (Assembly-CSharp.dll)"
+sourceHash: "2f9c4cec1284"
+---
+
+CVR Snapping Point は、手に持った [CVR Pickup Object](cvr-pickup-object) が所定の位置にはまるようにするコンポーネントです。オブジェクト側のスナップ基準点のうち、タイプが一致するものが近づくとスナップします。アイテムをホルダーに差し込むような仕掛けに使います。イベントを設定すると、はまったときや引き抜いたときに処理を実行できます。
+
+<Badge text="Whitelisted: Local avatar, Props, Worlds" variant="success" />
+
+## フィールド
+
+| 名前 | 型 | 既定値 | 説明 |
+|--------------|--------------|---------|-------------|
+| `type` | `string` | | 自由に付けられるタグです。`allowedType` が一致するスナップ基準点だけが対象になります。 |
+| `distance` | `float` | `0.05` | スナップする半径をメートルで指定します。 |
+| `onSnapped` | `UnityEvent` | | つかめるオブジェクトや取り付け対象がこのポイントにスナップしたときに呼び出されます。 |
+| `onReleased` | `UnityEvent` | | スナップしていたオブジェクトがこのポイントから離れたときに呼び出されます。 |
+
+ポイントを選択すると、エディターはスナップ半径を軸線付きの白いワイヤーフレームの球で描きます。もう一つの暗い色の球は半径が 1.25 倍で、スナップが解除される境界を示します。
+
+## 動作
+
+`Start` で、スナップポイントはゲームの `CVRSnappingPointManager` に登録されます。ゲームオブジェクトを有効または無効にするとマネージャーのリストが更新され、破棄すると登録が解除されます。
+
+オブジェクトを持っている間、タイプが一致するスナップ基準点が `distance` の範囲内に入ると、オブジェクトがそのスナップポイントに引き寄せられます。候補が複数ある場合は最も近いスナップポイントが選ばれ、基準点がそこにぴったり合うように移動します。その後、基準点が `1.25 * distance` を超えて離れるまで、スナップした状態が続きます。
+
+新しいポイントへのスナップが始まると `onSnapped` が発火します。オブジェクトが離れるか別のポイントにスナップすると、それまでのポイントで `onReleased` が発火します。取り付け先にスナップポイントを指定した [CVR Attachment](cvr-attachment) でも同じイベントが発火します。このコンポーネントが付いたゲームオブジェクトに取り付けられると `onSnapped`、取り外されると `onReleased` が発火します。
+
+ほかの CCK イベントと同様に、ゲームはコンテンツの読み込み時に `onSnapped` と `onReleased` を検査します。許可されていない呼び出しや、コンテンツ外のオブジェクトを対象とする呼び出しは除外されます。
+
+## 関連項目
+
+対応するコードは `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRSnappingPoint` と `ABI_RC.Core.InteractionSystem.BasePickupHandler` です。スナップ基準点は [CVR Pickup Object](cvr-pickup-object) で設定します。取り付けについては [CVR Attachment](cvr-attachment) を参照してください。

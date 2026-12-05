@@ -1,0 +1,39 @@
+---
+title: "CVR World Modifiers"
+description: "Vanha maailman asetuksia muuttava komponentti, jonka CCK säilyttää vanhoja skenejä varten. Se on piilotettu Add Component -valikosta, eikä peli lataa sitä."
+tags: [cck, components, world, legacy]
+source: "ABI.CCK.Components.CVRWorldModifiers (Assembly-CSharp.dll)"
+sourceHash: "9e7b6331c854"
+---
+
+CVR World Modifiers on vanha komponentti, jolla muutettiin maailman puheäänen kuuluvuutta, liikkumista ja käyttöoikeuksia. Luokka on yhä mukana CCK:ssa, jotta vanhojen skenejen tallennettu sisältö voidaan lukea. Se on piilotettu Add Component -valikosta, eikä pelissä ole sille vastinetta. Aseta vastaavat arvot [CVR World](cvr-world) -komponentissa.
+
+<Badge text="Not whitelisted" variant="caution" />
+
+## Kentät
+
+| Nimi | Tyyppi | Oletus | Kuvaus |
+|------|--------|--------|--------|
+| `voiceCommsMinDistance` | `float` | `1.5` | Etäisyys, jolla puheääni alkaa vaimentua. Välillä 1 ja 5. |
+| `voiceCommsMaxDistance` | `float` | `10` | Etäisyys, jolla puheäänen vaimeneminen päättyy. Välillä 3 ja 50. |
+| `baseMovementSpeed` | `float` | `2` | Kävelyn perusnopeus. |
+| `jumpHeight` | `float` | `1` | Hypyn korkeus. |
+| `disableJumping` | `bool` | `false` | Estää hyppäämisen. |
+| `disableFlight` | `bool` | `false` | Estää lentämisen. |
+| `disableTeleportRequests` | `bool` | `false` | Estää teleporttauspyynnöt. |
+| `disableProps` | `bool` | `false` | Estää esineiden käytön. |
+| `newtonEnabled` | `bool` | `false` | Kohdassa "Newton Runtime". |
+| `autoRegisterFlavors` | `bool` | `false` | Kohdassa "Newton Runtime". |
+| `useGameObjectRegistry` | `bool` | `false` | Kohdassa "Newton Runtime". |
+
+## Toiminta
+
+Luokan attribuutti `[AddComponentMenu("")]` piilottaa komponentin nykyisten CCK-versioiden valikosta. Pelitiedostoissa ei ole luokkaa `CVRWorldModifiers`, eikä sisältösuodattimessa ole sille sääntöä. Yksikään näistä arvoista ei vaikuta peliin.
+
+## Katso myös
+
+Katso [CVR World](cvr-world), [Gravity Zone](gravity-zone) ja [Fluid Volume](fluid-volume).
+
+## Lähde
+
+`ABI.CCK.Components.CVRWorldModifiers` tiedostossa `Assembly-CSharp.dll`.

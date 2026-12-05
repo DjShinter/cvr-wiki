@@ -1,0 +1,71 @@
+---
+title: "CVR Lua Client Behaviour"
+description: "プロップ、アバター、ワールドに Lua スクリプトを割り当て、クライアント側で実行します。Unity のライフサイクルや入力、CVR API のイベントを受け取れます。"
+tags: [cck, components, lua, scripting]
+source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
+sourceHash: "d3df66cb1742"
+---
+
+CVR Lua Client Behaviour は、アバター、プロップ、ワールドに割り当てた Lua スクリプトのアセットをクライアント側で実行します。ゲームは、スクリプトに定義された `Start`、`Update`、`OnPlayerJoined` などの Unity や ChilloutVR のイベント関数を呼び出します。
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+コンポーネントメニューでは **ChilloutVR/CVR Lua ClientBehaviour** と表示されます。`CVRBaseLuaBehaviour` を継承し、`IStateMachineCallbackReceiver` を実装しているため、Animator のステートマシンからのコールバックもスクリプトに届きます。
+
+:::note
+このページでは、コンポーネントのフィールドと、スクリプトで実装できるイベントを扱います。スクリプトの書き方は、[Lua の解説](/lua)の [Hello World](/lua/hello-world) から読み進めてください。
+:::
+
+## フィールド
+
+| 名前 | 型 | 既定値 | 説明 |
+|----------------|-----------------|---------|-------------|
+| `asset` | `CVRLuaScript` | なし | 実行するスクリプトのアセットです。指定は必須です。`CVRLuaScript` は、スクリプトの本文（`m_ScriptText`）とソースのパス（`m_ScriptPath`）を保持する ScriptableObject です。 |
+| `localOnly` | `bool` | `true` | 基底クラスで宣言されています。アニメーションのキーは設定できません。有効にすると、アバターでは着用者、プロップではスポーンしたプレイヤーのクライアントでのみスクリプトが実行されます。現時点ではワールドでこの設定は無視されます。 |
+| `boundObjects` | `BoundObject[]` | 空 | 基底クラスで宣言されています。スクリプトの起動時に渡される名前とオブジェクトの組です。 |
+
+### BoundObject
+
+| 名前 | 型 | 説明 |
+|--------------|----------------------|-------------|
+| `name` | `string` | スクリプトからオブジェクトを参照するときに使うキーです。 |
+| `boundThing` | `UnityEngine.Object` | GameObject、コンポーネント、Animator、AudioSource など、任意の Unity オブジェクトです。 |
+
+## 対応するイベント関数
+
+スクリプトでは、以下の Lua 関数を必要に応じて実装できます。関数名は Unity のメッセージに準じており、CVR 固有の関数もあります。
+
+| 分類 | 関数 |
+|-------|-----------|
+| ライフサイクル | `Awake`、`Start`、`OnDestroy`、`Update`、`FixedUpdate`、`LateUpdate`、`OnEnable`、`OnDisable`、`OnApplicationQuit`、`OnApplicationPause`、`OnApplicationFocus` |
+| 衝突 | `OnCollisionEnter`、`OnCollisionExit`、`OnCollisionStay`、`OnCollisionEnter2D`、`OnCollisionExit2D`、`OnCollisionStay2D` |
+| トリガー | `OnTriggerEnter`、`OnTriggerExit`、`OnTriggerStay`、`OnTriggerEnter2D`、`OnTriggerExit2D`、`OnTriggerStay2D` |
+| コントローラーとジョイント | `OnControllerColliderHit`、`OnJointBreak`、`OnJointBreak2D` |
+| UI と Transform | `OnCanvasGroupChanged`、`OnRectTransformRemoved`、`OnRectTransformDimensionsChange`、`OnTransformChildrenChanged`、`OnTransformParentChanged`、`OnBeforeTransformParentChanged` |
+| マウス | `OnMouseDown`、`OnMouseEnter`、`OnMouseDrag`、`OnMouseExit`、`OnMouseOver`、`OnMouseUp`、`OnMouseUpAsButton` |
+| Animator | `OnAnimatorMove`、`OnAnimatorIK` |
+| レンダリング | `OnRenderImage`、`OnPostRender`、`OnPreCull`、`OnPreRender`、`OnRenderObject`、`OnWillRenderObject`、`OnBecameVisible`、`OnBecameInvisible` |
+| パーティクル | `OnParticleCollision`、`OnParticleSystemStopped`、`OnParticleTrigger`、`OnParticleUpdateJobScheduled` |
+| CVR API | `OnPlayerJoined`、`OnPlayerLeft`、`OnInstanceConnected`、`OnInstanceDisconnected`、`OnInstanceConnectionLost`、`OnInstanceConnectionRecovered`、`OnLocalPlayerAvatarLoaded`、`OnLocalPlayerAvatarClear`、`OnRemotePlayerAvatarLoaded`、`OnRemotePlayerAvatarClear`、`OnSpawnableCreated`、`OnSpawnableDestroyed` |
+| VR モード | `OnPreVRModeSwitch`、`OnPostVRModeSwitch`、`OnFailedVRModeSwitch` |
+| 更新後のイベント | `OnPostFixedUpdate`、`OnPostUpdate`、`OnPostLateUpdate` |
+| ステートマシン | `OnStateMachineEnter`、`OnStateMachineExit` |
+| 実行時のギズモ | `OnDrawRuntimeGizmos` を定義すると、コンポーネントが `RuntimeGizmo` を追加します。ギズモを描画できるコンテキストで、`LateUpdate` からこの関数が呼ばれます。 |
+
+CVR API と衝突のイベントには、Unity の型をラップした `_LUAINSTANCE_*` オブジェクトが渡されます。たとえば `_LUAINSTANCE_ScriptedPlayer`、`_LUAINSTANCE_ScriptedCollision`、`_LUAINSTANCE_ScriptedRenderTexture` です。それぞれのオブジェクトで使える機能は Lua API のドキュメントを参照してください。
+
+## 実行時の注意点
+
+リスナーは `Start` で登録され、`OnDestroy` で解除されます。登録されるのは、スクリプトに対応する関数が定義されている場合だけです。
+
+タイムアウトはイベントの呼び出し 1 回につき 1000 ms です。スクリプトの読み込みと初回の実行には 5000 ms が割り当てられます。いずれかの制限を超えたスクリプトはクラッシュしたとみなされます。
+
+Unity のイベント関数を自分で呼び出すことはできません。たとえば、Lua から `Update()` を呼び出すと、エラー「Game Event function, and can't be manually called!」が発生します。
+
+## 関連項目
+
+[CVR Spawnable](cvr-spawnable)、[CVR World](cvr-world)、[CVR Avatar](cvr-avatar) を参照してください。
+
+## ソース
+
+`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRLuaClientBehaviour`、`ABI.CCK.Components.CVRBaseLuaBehaviour`、`ABI.CCK.Components.ScriptableObjects.CVRLuaScript` です。

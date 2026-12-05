@@ -1,0 +1,44 @@
+---
+title: "CVR Distance LOD"
+description: "Slår spilobjekter til eller fra afhængigt af afstanden til den lokale spiller."
+tags: [cck, components, rendering, optimization]
+source: "ABI.CCK.Components.CVRDistanceLod (Assembly-CSharp.dll)"
+sourceHash: "77cfac7be2b6"
+---
+
+CVR Distance LOD aktiverer spilobjekter, når den lokale spiller er inden for et bestemt afstandsinterval, og deaktiverer dem, når spilleren er uden for det. Opret én gruppe pr. spilobjekt, og angiv en mindste og største afstand for hver gruppe.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Felter
+
+| Navn | Type | Standardværdi | Beskrivelse |
+|------|------|---------------|-------------|
+| `distance3D` | `bool` | `false` | Når feltet er slået til, bruger komponenten afstanden i 3D. Når feltet er slået fra, projicerer komponenten begge positioner ned på planet vinkelret på den lokale spillers opadvektor. Den måler afstanden i det plan, så højdeforskelle ikke tæller med. |
+| `Groups` | `List<CVRDistanceLodGroup>` | tom | Afstandsintervaller. |
+
+### CVRDistanceLodGroup
+
+| Navn | Type | Beskrivelse |
+|------|------|-------------|
+| `GameObject` | `GameObject` | Det objekt, der slås til eller fra. Tomme poster springes over. |
+| `MinDistance` | `float` | Intervallets nedre grænse. |
+| `MaxDistance` | `float` | Intervallets øvre grænse. |
+
+Gruppens spilobjekt er aktivt, når den målte afstand er `>= MinDistance` og `<= MaxDistance`. Ellers er det inaktivt. Komponenten tjekker hver gruppe for sig, så intervallerne kan overlappe eller have mellemrum.
+
+## Hvor ofte afstanden måles
+
+Komponenten måler afstanden én gang i `Start`, derefter én gang i sekundet via spillets planlægger, så længe komponenten er slået til, og hver gang den lokale spiller teleporterer. Når du går over en af intervallets grænser, kan der derfor gå op til et sekund, før du ser ændringen.
+
+## Gizmoer
+
+Når du vælger objektet, tegner komponenten en kugle som trådmodel ved `MaxDistance` for hver gruppe. De første tre er henholdsvis grønne, gule og røde. Fra den fjerde gruppe er de hvide. Når `distance3D` er slået fra, vises kuglerne som flade cirkler.
+
+## Se også
+
+Se [CVR Distance Constrain](cvr-distance-constrain) og [CVR Movement Parent](cvr-movement-parent).
+
+## Kilde
+
+`ABI.CCK.Components.CVRDistanceLod` i `Assembly-CSharp.dll`. Gruppetypen `ABI.CCK.Components.CVRDistanceLodGroup` ligger i samme DLL.

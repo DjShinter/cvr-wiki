@@ -1,0 +1,43 @@
+---
+title: "CVR Avatar Pickup Marker"
+description: "علامة متوقّفة الدعم لعرض شخصية افتراضية، تشغّلها اللعبة الآن عبر CVR Content Placard. استخدم CVR Content Placard في العوالم الجديدة."
+source: "ABI.CCK.Components.CVRAvatarPickupMarker (Assembly-CSharp.dll)"
+sourceHash: "656fefd61d14"
+---
+
+يحدّد CVR Avatar Pickup Marker موضعًا في العالم يستطيع اللاعبون فيه معاينة شخصية افتراضية والتبديل إليها. توقّف دعم المكوّن منذ CCK 4.0.2 وحلّ محلّه [CVR Content Placard](cvr-content-placard)، وهو المكوّن الذي تستعين به اللعبة الآن لتشغيل العلامة.
+
+<Badge text="Whitelisted: Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+
+## الحالة
+
+يخفي CCK 4.0.2 المكوّن من قائمة Add Component مع التعليق "Deprecated, use CVRContentPlacard instead". ويعرض Inspector التحذير نفسه بجانب زر **Convert to CVRContentPlacard**. عندما تضغط الزر، يُضاف `CVRContentPlacard` أو يُعاد استخدام الموجود، وتُضبط فيه قيمة `contentType = Avatar` مع إبقاء GUID نفسه، ثم تُزال العلامة. يمكنك التراجع عن التحويل وتطبيقه على عدة كائنات دفعةً واحدة.
+
+تظلّ العلامات التي وضعتها سابقًا تعمل. في `Start`، تضيف اللعبة `CVRContentPlacard` إلى كائن GameObject نفسه، وتضبط نوعه على `PlacardContentType.Avatar` مستخدمةً `avatarGuid`، ثم تمرّر إليه كل استدعاءات الدوال.
+
+## الحقول
+
+| الحقل | النوع | الوصف |
+|---|---|---|
+| `avatarGuid` | `string` | معرّف GUID للشخصية الافتراضية التي تريد عرضها. |
+
+## الدوال
+
+| الدالة | الوصف |
+|---|---|
+| `ShowAvatarDetailsPage()` | تفتح صفحة تفاصيل الشخصية الافتراضية في القائمة الرئيسية (باستدعاء `OpenDetails()` على البطاقة). |
+| `ChangeAvatar()` | تبدّل شخصية اللاعب المحلي إلى الشخصية المعروضة (باستدعاء `PrimaryAction()` على البطاقة). |
+| `TrySetGuid(string)` | توجّه البطاقة التي تشغّل العلامة إلى شخصية افتراضية أخرى. تعيد نتيجة `TrySetContent`. لا تتوفّر إلا في صنف اللعبة. |
+| `SetGuid(string)` | دالة قديمة تستدعي `TrySetGuid` من دون إعادة نتيجتها. |
+
+:::tip[Details page rate limit]
+يمكن فتح صفحة التفاصيل من بطاقة مرة واحدة على الأكثر كل ثلاث ثوانٍ. ينطبق الحدّ على جميع البطاقات والعلامات مجتمعةً.
+:::
+
+## صفحات ذات صلة
+
+راجع [CVR Content Placard](cvr-content-placard) و[Spawnable Pickup Marker](spawnable-pickup-marker) و[CVR Portal Marker](cvr-portal-marker).
+
+## المصدر
+
+النوع `ABI.CCK.Components.CVRAvatarPickupMarker` في `Assembly-CSharp.dll` والنوع `ABI.CCK.Components.CCK_CVRAvatarPickupMarkerEditor` في `Assembly-CSharp-Editor.dll`.

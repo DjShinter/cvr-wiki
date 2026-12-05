@@ -1,0 +1,58 @@
+---
+title: "CVR Haptic Zone"
+description: "En triggerzone, der styrer CVR Haptic Area Chest med hændelser ved indgang, ophold og udgang."
+tags: [cck, components, haptics, worlds]
+source: "ABI.CCK.Components.CVRHapticZone (Assembly-CSharp.dll)"
+sourceHash: "b269a88031cb"
+---
+
+CVR Haptic Zone er en kasse- eller kugleformet triggerzone i din verden. Når en spillers [CVR Haptic Area Chest](cvr-haptic-area-chest) kommer ind i zonen, bliver i den eller forlader den, får zonen vesten til at vibrere.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Felter
+
+### Form
+
+| Navn | Type | Standardværdi | Beskrivelse |
+|------|------|---------------|-------------|
+| `triggerForm` | `TriggerForm` | `Box` | `Box` (1) eller `Sphere` (2). |
+| `center` | `Vector3` | `(0, 0, 0)` | Triggerens centrum i lokale koordinater. |
+| `bounds` | `Vector3` | `(1, 1, 1)` | Boksens størrelse. For en kugle angiver `bounds.x` radius. |
+
+### Hændelser
+
+| Navn | Type | Standardværdi | Beskrivelse |
+|------|------|---------------|-------------|
+| `enableOnEnter` | `bool` | `false` | Udløs en hændelse, når brystboksen kommer ind i zonen. |
+| `onEnterIntensity` | `float` | `0.2` | Værdien, som alle 40 punkter får, når brystboksen kommer ind i zonen. |
+| `enableOnStay` | `bool` | `false` | Udløs en hændelse, mens brystboksen er i zonen. |
+| `onStayIntensity` | `float` | `0.2` | Værdien, som punkterne inde i zonen får. |
+| `onStayTiming` | `TriggerTiming` | `continuous` | `once` (1), `continuous` (2) eller `random` (3). |
+| `onStayChance` | `float` | `0.1` | Ved `random` er det sandsynligheden (0 til 1) for, at opholdshændelsen udløses ved et givet fysiktrin. |
+| `enableOnExit` | `bool` | `false` | Udløs en hændelse, når brystboksen forlader zonen. |
+| `onExitIntensity` | `float` | `0.2` | Værdien, som alle 40 punkter får, når brystboksen forlader zonen. |
+
+### TriggerTiming
+
+| Værdi | Virkemåde |
+|-------|-----------|
+| `once` | Giver alle punkter opholdsintensiteten én gang, når brystboksen kommer ind i zonen. |
+| `continuous` | Giver punkterne opholdsintensiteten ved hvert fysiktrin, mens brystboksen er i zonen. |
+| `random` | Giver kun punkterne opholdsintensiteten på et fysiktrin, hvis et tilfældigt tal er mindre end `onStayChance`. |
+
+Som standard kører fysiksimuleringen med 50 fysiktrin i sekundet, og brystboksen sænker værdien for hvert punkt med `0.05` pr. trin. En zone med løbende opdateringer holder derfor vibrationen ved lige, mens vibrationer fra enkelthændelser klinger af.
+
+## Sådan virker komponenten
+
+Hvis spilobjektet endnu ikke har en collider i `Start`, opretter spillet en `BoxCollider` eller `SphereCollider` som trigger ud fra `center` og `bounds`. Spillet gemmer den i feltet `collider`, der kun bruges under kørsel. Brystboksen bruger den gemte collider til at afgøre, hvilke punkter der er inde i zonen. Lad derfor zonen oprette sin egen collider.
+
+I editoren tegner zonen en gul gizmo som en boks eller kugle i trådmodel.
+
+## Se også
+
+Se [CVR Haptic Area Chest](cvr-haptic-area-chest) og [CVR Pointer](cvr-pointer).
+
+## Kilde
+
+`ABI.CCK.Components.CVRHapticZone` i `Assembly-CSharp.dll`.

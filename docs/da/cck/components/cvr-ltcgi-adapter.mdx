@@ -1,0 +1,93 @@
+---
+title: "CVR LTCGI Adapter"
+description: "Tilføjer LTCGI (global belysning med lineært transformerede cosinusfunktioner) til en ChilloutVR-verden og giver dig kontrol over den under kørsel."
+tags: [cck, components, rendering, lighting, worlds]
+source: "ABI.CCK.Components.CVRLTCGIAdapter (Assembly-CSharp.dll)"
+sourceHash: "8c671df73324"
+---
+
+Tilføj CVR LTCGI Adapter til din verden, hvis skærme og videoafspillere skal lyse omgivelserne op med [LTCGI](https://ltcgi.dev/). Når du bygger verdenen, kopierer CCK dataene fra LTCGI Controller til adapteren. Spillet bruger kopien til at genskabe LTCGI under kørsel.
+
+<Badge text="Tilladt i verdener" variant="success" />
+
+:::caution[Brug den kompatible variant af LTCGI]
+CCK bruger en særskilt variant af LTCGI (`https://github.com/kafeijao/ltcgi/`). Installationsknapperne i Inspector henter pakken derfra. Du finder udgivelserne på [github.com/kafeijao/ltcgi/releases/latest](https://github.com/kafeijao/ltcgi/releases/latest).
+:::
+
+## Opsætning
+
+Inspector guider dig gennem opsætningen.
+
+1. Føj **ChilloutVR/CVR LTCGI Adapter** til et GameObject. Hvis LTCGI endnu ikke er i projektet, viser Inspector afsnittet **Missing LTCGI** med en fejlmeddelelse om, at pakken mangler.
+2. Klik på **Import LTCGI via UPM** for at installere pakken (pakkenavn `at.pimaker.ltcgi`), hvis den ikke allerede er installeret. Hvis installationen mislykkes, f.eks. fordi git mangler, kan du bruge **Download Unity 2021 LTCGI UnityPackage** og importere pakken manuelt. **Open LTCGI Repo** åbner kodelageret for den kompatible variant.
+3. Når LTCGI er installeret, advarer Inspector om, at scenen mangler en LTCGI Controller.
+4. Klik på **Create LTCGI Controller** for at føje controlleren (fra `Packages/at.pimaker.ltcgi/LTCGI Controller.prefab`) til det samme GameObject.
+5. Indstil LTCGI Controller som normalt, f.eks. ved at tildele videoafspillerens tekstur.
+
+Brug én adapter pr. scene. Hvis du tilføjer en til, tilbyder en dialogboks at slette den nye og fremhæve den eksisterende. Under buildet får du også en advarsel, hvis scenen indeholder flere adaptere.
+
+## Buildtrin
+
+Fra CCK 4.0.3-Preview.2-WASM udfylder processoren `CVR.CCKEditor.ContentBuilder.Processors.LTCGIAdapterProcessor` adapteren, hver gang du bygger verdenen, undtagen ved testbuild i Play Mode. CCK 4.0.2 Preview.3-Wasm.44 havde allerede trinnet i adapterens editorkode, men kaldte det aldrig. Hvis du uploadede med den version, og LTCGI aldrig bliver aktiveret, skal du opdatere CCK og bygge verdenen igen.
+
+Trinnet kræver, at symbolet `LTCGI_INCLUDED` er defineret, og at scenen har en LTCGI Controller. Det opdaterer LTCGI-materialerne og bygger LOD-teksturarrays, hvis `PrecomputeOnBuild` er slået til på controlleren. Controlleren skal have en `LTCGI_UdonAdapter` på samme GameObject. Hvis den mangler, logger trinnet en advarsel om, at LTCGI ikke virker, og stopper. Ellers bruger det den første CVR LTCGI Adapter i scenen. Hvis der ingen er, opretter det en ved siden af `LTCGI_UdonAdapter`. Derefter sætter det `version` til `V1`, kopierer dataene til `serializedDataV1` og gemmer pakkeversionen.
+
+## Felter
+
+Felterne udfyldes under buildet.
+
+| Navn | Type | Beskrivelse |
+| --- | --- | --- |
+| `version` | `Versions` | Version af dataformatet. Værdien er `Invalid` (0), indtil buildtrinnet sætter den til `V1` (1). |
+| `ltgciVersion` | `string` | Versionen af den installerede pakke `at.pimaker.ltcgi`, gemt under buildet. |
+| `serializedDataV1` | `DataV1` | Kopi af de data, som LTCGI Controller bruger under kørsel. |
+
+`DataV1` indeholder de Renderer-komponenter med LTCGI slået til, samt standard-lightmaps og lightmaps pr. Renderer med deres ST-vektorer. Det indeholder også masker for avatarer og Renderer-komponenter, faktoren for lightmaps, skærmenes GameObjects og Transform-komponenter samt antallet af skærme (i alt, med maske, med maske for avatarer og dynamiske). Dertil kommer de to LUT-teksturer, LOD-teksturer, fire statiske LOD-teksturarrays, fire arrays med skærmenes toppunkter, ekstra data, teksturen med statiske uniforms og den `CustomRenderTexture`, der bruges som input til sløring.
+
+## Under kørsel
+
+Når verdenen indlæses, tjekker spillet `version`. Ved `V1` føjer spillet en LTCGI-komponent til samme GameObject og udfylder den med data fra `serializedDataV1`. Ved andre versioner logger det en advarsel og fjerner adapteren.
+
+Du kan kalde to offentlige metoder fra UnityEvents, f.eks. via en knap i brugerfladen eller en [CVR Interactable](cvr-interactable). LTCGI fungerer også uden disse kald.
+
+| Metode | Beskrivelse |
+| --- | --- |
+| `SetGlobalState(bool state)` | Slår LTCGI til eller fra globalt. Skift også til materialer med LTCGI slået fra, hvis du vil have den bedste ydeevne. |
+| `SetVideoTexture(Texture texture)` | Skifter videoteksturen, der bruges som input i realtid. Kald kun metoden, når kilden skifter, da kaldet er forholdsvis dyrt. |
+
+Når LTCGI er installeret i Unity, videresender begge metoder kaldet til scenens LTCGI Controller, så du kan afprøve dem i Play Mode.
+
+## LTCGI på avatarer
+
+Nogle shadere, f.eks. Poiyomi, understøtter LTCGI, men viser først indstillingen, når LTCGI-pakken er installeret i projektet. LTCGI kan mærkes på ydeevnen, så giv spillerne mulighed for at slå det fra på din avatar.
+
+## Fjern LTCGI-pakken
+
+1. Åbn **Window > Package Manager**, vælg LTCGI-pakken, og klik på **Remove**.
+2. Hvis du bagefter får kompileringsfejl, skal du åbne **Edit > Project Settings > Player**, finde **Scripting Define Symbols** og fjerne `LTCGI_INCLUDED`.
+
+## Fejlfinding
+
+### Inkompatibel LTCGI-pakke
+
+```text
+LTCGI_Controller.cs(151,58): error CS0117: 'SceneManager' does not contain a definition for 'loadedSceneCount'
+```
+
+Den installerede LTCGI-version passer ikke til CCK. Fjern den via Package Manager, og installér den kompatible udgivelse fra det særskilte kodelager.
+
+### Defekt eller ufuldstændig installation
+
+```text
+CVRLTCGIAdapter.cs(103,27): error CS0246: The type or namespace name 'LTCGI_UdonAdapter' could not be found
+```
+
+Symbolet `LTCGI_INCLUDED` er defineret, men pakken mangler. Installér LTCGI, eller fjern den helt som beskrevet ovenfor.
+
+## Relaterede sider
+
+Se [CVR Mirror](cvr-mirror), [CVR Global Shader Updater](cvr-global-shader-updater) og [CVR Video Player](cvr-video-player).
+
+## Kilde
+
+`ABI.CCK.Components.CVRLTCGIAdapter` og `ABI_RC.Systems.LTCGI.CVRLTCGIAdapterRuntime` i `Assembly-CSharp.dll` samt editorkoden i navnerummet `ABI.CCK.Components` og `CVR.CCKEditor.ContentBuilder.Processors.LTCGIAdapterProcessor` i `Assembly-CSharp-Editor.dll`.

@@ -1,0 +1,62 @@
+---
+title: "CVR Shared Physics Controller"
+description: "ينسّق حالة Rigidbody في كائنات CCK التي تُمسك أو تُثبّت أو تُزامن عبر الشبكة أو تتأثّر بالمناطق الفيزيائية."
+source: "ABI.CCK.Components.CVRSharedPhysicsController (Assembly-CSharp.dll)"
+sourceHash: "0025472c5cf1"
+---
+
+قد تغيّر الكائنات القابلة للإمساك وعمليات التثبيت والمزامنة عبر الشبكة ومكوّنات Physics Influencer إعدادات الجاذبية والوضع الحركي والتصادم مع اللاعب في Rigidbody مؤقتًا، ثم تعيدها إلى قيمها السابقة. يحتفظ CVR Shared Physics Controller بالقيم الافتراضية الأصلية حتى لا تتعارض هذه التغييرات. تضيفه اللعبة تلقائيًا، لذا يندر أن تحتاج إلى إضافته بنفسك.
+
+<Badge text="مسموح به في العناصر القابلة للاستدعاء والعوالم" variant="success" />
+
+## الحقول
+
+لا توجد حقول. يتيح لك مكوّن CCK إضافة وحدة التحكّم مرة واحدة لكل GameObject والإشارة إليها. تعرض لوحة Inspector المكوّنات المدعومة التي وجدتها على GameObject (`CVRAttachment` و`CVRPickupObject` و`PhysicsInfluencer` و`CVRObjectSync` و`CVRSpawnable`)، وتظهر تحذيرًا عند غيابها جميعًا.
+
+:::tip[غيّر القيم الافتراضية من وحدة التحكّم]
+كما توضّح لوحة Inspector في CCK، غيّر إعدادات الجاذبية والوضع الحركي من خلال هذا المكوّن. تستعيد وحدة التحكّم قيمها الافتراضية المخزّنة بعد كل تغيير مؤقت، فتزول التعديلات التي أجريتها مباشرةً على Rigidbody.
+:::
+
+في الحالات الشائعة، يتولّى [CVR Pickup Object](cvr-pickup-object) و[CVR Object Sync](cvr-object-sync) إضافة وحدة التحكّم وقت التشغيل إذا كانت غائبة.
+
+## السلوك
+
+عند `Awake` تحفظ وحدة التحكّم قيم `useGravity` و`isKinematic` و`interpolation` من Rigidbody بوصفها القيم الافتراضية، وتسجّل نفسها في نظام الكائنات المزامنة في اللعبة. بعد ذلك تعيد حساب الحالة كلما أبلغها نظام بتغيير، وفق أول صف ينطبق عليها.
+
+| الحالة | الجاذبية | الوضع الحركي | التصادم مع اللاعب |
+|---|---|---|---|
+| مثبّت ([CVR Attachment](cvr-attachment)) | معطّلة | مفعّل | معطّل إلا في الوضع `DontDisable` |
+| ممسوك | معطّلة | الافتراضي | معطّل إلا في الوضع `DontDisable` |
+| يزامنه لاعب بعيد وهو يمسك به، أو حين لا يدفعه شيء محليًا | معطّلة | مفعّل (مع تعطيل الاستيفاء) | الافتراضي |
+| يطبّق [Physics Influencer](physics-influencer) الجاذبية | معطّلة | الافتراضي | الافتراضي |
+| أي حالة أخرى | الافتراضية | الافتراضي | الافتراضي |
+
+تستثني اللعبة حالة واحدة للكائنات التي يزامنها لاعب بعيد. يظل الوضع الحركي معطّلًا عندما تدفعه بنفسك أو يدفعه كائن تتحكّم فيه، ولمدة 0.3 ثانية بعد توقّف الدفع. ويظل معطّلًا أيضًا لمدة 0.5 ثانية بعد أن يصيبه جسيم صادر منك. بذلك تظل التصادمات المحلية سريعة الاستجابة. كلما تعطّل الوضع الحركي، تُصفّر السرعتان الخطية والزاوية.
+
+يحدّد وضع `CollisionWithPlayer` كيفية استعادة التصادم مع اللاعب.
+
+| الوضع | السلوك |
+|---|---|
+| `DisableWhileHeld` | يعيد التصادم فورًا. |
+| `DontDisable` | يبقي التصادم مفعّلًا طوال الوقت. |
+| `DisableWhileHeldAndColliding` | ينتظر حتى يتوقّف Collider عن التداخل مع اللاعب أو مع مشغّل أو مع طبقة تتجاهل طبقة اللاعب. بعد 0.5 ثانية من التداخل يدفع اللاعب إلى الخارج. |
+
+إذا كان الإمساك والتثبيت نشطين في الوقت نفسه، يُطبّق وضع التصادم الأكثر تقييدًا.
+
+## واجهة البرمجة وقت التشغيل
+
+| العضو | الوصف |
+|---|---|
+| `CurrentUseGravity` | حالة الجاذبية الفعلية، بما في ذلك الجاذبية التي يطبّقها Physics Influencer بقواه الخاصة. |
+| `DefaultUseGravity` | حالة الجاذبية الافتراضية. يمكنك ضبطها. إذا وُجد Physics Influencer على GameObject نفسه، يؤدّي ضبطها إلى تبديل حالة `enableInfluence` فيه. |
+| `CurrentIsKinematic` | حالة الوضع الحركي الحالية. |
+| `DefaultIsKinematic` | حالة الوضع الحركي الافتراضية. يمكنك ضبطها. |
+| `DefaultPlayerCollisionMode` | وضع `CollisionWithPlayer` الافتراضي. يمكنك ضبطه. تبدأ اللعبة بالقيمة `DisableWhileHeld`. |
+| `IsBeingPushed` و`IsPushedByPlayer` و`WasStruck` | تبيّن ما إذا كان شيء محلي قد دفع الكائن أو صدمه مؤخرًا. |
+| `ResetToInitialState()` | يمسح أعلام التثبيت والإمساك والتأثّر والمزامنة، ويعيد تفعيل Physics Influencer وتطبيق القيم الافتراضية. |
+
+يتضمّن التنفيذ الصوري في CCK وصنف اللعبة أيضًا `SetDefaultUseGravity` و`SetDefaultIsKinematic` و`SetDefaultPlayerCollisionMode`. تضع اللعبة وسم `[Obsolete("Fix When Wasm")]` على هذه الدوال وعلى دوال `Get*` و`Is*` الأخرى، لذا استخدم الخصائص.
+
+## صفحات ذات صلة
+
+النوعان المعنيّان هما `ABI.CCK.Components.CVRSharedPhysicsController` و`ABI.CCK.Components.CollisionWithPlayer` في `Assembly-CSharp.dll`. راجع أيضًا [CVR Object Sync](cvr-object-sync) و[CVR Pickup Object](cvr-pickup-object) و[Physics Influencer](physics-influencer).

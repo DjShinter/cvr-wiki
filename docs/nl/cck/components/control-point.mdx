@@ -1,0 +1,33 @@
+---
+title: "Control Point"
+description: "Instellingen voor een veroveringspunt dat bedoeld is om punten door te geven aan een Game Instance Controller. De huidige build van het spel gebruikt deze instellingen niet."
+source: "ABI.CCK.Components.ControlPoint (Assembly-CSharp.dll)"
+sourceHash: "354892348e24"
+---
+
+Een Control Point bevat de instellingen voor een veroveringspunt dat bij een [Game Instance Controller](game-instance-controller) hoort. In de huidige build slaat het spel deze waarden alleen op. Het veroveren van een punt is nog niet geïmplementeerd.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+:::caution
+In zowel de CCK als het spel bevat de klasse alleen configuratievelden en een `Reset()` die `referenceID` genereert. Verder komt de klasse in de spelbestanden alleen voor op de toelatingslijst van het contentfilter en in de lijst met Lua-typen. De huidige build handelt dus geen veroveringen of puntentelling af.
+:::
+
+## Velden
+
+| Naam | Type | Standaard | Beschrijving |
+|------|------|-----------|--------------|
+| `gameInstanceController` | `GameInstanceController` | geen | Controller die meldingen over veroveringen en scores zou moeten ontvangen. |
+| `referenceID` | `string` | GUID bij `Reset()` | Identificatiecode waarmee clients hetzelfde veroveringspunt herkennen. Laat deze staan. |
+| `captureTime` | `float` | `10` | Aantal seconden dat één speler in het gebied moet blijven om het punt te veroveren. |
+| `captureBonusForMultiplePeople` | `bool` | `false` | Bedoeld om de verovering te versnellen als er meerdere spelers in het gebied staan. |
+| `recaptureDelay` | `float` | `30` | Aantal seconden na een verovering voordat het punt opnieuw kan worden veroverd. |
+| `scorePerSecond` | `int` | `1` | Punten per seconde voor het team dat het punt in handen heeft. |
+
+## Zie ook
+
+Zie [Game Instance Controller](game-instance-controller), [Combat System](combat-system) en [Score Board Controller](score-board-controller).
+
+## Bron
+
+`ABI.CCK.Components.ControlPoint` in `Assembly-CSharp.dll`.

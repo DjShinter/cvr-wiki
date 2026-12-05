@@ -1,0 +1,32 @@
+---
+title: "CVR Blitter Controller"
+description: "여러 CVR Blitter 컴포넌트를 지정한 순서대로 실행합니다."
+source: "ABI.CCK.Components.CVRBlitterController (Assembly-CSharp.dll)"
+sourceHash: "00862896d278"
+---
+
+여러 [CVR Blitter](cvr-blitter) 컴포넌트가 서로의 결과에 의존할 때 CVR Blitter Controller를 사용하세요. 각 컴포넌트가 따로 실행되는 대신 메인 카메라가 렌더링하기 전에 지정한 순서대로 실행됩니다.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## 필드
+
+| 이름 | 타입 | 설명 |
+|---------------|--------------------|-------------|
+| `cvrBlitters` | `List<CVRBlitter>` | 실행할 CVR Blitter를 순서대로 지정합니다. 빈 항목은 건너뜁니다. |
+
+## 동작
+
+컨트롤러는 `Awake`에서 목록의 각 CVR Blitter에 `SetupBlitterForExternalControl()`을 호출합니다. 호출을 받은 CVR Blitter는 자신이 등록한 `Camera.onPreRender` 핸들러를 제거합니다. 컨트롤러는 활성화된 동안 자신이 `Camera.onPreRender`를 구독하고, 렌더링하는 카메라가 `Camera.main`이면 목록 순서대로 각 CVR Blitter의 `Execute`를 호출합니다.
+
+콘텐츠를 보는 플레이어의 콘텐츠 필터가 해당 콘텐츠의 카메라를 차단하면 게임은 이 컴포넌트도 제거합니다(`Removable.Cameras` 규칙).
+
+[CVR Material Data Provider](cvr-material-data-provider) 같은 다른 렌더링 컴포넌트와 함께 실행 순서를 지정하려면 [CVR Render Controller](cvr-render-controller)를 사용하세요.
+
+## 관련 문서
+
+[CVR Blitter](cvr-blitter), [CVR Render Controller](cvr-render-controller), [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater)를 참고하세요.
+
+## 소스
+
+`ABI.CCK.Components.CVRBlitterController`는 `Assembly-CSharp.dll`에 있습니다.

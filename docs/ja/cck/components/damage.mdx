@@ -1,0 +1,55 @@
+---
+title: "Damage"
+description: "コライダーやパーティクルシステムに Combat System 用のダメージを設定します。ダメージ倍率、距離減衰、継続ダメージを調整できます。"
+tags: [cck, components, gameplay, combat]
+source: "ABI.CCK.Components.Damage (Assembly-CSharp.dll)"
+sourceHash: "635423b43261"
+---
+
+`Damage` は、接触した相手に与えるダメージを設定するコンポーネントです。トリガーコライダーや衝突を有効にしたパーティクルシステムに付けるか、[CVR Damage Raycaster](cvr-damage-raycaster) と一緒に付けてください。CVR Damage Raycaster にはこのコンポーネントが必須です。[Combat System](combat-system) に参加しているプレイヤーや、[Object Health](object-health) が付いたオブジェクトなど、体力を持つ対象が接触するとダメージを受けます。
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## フィールド
+
+| 名前 | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `damageType` | `DamageType` | `Stack` | ダメージがどのゲージに入るかを指定します。詳細は後述します。 |
+| `damageAmount` | `float` | `10` | 接触時に一度だけ与えるダメージです。負の値を指定すると回復します。 |
+| `damageOverTimeAmount` | `float` | `0` | 1 秒あたりの継続ダメージです。 |
+| `damageOverTimeDuration` | `float` | `0` | 接触してから継続ダメージが続く秒数です。 |
+| `damageOverTimeContact` | `bool` | `false` | トリガーに接触している間も、毎フレーム継続ダメージを適用します。 |
+| `healthMultiplier` | `float` | `1` | 体力に対するダメージの倍率です。 |
+| `armorMultiplier` | `float` | `1` | アーマーに対するダメージの倍率です。 |
+| `shieldMultiplier` | `float` | `1` | シールドに対するダメージの倍率です。 |
+| `enableFalloff` | `bool` | `false` | 距離に応じてダメージを減らします。 |
+| `falloffDistance` | `float` | `5` | 減衰カーブの終点に達する距離です。 |
+| `falloffCurve` | `AnimationCurve` | 1 から 0 への直線 | `distance / falloffDistance` の位置でカーブを評価し、ダメージの倍率を求めます。 |
+| `falloffEffectDamageOverTime` | `bool` | `false` | 継続ダメージにも距離減衰を適用します。 |
+
+### ダメージの種類
+
+| 値 | 効果 |
+| --- | --- |
+| `Stack`（0） | シールド、アーマー、体力の順に、各ゲージの倍率でダメージを適用します。 |
+| `Shield`（1） | シールドだけに適用します。 |
+| `Armor`（2） | アーマーだけに適用します。 |
+| `Health`（3） | 体力だけに適用します。 |
+
+## 動作
+
+`Damage` は、受け手側の `Health` コンポーネント（Combat System または Object Health）が参照する設定です。受け手は、接触した相手のコライダーやパーティクルシステムから `Damage` を `GetComponentInParent` で探し、その設定に従ってダメージを適用します。
+
+| イベント | 効果 |
+| --- | --- |
+| トリガー進入時 | `damageAmount` のダメージを一度与えます。`damageOverTimeAmount` が 0 以外なら、`damageOverTimeDuration` 秒間の継続ダメージも開始します。 |
+| トリガー滞在時 | `damageOverTimeContact` がオンなら、毎フレーム `damageOverTimeAmount * deltaTime` のダメージを与えます。 |
+| パーティクル衝突時 | 受け手に当たったパーティクルが、衝突地点でダメージを与えます。 |
+
+距離減衰では、ダメージ源から受け手までの距離を測り、`falloffDistance` を上限とします。受け手が Combat System の場合は、ローカルプレイヤーの位置を使います。
+
+ダウン中の対象はダメージを受けません。Combat System では、フレンドリーファイアがオフの場合、同じチームのプレイヤーからのダメージは無視されます。
+
+## 関連項目
+
+このコンポーネントを付けた弾を発射するには、通常 [Gun Controller](gun-controller) を使います。関連する型は `Assembly-CSharp.dll` の `ABI.CCK.Components.Damage` と `ABI.CCK.Scripts.Health` です。

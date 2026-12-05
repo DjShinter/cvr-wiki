@@ -1,0 +1,54 @@
+---
+title: "Avatare"
+description: "Wie ChilloutVR den Animator eines Avatars steuert, von Kernparametern, Handgesten und Override-Slots bis zu OSC-Gesichtstracking, Parameter-Streams, Parameter-Schreibzugriffen und AAS-Synchronisierung."
+tags: [avatars, runtime, animator, overview]
+sourceHash: "343d6b6561af"
+---
+
+Hier findest du, was mit deinem Avatar passiert, sobald er im Spiel läuft. Du erfährst, welche Parameter das Spiel an deinem `Animator` setzt, wie ihre Werte andere Spieler erreichen, was die einzelnen Gestenwerte bedeuten und welche Override-Slots und Layer das Spiel verwendet. Die Seiten zeigen auch, auf welchen Wegen sich Parameter ändern lassen.
+
+Die meisten Anleitungen nennen die üblichen Kernparameter (`MovementX`, `MovementY`, `Emote`, `Grounded`, `GestureLeft`, `GestureRight` und ähnliche). Das Spiel steuert aber auch `Swimming`, `AFK`, `IsLocal`, `IsFriend`, `DistanceTo`, `VelocityX/Y/Z`, `IsAnimatorEnabled` und weitere Parameter, wenn du sie mit dem passenden Namen und Typ anlegst.
+
+## Referenz
+
+<CardGrid>
+  <LinkCard
+    title="Animator-Parameter"
+    description="Die 25 Kernparameter, wie sie andere Spieler erreichen, das Präfix # für lokale Parameter und der Zugriff aus Lua."
+    href="/avatars/animator-parameters/"
+  />
+  <LinkCard
+    title="Handgesten"
+    description="Gestenwerte von -1 bis 6, ihre Eingabe je nach Controller-Typ und ihre Zuordnung bei blockierten Avataren."
+    href="/avatars/hand-gestures/"
+  />
+  <LinkCard
+    title="Override-Slots und Layer"
+    description="Override-Slots für Emotes und Toggles, eigene Sitz- und Todesanimationen, Layer-Namen und das Abschalten der Hand-Layer bei Legacy-Emotes."
+    href="/avatars/override-slots-and-layers/"
+  />
+  <LinkCard
+    title="Gesichtstracking per OSC"
+    description="Wie OSC-Floats den Animator und das Gesichtstracking versorgen und welche Namen für Augen und Unified Expressions gelten."
+    href="/avatars/osc-face-tracking/"
+  />
+  <LinkCard
+    title="Parameter-Streams"
+    description="Alle Quellen, die du über CVRParameterStreamEntry mit einem Animator-Parameter verbinden kannst."
+    href="/avatars/parameter-streams/"
+  />
+  <LinkCard
+    title="Parameter-Schreibzugriffe"
+    description="Welche Wege Avatar-Parameter schreiben (OSC, Menüs, Streams, Driver, Contacts, Sensors, Lua, WASM) und welche davon synchronisieren."
+    href="/avatars/parameter-setters/"
+  />
+  <LinkCard
+    title="AAS-Synchronisierung und Profile"
+    description="Das Budget von 3200 Bit, das Synchronisierungslayout, Namensendungen für AAS-Menüeinträge und die Regeln für Profile."
+    href="/avatars/aas-bookkeeping/"
+  />
+</CardGrid>
+
+<Aside type="note" title="Quelle">
+Die Parameternamen stammen aus `ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions` in `Assembly-CSharp.dll`. Im Feld `source:` steht jeweils die Klasse aus dem Spiel, die auf der Seite beschrieben wird.
+</Aside>

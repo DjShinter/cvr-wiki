@@ -1,0 +1,90 @@
+---
+title: "Object Health"
+description: "GameObject に体力、アーマー、シールドを付けて Damage コンポーネントからダメージを受けられるようにし、自動回復、リスポーン時の動作、ダメージ数値の表示を設定します。"
+tags: [cck, components, gameplay, combat]
+source: "ABI.CCK.Components.ObjectHealth (Assembly-CSharp.dll)"
+sourceHash: "178e2a1dfd68"
+---
+
+Object Health を使うと、射撃の的や木箱、壊せるプロップなど、任意のオブジェクトにダメージを与えられます。[Damage](damage) コンポーネントからダメージを受け、自動回復も設定できます。体力がゼロになるとダウンします。その後に破壊するか、一定時間後やラウンドの切り替わりにリスポーンさせるかは、Down Behavior で設定します。
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+`ObjectHealth` は、[Combat System](combat-system) がプレイヤーにも使う CCK の基底クラス `Health`（`ABI.CCK.Scripts.Health`）を継承します。以下の残量、自動回復、UI に関するフィールドはいずれも `Health` のものです。
+
+## 体力、アーマー、シールド
+
+| 名前 | 既定値 | 説明 |
+| --- | --- | --- |
+| `referenceID` | 新しい GUID | `Reset()` で生成されます。読み込み時にゲームがインスタンスごとの ID に置き換えます。 |
+| `healthBaseAmount` | `100` | 開始時とリスポーン後の体力です。 |
+| `healthMaxAmount` | `100` | 体力の上限です。 |
+| `healthRegenerationDelay` | `0` | 最後にダメージを受けてから自動回復が始まるまでの秒数です。 |
+| `healthRegenerationRate` | `0` | 1 秒あたりに回復する体力です。`0` にすると自動回復が無効になります。 |
+| `healthRegenerationCap` | `0` | 体力がこの値に達すると自動回復が止まります。 |
+| `armorBaseAmount`、`armorMaxAmount` | `0` | 体力と同様の設定をアーマーに適用します。 |
+| `armorRegenerationDelay`、`armorRegenerationRate`、`armorRegenerationCap` | `0` | アーマーの自動回復を設定します。 |
+| `shieldBaseAmount`、`shieldMaxAmount` | `0` | 体力と同様の設定をシールドに適用します。 |
+| `shieldRegenerationDelay`、`shieldRegenerationRate`、`shieldRegenerationCap` | `0` | シールドの自動回復を設定します。 |
+
+これらの値の型はすべて `float` です。自動回復は、オブジェクトがダウンしていない間だけ働きます。
+
+## ダメージ数値（UI）
+
+CCK 4.0.2 で追加されました。
+
+| 名前 | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `enableDamageNumbers` | `bool` | `false` | ダメージを与えるたびに、命中した位置に数値を浮かべて表示します。 |
+| `customDamageNumbers` | `bool` | `false` | 下記のシートと色を使うダメージ数値用のパーティクルシステムを、オブジェクトごとに生成します。 |
+| `damageNumberSheet` | `Texture2D` | なし | 数字のスプライトシートです。CCK にはサンプルとして `numbers.png` と `numbers_alternative.png` が `Assets/CVR.CCK/Assets/Textures/` に入っています。 |
+| `damageColor` | `Color` | 赤 | ダメージの表示色です。 |
+| `healingColor` | `Color` | 緑 | 回復（負のダメージ）の表示色です。 |
+
+## ダウン後の動作
+
+| 名前 | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `downBehavior` | `DownBehavior` | `Destroy` | 体力がゼロになった後の動作です。 |
+| `respawnTime` | `float` | `10` | `RespawnAfterTime` でリスポーンするまでの秒数です。 |
+| `respawnPoint` | `Transform` | なし | リスポーン時の移動先です。未設定ならその場にとどまります。 |
+| `connectedGameInstance` | `GameInstanceController` | なし | ラウンドやゲームの開始・終了に合わせてリスポーンさせる場合に必要です。 |
+
+| `DownBehavior` | 動作 |
+| --- | --- |
+| `Destroy`（0） | `Respawn()` が実行されると GameObject を破壊します。このモードでは自動で呼び出されないので、`downEvent` などから自分で `Respawn()` を呼び出してください。 |
+| `RespawnAfterTime`（1） | ダウンから `respawnTime` 秒後にリスポーンします。 |
+| `RespawnOnRoundStart`（2） | 接続先のコントローラーがラウンドを開始するとリスポーンします。 |
+| `RespawnOnRoundEnd`（3） | ラウンドが終わるとリスポーンします。 |
+| `RespawnOnGameStart`（4） | ゲームが始まるとリスポーンします。 |
+| `RespawnOnGameEnd`（5） | ゲームが終わるとリスポーンします。 |
+| `Manual`（6） | `Respawn()` を呼び出したときだけリスポーンします。 |
+
+:::note
+ダウンした時点では、ダウン状態に切り替わり、`downEvent` が発火するだけです。以降の処理は `Respawn()` が行います。まず体力、アーマー、シールドを基準値に戻します。次に、`Destroy` なら GameObject を破壊し、時間やラウンド、ゲームに連動する設定なら `respawnPoint` に移動します。`Manual` の場合は破壊も移動も行いません。最後に `respawnEvent` が発火します。
+:::
+
+## イベント
+
+| 名前 | 発火するタイミング |
+| --- | --- |
+| `downEvent` | 体力がゼロになったときです。 |
+| `respawnEvent` | オブジェクトがリスポーンしたときです。 |
+
+`Health` には、Inspector に表示されない `damageReceivedEvent` もあります。正のダメージを受けるたびに、ゲームがこのイベントを呼び出します。3 つのイベントはいずれも、コンテンツフィルターによる UnityEvent のチェックを受けます。
+
+## メソッド
+
+| 名前 | 説明 |
+| --- | --- |
+| `Respawn()` | 上記の設定に従ってオブジェクトをリスポーンさせます。[CVR Interactable](cvr-interactable) や UnityEvent から呼び出してください。 |
+
+## 注意点
+
+`Damage` は、トリガーとの接触やパーティクルの衝突を通じてダメージを伝えるため、オブジェクトにコライダーを付けてください。ゲームはオブジェクト自身の `Collider` を検索対象として登録するので、[CVR Damage Raycaster](cvr-damage-raycaster) のレイキャストでも命中を検出できます。
+
+ダメージはクライアントごとにローカルで適用されます。
+
+## 関連項目
+
+ラウンドやゲームの開始・終了に合わせてリスポーンさせるには、[Game Instance Controller](game-instance-controller) が必要です。該当する型は `Assembly-CSharp.dll` の `ABI.CCK.Components.ObjectHealth` と `ABI.CCK.Scripts.Health` です。

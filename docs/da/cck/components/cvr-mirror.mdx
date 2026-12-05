@@ -1,0 +1,59 @@
+---
+title: "CVR Mirror"
+description: "Spejlkomponent med indstillinger for opløsning, reflekterede lag, spring mellem billeder, occlusion culling og fravalg af pixellys."
+tags: [cck, components, rendering, worlds]
+source: "CVRMirror (Assembly-CSharp.dll)"
+sourceHash: "0735d6245a67"
+---
+
+CVR Mirror gengiver en plan refleksion på det mesh, komponenten sidder på. Tag udgangspunkt i CCK's spejlprefabs, eller brug knappen **Setup Mirror** i Inspector. Vælg derefter, hvilke lag spejlet skal reflektere.
+
+<Badge text="Tilladt i verdener" variant="success" />
+
+## Opsætning
+
+Spejlet kræver en `MeshRenderer` og et `MeshFilter` på samme GameObject. Hvis de mangler, deaktiverer Inspector komponenten og viser to knapper.
+
+| Knap | Resultat |
+|---|---|
+| **Setup Mirror** | Tilføjer en quad med materialet `Mirror`, skalerer et objekt i enhedsstørrelse til 3 gange 2, reflekterer spillere og verden (lagmaske `3841`) og bruger skyboxen som baggrund. |
+| **Setup Cutout Mirror** | Samme opsætning med materialet `Mirror_Cutout`. Spejlet reflekterer kun spillere (`3840`) og bruger en gennemsigtig baggrund, så kun spillerne kan ses. |
+
+Quadens hvide side reflekterer. I editoren skifter materialer med shaderen `FX/MirrorReflection` eller `Alpha Blend Interactive/MirrorReflection` til den indbyggede spejlshader.
+
+## Felter
+
+| Navn | Type | Standardværdi | Beskrivelse |
+|---|---|---|---|
+| `m_DisablePixelLights` | `bool` | `true` | Slår pixellys fra, mens refleksionen renderes. Det er realtidslys, der beregnes pr. pixel. |
+| `m_TextureSize` | `int` | `4096` | Maksimal størrelse for refleksionsteksturen. Den begrænses også af spillerens skærmstørrelse og indstillingen **max mirror resolution**. |
+| `m_ReflectLayers` | `LayerMask` | Everything | Lag, som refleksionskameraet renderer. **Reflect Players** vælger `PlayerLocal`, `PlayerClone`, `PlayerNetwork` og `MirrorReflection`. **Reflect Players & World** tilføjer `Default`. |
+| `m_UseOcclusionCulling` | `bool` | `false` (CCK) | Bruger Unitys occlusion culling på refleksionskameraet. Spillet slår det altid fra for ældre spejle. |
+| `m_ClearFlags` | `MirrorClearFlags` | `Skybox` | `Skybox` (1) eller `Color` (2). |
+| `m_CustomSkybox` | `Material` | ingen | Skybox i tilstanden `Skybox`. Lader du feltet stå tomt, deaktiveres refleksionskameraets egen skyboxkomponent. |
+| `m_CustomColor` | `Color` | `(19, 30, 47)` | Baggrund i tilstanden `Color`. Brug en helt gennemsigtig farve til spejle, hvor kun spillerne skal vises. |
+| `m_ClipPlaneOffset` | `float` | `0.001` | Flytter refleksionens klippeplan væk fra overfladen. |
+| `m_framesNeededToUpdate` | `int` | `0` | Antal billeder mellem hver rendering. `0` og `1` renderer hvert billede, `2` renderer hvert andet billede og så videre. |
+| `m_ignoreLegacyBehaviour` | `bool` | `true` på nye komponenter | Når feltet er slået fra, behandles spejlet som et ældre spejl (se nedenfor). Feltet er slået til, når du tilføjer et spejl. |
+
+## Ældre spejle
+
+På spejle fra ældre indhold er `m_ignoreLegacyBehaviour` slået fra. I `Start` slår spillet occlusion culling fra, nulstiller klippeplanets forskydning til `0.001`, fjerner lagene `UI` (5) og `CVRReserved3` (15) fra lagmasken og slår altid `PlayerLocal` (8), `PlayerClone` (9) og `PlayerNetwork` (10) til.
+
+For disse spejle viser Inspector advarslen **Legacy** og knappen **Upgrade**. Når du opgraderer, anvender CCK de samme lagændringer én gang og slår `m_ignoreLegacyBehaviour` til. Derefter kan du frit redigere lagene.
+
+## Sådan virker komponenten under kørsel
+
+Spejle i verdener flyttes til lag `14` (`CVRReserved2`). Det lag fjernes fra spejlenes lagmaske, så de ikke reflekterer hinanden. Spejlet, der vises ved kalibrering af helkropssporing, bruger lag `15`. Et spejl renderes kun for kameraer, der kan se dets lag, og kun mens dets Renderer og materiale er aktive.
+
+Refleksionerne renderes til en midlertidig `ARGBHalf`-tekstur pr. øje med bindingerne `_ReflectionTexLeft` og `_ReflectionTexRight`. Ved monovisning springes højre øje over. MSAA styres af spillerens indstilling **mirror MSAA**. Ved `0` følger MSAA kameraets måltekstur eller projektets kvalitetsindstillinger. Ændrer spilleren spejlopløsningen eller spejlets MSAA, oprettes teksturerne på ny.
+
+Spejlet registreres også i systemet for øjenbevægelser, så avatarer kan kigge på spillere, de ser i spejlet. Inspector i CCK advarer dig, hvis et spejl med den nye adfærd reflekterer laget `Camera Only` (12).
+
+## Relaterede sider
+
+Se [CVR Camera Helper](cvr-camera-helper) og [CVR Skybox Manipulator](cvr-skybox-manipulator).
+
+## Kilde
+
+`CVRMirror` i `Assembly-CSharp.dll` og `ABI.CCK.Components.CCK_CVRMirrorEditor` i `Assembly-CSharp-Editor.dll`.

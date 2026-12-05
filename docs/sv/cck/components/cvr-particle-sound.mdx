@@ -1,0 +1,42 @@
+---
+title: "CVR Particle Sound"
+description: "Spelar upp ett slumpmässigt ljudklipp där en partikel skapas eller försvinner."
+source: "ABI.CCK.Components.CVRParticleSound (Assembly-CSharp.dll)"
+sourceHash: "616a68c44156"
+---
+
+CVR Particle Sound bevakar ett Particle System och spelar upp ett slumpmässigt [ljudklipp](https://docs.unity3d.com/ScriptReference/AudioClip.html) där en partikel skapas eller försvinner. Använd komponenten om ljudet ska komma från enskilda partiklar, till exempel gnistor eller träffeffekter, i stället för från objektet som avger dem.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+Komponenten tillhör den borttagbara kategorin `Audio`. Spelare vars innehållsfilter tar bort ljud hör därför inget från den.
+
+## Fält
+
+| Namn | Typ | Standardvärde | Beskrivning |
+|-----|-----|--------------|-------------|
+| `particleSystem` | `ParticleSystem` | | Partikelsystemet som ska bevakas. Obligatoriskt. |
+| `spawnSound` | `AudioClip[]` | | För varje ny partikel väljs ett klipp slumpmässigt ur listan. Lämna listan tom om nya partiklar ska vara tysta. |
+| `spawnPlaybackVolume` | `float` | `1` | Ljudvolym när partiklar skapas. |
+| `spawnAudioSourceReference` | `AudioSource` | | Valfri AudioSource vars inställningar för avståndsdämpning, 3D-inblandning och övrigt 3D-ljud används när partiklar skapas. |
+| `minSpawnAudioPitch` | `float` | `1` | Lägsta slumpmässiga tonhöjd när partiklar skapas. |
+| `maxSpawnAudioPitch` | `float` | `1` | Högsta slumpmässiga tonhöjd när partiklar skapas. |
+| `dieSound` | `AudioClip[]` | | När en partikel försvinner väljs ett klipp slumpmässigt ur listan. Lämna listan tom om partiklar ska försvinna utan ljud. |
+| `diePlaybackVolume` | `float` | `1` | Ljudvolym när partiklar försvinner. |
+| `dieAudioSourceReference` | `AudioSource` | | Valfri AudioSource vars inställningar används när partiklar försvinner. |
+| `minDieAudioPitch` | `float` | `1` | Lägsta slumpmässiga tonhöjd när partiklar försvinner. |
+| `maxDieAudioPitch` | `float` | `1` | Högsta slumpmässiga tonhöjd när partiklar försvinner. |
+
+Spelets klass har också det booleska fältet `simulateSpeedOfSound`, som fördröjer uppspelningen beroende på avståndet. CCK serialiserar aldrig fältet, så det förblir `false` i allt du laddar upp.
+
+## Beteende
+
+Vid `Start` väljer spelet hur ljudet ska dirigeras. Under en [CVR Avatar](cvr-avatar) används `Avatar`, under en [CVR Spawnable](cvr-spawnable) används `Spawnable` och annars används `World`. Om båda komponenterna finns har spawnablen företräde. Valet styr vilken volymkategori och vilka ljudfilter som gäller. Komponenten tar sedan bort sig själv om `particleSystem` saknas eller om partikelsystemet simulerar i `Custom` utan en transformkomponent som anger koordinatsystemet.
+
+Vid varje `Update` jämför komponenten partiklarnas frövärden med dem från föregående bildruta. En ny partikel spelar upp ett ljud och en partikel som försvunnit spelar upp ett annat. Spelet använder sin hanterare för engångsljud och väljer en slumpmässig tonhöjd mellan minimi- och maximivärdet. Om partikelsystemet simulerar i `Local` eller `Custom` läggs ljudet under den tillhörande transformkomponenten så att det följer partiklarna. I `World` spelas det upp på en fast position i världskoordinater.
+
+Du kan förhandslyssna i Play Mode eftersom CCK:s `Update` i redigeraren använder `AudioSource.PlayClipAtPoint`. Tonhöjd och inställningar från referensljudkällorna används först i spelet, så förhandslyssningen kan låta annorlunda än det du laddar upp.
+
+## Relaterat
+
+Komponenten är `ABI.CCK.Components.CVRParticleSound` i `Assembly-CSharp.dll`. Se [CVR Audio Driver](cvr-audio-driver) och [CVR Audio Material Parser](cvr-audio-material-parser) för andra sätt att styra ljud från ditt innehåll.

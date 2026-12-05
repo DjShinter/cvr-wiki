@@ -1,0 +1,70 @@
+---
+title: "CVR Advanced Avatar Settings Trigger"
+description: "Triggerområde på den lokale avataren som endrer parametere i Advanced Avatar Settings når en CVR Pointer går inn, blir værende eller forlater området."
+source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger (Assembly-CSharp.dll)"
+sourceHash: "0eb2b888ba3c"
+---
+
+Legg denne komponenten på avataren din hvis du vil at en [CVR Pointer](cvr-pointer) skal endre en parameter i Advanced Avatar Settings ved kontakt med et område. Du kan velge én enkel overstyring eller kjøre egne oppgavelister når pekeren går inn, når den går ut, og mens den er inne.
+
+<Badge text="Whitelisted: Local avatar" variant="success" />
+
+I menyen Add Component heter den «CVR Advanced Avatar Trigger». Hvert GameObject kan bare ha én slik komponent (`[DisallowMultipleComponent]`).
+
+## Slik kjører spillet komponenten
+
+Klassen i spillet arver fra `CVRTrigger`. I `Start` kaller den `TriggerToContact.Create`, som deaktiverer triggerkomponenten og legger til en `ContactReceiver` på samme GameObject. Mottakeren er bare lokal og har en cyanfarget gizmo.
+
+Hvis GameObject har en Collider, kopierer mottakeren formen på den. Spillet deaktiverer så Collider hvis ingen annen komponent ser ut til å bruke den. Uten en Collider får mottakeren en boksform basert på `areaOffset` og `areaSize`. I begge tilfeller følger området beinet eller GameObject det er lagt under.
+
+`isLocalInteractable` og `isNetworkInteractable` blir til `allowSelf` og `allowOthers` på mottakeren. `allowedTypes` blir mottakerens kollisjonstagger.
+
+## Felt
+
+| Navn | Type | Standardverdi | Beskrivelse |
+| --- | --- | --- | --- |
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Størrelse på boksen når objektet mangler en Collider. |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | Boksens forskyvning fra GameObject. |
+| `settingName` | `string` | | Parameteren som endres i enkel modus. |
+| `settingValue` | `float` | `0` | Verdien som settes i enkel modus. |
+| `useAdvancedTrigger` | `bool` | `false` | Når feltet er av, overstyrer én oppgave `settingName` med `settingValue` idet pekeren går inn. Når feltet er på, kjøres oppgavelistene nedenfor. |
+| `isLocalInteractable` | `bool` | `true` | Dine egne pekere kan utløse triggeren. |
+| `isNetworkInteractable` | `bool` | `true` | Andre spilleres pekere kan utløse triggeren. |
+| `allowParticleInteraction` | `bool` | `false` | Partikkelsystemer med en `CVRPointer` kan utløse triggeren. |
+| `allowedPointer` | `List<CVRPointer>` | tom | Bestemte pekere som kan utløse triggeren. |
+| `allowedTypes` | `string[]` | tom | Tillatte tekstverdier for `CVRPointer.type`. |
+| `enterTasks` / `exitTasks` | oppgaveliste | tom | Kjøres når en peker går inn i eller forlater området (avansert modus). |
+| `stayTasks` | oppgaveliste | tom | Kjøres for hvert bilde mens en peker er i området (avansert modus). |
+| `sampleDirection` | `SampleDirection` | `XPositive` | Aksen `SetFromPosition` bruker til å måle posisjonen. Verdiene er `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive` og `ZNegative`. |
+
+`CVRTrigger` og oppgaveklassene i spillet har også `settingIndex`. Spillet slår opp indeksen i kjøremiljøet, og CCK serialiserer den ikke.
+
+## Oppgaver når pekeren går inn eller ut
+
+| Felt | Standardverdi | Beskrivelse |
+| --- | --- | --- |
+| `settingName` | | Parameteren som skal endres. |
+| `settingValue` | `0` | Verdien som `updateMethod` bruker. |
+| `delay` | `0` | Antall sekunder å vente før oppgaven kjøres. |
+| `holdTime` | `0` | Antall sekunder pekeren må være i området før oppgaven kjøres. |
+| `updateMethod` | `Override` | `Override` (1) setter verdien. `Add` (2) og `Subtract` (3) øker eller senker verdien med `settingValue`. `Toggle` (4) setter `settingValue` når parameteren er `0`, ellers setter den `0`. `SetFromPointer` (5) bruker verdien fra pekeren. |
+
+## Oppgaver mens pekeren er inne
+
+| Felt | Standardverdi | Beskrivelse |
+| --- | --- | --- |
+| `settingName` | | Parameteren som skal endres. |
+| `minValue` / `maxValue` | `0` / `1` | Verdiområdet som `SetFromPosition` gir. |
+| `updateMethod` | `SetFromPosition` | `SetFromPosition` (1) regner om pekerens posisjon langs `sampleDirection` til en verdi fra `minValue` til `maxValue`. `Add` (2) og `Subtract` (3) legger til eller trekker fra `minValue` per sekund. `SetFromDistance` (4) bruker hvor nær pekeren er mottakeren. `SetFromPointer` (5) bruker verdien fra pekeren. |
+
+:::note
+For oppgavene `Add` og `Subtract` som kjøres mens pekeren er inne, skalerer spillet `minValue` med `Time.deltaTime`. `maxValue` brukes ikke her, så oppgi endringen per sekund i `minValue`.
+:::
+
+## Se også
+
+Se [CVR Pointer](cvr-pointer), [CVR Toggle State Trigger](cvr-toggle-state-trigger) og [CVR Spawnable Trigger](cvr-spawnable-trigger).
+
+## Kilde
+
+`ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger`, `ABI.CCK.Components.CVRTrigger`, `ABI.CCK.Components.CVRTriggerTask`, `ABI.CCK.Components.CVRTriggerTaskStay` og `NAK.Contacts.TriggerToContact`, alle i `Assembly-CSharp.dll`.

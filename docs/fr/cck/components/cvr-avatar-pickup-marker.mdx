@@ -1,0 +1,43 @@
+---
+title: "CVR Avatar Pickup Marker"
+description: "Ancien marqueur de présentation d’avatar désormais pris en charge par CVR Content Placard. Utilisez CVR Content Placard dans vos nouveaux mondes."
+source: "ABI.CCK.Components.CVRAvatarPickupMarker (Assembly-CSharp.dll)"
+sourceHash: "656fefd61d14"
+---
+
+CVR Avatar Pickup Marker indique un emplacement dans un monde où les joueurs peuvent prévisualiser un avatar puis l’adopter. Depuis le CCK 4.0.2, ce composant est obsolète et le jeu s’appuie sur [CVR Content Placard](cvr-content-placard) pour en assurer le fonctionnement.
+
+<Badge text="Whitelisted: Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+
+## Statut
+
+Le CCK 4.0.2 masque le composant dans le menu Add Component avec le commentaire « Deprecated, use CVRContentPlacard instead ». L’inspecteur affiche le même avertissement à côté du bouton **Convert to CVRContentPlacard**. Cliquez sur ce bouton pour ajouter un `CVRContentPlacard` ou réutiliser celui qui est déjà présent. La conversion lui affecte `contentType = Avatar` et le même GUID, puis retire le marqueur. Vous pouvez annuler la conversion et l’appliquer à plusieurs objets à la fois.
+
+Les marqueurs déjà placés continuent de fonctionner. Dans `Start`, le jeu ajoute un `CVRContentPlacard` au même GameObject, lui affecte le type `PlacardContentType.Avatar` et le GUID `avatarGuid`, puis lui transmet tous les appels de méthodes.
+
+## Champs
+
+| Nom          | Type     | Description |
+|--------------|----------|-------------|
+| `avatarGuid` | `string` | GUID de l’avatar à afficher. |
+
+## Méthodes
+
+| Nom | Description |
+|------|-------------|
+| `ShowAvatarDetailsPage()` | Ouvre la fiche détaillée de l’avatar dans le menu principal (méthode `OpenDetails()` de la fiche). |
+| `ChangeAvatar()` | Fait adopter l’avatar au joueur local (méthode `PrimaryAction()` de la fiche). |
+| `TrySetGuid(string)` | Associe la fiche à un autre avatar. Renvoie le résultat de `TrySetContent`. Disponible uniquement dans la classe du jeu. |
+| `SetGuid(string)` | Ancienne méthode qui appelle `TrySetGuid` sans en renvoyer le résultat. |
+
+:::tip[Details page rate limit]
+Il faut attendre au moins trois secondes entre deux ouvertures d’une fiche détaillée. Ce délai est commun à tous les marqueurs et à toutes les fiches.
+:::
+
+## Voir aussi
+
+Consultez [CVR Content Placard](cvr-content-placard), [Spawnable Pickup Marker](spawnable-pickup-marker) et [CVR Portal Marker](cvr-portal-marker).
+
+## Source
+
+`ABI.CCK.Components.CVRAvatarPickupMarker` dans `Assembly-CSharp.dll` et `ABI.CCK.Components.CCK_CVRAvatarPickupMarkerEditor` dans `Assembly-CSharp-Editor.dll`.

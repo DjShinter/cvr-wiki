@@ -1,0 +1,71 @@
+---
+title: "CVR Movement Driver"
+description: "Move um Rigidbody como uma criatura com pernas ou um veículo, usando componentes CVR Leg e controle de velocidade PID."
+tags: [cck, components, locomotion, physics]
+source: "ABI.CCK.Components.CVRMovementDriver (Assembly-CSharp.dll)"
+sourceHash: "b6ef8e32b8e9"
+---
+
+O CVR Movement Driver move um Rigidbody a partir das entradas de aceleração, movimento lateral e direção. Controladores PID ajustam a velocidade enquanto um conjunto de [CVR Legs](cvr-leg) sustenta o corpo. Se houver um assento com bloqueio de controles no objeto ou em um filho, quem se sentar nele pode comandar o movimento com seus próprios controles.
+
+<Badge text="Whitelisted: Props" variant="success" />
+
+O componente exige um [Rigidbody](https://docs.unity3d.com/ScriptReference/Rigidbody.html) no mesmo GameObject (`[RequireComponent(typeof(Rigidbody))]`). Adicione-o pelo nome, pois ele fica oculto no menu **Add Component**.
+
+## Campos
+
+### Configuração
+
+| Nome | Tipo | Padrão | Descrição |
+|---|---|---|---|
+| `Legs` | `List<CVRLeg>` | vazio | Pernas que aplicam sua força de sustentação a esse Rigidbody a cada passo da física. |
+
+### Velocidade
+
+| Nome | Tipo | Padrão | Descrição |
+|---|---|---|---|
+| `MaxForwardSpeed` | `float` | `10` | Velocidade máxima para a frente, em m/s. |
+| `MaxBackwardSpeed` | `float` | `10` | Velocidade máxima em marcha a ré, em m/s. |
+| `MaxSidewaysSpeed` | `float` | `10` | Velocidade lateral máxima no eixo X local, em m/s. |
+| `timeToTopSpeed` | `float` | `2` | Tempo em segundos para a velocidade alvo subir de zero até o máximo. |
+| `timeToZeroSpeed` | `float` | `1` | Tempo em segundos para a velocidade alvo voltar a zero quando a entrada cessa. |
+| `steerForce` | `float` | `100` | Torque em torno do eixo vertical local por unidade de entrada de direção. |
+
+### Entrada
+
+| Nome | Tipo | Padrão | Descrição |
+|---|---|---|---|
+| `inputAccelerate` | `float` | `0` | De `-1` a `1`. Valores positivos movem para a frente e negativos movem para trás. |
+| `inputSteering` | `float` | `0` | De `-1` a `1`. Aplicado diretamente como torque. |
+| `inputStrafe` | `float` | `0` | De `-1` a `1`. Movimento lateral. |
+| `useDefaultCarControls` | `bool` | `false` | Lê as entradas do jogador local sentado (veja abaixo). |
+
+Você pode definir as entradas com uma animação, um [CVR Interactable](cvr-interactable) ou um script.
+
+## Controle pelo assento
+
+Um assento com bloqueio de controles ativado, no mesmo GameObject ou em um dos filhos, é registrado como assento do motorista. Se houver mais de um, vale o primeiro. Com `useDefaultCarControls` ativado, o componente preenche as entradas a cada quadro enquanto o jogador local está nesse assento.
+
+| Entrada | Origem |
+|---|---|
+| `inputAccelerate` | Aceleração menos freio. |
+| `inputSteering` | Direção. |
+| `inputStrafe` | Eixo X do analógico que controla a visão em VR, ou `Q` (esquerda) e `E` (direita) no modo desktop. |
+
+## Comportamento
+
+A cada `FixedUpdate`, o componente executa estas etapas.
+
+1. Converte a velocidade do Rigidbody para o espaço local.
+2. Chama `ApplyForce` com esse Rigidbody em cada perna de `Legs`.
+3. Ajusta separadamente a velocidade alvo longitudinal e a lateral em direção a `input * max speed` ao longo de `timeToTopSpeed`. A velocidade alvo volta a zero ao longo de `timeToZeroSpeed` quando a entrada do eixo é `0`.
+4. Converte a diferença entre a velocidade alvo e a atual em força com um controlador PID. Cada eixo tem um controlador para acelerar e outro para frear. A saída fica limitada a `-10..10` e é multiplicada pela massa do Rigidbody.
+5. Aplica essa força no espaço do mundo e um torque de `inputSteering * steerForce` em torno de `transform.up`.
+
+## Veja também
+
+Veja [CVR Leg](cvr-leg), [CVR Movement Parent](cvr-movement-parent), [CVR Nav Controller](cvr-nav-controller) e [CVR Wheel Hub Controller](cvr-wheel-hub-controller).
+
+## Código-fonte
+
+`ABI.CCK.Components.CVRMovementDriver` e `ABI_RC.Core.InteractionSystem.CVRSeat` em `Assembly-CSharp.dll`.

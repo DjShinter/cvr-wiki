@@ -1,0 +1,30 @@
+---
+title: "CVR Toggle State Pointer（切换状态指针）"
+description: "供切换状态触发器使用的旧版指针，现在是 CVR Pointer 的隐藏子类。"
+source: "ABI.CCK.Components.CVRToggleStatePointer (Assembly-CSharp.dll)"
+sourceHash: "3b84291b4de9"
+---
+
+CVR Toggle State Pointer 是旧版指针，行为与 [CVR Pointer](cvr-pointer) 完全相同。它现在已从 Add Component 菜单中隐藏。如果你要添加指针，请使用 CVR Pointer。
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## 字段
+
+该组件没有自己的字段，`type` 和 `value` 都继承自 [CVR Pointer](cvr-pointer)。
+
+```csharp
+public class CVRToggleStatePointer : CVRPointer
+```
+
+## 当前状态
+
+CCK 使用 `[AddComponentMenu("")]` 注册这个组件，所以菜单里找不到它。已有的实例仍可正常使用，游戏的内容过滤器也仍然允许它们加载。运行时行为全部来自 `CVRPointer`。唯一看得见的区别在编辑器里，旧版指针显示为绿色小球，CVR Pointer 则显示为蓝色小球。
+
+## 相关组件
+
+另见 [CVR Pointer](cvr-pointer) 和 [CVR Toggle State Trigger](cvr-toggle-state-trigger)。
+
+## 源代码
+
+该组件是 `Assembly-CSharp.dll` 中的 `ABI.CCK.Components.CVRToggleStatePointer`。

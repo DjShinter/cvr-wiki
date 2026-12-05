@@ -1,0 +1,70 @@
+---
+title: "CVR Advanced Avatar Settings Trigger"
+description: "Paikallisen avatarin laukaisualue, joka muuttaa avatarin lisäasetusten parametreja, kun CVR Pointer tulee alueelle, pysyy siellä tai poistuu sieltä."
+source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger (Assembly-CSharp.dll)"
+sourceHash: "0eb2b888ba3c"
+---
+
+Lisää tämä komponentti avatariisi, kun haluat [CVR Pointer](cvr-pointer) -komponentin muuttavan avatarisi lisäasetusten parametria osuessaan alueelle. Voit korvata yksittäisen arvon tai määrittää erilliset tehtävälistat sille, kun osoitin tulee alueelle, poistuu sieltä tai pysyy siellä.
+
+<Badge text="Whitelisted: Local avatar" variant="success" />
+
+Komponentti löytyy Add Component -valikosta nimellä "CVR Advanced Avatar Trigger". Samassa GameObjectissa voi olla vain yksi tällainen komponentti (`[DisallowMultipleComponent]`).
+
+## Toiminta pelissä
+
+Pelin luokka perii luokan `CVRTrigger`. Se kutsuu `Start`-metodissa metodia `TriggerToContact.Create`, joka poistaa laukaisinkomponentin käytöstä ja lisää samaan GameObjectiin `ContactReceiver`-komponentin. Vastaanotin toimii vain paikallisesti, ja sen gizmo on syaani.
+
+Jos GameObjectissa on Collider, vastaanotin kopioi sen muodon. Peli poistaa Colliderin sen jälkeen käytöstä, ellei jokin toinen komponentti näytä käyttävän sitä. Jos Collideria ei ole, vastaanotin on laatikko, jonka määrittävät `areaOffset` ja `areaSize`. Kummassakin tapauksessa alue liikkuu sen luun tai GameObjectin mukana, jonka lapseksi se on asetettu.
+
+Vastaanotin saa kentistä `isLocalInteractable` ja `isNetworkInteractable` arvot kenttiin `allowSelf` ja `allowOthers`. Se käyttää kentän `allowedTypes` arvoja törmäystunnisteina.
+
+## Kentät
+
+| Nimi | Tyyppi | Oletus | Kuvaus |
+|------|--------|--------|--------|
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Laatikon koko, kun Collideria ei ole. |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | Laatikon siirtymä suhteessa GameObjectiin. |
+| `settingName` | `string` | | Perustilassa muutettava parametri. |
+| `settingValue` | `float` | `0` | Perustilassa asetettava arvo. |
+| `useAdvancedTrigger` | `bool` | `false` | Kun asetus on pois käytöstä, yksi saapumistehtävä asettaa parametrille `settingName` arvon `settingValue`. Kun asetus on käytössä, peli suorittaa alla olevien listojen tehtävät. |
+| `isLocalInteractable` | `bool` | `true` | Omat osoittimesi voivat aktivoida laukaisimen. |
+| `isNetworkInteractable` | `bool` | `true` | Muiden pelaajien osoittimet voivat aktivoida laukaisimen. |
+| `allowParticleInteraction` | `bool` | `false` | Hiukkasjärjestelmät, joissa on `CVRPointer`, voivat aktivoida laukaisimen. |
+| `allowedPointer` | `List<CVRPointer>` | tyhjä | Yksittäiset osoittimet, jotka voivat aktivoida laukaisimen. |
+| `allowedTypes` | `string[]` | tyhjä | Sallitut `CVRPointer.type`-merkkijonot. |
+| `enterTasks` / `exitTasks` | tehtävälista | tyhjä | Suoritetaan, kun osoitin tulee alueelle tai poistuu sieltä (laajennettu tila). |
+| `stayTasks` | alueella pysymisen tehtävälista | tyhjä | Suoritetaan joka ruudulla, kun osoitin on alueella (laajennettu tila). |
+| `sampleDirection` | `SampleDirection` | `XPositive` | Akseli, jolla `SetFromPosition` lukee sijainnin. Vaihtoehdot ovat `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive` ja `ZNegative`. |
+
+Pelin `CVRTrigger`-luokassa ja tehtäväluokissa on lisäksi `settingIndex`, jonka peli selvittää ajon aikana. CCK ei serialisoi sitä.
+
+## Saapumis- ja poistumistehtävät
+
+| Kenttä | Oletus | Kuvaus |
+|--------|--------|--------|
+| `settingName` | | Kohdeparametri. |
+| `settingValue` | `0` | Arvo, jota `updateMethod` käyttää. |
+| `delay` | `0` | Viive sekunteina ennen tehtävän suorittamista. |
+| `holdTime` | `0` | Aika sekunteina, joka osoittimen täytyy pysyä alueella ennen tehtävän suorittamista. |
+| `updateMethod` | `Override` | `Override` (1) asettaa arvon. `Add` (2) ja `Subtract` (3) muuttavat arvoa määrällä `settingValue` joko lisäämällä tai vähentämällä sen. `Toggle` (4) asettaa arvoksi `settingValue`, jos parametrin arvo on `0`, ja muutoin arvoksi `0`. `SetFromPointer` (5) käyttää osoittimen arvoa. |
+
+## Alueella pysymisen tehtävät
+
+| Kenttä | Oletus | Kuvaus |
+|--------|--------|--------|
+| `settingName` | | Kohdeparametri. |
+| `minValue` / `maxValue` | `0` / `1` | Arvoväli, jolle `SetFromPosition` tuottaa tuloksen. |
+| `updateMethod` | `SetFromPosition` | `SetFromPosition` (1) muuntaa osoittimen sijainnin akselilla `sampleDirection` välille `minValue`..`maxValue`. `Add` (2) ja `Subtract` (3) muuttavat arvoa määrällä `minValue` sekunnissa. `SetFromDistance` (4) käyttää osoittimen etäisyyttä vastaanottimesta. `SetFromPointer` (5) käyttää osoittimen arvoa. |
+
+:::note
+Kun alueella pysymisen tehtävänä on `Add` tai `Subtract`, peli kertoo arvon `minValue` arvolla `Time.deltaTime`. Kenttää `maxValue` ei käytetä laskussa. Aseta siis sekuntikohtainen muutos kenttään `minValue`.
+:::
+
+## Katso myös
+
+[CVR Pointer](cvr-pointer), [CVR Toggle State Trigger](cvr-toggle-state-trigger) ja [CVR Spawnable Trigger](cvr-spawnable-trigger).
+
+## Lähdekoodi
+
+`ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger`, `ABI.CCK.Components.CVRTrigger`, `ABI.CCK.Components.CVRTriggerTask`, `ABI.CCK.Components.CVRTriggerTaskStay` ja `NAK.Contacts.TriggerToContact` tiedostossa `Assembly-CSharp.dll`.

@@ -1,0 +1,16 @@
+{
+  "title": "مرجع واجهة البرمجة",
+  "pages": [
+    "bindings-surface",
+    "types",
+    "cvr-bindings",
+    "character-controller",
+    "unity-surface",
+    "not-exposed",
+    "available-attributes",
+    "buffer-reader-writer",
+    "cvr-input",
+    "cvr-camera",
+    "world-settings"
+  ]
+}

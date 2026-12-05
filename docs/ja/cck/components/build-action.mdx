@@ -1,0 +1,59 @@
+---
+title: "CCK Build Action"
+description: "CCK のビルド中に、ターゲットプラットフォームごとの設定に従ってオブジェクトの有効化、無効化、編集、破棄、インスタンス化を行うエディター専用コンポーネントです。"
+tags: [cck, components, editor, build]
+source: "CCK.CE.Runtime.BuildActions.CCKBuildAction (Assembly-CSharp.dll)"
+sourceHash: "11a950828c6d"
+---
+
+`CCKBuildAction` は、CCK がコンテンツをビルドする際に、シーンやプレハブに一連の変更を加えます。同じプロジェクトから Windows 版と Android 版を異なる構成で配布したいときに使います。コンポーネント自体はアップロード前に取り除かれます。
+
+<Badge text="Editor only" variant="note" />
+
+**Add Component > ChilloutVR Editor > CCK Build Action** から追加してください。変更はすべてビルド用のコピーに適用されるため、作業中のシーンには影響しません。
+
+## フィールド
+
+| 名前 | 型 | 既定値 | 説明 |
+|----------------|------------------|---------------------|--------------------------------------------------------------|
+| `platformType` | `PlatformType` | `Windows, Android` | アクションを実行するビルドターゲットのフラグです。 |
+| `buildActions` | `BuildAction[]` | 空 | 記載順に実行するアクションです。 |
+
+### PlatformType（フラグ）
+
+| 値 | ビルドターゲット |
+|-----------|-------------------------|
+| `Windows` | `StandaloneWindows64` |
+| `Android` | `Android` |
+
+## BuildAction
+
+各項目には `actionType` と `targetObject` があります。ほかのフィールドを使うかどうかはアクションの種類によって決まります。Inspector には、選んだ種類で使うフィールドだけが表示されます。
+
+| アクションの種類 | 対象 | 使用するフィールド | 動作 |
+|---------------------------------|----------------------------------|-----------------------------------------------|------------------------------------------------------------------------|
+| `SetGameObjectOrBehaviourState` | `GameObject` または `Behaviour` | `boolValue`（Enabled） | GameObject の `SetActive` を呼び出すか、Behaviour の `enabled` を設定します。 |
+| `SetPropertyValue` | 任意のオブジェクト | `propertyName` と値用のフィールド 1 つ | 書き込み可能な公開プロパティ、または公開フィールドに、名前を指定して値を設定します。 |
+| `DestroyObject` | シーン内の `GameObject` または `Component` | なし | 対象を破棄します。シーン外のアセットは指定できません。 |
+| `InstantiateObject` | プレハブの `GameObject` | なし | プレハブをインスタンス化し、生成したコピーのルートにあるビルドアクションを実行します。 |
+| `SetGameObjectLayer` | `GameObject` | `layerValue`（Layer）、`boolValue`（Include Children） | レイヤーを設定します。Include Children をオンにすると、直下の子にも同じレイヤーを設定します。 |
+
+`SetPropertyValue` はプロパティの型に応じて、`intValue`、`floatValue`、`stringValue`、`boolPropertyValue`、`vector3Value`、`colorValue` のいずれかから値を読み取ります。対応していない型のプロパティを指定すると、Inspector にその旨が表示されます。
+
+## 動作
+
+アバター、スポーン可能なアイテム、ワールドのビルド前処理では、コンテンツ内のすべての `CCKBuildAction` が処理されます。アクションが実行されるのは、現在のビルドターゲットが `platformType` に含まれているときだけです。Inspector でコンポーネントのチェックを外すと処理が省かれ、無効にしている間はフィールドがグレー表示されます。
+
+`InstantiateObject` による生成は入れ子にできますが、深さが 10 に達するとエラーで止まります。生成されたルートのアクションだけが実行され、子オブジェクトのアクションは実行されません。
+
+例外が発生するとログに記録され、そのコンポーネントに残っているアクションの実行は打ち切られます。
+
+このコンポーネントは、CCK でエディター専用であることを示すマーカーインターフェース（`ICCKEditorOnly`）を実装しているため、アップロード前にビルドから取り除かれます。
+
+## 関連項目
+
+[CVR Description](cvr-description) を参照してください。
+
+## ソース
+
+`Assembly-CSharp.dll` の `CCK.CE.Runtime.BuildActions.CCKBuildAction` と、`Assembly-CSharp-Editor.dll` の `CVR.CCKEditor.ContentBuilder.Processors.CCKBuildActionProcessor` です。

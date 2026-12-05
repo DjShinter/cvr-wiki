@@ -1,0 +1,54 @@
+---
+title: "Player Material Parser"
+description: "Устаревший компонент для записи позиций игроков в материал. Теперь игра передаёт эти позиции в глобальных массивах шейдеров."
+tags: [cck, components, rendering, deprecated]
+source: "ABI.CCK.Components.PlayerMaterialParser (Assembly-CSharp.dll)"
+sourceHash: "fe4aaff44643"
+---
+
+Player Material Parser устарел и в игре ничего не делает. В классе CCK всё ещё есть целевой материал и имена свойств. В игре от `PlayerMaterialParser` осталась заглушка, а позиции игроков доступны через глобальные свойства шейдера.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+
+## Поля CCK
+
+| Поле | Тип | По умолчанию |
+|------|-----|--------------|
+| `targetMaterial` | `Material` | |
+| `playerRootPositions` | `string` | `_PlayerRootPositions` |
+| `playerHipPositions` | `string` | `_PlayerHipPositions` |
+| `playerHeadPositions` | `string` | `_PlayerHeadPositions` |
+| `playerLeftHandPositions` | `string` | `_PlayerLeftHandPositions` |
+| `playerRightHandPositions` | `string` | `_PlayerRightHandPositions` |
+| `playerChestPositions` | `string` | `_PlayerChestPositions` |
+| `playerLeftFootPositions` | `string` | `_PlayerLeftFootPositions` |
+| `playerRightFootPositions` | `string` | `_PlayerRightFootPositions` |
+
+## Поведение
+
+CCK помечает класс атрибутом `[CVRComponent(ComponentStatus.Deprecated)]` и скрывает его из меню с помощью `[AddComponentMenu("/")]`. В игровом классе нет ни полей, ни логики. Компонент остаётся в списке разрешённых компонентов, чтобы старый контент продолжал загружаться.
+
+## Чем заменить
+
+Теперь игра заполняет глобальные массивы `Vector4` по 255 элементов в каждом. Их может читать любой шейдер.
+
+```hlsl
+float4 _CVR_PlayerRootPositions[255];
+float4 _CVR_PlayerHipPositions[255];
+float4 _CVR_PlayerHeadPositions[255];
+float4 _CVR_PlayerLeftHandPositions[255];
+float4 _CVR_PlayerRightHandPositions[255];
+float4 _CVR_PlayerChestPositions[255];
+float4 _CVR_PlayerLeftFootPositions[255];
+float4 _CVR_PlayerRightFootPositions[255];
+```
+
+Если вы переносите старый шейдер, обратите внимание на префикс `_CVR_`. В прежних именах свойств по умолчанию его не было.
+
+:::note[Coming in public-nightly]
+Начиная со сборки 27075534 (2026-12-02), игра больше не передаёт шейдерам фактические позиции костей удалённых аватаров. У груди, кистей и стоп координаты XYZ равны нулю. Для кистей в `w` по-прежнему передаётся значение жеста. Если удалённый аватар отображается, игра берёт позицию корня и смещает её вверх по его собственной оси на высоту глаз, полученную по сети. Так получается позиция головы. Позиция таза берётся из позы, полученной по сети, без учёта положения кости на отображаемом аватаре. Если игра отключила удалённый аватар, остаётся только позиция корня, а координаты головы и таза обнуляются. При чтении координат конечностей удалённого аватара шейдер получает начало координат.
+:::
+
+## Исходный код
+
+Классы `ABI.CCK.Components.PlayerMaterialParser` и `ABI_RC.Systems.PlayerParser.BetterPlayerShaderPositionsProvider` находятся в `Assembly-CSharp.dll`.

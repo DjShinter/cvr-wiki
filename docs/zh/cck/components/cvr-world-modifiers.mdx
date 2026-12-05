@@ -1,0 +1,39 @@
+---
+title: "CVR World Modifiers（世界规则覆盖）"
+description: "CCK 为旧场景保留的世界规则覆盖组件。它在 Add Component 菜单中隐藏，游戏也不会加载它。"
+tags: [cck, components, world, legacy]
+source: "ABI.CCK.Components.CVRWorldModifiers (Assembly-CSharp.dll)"
+sourceHash: "9e7b6331c854"
+---
+
+CVR World Modifiers 是一个旧版组件，用来覆盖世界中的语音范围、移动和权限设置。CCK 保留这个类，以便反序列化旧场景。它已从 Add Component 菜单中隐藏，游戏中也没有对应的运行时组件。请在 [CVR World](cvr-world) 上设置相应选项。
+
+<Badge text="Not whitelisted" variant="caution" />
+
+## 字段
+
+| 名称 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `voiceCommsMinDistance` | `float` | `1.5` | 语音开始衰减的距离，范围为 1 到 5。 |
+| `voiceCommsMaxDistance` | `float` | `10` | 语音衰减结束的距离，范围为 3 到 50。 |
+| `baseMovementSpeed` | `float` | `2` | 基础行走速度。 |
+| `jumpHeight` | `float` | `1` | 跳跃高度。 |
+| `disableJumping` | `bool` | `false` | 禁止跳跃。 |
+| `disableFlight` | `bool` | `false` | 禁止飞行。 |
+| `disableTeleportRequests` | `bool` | `false` | 禁止传送请求。 |
+| `disableProps` | `bool` | `false` | 禁用道具。 |
+| `newtonEnabled` | `bool` | `false` | 位于 Newton Runtime 分组下。 |
+| `autoRegisterFlavors` | `bool` | `false` | 位于 Newton Runtime 分组下。 |
+| `useGameObjectRegistry` | `bool` | `false` | 位于 Newton Runtime 分组下。 |
+
+## 运行方式
+
+这个类带有 `[AddComponentMenu("")]`，因此你无法在当前版本的 CCK 中通过菜单添加它。游戏文件中没有 `CVRWorldModifiers`，内容过滤器也没有对应的规则，所以上述数值在游戏中都不生效。
+
+## 相关组件
+
+另见 [CVR World](cvr-world)、[Gravity Zone](gravity-zone) 和 [Fluid Volume](fluid-volume)。
+
+## 源代码
+
+该组件是 `Assembly-CSharp.dll` 中的 `ABI.CCK.Components.CVRWorldModifiers`。

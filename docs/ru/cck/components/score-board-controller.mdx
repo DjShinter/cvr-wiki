@@ -1,0 +1,48 @@
+---
+title: "Score Board Controller"
+description: "Выводит данные Game Instance Controller (таймеры, состояние игры, счёт команд и списки игроков) в компоненты Text интерфейса Unity."
+tags: [cck, components, gameplay, ui, world]
+source: "ABI.CCK.Components.ScoreBoardController (Assembly-CSharp.dll)"
+sourceHash: "96ee2794f355"
+---
+
+Score Board Controller связывает текстовые надписи старого интерфейса Unity (`Text`) с [Game Instance Controller](game-instance-controller). Игра выводит в эти надписи таймер раунда, состояние игры, счёт команд и списки игроков.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Поля
+
+| Поле | Тип | Описание |
+|------|-----|----------|
+| `gameInstanceController` | `GameInstanceController` | Контроллер, который обновляет это табло. |
+| `roundTimers` | `List<Text>` | Надписи с таймером раунда в формате `mm:ss`. |
+| `roundStatus` | `List<Text>` | Надписи с текущим состоянием игры. |
+| `teamElements` | `List<ScoreBoardDisplayElementsTeam>` | По одной записи на команду в том же порядке, что и в списке `teams` контроллера. |
+
+У каждой записи `ScoreBoardDisplayElementsTeam` есть следующие поля.
+
+| Поле | Тип | Описание |
+|------|-----|----------|
+| `playerLists` | `List<Text>` | Состав команды, по одному имени на строку. Перед именем готового игрока стоит `[R] `, перед остальными именами стоит `[_] `. |
+| `teamScore` | `List<Text>` | Текущий счёт команды. |
+
+## Поведение
+
+При вызове `Start` табло добавляет себя в список `ScoreBoardControllers` контроллера. После этого контроллер сам обновляет надписи при изменении списка команд, счёта или состояния игры.
+
+Текст состояния определяется значением `GameInstanceController.GameStates`.
+
+| Состояние | Текст |
+|-----------|-------|
+| `0` | `waiting for players` |
+| `5` | `ready up` |
+| `7` | `Round starting` |
+| `10` | `game in progress` |
+
+:::note
+Поля принимают только компоненты `UnityEngine.UI.Text` из старого интерфейса Unity. Надписи TextMeshPro назначить нельзя.
+:::
+
+## Связанные компоненты
+
+Для дальнейшей настройки игры см. [Combat System](combat-system) и [Control Point](control-point). Классы `ABI.CCK.Components.ScoreBoardController`, `ABI.CCK.Components.ScoreBoardDisplayElementsTeam` и `ABI.CCK.Components.GameInstanceController` находятся в `Assembly-CSharp.dll`.

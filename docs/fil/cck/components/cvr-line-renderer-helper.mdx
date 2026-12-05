@@ -1,0 +1,32 @@
+---
+title: "CVR Line Renderer Helper"
+description: "Itinatakda ang mga posisyon ng vertex ng LineRenderer mula sa listahan ng mga transform sa tuwing may LateUpdate."
+tags: [cck, components, rendering]
+source: "ABI.CCK.Components.CVRLineRendererHelper (Assembly-CSharp.dll)"
+sourceHash: "f1c1b856c261"
+---
+
+Kinokopya ng CVR Line Renderer Helper ang mga posisyon ng mga transform sa listahan papunta sa isang [LineRenderer](https://docs.unity3d.com/ScriptReference/LineRenderer.html) sa bawat frame. Gamitin ito para gumuhit ng linya sa pagitan ng mga gumagalaw na bone o object kahit walang script.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Mga field
+
+| Pangalan       | Type              | Paglalarawan |
+|----------------|-------------------|-------------|
+| `lineRenderer` | `LineRenderer`    | Target na linya. Walang mangyayari kung blangko ito. |
+| `points`       | `List<Transform>` | Mga transform na magiging mga vertex ng linya, ayon sa pagkakasunod sa listahan. |
+
+## Paano ito gumagana
+
+Sa `Start`, itinatakda ang `positionCount` ng linya sa bilang ng mga entry sa `points`. Sa bawat `LateUpdate`, inilalagay bilang susunod na vertex ang bawat entry na may laman. Kung hindi naka-world space ang linya, kino-convert muna ang posisyon sa lokal na space ng Line Renderer.
+
+Nilalaktawan ang mga blangkong entry pero kasama pa rin sila sa bilang ng `positionCount`, kaya naiiwan sa dati nilang mga posisyon ang mga vertex sa dulo. Punan ang bawat slot o alisin ang mga bakante sa listahan.
+
+## Kaugnay na component
+
+Tingnan ang [CVR Material Updater](cvr-material-updater).
+
+## Source
+
+`ABI.CCK.Components.CVRLineRendererHelper` sa `Assembly-CSharp.dll`.

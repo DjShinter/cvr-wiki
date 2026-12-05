@@ -1,0 +1,32 @@
+---
+title: "CVR Object Library"
+description: "Ältere Komponente für Objektkataloge, die im Menü Add Component ausgeblendet ist und vom Spiel entfernt wird."
+source: "ABI.CCK.Components.CVRObjectLibrary (Assembly-CSharp.dll)"
+sourceHash: "2eb2e66d2a07"
+---
+
+CVR Object Library ist eine ältere Komponente, die Kategorien und Einträge für einen Objektkatalog speichert. Du kannst sie nicht über das Menü hinzufügen, und das Spiel entfernt sie beim Laden von Inhalten. Lass sie daher in neuen Inhalten weg.
+
+<Badge text="Not whitelisted" variant="caution" />
+
+## Felder
+
+| Name | Typ | Beschreibung |
+|---------------------------|----------------------------------|-------------|
+| `objectCatalogCategories` | `List<CVRObjectCatalogCategory>` | Kategorien mit jeweils `id` (`string`), `name` (`string`) und `image` (`Texture2D`). |
+| `objectCatalogEntries` | `List<CVRObjectCatalogEntry>` | Einträge mit jeweils `name` (`string`), `prefab` (`GameObject`), `preview` (`Texture2D`), `categoryId` (`string`) und `guid` (`string`). |
+
+Im CCK-Inspector kannst du beide Listen weiterhin bearbeiten. Neue Kategorien erhalten eine ID der Form `b~<guid>`. Einträge kannst du erst hinzufügen, wenn mindestens eine Kategorie vorhanden ist.
+
+## Status
+
+Die Klasse ist mit `[AddComponentMenu("")]` registriert und erscheint deshalb nicht im Menü Add Component. Das CCK kennzeichnet sie nicht als `Deprecated`. Der Inhaltsfilter des Spiels hat jedoch keine Regel für sie. Deshalb zerstört das Spiel die Komponente beim Laden aller Inhaltstypen.
+
+## Quelle
+
+| Typ | Assembly |
+|------|----------|
+| `ABI.CCK.Components.CVRObjectLibrary` | `Assembly-CSharp.dll` |
+| `ABI.CCK.Scripts.Editor.CCK_CVRObjectLibraryEditor` | `Assembly-CSharp-Editor.dll` |
+| `ABI.CCK.Components.CVRObjectCatalogCategory` | `Assembly-CSharp.dll` |
+| `ABI.CCK.Components.CVRObjectCatalogEntry` | `Assembly-CSharp.dll` |

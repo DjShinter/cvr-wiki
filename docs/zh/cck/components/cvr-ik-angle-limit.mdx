@@ -1,0 +1,33 @@
+---
+title: "CVR IK Angle Limit（IK 角度限制）"
+description: "限制 IK 骨骼的摆动和扭转角度。"
+tags: [cck, components, ik]
+source: "ABI.CCK.Components.CVRIKAngleLimit (Assembly-CSharp.dll)"
+sourceHash: "4e1c83a0811a"
+---
+
+CVR IK Angle Limit 将骨骼的摆动限制在以指定轴为中心的锥体内，你还可以限制它绕该轴的扭转角度。游戏会在同一个 GameObject 上配置 Final IK 的 `RotationLimitAngle`。
+
+<Badge text="Whitelisted: Props" variant="success" />
+
+## 字段
+
+| 名称 | 类型 | 默认值 | 范围 | 说明 |
+|--------------|-----------|------------------|----------|-------------|
+| `axis` | `Vector3` | `Vector3.down` | | 锥体中心轴在局部空间中的方向。 |
+| `limit` | `float` | `45` | 0 到 180 | 摆动上限，即骨骼最多能偏离 `axis` 多少度。 |
+| `twistLimit` | `float` | `180` | 0 到 180 | 绕 `axis` 扭转的角度上限。设为 `180` 时可自由扭转。 |
+
+## 运行方式
+
+在 `Awake` 时，游戏会在同一个 GameObject 上添加 Final IK 的 `RotationLimitAngle`，并将三个值复制过去。每次 `LateUpdate` 都会重新复制这三个值，因此你可以用动画修改它们。
+
+选中对象后，编辑器会画出轴线，并用青色锥体显示允许的摆动范围。
+
+## 相关组件
+
+参见 [CVR IK Hinge Limit](cvr-ik-hinge-limit) 和 [CVR Leg](cvr-leg)。
+
+## 源码
+
+`ABI.CCK.Components.CVRIKAngleLimit` 位于 `Assembly-CSharp.dll`。

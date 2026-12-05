@@ -1,0 +1,54 @@
+---
+title: "角色"
+description: "ChilloutVR 如何控制角色的 Animator，包括核心参数、手势、覆盖槽位、OSC 面部追踪、参数流、参数写入方式和 Advanced Avatar Settings 同步。"
+tags: [avatars, runtime, animator, overview]
+sourceHash: "343d6b6561af"
+---
+
+这些页面介绍角色在游戏运行时的行为，包括游戏会往你角色的 `Animator` 写入哪些参数、这些值如何传到其他玩家、各手势值代表什么、游戏使用哪些覆盖槽位和动画层，以及参数可以通过哪些方式写入。
+
+大多数指南只列出常见的几个核心参数，如 `MovementX`、`MovementY`、`Emote`、`Grounded`、`GestureLeft`、`GestureRight` 等。只要你按对应的名称和类型声明参数，游戏也会驱动 `Swimming`、`AFK`、`IsLocal`、`IsFriend`、`DistanceTo`、`VelocityX/Y/Z`、`IsAnimatorEnabled` 等参数。
+
+## 参考
+
+<CardGrid>
+  <LinkCard
+    title="Animator 参数"
+    description="25 个核心参数、远端玩家如何取得各参数值、# 本地前缀，以及如何在 Lua 中读取参数。"
+    href="/avatars/animator-parameters/"
+  />
+  <LinkCard
+    title="手势"
+    description="-1 到 6 的手势值、不同手柄的判定方式，以及被屏蔽角色的手势映射。"
+    href="/avatars/hand-gestures/"
+  />
+  <LinkCard
+    title="覆盖槽位与动画层"
+    description="表情动作、切换状态、坐姿和死亡动画的覆盖槽位，动画层名称，以及旧版表情动作如何控制手部动画层。"
+    href="/avatars/override-slots-and-layers/"
+  />
+  <LinkCard
+    title="OSC 面部追踪"
+    description="OSC 浮点值如何同时送到 Animator 和面部追踪模块，以及眼部和 Unified Expressions 的参数名。"
+    href="/avatars/osc-face-tracking/"
+  />
+  <LinkCard
+    title="参数流"
+    description="CVRParameterStreamEntry 中可用来驱动 Animator 参数的所有输入源。"
+    href="/avatars/parameter-streams/"
+  />
+  <LinkCard
+    title="参数写入方式"
+    description="OSC、菜单、参数流、驱动器、接触检测、传感器、Lua 和 WASM 如何写入角色参数，以及哪些写入会同步。"
+    href="/avatars/parameter-setters/"
+  />
+  <LinkCard
+    title="AAS 参数同步与保存"
+    description="3200 位同步预算、同步布局、AAS 菜单项的参数名后缀，以及哪些参数会保存到预设。"
+    href="/avatars/aas-bookkeeping/"
+  />
+</CardGrid>
+
+<Aside type="note" title="来源">
+参数名由 `ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions` 定义，该类位于 `Assembly-CSharp.dll` 中。各页面的 `source:` 字段注明了该页所介绍的游戏类。
+</Aside>

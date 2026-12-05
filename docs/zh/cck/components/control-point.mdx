@@ -1,0 +1,33 @@
+---
+title: "Control Point（占领点）"
+description: "保存用于向 Game Instance Controller 提供得分的占领点设置。当前游戏构建版本尚未使用这些设置。"
+source: "ABI.CCK.Components.ControlPoint (Assembly-CSharp.dll)"
+sourceHash: "354892348e24"
+---
+
+Control Point 保存隶属于某个 [Game Instance Controller](game-instance-controller) 的占领点设置。在当前游戏构建版本中，这些值只会被保存，游戏尚未读取它们来处理占领。
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+:::caution
+在 CCK 和游戏中，这个类都只包含配置字段，以及用于生成 `referenceID` 的 `Reset()`。在游戏的其他部分，它只出现在内容过滤白名单和 Lua 类型列表中，因此当前构建版本尚未实现占领或计分逻辑。
+:::
+
+## 字段
+
+| 名称 | 类型 | 默认值 | 说明 |
+|------|------|---------|-------------|
+| `gameInstanceController` | `GameInstanceController` | 无 | 负责接收占领和得分事件的控制器。 |
+| `referenceID` | `string` | 在 `Reset()` 时生成的 GUID | 供各客户端识别同一占领点的标识符，请勿修改。 |
+| `captureTime` | `float` | `10` | 单个玩家必须在区域内停留多少秒才能占领该点。 |
+| `captureBonusForMultiplePeople` | `bool` | `false` | 用于在区域内有多名玩家时缩短占领所需的时间。 |
+| `recaptureDelay` | `float` | `30` | 占领后到可以再次占领之间等待的秒数。 |
+| `scorePerSecond` | `int` | `1` | 占领该点的队伍每秒获得的分数。 |
+
+## 相关组件
+
+参见 [Game Instance Controller](game-instance-controller)、[Combat System](combat-system) 和 [Score Board Controller](score-board-controller)。
+
+## 源码
+
+`ABI.CCK.Components.ControlPoint` 位于 `Assembly-CSharp.dll`。

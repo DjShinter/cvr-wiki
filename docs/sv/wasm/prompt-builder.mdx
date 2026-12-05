@@ -1,0 +1,20 @@
+---
+title: "Promptbyggaren"
+description: "Skapa en prompt för varje uppgift där en AI-assistent ska skriva WASM-kod för CVR. Välj mål, krav på skriptets beteende och verktyg och kopiera sedan prompten."
+tags: [wasm, ai, prompt, tool]
+sourceHash: "e3b1b8230297"
+---
+
+Fyll i formuläret nedan och klistra in prompten du får i Claude, Gemini, ChatGPT eller din lokala modell. Prompten innehåller alltid dokumentationens URL, så att AI:n vet var den ska hämta aktuell information om API:t.
+
+<Aside type="tip">
+Systemprompten finns på sidan [Skriv WASM-skript med AI-stöd](/wasm/ai-assisted-authoring/). Lägg in den en gång per projekt, per Gem eller i dina anpassade instruktioner. Här tar du fram användarmeddelandet som du skickar för varje uppgift när systemprompten är på plats.
+</Aside>
+
+<PromptBuilder />
+
+## Så använder du prompten med resten av dokumentationen
+
+Lägg in systemprompten en gång i ditt verktyg enligt [Skriv WASM-skript med AI-stöd](/wasm/ai-assisted-authoring/#what-the-ai-must-understand-before-it-writes-a-line). Använd projektinstruktioner, anpassade instruktioner eller `SYSTEM` i en Modelfile. Sedan använder du formuläret ovan för att skapa användarmeddelandet för varje skript.
+
+När AI:n är osäker på en medlem hämtar den bindningsreferensen från [Bindningsöversikten](/wasm/api/bindings-surface/). Referensen är versionsbunden och motsvarar för närvarande CCK 4.0.3-Preview.2-WASM. För sådant som ligger utanför Unitys standard-API använder AI:n avsnittet [Ögonblicksbild av CVR:s bindningar](/wasm/ai-assisted-authoring/#cvr-specific-binding-surface-snapshot) på samma sida som systemprompten.

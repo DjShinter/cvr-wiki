@@ -1,0 +1,49 @@
+---
+title: "CVR Blitter"
+description: "毎フレーム、マテリアルを通して Graphics.Blit を実行します。出力先のクリアや、複数のレンダーテクスチャへの同時書き込みにも対応します。"
+source: "CVRBlitter (Assembly-CSharp.dll)"
+sourceHash: "e3191202d1f8"
+---
+
+CVR Blitter は、毎フレーム、メインカメラが描画する直前に `originTexture` を `blitMaterial` 経由で転送します。転送前に出力先をクリアしたり、複数のレンダーテクスチャに 1 パスで描画したりできます。
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+`CVRBlitter` は `CVRRenderComponent` を継承しています。そのため、[CVR Blitter Controller](cvr-blitter-controller) や [CVR Render Controller](cvr-render-controller) から実行できます。
+
+## フィールド
+
+| 名前                   | 型              | 説明 |
+|------------------------|-------------------|-------------|
+| `originTexture`        | `RenderTexture`   | 転送元のテクスチャです。設定は必須です。 |
+| `destinationTexture`   | `RenderTexture`   | 単一ターゲットモードでの出力先です。 |
+| `blitMaterial`         | `Material`        | 転送に使うマテリアルです。設定は必須です。 |
+| `clearEveryFrame`      | `bool`            | 転送する前に毎回 `destinationTexture` を透明にクリアします（単一ターゲットモード）。 |
+| `destinationTextures`  | `RenderTexture[]` | マルチターゲットモードでの出力先です。空の項目は `Start` で除かれます。 |
+| `_MultiTargetBlitMode` | `bool`            | マルチターゲット用の GL パスに切り替えます。 |
+
+## 動作
+
+コンポーネントが無効、ゲームオブジェクトが非アクティブ、または `originTexture` か `blitMaterial` が未設定の場合、`Execute` は処理を行いません。
+
+### 単一ターゲットモード（既定）
+
+`destinationTexture` が未設定の場合は、`Graphics.Blit(originTexture, blitMaterial)` を呼び出し、現在のレンダーターゲットに書き込みます。設定済みの場合は、`originTexture` を `blitMaterial` 経由で `destinationTexture` に転送します。転送元と出力先が同じテクスチャなら、いったん一時テクスチャに転送し、結果を元のテクスチャに書き戻します。
+
+### マルチターゲットモード
+
+`_MultiTargetBlitMode` をオンにすると、`destinationTextures` 内のすべてのテクスチャのカラーバッファーを同時にバインドし、`destinationTextures[0]` の深度バッファーを使います。`blitMaterial` のパス 0 で画面全体を覆う四角形を描画します。そのパスの間だけ、マテリアルの `_MainTex` が `originTexture` を参照し、パスが終わると元に戻ります。
+
+## 実行順序
+
+CVR Blitter を単独で使う場合は、`Camera.main` の `Camera.onPreRender` で実行されます。[CVR Blitter Controller](cvr-blitter-controller) のリストに登録すると、コントローラーが `SetupBlitterForExternalControl()` を呼び出します。以降はコントローラーがリストの順序で実行します。
+
+閲覧側のコンテンツフィルターが対象コンテンツのカメラをブロックすると、このコンポーネントは除去されます（`Removable.Cameras` ルール）。
+
+## 関連項目
+
+[CVR Blitter Controller](cvr-blitter-controller)、[CVR Render Controller](cvr-render-controller)、[CVR Custom Render Texture Updater](cvr-custom-render-texture-updater)、[CVR Global Shader Updater](cvr-global-shader-updater) を参照してください。
+
+## ソース
+
+`Assembly-CSharp.dll` の `CVRBlitter` と `ABI.CCK.Components.CVRRenderComponent` です。

@@ -1,0 +1,44 @@
+---
+title: "CVR Audio Material Parser"
+description: "Kopieert spectrum- of uitvoergegevens van een AudioSource naar shaderparameters, zodat beeld in een wereld op audio kan reageren."
+source: "ABI.CCK.Components.CVRAudioMaterialParser (Assembly-CSharp.dll)"
+sourceHash: "4ac45ad5f268"
+---
+
+Gebruik de Audio Material Parser als je beeld in een wereld wilt laten reageren op muziek of een videospeler. De component kopieert elk frame de uitvoer- of spectrumsamples van een AudioSource naar floatarrays op een materiaal. Het volume, de afstand, de toonhoogte en de waarden voor Doppler Level en Spatial Blend worden elk als losse float doorgegeven.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Velden
+
+| Naam | Type | Standaard | Beschrijving |
+|------|------|---------|-------------|
+| `useSeparateAudioSources` | `bool` | `false` | Uit leest beide kanalen van `sourceAudio`. Aan leest kanaal 0 van `sourceAudioL` en `sourceAudioR`. |
+| `sourceAudio` | `AudioSource` | | Bron die wordt gebruikt als `useSeparateAudioSources` uitstaat. |
+| `sourceAudioL` / `sourceAudioR` | `AudioSource` | | Bron voor het linker- en rechterkanaal als `useSeparateAudioSources` aanstaat. |
+| `audioDataType` | `AudioDataType` | `OutputData` | `OutputData` (0) gebruikt `GetOutputData`. `SpectrumData` (1) gebruikt `GetSpectrumData` met een rechthoekig FFT-venster. |
+| `processingMaterial` | `Material` | | Materiaal dat de waarden ontvangt. |
+| `fragmentSize` | `int` | `1024` | Lengte van elke floatarray die naar de shader gaat. |
+| `fragmentParameterNameL1`..`L4` | `string` | `_leftSamples1`..`4` | Arraynamen voor het linkerkanaal. |
+| `fragmentParameterNameR1`..`R4` | `string` | `_rightSamples1`..`4` | Arraynamen voor het rechterkanaal. |
+| `volumeParameterName` | `string` | `_volume` | Volume van de bron. |
+| `distanceParameterName` | `string` | `_distance` | Afstand van het draaipunt van de lokale speler tot de bron. |
+| `pitchParameterName` | `string` | `_pitch` | Toonhoogte van de bron. |
+| `dopplerParameterName` | `string` | `_doppler` | Waarde van Doppler Level op de bron. |
+| `spatialParameterName` | `string` | `_spatial` | Waarde van Spatial Blend op de bron. |
+
+De standaardnamen voor het linkerkanaal beginnen in de CCK met een kleine letter (`_leftSamples1`). De klasse in het spel heeft `_LeftSamples1` als standaardwaarde. Bij het laden gebruikt het spel de waarde die de CCK heeft geserialiseerd. Laat je een parameternaam leeg, dan wordt die parameter overgeslagen.
+
+## Gedrag
+
+Elk frame neemt het spel 4096 samples per kanaal en verdeelt die over vier opeenvolgende arrays van elk `fragmentSize` floats (`L1`..`L4`, `R1`..`R4`). Zorg daarom dat `fragmentSize * 4` hoogstens 4096 is. De standaardwaarde `1024` benut de hele buffer.
+
+Met aparte audiobronnen neemt de component voor de losse waarden het gemiddelde van beide bronnen. De afstand wordt gemeten tot het midden tussen de bronnen. Zolang een vereiste bron niet is toegewezen, worden er geen waarden bijgewerkt.
+
+## Zie ook
+
+Zie [CVR Audio Driver](cvr-audio-driver), [CVR Material Driver](cvr-material-driver) en [CVR Video Player](cvr-video-player).
+
+## Bron
+
+`ABI.CCK.Components.CVRAudioMaterialParser` in `Assembly-CSharp.dll`.

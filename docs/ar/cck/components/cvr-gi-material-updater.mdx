@@ -1,0 +1,29 @@
+---
+title: "CVR GI Material Updater"
+description: "يستدعي UpdateGIMaterials على Renderer المرفق كي تواكب الإضاءة الشاملة الآنية تغيّر انبعاث الضوء من الخامات أثناء التشغيل."
+tags: [cck, components, rendering, lighting]
+source: "ABI.CCK.Components.CVRGIMaterialUpdater (Assembly-CSharp.dll)"
+sourceHash: "be8137ec343f"
+---
+
+يحدّث CVR GI Material Updater الإضاءة الشاملة الآنية لمكوّن Renderer على كائن GameObject نفسه في كل إطار. وهكذا تظهر في Enlighten GI التغييرات التي تجريها على انبعاث الضوء أثناء التشغيل.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+يتطلّب المكوّن وجود [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) على كائن GameObject نفسه (`[RequireComponent(typeof(Renderer))]`). من دون CVR GI Material Updater، لا تستجيب الإضاءة الشاملة الآنية في Unity لتغيّر انبعاث الضوء من الخامة أثناء التشغيل، مثل التغيّر الناتج من حركة أو من [CVR Material Driver](cvr-material-driver).
+
+## الحقول
+
+| الحقل | النوع | القيمة الافتراضية | الوصف |
+|---|---|---|---|
+| `updateEveryFrame` | `bool` | `false` | عند تفعيله، يستدعي المكوّن [`Renderer.UpdateGIMaterials`](https://docs.unity3d.com/ScriptReference/RendererExtensions.UpdateGIMaterials.html) عند كل `Update`. عند تعطيله، لا ينفّذ المكوّن أي عمل. |
+
+الحقل خاص ويُحفظ بالتسلسل، لذا اضبطه في Inspector. للاستدعاء كلفة في كل إطار، فاترك الحقل معطّلًا إذا كان انبعاث الضوء ثابتًا.
+
+## صفحات ذات صلة
+
+راجع [CVR Material Driver](cvr-material-driver) و[CVR Global Shader Updater](cvr-global-shader-updater).
+
+## المصدر
+
+النوع `ABI.CCK.Components.CVRGIMaterialUpdater` في `Assembly-CSharp.dll`.

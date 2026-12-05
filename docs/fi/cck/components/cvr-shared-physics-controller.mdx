@@ -1,0 +1,62 @@
+---
+title: "CVR Shared Physics Controller"
+description: "Sovittaa yhteen Rigidbody-asetukset, kun CCK-objektiin tartutaan, se kiinnitetään, sitä synkronoidaan verkossa tai siihen vaikuttaa fysiikka-alue."
+source: "ABI.CCK.Components.CVRSharedPhysicsController (Assembly-CSharp.dll)"
+sourceHash: "0025472c5cf1"
+---
+
+Tarttuminen, kiinnitykset, verkkosynkronointi ja Physics Influencer -komponentit voivat muuttaa Rigidbody-komponentin painovoimaa, kinemaattista tilaa ja törmäyksiä pelaajan kanssa tilapäisesti. CVR Shared Physics Controller pitää kirjaa alkuperäisistä oletuksista, jotta tilapäiset muutokset eivät sotke toisiaan. Peli lisää sen automaattisesti, joten joudut harvoin lisäämään sitä itse.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Kentät
+
+Komponentilla ei ole kenttiä. CCK-komponentin avulla voit lisätä ohjaimen kerran kuhunkin GameObjectiin ja viitata siihen. Sen Inspector luettelee GameObjectista löytyneet tuetut komponentit (`CVRAttachment`, `CVRPickupObject`, `PhysicsInfluencer`, `CVRObjectSync`, `CVRSpawnable`) ja varoittaa, jos niitä ei löydy.
+
+:::tip[Change defaults here, not on the Rigidbody]
+Kuten CCK:n Inspector neuvoo, muuta painovoimaa ja kinemaattista tilaa tämän komponentin kautta. Ohjain palauttaa välimuistiin tallentamansa oletukset jokaisen tilapäisen muutoksen jälkeen, joten suoraan Rigidbodyyn tehdyt muutokset kumoutuvat.
+:::
+
+Yleisimmissä tapauksissa ohjainta ei tarvitse lisätä käsin. Sekä [CVR Pickup Object](cvr-pickup-object) että [CVR Object Sync](cvr-object-sync) lisäävät sen ajon aikana, jos se puuttuu.
+
+## Toiminta
+
+Metodissa `Awake` ohjain tallentaa Rigidbody-komponentin arvot `useGravity`, `isKinematic` ja `interpolation` oletuksiksi ja rekisteröityy pelin synkronoitujen objektien järjestelmään. Kun jokin järjestelmä myöhemmin ilmoittaa muutoksesta, ohjain laskee tilan uudelleen ensimmäisen sopivan rivin mukaan.
+
+| Tila | Painovoima | Kinemaattinen | Törmäys pelaajan kanssa |
+|---|---|---|---|
+| Kiinnitetty ([CVR Attachment](cvr-attachment)) | pois käytöstä | käytössä | pois käytöstä, ellei tila ole `DontDisable` |
+| Kädessä | pois käytöstä | oletus | pois käytöstä, ellei tila ole `DontDisable` |
+| Toisen pelaajan synkronoima, kun pelaaja pitää objektia kädessään tai mikään paikallinen kohde ei työnnä sitä | pois käytöstä | käytössä (interpolointi pois) | oletus |
+| [Physics Influencer](physics-influencer) tuottaa painovoiman | pois käytöstä | oletus | oletus |
+| Mikään yllä olevista ei päde | oletus | oletus | oletus |
+
+Toisen pelaajan synkronoima objekti pysyy kuitenkin dynaamisena, kun työnnät sitä itse tai ohjaamasi objekti työntää sitä, ja vielä 0,3 sekuntia työnnön jälkeen. Sinulta lähteneen hiukkasen osuma pitää objektin dynaamisena 0,5 sekuntia. Näin paikalliset törmäykset tuntuvat välittömiltä. Aina kun kinemaattinen tila poistetaan käytöstä, nopeus ja kulmanopeus nollataan.
+
+Pelaajan kanssa törmääminen palautuu tilan `CollisionWithPlayer` mukaan.
+
+| Tila | Toiminta |
+|---|---|
+| `DisableWhileHeld` | Palauttaa törmäykset heti. |
+| `DontDisable` | Törmäykset pysyvät koko ajan käytössä. |
+| `DisableWhileHeldAndColliding` | Odottaa, kunnes törmäytin ei enää ole päällekkäin pelaajan, laukaisimen tai pelaajan tason sivuuttavan tason kanssa. Jos päällekkäisyys jatkuu 0,5 sekuntia, ohjain työntää pelaajan pois. |
+
+Jos sekä tarttuminen että kiinnitys ovat aktiivisia, ohjain käyttää niiden törmäystiloista tiukempaa.
+
+## Ajonaikainen rajapinta
+
+| Jäsen | Kuvaus |
+|---|---|
+| `CurrentUseGravity` | Käytössä oleva painovoimatila. Huomioi myös Physics Influencer -komponentin tuottamat voimat. |
+| `DefaultUseGravity` | Painovoiman oletustila, jonka voit asettaa. Jos samassa GameObjectissa on Physics Influencer, asettaminen muuttaa sen `enableInfluence`-arvoa. |
+| `CurrentIsKinematic` | Nykyinen kinemaattinen tila. |
+| `DefaultIsKinematic` | Kinemaattinen oletustila, jonka voit asettaa. |
+| `DefaultPlayerCollisionMode` | Oletusarvo tilalle `CollisionWithPlayer`. Voit asettaa sen. Pelin alkuarvo on `DisableWhileHeld`. |
+| `IsBeingPushed`, `IsPushedByPlayer`, `WasStruck` | Tieto siitä, onko jokin paikallinen toimija työntänyt objektia tai osunut siihen äskettäin. |
+| `ResetToInitialState()` | Nollaa kiinnityksen, otteen, fysiikkavaikutuksen ja synkronoinnin tilaliput, ottaa Physics Influencer -komponentin uudelleen käyttöön ja palauttaa oletukset. |
+
+CCK:n tyngässä ja pelin luokassa on myös metodit `SetDefaultUseGravity`, `SetDefaultIsKinematic` ja `SetDefaultPlayerCollisionMode`. Peli merkitsee nämä ja muut `Get*`/`Is*`-metodit määritteellä `[Obsolete("Fix When Wasm")]`, joten käytä ominaisuuksia.
+
+## Katso myös
+
+Sivulla kuvatut tyypit ovat `ABI.CCK.Components.CVRSharedPhysicsController` ja `ABI.CCK.Components.CollisionWithPlayer` tiedostossa `Assembly-CSharp.dll`. Katso myös [CVR Object Sync](cvr-object-sync), [CVR Pickup Object](cvr-pickup-object) ja [Physics Influencer](physics-influencer).

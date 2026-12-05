@@ -1,0 +1,61 @@
+---
+title: "CVR Spawnable Trigger"
+description: "De propvariant van de Advanced Avatar Trigger, die synchronisatiewaarden van een spawnable wijzigt wanneer een pointer het triggergebied binnenkomt, erin blijft of het verlaat."
+source: "ABI.CCK.Components.CVRSpawnableTrigger (Assembly-CSharp.dll)"
+sourceHash: "5f4c63654b60"
+---
+
+CVR Spawnable Trigger is een triggergebied dat een synchronisatiewaarde van een [CVR Spawnable](cvr-spawnable) wijzigt zodra een [CVR Pointer](cvr-pointer) het gebied binnenkomt, erin blijft of het verlaat. Als je al avatartriggers hebt gemaakt, kun je op dezelfde manier met deze component aan de slag. Het is de propvariant van de [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+De trigger heeft een CVR Spawnable nodig op hetzelfde GameObject of een bovenliggend object. Hij kiest synchronisatiewaarden op basis van hun index in de lijst `syncValues` van die spawnable.
+
+## Velden
+
+| Naam                       | Type                                | Standaard            | Beschrijving |
+|----------------------------|-------------------------------------|----------------------|-------------|
+| `areaSize`                 | `Vector3`                           | `(0.05, 0.05, 0.05)` | Afmetingen van het balkvormige triggergebied als er geen collider is. |
+| `areaOffset`               | `Vector3`                           | `(0, 0, 0)`          | Positieverschuiving van het balkvormige triggergebied. |
+| `settingIndex`             | `int`                               | `-1`                 | Eenvoudige stand. De synchronisatiewaarde die de trigger bij binnenkomst instelt. |
+| `settingValue`             | `float`                             | `0`                  | Eenvoudige stand. De waarde die de trigger instelt. |
+| `useAdvancedTrigger`       | `bool`                              | `false`              | Schakelt de takenlijsten en het filter op pointertype hieronder in. |
+| `allowedTypes`             | `string[]`                          | leeg                 | Geavanceerde stand. Pointertypen die de trigger activeren. Alleen de eerste 16 tellen mee. Een lege lijst laat alle pointers toe. |
+| `allowParticleInteraction` | `bool`                              | `false`              | Deeltjes met een pointer kunnen de trigger activeren. |
+| `enterTasks`               | `List<CVRSpawnableTriggerTask>`     | leeg                 | Geavanceerde stand. Taken die worden uitgevoerd wanneer een pointer binnenkomt. |
+| `exitTasks`                | `List<CVRSpawnableTriggerTask>`     | leeg                 | Geavanceerde stand. Taken die worden uitgevoerd wanneer een pointer het gebied verlaat. |
+| `stayTasks`                | `List<CVRSpawnableTriggerTaskStay>` | leeg                 | Geavanceerde stand. Taken die elk frame worden uitgevoerd zolang een pointer in het gebied is. |
+| `sampleDirection`          | `SampleDirection`                   | `XPositive`          | As en richting voor verblijfstaken met `SetFromPosition`: `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive`, `ZNegative`. |
+
+### Taken bij binnenkomst en vertrek
+
+| Naam           | Type           | Standaard  | Beschrijving |
+|----------------|----------------|------------|-------------|
+| `settingIndex` | `int`          | `-1`       | Te wijzigen synchronisatiewaarde. |
+| `settingValue` | `float`        | `0`        | Waarde die de bewerking gebruikt. |
+| `delay`        | `float`        | `0`        | Aantal seconden wachttijd voordat de taak wordt uitgevoerd. |
+| `holdTime`     | `float`        | `0`        | Aantal seconden dat de pointer in het gebied moet blijven voordat de taak wordt uitgevoerd. |
+| `updateMethod` | `UpdateMethod` | `Override` | `Override` (1) stelt de waarde in. `Add` (2) en `Subtract` (3) tellen er `settingValue` bij op of trekken die ervan af. `Toggle` (4) wisselt tussen `0` en `settingValue`. `SetFromPointer` (5) kopieert de `value` van de pointer. |
+
+### Verblijfstaken
+
+| Naam           | Type           | Standaard         | Beschrijving |
+|----------------|----------------|-------------------|-------------|
+| `settingIndex` | `int`          | `-1`              | Te wijzigen synchronisatiewaarde. |
+| `minValue`     | `float`        | `0`               | Ondergrens voor `SetFromPosition` of de wijziging per seconde voor `Add` en `Subtract`. |
+| `maxValue`     | `float`        | `1`               | Bovengrens voor `SetFromPosition`. |
+| `updateMethod` | `UpdateMethod` | `SetFromPosition` | `SetFromPosition` (1) interpoleert lineair tussen de onder- en bovengrens op basis van de positie van de pointer langs `sampleDirection`. `Add` (2) en `Subtract` (3) verhogen of verlagen de waarde met `minValue` per seconde. `SetFromDistance` (4) gebruikt de nabijheid van de pointer. `SetFromPointer` (5) kopieert de `value` van de pointer. |
+
+## Gedrag
+
+Bij `Start` schakelt het spel de component uit en vervangt het hem door een contactontvanger (`TriggerToContact.Create`). Heeft het GameObject een collider, dan neemt de ontvanger die vorm over. Het spel schakelt de collider uit, tenzij een andere component die nog nodig kan hebben. Zonder collider gebruikt de ontvanger het balkvormige gebied dat `areaOffset` en `areaSize` aangeven. De klasse in het spel deelt haar velden met `CVRTrigger`.
+
+In de eenvoudige stand (`useAdvancedTrigger` uit) overschrijft een binnenkomende pointer alleen de synchronisatiewaarde op index `settingIndex` met `settingValue`. In de geavanceerde stand worden de taken bij binnenkomst, vertrek en verblijf uitgevoerd zoals hierboven beschreven. `allowedTypes` bepaalt welke pointers meetellen.
+
+Een waarde verandert alleen als het spel ervan uitgaat dat je client de prop mag aansturen. Dat is het geval als je de prop van de pointer vasthoudt of synchroniseert, als de pointer op je eigen avatar zit, of als een pointer uit de wereld een prop raakt die je synchroniseert. Controleer dit eerst als de trigger tijdens het testen niets lijkt te doen.
+
+Als je de trigger selecteert, tekent de editor het gebied als een cyaankleurige balk of, als er uitsluitend verblijfstaken met `SetFromDistance` zijn, als een bol. Pijlen geven de meetrichting aan.
+
+## Zie ook
+
+De code staat in `ABI.CCK.Components.CVRSpawnableTrigger`, `ABI.CCK.Components.CVRTrigger` en `NAK.Contacts.TriggerToContact` in `Assembly-CSharp.dll`. Zie ook [CVR Spawnable](cvr-spawnable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) en [CVR Pointer](cvr-pointer).

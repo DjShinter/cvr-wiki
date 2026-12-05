@@ -1,0 +1,29 @@
+---
+title: "CVR GI Material Updater（全局光照材质更新器）"
+description: "在同一对象的 Renderer 上调用 UpdateGIMaterials，让实时全局光照反映材质自发光在运行时的变化。"
+tags: [cck, components, rendering, lighting]
+source: "ABI.CCK.Components.CVRGIMaterialUpdater (Assembly-CSharp.dll)"
+sourceHash: "be8137ec343f"
+---
+
+CVR GI Material Updater 每帧为同一 GameObject 上的 Renderer 刷新实时全局光照，让你在运行时更改的自发光效果反映到 Enlighten GI 中。
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+该组件要求同一 GameObject 上有一个 [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html)（`[RequireComponent(typeof(Renderer))]`）。如果没有该组件，动画或 [CVR Material Driver](cvr-material-driver) 等在运行时对材质自发光所做的更改不会反映到 Unity 的实时全局光照中。
+
+## 字段
+
+| 名称 | 类型 | 默认值 | 说明 |
+|--------------------|--------|---------|-------------|
+| `updateEveryFrame` | `bool` | `false` | 开启后，[`Renderer.UpdateGIMaterials`](https://docs.unity3d.com/ScriptReference/RendererExtensions.UpdateGIMaterials.html) 会在每次 `Update` 时调用。关闭后，组件不执行更新。 |
+
+这是一个私有的序列化字段，你可以在 Inspector 中设置它。每帧调用都有开销，自发光始终不变时请保持关闭。
+
+## 相关组件
+
+参见 [CVR Material Driver](cvr-material-driver) 和 [CVR Global Shader Updater](cvr-global-shader-updater)。
+
+## 源码
+
+`ABI.CCK.Components.CVRGIMaterialUpdater` 位于 `Assembly-CSharp.dll`。

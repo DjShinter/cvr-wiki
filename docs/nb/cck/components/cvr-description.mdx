@@ -1,0 +1,38 @@
+---
+title: "CVR Description"
+description: "Notatkomponent som viser en formatert beskrivelse, et ikon og en valgfri lenke i Inspector i editoren."
+tags: [cck, components, editor]
+source: "ABI.CCK.Components.CVRDescription (Assembly-CSharp.dll)"
+sourceHash: "cdc9b67631e6"
+---
+
+Med `CVRDescription` kan du legge igjen et notat på et GameObject til deg selv eller andre som bruker prefaben din. Komponenten finnes bare i editoren og fjernes fra innholdet når det bygges for opplasting.
+
+<Badge text="Editor only" variant="note" />
+
+## Felt
+
+| Navn | Type | Beskrivelse |
+| --- | --- | --- |
+| `description` | `string` | Notattekst. Teksten formateres med taggene for rik tekst. |
+| `url` | `string` | Valgfri lenke. Feltet heter Documentation Url i Inspector. |
+| `type` | `int` | Ikonet som vises ved siden av notatet. Velg `0` None, `1` Info, `2` Warning eller `3` Error. Feltet heter Icon Type i Inspector. |
+| `locked` | `bool` | Med `true` viser Inspector det ferdige notatet i stedet for redigeringsfeltene. |
+
+## Virkemåte
+
+Så lenge notatet er ulåst, viser Inspector et tekstområde for beskrivelsen, URL-feltet, menyen for ikonvalg og knappen **Lock info**. Når du låser notatet, vises beskrivelsen i en hjelpetekstboks med ikonet du valgte. Hvis `url` er angitt, får du også knappen **Read more about this topic**, som åpner lenken. Det finnes ingen knapp for å låse opp notatet. Bytt til Debug-modus i Inspector for å endre `locked` igjen.
+
+Komponenten implementerer CCKs markørgrensesnitt for komponenter som bare brukes i editoren (`ICCKEditorOnly`). Den fjernes under bygging før opplasting, og valideringen hopper over den. Den følger aldri med inn i spillet.
+
+## Se også
+
+Se [CCK Build Action](build-action).
+
+## Kilde
+
+| Type | .NET-samling |
+| --- | --- |
+| `ABI.CCK.Components.CVRDescription` | `Assembly-CSharp.dll` |
+| `ABI.CCK.Scripts.Editor.CCK_CVRDescriptionEditor` | `Assembly-CSharp-Editor.dll` |
+| `ICCKEditorOnly` | `Assembly-CSharp.dll` |

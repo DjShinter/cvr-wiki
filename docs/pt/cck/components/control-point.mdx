@@ -1,0 +1,33 @@
+---
+title: "Control Point"
+description: "Configurações de um ponto de captura destinado a enviar pontuação ao Game Instance Controller. A build atual do jogo ainda não usa essas configurações."
+source: "ABI.CCK.Components.ControlPoint (Assembly-CSharp.dll)"
+sourceHash: "354892348e24"
+---
+
+O Control Point guarda as configurações de um ponto de captura associado a um [Game Instance Controller](game-instance-controller). Na build atual, o jogo só armazena esses valores. A captura ainda não foi implementada.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+:::caution
+Tanto no CCK quanto no jogo, a classe só tem campos de configuração e um `Reset()` que gera `referenceID`. No restante dos arquivos do jogo, ela só aparece na lista de permissões do filtro de conteúdo e na lista de tipos do Lua. A build atual não processa capturas nem atribui pontos.
+:::
+
+## Campos
+
+| Nome | Tipo | Padrão | Descrição |
+|------|------|---------|-------------|
+| `gameInstanceController` | `GameInstanceController` | nenhum | Controlador que deve receber eventos de captura e pontuação. |
+| `referenceID` | `string` | GUID gerado em `Reset()` | Identificador usado para reconhecer o ponto entre os clientes. Deixe como está. |
+| `captureTime` | `float` | `10` | Segundos que um jogador sozinho deve ficar dentro do volume para capturá-lo. |
+| `captureBonusForMultiplePeople` | `bool` | `false` | Configuração prevista para reduzir o tempo de captura quando há vários jogadores no volume. |
+| `recaptureDelay` | `float` | `30` | Segundos após uma captura até que o ponto possa ser capturado de novo. |
+| `scorePerSecond` | `int` | `1` | Pontos por segundo para a equipe que controla o ponto. |
+
+## Veja também
+
+Veja [Game Instance Controller](game-instance-controller), [Combat System](combat-system) e [Score Board Controller](score-board-controller).
+
+## Código-fonte
+
+`ABI.CCK.Components.ControlPoint` em `Assembly-CSharp.dll`.

@@ -1,0 +1,59 @@
+---
+title: "CCK Build Action"
+description: "Компонент редактора, который при сборке контента в CCK включает, выключает, изменяет, удаляет или создаёт объекты. Действия можно настроить отдельно для каждой целевой платформы."
+tags: [cck, components, editor, build]
+source: "CCK.CE.Runtime.BuildActions.CCKBuildAction (Assembly-CSharp.dll)"
+sourceHash: "11a950828c6d"
+---
+
+Во время сборки CCK применяет к сцене или префабу изменения из списка `CCKBuildAction`. Используйте компонент, если из одного проекта нужно собрать разные варианты контента для Windows и Android. Перед загрузкой CCK удаляет сам компонент.
+
+<Badge text="Editor only" variant="note" />
+
+Добавьте компонент через **Add Component > ChilloutVR Editor > CCK Build Action**. CCK применяет изменения к копии для сборки, поэтому рабочая сцена сохраняется в исходном виде.
+
+## Поля
+
+| Имя | Тип | По умолчанию | Описание |
+|-----|-----|--------------|----------|
+| `platformType` | `PlatformType` | `Windows, Android` | Флаги целевых платформ, для которых выполняются действия. |
+| `buildActions` | `BuildAction[]` | пусто | Действия в порядке выполнения. |
+
+### Флаги PlatformType
+
+| Значение | Целевая платформа |
+|----------|-------------------|
+| `Windows` | `StandaloneWindows64` |
+| `Android` | `Android` |
+
+## BuildAction
+
+У каждой записи есть `actionType` и `targetObject`. Inspector показывает остальные поля только тогда, когда они нужны для выбранного типа действия.
+
+| Тип действия | Цель | Используемые поля | Результат |
+|--------------|------|-------------------|-----------|
+| `SetGameObjectOrBehaviourState` | `GameObject` или `Behaviour` | `boolValue` (Enabled) | Вызывает `SetActive` у GameObject или задаёт `enabled` у Behaviour. |
+| `SetPropertyValue` | любой объект | `propertyName` и одно поле значения | Задаёт по имени значение общедоступного поля или свойства, доступного для записи. |
+| `DestroyObject` | `GameObject` или `Component` в сцене | нет | Удаляет указанный объект. Действие работает только с объектами сцены. |
+| `InstantiateObject` | `GameObject` префаба | нет | Создаёт экземпляр префаба, затем выполняет действия сборки на корневом объекте нового экземпляра. |
+| `SetGameObjectLayer` | `GameObject` | `layerValue` (Layer), `boolValue` (Include Children) | Задаёт слой. Если включён Include Children, задаёт тот же слой непосредственным дочерним объектам. |
+
+`SetPropertyValue` берёт значение из поля, которое соответствует типу свойства (`intValue`, `floatValue`, `stringValue`, `boolPropertyValue`, `vector3Value` или `colorValue`). Если тип не поддерживается, в Inspector появится сообщение.
+
+## Как работает компонент
+
+На этапе предварительной обработки аватаров, размещаемых объектов и миров CCK запускает все компоненты `CCKBuildAction` в составе контента. Действия выполняются, только если текущая целевая платформа указана в `platformType`. Если снять флажок компонента в Inspector, CCK пропустит его, а поля станут недоступны для редактирования.
+
+Действия `InstantiateObject` могут запускать друг друга. На глубине 10 выполнение останавливается с ошибкой. CCK запускает действия только на корневом объекте нового экземпляра.
+
+Если возникает исключение, CCK записывает его в журнал и пропускает оставшиеся действия этого компонента.
+
+Компонент реализует интерфейс-маркер CCK для компонентов редактора (`ICCKEditorOnly`), поэтому при сборке его удаляют перед загрузкой.
+
+## См. также
+
+См. [CVR Description](cvr-description).
+
+## Исходный код
+
+`CCK.CE.Runtime.BuildActions.CCKBuildAction` в `Assembly-CSharp.dll` и `CVR.CCKEditor.ContentBuilder.Processors.CCKBuildActionProcessor` в `Assembly-CSharp-Editor.dll`.

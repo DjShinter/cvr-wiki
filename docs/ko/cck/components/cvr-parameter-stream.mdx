@@ -1,0 +1,289 @@
+---
+title: "CVR Parameter Stream"
+description: "시간, 입력, 눈 추적, Rigidbody 속도, 피해 등 게임 상태 값을 Animator 파라미터, 커스텀 부동 소수점 값, CVR Variable Buffer에 전달합니다."
+source: "ABI.CCK.Components.CVRParameterStream (Assembly-CSharp.dll)"
+sourceHash: "6f73da23f48b"
+---
+
+CVR Parameter Stream은 스크립트 없이 실시간 게임 값을 콘텐츠에 전달합니다. 각 항목은 시간, 입력, 눈 추적, Rigidbody 속도, 체력 등의 값 중 하나를 읽고 필요하면 상수와 결합합니다. 그 결과를 지정한 Animator의 파라미터, CVR Variable Buffer, 로컬 아바타의 Animator, 소환 가능 오브젝트의 동기화 값 중 하나에 기록합니다.
+
+<Badge text="Whitelisted: Local avatar, Props, Worlds" variant="success" />
+
+일부 스트림 유형은 같은 GameObject나 부모 계층에 있는 컴포넌트에서 값을 읽으므로 CVR Parameter Stream을 어디에 붙이는지가 중요합니다. 유형별로 필요한 컴포넌트는 아래에서 확인하세요.
+
+## 필드
+
+| 이름 | 타입 | 기본값 | 설명 |
+|---|---|---|---|
+| `referenceType` | `ReferenceType` | `World` | `World`, `Avatar`, `Spawnable` 중 스트림이 속한 콘텐츠 유형을 선택합니다. 애니메이션 키를 지정할 수 없습니다. |
+| `entries` | `List<CVRParameterStreamEntry>` | 비어 있음 | 항목마다 값의 출처 하나를 기록 대상 하나에 연결합니다. |
+| `onlyUpdateWhenHeld` | `bool` | `false` | 부모 계층의 [CVR Pickup Object](cvr-pickup-object)를 직접 잡고 있을 때만 갱신합니다. |
+| `onlyUpdateWhenAttached` | `bool` | `false` | 부모 계층에 있는 [CVR Attachment](cvr-attachment)가 부착되어 있을 때만 갱신합니다. |
+| `onlyUpdateWhenControlled` | `bool` | `false` | 자식 계층의 좌석에 앉아 있을 때만 갱신합니다. 대상은 `CVRSeat` 중 `lockControls`가 켜진 좌석입니다. 스트림 아래를 먼저 찾고, 그다음 소환 가능 오브젝트 아래를 찾습니다. |
+| `onlyUpdateWhenOwner` | `bool` | `false` | 부모 계층의 [CVR Spawnable](cvr-spawnable)을 소유하고 있을 때도 갱신을 허용합니다. |
+
+### 항목 필드
+
+| 이름 | 타입 | 기본값 | 설명 |
+|---|---|---|---|
+| `type` | `Type` | `TimeSeconds` | 읽을 값입니다. 아래 유형별 설명을 참고하세요. |
+| `targetType` | `TargetType` | `Animator` | `Animator`(`target`의 Animator), `VariableBuffer`(`target`의 [CVR Variable Buffer](cvr-variable-buffer)), `AvatarAnimator`(로컬 플레이어 아바타의 Animator), `CustomFloat`(이름으로 지정하는 소환 가능 오브젝트의 동기화 값) 중 하나입니다. |
+| `applicationType` | `ApplicationType` | `Override` | 값을 기록하기 전에 적용할 연산입니다. [값 적용 방식](#value-application)을 참고하세요. |
+| `staticValue` | `float` | `0` | 상수를 사용하는 연산과 비교 연산에 쓰는 값입니다. |
+| `target` | `GameObject` | | Animator 또는 CVR Variable Buffer가 붙은 GameObject입니다. |
+| `parameterName` | `string` | | Animator 파라미터 또는 동기화 값의 이름입니다. 대소문자를 구분합니다. |
+
+## 갱신 규칙
+
+갱신 조건은 참조 유형이 `Spawnable` 또는 `World`이고 잡기, 부착, 조종 조건 중 하나 이상을 켰을 때만 적용합니다. 조건이 적용되면 켜진 조건 중 하나라도 충족하는 동안 스트림이 동작합니다. `onlyUpdateWhenOwner`도 충족할 수 있는 조건으로 추가되지만, 이 항목만 켜서는 갱신을 제한하지 않습니다.
+
+`CustomFloat` 항목은 갱신 조건을 하나 이상 켰을 때만 처리합니다. 모든 클라이언트가 같은 동기화 값에 쓰는 일을 막기 위해서입니다. `VariableBuffer` 항목은 느린 틱에서만 기록하며, 빈도는 초당 약 두 번입니다. 다른 대상은 매 프레임 갱신합니다.
+
+`Avatar`로 설정한 스트림은 `CVRAvatar` 아래에, `Spawnable`로 설정한 스트림은 `CVRSpawnable` 아래에 있어야 동작합니다. `AvatarAnimator` 대상에는 자신의 아바타에서만 값을 기록합니다.
+
+`Animator` 대상에서 Float와 Int 파라미터는 값을 그대로 설정합니다. Bool 파라미터는 `value >= 0.5`의 결과로 설정하고, Trigger 파라미터에는 값을 기록하지 않습니다. 애니메이션 커브로 제어하는 파라미터는 건너뜁니다.
+
+스트림이 갱신될 때마다 직접 바꾼 값을 덮어쓰므로 같은 파라미터를 다른 곳에서도 제어하지 마세요.
+
+## 스트림 유형
+
+### 일반
+
+다른 컴포넌트가 필요하지 않습니다.
+
+| 스트림 유형 | 파라미터 타입 | 설명 |
+|---|---|---|
+| Time Seconds | Float | 로컬 시스템 시간으로 자정부터 지난 초입니다. 소수 부분에는 밀리초가 들어갑니다. |
+| Time Seconds Utc | Float | UTC 자정부터 지난 초입니다. |
+| Device Mode | Bool | VR에서는 `1`, 데스크톱에서는 `0`입니다. |
+| Headset On Head | Bool | 헤드셋을 착용했는지 나타냅니다. |
+| Game Focused | Bool | 게임 창에 포커스가 있는지 나타냅니다. |
+| Zoom Factor | Float | 데스크톱 확대 입력입니다. `0`은 확대하지 않은 상태, `1`은 최대 확대입니다. |
+| Zoom Factor Curve | Float | 데스크톱 확대 수준입니다. 현재 게임에서는 Zoom Factor와 같은 값을 반환합니다. |
+| Time Since Headset Removed | Float | 헤드셋을 벗은 뒤 지난 초입니다. |
+| Time Since Game Unfocused | Float | 게임 창이 포커스를 잃은 뒤 지난 초입니다. |
+| Time Since AFK | Float | 자리 비움 상태가 된 뒤 지난 초입니다. 자리 비움 상태가 아니면 `0`입니다. |
+| Time Since Local Avatar Loaded | Float | 자신의 아바타 로드가 끝난 뒤 지난 초입니다. |
+| Local World Download Percentage | Float | 다음 월드의 다운로드 진행률입니다(`0`에서 `1`). |
+| Local FPS | Float | 현재 FPS입니다. |
+| Local Ping | Int | 게임 서버로의 핑입니다. |
+| Local Player Count | Int | 현재 온라인 인스턴스의 플레이어 수입니다. |
+| Local Time Since First World Join | Float | 게임을 시작하고 처음으로 월드에 접속한 뒤 지난 초입니다. |
+| Local Time Since World Join | Float | 마지막으로 월드에 접속한 뒤 지난 초입니다. |
+| Local Player Muted | Bool | 자신이 음소거 상태인지 나타냅니다. |
+| Local Player Hud Enabled | Bool | 자신의 HUD가 켜져 있는지 나타냅니다. |
+| Local Player Nameplates Enabled | Bool | 이름표가 보이도록 설정했는지 나타냅니다. |
+| Local Player Height | Float | 메뉴에서 설정한 플레이어 신장입니다. 단위는 센티미터입니다. |
+| Local Player Left Controller Type | Int | 왼쪽 컨트롤러 유형입니다. [컨트롤러 유형](#controller-types)을 참고하세요. |
+| Local Player Right Controller Type | Int | 오른쪽 컨트롤러 유형입니다. |
+| Local Player Full Body Enabled | Bool | 필요한 수의 트래커를 갖춰 전신 추적이 켜져 있는지 나타냅니다. |
+| ChatBox Is Typing | Bool | ChatBox에 입력 중인지 나타냅니다. |
+
+#### 컨트롤러 유형 [#controller-types]
+
+`0` None, `1` Other, `2` Vive, `3` MixedReality, `4` HpMotion, `5` Index, `6` Oculus, `7` Pico, `8` XRHand, `9` ViveCosmos.
+
+### 인스턴스
+
+다른 컴포넌트가 필요하지 않습니다.
+
+| 스트림 유형 | 파라미터 타입 | 설명 |
+|---|---|---|
+| Current Instance Type | Int | `0` Public, `1` Friends of Friends, `2` Friends, `3` Group Members Only, `4` Everyone Can Invite, `5` Owner Must Invite, `6` Group Friends Of Members, `7` Group Public입니다. |
+| Is Private Instance | Bool | 비공개 인스턴스인지 나타냅니다. |
+| Is Public Instance | Bool | Is Private Instance의 반대 값입니다. |
+| Is Group Instance | Bool | 그룹 인스턴스인지 나타냅니다. |
+
+### 눈 추적과 립싱크
+
+다른 컴포넌트가 필요하지 않습니다.
+
+| 스트림 유형 | 파라미터 타입 | 설명 |
+|---|---|---|
+| Eye Movement Left X / Left Y | Float | 왼쪽 눈의 움직임입니다. 범위는 `-1`에서 `1`이며, `0`은 중앙입니다. |
+| Eye Movement Right X / Right Y | Float | 오른쪽 눈의 움직임입니다. 범위는 `-1`에서 `1`입니다. |
+| Eye Blinking Left / Right | Float | 눈을 감은 정도입니다. `0`은 뜬 상태, `1`은 감은 상태입니다. |
+| Viseme Level | Float | 블렌드셰이프 하나나 턱 본으로 립싱크할 때는 목소리의 크기입니다. 그 외에는 현재 비짐 인덱스를 `0`에서 `1` 범위로 변환한 값입니다(sil `0.000`, PP `0.071`, FF `0.143`, TH `0.214`, DD `0.286`, kk `0.357`, CH `0.429`, SS `0.500`, nn `0.571`, RR `0.643`, aa `0.714`, E `0.786`, ih `0.857`, oh `0.929`, ou `1.000`). |
+
+### 입력
+
+다른 컴포넌트가 필요하지 않습니다.
+
+| 스트림 유형 | 파라미터 타입 | 설명 |
+|---|---|---|
+| Trigger Left Value | Float | 왼쪽 트리거 입력입니다. 범위는 `0`에서 `1`입니다. |
+| Trigger Right Value | Float | 오른쪽 트리거, 마우스 왼쪽 버튼, 게임패드 오른쪽 트리거 중 사용 중인 장치에 해당하는 입력입니다. |
+| Grip Left Value | Float | 왼쪽 그립 입력입니다. 범위는 `0`에서 `1`입니다. |
+| Grip Right Value | Float | 오른쪽 그립, 마우스 오른쪽 버튼, 게임패드 왼쪽 트리거 중 사용 중인 장치에 해당하는 입력입니다. |
+| Gripped Object Left | Bool | 왼손으로 오브젝트를 잡고 있는지 나타냅니다. |
+| Gripped Object Right | Bool | 오른손으로 오브젝트를 잡고 있는지 나타냅니다. 데스크톱에서는 오브젝트를 잡은 상태를 나타냅니다. |
+| Input Movement X / Y | Float | 이동 입력입니다. 범위는 `-1`에서 `1`입니다. |
+| Input Look X / Y | Float | 시점 조작 입력입니다. 범위는 `-1`에서 `1`입니다. |
+| Input Jump | Bool | 점프 입력입니다. |
+
+### 차량 입력
+
+다른 컴포넌트가 필요하지 않습니다. 차량에 타고 있지 않아도 값이 들어옵니다.
+
+| 스트림 유형 | 파라미터 타입 | 설명 |
+|---|---|---|
+| Input Car Steering | Float | `-1`에서 `1`까지입니다. VR과 게임패드에서는 왼쪽 스틱, 키보드에서는 A/D를 사용합니다. |
+| Input Car Accelerate | Float | VR과 게임패드에서는 오른쪽 트리거가 `0`에서 `1`, 왼쪽 트리거가 `0`에서 `-1`입니다. 키보드에서는 W가 `1`, S가 `-1`입니다. |
+| Input Car Brake | Float | `0`에서 `1`까지입니다. VR과 게임패드에서는 왼쪽 트리거, 키보드에서는 S를 사용합니다. |
+| Input Car Handbrake | Float | `0`에서 `1`까지입니다. VR에서는 오른쪽 스틱을 아래로 움직이고, 키보드에서는 Space, 게임패드에서는 아래쪽 버튼을 누릅니다. |
+| Input Car Boost | Float | `0`에서 `1`까지입니다. VR에서는 오른쪽 스틱을 위로 움직이고, 키보드에서는 F, 게임패드에서는 오른쪽 버튼을 누릅니다. |
+
+### 아바타와 메뉴
+
+다른 컴포넌트가 필요하지 않습니다.
+
+| 스트림 유형 | 파라미터 타입 | 설명 |
+|---|---|---|
+| Avatar Height | Float | 현재 아바타의 시점 높이입니다. 단위는 미터입니다. |
+| Avatar Upright | Float | `0`은 바닥에 누운 상태, `1`은 똑바로 선 상태입니다. |
+| Is Any Menu Open | Bool | 열린 메뉴가 하나라도 있는지 나타냅니다. |
+| Is Main Menu Open | Bool | Main Menu가 열려 있는지 나타냅니다. |
+| Is Quick Menu Open | Bool | Quick Menu가 열려 있는지 나타냅니다. |
+
+### 시드와 사용자
+
+아바타와 프롭에서만 동작합니다.
+
+| 스트림 유형 | 파라미터 타입 | 설명 |
+|---|---|---|
+| Seed Owner | Int | 아바타를 착용하거나 프롭을 소환한 플레이어의 사용자 ID로 구한 CRC32 값입니다. |
+| Seed Instance | Int | 프롭의 인스턴스 ID에서 구한 숫자입니다. |
+| Is Owner | Bool | 자신이 소환한 프롭이거나 자신의 아바타라면 `1`입니다. |
+
+:::note[Coming in public-nightly]
+빌드 27128313(2026-12-03)부터는 아바타와 프롭에서 소유자의 플레이어 색상도 스트리밍합니다. Owner Primary Color, Owner Secondary Color, Owner Emission Color 각각의 R, G, B 채널이 `0`에서 `1` 사이의 부동 소수점 값으로 따로 들어옵니다. 소유자는 아바타를 착용하거나 프롭을 소환한 플레이어입니다. 소유자가 주 색상을 발광에 사용하도록 설정했으면 발광 색상에 주 색상을 쓰고, 그 외에는 보조 색상을 씁니다. 각 ID는 [파라미터 스트림](/avatars/parameter-streams/)에서 확인하세요.
+:::
+
+### Transform
+
+CVR Parameter Stream이 붙은 오브젝트의 Transform에서 값을 읽습니다.
+
+| 스트림 유형 | 파라미터 타입 | 설명 |
+|---|---|---|
+| Transform Global Position X / Y / Z | Float | 월드 좌표계에서의 위치입니다. |
+| Transform Global Rotation X / Y / Z | Float | 월드 좌표계에서의 오일러 각입니다. 범위는 `0`에서 `360`입니다. |
+| Transform Local Position X / Y / Z | Float | 로컬 좌표계에서의 위치입니다. |
+| Transform Local Rotation X / Y / Z | Float | 로컬 좌표계에서의 오일러 각입니다. 범위는 `0`에서 `360`입니다. |
+
+### 유체 영역
+
+`Avatar`에서는 자신의 플레이어 상태를 읽습니다. 다른 참조 유형에서는 같은 GameObject나 부모 계층의 [Physics Influencer](physics-influencer)에서 값을 읽습니다.
+
+| 스트림 유형 | 파라미터 타입 | 설명 |
+|---|---|---|
+| Fluid Volume Submerged | Bool | 플레이어의 어깨나 Physics Influencer가 유체에 잠겼는지 나타냅니다. |
+| Fluid Volume Depth | Float | 잠긴 정도입니다. 범위는 `0`에서 `1`입니다. |
+| Fluid Volume Time Since Entered | Float | 유체 영역에 들어간 뒤 지난 초입니다. |
+| Fluid Volume Time Since Exit | Float | 유체 영역에서 나온 뒤 지난 초입니다. |
+
+### Rigidbody
+
+같은 GameObject나 부모 계층에서 처음 찾은 Rigidbody의 값을 읽습니다. 가속도는 `FixedUpdate`에서 계산합니다.
+
+| 스트림 유형 | 파라미터 타입 | 설명 |
+|---|---|---|
+| Speed | Float | 속력(m/s)입니다. |
+| Velocity X / Y / Z | Float | 월드 좌표계에서의 속도(m/s)입니다. |
+| Local Velocity X / Y / Z | Float | 로컬 좌표계에서의 속도(m/s)입니다. |
+| Acceleration | Float | 가속도의 크기(m/s²)입니다. |
+| Acceleration X / Y / Z | Float | 월드 좌표계에서의 가속도입니다. |
+| Local Acceleration X / Y / Z | Float | 로컬 좌표계에서의 가속도입니다. |
+
+### 바퀴
+
+같은 GameObject나 부모 계층의 [CVR Wheel Hub Controller](cvr-wheel-hub-controller) 또는 [CVR Wheel Controller](cvr-wheel-controller)에서 값을 읽습니다.
+
+| 스트림 유형 | 파라미터 타입 | 설명 |
+|---|---|---|
+| WheelHubController Current Speed | Float | 전후 방향 속도(m/s)입니다. 후진할 때는 음수입니다. |
+| WheelHubController Speed Factor | Float | `0`에서 `1`까지입니다. `1`은 설정한 최대 속도입니다. |
+| WheelHubController Is Grounded | Bool | 바퀴가 하나라도 지면에 닿아 있는지 나타냅니다. |
+| WheelController Is Grounded | Bool | 이 바퀴가 지면에 닿아 있는지 나타냅니다. |
+| WheelController RPM | Float | 바퀴의 분당 회전수입니다. `0.016667`을 곱하면 초당 회전수가 됩니다. |
+
+### 피해 시스템
+
+아바타와 프롭에서 동작합니다. `Avatar`에서는 자신의 플레이어에 적용된 [Combat System](combat-system)의 체력 관련 값을 읽습니다. `Spawnable`에서는 같은 GameObject나 부모 계층의 [Object Health](object-health)에서 값을 읽습니다. 각 값의 최댓값은 Combat System 또는 Object Health에서 정합니다.
+
+| 스트림 유형 | 파라미터 타입 | 설명 |
+|---|---|---|
+| Current Health | Float | 체력입니다. |
+| Current Armor | Float | 방어력입니다. |
+| Current Shield | Float | 실드입니다. |
+
+### NavMeshAgent
+
+같은 GameObject나 부모 계층의 NavMeshAgent에서 값을 읽습니다.
+
+| 스트림 유형 | 파라미터 타입 | 설명 |
+|---|---|---|
+| Speed | Float | 현재 속력입니다. |
+| Remaining Distance | Float | 타깃까지 남은 거리입니다. |
+| Has Path | Bool | 경로가 있는지 나타냅니다. |
+| On OffMeshLink | Bool | 에이전트가 OffMeshLink 위에 있는지 나타냅니다. |
+| OffMeshLink Type | Int | `0` Manual, `1` DropDown, `2` JumpAcross입니다. |
+
+### CVR Leg
+
+같은 GameObject나 부모 계층의 [CVR Leg](cvr-leg)에서 값을 읽습니다.
+
+| 스트림 유형 | 파라미터 타입 | 설명 |
+|---|---|---|
+| Is on ground | Bool | 다리가 지면에 닿아 있는지 나타냅니다. |
+
+## 값 적용 방식 [#value-application]
+
+아래 표에서 `value`는 스트림에서 읽은 값, `current`는 대상의 현재 값, `static`은 항목의 `staticValue`입니다.
+
+| 적용 유형 | 결과 |
+|---|---|
+| Override | `value` |
+| Add To Current | `current + value` |
+| Add To Static | `static + value` |
+| Subtract From Current | `current - value` |
+| Subtract From Static | `static - value` |
+| Subtract With Current | `value - current` |
+| Subtract With Static | `value - static` |
+| Multiply With Current | `value * current` |
+| Multiply With Static | `value * static` |
+| Compare Less Than / Less Than Equals / Equals / More Than Equals / More Than | 비교 결과가 참이면 `1`, 거짓이면 `0`입니다. `value`를 `static`과 비교합니다. |
+| Mod | `value % abs(static)`(시드 값에는 정수 나머지 연산을 적용) |
+| Pow | `value ^ static` |
+
+:::caution[Current value on Animator targets]
+대상이 `Animator`이면 게임이 파라미터를 읽고도 그 값을 버리므로 이름에 Current가 들어간 모든 연산에서 `current`를 `0`으로 처리합니다. Variable Buffer, Avatar Animator, Custom Float 대상에서는 현재 값으로 연산합니다.
+:::
+
+게임 쪽 항목은 스트림 유형 `DateTimeSecondsUtc`, 적용 유형 `Clamp`, `Remap`, `ClampRemap`, 추가 필드 `staticValue2`부터 `staticValue4`까지도 지원합니다. CCK 4.0.3-Preview.2-WASM에서는 이 항목들을 직렬화하거나 표시하지 않으므로 아직 CCK에서 사용할 수 없습니다.
+
+## 게임이 아직 읽지 않는 유형 [#types-the-game-does-not-read-yet]
+
+CCK 4.0.3-Preview.2-WASM에서는 아래 스트림 유형이 Inspector에 추가됐습니다. 이 문서의 기준인 게임 빌드(public-scripting, 빌드 27001621)에서는 아직 이 유형들을 처리하지 않습니다. 이 유형을 사용하는 항목은 `0`을 읽어 다른 값과 같은 방식으로 적용합니다. 지원하는 게임 빌드가 나오기 전까지는 이 유형에 의존하지 마세요. 표의 설명은 CCK 도움말을 옮긴 것입니다.
+
+| 스트림 유형 | Inspector 그룹 | 값(CCK 도움말) |
+|---|---|---|
+| Local Player Eye Tracking | General | 데스크톱 레이 포인터나 Tobii를 포함해 눈 추적 데이터를 받고 있으면 `1`, 그 외에는 `0`입니다. |
+| Local Player Mouth Tracking | General | 입 추적 데이터를 받고 있으면 `1`, 그 외에는 `0`입니다. |
+| Input Gesture Left / Right | Input | 손동작입니다. `-1` Open Hand, `0` Neutral, `1` Fist, `2` Thumbs Up, `3` Gun, `4` Point, `5` Peace, `6` Rock n Roll입니다. |
+| Transform Global Scale X / Y / Z | Transform | Transform의 월드 좌표계 스케일입니다. |
+| Transform Local Scale X / Y / Z | Transform | Transform의 로컬 좌표계 스케일입니다. |
+| Owner Primary Color R / G / B | User | 소환한 플레이어의 주 색상 채널 값입니다. |
+| Owner Secondary Color R / G / B | User | 소환한 플레이어의 보조 색상 채널 값입니다. |
+| Owner Emission Color R / G / B | User | 소환한 플레이어의 발광 색상 채널 값입니다. |
+
+:::note[Coming in public-nightly]
+빌드 27075534(2026-12-02)부터 게임에서 Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left와 Input Gesture Right, Transform 스케일 유형 여섯 개를 읽습니다. 빌드 27128313(2026-12-03)부터는 Owner 색상 유형 아홉 개도 읽습니다. 위의 소유자 색상 안내를 참고하세요.
+:::
+
+## 관련 문서
+
+[CVR Animator Driver](cvr-animator-driver), [CVR Variable Buffer](cvr-variable-buffer), [CVR Leg](cvr-leg)도 참고하세요.
+
+## 소스
+
+`ABI.CCK.Components.CVRParameterStream`과 `ABI.CCK.Components.CVRParameterStreamEntry`는 `Assembly-CSharp.dll`에, `ABI.CCK.Components.CCK_CVRParameterStreamEditor`는 `Assembly-CSharp-Editor.dll`에 있습니다.

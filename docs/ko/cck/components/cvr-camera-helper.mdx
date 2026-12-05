@@ -1,0 +1,46 @@
+---
+title: "CVR Camera Helper"
+description: "카메라의 대체 셰이더를 전환하고 초당 한 장까지 스크린샷을 저장할 수 있습니다."
+source: "ABI.CCK.Components.CVRCameraHelper (Assembly-CSharp.dll)"
+sourceHash: "a0519e30fce9"
+---
+
+CVR Camera Helper는 카메라가 대체 셰이더로 렌더링하고, 렌더 텍스처를 스크린샷으로 갤러리에 저장할 수 있게 합니다. 손에 드는 카메라에 쓰는 컴포넌트로, 로컬 플레이어가 상위 픽업 오브젝트를 들고 있을 때만 저장할 수 있습니다.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## 필드
+
+| 이름 | 타입 | 기본값 | 설명 |
+|------------------------|----------------|---------|-------------|
+| `cam` | `Camera` | | 렌더링과 스크린샷에 사용할 Camera입니다. 반드시 지정하세요. |
+| `setAsMirroringCamera` | `bool` | `false` | 미러링 카메라임을 표시합니다. 클래스 안에서 이 값을 읽는 곳은 없습니다. |
+| `replacementShaders` | `List<Shader>` | 비어 있음 | `selectedShader`로 선택할 수 있는 셰이더 목록입니다. |
+| `selectedShader` | `int` | `-1` | `replacementShaders`의 인덱스입니다. `-1`로 설정하면 카메라가 원래 셰이더를 사용합니다. |
+
+## 메서드
+
+| 이름 | 설명 |
+|-------------------------------------------|-------------|
+| `TakeScreenshot()` | `cam.targetTexture`를 `CVRPlatformGalleryHelper.TakePicture`로 저장하고 HUD에 "Taking screenshot"을 표시합니다. 스크립트에서 호출할 수 있습니다(`AvailableToScripting`, 클라이언트, self 범위). |
+| `AnimEventTakeScreenshot(AnimationEvent)` | 애니메이션 이벤트에서 호출하는 메서드입니다. `AnimationEventsHelper.CanExecute`를 통과해야 실행됩니다. |
+
+## 동작
+
+`TakeScreenshot()`은 다음 세 조건을 모두 충족할 때만 동작합니다.
+
+1. `cam`이 할당되어 있고 `targetTexture`가 설정되어 있어야 합니다.
+2. 마지막 스크린샷을 찍은 뒤 1초 이상 지나야 합니다. 대기 타이머는 `Update`에서 증가하고 촬영할 때 초기화됩니다.
+3. 이 GameObject나 상위 GameObject에 `CVRPickupObject`가 있고(`Start`에서 한 번 찾습니다), 로컬 플레이어가 해당 오브젝트를 들고 있어야 합니다.
+
+컴포넌트는 매 `Update`에서 인덱스가 유효하면 `replacementShaders[selectedShader]`를 `SetReplacementShader`로 적용합니다. `ResetReplacementShader`는 `selectedShader`가 `-1`일 때 호출합니다.
+
+이 기능은 게임에 구현되어 있습니다. CCK의 클래스에는 필드와 빈 `TakeScreenshot()` 메서드만 있습니다.
+
+## 관련 문서
+
+[CVR Mirror](cvr-mirror), [CVR Skybox Manipulator](cvr-skybox-manipulator), [CVR Pickup Object](cvr-pickup-object)를 참고하세요.
+
+## 소스
+
+`ABI.CCK.Components.CVRCameraHelper`는 `Assembly-CSharp.dll`에 있습니다.

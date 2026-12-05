@@ -1,0 +1,38 @@
+---
+title: "CVR Variable Buffer"
+description: "Slaat één floatwaarde op die interactables, parameterstreams en scripts kunnen lezen, schrijven en vergelijken."
+source: "ABI.CCK.Components.CVRVariableBuffer (Assembly-CSharp.dll)"
+sourceHash: "e3a57097e014"
+---
+
+Een variabelenbuffer bewaart één floatwaarde op een GameObject in een wereld. Acties en bewerkingen van [CVR Interactable](cvr-interactable), koppelingen van [CVR Parameter Stream](cvr-parameter-stream) en Lua-scripts kunnen die waarde lezen en schrijven. Iedere interactable die naar de buffer verwijst, krijgt een melding wanneer de waarde verandert.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Velden
+
+| Naam | Type | Standaard | Beschrijving |
+|------|------|-----------|--------------|
+| `defaultValue` | `float` | `0` | Beginwaarde van de buffer. |
+
+`defaultValue` is het enige veld dat de CCK serialiseert. De klasse in het spel voegt het veld `value` toe voor de actuele waarde met `defaultValue` als beginwaarde bij `Start`.
+
+## Gedrag
+
+Elke `CVRInteractable` registreert zich met `AddInteracteable` bij elke buffer waarnaar de variabelenbufferslots van zijn acties of bewerkingen verwijzen. Bij een registratie ruimt de buffer ook interactables op die niet langer naar hem verwijzen.
+
+`SetValue(float)` slaat de nieuwe waarde op en roept `OnVariableBufferChange()` aan op elke geregistreerde interactable. Het spel begrenst hoe vaak die meldingen worden verstuurd. Na een meldingsronde slaan volgende aanroepen van `SetValue` alleen de waarde op totdat een geplande taak de meldingen weer vrijgeeft. Dat gebeurt elke 0,1 seconde. Schrijfbewerkingen binnen dat venster leveren ook achteraf geen melding op. Wil je dat de volgende aanroep van `SetValue` vóór het vrijgeven stil blijft, roep dan `SuppressNextUpdate()` aan. Daarmee zet je meldingen uit totdat de geplande taak ze weer inschakelt.
+
+Koppelingen van [CVR Parameter Stream](cvr-parameter-stream) die naar een buffer schrijven, doen dat in het langzame updateritme van de stream, ongeveer twee keer per seconde.
+
+## Scripts schrijven
+
+Lua-clientscripts in wereldcontext hebben via `CVR.CCK` toegang tot de klasse, inclusief `defaultValue`, `value` en `SetValue`.
+
+## Zie ook
+
+Zie [CVR Interactable](cvr-interactable), [CVR Parameter Stream](cvr-parameter-stream) en [CVR Object Sync](cvr-object-sync).
+
+## Bron
+
+De component is `ABI.CCK.Components.CVRVariableBuffer` in `Assembly-CSharp.dll`.

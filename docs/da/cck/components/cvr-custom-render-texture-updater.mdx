@@ -1,0 +1,35 @@
+---
+title: "CVR Custom Render Texture Updater"
+description: "Kalder Update() på en tildelt CustomRenderTexture én gang pr. billede."
+source: "ABI.CCK.Components.CVRCustomRenderTextureUpdater (Assembly-CSharp.dll)"
+sourceHash: "361ed4560a79"
+---
+
+Komponenten kalder [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html) én gang pr. billede på den [Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html), du tildeler.
+
+<Badge text="Tilladt på avatarer, props og i verdener" variant="success" />
+
+## Felter
+
+| Navn                  | Type                  | Beskrivelse |
+|-----------------------|-----------------------|-------------|
+| `customRenderTexture` | `CustomRenderTexture` | Tekstur, der skal opdateres for hvert billede. Spillet springer opdateringen over, hvis feltet er tomt. |
+| `updatePeriod`        | `float`               | (kommer i public-nightly) Antal sekunder mellem opdateringer. Standardværdien er `0`. Ved `0` eller derunder opdateres teksturen stadig for hvert billede. |
+
+:::note[Coming in public-nightly]
+Siden build 27128313 (2026-12-03) har komponenten haft feltet `updatePeriod`. Med en positiv værdi opdaterer den højst teksturen én gang pr. interval, målt i spillets tid (`Time.time`). Lua-scripts kan læse `updatePeriod` på enhver CVR Custom Render Texture Updater og ændre feltet på komponenter i deres eget indhold. Det gælder dog ikke hændelsesscripts.
+:::
+
+Hvis spillerens indholdsfilter blokerer kameraer for indholdet, fjerner det også denne komponent (reglen `Removable.Cameras`).
+
+:::note[Coming in public-nightly]
+Siden build 27128313 (2026-12-03) kan spillet også give en avatar eller prop sine egne kopier af de materialer, der opdaterer og initialiserer en Custom Render Texture. Det sker, når spillet ved indlæsning giver indholdet sin egen kopi af teksturen, og materialerne henviser til en rendertekstur. Materialekopierne bruger så indholdets egne renderteksturer i stedet for de fælles originaler. Hvis teksturens asset står til Realtime, skifter kopien til OnDemand. Spillet opdaterer den fra indholdets rodobjekt med det interval, der står i teksturens `updatePeriod`, så opdateringerne stopper, mens rodobjektet er inaktivt. Hvis du senere ændrer kopiens `updateMode` eller `updatePeriod` fra et script, fortsætter opdateringerne med samme interval.
+:::
+
+## Se også
+
+Se [CVR Blitter](cvr-blitter) og [CVR Global Shader Updater](cvr-global-shader-updater).
+
+## Kilde
+
+`ABI.CCK.Components.CVRCustomRenderTextureUpdater` i `Assembly-CSharp.dll`.

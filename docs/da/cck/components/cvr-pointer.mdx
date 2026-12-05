@@ -1,0 +1,44 @@
+---
+title: "CVR Pointer"
+description: "Markerer en transform som en pointer, der kan aktivere triggere til avancerede avatarindstillinger, skiftetilstande, interaktive objekter og kontakter."
+source: "ABI.CCK.Components.CVRPointer (Assembly-CSharp.dll)"
+sourceHash: "9796a4c8069d"
+---
+
+CVR Pointer markerer et GameObject, så det kan aktivere triggere. Du giver pointeren en tekststreng som `type` og en `value`. Triggere og interaktive objekter, der accepterer typen, reagerer, når pointeren kommer ind, bliver inde eller forlader området.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+Du kan kun have én CVR Pointer pr. GameObject (`DisallowMultipleComponent`). Editoren viser den som en lille blå kugle.
+
+## Felter
+
+| Navn | Type | Standard | Beskrivelse |
+|---|---|---|---|
+| `type` | `string` | | Betegnelse, du selv vælger. Triggere har lister over tilladte pointertyper og reagerer kun på pointere, hvis type står på listen. |
+| `value` | `float` | `0` | Værdien, som pointeren sender. Triggere og kontaktmodtagere kan læse den. Du kan animere den, og spillet opfanger ændringer fra animationen. |
+
+## Sådan virker komponenten
+
+Ved `Start` omdanner spillet pointeren til en eller flere kontaktsendere (`PointerToContact.Create`). Hver sender mærkes med pointerens `type` og får dens `value`.
+
+Senderens form afhænger af de andre komponenter på samme GameObject. Hvis der er en collider, overtager senderen colliderens form. Spillet slår collideren fra, medmindre en anden komponent kan have brug for den. Uden en collider bruger spillet en lille punktformet sender. Med et Particle System fungerer partiklerne som pointer via en pulje med to kugleformede sendere med radius `0.5`. Under en [CVR Spawnable](cvr-spawnable) knyttes pointerens ejer til den pågældende spawnable.
+
+Når pointerens `value` ændrer sig, f.eks. via en animation, sendes den nye værdi til kontaktsenderne. Spillet udfylder egenskaberne `OwnerId` og `SourceContentType` under kørsel, når det opretter pointeren, så lad dem stå.
+
+:::caution[MagicaCloth]
+CCK viser en fejl i Inspector, hvis der sidder en MagicaCloth-komponent på pointerens GameObject eller på et overordnet objekt. Det kan forhindre pointeren i at virke som forventet.
+:::
+
+## Komponenter, der bruger pointere
+
+| Komponent | Sådan bruger den pointere |
+|---|---|
+| [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) | Filtrerer efter de tilladte pointertyper. |
+| [CVR Toggle State Trigger](cvr-toggle-state-trigger) | Bruger samme filtrering til interaktioner, der skifter tilstand. |
+| [CVR Spawnable Trigger](cvr-spawnable-trigger) | Bruger samme filtrering til synkroniseringsværdier på spawnables. |
+| [CVR Interactable](cvr-interactable) | Pointertriggere kan begrænses til typerne i listen `allowedPointer`. |
+
+## Se også
+
+Koden er `ABI.CCK.Components.CVRPointer` og `NAK.Contacts.PointerToContact` i `Assembly-CSharp.dll`. Se også [CVR Interactable](cvr-interactable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) og [CVR Toggle State Trigger](cvr-toggle-state-trigger).

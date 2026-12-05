@@ -1,0 +1,70 @@
+---
+title: "CVR Wheel Controller"
+description: "Styrer én WheelCollider og holder hjulmodellen, akslingen og kontaktpunktet i takt med den."
+tags: [cck, components, vehicles, physics]
+source: "ABI.CCK.Components.CVRWheelController (Assembly-CSharp.dll)"
+sourceHash: "b8e044bab300"
+---
+
+Wheel Controller krever en `WheelCollider` på samme objekt. Den sender motormoment, bremsemoment og styrevinkel til kollidereren og flytter hjulmodellen, akslingen og kontaktpunktet slik at de følger hjulet. Vanligvis lar du en [CVR Wheel Hub Controller](cvr-wheel-hub-controller) sette kjøreverdiene for alle hjulene den styrer.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Styring
+
+Når en Wheel Hub Controller er tilordnet, styrer den disse verdiene.
+
+| Navn | Type | Standardverdi | Beskrivelse |
+| --- | --- | --- | --- |
+| `motorTorque` | `float` | `0` | Skrives til `WheelCollider.motorTorque`. |
+| `brakeTorque` | `float` | `0` | Skrives til `WheelCollider.brakeTorque`. |
+| `steerAngle` | `float` | `0` | Vinkel i grader, skrives til `WheelCollider.steerAngle`. |
+| `applyMinimalHoldingTorque` | `bool` | `false` | Når motormomentet er nær null, økes bremsemomentet til minst `1` for å holde hjulet i ro. |
+| `stopTorqueInMidAir` | `bool` | `false` | Fjerner motormomentet når hjulet er i lufta i forhåndsvisningen i CCK. Spillbygget har ikke dette feltet, så innstillingen har ingen virkning i spillet. |
+
+## Tilknyttede Transform-komponenter for visning
+
+| Navn | Type | Beskrivelse |
+| --- | --- | --- |
+| `viewModel` | `Transform` | Hjulmodellen. Får hjulets posisjon og rotasjon i verdenskoordinater. |
+| `viewModelRotationOffset` | `Vector3` | Forskyvning i Euler-vinkler som brukes til å rette opp modellens orientering. |
+| `axle` | `Transform` | Får bare hjulets posisjon. |
+| `contactPoint` | `Transform` | Plasseres der hjulet treffer bakken, eller ved hjulets posisjon når det er i lufta. |
+
+## Innstillinger for Wheel Hub Controller
+
+Wheel Hub Controller leser disse innstillingene. På egen hånd endrer de ingenting på hjulet.
+
+| Navn | Type | Standardverdi | Beskrivelse |
+| --- | --- | --- | --- |
+| `isSteerable` | `bool` | `false` | Wheel Hub Controller kan styre dette hjulet. |
+| `steerMultiplier` | `float` | `1` | Faktor som ganges med styrevinkelen. Negative verdier svinger hjulet motsatt vei, for eksempel på en bakaksel. |
+| `isMotorized` | `bool` | `false` | Wheel Hub Controller sender motormoment til hjulet. |
+| `isBraking` | `bool` | `false` | Wheel Hub Controller sender bremsemoment til hjulet. |
+| `isOnLeftSide` | `bool` | `false` | Angir at hjulet er på venstre side ved differensialstyring. |
+| `sidewaysFriction` | `float` | `1` | Stivhet for sidefriksjonen ved vanlig kjøring. |
+| `skidSteerSidewaysFriction` | `float` | `0.2` | Stivhet for sidefriksjonen under lavfartsgrensen for differensialstyring. |
+
+Under kjøring setter Wheel Hub Controller også referansen `managingHub` på hjulet.
+
+## Virkemåte
+
+Ved hvert fysikksteg kopieres kjøreverdiene til `WheelCollider`. Antallet delsteg følger fysikkfrekvensen. Spillet sikter mot omtrent 250 delsteg i sekundet og bruker minst 1 og høyst 20 per fysikksteg.
+
+For hvert bilde følger Transform-komponentene for visning hjulets posisjon og rotasjon. Mens Rigidbody til Wheel Hub Controller er kinematisk, lar spillet animasjonen styre disse komponentene. Hvis gizmoer er slått på under kjøring, tegner spillet også hjulet med etiketter for motormoment, bremsemoment, styrevinkel, omdreiningstall og bakkekontakt.
+
+## Metoder og egenskaper
+
+| Medlem | Beskrivelse |
+| --- | --- |
+| `IsGrounded()` | `true` mens hjulet berører en flate. |
+| `GetRPM()` | Hjulets gjeldende omdreiningstall per minutt. |
+| `sidewaysFrictionStiffness` | Egenskap for å lese eller sette stivheten for sidefriksjonen på WheelCollider. |
+
+## Se også
+
+Se [CVR Wheel Hub Controller](cvr-wheel-hub-controller) og [CVR Parameter Stream](cvr-parameter-stream).
+
+## Kilde
+
+Komponenten er `ABI.CCK.Components.CVRWheelController` i `Assembly-CSharp.dll`.

@@ -1,0 +1,63 @@
+---
+title: "CVR Attachment"
+description: "지정한 최대 거리 안에 있는 아바타 본, 트래커 또는 스냅 지점에 GameObject를 부착합니다."
+source: "ABI.CCK.Components.CVRAttachment (Assembly-CSharp.dll)"
+sourceHash: "2351bf5a1b25"
+---
+
+CVR Attachment는 지정한 최대 거리 안에 있는 아바타 본, 트래커 또는 [CVR Snapping Point](cvr-snapping-point)에 GameObject를 붙입니다. 모자나 안경처럼 아바타의 특정 부위나 다른 프롭의 특정 위치에 붙어 있어야 하는 프롭에 사용하세요. 상호작용 오브젝트, 애니메이션 이벤트 또는 스크립트에서 `Attach()`와 `DeAttach()`를 호출합니다.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+이 컴포넌트는 `DefaultExecutionOrder (16000)`으로 실행 순서를 뒤로 미뤄 대부분의 IK와 애니메이션 처리가 끝난 뒤에 갱신됩니다.
+
+## 필드
+
+| 필드 | 타입 | 설명 |
+|-------|------|-------------|
+| Attachment Type | `AttachmentType` 플래그 | 부착할 수 있는 대상의 종류입니다. 여러 종류를 함께 선택할 수 있으며 기본값은 선택 없음입니다. 아래 표를 참고하세요. |
+| Bone Type | `BoneType` 플래그 | 부착 후보로 삼을 본입니다. 여러 본을 선택하면 가장 가까운 본을 사용합니다. |
+| Tracker Type | `TrackerType` 플래그 | `MainCamera`, `RightHand`, `LeftHand`, `AdditionalTracker`입니다. 조건에 맞는 Transform 중 가장 가까운 것을 선택합니다. |
+| Snapping Point Types | `List<string>` | 부착 대상으로 허용할 `CVRSnappingPoint.type` 값을 지정합니다. |
+| Max Attachment Distance | `float` | 부착 후보 Transform까지 허용하는 최대 거리입니다. `0`으로 설정하면 거리를 무시합니다. |
+| Normalize Bone Attachment | `bool` | 휴머노이드 본에 부착할 때 IK 시스템의 `BoneCalibrationData`를 사용해 Inspector의 위치 및 회전 오프셋을 플레이 공간 스케일이 반영된 본의 로컬 좌표계로 변환합니다. 아바타의 신체 비율이 달라도 부착 위치를 일정하게 유지합니다. |
+| Use Fixed Position Offset | `bool` | 부착 지점에서 오브젝트까지의 현재 오프셋을 계산하는 대신 `positionOffset`을 직접 적용합니다. |
+| Use Fixed Rotation Offset | `bool` | 오브젝트의 현재 회전을 유지하는 대신 부착 지점의 회전에 `Quaternion.Euler(rotationOffset)`을 곱한 방향으로 맞춥니다. |
+| Position Offset / Rotation Offset | `Vector3` | 본, 트래커 또는 스냅 지점을 기준으로 한 오프셋입니다. |
+| Collision With Player | `CollisionWithPlayer` | 기본값은 `DisableWhileHeld`입니다. [CVR Pickup Object](cvr-pickup-object)와 같은 값인 `DisableWhileHeldAndColliding`, `DisableWhileHeld`, `DontDisable`을 사용할 수 있습니다. |
+| On Attach / On DeAttach | `UnityEvent` | 부착하거나 떼어 낼 때 호출됩니다. 컴포넌트 자신을 다시 호출하는 동작은 `Start`에서 `UnityEventsHelper.DisableCallsToSelf`로 비활성화합니다. |
+
+`AttachmentType`에는 다음 값이 있습니다.
+
+| 값 | 대상 |
+|-------|-----------------|
+| `Bone` | 아바타의 휴머노이드 본입니다. |
+| `Tracker` | 카메라, 컨트롤러 또는 추가 트래커입니다. |
+| `SnappingPoint` | `CVRSnappingPoint`입니다. |
+
+부착 대상을 찾을 때는 `SnappingPoint`, `Tracker`, `Bone` 순으로 우선합니다.
+
+`BoneType`으로 선택할 수 있는 본은 `Hips`, `Spine`, `Chest`, `UpperChest`, `Neck`, `Head`, `LeftUpperLeg`, `LeftLowerLeg`, `LeftFoot`, `RightUpperLeg`, `RightLowerLeg`, `RightFoot`, `LeftShoulder`, `LeftArm`, `LeftForearm`, `LeftHand`, `RightShoulder`, `RightArm`, `RightForearm`, `RightHand`, `Root`(아바타 루트 Transform)입니다.
+
+## 런타임 API
+
+| 멤버 | 설명 |
+|--------|-------------|
+| `Attach()` | 부착을 요청합니다. 다음 후반 갱신 단계에서 처리합니다. |
+| `Attach(InteractionContext)` | 상호작용 동작에서 쓰는 오버로드입니다. `bool`을 반환합니다. |
+| `DeAttach()` | 부착을 해제합니다. 부착 대상 Transform 참조를 비우고 `onDeattach`를 발생시킵니다. |
+| `IsAttached()` | 부착되어 있으면 참을 반환합니다. `SnappingPoint`에 부착한 경우에는 대상도 활성 상태이고 컴포넌트가 켜져 있어야 합니다. |
+| `ShouldSync(int depth = 0)` | `CVRSpawnable`이 부착 대상을 포함하는 프롭의 동기화 권한이 현재 클라이언트에 있는지 판단할 때 사용합니다. 연결된 `SnappingPoint`를 최대 깊이 10까지 따라갑니다. |
+| `AnimEventAttach(AnimationEvent)` / `AnimEventDeAttach(AnimationEvent)` | 애니메이션 이벤트에서 호출하는 메서드입니다. `InteractionContext.ShouldExecuteAttachment`로 실행 여부를 확인합니다. |
+
+읽기 전용 속성도 네 개 있습니다. `AttachedTransform`, `AttachedSnappingPoint`, `AttachedBone`(`HumanBodyBones?`), `IsOnTracker`입니다.
+
+콘텐츠를 불러올 때 `onAttach`와 `onDeattach`에도 게임의 직렬화된 이벤트 필터가 적용됩니다.
+
+## 관련 문서
+
+[CVR Pickup Object](cvr-pickup-object), [CVR Avatar](cvr-avatar), [CVR Snapping Point](cvr-snapping-point)를 참고하세요.
+
+## 소스
+
+`ABI.CCK.Components.CVRAttachment`는 `Assembly-CSharp.dll`에 있습니다.

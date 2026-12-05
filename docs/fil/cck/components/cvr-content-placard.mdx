@@ -1,0 +1,64 @@
+---
+title: "CVR Content Placard"
+description: "Component para sa world na nag-i-spawn ng placard sa laro para magpakita ng avatar, prop, world, group o profile batay sa GUID."
+tags: [cck, components, world, ui]
+source: "ABI.CCK.Components.CVRContentPlacard (Assembly-CSharp.dll)"
+sourceHash: "4b273a74650d"
+---
+
+Naglalagay ang Content Placard ng card sa world mo na nagpapakita ng avatar, prop, world, group o profile. Puwedeng gamitin ng mga manlalaro ang card para makipag-interact sa ipinapakitang content. Maglagay ng `CVRContentPlacard`, pumili ng uri ng content at i-paste ang GUID. Sa runtime, mag-i-spawn ang laro ng sarili nitong placard bilang child ng GameObject na iyon.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+Idinagdag ang component sa CCK 4.0.2 bilang kapalit ng deprecated na [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) at [Spawnable Pickup Marker](spawnable-pickup-marker). May button sa Inspector ng dalawang marker para i-convert ang mga ito sa placard. Prefab ng laro ang card. Ang GameObject mo ang nagtatakda ng puwesto at laman nito. Makikita sa scene gizmo ang sakop ng card bilang magentang frame na 1 x 1.5 unit, na may pivot sa gitna ng ibabang gilid.
+
+## Mga field
+
+| Field         | Uri                   | Default  | Paglalarawan |
+|---------------|-----------------------|----------|----------------------------------------------------------------------|
+| `contentType` | `PlacardContentType`  | `Avatar` | Uri ng content na tinutukoy ng `guid`. Makikita ito sa Inspector bilang Content Type. |
+| `guid`        | `string`              | walang laman | GUID ng content na ipapakita. Nagpapakita ang Inspector ng error kung invalid ang GUID. |
+
+### PlacardContentType
+
+| Value     | Kahulugan          |
+|-----------|----------------------|
+| `Avatar`  | Isang avatar       |
+| `Prop`    | Isang prop (spawnable) |
+| `World`   | Isang world        |
+| `Group`   | Isang group        |
+| `Profile` | Profile ng user    |
+
+## Mga public na method
+
+Public sa component ang lahat ng ito, kaya puwedeng tawagin ng mga UnityEvent at script.
+
+| Method                                                | Paglalarawan |
+|-------------------------------------------------------|---------------------------------------------------------------------------|
+| `SetAvatar(string guid)`                              | Nagpapakita ng avatar. |
+| `SetProp(string guid)`                                | Nagpapakita ng prop. |
+| `SetWorld(string guid)`                               | Nagpapakita ng world. |
+| `SetGroup(string guid)`                               | Nagpapakita ng group. |
+| `SetProfile(string guid)`                             | Nagpapakita ng profile ng user. |
+| `TrySetContent(PlacardContentType type, string guid)` | Sabay na itinatakda ang uri at GUID. Nagbabalik ng `false` kung hindi maipatupad ang pagbabago. |
+| `Clear()`                                             | Binubura ang GUID at inaalis ang laman ng card. |
+| `PrimaryAction()`                                     | Pinapatakbo ang pangunahing aksyon ng card na parang pinindot ng manlalaro ang main button nito. |
+| `OpenDetails()`                                       | Binubuksan ang detalye ng ipinapakitang content. |
+
+## Paano ito gumagana
+
+Sa `Start`, gumagawa ang laro ng instance ng content placard prefab nito bilang child ng GameObject mo, saka inilalapat ang `contentType` at `guid`.
+
+Habang kinukuha pa ng card ang naunang content, nagbabalik ng `false` ang `TrySetContent` at nagla-log ng warning. Magbigay ng pagitan sa mga pagbabago. Kapag na-parse ang GUID, kino-convert ito sa lowercase na format na may mga hyphen bago i-store.
+
+Kapag nanatiling naka-disable ang GameObject nang mga 67 segundo, inaalis ang laman ng card para ma-release ang data nito. Kapag in-enable mo ulit, pinupunan ulit ang card mula sa naka-save na uri at GUID.
+
+Mga stub lang sa editor ang mga method sa CCK. Gumagana ang mga ito sa laro.
+
+## Mga kaugnay na page
+
+Tingnan ang [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), [Spawnable Pickup Marker](spawnable-pickup-marker) at [CVR Portal Marker](cvr-portal-marker).
+
+## Pinagmulan
+
+`ABI.CCK.Components.CVRContentPlacard` sa `Assembly-CSharp.dll` at `ABI.CCK.Components.CCK_CVRContentPlacardEditor` sa `Assembly-CSharp-Editor.dll`.

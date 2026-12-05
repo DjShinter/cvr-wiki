@@ -1,0 +1,80 @@
+---
+title: "CVR Pickup Object"
+description: "Permite agarrar un GameObject y configurar el agarre, quién puede quitárselo a otro jugador, la distancia de agarre, el acoplamiento y el lanzamiento."
+source: "ABI.CCK.Components.CVRPickupObject (Assembly-CSharp.dll)"
+sourceHash: "754e36a74568"
+---
+
+Añade CVR Pickup Object a cualquier objeto que quieras que los jugadores puedan agarrar con las manos o con el cursor en modo de escritorio. Sus campos determinan quién puede quitarle el objeto a otro jugador, desde qué distancia se puede agarrar, cómo queda en la mano, dónde se acopla, cómo se mueve mientras lo sostienes y con qué fuerza se lanza.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+Para que se pueda agarrar, el objeto necesita un colisionador en el mismo GameObject. En el juego, el componente deriva de `Pickupable`. En `Awake` añade un `Rigidbody` cinemático y sin gravedad si no hay uno, y también añade un [CVR Shared Physics Controller](cvr-shared-physics-controller) si falta.
+
+## Campos
+
+El Inspector agrupa los campos en Rules, Grip and Snap y Physics.
+
+### Rules
+
+| Campo | Tipo | Valor predeterminado | Descripción |
+|---|---|---|---|
+| `autoHold` | `bool` | `false` | Mantiene el objeto agarrado al dejar de pulsar el control de agarre, hasta que lo sueltes expresamente. |
+| `disallowTheft` | `bool` | `false` | Impide que otros jugadores agarren el objeto mientras alguien lo sostiene. |
+| `disableObjectPushPull` | `bool` | `false` | Impide empujar o atraer el objeto mientras lo sostienes. Solo se aplica al agarre `Free`. |
+| `maximumGrabDistance` | `float` | `5` | Distancia máxima de agarre en metros, limitada al intervalo de `0` a `100`. Con `0` solo puedes agarrar el objeto por proximidad. En modo de escritorio, el juego suma `1.5 * playSpaceScale`. |
+
+### Grip and Snap
+
+| Campo | Tipo | Valor predeterminado | Descripción |
+|---|---|---|---|
+| `gripType` | `GripType` | `Free` | Con `Free` (`1`), el objeto se queda donde lo agarraste y puedes girarlo, empujarlo o atraerlo. Con `Origin` (`2`), se ajusta para alinear `gripOrigin` con la mano. |
+| `gripOrigin` | `Transform` | | Pose de la mano para el agarre `Origin`. Solo aparece para ese tipo de agarre. En modo de escritorio se usa un hijo llamado `[Desktop]`, si existe, para que puedas preparar una pose propia de ese modo. |
+| `snappingReferences` | `List<SnappingReference>` | vacío | Puntos del objeto agarrable que pueden acoplarse a un [CVR Snapping Point](cvr-snapping-point). Cada uno tiene un `referencePoint` (`Transform`) y un `allowedType` (`string`, que se compara con el tipo del punto de acoplamiento). |
+| `ikReference` | `Transform` | | Objetivo opcional de cinemática inversa para colocar la mano mientras sostienes el objeto. |
+
+### Physics
+
+| Campo | Tipo | Valor predeterminado | Descripción |
+|---|---|---|---|
+| `moveMode` | `MoveMode` | `Rigidbody` | Con `Rigidbody (Physics)`, al final de `FixedUpdate` se ajusta la velocidad de un cuerpo no cinemático o la posición y rotación de uno cinemático. Las colisiones se tienen en cuenta hasta cierto punto. Con `Transform (Update)`, se escribe en la transformación al final de `Update` y se ignoran las colisiones. |
+| `collisionWithPlayer` | `CollisionWithPlayer` | `DisableWhileHeldAndColliding` | `DisableWhileHeldAndColliding` (`0`), `DisableWhileHeld` (`1`) o `DontDisable` (`2`). Controla la colisión entre el objeto agarrado y el jugador. |
+| `throwForceMultiplier` | `float` | `1.5` | Multiplicador de la fuerza de lanzamiento al soltar el objeto. |
+| `throwForceMinVelocity` | `float` | `1` | Velocidad mínima para que se aplique el multiplicador. |
+| `updateWithPhysics` | `bool` | `true` | Campo antiguo sustituido por `moveMode`. Solo se lee al migrar objetos agarrables antiguos. |
+| `version` | `int` | `1` en componentes nuevos | Versión de los datos (`LATEST_VERSION = 1`). |
+
+### Migración de objetos agarrables antiguos
+
+Un objeto agarrable con `version` `0` pasa a la versión `1` tanto en el CCK (en `OnValidate`) como en el juego (en `Start`). Si `updateWithPhysics` estaba desactivado o `gripType` es `Origin`, `moveMode` pasa a `Transform`. Si `maximumGrabDistance` era `0`, que antes significaba sin límite, pasa a `100`.
+
+### Campos exclusivos del juego
+
+La clase del juego también tiene `disableTelepathicGrab`. Como el CCK no lo serializa, el agarre a distancia siempre está permitido en los objetos agarrables que subas. El `SnappingReference` del juego también incluye `target`, `distance` (valor predeterminado `9999`) y un `point` en caché que el CCK nunca escribe.
+
+## Comportamiento
+
+`CanPickup` es verdadero si el objeto se puede agarrar, está activo y habilitado y tiene un colisionador habilitado. Si `disallowTheft` está activado, tampoco puede estar en manos de otro jugador.
+
+En `Start` se guarda la pose actual como pose de reaparición. Se toma la altura de reaparición del mundo (o `-100`) como umbral. Si el objeto cae por debajo de esa altura, vuelve a la pose guardada.
+
+La vista de gizmos del juego muestra el origen del agarre con la misma mano dibujada en líneas que ves en el editor.
+
+## API en tiempo de ejecución
+
+| Miembro | Descripción |
+|---|---|
+| `IsPickupable` | Se puede modificar. Si es falso, el objeto no se puede agarrar. Si ya lo sostienes, no se suelta. |
+| `SetAutoHold(bool)` | Cambia `autoHold`. |
+| `ForceRelease()` | Suelta el objeto si lo estás sosteniendo. |
+| `ForcePickup()` | Coloca el objeto en tu mano como si lo hubieras agarrado. |
+| `SetRespawnLocation(Vector3, Quaternion)` | Sobrescribe la pose de reaparición. |
+| `SetRespawnHeight(float)` | Sobrescribe la altura por debajo de la cual el objeto vuelve a su pose de reaparición. |
+| `ResetLocation()` | Devuelve el objeto a la pose de reaparición, lo suelta si lo sostienes y pone a cero la velocidad si el cuerpo no es cinemático. |
+| `GetTimeSinceGrabStart()` | Segundos transcurridos desde el comienzo del agarre actual (`GrabStartTime`). |
+| `IsTelepathicGrabbed` | Es verdadero mientras el objeto se desplaza hacia tu mano al agarrarlo a distancia. |
+| `Initialized` | Es verdadero una vez que se ha ejecutado `Start`. |
+
+## Relacionado
+
+El código está en `ABI.CCK.Components.CVRPickupObject`, `CollisionWithPlayer` y `ABI.CCK.Components.SnappingReference`, en `Assembly-CSharp.dll`. Consulta también [CVR Interactable](cvr-interactable), [CVR Spawnable](cvr-spawnable), [CVR Snapping Point](cvr-snapping-point) y [CVR Object Sync](cvr-object-sync).

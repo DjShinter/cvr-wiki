@@ -1,0 +1,53 @@
+---
+title: "CVR Material Driver"
+description: "Usa ranuras animables para ajustar propiedades de materiales en uno o más Renderer, con hasta dieciséis materiales por componente."
+tags: [cck, components, rendering, materials, animation]
+source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
+sourceHash: "9410722ae6a9"
+---
+
+CVR Material Driver ofrece 16 ranuras animables con cuatro valores de coma flotante cada una. Puedes enlazar cada ranura con una propiedad de un material de un Renderer para controlar con una animación un solo material de la malla, aunque varios de sus materiales usen el mismo shader.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Campos
+
+| Campo | Tipo | Descripción |
+|-------|------|-------------|
+| `material01X` ... `material16W` | `float` | Puedes animar 64 valores repartidos entre las ranuras `01` a `16`, con los canales `X`, `Y`, `Z` y `W` en cada una. |
+| `tasks` | `List<CVRMaterialDriverTask>` | Enlaces que configuras en el Inspector personalizado. La tarea 1 lee la ranura `01`, la tarea 2 lee la ranura `02` y así sucesivamente. Solo las primeras dieciséis tareas pueden escribir valores. |
+
+### CVRMaterialDriverTask
+
+| Campo | Tipo | Valor predeterminado | Descripción |
+|-------|------|----------------------|-------------|
+| `Renderer` | `Renderer` | ninguno | Renderizador de destino. |
+| `Index` | `int` | `0` | Ranura de material en el renderizador. |
+| `PropertyName` | `string` | vacío | Propiedad del shader en la que se escribe. |
+| `PropertyType` | `Type` | `Float` | `Float` (0), `Vector4` (1) o `Color` (2). |
+| `RendererType` | `string` | vacío | Solo se usa en el CCK. El Inspector guarda aquí el nombre del tipo de renderizador. |
+| `values` | `Vector4` | | Solo se usa en el CCK para guardar el estado del Inspector. El juego lleva por separado el último valor escrito. |
+
+### Tipos de propiedad
+
+| Tipo | Escritura |
+|------|-----------|
+| `Float` | Solo el canal X, mediante `SetFloat`. |
+| `Vector4` | Los cuatro canales, mediante `SetVector`. |
+| `Color` | Los cuatro canales como RGBA, mediante `SetColor`. |
+
+## Comportamiento
+
+En `Start`, el juego busca una sola vez el material de cada tarea. Usa el material compartido del renderizador que ocupa la ranura indicada en `Index`. Si una tarea no tiene renderizador, el juego la elimina y coloca la última tarea en su lugar. Ese cambio altera la asignación de ranuras de tareas posteriores. Asigna un renderizador a cada tarea para conservar la correspondencia entre las tareas y las ranuras.
+
+En cada `Update`, las tareas que quedan reciben los valores de su ranura y solo escriben si algún valor cambió. En `Float` solo se tiene en cuenta el canal X.
+
+El juego escribe directamente en el material compartido del renderizador, sin llamar a `Renderer.materials`. Así evita crear una copia independiente por cada renderizador controlado. El cambio también se aplica a los demás renderizadores del mismo contenido que usen ese material.
+
+## Véase también
+
+Consulta [CVR Material Updater](cvr-material-updater), [CVR Global Material Property Updater](cvr-global-material-property-updater) y [CVR Global Shader Updater](cvr-global-shader-updater).
+
+## Código fuente
+
+`ABI.CCK.Components.CVRMaterialDriver` y `ABI.CCK.Components.CVRMaterialDriverTask` en `Assembly-CSharp.dll`.

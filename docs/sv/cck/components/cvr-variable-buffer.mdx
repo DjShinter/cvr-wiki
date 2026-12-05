@@ -1,0 +1,38 @@
+---
+title: "CVR Variable Buffer"
+description: "Lagrar ett enda flyttal som interaktiva objekt, parameterströmmar och skript kan läsa, skriva och jämföra."
+source: "ABI.CCK.Components.CVRVariableBuffer (Assembly-CSharp.dll)"
+sourceHash: "e3a57097e014"
+---
+
+CVR Variable Buffer lagrar ett enda flyttal på ett GameObject i en värld. Åtgärder och operationer i [CVR Interactable](cvr-interactable), poster i [CVR Parameter Stream](cvr-parameter-stream) och Lua-skript kan läsa och skriva värdet. Alla interaktiva objekt som refererar till bufferten meddelas när värdet ändras.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Fält
+
+| Namn | Typ | Standardvärde | Beskrivning |
+| --- | --- | --- | --- |
+| `defaultValue` | `float` | `0` | Buffertens startvärde. |
+
+CCK serialiserar bara `defaultValue`. Spelets klass har dessutom fältet `value` för det aktuella värdet. Fältet får värdet från `defaultValue` vid `Start`.
+
+## Beteende
+
+Varje `CVRInteractable` registrerar sig (`AddInteracteable`) hos alla buffertar som anges i dess åtgärder eller operationer i fälten för variabelbuffertar. Vid registreringen rensar bufferten också bort interaktiva objekt som inte längre refererar till den.
+
+`SetValue(float)` sparar det nya värdet och anropar `OnVariableBufferChange()` på varje registrerat interaktivt objekt. Hur ofta objekten meddelas är begränsat. Efter en omgång anrop sparar efterföljande `SetValue`-anrop bara värdet tills ett schemalagt jobb återställer flaggan, vilket sker var 0,1 sekund. Skrivningar under det intervallet meddelas aldrig i efterhand. Om du vill att nästa `SetValue` före återställningen ska ske utan att meddela objekten anropar du `SuppressNextUpdate()`. Då stängs anropen av tills nästa schemalagda återställning.
+
+Poster i [CVR Parameter Stream](cvr-parameter-stream) som har en buffert som mål skriver till den vid strömmens långsamma uppdatering, ungefär två gånger per sekund.
+
+## Skriptning
+
+Lua-klientskript i en värld kommer åt klassen under `CVR.CCK`, inklusive `defaultValue`, `value` och `SetValue`.
+
+## Se även
+
+Se [CVR Interactable](cvr-interactable), [CVR Parameter Stream](cvr-parameter-stream) och [CVR Object Sync](cvr-object-sync).
+
+## Källa
+
+Komponenten är `ABI.CCK.Components.CVRVariableBuffer` i `Assembly-CSharp.dll`.

@@ -1,0 +1,90 @@
+---
+title: "Physics Influencer"
+description: "Pinapagana ang epekto ng Gravity Zone at Fluid Volume sa isang Rigidbody, na may mga kontrol sa center of mass, buoyancy, drag at pagtuwid."
+tags: [cck, components, physics]
+source: "ABI.CCK.Components.PhysicsInfluencer (Assembly-CSharp.dll)"
+sourceHash: "ff6ae9345260"
+---
+
+Magdagdag ng Physics Influencer sa Rigidbody ng world o prop mo para umepekto rito ang gravity ng [Gravity Zone](gravity-zone) at ang buoyancy ng tubig sa [Fluid Volume](fluid-volume). Puwede ring ilipat ng component ang center of mass at panatilihing tuwid ang object, gaya ng kailangan mo sa isang bangka.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+Kailangan nito ng `Rigidbody` at `Collider` (`RequireComponent`), kaya magdadagdag ang Unity ng Rigidbody kung wala pa. May checkbox sa heading ng bawat seksyon sa Inspector para i-enable o i-disable ang seksyong iyon.
+
+## Paglipat ng center of mass
+
+| Pangalan | Type | Paglalarawan |
+| --- | --- | --- |
+| `changeCenterOfMass` | `bool` | Toggle ng seksyon. |
+| `centerOfMass` | `Transform` | Isang child transform. Inililipat ang center of mass ng Rigidbody sa posisyon nito sa `Start`. Naaapektuhan nito ang stability at sentro ng pag-ikot, pati ang center of buoyancy bilang resulta. |
+| `updateContinuously` | `bool` | Muling itinatakda ang center of mass sa bawat physics step para sumunod sa transform. |
+
+Kapag naka-set ang `centerOfMass`, sa puntong iyon nilalapat ang gravity sa halip na sa sentro ng Rigidbody.
+
+## Buoyancy
+
+| Pangalan | Type | Default | Paglalarawan |
+| --- | --- | --- | --- |
+| `enableBuoyancy` | `bool` | `false` | Toggle ng seksyon. |
+| `density` | `float` | | Density ng object sa kg/L (`mass / 1000 / volume`) na ipinapakita sa Inspector bilang impormasyon. |
+| `volume` | `float` | | Volume ng lahat ng collider sa m³. Ginagamit sa pagkalkula ng puwersa ng buoyancy. |
+| `airDrag` | `float` | `0` | Linear drag sa labas ng fluid. |
+| `airAngularDrag` | `float` | `0.05` | Angular drag sa labas ng fluid. |
+| `fluidDrag` | `float` | `3` | Linear drag kapag nakalubog. |
+| `fluidAngularDrag` | `float` | `1` | Angular drag kapag nakalubog. |
+
+Sinusukat ng button na Recalculate Density and Volume sa Inspector ang volume. Itinatakda muna nito sa 1 ang density ng Rigidbody, tapos ibinabalik ang mass. Tumatakbo rin ang kalkulasyong ito sa `Reset`. Patakbuhin ulit ito tuwing babaguhin mo ang mga collider o ang mass. Ang density na `1` sa Fluid Volume ay katumbas ng tubig, kaya lulutang dito ang object na may density na mas mababa sa `1`.
+
+## Lokal na gravity
+
+| Pangalan | Type | Default | Paglalarawan |
+| --- | --- | --- | --- |
+| `enableLocalGravity` | `bool` | `false` | Toggle ng seksyon. Ine-enable ang gravity ng Gravity Zone at ang `gravityFactor`. |
+| `gravityFactor` | `float` | `1` | Multiplier ng gravity na nararanasan ng object. |
+| `forceAlignUpright` | `bool` | `false` | Agad na itinutuwid ang rotation salungat sa direksyon ng gravity sa bawat physics step. |
+| `gentleAlignUpright` | `bool` | `false` | Naglalapat ng torque para ituwid ang object. |
+| `gentleAlignSpeed` | `float` | `2` | Lakas ng torque na nagtutuwid. Ginagamit ang square ng bilis. |
+| `gentleAlignStability` | `float` | `0.3` | Damping. Hinahati sa `gentleAlignSpeed` (minimum na 0.01) para matantiya at salungatin ang kasalukuyang ikot. |
+| `gentleAlignAxis` | `Vector3` | zero | Lokal na axis kung saan lang ilalapat ang torque. Kapag zero, puwede sa lahat ng axis. |
+
+## Movement parent
+
+| Pangalan | Type | Paglalarawan |
+| --- | --- | --- |
+| `enableMovementParent` | `bool` | Para magamit sana ang object bilang surface ng [CVR Movement Parent](cvr-movement-parent). |
+| `ignoreForcesWhileParented` | `bool` | Para laktawan sana ang mga puwersa mula sa component na ito habang may parent ang object. |
+
+:::note
+Sine-serialize ang dalawang field. Wala pa silang epekto dahil walang nagbabasa sa kanila sa kasalukuyang build ng laro.
+:::
+
+## Paano ito gumagana
+
+Sa `Start`, nagdadagdag ang Physics Influencer ng [CVR Shared Physics Controller](cvr-shared-physics-controller) kung wala pa at minamarkahan ito bilang influenced. Mula noon, ang Physics Influencer na ang naglalapat ng gravity sa bawat physics step. Kapag naka-on ang lokal na gravity at nasa loob ng zone ang object, ginagamit nito ang gravity na kinalkula ng Gravity Zone, na minumultiply sa `gravityFactor`. Sa ibang sitwasyon, ginagamit nito ang gravity para sa mga object sa world. Minumultiply lang iyon sa `gravityFactor` kapag naka-on ang lokal na gravity.
+
+Para sa buoyancy, kumukuha ang component ng grid ng mga reference point sa loob ng bounds ng mga collider (5 kada axis, medyo mas siksik sa malalaking object) at sini-snap ang mga ito sa ibabaw ng mga collider. Habang nakadikit ang object sa isang Fluid Volume, ganito ang pagkakasunod-sunod sa bawat physics step.
+
+1. Ang `Depth` ay ang bahagi ng mga reference point na nasa loob ng Fluid Volume na nakadikit sa object. Ang average ng mga posisyon nila ang center of lift.
+2. Ang nakalubog na mass ay `volume * Depth * fluidDensity * 1000`. Idinadagdag din ang puwersa ng agos ng unang Fluid Volume na nakadikit sa object, na minumultiply sa nakalubog na volume.
+3. Gumagamit ang drag ng linear interpolation mula sa mga value sa hangin hanggang sa mga value sa fluid, gamit ang `Depth + 0.5`. Buo na ang drag ng fluid kapag kalahati na ang nakalubog.
+4. Kung higit sa 2.5% ang diperensya ng nakalubog na mass at ng mass ng Rigidbody, nilalapat ang gravity sa center of mass at ang puwersa ng buoyancy sa center of lift. Kung nasa loob ng 2.5%, walang inilalapat na puwersa mula sa dalawa kaya lumulutang lang sa puwesto ang object.
+
+Pagpasok sa volume, nag-i-spawn ang splash particle ng volume na iyon. Nakabatay ang laki nito sa bounds ng object. Kapag ipinasa ng network sync ang physics sa ibang may-ari (naka-off ang `applyForces`), walang puwersang inilalapat. Sa laro, ipinapakita ng mga runtime gizmo ang center of mass, ang arrow ng gravity at ang lakas nito, at ang mga reference point. Berde ang nakalubog at pula ang nasa labas ng fluid.
+
+## Mga read-only na property
+
+| Pangalan | Type | Paglalarawan |
+| --- | --- | --- |
+| `Depth` | `float` | Bahaging nakalubog, mula 0 hanggang 1. |
+| `Submerged` | `bool` | `true` habang nakadikit sa kahit isang Fluid Volume. |
+| `AppliedGravity` | `Vector3` | Gravity na kasalukuyang inilalapat. |
+| `AppliedGravityDirection` | `Vector3` | Normalized na `AppliedGravity`. |
+| `TimeSinceEnter` | `float` | Mga segundong lumipas mula nang pumasok ang object sa fluid. |
+| `TimeSinceExit` | `float` | Mga segundong lumipas mula nang makaalis ang object sa lahat ng fluid. |
+
+Pareho ang mga value na ibinabalik ng mga method na `GetDepth()`, `GetSubmerged()`, `GetAppliedGravity()`, `GetAppliedGravityDirection()`, `GetTimeSinceEnter()` at `GetTimeSinceExit()`.
+
+## Kaugnay
+
+Para itulak ang object gamit ang makina o propeller, magdagdag ng [Force Applicator](force-applicator). Ang component ay `ABI.CCK.Components.PhysicsInfluencer` sa `Assembly-CSharp.dll`.

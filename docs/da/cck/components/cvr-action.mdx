@@ -1,0 +1,29 @@
+---
+title: "CVR Action"
+description: "Udfaset komponent med et navn og en liste over GameObjects, der aldrig blev implementeret i klienten."
+source: "ABI.CCK.Components.CVRAction (Assembly-CSharp.dll)"
+sourceHash: "28b86a933df7"
+---
+
+`CVRAction` er en udfaset pladsholder, der gemmer et navn og en liste over GameObjects. Den har aldrig haft nogen funktion i klienten. Brug [CVR Interactable](cvr-interactable), hvis spillerne skal kunne udløse en handling.
+
+<Badge text="Ikke på tilladelseslisten" variant="caution" /> <Badge text="Udfaset" variant="caution" />
+
+## Status
+
+CCK markerer klassen med `[CVRComponent(ComponentStatus.Deprecated)]` og skjuler den fra menuen Add Component med `[AddComponentMenu("/")]`. En kommentar til attributten angiver, at komponenten aldrig blev føjet til klienten. Den står heller ikke på spillets tilladelsesliste for indhold og har derfor ingen virkning under kørsel. CCK beholder den, så gamle prefabs stadig kan deserialiseres.
+
+## Felter
+
+| Navn | Type | Beskrivelse |
+|-----------------|----------------|---------------------------------------------|
+| `actionName` | `string` | Valgfri tekst under overskriften "Meta". |
+| `actionObjects` | `GameObject[]` | De GameObjects, handlingen er rettet mod, under overskriften "Objects". |
+
+## Se også
+
+Se [CVR Interactable](cvr-interactable).
+
+## Kilde
+
+`ABI.CCK.Components.CVRAction` i `Assembly-CSharp.dll`.

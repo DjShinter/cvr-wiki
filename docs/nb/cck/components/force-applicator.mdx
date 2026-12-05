@@ -1,0 +1,36 @@
+---
+title: "Force Applicator"
+description: "Påfører en Rigidbody en konstant kraft langs en lokal vektor, eventuelt bare når komponenten befinner seg i et Fluid Volume."
+tags: [cck, components, physics]
+source: "ABI.CCK.Components.ForceApplicator (Assembly-CSharp.dll)"
+sourceHash: "610e3d2947d0"
+---
+
+Force Applicator skyver en Rigidbody i en lokal retning for hvert fysikksteg. Bruk komponenten til skyvemotorer, dyser og propeller. Merk av for Only While Submerged hvis du vil at den bare skal gi skyvekraft når den er inne i et [Fluid Volume](fluid-volume).
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Felt
+
+| Navn | Type | Beskrivelse |
+| --- | --- | --- |
+| `target` | `Rigidbody` | Rigidbody som kraften virker på. |
+| `forceVector` | `Vector3` | Kraftretning i de lokale koordinatene til dette GameObject. |
+| `strength` | `float` | Multiplikator for `forceVector`. En negativ verdi gir kraft i motsatt retning. |
+| `onlyWhenSubmerged` | `bool` | Påfører bare kraft når dette GameObject er inne i et Fluid Volume. |
+
+## Virkemåte
+
+Ved hvert kall til `FixedUpdate` sjekker komponenten om `target` er satt og om den befinner seg i væsken. Hvis `onlyWhenSubmerged` er av, hopper den over væskesjekken. Når vilkårene er oppfylt, kaller den `target.AddForceAtPosition(transform.TransformDirection(forceVector) * strength, transform.position)`. Kraften virker der komponentens GameObject er plassert. Hvis kraftens virkelinje går utenfor massesenteret, får den også målet til å rotere. Plasser komponenten slik at kraften virker langs en linje gjennom massesenteret hvis du bare vil skyve målet rett fram.
+
+Hendelser ved innpassering og utpassering holder styr på hvilke Fluid Volume-komponenter objektet befinner seg i. Bare hovedtriggerkollidereren til hvert volum teller (`FluidVolume.IsMainTrigger`), og ødelagte volumer fjernes fra oversikten for hvert fysikksteg. Hvis `onlyWhenSubmerged` er på og GameObject mangler en Collider, legger `Start` til en `SphereCollider` som triggerkolliderer med radius `0.0125`. Da kan disse hendelsene utløses.
+
+Force Applicator gir bare skyvekraft. Bruk [Physics Influencer](physics-influencer) for oppdrift.
+
+## Gizmoer
+
+I editoren viser en gul linje `forceVector` skalert med `max(strength * 0.001, 0.25)`. I spillet viser en gul gizmo-pil kraftretningen. Pilen snur når `strength` er negativ.
+
+## Se også
+
+Se [Gravity Zone](gravity-zone) hvis du vil endre tyngdekraften for alt i et område. Koden ligger i `ABI.CCK.Components.ForceApplicator` i `Assembly-CSharp.dll`.

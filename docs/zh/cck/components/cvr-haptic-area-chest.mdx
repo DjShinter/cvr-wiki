@@ -1,0 +1,45 @@
+---
+title: "CVR Haptic Area Chest（胸部触觉区域）"
+description: "在躯干上布置 40 个触觉点，让接触和触觉区域驱动 bHaptics TactSuit X40。"
+tags: [cck, components, haptics, avatars]
+source: "ABI.CCK.Components.CVRHapticAreaChest (Assembly-CSharp.dll)"
+sourceHash: "ad129d46a8f0"
+---
+
+CVR Haptic Area Chest 在角色胸部定义一个盒形区域，其中的 40 个触觉点按 bHaptics TactSuit X40 的马达位置排列，前后各 20 个。碰撞体或 [CVR Haptic Zone](cvr-haptic-zone) 接触盒形区域时，对应的马达就会振动。
+
+<Badge text="Whitelisted: Local avatar, Worlds" variant="success" />
+
+这 40 个触觉点分别对应 [bHaptics TactSuit X40](https://www.bhaptics.com/tactsuit/tactsuit-x40) 上的 40 个马达。玩家需要在设置中启用 bHaptics 才能获得触觉反馈，VR 模式和桌面模式各有独立的开关。你可以先在 bHaptics 软件中把强度设到 20% 左右。
+
+## 字段
+
+| 名称 | 类型 | 默认值 | 说明 |
+|------------------|-------------|----------------------|-------------|
+| `chestAreaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | 盒形区域的尺寸，以局部空间为单位。任一轴的尺寸小于或等于 `0` 时，组件在游戏中不会生效。 |
+| `HapticPoints40` | `Vector3[]` | 固定布局 | 隐藏字段。记录 40 个触觉点的归一化位置，正面（`z = 1`）和背面（`z = -1`）各有一个 4 × 5 的网格。计算实际位置时，各轴坐标分别乘以 `chestAreaSize` 对应分量的一半。 |
+| `selectedPoint` | `int` | `-1` | 隐藏字段。仅用于记录编辑器中的选中状态。 |
+
+:::note[组件放置位置]
+在胸部骨骼下新建一个 GameObject，专门用来放置此组件。这样你就可以移动、旋转和缩放盒形区域，让它贴合躯干。
+:::
+
+## 运行方式
+
+如果尺寸有效，组件会在 `Start` 时添加一个触发器 `BoxCollider`，三个轴的尺寸依次为 `chestAreaSize` 对应分量的 110%、110% 和 120%。组件还会添加一个不受重力影响的运动学 `Rigidbody`，以便接收触发事件。
+
+碰撞体停留在盒形区域内时（`OnTriggerStay`），组件会忽略 `PlayerLocal`（8）和 `PlayerClone`（9）层上的碰撞体。它也会忽略盒形、球形、胶囊形和凸网格之外的碰撞体，以及挂有 `PuppetMaster`、[CVR Interactable](cvr-interactable) 或类型为 `mouth` 的 [CVR Pointer](cvr-pointer) 的对象。
+
+对于普通碰撞体，组件会比较碰撞体上的最近点与每个胸部触觉点之间的距离。靠近接触位置的触觉点会得到按距离加权的值，再乘以本地强度 `0.2`。如果 [CVR Haptic Zone](cvr-haptic-zone) 启用了停留事件，区域碰撞体内的每个触觉点都会被设为该区域的停留强度。持续模式下每个物理步都会设置，随机模式下则在每个物理步按概率决定是否设置。
+
+进入或离开区域时，如果相应事件已启用，触觉区域会将全部 40 个触觉点设为进入强度或离开强度。触发时机为 `once` 的停留事件也会在进入时触发。
+
+每次 `FixedUpdate`，各点的强度都会减少 `0.05`，最低降到零。一个协程每隔 50 毫秒将当前值以两组振动模式发送给 bHaptics SDK，分别对应背心的正面和背面。
+
+## 相关组件
+
+参见 [CVR Haptic Zone](cvr-haptic-zone) 和 [CVR Avatar](cvr-avatar)。
+
+## 源码
+
+`ABI.CCK.Components.CVRHapticAreaChest` 位于 `Assembly-CSharp.dll`。

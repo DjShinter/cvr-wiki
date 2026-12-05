@@ -1,0 +1,20 @@
+---
+title: "CVR Timeline Sync"
+description: "Ancien composant vide de synchronisation de Timeline, masqué dans le CCK et retiré par le jeu."
+source: "ABI.CCK.Components.CVRTimelineSync (Assembly-CSharp.dll)"
+sourceHash: "30a79c9e44f9"
+---
+
+CVR Timeline Sync est un ancien composant que le CCK conserve pour permettre le chargement des anciennes scènes. Le composant est vide et le jeu le retire au chargement du contenu.
+
+<Badge text="Not whitelisted" variant="caution" />
+
+## Statut
+
+La classe du CCK ne contient aucun champ. Elle porte l’attribut `[AddComponentMenu("")]`, qui la masque dans le menu Add Component, et ne porte pas la mention `Deprecated`. Côté jeu, la classe contient seulement une méthode `Start` vide. Comme le filtre de contenu n’a aucune règle pour ce composant, le jeu le détruit au chargement.
+
+Pour synchroniser un état, utilisez [CVR Object Sync](cvr-object-sync) ou un script.
+
+## Source
+
+`ABI.CCK.Components.CVRTimelineSync` dans `Assembly-CSharp.dll`.

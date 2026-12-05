@@ -1,0 +1,42 @@
+---
+title: "CVR Damage Raycaster"
+description: "Source ng damage para sa Combat System na nagka-cast ng isang ray sa bawat bagong particle."
+source: "ABI.CCK.Components.CVRDamageRaycaster (Assembly-CSharp.dll)"
+sourceHash: "d9bf2b45fd04"
+---
+
+Nagka-cast ang Damage Raycaster ng isang ray sa bawat bagong particle mula sa kasama nitong particle system. Inilalapat nito ang nakakabit na [Damage](damage) sa anumang tamaan ng ray. Sa ganitong paraan, magagamit mo ang anumang particle system para sa hitscan na baril, cone o burst.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+Kailangan nito ng [Damage](damage) at [ParticleSystem](https://docs.unity3d.com/ScriptReference/ParticleSystem.html) sa parehong GameObject (`[RequireComponent]`).
+
+## Mga field
+
+| Field | Uri | Default | Paglalarawan |
+|------|------|---------|-------------|
+| `onlyCoverFromEmitter` | `bool` | `false` | Kapag naka-on, hanggang sa kinaroroonan lang ng particle ang haba ng ray. Kapag naka-off, walang limit ang haba ng ray. I-on ito para sa cone pattern na dapat huminto sa abot ng particle. |
+
+## Paano ito gumagana
+
+Sa bawat `Update`, ito ang ginagawa ng component.
+
+1. Basahin ang mga particle at gamitin ang `randomSeed` para malaman kung alin ang nadagdag mula noong nakaraang frame.
+2. Para sa bawat bagong particle, itutok ang ray sa direksyon ng normalized na `totalVelocity` ng particle. Kung walang velocity ang particle, sundin ang forward axis ng emitter.
+3. Piliin ang pinagmumulan ng ray batay sa Shape module. Sa mga shape na Sphere, Hemisphere at Circle, galing ang ray sa posisyon ng emitter. Sa ibang shape, magsisimula ang ray sa punto kung saan tumatawid ang linya ng velocity ng particle sa forward plane ng emitter. Kung walang tawiran, gamitin ang posisyon ng emitter.
+4. Patakbuhin ang `Physics.Raycast` gamit ang collision mask ng particle system (`collision.collidesWith`) at laktawan ang mga trigger.
+5. Kapag tinamaan ng ray ang lokal na manlalaro, ipadala ang damage sa [Combat System](combat-system). Kapag tinamaan nito ang collider na nirehistro ng isang [Object Health](object-health), ipadala ang damage sa component na iyon.
+
+Kung i-enable mo ang mga gizmo sa runtime para sa type na ito, iguguhit ng laro ang mga ray na na-cast para ma-debug mo ang mga ito.
+
+### Limit sa dami ng raycast
+
+Nadadagdagan ng 1 ang internal na `raycastBuffer` sa bawat cast at nababawasan ng `20 * deltaTime` kada frame. Habang 20 o higit pa ang value nito, nilalaktawan ang mga bagong particle. Nalilimitahan nito ang dami ng cast sa mga frame na maraming particle ang sabay-sabay na nag-i-spawn.
+
+## Mga kaugnay na page
+
+Tingnan ang [Combat System](combat-system), [Damage](damage), [Gun Controller](gun-controller) at [Object Health](object-health).
+
+## Pinagmulan
+
+`ABI.CCK.Components.CVRDamageRaycaster` sa `Assembly-CSharp.dll`.

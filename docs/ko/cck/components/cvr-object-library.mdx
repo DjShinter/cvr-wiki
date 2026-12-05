@@ -1,0 +1,32 @@
+---
+title: "CVR Object Library"
+description: "Add Component 메뉴에서 숨겨져 있으며 게임이 로드 시 제거하는 레거시 오브젝트 카탈로그 컴포넌트입니다."
+source: "ABI.CCK.Components.CVRObjectLibrary (Assembly-CSharp.dll)"
+sourceHash: "2eb2e66d2a07"
+---
+
+CVR Object Library는 오브젝트 카탈로그의 카테고리와 항목을 저장하는 레거시 컴포넌트입니다. 메뉴에서 추가할 수 없고 게임에서 콘텐츠를 불러올 때 제거하므로 새 콘텐츠에는 사용하지 마세요.
+
+<Badge text="Not whitelisted" variant="caution" />
+
+## 필드
+
+| 이름 | 타입 | 설명 |
+|---|---|---|
+| `objectCatalogCategories` | `List<CVRObjectCatalogCategory>` | 카테고리 목록입니다. 각 카테고리에는 `id`(`string`), `name`(`string`), `image`(`Texture2D`)가 있습니다. |
+| `objectCatalogEntries` | `List<CVRObjectCatalogEntry>` | 항목 목록입니다. 각 항목에는 `name`(`string`), `prefab`(`GameObject`), `preview`(`Texture2D`), `categoryId`(`string`), `guid`(`string`)가 있습니다. |
+
+CCK의 Inspector에서는 여전히 두 목록을 편집할 수 있습니다. 새 카테고리에는 `b~<guid>` 형식의 ID가 부여됩니다. 카테고리가 하나 이상 있어야 항목을 추가할 수 있습니다.
+
+## 상태
+
+이 클래스는 `[AddComponentMenu("")]`로 등록되어 Add Component 메뉴에 표시되지 않습니다. CCK에서 `Deprecated`로 표시하지는 않지만 게임의 콘텐츠 필터에 이 클래스에 대한 규칙이 없어, 콘텐츠 유형에 관계없이 로드 시 게임이 제거합니다.
+
+## 소스
+
+| 타입 | 어셈블리 |
+|---|---|
+| `ABI.CCK.Components.CVRObjectLibrary` | `Assembly-CSharp.dll` |
+| `ABI.CCK.Scripts.Editor.CCK_CVRObjectLibraryEditor` | `Assembly-CSharp-Editor.dll` |
+| `ABI.CCK.Components.CVRObjectCatalogCategory` | `Assembly-CSharp.dll` |
+| `ABI.CCK.Components.CVRObjectCatalogEntry` | `Assembly-CSharp.dll` |

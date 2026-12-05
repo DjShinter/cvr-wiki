@@ -1,0 +1,44 @@
+---
+title: "CVR Audio Driver"
+description: "Växlar mellan flera ljudklipp på en AudioSource och kan spela upp det nya klippet vid varje byte."
+source: "ABI.CCK.Components.CVRAudioDriver (Assembly-CSharp.dll)"
+sourceHash: "f4a45163300c"
+---
+
+Med CVR Audio Driver kan en enda [AudioSource](https://docs.unity3d.com/ScriptReference/AudioSource.html) växla mellan klippen i en lista. Använd komponenten när flera klipp ska spelas upp på samma plats med samma ljudinställningar. Välj klipp genom att animera ett index eller genom att anropa komponentens metoder från animationshändelser, interaktiva objekt eller Lua.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Fält
+
+| Namn | Typ | Standardvärde | Beskrivning |
+|------|------|---------|-------------|
+| `audioSource` | `AudioSource` | | Ljudkälla som spelar upp klippen. Det valda klippet tilldelas `audioSource.clip`. |
+| `audioClips` | `List<AudioClip>` | tom | Klipp att växla mellan. |
+| `selectedAudioClip` | `int` | `0` | Index för det valda klippet. När en animation ändrar indexet upptäcker komponenten ändringen i `OnDidApplyAnimationProperties` (och i `OnValidate` i redigeraren) och byter klipp. |
+| `playOnSwitch` | `bool` | `true` | Spelar upp det nya klippet så fort valet ändras. |
+
+## Metoder
+
+Från Lua kan du anropa `PlaySound`, `PlayNext`, `PlayPrev` och `SelectRandomSound` via modulen `CVR.CCK`.
+
+| Metod | Beskrivning |
+|--------|-------------|
+| `PlaySound(int index)` | Väljer klippet med index `index` och spelar upp det om `playOnSwitch` är på. |
+| `PlaySound()` | Spelar upp det valda klippet om AudioSource är aktiv och aktiverad. |
+| `PlayNext()` | Väljer nästa klipp och börjar om på `0` efter det sista. Spelar upp klippet om `playOnSwitch` är på. |
+| `PlayPrev()` | Väljer föregående klipp och går till det sista från det första. Spelar upp klippet om `playOnSwitch` är på. |
+| `SelectRandomSound()` | Väljer ett slumpmässigt klipp. Spelar upp det om `playOnSwitch` är på. |
+| `SetAudioClip(int index)` | Väljer ett klipp utan att spela upp det. Returnerar `false` om indexet ligger utanför listan eller om klippet eller ljudkällan saknas. Metoden är inte tillgänglig från Lua. |
+
+## Animationshändelser
+
+Använd `AnimEventPlaySound`, `AnimEventPlayNext`, `AnimEventPlayPrev` och `AnimEventSelectRandomSound` som mål för [AnimationEvent](https://docs.unity3d.com/ScriptReference/AnimationEvent.html). Spelet har också kvar `AnimEventSetAudioClip` för äldre innehåll. Den är märkt med `[Obsolete]` och går inte längre att välja i CCK.
+
+## Se även
+
+Se [CVR Audio Material Parser](cvr-audio-material-parser) och [CVR Particle Sound](cvr-particle-sound).
+
+## Källa
+
+`ABI.CCK.Components.CVRAudioDriver` i `Assembly-CSharp.dll`.

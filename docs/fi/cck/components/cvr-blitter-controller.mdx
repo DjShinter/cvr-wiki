@@ -1,0 +1,32 @@
+---
+title: "CVR Blitter Controller"
+description: "Suorittaa CVR Blitter -komponentit valitsemassasi järjestyksessä."
+source: "ABI.CCK.Components.CVRBlitterController (Assembly-CSharp.dll)"
+sourceHash: "00862896d278"
+---
+
+Kun useat [CVR Blitter](cvr-blitter) -komponentit riippuvat toisistaan, käytä CVR Blitter Controlleria. Se suorittaa komponentit hallitussa järjestyksessä ennen pääkameran renderöintiä.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Kentät
+
+| Kenttä | Tyyppi | Kuvaus |
+|---------------|--------------------|-------------|
+| `cvrBlitters` | `List<CVRBlitter>` | Suoritettavat CVR Blitter -komponentit järjestyksessä. Tyhjät kohdat ohitetaan. |
+
+## Toiminta
+
+Ohjain kutsuu metodissa `Awake` jokaisen listalla olevan komponentin metodia `SetupBlitterForExternalControl()`. Kukin CVR Blitter poistaa tällöin oman tapahtumankäsittelijänsä tapahtumasta `Camera.onPreRender`. Kun ohjain on käytössä, se kuuntelee itse tapahtumaa `Camera.onPreRender`. Jos kamera on `Camera.main`, ohjain kutsuu kunkin komponentin metodia `Execute` listan järjestyksessä.
+
+Jos katsojan sisältösuodatin estää kameroiden käytön kyseisessä sisällössä, peli poistaa myös tämän komponentin (sääntö `Removable.Cameras`).
+
+Kun haluat ajoittaa CVR Blitter -komponentit samaan järjestykseen muiden renderöintikomponenttien, kuten [CVR Material Data Provider](cvr-material-data-provider) -komponentin, kanssa, käytä [CVR Render Controller](cvr-render-controller) -komponenttia.
+
+## Katso myös
+
+[CVR Blitter](cvr-blitter), [CVR Render Controller](cvr-render-controller) ja [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater).
+
+## Lähdekoodi
+
+`ABI.CCK.Components.CVRBlitterController` tiedostossa `Assembly-CSharp.dll`.

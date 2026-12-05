@@ -1,0 +1,80 @@
+---
+title: "CVR Leg"
+description: "由 Final IK 驱动的程序化步行腿，通过射线检测确定落脚点、贴合地面，并为关联的 Rigidbody 提供支撑力。"
+tags: [cck, components, ik, locomotion]
+source: "ABI.CCK.Components.CVRLeg (Assembly-CSharp.dll)"
+sourceHash: "1f3e1aeccb43"
+---
+
+CVR Leg 为生物或步行机械提供程序化步行。它用 Final IK 解算骨骼链，通过射线检测寻找落脚点，在身体离落脚点太远时迈步，还能通过 [CVR Movement Driver](cvr-movement-driver) 支撑 Rigidbody。
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## 基本设置字段
+
+| 名称 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `Segments` | `List<Transform>` | 空 | 从髋部到脚部依次排列的 IK 链。在 `Awake` 时加入 `CCDIK` 解算器。 |
+| `HasFoot` | `bool` | `false` | 将最后一段视为脚部，在 IK 解算后让脚部贴合地面。 |
+| `FootThickness` | `float` | `0` | 将 IK 目标从射线命中点沿脚部的向上轴抬高。 |
+| `layerMask` | `LayerMask` | 无 | 迈步和支撑力的射线检测可命中的层。检测会忽略触发器碰撞体。 |
+| `LinkedRigidBody` | `Rigidbody` | 无 | 用此刚体的速度提前确定下一步的落脚点。 |
+
+## 迈步字段
+
+| 名称 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `LegForce` | `float` | `10000` | 腿着地且未迈步时，施加给受驱动 Rigidbody 的最大向上力。 |
+| `StepAreaOffset` | `Vector3` | `Vector3.down` | 从腿根到静止落脚点的局部偏移。此偏移也决定射线方向，其长度决定身体的离地高度。 |
+| `StepAreaRadius` | `float` | `0.5` | 脚偏离静止落脚点多远后开始迈下一步。 |
+| `StepSpeed` | `float` | `5` | 每秒推进的迈步进度。值越大，迈步越快。 |
+| `StepHeight` | `float` | `0.25` | 迈步时脚抬起的最大高度，单位为米。 |
+| `YOffset` | `AnimationCurve` | 见说明 | 迈步弧线。`Awake` 时会用 `(0,0) (0.5,1) (1,0)` 替换，因此序列化的曲线不会生效。 |
+| `minDelay` | `float` | `0.2` | 这条腿两次迈步之间的最短间隔，单位为秒。 |
+| `footRotationSpeed` | `float` | `10` | 脚部转向地面法线的速度。 |
+| `SpeedCompensationFactor` | `float` | `0.1` | 计算下一步落脚点时，对 `LinkedRigidBody` 速度应用的乘数。 |
+| `BipedalMode` | `bool` | `false` | 脚与新的地面命中点之间的距离超过 `StepAreaRadius` 的 25% 时也会迈步，让双足步态更紧凑。 |
+
+## 协调字段
+
+| 名称 | 类型 | 说明 |
+| --- | --- | --- |
+| `OppositSide` | `CVRLeg` | 对侧腿正在迈步时，这条腿不会开始迈步。 |
+| `NeighbourA` | `CVRLeg` | 第一条相邻腿正在迈步时也会等待。 |
+| `NeighbourB` | `CVRLeg` | 第二条相邻腿正在迈步时也会等待。 |
+
+## 外部目标字段
+
+| 名称 | 类型 | 说明 |
+| --- | --- | --- |
+| `useTargetLocation` | `bool` | 关闭自动迈步，改为跟随 `inputTargetLocation`。 |
+| `inputTargetLocation` | `Transform` | 开启 `useTargetLocation` 时的 IK 目标，例如由动画控制的 Transform。 |
+| `outputTargetLocation` | `Transform` | 自动模式下，每个物理步都会将此 Transform 移到当前 IK 目标处，方便你把特效附着到脚上。 |
+
+## 运行方式
+
+每次 `FixedUpdate`，组件都会从腿根发射射线，方向为 `StepAreaOffset` 加上缩放后的速度，最远可达偏移长度的四倍。当前脚部目标偏离应在的位置超过 `StepAreaRadius` 时，腿就会朝命中点迈步。如果这条腿或关联的腿正在迈步，或者距上次迈步还不到 `minDelay`，就继续等待。
+
+迈步时，目标从旧落脚点线性插值到新落脚点，并叠加由 `YOffset` 乘以 `StepHeight` 得出的抬脚高度，形成弧线。开启 `HasFoot` 时，IK 解算完成后会让脚部转向平滑后的地面法线。
+
+[CVR Movement Driver](cvr-movement-driver) 会对它管理的每条腿调用 `ApplyForce`。腿着地且未迈步时，会施加最大为 `LegForce` 的向上力。PID 控制器以 `StepAreaOffset` 的长度为目标，调节射线命中距离。
+
+[CVR Parameter Stream](cvr-parameter-stream) 可以读取其父级层级中某条腿的 `LegIsOnGround`。
+
+## 方法
+
+| 成员 | 说明 |
+| --- | --- |
+| `isStepping` | 正在迈步时为真。 |
+| `IsFootOnGround()` | 迈步结束且脚已落地时为真。 |
+| `SetUseTargetLocation(bool)` | 切换 `useTargetLocation`，例如通过 UnityEvent 调用。 |
+| `ApplyForce(Rigidbody)` | 施加支撑力，由移动驱动器调用。 |
+| `UpdateIK(Vector3)` | 执行迈步逻辑，每次 `FixedUpdate` 都会调用。 |
+
+## 相关组件
+
+另请参阅 [CVR Movement Driver](cvr-movement-driver)、[CVR Parameter Stream](cvr-parameter-stream)、[CVR IK Angle Limit](cvr-ik-angle-limit) 和 [CVR IK Hinge Limit](cvr-ik-hinge-limit)。
+
+## 来源
+
+`ABI.CCK.Components.CVRLeg` 位于 `Assembly-CSharp.dll`。

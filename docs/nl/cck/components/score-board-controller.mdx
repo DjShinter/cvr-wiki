@@ -1,0 +1,48 @@
+---
+title: "Score Board Controller"
+description: "Toont rondetimers, spelstatus, teamscores en spelerslijsten van Game Instance Controller in Text-labels van Unity UI."
+tags: [cck, components, gameplay, ui, world]
+source: "ABI.CCK.Components.ScoreBoardController (Assembly-CSharp.dll)"
+sourceHash: "96ee2794f355"
+---
+
+Met Score Board Controller koppel je de oudere UI-labels van het type `Text` aan een [Game Instance Controller](game-instance-controller). Het spel vult die labels met de rondetimer, de spelstatus, de teamscores en de spelerslijsten.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Velden
+
+| Naam | Type | Beschrijving |
+|------|------|--------------|
+| `gameInstanceController` | `GameInstanceController` | Controller die dit scorebord aanstuurt. |
+| `roundTimers` | `List<Text>` | Labels die de rondetimer als `mm:ss` tonen. |
+| `roundStatus` | `List<Text>` | Labels die de tekst van de spelstatus tonen. |
+| `teamElements` | `List<ScoreBoardDisplayElementsTeam>` | Eén element per team, in dezelfde volgorde als in de lijst `teams` van de controller. |
+
+Elk element van het type `ScoreBoardDisplayElementsTeam` heeft de volgende velden.
+
+| Naam | Type | Beschrijving |
+|------|------|--------------|
+| `playerLists` | `List<Text>` | Spelerslijst met één naam per regel, voorafgegaan door `[R] ` als de speler klaar is of `[_] ` als de speler nog niet klaar is. |
+| `teamScore` | `List<Text>` | Huidige score van het team. |
+
+## Gedrag
+
+Het scorebord werkt zijn labels niet zelf bij. Bij `Start` voegt het zichzelf toe aan de lijst `ScoreBoardControllers` van de controller. Vanaf dat moment werkt de controller de labels bij zodra de teamlijst, scores of status veranderen.
+
+De statustekst komt uit `GameInstanceController.GameStates`.
+
+| Status | Tekst |
+|--------|-------|
+| `0` | `waiting for players` |
+| `5` | `ready up` |
+| `7` | `Round starting` |
+| `10` | `game in progress` |
+
+:::note
+De velden gebruiken `UnityEngine.UI.Text`, het oudere teksttype van Unity UI. Je kunt er daarom geen TextMeshPro-labels aan toewijzen.
+:::
+
+## Zie ook
+
+Voor de rest van de spelopzet zie je [Combat System](combat-system) en [Control Point](control-point). De code staat in `ABI.CCK.Components.ScoreBoardController`, `ABI.CCK.Components.ScoreBoardDisplayElementsTeam` en `ABI.CCK.Components.GameInstanceController` in `Assembly-CSharp.dll`.

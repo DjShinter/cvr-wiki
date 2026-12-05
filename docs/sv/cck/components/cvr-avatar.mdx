@@ -1,0 +1,155 @@
+---
+title: "CVR Avatar"
+description: "Huvudkomponent på avatarens rotobjekt där du ställer in vyposition, röstposition, visem, blinkningar och avancerade avatarinställningar."
+source: "ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)"
+sourceHash: "0c32909f1231"
+---
+
+Varje avatar behöver `CVRAvatar` som huvudkomponent. Lägg den på avatarens rotobjekt, där du ställer in vyposition, röstposition, ögonrörelser, blinkningar, visem, avancerad taggning och avancerade avatarinställningar.
+
+Komponenten kräver [CVR Asset Info](cvr-asset-info) på samma GameObject (`[RequireComponent]`). CCK lägger till den åt dig. Eftersom `CVRAvatar` är avatarens huvudkomponent har den ingen egen post bland innehållsfiltrets komponentregler.
+
+## General Avatar Settings
+
+| Inställning | Typ | Standardvärde | Beskrivning |
+|---------|------|---------|-------------|
+| View Position | `Vector3` | `(0, 0.1, 0)` | Positionen i lokala koordinater som spelet renderar vyn från. I redigeraren visas den som en grön gizmosfär. `GetViewWorldPosition` och `GetViewRelativePosition` använder den om spelarriggen saknas. |
+| Voice Position | `Vector3` | `(0, 0.15, 0)` | Positionen i lokala koordinater som din röst hörs från. I redigeraren visas den som en röd gizmosfär. |
+| Voice Parent | enum | `Head` | Benet som röstkällan följer. Se värdena nedan. |
+
+| Värde för Voice Parent | Heltal |
+|-------|-----|
+| `Head` | 0 (standard) |
+| `LeftHand` | 2 |
+| `RightHand` | 3 |
+| `Hips` | 4 |
+
+## Avatar Customization
+
+Overrides (Animation Overrides) är en serialiserad `AnimatorOverrideController` som du använder för att ersätta enskilda standardanimationer. Se [Platser för åsidosättning och lager](/avatars/override-slots-and-layers).
+
+## Eye Movement
+
+Use Eye Movement låter avataren automatiskt rikta blicken mot spelare i närheten. Inställningen är på (`true`) som standard. Eye Movement Interval är en `Vector2` med minsta och största antal sekunder mellan blickbyten. Standardvärdet är `(5, 10)`. Gränserna sätts av `EyeMovementMinIntervalLimit` (1 sekund) och `EyeMovementMaxIntervalLimit` (30 sekunder).
+
+Eye Movement Info är en serialiserad struktur som bestämmer hur ögonen styrs.
+
+| Fält | Beskrivning |
+|-------|-------------|
+| `type` | Ett värde ur enumtypen `CVRAvatarEyeLookMode`. Välj `Muscle` (0), `None` (1), `Transform` (2) eller `Blendshape` (3) för att ange hur ögonrörelserna styrs. |
+| `eyes` | Array med `EyeMovementInfoEye`-poster. Varje post ställer in ett öga. Se fälten nedan. |
+
+| Fält i `EyeMovementInfoEye` | Beskrivning |
+|----------------------------|-------------|
+| `isLeft` | Anger om det är vänster eller höger öga. |
+| `eyeTransform` | Den Transform som roteras när `type` är `Transform`. |
+| `eyeSkinnedMeshRenderer` | Meshen som används när `type` är `Blendshape`. |
+| `eyeAngleLimitDown` / `eyeAngleLimitUp` / `eyeAngleLimitIn` / `eyeAngleLimitOut` | Gränser för blickvinkeln i grader per axel. Standardvärdena är `-10`, `15`, `-20` och `20`. Det gemensamma standardvärdet är `25`. |
+| `eyeBlendShapeUp` / `eyeBlendShapeDown` / `eyeBlendShapeIn` / `eyeBlendShapeOut` | Namn på de blendshapes som används när `type` är `Blendshape`. |
+
+:::tip[Toggle during runtime]
+Du kan stänga av ögonrörelser under körtid med en animation.
+:::
+
+## Blinkning
+
+| Inställning | Typ | Standardvärde | Beskrivning |
+|---------|------|---------|-------------|
+| Use Blink Blendshapes | `bool` | | Aktiverar blinkningar som styrs av `blinkBlendshape`. |
+| Blink Blendshape | `string[4]` | | Namn på de blendshapes som används för blinkningar. |
+| Blink Gap | `Vector2` | `(3, 8)` | Minsta och största antal sekunder mellan blinkningar. Tillåtet intervall är 0,1 till 30 sekunder. |
+| Blink Duration | `Vector2` | `(0.25, 0.35)` | Kortaste och längsta tid som ögonlocken hålls stängda vid en blinkning. Tillåtet intervall är 0,1 till 3 sekunder. |
+| Blink Mode | `CVRAvatarEyeBlinkMode` | `Combined` | Styr hur de fyra formerna rör sig. Se värdena nedan. |
+
+| Värde för Blink Mode | Beteende |
+|-------|-----------|
+| `Combined (Legacy)` (`Combined`, standard) | Alla fyra blendshapes för blinkning rör sig tillsammans. |
+| `Separate` | Vänster och höger ögas blendshapes rör sig var för sig. |
+
+:::caution
+Blinkningarna slutar fungera om du animerar de blendshapes du har valt för dem. Använd därför separata blendshapes för blinkningar och animationer.
+:::
+
+## Visem
+
+| Inställning | Typ | Standardvärde | Beskrivning |
+|---------|------|---------|-------------|
+| Body Mesh | `SkinnedMeshRenderer` | | Meshen med blendshapes för visem och blinkningar. |
+| Use Viseme Lipsync | `bool` | | Aktiverar blendshape-styrda visem när du skickar röstljud. |
+| Viseme Mode | `CVRAvatarVisemeMode` | | Se värdena nedan. |
+| Viseme Smoothing | `int` | `50` | Hur mycket övergångarna jämnas ut, från `1` till `100`. |
+| Viseme Blendshapes | `string[15]` | | Namn på blendshapes, ett per visem. |
+
+| Värde för Viseme Mode | Beteende |
+|-------|-----------|
+| `Visemes` | 15 platser för blendshapes, en per fonem. |
+| `SingleBlendshape` | En enda blendshape som styrs av röstens ljudstyrka. |
+| `JawBone` | Animerar käkbenet i stället för blendshapes. |
+
+:::caution
+Visemen slutar fungera om du animerar de blendshapes du har valt för dem. Använd därför separata blendshapes för visem och animationer.
+:::
+
+## Advanced Tagging
+
+Med avancerad taggning sätter du innehållstaggar på enskilda GameObjects så att de kan filtreras oberoende av avatarens taggar. Enable Advanced Tagging aktiverar filtrering utifrån `advancedTaggingList`.
+
+:::caution
+Du behöver fortfarande tagga själva avataren. Lägg också till alla berörda GameObjects i listan.
+:::
+
+Advanced Tagging List är en `List<CVRAvatarAdvancedTaggingEntry>`. Varje post har följande fält.
+
+| Fält | Beskrivning |
+|-------|-------------|
+| `tags` | Flaggor ur enumtypen `Tags`. En post kan ha flera taggar samtidigt. Namnen i CCK är `LoudAudio`, `LongRangeAudio`, `ScreenFx`, `FlashingColors` (`FlashingEffects`), `FlashingLights` (`FlashingEffects2`), `Violence`, `Gore`, `Suggestive`, `Nudity` (`Explicit`), `Horror`. Där namnen skiljer sig står spelets namn inom parentes. Värdena (1 till 512) är desamma i CCK och spelet. |
+| `gameObject` | Det GameObject du vill tagga. |
+| `fallbackGameObject` | Valfritt objekt som aktiveras när en regel filtrerar bort `gameObject`. |
+
+## Advanced Avatar Settings
+
+Avatar Uses Advanced Settings slår på AAS för avataren. Avatar Settings pekar på resursen `CVRAdvancedAvatarSettings` som anger vilka kontroller som ska visas.
+
+### Typer av inmatning
+
+`SettingsType` har värdena `Toggle`, `Dropdown`, `Color`, `Slider`, `Joystick2D`, `Joystick3D`, `InputSingle`, `InputVector2` och `InputVector3`. De motsvarar typerna `CVRAdvancesAvatarSetting*` i `ABI.CCK.Scripts.CVRAdvancedAvatarSettings` i `Assembly-CSharp.dll`.
+
+| Kontroll | Funktion |
+|-------|--------------|
+| Game Object Toggle | Lägger till en kryssruta i fönstret för avancerade avatarinställningar som slår på eller av ett eller flera GameObjects. |
+| Game Object Dropdown | En rullgardinsmeny som låter dig växla mellan de GameObjects som finns i listan. |
+| Material Color | Tre reglage som styr en Vector3-materialegenskap som används som färg. |
+| Slider | Ett reglage som skriver till en Animator-parameter, en materialegenskap eller båda. |
+| Joystick 2D | En tvådimensionell yta där du väljer en position. `Range Min` och `Range Max` anger skalan. |
+| Joystick 3D | En tvådimensionell yta med ett lodrätt reglage som tillsammans anger en 3D-koordinat. |
+| Input Single / Input Vector 2 / Input Vector 3 | Numeriska inmatningsfält för 1, 2 eller 3 flyttal. |
+
+## Renderingsinställningar för förstapersonsvyn (utfasade)
+
+CCK har kvar `enableCustomFPR` och `fprSettingsList` (`List<CVRAvatarFPREntry>`, där varje post har `visibility` och `transform`). De kompileras bara i redigeraren och är märkta som utfasade i CCK. De kommer alltså aldrig med i ett bygge. Använd [FPR Exclusion](fpr-exclusion) i stället.
+
+## Uppdateringsläge för Animator
+
+Sedan CCK 4.0.3-Preview.2-WASM kontrolleras `Animator` på avatarens rotobjekt vid bygget. Om Update Mode har ett annat värde än Normal avbryts bygget med ett fel. Felmeddelandet anger att CCK bara stöder Normal och att andra lägen får vissa spelsystem att sluta fungera. Du kan återställa läget till Normal med den automatiska korrigeringen och ångra den med Undo. Äldre CCK-versioner byggde avatarer med andra lägen utan att säga till.
+
+## Data under körtid
+
+Spelet fyller i de här värdena under körtid. Låt dem vara i redigeraren.
+
+| Medlem | Beskrivning |
+|--------|-------------|
+| `WornByMe` / `WornByFriend`, `PuppetMaster`, `Player` | Vem som bär avataren. |
+| `faceTrackingComponents` | Avatarens [CVR Face Tracking](cvr-face-tracking)-komponenter (`HasFaceTracking()`). |
+| `snappingPointTransforms`, `leftHandSender` / `rightHandSender` | Dolda data för handkontakter och fästpunkter. `SetLeftGrabPointer(bool)` och `SetRightGrabPointer(bool)` slår på eller av grepptaggen på händernas sändare. |
+| `boneIndex` / `boneIndexRev` | Uppslagstabeller för den mänskliga kroppens ben. |
+| `restMeasurements` | Dolda mått i viloposen, med ögonhöjd, rösthöjd och vilopunkter för vyn och rösten. |
+
+`GetViewWorldPosition()`, `GetViewRelativePosition()` och `GetVoiceWorldPosition()` hämtar i första hand positionerna från bärarens spelarrigg. Om riggen saknas använder de `viewPosition` och `voicePosition`.
+
+## Se även
+
+Se [CVR Asset Info](cvr-asset-info), [CVR Parameter Stream](cvr-parameter-stream) och [CVR Face Tracking](cvr-face-tracking).
+
+## Källa
+
+`ABI.CCK.Components.CVRAvatar`, `ABI.CCK.Scripts.CVRAdvancedAvatarSettings` och `ABI.CCK.Components.CVRAvatarAdvancedTaggingEntry` i `Assembly-CSharp.dll`.

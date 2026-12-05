@@ -1,0 +1,32 @@
+---
+title: "CVR Advanced Avatar Settings Pointer"
+description: "مؤشّر قديم لمشغّلات إعدادات الشخصية الافتراضية المتقدّمة، وهو صنف فرعي فارغ من CVR Pointer ومخفي من قائمة Add Component."
+source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsPointer (Assembly-CSharp.dll)"
+sourceHash: "3b32c18bc315"
+---
+
+هذا مؤشّر قديم وصنف فرعي فارغ من [CVR Pointer](cvr-pointer). تظلّ مؤشّراتك الحالية تعمل، لكن المكوّن مخفي من قائمة Add Component. استخدم CVR Pointer مباشرةً في المحتوى الجديد.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## السلوك
+
+يقتصر هذا الصنف في CCK واللعبة على الوراثة من `CVRPointer`.
+
+```csharp
+public class CVRAdvancedAvatarSettingsPointer : CVRPointer
+```
+
+تأتي كل الحقول وكل السلوك وقت التشغيل من [CVR Pointer](cvr-pointer). وتضيف نسخة CCK علامة مرئية (gizmo) في المحرر، على هيئة كرة صغيرة بلون سماوي نصف قطرها `0.015` تُرسم عند موضع المؤشّر.
+
+:::note[Legacy]
+يخفي CCK هذا المكوّن من قائمة Add Component (`[AddComponentMenu("/")]`) من دون أن يَسِمه بأنه متوقّف الدعم، لذا تظلّ المؤشّرات الحالية تعمل. استخدم [CVR Pointer](cvr-pointer) في المحتوى الجديد.
+:::
+
+## صفحات ذات صلة
+
+راجع [CVR Pointer](cvr-pointer) و[CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
+
+## المصدر
+
+النوع `ABI.CCK.Components.CVRAdvancedAvatarSettingsPointer` في `Assembly-CSharp.dll`.

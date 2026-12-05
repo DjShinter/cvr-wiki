@@ -1,0 +1,35 @@
+---
+title: "CVR IK Hinge Limit"
+description: "Задаёт шарнирное ограничение для кости в системе обратной кинематики, оставляя ей одну ось вращения."
+tags: [cck, components, ik]
+source: "ABI.CCK.Components.CVRIKHingeLimit (Assembly-CSharp.dll)"
+sourceHash: "e23214941849"
+---
+
+CVR IK Hinge Limit позволяет кости вращаться только вокруг одной оси. При необходимости задайте минимальный и максимальный углы вращения. В игре компонент настраивает Final IK `RotationLimitHinge` на том же GameObject.
+
+<Badge text="Whitelisted: Props" variant="success" />
+
+## Поля
+
+| Поле | Тип | По умолчанию | Описание |
+|-------------------|-----------|-------------------|-------------|
+| `axis` | `Vector3` | `Vector3.forward` | Локальная ось шарнира. |
+| `useLimits` | `bool` | `true` | Ограничивает вращение диапазоном от `minAngle` до `maxAngle`. Если выключено, шарнир свободно вращается вокруг своей оси. |
+| `minAngle` | `float` | `-45` | Нижняя граница в градусах. |
+| `maxAngle` | `float` | `45` | Верхняя граница в градусах. |
+| `displayRotation` | `float` | `0` | Только для CCK. Поворачивает гизмо в редакторе. Само ограничение при этом не меняется. |
+
+## Поведение
+
+При вызове `Awake` игра добавляет компонент Final IK `RotationLimitHinge` на тот же GameObject и копирует в него `axis`, `useLimits`, `minAngle` и `maxAngle`. При каждом вызове `LateUpdate` значения копируются заново, поэтому их можно анимировать.
+
+Когда объект выбран, редактор рисует ось, голубой сектор допустимого диапазона и белую линию для `displayRotation`.
+
+## См. также
+
+См. [CVR IK Angle Limit](cvr-ik-angle-limit) и [CVR Leg](cvr-leg).
+
+## Исходный код
+
+`ABI.CCK.Components.CVRIKHingeLimit` в `Assembly-CSharp.dll`.

@@ -1,0 +1,32 @@
+---
+title: "CVR Advanced Avatar Settings Pointer"
+description: "고급 아바타 설정 트리거에 쓰이던 레거시 포인터입니다. CVR Pointer를 그대로 상속하며 Add Component 메뉴에는 표시되지 않습니다."
+source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsPointer (Assembly-CSharp.dll)"
+sourceHash: "3b32c18bc315"
+---
+
+이 레거시 포인터는 [CVR Pointer](cvr-pointer)를 상속하며 자체 필드나 동작이 없습니다. 기존 포인터는 계속 동작하지만 Add Component 메뉴에는 이 컴포넌트가 표시되지 않습니다. 새 콘텐츠에는 CVR Pointer를 직접 사용하세요.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## 동작
+
+CCK와 게임 양쪽에서 이 클래스는 `CVRPointer`를 상속하기만 합니다.
+
+```csharp
+public class CVRAdvancedAvatarSettingsPointer : CVRPointer
+```
+
+따라서 모든 필드와 런타임 동작은 [CVR Pointer](cvr-pointer)에서 가져옵니다. CCK에서 추가하는 것은 에디터 기즈모뿐입니다. 포인터 위치에 반지름이 `0.015`인 작은 청록색 구를 표시합니다.
+
+:::note[Legacy]
+CCK는 이 컴포넌트를 사용 중단으로 표시하지 않고 Add Component 메뉴에서만 숨깁니다(`[AddComponentMenu("/")]`). 따라서 기존 포인터는 계속 동작합니다. 새 콘텐츠에는 [CVR Pointer](cvr-pointer)를 사용하세요.
+:::
+
+## 관련 문서
+
+[CVR Pointer](cvr-pointer)와 [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger)를 참고하세요.
+
+## 소스
+
+`ABI.CCK.Components.CVRAdvancedAvatarSettingsPointer`는 `Assembly-CSharp.dll`에 있습니다.

@@ -1,0 +1,36 @@
+---
+title: "CVR Builder Spawnable"
+description: "Udfaset spawnable fra en byggetilstand, som kun farvelægger sine renderere. Funktionen blev aldrig implementeret i klienten, og komponenten er ikke på tilladelseslisten."
+source: "ABI.CCK.Components.CVRBuilderSpawnable (Assembly-CSharp.dll)"
+sourceHash: "fe7b888283e4"
+---
+
+CVR Builder Spawnable er en udfaset rest fra en byggetilstand, der aldrig blev udgivet. Brug [CVR Spawnable](cvr-spawnable) til props.
+
+<Badge text="Ikke på tilladelseslisten" variant="caution" /> <Badge text="Udfaset" variant="caution" />
+
+## Status
+
+CCK markerer klassen med `[CVRComponent(ComponentStatus.Deprecated)]` og skjuler den i menuen Add Component med kommentaren "Not implemented". Klassen har ingen serialiserede felter, og dens eneste logik ligger i `Reset()`. Her fjerner komponenten sig selv, hvis spilobjektet allerede har en `CVRSpawnable`. Komponenten mangler på spillets tilladelsesliste for indhold.
+
+## Felter i spillet
+
+Klassen i spillet deklarerer stadig felterne nedenfor. CCK-versionen serialiserer dem ikke, så du kan ikke angive dem i CCK.
+
+| Navn                   | Type     | Standardværdi    | Beskrivelse |
+|------------------------|----------|------------|-------------|
+| `allowGenerateTrigger` | `bool`   | `true`     | Flag til byggetilstanden. Feltet læses ingen steder i klassen. |
+| `PrimaryColour`        | `string` | `#E100FF`  | HTML-farve, der skrives til `_PrimaryColor` og `_Color`. |
+| `SecondaryColour`      | `string` | `#E100FF`  | HTML-farve, der skrives til `_SecondaryColor` og `_EmissionColor`. |
+| `guid`                 | `string` | `""`       | Asset-id. Feltet læses ingen steder i klassen. |
+| `instanceId`           | `string` | `""`       | Instans-id. Feltet læses ingen steder i klassen. |
+
+`SetColours(string primary, string secondary)` læser de to farvestrenge med `ColorUtility.TryParseHtmlString`, kaster en undtagelse, hvis en af dem er ugyldig, og anvender en `MaterialPropertyBlock` på hver renderer på underordnede objekter. `Start()` kalder metoden med de gemte farver. Spilklassen har ikke længere kode til netværk eller synkronisering.
+
+## Se også
+
+Se [CVR Spawnable](cvr-spawnable).
+
+## Kilde
+
+`ABI.CCK.Components.CVRBuilderSpawnable` i `Assembly-CSharp.dll`.

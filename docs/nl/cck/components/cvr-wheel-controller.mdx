@@ -1,0 +1,70 @@
+---
+title: "CVR Wheel Controller"
+description: "Stuurt één WheelCollider aan en laat de Transform-componenten van het wielmodel, de as en het contactpunt die collider volgen."
+tags: [cck, components, vehicles, physics]
+source: "ABI.CCK.Components.CVRWheelController (Assembly-CSharp.dll)"
+sourceHash: "b8e044bab300"
+---
+
+Plaats CVR Wheel Controller op hetzelfde GameObject als de vereiste `WheelCollider`. De component geeft het motorkoppel, het remkoppel en de stuurhoek door aan de collider en werkt daarna de positie en stand van het wielmodel, de as en het contactpunt bij. Meestal laat je een [CVR Wheel Hub Controller](cvr-wheel-hub-controller) de aanstuurwaarden voor alle aangesloten wielen instellen.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Aansturing
+
+Als je een CVR Wheel Hub Controller hebt toegewezen, beheert die deze waarden.
+
+| Naam | Type | Standaard | Beschrijving |
+|------|------|-----------|--------------|
+| `motorTorque` | `float` | `0` | Gaat naar `WheelCollider.motorTorque`. |
+| `brakeTorque` | `float` | `0` | Gaat naar `WheelCollider.brakeTorque`. |
+| `steerAngle` | `float` | `0` | Stuurhoek in graden, gaat naar `WheelCollider.steerAngle`. |
+| `applyMinimalHoldingTorque` | `bool` | `false` | Verhoogt bij een motorkoppel rond nul het remkoppel tot minstens `1`, zodat het wiel stilstaat. |
+| `stopTorqueInMidAir` | `bool` | `false` | Alleen voor de CCK-editorpreview. Het motorkoppel valt weg zodra het wiel loskomt van de grond. De build heeft dit veld niet, dus in het spel heeft de instelling geen effect. |
+
+## Gekoppelde Transform-componenten voor de weergave
+
+| Naam | Type | Beschrijving |
+|------|------|--------------|
+| `viewModel` | `Transform` | Zichtbaar wielmodel. Neemt de positie en rotatie van het wiel in wereldruimte over. |
+| `viewModelRotationOffset` | `Vector3` | Extra rotatie in Eulerhoeken om de oriëntatie van het model te corrigeren. |
+| `axle` | `Transform` | Neemt alleen de positie van het wiel over. |
+| `contactPoint` | `Transform` | Volgt het raakpunt met de grond, of de positie van het wiel als het los is van de grond. |
+
+## Instellingen voor de CVR Wheel Hub Controller
+
+De CVR Wheel Hub Controller leest deze instellingen uit. Op zichzelf veranderen ze niets aan het wiel.
+
+| Naam | Type | Standaard | Beschrijving |
+|------|------|-----------|--------------|
+| `isSteerable` | `bool` | `false` | De controller mag dit wiel sturen. |
+| `steerMultiplier` | `float` | `1` | Vermenigvuldigingsfactor voor de stuurhoek van de controller. Met een negatieve waarde stuurt het wiel tegengesteld, bijvoorbeeld op een achteras. |
+| `isMotorized` | `bool` | `false` | De controller geeft motorkoppel door aan dit wiel. |
+| `isBraking` | `bool` | `false` | De controller geeft remkoppel door aan dit wiel. |
+| `isOnLeftSide` | `bool` | `false` | Geeft bij skid steering aan dat het wiel links zit. |
+| `sidewaysFriction` | `float` | `1` | Stijfheid van de zijwaartse wrijving tijdens normaal rijden. |
+| `skidSteerSidewaysFriction` | `float` | `0.2` | Stijfheid van de zijwaartse wrijving onder de lage snelheidsdrempel voor skid steering van de controller. |
+
+Tijdens het uitvoeren houdt het spel ook een referentie `managingHub` bij. De CVR Wheel Hub Controller vult die in.
+
+## Gedrag
+
+Bij elke simulatiestap kopieert de component de aanstuurwaarden naar de `WheelCollider`. Het aantal deelstappen voor het voertuig volgt de frequentie van de fysicasimulatie, met ongeveer 250 deelstappen per seconde en een minimum van 1 en maximum van 20 deelstappen per simulatiestap.
+
+Elk frame volgen de gekoppelde Transform-componenten de stand van het wiel, behalve wanneer de Rigidbody van de CVR Wheel Hub Controller kinematisch is. Zo blijft de voertuiganimatie intact. Als de runtimegizmo's aanstaan, tekent het spel het wiel ook met labels voor motorkoppel, remkoppel, stuurhoek, toerental en grondcontact.
+
+## Methoden en eigenschappen
+
+| Lid | Beschrijving |
+|-----|--------------|
+| `IsGrounded()` | `true` zolang het wiel een oppervlak raakt. |
+| `GetRPM()` | Huidig toerental van het wiel. |
+| `sidewaysFrictionStiffness` | Eigenschap waarmee je de stijfheid van de zijwaartse wrijving van de WheelCollider uitleest of instelt. |
+
+## Zie ook
+
+Zie [CVR Wheel Hub Controller](cvr-wheel-hub-controller) en [CVR Parameter Stream](cvr-parameter-stream).
+
+## Bron
+
+De component is `ABI.CCK.Components.CVRWheelController` in `Assembly-CSharp.dll`.

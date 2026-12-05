@@ -1,0 +1,109 @@
+---
+title: "CVR Video Player"
+description: "ワールドやプロップで使える、ネットワーク同期に対応した動画プレイヤーです。プレイリスト、組み込み UI、複数の音声モード、再生イベントが使えます。"
+tags: [cck, components, video, audio, world, props]
+source: "ABI.CCK.Components.CVRVideoPlayer (Assembly-CSharp.dll)"
+sourceHash: "41ad1fa5f090"
+---
+
+CVR Video Player は、ワールドとプロップで再生を同期できる動画プレイヤーです。映像を RenderTexture に出力し、組み込みのライブラリ UI を表示できます。音声は Direct、Audio Source、Room Scale の各モードで再生できます。再生の開始、終了、一時停止、URL の変更時には UnityEvent が発火します。
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+プロップに置ける動画プレイヤーは 1 つまでです。余分なプレイヤーは読み込み時に除去されます。プレイヤーはプロップのコンテンツフィルターを使って、プロップから動画プレイヤーを除去することもできます。
+
+## 全般
+
+| 名前 | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `playerId` | `string` | 新規 GUID | 非表示のフィールドです。`Reset()` で生成され、同期時に動画プレイヤーを識別します。 |
+| `syncEnabled` | `bool` | `true` | Inspector での表示名は Network Sync です。URL、再生状態、再生位置をインスタンス内で同期します。 |
+| `autoplay` | `bool` | `false` | Inspector での表示名は Play On Awake です。起動時に何も再生されていなければ `playOnAwakeObject` を再生します。未設定の場合は、最初のプレイリストの最初の動画を再生します。 |
+| `interactiveUI` | `bool` | `true` | 組み込みのライブラリ UI を表示します。`videoPlayerUIPosition` の指定が必要です。 |
+| `videoPlayerUIPosition` | `Transform` | なし | UI の親です。移動や拡大縮小で UI の位置と大きさを調整してください。空の GameObject で構いません。エディターではここに UI の輪郭がワイヤーフレームで表示されます。 |
+| `localPlaybackSpeed` | `float` | `1` | 再生速度です。範囲は 0.5 から 2 です。`2` では動画の 2 秒分を 1 秒で再生します。 |
+| `ProjectionTexture` | `RenderTexture` | なし | 出力先のテクスチャです。Inspector の Create Sample Render Texture ボタンで作成できます。動画の縦横比を保ち、テクスチャの縦横比に合わせて余白を入れます。 |
+| `subtitleTextComponents` | `List<Text>` | 空 | 字幕ラベルを指定する CCK のフィールドです。現在のゲームビルドには対応するフィールドがなく、字幕はゲーム側の UI に表示されます。 |
+
+:::note[Coming in public-nightly]
+ビルド 27128313（2026-12-03）から、VLC デコーダーを使うプレイヤーにも `localPlaybackSpeed` が反映されます。以前の VLC は現在と同じ速度しか受け付けず、等速再生のままでした。現在はどちらのデコーダーも、指定された速度と現在の速度の差が 0.005 以内なら変更を省略します。VLC のシークも、高速シークから正確なシークに変わりました。
+:::
+
+:::note[Coming in public-nightly]
+ビルド 27128313（2026-12-03）から、Network Sync が有効な場合、視聴を始めたプレイヤーが手元の URL をすぐに再生することはありません。まず同期リクエストに対するゲームサーバーの応答を待ち、同期が拒否された場合はその URL をローカルで再生します。ライブ配信以外の動画を一時停止したときや、一時停止中に同期によってシークしたときは、再生位置をすぐにインスタンスへ送信します。再生位置のずれをシークで補正した後は、次の補正まで 5 秒待ちます。
+:::
+
+## 音声
+
+| 名前 | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `playbackVolume` | `float` | `1` | 初期音量です。範囲は 0 から 1 です。 |
+| `audioPlaybackMode` | `AudioMode` | `Direct` | 各モードは次の表を参照してください。実行時に `SetAudioMode` で変更できます。 |
+| `customAudioSource` | `AudioSource` | なし | `AudioSource` モードのテンプレートです。 |
+| `roomScaleAudioSources` | `List<VideoPlayerAudioSource>` | 空 | `RoomScale` 用のスピーカーです。各エントリーに `type`（チャンネル）と `audioSource` を指定します。 |
+
+| `AudioMode` | 動作 |
+| --- | --- |
+| `Direct`（2） | 設定不要の 2D 音声です。値が 1 のモードは旧式の Direct2D でした。 |
+| `AudioSource`（3） | 実行時にゲームが子の AudioSource を作成し、`customAudioSource` の設定（距離減衰、音が届く範囲など）をコピーします。テンプレート自体は無効のままで構いません。 |
+| `RoomScale`（4） | 実験的なモードです。5.1 または 7.1 の音声をチャンネルごとに 1 台のスピーカーで再生します。ステレオ音声はこのモードだと聞こえ方が悪くなります。`VideoPlayerRoomScaleAudioPrefab` サンプルが `Assets/CVR.CCK/Samples/VideoPlayer/` にあるので、そこから始めてください。 |
+
+Room Scale のスピーカーでは、`AudioChannelMaskFlags` の次のチャンネル種別を使います。`FrontLeft`、`FrontRight`、`FrontCenter`、`LowFrequency`、`BackLeft`、`BackRight`、`SideLeft`、`SideRight` です。
+
+## プレイリスト
+
+`entities` は `List<CVRVideoPlayerPlaylist>` です。各プレイリストには `playlistTitle`、`playlistThumbnailUrl`、`playlistVideos` があり、リスト内の各動画（`CVRVideoPlayerPlaylistEntity`）には次のフィールドがあります。
+
+| 名前 | 型 | 説明 |
+| --- | --- | --- |
+| `videoTitle` | `string` | UI に表示するタイトルです。 |
+| `videoUrl` | `string` | 動画の URL です。 |
+| `thumbnailUrl` | `string` | サムネイルの URL です。 |
+| `introEndInSeconds` | `int` | イントロが終わる位置です。 |
+| `creditsStartInSeconds` | `int` | クレジットが始まる位置です。 |
+
+起動時に再生する動画を指定するには、その動画で Set as Play On Awake Object を選択してください。動画が `playOnAwakeObject` に保存されます。指定を解除するには Remove Play On Awake Object を選択してください。
+
+## イベント
+
+| 名前 | 発火するタイミング |
+| --- | --- |
+| `startedPlayback` | 再生を開始したときです。 |
+| `finishedPlayback` | 動画が終わったときです。 |
+| `pausedPlayback` | 再生を一時停止したときです。 |
+| `setUrl` | 新しい URL を設定したときです。 |
+
+:::note[Coming in public-nightly]
+ビルド 27128313（2026-12-03）から、プレイヤーが一時停止中に動画の読み込みが完了しても、一時停止のままになります。このとき発火するのは `pausedPlayback` で、`startedPlayback` は発火しません。VLC デコーダーを使う場合は、再生操作をするまで音声も流れません。
+:::
+
+ゲームビルドには字幕の行が変わると発火する `subtitleChange` イベントもありますが、CCK のコンポーネントにはまだ公開されていません。すべてのイベントが、コンテンツフィルターの UnityEvent チェックを通ります。
+
+## メソッド
+
+UnityEvent からは、CCK の `Play()`、`Pause()`、`Previous()`、`Next()`、`SetUrl(string)`、`SetNetworkSync(bool)`、`SetAudioMode(int)` を呼び出せます。ゲームビルドには、次のようなメソッドやプロパティもあります。
+
+| メンバー | 説明 |
+| --- | --- |
+| `SetVolume(float)` | 音量を変更します。 |
+| `SetTime(double)` | 指定した再生位置にシークします。 |
+| `SetVideo(playlist, video)` | プレイリストのエントリーを選択します。 |
+| `SetMaxResolution(int)` | ストリームの最大解像度を設定します。144 から 1440 以上まで指定でき、既定値は 720p です。 |
+| `SetYTAudioOnly(bool)` | ストリームを音声のみにします。 |
+| `SetBuiltinWhitelistUrl(string)` | URL を設定します。組み込みの URL 許可リストにない場合は失敗します。 |
+| `SetControlPermission(permission)` | 動画プレイヤーを操作できる人を変更します（`ControlPermission`）。 |
+| `IsPlaying`、`PlayerState`、`Time`、`CurrentVideoUrl`、`CurrentPlaylist`、`CurrentPlaylistVideo` | 状態を取得します。ほとんどの項目は、動画プレイヤーが初期化されるまで `null` を返します。 |
+
+ローカルで URL を設定する呼び出しは、20 秒間に 10 回までです。URL ポリシーで信頼されていない URL を再生する前には、ユーザーに確認を求めます。
+
+## 対応メディア
+
+再生には AVPro Video を使います。対応する形式とコーデックについては、[AVPro の対応メディア一覧](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html)を参照してください。
+
+## 関連項目
+
+[CVR World](cvr-world)、[CVR Audio Material Parser](cvr-audio-material-parser)、[CVR Audio Driver](cvr-audio-driver)、[CVR LTCGI Adapter](cvr-ltcgi-adapter) を参照してください。
+
+## ソース
+
+`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRVideoPlayer`、`ABI_RC.VideoPlayer.Scripts.VideoPlayerUtils`、`ABI_RC.Core.Util.ContentFiltering.ContentPermissions` が該当します。

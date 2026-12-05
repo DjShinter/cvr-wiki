@@ -1,0 +1,54 @@
+---
+title: "CVR Global Material Property Updater"
+description: "Wijzigt een shadereigenschap op een gedeelde materiaalasset, zodat elke Renderer die het materiaal gebruikt de wijziging overneemt."
+tags: [cck, components, rendering, materials]
+source: "ABI.CCK.Components.CVRGlobalMaterialPropertyUpdater (Assembly-CSharp.dll)"
+sourceHash: "aed41ab65de7"
+---
+
+Deze component schrijft één shadereigenschap naar de gedeelde materiaalasset zelf. Elke Renderer die dat materiaal deelt, krijgt daardoor de nieuwe waarde. Je stuurt de component aan vanuit een animatie of met een Set Property-actie van een [CVR Interactable](cvr-interactable).
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Velden
+
+| Naam | Type | Standaard | Beschrijving |
+|------|------|-----------|--------------|
+| `material` | `Material` | geen | Materiaal dat je wilt wijzigen. Als het veld tijdens het spelen leeg is, verwijdert de component zichzelf bij `Start`. Je kunt dit veld niet animeren. |
+| `propertyName` | `string` | leeg | Naam van de shadereigenschap, bijvoorbeeld `_EmissionStrength`. Je kunt dit veld niet animeren. |
+| `propertyType` | `PropertyType` | `paramFloat` | Bepaalt welke setter wordt gebruikt. Je kunt dit veld niet animeren. |
+| `intValueAnimatable` | `int` | | Geanimeerde waarde voor `paramInt`. |
+| `floatValueAnimatable` | `float` | | Geanimeerde waarde voor `paramFloat`. |
+| `vector4ValueAnimatable` | `Vector4` | | Geanimeerde waarde voor `paramVector4`. |
+| `integerValueAnimatable` | `int` | | Geanimeerde waarde voor `paramInteger`. |
+
+Buiten de opnamemodus voor animaties kopieert `OnValidate` de huidige waarde van de materiaaleigenschap in de editor naar het bijbehorende animeerbare veld. In de Inspector begin je dus met de waarde die al op het materiaal staat.
+
+:::tip[Finding the property name]
+Open de broncode van de shader of selecteer de shaderasset in Unity. Bij de meeste shaders staan de declaraties van de eigenschappen bovenaan in het blok `Properties`.
+:::
+
+### PropertyType
+
+| Waarde | Setter | Opmerkingen |
+|--------|--------|-------------|
+| `paramInt` | `Material.SetInt` | Blijft beschikbaar voor oude content. Unity slaat `Int`-shadereigenschappen op als floats, dus gebruik voor die eigenschappen in nieuwe content `paramFloat`. |
+| `paramFloat` | `Material.SetFloat` | Standaard. |
+| `paramVector4` | `Material.SetVector` | Ook voor kleuren. |
+| `paramInteger` | `Material.SetInteger` | Voor eigenschappen met een geheel getal (`Integer` in de shader). |
+
+## Gedrag
+
+Bij `Start` zoekt de component de ID van de eigenschap op en schrijft hij de huidige waarde van het materiaal eenmalig terug. Daarna schrijft hij telkens als een animatie de component bijwerkt (`OnDidApplyAnimationProperties`) het animeerbare veld dat bij `propertyType` hoort naar het materiaal.
+
+Een Set Property-actie van een [CVR Interactable](cvr-interactable) gebruikt de niet-geserialiseerde setters `intValue`, `floatValue`, `vector4Value` of `integerValue`. Alleen de setter die bij `propertyType` hoort, heeft effect. De velden `*Animatable` zijn voor die actie verborgen.
+
+De component schrijft een waarde alleen als die verschilt van de laatst geschreven waarde. Voor floats gebeurt de vergelijking met `Mathf.Approximately`. De component schrijft naar de asset in `material` zelf. Een Renderer met een eigen materiaalinstantie, bijvoorbeeld doordat iets `Renderer.material` heeft geraadpleegd, verandert dus niet mee.
+
+## Zie ook
+
+Zie [CVR Global Shader Updater](cvr-global-shader-updater), [CVR Material Driver](cvr-material-driver) en [CVR Texture Property Parser](cvr-texture-property-parser).
+
+## Bron
+
+`ABI.CCK.Components.CVRGlobalMaterialPropertyUpdater` in `Assembly-CSharp.dll`.

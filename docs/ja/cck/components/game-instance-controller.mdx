@@ -1,0 +1,95 @@
+---
+title: "Game Instance Controller"
+description: "準備タイマー、ラウンド、終了条件、チームのイベントを備えたチーム制ゲームを作れます。"
+tags: [cck, components, gameplay, world]
+source: "ABI.CCK.Components.GameInstanceController (Assembly-CSharp.dll)"
+sourceHash: "68f4211e4bd2"
+---
+
+Game Instance Controller は、サーバーが進行を管理するチーム制ゲームを作るためのコンポーネントです。ワールド内のオブジェクトに付けてチームを設定すると、プレイヤーの準備、ラウンドの進行、終了条件の判定が処理されます。ゲームやラウンドの開始時と終了時には UnityEvent が発火します。進行状況をプレイヤーに表示するには [Score Board Controller](score-board-controller) を組み合わせます。勝ち残り形式には [Combat System](combat-system) を併用できます。
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## ゲーム全体のフィールド
+
+| 名前 | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `referenceID` | `string` | 新しい GUID | `Reset()` で生成されます。サーバーはこの ID でコントローラーを識別します。手動で変更しないでください。 |
+| `teams` | `List<Team>` | 空 | チームのリストです。詳細は後述します。 |
+| `balanceTeamJoin` | `bool` | `false` | 新しく参加したプレイヤーを、最も人数の少ないチームに入れます。 |
+| `autoBalanceTeams` | `bool` | `false` | 新しいプレイヤーの参加に合わせて、既存のプレイヤーが別のチームに移されることがあります。 |
+| `readyPercentage` | `float` | `0.5` | 準備タイマーが始まるために必要な、準備完了のプレイヤーの割合です。 |
+| `readyTimer` | `int` | `60` | 準備完了の割合が基準に達してから、ゲームが始まるまでの秒数です。 |
+| `gameControllerType` | `GameControllerType` | `Default` | スコアで競うゲームは `Default`（0）、[Combat System](combat-system) を使うゲームは `CombatSystemController`（128）です。 |
+| `gameType` | `GameType` | `Single` | `Single`（0）は 1 ゲームにつき 1 ラウンドです。`Rounds`（1）では、いずれかのチームが `roundsToWin` ラウンドに勝つまで続けます。 |
+| `roundsToWin` | `int` | `1` | ゲームに勝つために必要なラウンド勝利数です。 |
+| `endCondition` | `EndCondition` | `Score` | ラウンドの終了条件です。詳細は後述します。 |
+| `endScore` | `int` | `0` | ラウンドが終了するスコアです。 |
+| `endTime` | `int` | `0` | ラウンドが終了するまでの秒数です。 |
+
+### 終了条件
+
+| 値 | 動作 |
+| --- | --- |
+| `Score`（0） | いずれかのチームが `endScore` に達すると、ラウンドが終了します。 |
+| `Time`（1） | `endTime` 秒が経過すると、ラウンドが終了します。 |
+| `TimeOrScore`（2） | 制限時間と目標スコアのうち、先に条件を満たした方で終了します。 |
+| `Elimination`（3） | Combat System 専用です。残り 1 チームになると終了します。 |
+| `TimeOrElimination`（4） | Combat System 専用です。制限時間に達するか、残り 1 チームになるか、先に条件を満たした方で終了します。 |
+
+## チームのフィールド
+
+| 名前 | 型 | 説明 |
+| --- | --- | --- |
+| `index` | `int` | サーバーに送るチーム ID です。 |
+| `name` | `string` | 表示名です。 |
+| `color` | `Color` | チームの色です。 |
+| `playerLimit` | `int` | チームに所属できるプレイヤーの上限です。 |
+| `startingScore` | `int` | チームの開始時のスコアです。 |
+| `teamJoinedEvent`、`teamLeaveEvent` | `UnityEvent` | プレイヤーがチームに参加したとき、またはチームから抜けたときに発火します。 |
+| `teamWinRoundEvent`、`teamWinGameEvent` | `UnityEvent` | ラウンドやゲームの終了時に、勝利チーム側で発火します。 |
+
+:::note
+CCK の `Team` クラスは `teamMemberReadyEvent` と `teamMemberUnReadyEvent` もシリアライズします。ゲーム側の `Team` には該当するフィールドがないため、これらのイベントは発火しません。
+:::
+
+## ゲーム全体のイベント
+
+| 名前 | 発火するタイミング |
+| --- | --- |
+| `gameStarted` | サーバーがゲームを開始したときです。 |
+| `roundStarted` | ラウンドが始まったときです。先に全チームのスコアが `0` にリセットされ、必要に応じて Combat System がプレイヤーをリスポーンさせます。 |
+| `roundEnded` | ラウンドが終わったときです。その後、勝利チームの `teamWinRoundEvent` が発火します。 |
+| `gameEnded` | ゲームが終わったときです。その後、勝利チームの `teamWinGameEvent` が発火します。 |
+
+これらのシリアライズされるイベントには、ほかの UnityEvent と同じコンテンツフィルターが適用されます。
+
+## メソッド
+
+以下の公開メソッドは、[CVR Interactable](cvr-interactable) のカスタムイベントや UnityEvent に登録できます。たとえば、チームごとに参加ボタンを用意できます。
+
+| メソッド | 説明 |
+| --- | --- |
+| `TryJoinTeam(int)` | リストの指定位置にチームがあれば、そのチームに参加します。 |
+| `JoinTeamAutoBalance()` | 参加するチームをサーバーに選ばせます。 |
+| `LeaveTeam()` | 所属しているチームから抜けます。 |
+| `StartGame()` | 準備完了を待たずにゲームを開始するようサーバーに要求します。 |
+| `ToggleReady()` | ローカルプレイヤーの準備完了状態を切り替えます。F4 キーでも呼び出されます。 |
+| `OwnScore(int)` | ローカルプレイヤーが所属するチームのスコアに、指定した値を加算します。 |
+| `EnemyScore(int)` | ローカルプレイヤーが所属していないすべてのチームのスコアに、指定した値を加算します。 |
+
+スコアの変更は、スコアの増減値としてゲームサーバーに送信されます。有効なのはインスタンスへの接続中だけなので、スコアのテストはインスタンス内で行ってください。
+
+## Animator との連携
+
+同じ GameObject にコントローラーを割り当てた `Animator` があると、ゲームは以下のパラメーターに値を書き込みます。スクリプトを書かずに、アニメーションでスコアやカウントダウンを表示できます。
+
+| パラメーター | 値 |
+| --- | --- |
+| `teamScore0`、`teamScore1` など | 各チームの現在のスコアです。末尾の番号は `teams` 内の位置に対応します。 |
+| `status` | ゲームの現在の状態です。`0` はプレイヤー待ち、`5` は準備中、`7` はラウンド開始時、`10` はゲーム進行中です。 |
+| `timer` | ラウンドタイマーの秒数です。 |
+
+## 関連項目
+
+[Control Point](control-point) は、このコントローラーに属する占領地点の設定を持ちます。関連する型は `Assembly-CSharp.dll` の `ABI.CCK.Components.GameInstanceController` と `ABI.CCK.Components.Team` です。

@@ -1,0 +1,35 @@
+---
+title: "CVR Snapping Point"
+description: "Bevestigingspunt waarop vastgehouden pickupobjecten en attachments vastklikken, met gebeurtenissen voor vastklikken en loslaten."
+source: "ABI.CCK.Components.CVRSnappingPoint (Assembly-CSharp.dll)"
+sourceHash: "2f9c4cec1284"
+---
+
+Een vastgehouden [CVR Pickup Object](cvr-pickup-object) klikt vast op een CVR Snapping Point zodra een van zijn referentiepunten van hetzelfde type dichtbij genoeg komt. Gebruik dit bijvoorbeeld om een voorwerp in een houder te laten klikken. Koppel de gebeurtenissen aan acties die moeten plaatsvinden wanneer het voorwerp vastklikt of wordt losgetrokken.
+
+<Badge text="Whitelisted: Local avatar, Props, Worlds" variant="success" />
+
+## Velden
+
+| Naam         | Type         | Standaard | Beschrijving |
+|--------------|--------------|---------|-------------|
+| `type`       | `string`     |         | Vrij te kiezen label. Alleen referentiepunten met een overeenkomende `allowedType` kunnen hier vastklikken. |
+| `distance`   | `float`      | `0.05`  | Straal in meters waarbinnen het object vastklikt. |
+| `onSnapped`  | `UnityEvent` |         | Wordt aangeroepen wanneer een pickupobject of attachment op dit punt vastklikt. |
+| `onReleased` | `UnityEvent` |         | Wordt aangeroepen wanneer het vastgeklikte object dit punt verlaat. |
+
+Als je het punt selecteert, tekent de editor het bereik als een witte draadbol met aslijnen. Een donkere bol met 1,25 keer die straal laat zien waar het pickupobject loskomt.
+
+## Gedrag
+
+Bij `Start` registreert het punt zich bij `CVRSnappingPointManager` in het spel. Bij het in- of uitschakelen van het GameObject werkt de manager zijn lijst bij. Bij vernietiging meldt het punt zich af.
+
+Terwijl je een pickupobject vasthoudt, zoekt het spel het dichtstbijzijnde bevestigingspunt van het juiste type met een referentiepunt binnen zijn `distance`. Het trekt het pickupobject naar die plek en lijnt het referentiepunt uit met het bevestigingspunt. Het object blijft vastgeklikt tot het referentiepunt zich verder dan `1.25 * distance` van het bevestigingspunt bevindt.
+
+`onSnapped` treedt op zodra het pickupobject op een nieuw punt begint vast te klikken. `onReleased` treedt op bij het vorige punt als het object wegbeweegt of ergens anders vastklikt. Een [CVR Attachment](cvr-attachment) met een bevestigingspunt als bevestigingstype activeert dezelfde gebeurtenissen. `onSnapped` treedt op bij bevestiging aan een GameObject met deze component en `onReleased` bij het losmaken.
+
+Net als bij andere CCK-gebeurtenissen filtert het spel `onSnapped` en `onReleased` bij het laden van de content. Het verwijdert aanroepen die niet zijn toegestaan of die naar objecten buiten de content verwijzen.
+
+## Zie ook
+
+De code staat in `ABI.CCK.Components.CVRSnappingPoint` en `ABI_RC.Core.InteractionSystem.BasePickupHandler` in `Assembly-CSharp.dll`. Je stelt de referentiepunten in op [CVR Pickup Object](cvr-pickup-object). Zie [CVR Attachment](cvr-attachment) voor het instellen van attachments.

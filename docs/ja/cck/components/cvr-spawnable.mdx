@@ -1,0 +1,93 @@
+---
+title: "CVR Spawnable"
+description: "プロップのルートに置くコンポーネントです。スポーンする高さ、操作できるプレイヤーの範囲、同期値、同期する子の Transform を設定します。"
+source: "ABI.CCK.Components.CVRSpawnable (Assembly-CSharp.dll)"
+sourceHash: "60014696e11b"
+---
+
+どのプロップにも、ルートに CVR Spawnable が付いています。プロップがスポーンする高さと操作できるプレイヤーの範囲を指定し、ネットワークで同期する浮動小数点値や子の Transform を設定します。
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+上の表示は、プロップ用のコンポーネントには意外に見えるかもしれません。プロップのルートにあるものは、コンテンツのディスクリプターなので常に残ります。コンテンツフィルターの対象は追加の `CVRSpawnable` で、ワールド内のスポーン可能なアイテムとして使う場合だけ許可され、ほかのコンテンツからは除去されます。このコンポーネントを追加すると、まだなければタイプが `Spawnable` の [CVR Asset Info](cvr-asset-info) も追加されます。
+
+## フィールド
+
+| 名前 | 型 | 既定値 | 説明 |
+|--------------------------|-----------------------------|-----------------------|-------------|
+| `spawnHeight` | `float` | `0` | プロップを配置する床からの高さです。選択時のギズモは、床に描かれるリングまで垂直に線を引きます。 |
+| `useAdditionalValues` | `bool` | `false` | Inspector で同期値と子の同期のセクションを有効にします。 |
+| `syncValues` | `List<CVRSpawnableValue>` | 空 | 同期する浮動小数点値です。詳しくは下の節を参照してください。 |
+| `propPrivacy` | `PropPrivacy` | `everyone` | `everyone`（`1`）または `owner`（`2`）です。 |
+| `subSyncs` | `List<CVRSpawnableSubSync>` | 空 | 位置と回転を同期する子の Transform です。 |
+| `spawnableType` | `SpawnableType` | `StandaloneSpawnable` | 非表示です。`StandaloneSpawnable`（`0`）と、ワールドに組み込まれたプロップ用の `WorldSpawnable`（`1`）があります。 |
+| `preGeneratedInstanceId` | `string` | 空 | 非表示です。ワールドに組み込まれたスポーン可能なアイテムが使う固定のインスタンス ID です。 |
+
+## 同期上限
+
+CCK の Inspector で設定できる同期容量の上限は合計 40 です（`CVRCommon.SPAWNABLE_BIT_LIMIT`）。同期値は 1 つにつき 1 を消費し、子の Transform は同期する軸ごとに `precision / 4` を消費します。`Full` は 1、`Half` は 0.5、`Quarter` は 0.25 です。子の同期の消費量は合計してから切り上げ、全体の合計が 39 を超えると追加ボタンが表示されなくなります。子の同期精度を下げれば、同じ同期容量でより多くの軸を同期できます。
+
+ゲーム側では、同期値と子の同期はそれぞれ 160 件までです。どちらかのリストがこの上限を超えると、そのリストは全件破棄されます。精度の設定が無効な子の同期は行われません。
+
+## 同期値
+
+`syncValues` の各エントリーは `CVRSpawnableValue` です。
+
+| 名前 | 型 | 既定値 | 説明 |
+|-------------------------|----------------|------------|-------------|
+| `name` | `string` | | ラベルです。[CVR Parameter Stream](cvr-parameter-stream) などのコンポーネントはこの名前で値を探します。 |
+| `startValue` | `float` | `0` | スポーン時の値です。 |
+| `updatedBy` | `UpdatedBy` | `None` | 自動更新に使うデータソースです。指定は任意です。詳しくは後述の表を参照してください。 |
+| `updateMethod` | `UpdateMethod` | `Override` | データソースの適用方法です。`Override`（`1`）、`AddToDefault`（`2`）、`AddToCurrent`（`3`）、`SubtractFromDefault`（`4`）、`SubtractFromCurrent`（`5`）、`MultiplyWithDefault`（`6`）、`DefaultDividedByCurrent`（`7`）から選びます。 |
+| `animator` | `Animator` | | 値を書き込む Animator です。 |
+| `animatorParameterName` | `string` | | 書き込み先のパラメーターです。空または `-none-` にすると書き込みは無効になります。ゲームは `Start` でパラメーターの型（Float、Int、Bool、Trigger）を判別します。 |
+
+`updatedBy` には次のデータソースを指定できます。
+
+| グループ | 値 |
+|---|---|
+| 時刻 | `SystemTime`（1）、`WorldTime`（2） |
+| スポーンしたプレイヤーの位置 | `SpawnerPositionX`（3）、`SpawnerPositionY`（4）、`SpawnerPositionZ`（5）、`SpawnerDistance`（6） |
+| スポーンしたプレイヤーの向き | `SpawnerLookDirectionX/Y/Z`（7～9）、`SpawnerLeftHandDirectionX/Y/Z`（10～12）、`SpawnerRightHandDirectionX/Y/Z`（13～15） |
+| スポーンしたプレイヤーの入力 | `SpawnerLeftGrip`（16）、`SpawnerRightGrip`（17）、`SpawnerLeftTrigger`（18）、`SpawnerRightTrigger`（19） |
+| 持っているプレイヤーの入力 | `OwnerLeftGrip`（20）、`OwnerRightGrip`（21）、`OwnerLeftTrigger`（22）、`OwnerRightTrigger`（23）、`OwnerCurrentGrip`（24）、`OwnerCurrentTrigger`（25）、`OwnerOppositeGrip`（26）、`OwnerOppositeTrigger`（27） |
+
+時刻と `Spawner*` のデータソースは、プロップをスポーンしたプレイヤー側でのみ評価されます。`Owner*` のデータソースを使うには、プロップのルートに [CVR Pickup Object](cvr-pickup-object) が必要です。ほかのプレイヤーが持っていない間は、自分のクライアントで評価します。プロップを手放すと、`OwnerCurrentGrip` のうち適用方法が `Override` の値は `0` に戻ります。
+
+## 子の同期
+
+`subSyncs` の各エントリーは `CVRSpawnableSubSync` です。
+
+| 名前 | 型 | 既定値 | 説明 |
+|----------------|-----------------|-----------------|-------------|
+| `transform` | `Transform` | | 同期する子の Transform です。 |
+| `syncedValues` | `SyncFlags` | 6 軸すべて | 同期する軸をフラグで指定します。`TransformX`（2）、`TransformY`（4）、`TransformZ`（8）、`RotationX`（16）、`RotationY`（32）、`RotationZ`（64）です。 |
+| `precision` | `SyncPrecision` | `Full` | 軸ごとに `Quarter`（1 バイト）、`Half`（2 バイト）、`Full`（4 バイト）のいずれかを使います。 |
+| `syncBoundary` | `float` | `0.5` | `Half` と `Quarter` では、ローカル座標の各成分がこの値の負値から正値までの範囲に制限されます。 |
+
+プロップを選択すると、精度を下げた子の同期ごとに、同期範囲が親を囲む立方体のギズモで表示されます。対象の Transform が範囲内にある間は青、外に出ると赤になります。
+
+## 実行時の動作
+
+`Start` で、ゲームは [CVR Shared Physics Controller](cvr-shared-physics-controller) がなければ追加し、プロップを登録します。続いて、すべての同期値を `startValue` に戻し、ルートにあるつかめるオブジェクトと、子にある取り付け用のコンポーネントを探して、ネットワーク同期の初期状態を適用します。
+
+実行時には `ownerId`、`guid`、`instanceId`、`customData`、`SpawnedByMe`、`SpawnedByFriend`、`ContentType`（常に `Spawnable`）に加え、次のメソッドも使えます。
+
+| メソッド | 説明 |
+|---|---|
+| `SetValue(int index, float value)` | 同期値をローカルで設定します。 |
+| `GetValue(int index)` | 現在の値を返します。インデックスが無効なら `0` を返します。 |
+| `UpdateValueIfNecessary(string name, float value)` | `animatorParameterName` が一致するすべての同期値を設定します。プロップをスポーンしたプレイヤー側でのみ動作します。 |
+| `IsMine()` | 自分がプロップをスポーンした場合は真になります。 |
+| `IsSyncedByMe()` | プロップを自分が持っているか、取り付け用コンポーネントのいずれかが自分のクライアントから同期される設定なら真になります。 |
+| `CheckTransformInSync(Transform t)` | `t` が子の同期の対象となる Transform なら真になります。 |
+| `Delete()` | プロップの削除を要求します。 |
+| `AnimEventDestroyProp`、`AnimEventDestroyThis` | プロップを削除するアニメーションイベントです。 |
+
+## 関連項目
+
+[CVR Asset Info](cvr-asset-info)、[CVR Spawnable Trigger](cvr-spawnable-trigger)、[CVR Pickup Object](cvr-pickup-object)、[Spawnable Pickup Marker](spawnable-pickup-marker) も参照してください。
+
+## 実装
+
+対応するコードは `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRSpawnable`、`ABI.CCK.Components.CVRSpawnableValue`、`ABI.CCK.Components.CVRSpawnableSubSync` です。Inspector は `Assembly-CSharp-Editor.dll` の `ABI.CCK.Components.CCK_CVRSpawnableEditor` にあります。

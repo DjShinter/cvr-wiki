@@ -1,0 +1,42 @@
+---
+title: "CVR Input Field Keyboard Handler"
+description: "Styrer, om det indbyggede ChilloutVR-tastatur åbner, når en spiller klikker på et Input Field eller TMP Input Field i en verden."
+tags: [cck, components, ui]
+source: "ABI.CCK.Components.CVRInputFieldKeyboardHandler (Assembly-CSharp.dll)"
+sourceHash: "a402ad7a3ef6"
+---
+
+Sæt CVR Input Field Keyboard Handler på samme spilobjekt som et `InputField` eller `TMP_InputField` i din verden for at styre, hvad der sker, når spilleren klikker på feltet. Du kan åbne ChilloutVRs skærmtastatur eller lade spilleren skrive direkte i feltet.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Felter
+
+| Navn | Type | Standardværdi | Beskrivelse |
+|------|------|---------------|-------------|
+| `keyboardMode` | `KeyboardMode` | `OpenKeyboard` | Afgør, om det indbyggede tastatur åbner, når spilleren klikker på feltet. |
+
+### KeyboardMode
+
+| Værdi | Virkemåde |
+|-------|-----------|
+| `OpenKeyboard` | Et klik åbner ChilloutVR-tastaturet med den tekst, der står i feltet. Når spilleren bekræfter teksten på tastaturet, skrives den tilbage i feltet. |
+| `Disabled` | Spilleren skriver direkte i feltet uden skærmtastaturet. Markøren låses op, og spillets tastaturinput (bevægelse og genveje) blokeres, så tastetryk går til feltet. Når redigeringen afsluttes (`onEndEdit`), ophæves begge ændringer. |
+
+## Sådan virker komponenten
+
+Komponenten reagerer kun på venstreklik, der rammer dens eget spilobjekt.
+
+I `Start` ændrer komponenten indstillingen Multi Line Newline til Multi Line Submit, hvis feltet bruger den. Det får Enter til at bekræfte feltets indhold i stedet for at indsætte et linjeskift. Det gælder både TMP-felter og de ældre inputfelter.
+
+I tilstanden `OpenKeyboard` modtager tastaturet feltets tekst, indstillingen for flere linjer og grænsen for antal tegn. Det modtager også pladsholderteksten, hvis pladsholderen bruger den ældre komponent `Text`. Feltet mister fokus, når tastaturet åbner.
+
+Hvis spilobjektet har begge typer felter, har `TMP_InputField` forrang. Feltet skal i begge tilfælde være aktivt og slået til.
+
+## Se også
+
+Se [CVR Canvas Wrapper](cvr-canvas-wrapper) og [CVR Interactable](cvr-interactable).
+
+## Kilde
+
+`ABI.CCK.Components.CVRInputFieldKeyboardHandler` i `Assembly-CSharp.dll`.

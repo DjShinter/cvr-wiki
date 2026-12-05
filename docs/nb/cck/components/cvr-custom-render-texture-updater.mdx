@@ -1,0 +1,35 @@
+---
+title: "CVR Custom Render Texture Updater"
+description: "Kaller Update() på en tilordnet CustomRenderTexture én gang per bilde."
+source: "ABI.CCK.Components.CVRCustomRenderTextureUpdater (Assembly-CSharp.dll)"
+sourceHash: "361ed4560a79"
+---
+
+Denne komponenten kaller [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html) én gang per bilde på den teksturen du tilordner ([Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html)).
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Felt
+
+| Navn | Type | Beskrivelse |
+| --- | --- | --- |
+| `customRenderTexture` | `CustomRenderTexture` | Tekstur som oppdateres for hvert bilde. Spillet hopper over oppdateringen hvis feltet står tomt. |
+| `updatePeriod` | `float` | (kommer i public-nightly) Antall sekunder mellom oppdateringer, med standardverdien `0`. Med `0` eller en lavere verdi oppdateres teksturen fortsatt for hvert bilde. |
+
+:::note[Kommer i public-nightly]
+Fra bygg 27128313 (2026-12-03) har komponenten feltet `updatePeriod`. Med en positiv verdi oppdaterer komponenten teksturen høyst én gang per intervall, målt i spillets tid (`Time.time`). Lua-skript kan lese `updatePeriod` på alle slike komponenter og sette verdien på komponenter i eget innhold. Dette gjelder ikke hendelsesskript.
+:::
+
+Hvis innholdsfilteret til spilleren som ser innholdet, blokkerer kameraer for det, fjerner filteret denne komponenten (regelen `Removable.Cameras`).
+
+:::note[Kommer i public-nightly]
+Når spillet gir en avatar eller rekvisitt en egen kopi av en Custom Render Texture ved innlasting, kopierer det også materialene for oppdatering og initialisering hvis de refererer til en rendertekstur. Dette gjelder fra bygg 27128313 (2026-12-03). Materialkopiene peker da til innholdets egne renderteksturer i stedet for de delte originalene. Hvis teksturressursen er satt til Realtime, settes kopien til OnDemand. Spillet oppdaterer da kopien fra innholdets rotobjekt med intervallet `updatePeriod` på teksturen. Oppdateringene stopper mens rotobjektet er inaktivt. Hvis du senere endrer `updateMode` eller `updatePeriod` på kopien fra et skript, fortsetter oppdateringene med samme intervall.
+:::
+
+## Se også
+
+Se [CVR Blitter](cvr-blitter) og [CVR Global Shader Updater](cvr-global-shader-updater).
+
+## Kilde
+
+`ABI.CCK.Components.CVRCustomRenderTextureUpdater` i `Assembly-CSharp.dll`.

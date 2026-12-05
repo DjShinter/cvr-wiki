@@ -1,0 +1,77 @@
+---
+title: "Gravity Zone"
+description: "يضيف مجالات جاذبية بأشكال محدّدة يمكن جمعها أو تغليب بعضها على بعض أو عكسها، وتغيير اتجاه اللاعبين والكائنات الخاضعة للفيزياء داخل الحيّز."
+tags: [cck, components, physics]
+source: "ABI.CCK.Components.GravityZone (Assembly-CSharp.dll)"
+sourceHash: "40efe98ff7e9"
+---
+
+يحدّد Gravity Zone جاذبية خاصة لحيّز تختار له واحدًا من أحد عشر شكلًا. تسحب هذه الجاذبية على امتداد محور أو نحو المركز. عند تداخل المناطق، يمكنك جمع تأثيراتها أو تغليب بعضها بحسب الأولوية. تحدّد لكل منطقة ما إذا كانت تؤثّر في اللاعبين أو الكائنات أو كليهما، ويمكنك تدوير اللاعبين داخلها بحيث تشير أقدامهم إلى الاتجاه الجديد للأسفل.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+إذا وضعت Gravity Zone على عنصر قابل للاستدعاء، فبوسع اللاعبين إزالته عبر مرشّح محتوى هذه العناصر.
+
+لا تتأثّر الكائنات الخاضعة للفيزياء بمكوّن Gravity Zone إلا إذا كانت تحمل [Physics Influencer](physics-influencer) وكانت الجاذبية المحلية مفعّلة فيه. إذا وجدت أن جسمًا من نوع Rigidbody لا يتأثّر بالمنطقة، فهذا هو السبب المعتاد.
+
+## إعدادات المنطقة
+
+| الاسم | النوع | القيمة الافتراضية | الوصف |
+| --- | --- | --- | --- |
+| `zoneShape` | `ZoneShape` | `Box` | شكل المنطقة، كما هو موضّح أدناه. |
+| `center` | `Vector3` | صفر | إزاحة الشكل في الإحداثيات المحلية. يختفي الحقل مع `Custom`. |
+| `size` | `Vector3` | `(1, 1, 1)` | للصندوق، الأبعاد الكاملة على المحاور X وY وZ. للكرة، `x` هو نصف القطر. للكبسولة والأسطوانة، `x` هو نصف القطر و`y` هو الارتفاع. يعرض Inspector الحقلين Radius وHeight لهذه الأشكال بحسب الحاجة. |
+| `gravityDirection` | `GravityDirection` | `DirectionY` | للصندوق فقط. `DirectionX` (1) أو `DirectionY` (2) أو `DirectionZ` (3) أو `TowardsCenter` (4). |
+| `customZoneShapeMesh` | `Mesh` | بلا قيمة | المجسّم الشبكي للمنطقة في وضع `Custom` فقط. |
+
+### الأشكال
+
+| `ZoneShape` | مكوّنات Collider التي تُنشأ كأحياز تشغيل |
+| --- | --- |
+| `Box` (1) | `BoxCollider` بأبعاد `size`. |
+| `Sphere` (2) | `SphereCollider` بنصف قطر `size.x`. |
+| `Capsule` (3) | `CapsuleCollider` بنصف قطر `size.x` وارتفاع `size.y` من الطرف إلى الطرف. |
+| `Cylinder` (4) | `CapsuleCollider` بارتفاع `size.y + 2 * size.x` ومعه `BoxCollider` يستبعد الطرفين المستديرين، فتكون `size.y` المسافة بين الوجهين المستويين. |
+| `HalfSphere` (5)، `QuarterSphere` (6) | كرة مع `BoxCollider` يحصر الحيّز في النصف العلوي أو الربع العلوي فقط. |
+| `HalfCapsule` (7)، `QuarterCapsule` (8) | كبسولة مع `BoxCollider` يقتطع الجزء المطلوب منها. |
+| `HalfCylinder` (9)، `QuarterCylinder` (10) | كبسولة مع `BoxCollider` يقتطع الجزء المطلوب منها. |
+| `Custom` (11) | `MeshCollider` محدّب مضبوط كحيّز تشغيل ومنشأ من `customZoneShapeMesh`. |
+
+توضع مكوّنات Collider على كائن فرعي يُنشأ باسم `trigger` على الطبقة 2. يُحتسب الكائن داخل المنطقة فقط عندما يلامس كل مكوّنات Collider فيها، وبهذه الطريقة تحصر الصناديق التأثير في نصف الشكل أو ربعه.
+
+إذا خلا `Custom` من مجسّم شبكي، يعرض Inspector رسالة الخطأ "Custom Mesh cannot be null!". وأثناء اللعب، تسجّل المنطقة تحذيرًا ثم تدمّر نفسها.
+
+## الإعدادات العامة
+
+| الاسم | النوع | القيمة الافتراضية | الوصف |
+| --- | --- | --- | --- |
+| `gravityMix` | `GravityMix` | `Override` | يغلب `Override` (1) المناطق الأقل أولوية. يضيف `Additive` (2) تأثير المنطقة إلى محصّلة المناطق التي لا يستبدل تأثيرها. |
+| `priority` | `int` | `0` | عند تداخل مناطق من وضع Override، تغلب المنطقة الأعلى أولوية. تستبعد أيضًا كل منطقة من وضع Additive لها الأولوية نفسها أو أولوية أقل. |
+| `useStrictMode` | `bool` | `false` | يظهر باسم Strict Collision في Inspector. يستخدم شكل كشف أصغر للاعبين. فعّله عند الانتقال بين أسطح متقاربة، مثل ربع أسطوانة بين الأرضية والجدار، واتركه معطّلًا في الحالات الأخرى. |
+| `gravityType` | `GravityType` | `Absolute` | في `Absolute` (1)، تمثّل `strength` التسارع بوحدة m/s². في `Relative` (2)، تُضرب جاذبية العالم في `strength`. |
+| `strength` | `float` | `9.81` | التسارع. تعكس القيم السالبة الاتجاه. تُقيّد القيمة ضمن 10000 في الاتجاه الموجب أو السالب. |
+| `gravityEffect` | أعلام `GravityEffect` | Objects, Players | يظهر باسم Effected Objects في Inspector. يمكنك اختيار `Objects` (1) أو `Players` (2) أو كليهما أو تركهما بلا اختيار. |
+| `gravityFalloff` | `AnimationCurve` | ثابت عند 1 | يُحفظ بالتسلسل، ويظل مخفيًا في Inspector، ولم تبدأ اللعبة باستخدامه بعد. |
+| `playerGravityAlignmentMode` | `PlayerAlignmentMode` | `Auto` | يحدّد كيفية تدوير اللاعبين ليتوافق اتجاههم مع الجاذبية، كما هو موضّح أدناه. |
+| `playerGravityCustomAlignmentValue` | `float` | `0` | لوضع `Custom` فقط. يظهر باسم Rotation Speed (Degrees/Second) في Inspector. تُقيّد القيمة بين 0 و3600. |
+
+في وضع `Relative`، يُطبّق معامل الضرب على الجاذبية الأساسية للعالم وحدها. فتُستخدم جاذبية اللاعبين مع اللاعبين، وجاذبية الكائنات (9.81 افتراضيًا) مع الكائنات. ولا تُضرب محصّلة المناطق الأخرى في هذا المعامل.
+
+### أوضاع محاذاة اللاعبين
+
+| القيمة | السلوك |
+| --- | --- |
+| `Auto` (0) | يدور اللاعب بسرعة تعتمد على شدّة الجاذبية. يمكنه اختيار سرعة أخرى من إعداداته بحسب ما يريحه. هذا هو الوضع الموصى به. |
+| `Disabled` (1) | تبقى المحاذاة معطّلة ويحتفظ اللاعب بأسلوب التحكّم المستخدم في انعدام الجاذبية. |
+| `Instantly` (2) | يتحوّل اتجاه اللاعب فورًا ليتوافق مع اتجاه الجاذبية. |
+| `Custom` (3) | يدور اللاعب بسرعة `playerGravityCustomAlignmentValue` درجة في الثانية. |
+
+وحده وضع `Auto` يراعي إعداد اللاعب. إذا اخترت أي وضع آخر، يحذّرك Inspector لأن المحاذاة المفروضة قد تسبّب دوار الحركة.
+
+## العلامات المرئية في المحرر
+
+يحتوي القسم القابل للتوسيع Editor Gizmos على خيارات تخصّ المحرر وتسري على جميع المناطق دفعة واحدة. يبدّل Draw Gizmos ظهور العلامات المرئية، ويبدّل Gravity Visual Animation حركة التدفق مع بقاء الحدود ظاهرة في الحالتين، ويضبط Opacity عتامة العلامات من 0 إلى 1.
+
+## مواضيع ذات صلة
+
+للماء والطفو، راجع [Fluid Volume](fluid-volume). لدفع جسم واحد من نوع Rigidbody، راجع [Force Applicator](force-applicator). اضبط الجاذبية الأساسية للعالم في [CVR World](cvr-world). النوعان `ABI.CCK.Components.GravityZone` و`ABI_RC.Systems.Gravity.GravitySystem` في `Assembly-CSharp.dll`، والنوع `ABI.CCK.Components.CCK_GravityZoneEditor` في `Assembly-CSharp-Editor.dll`.

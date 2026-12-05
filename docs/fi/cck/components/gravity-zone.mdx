@@ -1,0 +1,77 @@
+---
+title: "Gravity Zone"
+description: "Luo muotoiltuja painovoima-alueita, jotka voivat yhdistyä tai korvata toisensa, kääntää painovoiman suunnan ja suunnata alueella olevat pelaajat ja fysiikkaobjektit uudelleen."
+tags: [cck, components, physics]
+source: "ABI.CCK.Components.GravityZone (Assembly-CSharp.dll)"
+sourceHash: "40efe98ff7e9"
+---
+
+Gravity Zone antaa alueelle oman painovoiman, joka vetää akselin suuntaan tai kohti keskipistettä. Valittavana on yksitoista muotoa. Päällekkäiset alueet joko korvaavat toisensa tärkeysjärjestyksessä tai niiden vaikutukset lasketaan yhteen. Kukin alue voi vaikuttaa pelaajiin, objekteihin tai molempiin. Alueella olevat pelaajat voi kääntää niin, että heidän jalkansa osoittavat uuden painovoiman suuntaan.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+Pelaajat voivat poistaa esineiden Gravity Zone -komponentit esineiden sisältösuodattimella.
+
+Gravity Zone vaikuttaa fysiikkaobjektiin vain, jos sen [Physics Influencer](physics-influencer) -komponentissa on paikallinen painovoima käytössä. Jos Rigidbody ei reagoi alueeseen, asetus on yleensä pois käytöstä tai komponentti puuttuu.
+
+## Alueen asetukset
+
+| Nimi | Tyyppi | Oletus | Kuvaus |
+| --- | --- | --- | --- |
+| `zoneShape` | `ZoneShape` | `Box` | Alueen muoto. Katso muodot alta. |
+| `center` | `Vector3` | nolla | Muodon siirtymä paikallisessa koordinaatistossa. Kenttä on piilossa muodolla `Custom`. |
+| `size` | `Vector3` | `(1, 1, 1)` | Laatikolle koko pituus X-, Y- ja Z-akselilla. Pallolle `x` on säde. Kapselille ja sylinterille `x` on säde ja `y` korkeus. Inspector näyttää näille muodoille kentät Radius ja Height. |
+| `gravityDirection` | `GravityDirection` | `DirectionY` | Vain laatikolle. `DirectionX` (1), `DirectionY` (2), `DirectionZ` (3) tai `TowardsCenter` (4). |
+| `customZoneShapeMesh` | `Mesh` | ei mitään | Vain muodolle `Custom`. Alueen verkko. |
+
+### Muodot
+
+| `ZoneShape` | Luodut laukaisutörmäyttimet |
+| --- | --- |
+| `Box` (1) | `BoxCollider`, jonka koko on `size`. |
+| `Sphere` (2) | `SphereCollider`, jonka säde on `size.x`. |
+| `Capsule` (3) | `CapsuleCollider`, jonka säde on `size.x` ja korkeus kärjestä kärkeen `size.y`. |
+| `Cylinder` (4) | `CapsuleCollider`, jonka korkeus on `size.y + 2 * size.x`, sekä `BoxCollider`, joka leikkaa pyöristetyt päät pois. Tasopintojen väliin jää `size.y`. |
+| `HalfSphere` (5), `QuarterSphere` (6) | Pallo ja `BoxCollider`, joka jättää jäljelle vain yläpuoliskon tai ylimmän neljänneksen. |
+| `HalfCapsule` (7), `QuarterCapsule` (8) | Kapseli ja sen muotoa rajaava `BoxCollider`. |
+| `HalfCylinder` (9), `QuarterCylinder` (10) | Kapseli ja sen muotoa rajaava `BoxCollider`. |
+| `Custom` (11) | Kupera `MeshCollider`, joka luodaan verkosta `customZoneShapeMesh` ja toimii laukaisutörmäyttimenä. |
+
+Törmäyttimet ovat luodussa `trigger`-lapsiobjektissa tasolla 2. Objekti lasketaan alueen sisälle vain, kun se koskettaa alueen jokaista törmäytintä. Näin rajaavat laatikot leikkaavat muodot puolikkaiksi tai neljänneksiksi.
+
+Jos muodolle `Custom` ei ole asetettu verkkoa, Inspector näyttää virheen "Custom Mesh cannot be null!". Pelissä alue kirjaa varoituksen lokiin ja tuhoaa itsensä.
+
+## Yleiset asetukset
+
+| Nimi | Tyyppi | Oletus | Kuvaus |
+| --- | --- | --- | --- |
+| `gravityMix` | `GravityMix` | `Override` | `Override` (1) korvaa vähemmän tärkeät alueet. `Additive` (2) lisää vaikutuksensa niiden alueiden tulokseen, joita se ei korvaa. |
+| `priority` | `int` | `0` | Kun korvaavat alueet ovat päällekkäin, suurin arvo voittaa. Korvaava alue sivuuttaa lisäksi lisäävät alueet, joiden arvo on sama tai pienempi. |
+| `useStrictMode` | `bool` | `false` | Inspectorissa Strict Collision. Käyttää pelaajille pienempää tunnistusmuotoa. Tästä on apua ahtaissa pintojen siirtymissä, esimerkiksi lattian ja seinän välisessä neljännessylinterissä. Muulloin jätä valinta pois käytöstä. |
+| `gravityType` | `GravityType` | `Absolute` | Tilassa `Absolute` (1) `strength` on kiihtyvyys yksikössä m/s². Tilassa `Relative` (2) `strength` on maailman painovoiman kerroin. |
+| `strength` | `float` | `9.81` | Kiihtyvyys. Negatiivinen arvo kääntää suunnan. Arvo rajataan välille -10000 ja 10000. |
+| `gravityEffect` | `GravityEffect`-liput | Objects, Players | Inspectorissa Effected Objects. Vaihtoehdot ovat `Objects` (1), `Players` (2), molemmat tai ei kumpaakaan. |
+| `gravityFalloff` | `AnimationCurve` | vakio 1 | Kenttä serialisoidaan. Se on piilotettu Inspectorissa, eikä peli vielä käytä sitä. |
+| `playerGravityAlignmentMode` | `PlayerAlignmentMode` | `Auto` | Miten pelaajat käännetään painovoiman suuntaan. Katso tilat alta. |
+| `playerGravityCustomAlignmentValue` | `float` | `0` | Vain tilassa `Custom`. Inspectorissa Rotation Speed (Degrees/Second). Arvo rajataan välille 0 ja 3600. |
+
+Tilassa `Relative` kerroin kohdistuu maailman peruspainovoimaan. Pelaajille käytetään pelaajien painovoimaa ja objekteille objektien painovoimaa, jonka oletus on 9.81. Kerroin ei vaikuta muiden alueiden tulokseen.
+
+### Pelaajan suuntaustilat
+
+| Arvo | Toiminta |
+| --- | --- |
+| `Auto` (0) | Kääntää pelaajan painovoiman voimakkuuden mukaan määräytyvällä nopeudella. Pelaajat voivat vaihtaa nopeutta omissa asetuksissaan itselleen sopivaksi. Suositeltu tila. |
+| `Disabled` (1) | Pelaajaa ei käännetä. Ohjaus toimii kuten painottomuudessa. |
+| `Instantly` (2) | Suuntaa pelaajan välittömästi painovoiman mukaan. |
+| `Custom` (3) | Kääntää pelaajaa `playerGravityCustomAlignmentValue` astetta sekunnissa. |
+
+Vain `Auto` noudattaa pelaajan omaa asetusta. Jos valitset jonkin muun tilan, Inspector varoittaa siitä, että pakotettu kääntyminen voi aiheuttaa matkapahoinvointia.
+
+## Editorin gizmot
+
+Editor Gizmos -osiossa on vain editoriin vaikuttavia asetuksia, jotka koskevat kaikkia alueita kerralla. Draw Gizmos näyttää tai piilottaa gizmot. Gravity Visual Animation kytkee virtausanimaation päälle tai pois, ja reunaviiva näkyy kummassakin tapauksessa. Opacity säätää peittävyyttä välillä 0 ja 1.
+
+## Katso myös
+
+Veden ja nosteen asetukset löydät sivulta [Fluid Volume](fluid-volume). Jos haluat työntää yksittäistä Rigidbodyä, katso [Force Applicator](force-applicator). Maailman peruspainovoima asetetaan [CVR World](cvr-world) -komponentissa. Luokat `ABI.CCK.Components.GravityZone` ja `ABI_RC.Systems.Gravity.GravitySystem` ovat tiedostossa `Assembly-CSharp.dll` ja `ABI.CCK.Components.CCK_GravityZoneEditor` tiedostossa `Assembly-CSharp-Editor.dll`.

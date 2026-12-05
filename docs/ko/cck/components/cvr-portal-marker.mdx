@@ -1,0 +1,26 @@
+---
+title: "CVR Portal Marker"
+description: "월드를 불러올 때 GUID로 지정한 다른 월드로 이어지는 상시 포털을 배치합니다."
+source: "ABI.CCK.Components.CVRPortalMarker (Assembly-CSharp.dll)"
+sourceHash: "09df69ef6297"
+---
+
+월드에 CVR Portal Marker를 배치하고 목적지 월드의 GUID를 지정하세요. 월드를 불러오면 게임이 마커 위치에 해당 월드로 이어지는 상시 포털을 엽니다.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## 필드
+
+| 이름 | 타입 | 설명 |
+|---|---|---|
+| `worldGUID` | `string` | 목적지 월드의 GUID입니다. 해당 월드의 [CVR Asset Info](cvr-asset-info)에서 확인할 수 있습니다. |
+
+## 동작
+
+`Start`에서 게임은 마커의 Transform과 `worldGUID`를 넘겨 `CVRPortalManager.CreateWorldPortal`을 호출합니다. 포털의 타입과 버전에는 기본값을 사용하며, 포털은 마커의 위치와 회전에 맞춰 나타납니다.
+
+에디터는 배치할 위치를 확인할 수 있도록 마커의 밑부분에 자홍색 와이어프레임 큐브를, 그보다 1미터 위에는 와이어프레임 구체를 표시합니다. 두 도형의 크기는 Transform의 스케일에 맞춰 바뀝니다.
+
+## 관련 문서
+
+`ABI.CCK.Components.CVRPortalMarker` 컴포넌트는 `Assembly-CSharp.dll`에 있습니다. [CVR Asset Info](cvr-asset-info), [CVR World](cvr-world), 아바타 받침대에 쓰던 이전 마커인 [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker)도 참고하세요.

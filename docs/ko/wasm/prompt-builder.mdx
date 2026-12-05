@@ -1,0 +1,20 @@
+---
+title: "프롬프트 빌더"
+description: "CVR WASM 코드를 작성할 AI 도구에 보낼 작업별 프롬프트를 만듭니다. 목표와 지켜야 할 동작, 사용할 도구를 선택한 다음 결과를 복사하세요."
+tags: [wasm, ai, prompt, tool]
+sourceHash: "e3b1b8230297"
+---
+
+아래 양식을 작성한 뒤 생성된 프롬프트를 Claude, Gemini, ChatGPT 또는 로컬 모델에 붙여 넣으세요. 프롬프트에는 문서 URL이 항상 포함되므로 AI가 최신 API 정보를 어디서 확인할지 알 수 있습니다.
+
+<Aside type="tip">
+프로젝트, Gem 또는 맞춤 지침에 한 번 설정하는 시스템 프롬프트는 [AI로 WASM 스크립트 작성하기](/wasm/ai-assisted-authoring/)에 있습니다. 이 페이지에서는 시스템 프롬프트를 설정한 뒤 작업마다 보낼 사용자 메시지를 만듭니다.
+</Aside>
+
+<PromptBuilder />
+
+## 다른 문서와 함께 쓰는 방법
+
+[AI로 WASM 스크립트 작성하기](/wasm/ai-assisted-authoring/#what-the-ai-must-understand-before-it-writes-a-line)를 따라 사용하는 도구에 시스템 프롬프트를 한 번 설정하세요. 프로젝트 지침이나 맞춤 지침, 또는 Modelfile의 `SYSTEM`에 넣으면 됩니다. 그런 다음 스크립트를 작성할 때마다 위 양식으로 보낼 사용자 메시지를 만드세요.
+
+AI는 멤버를 정확히 모를 때 [바인딩 목록](/wasm/api/bindings-surface/)에서 해당 바인딩의 레퍼런스를 확인합니다. 바인딩 목록은 버전별로 관리하며 현재 CCK 4.0.3-Preview.2-WASM을 기준으로 합니다. Unity 표준 API에 없는 기능은 작성 가이드의 [CVR 전용 바인딩 목록](/wasm/ai-assisted-authoring/#cvr-specific-binding-surface-snapshot)을 참고합니다.

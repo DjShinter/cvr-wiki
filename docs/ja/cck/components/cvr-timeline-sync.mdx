@@ -1,0 +1,20 @@
+---
+title: "CVR Timeline Sync"
+description: "CCK のメニューに表示されず、ゲームで読み込み時に除去される、旧式のタイムライン同期コンポーネントです。"
+source: "ABI.CCK.Components.CVRTimelineSync (Assembly-CSharp.dll)"
+sourceHash: "30a79c9e44f9"
+---
+
+CVR Timeline Sync は、古いシーンを読み込めるよう CCK に残されている空のコンポーネントです。機能はなく、ゲームはコンテンツの読み込み時にこのコンポーネントを除去します。
+
+<Badge text="Not whitelisted" variant="caution" />
+
+## 現在の状態
+
+CCK 側のクラスにはフィールドがありません。`Deprecated` の指定はありませんが、`[AddComponentMenu("")]` が付いているため、Add Component メニューには表示されません。ゲーム側のクラスには空の `Start` メソッドだけがあり、コンテンツフィルターにルールがないため、コンテンツの読み込み時に破棄されます。
+
+状態を同期するには、[CVR Object Sync](cvr-object-sync) またはスクリプトを使ってください。
+
+## ソース
+
+`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRTimelineSync` が該当します。

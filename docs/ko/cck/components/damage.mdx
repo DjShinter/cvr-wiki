@@ -1,0 +1,55 @@
+---
+title: "Damage"
+description: "콜라이더나 파티클 시스템에 Combat System용 피해를 설정합니다. 피해 배율, 거리 감쇠, 지속 피해를 지원합니다."
+tags: [cck, components, gameplay, combat]
+source: "ABI.CCK.Components.Damage (Assembly-CSharp.dll)"
+sourceHash: "635423b43261"
+---
+
+`Damage`를 사용하면 오브젝트가 접촉한 대상에 피해를 줄 수 있습니다. 트리거 콜라이더, 충돌을 사용하는 파티클 시스템 또는 이 컴포넌트가 필요한 [CVR Damage Raycaster](cvr-damage-raycaster)와 함께 배치하세요. [Combat System](combat-system)이 적용된 플레이어와 [Object Health](object-health)가 붙은 오브젝트처럼 체력이 있는 대상은 접촉하면 피해를 입습니다.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## 필드
+
+| 이름 | 타입 | 기본값 | 설명 |
+|---|---|---|---|
+| `damageType` | `DamageType` | `Stack` | 피해를 받을 항목을 정합니다. 아래 표를 참고하세요. |
+| `damageAmount` | `float` | `10` | 접촉 시 한 번 적용하는 피해량입니다. 음수면 회복합니다. |
+| `damageOverTimeAmount` | `float` | `0` | 초당 피해량입니다. |
+| `damageOverTimeDuration` | `float` | `0` | 접촉한 뒤 지속 피해가 이어지는 시간(초)입니다. |
+| `damageOverTimeContact` | `bool` | `false` | 트리거와 접촉하는 동안에도 매 프레임 지속 피해를 적용합니다. |
+| `healthMultiplier` | `float` | `1` | 체력에 적용하는 피해 배율입니다. |
+| `armorMultiplier` | `float` | `1` | 방어력에 적용하는 피해 배율입니다. |
+| `shieldMultiplier` | `float` | `1` | 실드에 적용하는 피해 배율입니다. |
+| `enableFalloff` | `bool` | `false` | 거리에 따라 피해를 줄입니다. |
+| `falloffDistance` | `float` | `5` | 감쇠 커브의 끝에 해당하는 거리입니다. |
+| `falloffCurve` | `AnimationCurve` | 1에서 0으로 선형 감소 | 커브에서 `distance / falloffDistance`에 해당하는 배율을 읽습니다. |
+| `falloffEffectDamageOverTime` | `bool` | `false` | 지속 피해에도 감쇠를 적용합니다. |
+
+### 피해 유형
+
+| 값 | 효과 |
+|---|---|
+| `Stack` (0) | 실드, 방어력, 체력 순서로 피해를 적용합니다. 각 항목에 해당하는 배율을 사용합니다. |
+| `Shield` (1) | 실드에만 적용합니다. |
+| `Armor` (2) | 방어력에만 적용합니다. |
+| `Health` (3) | 체력에만 적용합니다. |
+
+## 동작 방식
+
+`Damage`는 피해 설정을 담고, 실제 피해는 받는 쪽의 `Health` 컴포넌트(Combat System 또는 Object Health)가 적용합니다. 상대편 콜라이더나 파티클 시스템에서 `GetComponentInParent`로 `Damage`를 찾은 뒤 피해를 적용합니다.
+
+| 이벤트 | 효과 |
+|---|---|
+| 트리거 진입 | `damageAmount`만큼 피해를 한 번 줍니다. `damageOverTimeAmount`가 0이 아니면 `damageOverTimeDuration`초 동안 지속 피해도 적용합니다. |
+| 트리거 체류 | `damageOverTimeContact`를 켜면 매 프레임 `damageOverTimeAmount * deltaTime`만큼 피해를 줍니다. |
+| 파티클 충돌 | 대상에 부딪힌 파티클은 충돌 지점에서 피해를 줍니다. |
+
+감쇠를 계산할 때는 피해를 주는 쪽에서 받는 쪽까지의 거리를 재고, 최댓값으로 `falloffDistance`를 적용합니다. 받는 쪽이 Combat System이면 로컬 플레이어의 위치를 사용합니다.
+
+쓰러진 대상은 피해를 받지 않습니다. Combat System에서는 아군 피해를 허용한 경우에만 같은 팀 플레이어가 준 피해를 적용합니다.
+
+## 관련 문서
+
+이 컴포넌트가 붙은 발사체를 쏠 때는 보통 [Gun Controller](gun-controller)를 사용합니다. 관련 코드는 `Assembly-CSharp.dll`의 `ABI.CCK.Components.Damage`와 `ABI.CCK.Scripts.Health`에 있습니다.

@@ -1,0 +1,43 @@
+---
+title: "CVR Avatar Pickup Marker"
+description: "Udfaset avatarmarkør, som spillet nu håndterer med CVR Content Placard. Brug CVR Content Placard i nye verdener."
+source: "ABI.CCK.Components.CVRAvatarPickupMarker (Assembly-CSharp.dll)"
+sourceHash: "656fefd61d14"
+---
+
+CVR Avatar Pickup Marker markerer et sted i en verden, hvor spillere kan se en forhåndsvisning af en avatar og skifte til den. Komponenten har været udfaset siden CCK 4.0.2, hvor [CVR Content Placard](cvr-content-placard) overtog dens funktion. Spillet bruger også den nye komponent til at håndtere gamle markører.
+
+<Badge text="Tilladt i verdener" variant="success" /> <Badge text="Udfaset" variant="caution" />
+
+## Status
+
+CCK 4.0.2 skjuler komponenten i menuen Add Component med kommentaren "Deprecated, use CVRContentPlacard instead". Inspector viser samme advarsel ved siden af knappen **Convert to CVRContentPlacard**. Når du klikker på knappen, tilføjer eller genbruger CCK en `CVRContentPlacard`, sætter `contentType = Avatar`, overfører den samme GUID og fjerner markøren. Du kan fortryde konverteringen og konvertere flere objekter på én gang.
+
+Markører, du allerede har placeret, virker stadig. I `Start` tilføjer spillet en `CVRContentPlacard` på samme spilobjekt, vælger `PlacardContentType.Avatar` med `avatarGuid` og videresender alle metodekald til den.
+
+## Felter
+
+| Navn         | Type     | Beskrivelse |
+|--------------|----------|-------------|
+| `avatarGuid` | `string` | GUID for den avatar, der skal vises. |
+
+## Metoder
+
+| Navn | Beskrivelse |
+|------|-------------|
+| `ShowAvatarDetailsPage()` | Åbner avatarens detaljeside i hovedmenuen (kortets `OpenDetails()`). |
+| `ChangeAvatar()` | Skifter den lokale spillers avatar til den viste avatar (kortets `PrimaryAction()`). |
+| `TrySetGuid(string)` | Får kortet til at vise en anden avatar. Returnerer resultatet fra `TrySetContent`. Findes kun i spilklassen. |
+| `SetGuid(string)` | Ældre metode, der kalder `TrySetGuid` uden at returnere resultatet. |
+
+:::tip[Details page rate limit]
+Et indholdskort kan højst åbne en detaljeside én gang hvert tredje sekund. Grænsen er fælles for alle kort og markører.
+:::
+
+## Se også
+
+Se [CVR Content Placard](cvr-content-placard), [Spawnable Pickup Marker](spawnable-pickup-marker) og [CVR Portal Marker](cvr-portal-marker).
+
+## Kilde
+
+`ABI.CCK.Components.CVRAvatarPickupMarker` i `Assembly-CSharp.dll` og `ABI.CCK.Components.CCK_CVRAvatarPickupMarkerEditor` i `Assembly-CSharp-Editor.dll`.

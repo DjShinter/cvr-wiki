@@ -1,0 +1,53 @@
+---
+title: "CVR Material Driver"
+description: "Asettaa materiaalien ominaisuusarvoja animoitavista paikoista yhdelle tai useammalle Renderer-komponentille. Yksi CVR Material Driver voi ohjata enintään 16 materiaalia."
+tags: [cck, components, rendering, materials, animation]
+source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
+sourceHash: "9410722ae6a9"
+---
+
+CVR Material Driver tarjoaa 16 animoitavaa paikkaa, joissa kussakin on neljä liukulukua. Sido kukin paikka yhden Renderer-komponentin yhden materiaalin ominaisuuteen. Näin animaatio voi ohjata verkon yksittäistä materiaalia, vaikka useat materiaalit käyttäisivät samaa varjostinta.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Kentät
+
+| Nimi | Tyyppi | Kuvaus |
+|------|--------|--------|
+| `material01X` ... `material16W` | `float` | 64 animoitavaa arvoa paikoissa `01` ... `16`, kussakin kanavat `X`, `Y`, `Z` ja `W`. |
+| `tasks` | `List<CVRMaterialDriverTask>` | Sidonnat, joita muokataan komponentin omassa Inspectorissa. Ensimmäinen tehtävä lukee paikkaa `01`, toinen paikkaa `02` ja niin edelleen. Kirjoituksia tehdään vain 16 ensimmäiselle tehtävälle. |
+
+### CVRMaterialDriverTask
+
+| Nimi | Tyyppi | Oletus | Kuvaus |
+|------|--------|--------|--------|
+| `Renderer` | `Renderer` | ei asetettu | Kohteen Renderer-komponentti. |
+| `Index` | `int` | `0` | Renderer-komponentin materiaalipaikka. |
+| `PropertyName` | `string` | tyhjä | Varjostinominaisuus, johon arvo kirjoitetaan. |
+| `PropertyType` | `Type` | `Float` | `Float` (0), `Vector4` (1) tai `Color` (2). |
+| `RendererType` | `string` | tyhjä | Vain CCK:ssa. Inspectorin välimuistiin tallentama Renderer-komponentin tyypin nimi. |
+| `values` | `Vector4` | | Vain CCK:ssa. Inspectorin tila. Peli pitää itse kirjaa viimeksi kirjoittamastaan arvosta. |
+
+### Ominaisuustyypit
+
+| Tyyppi | Kirjoitettava arvo |
+|--------|--------------------|
+| `Float` | Vain kanava X, metodilla `SetFloat`. |
+| `Vector4` | Kaikki neljä kanavaa metodilla `SetVector`. |
+| `Color` | Kaikki neljä kanavaa RGBA-arvona metodilla `SetColor`. |
+
+## Toiminta
+
+Metodissa `Start` peli hakee kullekin tehtävälle kerran Renderer-komponentin jaetun materiaalin paikasta `Index`. Jos tehtävältä puuttuu Renderer, peli poistaa tehtävän siirtämällä listan viimeisen tehtävän sen tilalle. Tällöin tehtävien ja paikkojen kytkentä muuttuu. Aseta Renderer jokaiselle tehtävälle, jotta paikkajako säilyy.
+
+Jokaisella `Update`-kutsulla jäljellä olevat tehtävät saavat omien paikkojensa arvot. Peli kirjoittaa arvot vain, jos jokin arvo on muuttunut. Tyypillä `Float` kirjoituksen aiheuttaa vain X-kanavan muutos.
+
+Peli kirjoittaa suoraan Renderer-komponentin jaettuun materiaaliin. Koska se ei kutsu ominaisuutta `Renderer.materials`, se ei luo kullekin ohjattavalle Renderer-komponentille erillistä kopiota. Muutos näkyy siis myös kaikissa samaan sisältöön kuuluvissa Renderer-komponenteissa, jotka käyttävät samaa materiaalia.
+
+## Katso myös
+
+Katso [CVR Material Updater](cvr-material-updater), [CVR Global Material Property Updater](cvr-global-material-property-updater) ja [CVR Global Shader Updater](cvr-global-shader-updater).
+
+## Lähde
+
+`ABI.CCK.Components.CVRMaterialDriver` ja `ABI.CCK.Components.CVRMaterialDriverTask` ovat kirjastossa `Assembly-CSharp.dll`.

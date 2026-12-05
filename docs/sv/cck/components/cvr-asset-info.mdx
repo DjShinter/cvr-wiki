@@ -1,0 +1,47 @@
+---
+title: "CVR Asset Info"
+description: "Identitetskomponent som kopplar ett GUID till avatarer, världar och spawnables så att servern vet vilken post som ska uppdateras vid en uppladdning."
+source: "ABI.CCK.Components.CVRAssetInfo (Assembly-CSharp.dll)"
+sourceHash: "eca4433a7cc7"
+---
+
+CVR Asset Info lagrar uppladdningens GUID (`objectId`) för en avatar, värld eller spawnable samt vilka versioner av Unity och CCK innehållet byggdes med. CCK lägger till komponenten åt dig. Du behöver bara använda den när du vill koppla, koppla loss eller kopiera ett GUID.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+
+CCK märker klassen med `[CVRComponent(ComponentStatus.Deprecated)]` och döljer den i menyn Add Component. Klassen används fortfarande. `CVRAvatar`, `CVRWorld` och `CVRSpawnable` lägger till komponenten på sitt GameObject och sätter `type`. Ett GameObject kan bara ha en sådan komponent (`[DisallowMultipleComponent]`). Källkoden anger ingen ersättare.
+
+## Fält
+
+| Namn | Typ | Beskrivning |
+|------|------|-------------|
+| `type` | `AssetType` | `Avatar` (1), `World` (2) eller `Spawnable` (3). I redigeraren sätter `Reset` och `OnValidate` värdet utifrån beskrivningskomponenten på samma GameObject. |
+| `objectId` | `string` | Resursens GUID. Servern använder det för att avgöra vilken post som ska uppdateras vid uppladdning. Spelet behåller `FormerlySerializedAs("guid")` för äldre resurser. |
+| `unityVersion` | `string` | Dolt. Sätts till `Application.unityVersion` i redigeraren. |
+| `cckVersion` | `string` | Dolt. I redigeraren sätts det till CCK:s version för resursinformation. |
+| `randomNum` | `string` | Dolt. Används bara i CCK. |
+| `localEditorIdentifier` | `string` | Används bara i redigeraren. Ett lokalt genererat ID som byggpanelen använder för att känna igen innehållet även efter att en scen har laddats. |
+
+I spelet tolkar `GetVersion()` värdet i `cckVersion` som en `CCKVersion`. `GetUnityVersion()` returnerar `unityVersion`, eller `2019.4` eller `2021.3` om värdet är tomt. Lua-skript kan läsa `type`, `objectId`, `unityVersion` och `cckVersion`.
+
+## Inspector
+
+När inget GUID är kopplat till komponenten kan du skriva eller klistra in ett ID i fältet och koppla det. En varning förklarar vad kopplingen innebär. ID:t godtas bara om det går att tolka som ett GUID.
+
+När ett GUID är kopplat visar Inspector det tillsammans med knapparna **Detach** och **Copy**. Du får bekräfta när du klickar på Detach. Det tömmer `objectId` men lämnar kvar det gamla värdet i textfältet så att du kan redigera det. Copy lägger GUID:t i urklipp, vilket är praktiskt när du vill ladda upp samma resurs igen från ett annat projekt.
+
+## När byggpanelen avvisar GUID:t
+
+Om innehålls-API:t svarar att det kopplade GUID:t inte kan användas visar byggpanelen ett felmeddelande och en knapp för att koppla loss det där innehållsinformationen brukar visas. Sedan CCK 4.0.3-Preview.2-WASM skiljer meddelandet på två fall. Om innehållet bakom GUID:t har tagits bort står det att GUID:t har tagits bort och att du ska koppla loss det för att ladda upp som nytt innehåll. Annars står det att GUID:t tillhör ett annat konto än det du är inloggad på och att du behöver byta till ägarens konto eller koppla loss GUID:t.
+
+## Så hittar du resursens GUID
+
+Öppna **My Content** i Hub och välj att hantera rätt resurstyp. Där ser du GUID för allt du har laddat upp.
+
+## Se även
+
+Se [CVR Avatar](cvr-avatar), [CVR World](cvr-world) och [CVR Spawnable](cvr-spawnable).
+
+## Källa
+
+`ABI.CCK.Components.CVRAssetInfo` i `Assembly-CSharp.dll` och `ABI.CCK.Scripts.Editor.CCK_CVRAssetInfoEditor` i `Assembly-CSharp-Editor.dll`.

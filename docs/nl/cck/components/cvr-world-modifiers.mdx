@@ -1,0 +1,39 @@
+---
+title: "CVR World Modifiers"
+description: "Oude component voor wereldinstellingen die de CCK voor oude scènes bewaart. De component is verborgen in Add Component en het spel laadt hem niet."
+tags: [cck, components, world, legacy]
+source: "ABI.CCK.Components.CVRWorldModifiers (Assembly-CSharp.dll)"
+sourceHash: "9e7b6331c854"
+---
+
+CVR World Modifiers is een oude component waarmee je voor een wereld de standaardinstellingen voor stembereik, beweging en rechten kon overschrijven. De CCK levert de klasse nog mee om oude scènes te kunnen deserialiseren. De component is verborgen in het menu Add Component en heeft geen tegenhanger in het spel. Stel de overeenkomstige opties in op [CVR World](cvr-world).
+
+<Badge text="Not whitelisted" variant="caution" />
+
+## Velden
+
+| Naam | Type | Standaard | Beschrijving |
+|------|------|-----------|--------------|
+| `voiceCommsMinDistance` | `float` | `1.5` | Afstand waarop de stem zachter begint te klinken. Bereik van 1 tot 5. |
+| `voiceCommsMaxDistance` | `float` | `10` | Afstand waarop de stem niet meer hoorbaar is. Bereik van 3 tot 50. |
+| `baseMovementSpeed` | `float` | `2` | Basisloopsnelheid. |
+| `jumpHeight` | `float` | `1` | Springhoogte. |
+| `disableJumping` | `bool` | `false` | Schakelt springen uit. |
+| `disableFlight` | `bool` | `false` | Schakelt vliegen uit. |
+| `disableTeleportRequests` | `bool` | `false` | Schakelt teleportatieverzoeken uit. |
+| `disableProps` | `bool` | `false` | Schakelt props uit. |
+| `newtonEnabled` | `bool` | `false` | Onder het kopje "Newton Runtime". |
+| `autoRegisterFlavors` | `bool` | `false` | Onder het kopje "Newton Runtime". |
+| `useGameObjectRegistry` | `bool` | `false` | Onder het kopje "Newton Runtime". |
+
+## Gedrag
+
+Door `[AddComponentMenu("")]` kun je de klasse in de huidige CCK-versies niet via het menu toevoegen. De spelbestanden bevatten geen `CVRWorldModifiers` en het contentfilter heeft er geen regel voor. Daardoor hebben deze waarden geen effect in het spel.
+
+## Zie ook
+
+Zie [CVR World](cvr-world), [Gravity Zone](gravity-zone) en [Fluid Volume](fluid-volume).
+
+## Bron
+
+De component is `ABI.CCK.Components.CVRWorldModifiers` in `Assembly-CSharp.dll`.

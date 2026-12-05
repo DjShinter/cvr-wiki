@@ -1,0 +1,61 @@
+---
+title: "CVR Spawnable Trigger"
+description: "نظير CVR Advanced Avatar Settings Trigger للعناصر القابلة للاستدعاء. يغيّر قيم المزامنة عند دخول مؤشّر حيّزه أو بقائه فيه أو خروجه منه."
+source: "ABI.CCK.Components.CVRSpawnableTrigger (Assembly-CSharp.dll)"
+sourceHash: "5f4c63654b60"
+---
+
+يحدّد CVR Spawnable Trigger حيّز تشغيل يغيّر قيمة مزامنة في [CVR Spawnable](cvr-spawnable) عندما يدخل [CVR Pointer](cvr-pointer) الحيّز أو يبقى فيه أو يغادره. إذا سبق لك إعداد مشغّلات للشخصيات الافتراضية، فستجد أنه يعمل بطريقة تشبه [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger)، لكن للعناصر القابلة للاستدعاء.
+
+<Badge text="مسموح به في العناصر القابلة للاستدعاء والعوالم" variant="success" />
+
+يحتاج المشغّل إلى CVR Spawnable على GameObject نفسه أو على كائن أصل. يختار قيم المزامنة بحسب فهارسها في قائمة `syncValues` لذلك العنصر القابل للاستدعاء.
+
+## الحقول
+
+| الاسم | النوع | القيمة الافتراضية | الوصف |
+|---|---|---|---|
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | حجم صندوق التشغيل عند غياب Collider. |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | إزاحة صندوق التشغيل. |
+| `settingIndex` | `int` | `-1` | فهرس قيمة المزامنة التي تُضبط عند الدخول في الوضع البسيط. |
+| `settingValue` | `float` | `0` | القيمة التي تُضبط في الوضع البسيط. |
+| `useAdvancedTrigger` | `bool` | `false` | يفعّل قوائم المهام ومرشّح أنواع المؤشّرات أدناه. |
+| `allowedTypes` | `string[]` | فارغ | أنواع المؤشّرات التي تفعّل المشغّل في الوضع المتقدّم. تُستخدم أول 16 قيمة فقط. اترك القائمة فارغة لقبول أي مؤشّر. |
+| `allowParticleInteraction` | `bool` | `false` | يسمح للجسيمات التي تحمل مؤشّرًا بتفعيل المشغّل. |
+| `enterTasks` | `List<CVRSpawnableTriggerTask>` | فارغ | المهام التي تُنفّذ عند دخول مؤشّر في الوضع المتقدّم. |
+| `exitTasks` | `List<CVRSpawnableTriggerTask>` | فارغ | المهام التي تُنفّذ عند خروج مؤشّر في الوضع المتقدّم. |
+| `stayTasks` | `List<CVRSpawnableTriggerTaskStay>` | فارغ | المهام التي تُنفّذ في كل إطار ما دام مؤشّر داخل الحيّز في الوضع المتقدّم. |
+| `sampleDirection` | `SampleDirection` | `XPositive` | اتجاه المحور الذي تستخدمه مهام البقاء من نوع `SetFromPosition`. القيم الممكنة هي `XPositive` و`XNegative` و`YPositive` و`YNegative` و`ZPositive` و`ZNegative`. |
+
+### مهام الدخول والخروج
+
+| الاسم | النوع | القيمة الافتراضية | الوصف |
+|---|---|---|---|
+| `settingIndex` | `int` | `-1` | فهرس قيمة المزامنة المطلوب تغييرها. |
+| `settingValue` | `float` | `0` | القيمة التي تستخدمها طريقة التحديث. |
+| `delay` | `float` | `0` | مدة الانتظار بالثواني قبل تنفيذ المهمة. |
+| `holdTime` | `float` | `0` | مدة بقاء المؤشّر داخل الحيّز بالثواني قبل تنفيذ المهمة. |
+| `updateMethod` | `UpdateMethod` | `Override` | يضبط `Override` (1) القيمة، ويغيّرها `Add` (2) و`Subtract` (3) بمقدار `settingValue`. يبدّل `Toggle` (4) بين `0` و`settingValue`، وينسخ `SetFromPointer` (5) قيمة `value` من المؤشّر. |
+
+### مهام البقاء
+
+| الاسم | النوع | القيمة الافتراضية | الوصف |
+|---|---|---|---|
+| `settingIndex` | `int` | `-1` | فهرس قيمة المزامنة المطلوب تغييرها. |
+| `minValue` | `float` | `0` | الحد الأدنى في `SetFromPosition`، أو معدّل التغيير في الثانية عند استخدام `Add` أو `Subtract`. |
+| `maxValue` | `float` | `1` | الحد الأقصى في `SetFromPosition`. |
+| `updateMethod` | `UpdateMethod` | `SetFromPosition` | يستوفي `SetFromPosition` (1) القيمة خطيًا بين الحدّين الأدنى والأقصى بحسب موضع المؤشّر على امتداد `sampleDirection`. يغيّر `Add` (2) و`Subtract` (3) القيمة بمقدار `minValue` في الثانية، ويستخدم `SetFromDistance` (4) مدى قرب المؤشّر، وينسخ `SetFromPointer` (5) قيمة `value` من المؤشّر. |
+
+## السلوك
+
+عند `Start` تعطّل اللعبة المكوّن وتستبدل به مستقبِل تلامس (`TriggerToContact.Create`). إذا كان على GameObject مكوّن Collider، يتّخذ المستقبِل شكله ويُعطّل Collider ما لم يكن هناك مكوّن آخر قد يحتاج إليه. عند غيابه يُستخدم الصندوق المحدّد بـ`areaOffset` و`areaSize`. يشترك صنف اللعبة في حقوله مع `CVRTrigger`.
+
+في الوضع البسيط (عند تعطيل `useAdvancedTrigger`)، يقتصر تأثير دخول المؤشّر إلى الحيّز على ضبط قيمة المزامنة عند الفهرس `settingIndex` على `settingValue`. في الوضع المتقدّم تُنفّذ قوائم مهام الدخول والخروج والبقاء كما تبيّن الجداول أعلاه، ويحدّد `allowedTypes` المؤشّرات المقبولة.
+
+تتغيّر القيمة فقط عندما ترجّح اللعبة أن لعميلك سلطة التحكّم في العنصر القابل للاستدعاء. يحدث ذلك إذا كنت تمسك بالعنصر الذي يتبعه المؤشّر أو تزامنه، أو إذا كان المؤشّر على شخصيتك الافتراضية، أو إذا لامس مؤشّر من العالم عنصرًا تزامنه أنت. إذا لم تلاحظ أثرًا للمشغّل عند اختباره، فتحقّق من هذا الشرط أولًا.
+
+في المحرر، يُرسم صندوق المشغّل المحدّد بلون سماوي، أو تُرسم كرة إذا اقتصرت مهام البقاء على `SetFromDistance`. تبيّن الأسهم اتجاه أخذ العيّنة.
+
+## صفحات ذات صلة
+
+الأنواع المعنيّة هي `ABI.CCK.Components.CVRSpawnableTrigger` و`ABI.CCK.Components.CVRTrigger` و`NAK.Contacts.TriggerToContact` في `Assembly-CSharp.dll`. راجع أيضًا [CVR Spawnable](cvr-spawnable) و[CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) و[CVR Pointer](cvr-pointer).

@@ -1,0 +1,70 @@
+---
+title: "CVR Wheel Controller"
+description: "Controla un WheelCollider y sincroniza con él las transformaciones del modelo de la rueda, el eje y el punto de contacto."
+tags: [cck, components, vehicles, physics]
+source: "ABI.CCK.Components.CVRWheelController (Assembly-CSharp.dll)"
+sourceHash: "b8e044bab300"
+---
+
+CVR Wheel Controller se coloca junto a un `WheelCollider`, que es un componente obligatorio. Envía al colisionador el par motor, el par de frenado y el ángulo de dirección. Luego mueve el modelo de la rueda, el eje y el punto de contacto para que coincidan. Normalmente, un [CVR Wheel Hub Controller](cvr-wheel-hub-controller) ajusta esos valores en todas las ruedas que controla.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Control
+
+Si asignas un CVR Wheel Hub Controller, este controla los siguientes valores.
+
+| Nombre | Tipo | Valor predeterminado | Descripción |
+|--------|------|----------------------|-------------|
+| `motorTorque` | `float` | `0` | Se escribe en `WheelCollider.motorTorque`. |
+| `brakeTorque` | `float` | `0` | Se escribe en `WheelCollider.brakeTorque`. |
+| `steerAngle` | `float` | `0` | Ángulo en grados que se escribe en `WheelCollider.steerAngle`. |
+| `applyMinimalHoldingTorque` | `bool` | `false` | Si el par motor es prácticamente cero, sube el par de frenado a un mínimo de `1` para mantener la rueda quieta. |
+| `stopTorqueInMidAir` | `bool` | `false` | Solo para la vista previa del CCK en el editor. Suprime el par motor mientras la rueda está en el aire. La versión actual del juego carece de este campo, así que allí no tiene efecto. |
+
+## Transformaciones visuales vinculadas
+
+| Nombre | Tipo | Descripción |
+|--------|------|-------------|
+| `viewModel` | `Transform` | Modelo de la rueda. Recibe la posición y la rotación de la rueda en el espacio del mundo. |
+| `viewModelRotationOffset` | `Vector3` | Desplazamiento angular en ángulos de Euler que se añade para corregir la orientación del modelo. |
+| `axle` | `Transform` | Solo recibe la posición de la rueda. |
+| `contactPoint` | `Transform` | Se sitúa en el punto de contacto con el suelo. Si la rueda está en el aire, toma la posición de la rueda. |
+
+## Ajustes para CVR Wheel Hub Controller
+
+El controlador del vehículo lee estos ajustes, que por sí solos no cambian el comportamiento de la rueda.
+
+| Nombre | Tipo | Valor predeterminado | Descripción |
+|--------|------|----------------------|-------------|
+| `isSteerable` | `bool` | `false` | El controlador del vehículo puede orientar esta rueda. |
+| `steerMultiplier` | `float` | `1` | Multiplicador del ángulo de dirección que aplica el controlador del vehículo. Un valor negativo hace que la rueda gire hacia el lado contrario, por ejemplo, en el eje trasero. |
+| `isMotorized` | `bool` | `false` | El controlador del vehículo transmite par motor a la rueda. |
+| `isBraking` | `bool` | `false` | El controlador del vehículo aplica par de frenado a la rueda. |
+| `isOnLeftSide` | `bool` | `false` | Identifica la rueda como parte del lado izquierdo para la dirección por derrape. |
+| `sidewaysFriction` | `float` | `1` | Rigidez de la fricción lateral durante la conducción normal. |
+| `skidSteerSidewaysFriction` | `float` | `0.2` | Rigidez de la fricción lateral por debajo del umbral de velocidad que el controlador usa para la dirección por derrape. |
+
+Durante la ejecución, el juego también conserva una referencia `managingHub` que asigna el controlador del vehículo.
+
+## Comportamiento
+
+En cada paso de física, el componente copia los valores de conducción en el `WheelCollider`. La cantidad de subpasos del vehículo se ajusta a la frecuencia de la física. Se calculan unos 250 subpasos por segundo, con un mínimo de 1 y un máximo de 20 por paso.
+
+En cada fotograma, las transformaciones visuales siguen la posición y la rotación de la rueda, salvo si el Rigidbody del controlador del vehículo es cinemático. Así se respeta la animación del vehículo. Con los gizmos activados durante la ejecución, el juego también dibuja la rueda y muestra etiquetas con el par motor, el par de frenado, el ángulo, las RPM y el estado de apoyo en el suelo.
+
+## Métodos y propiedades
+
+| Miembro | Descripción |
+|---------|-------------|
+| `IsGrounded()` | `true` mientras la rueda toca una superficie. |
+| `GetRPM()` | RPM actuales de la rueda. |
+| `sidewaysFrictionStiffness` | Propiedad que permite consultar o ajustar la rigidez de la fricción lateral del WheelCollider. |
+
+## Componentes relacionados
+
+Consulta [CVR Wheel Hub Controller](cvr-wheel-hub-controller) y [CVR Parameter Stream](cvr-parameter-stream).
+
+## Código fuente
+
+El componente es `ABI.CCK.Components.CVRWheelController` en `Assembly-CSharp.dll`.

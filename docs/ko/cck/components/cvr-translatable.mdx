@@ -1,0 +1,56 @@
+---
+title: "CVR Translatable"
+description: "플레이어의 언어에 맞춰 텍스트, TextMeshPro 텍스트, 오디오 클립 또는 GameObject를 바꾸는 컴포넌트입니다. 현재 게임의 콘텐츠 필터는 이 컴포넌트를 허용하지 않습니다."
+source: "ABI.CCK.Components.CVRTranslatable (Assembly-CSharp.dll)"
+sourceHash: "b133a6c6b4cb"
+---
+
+CVR Translatable은 텍스트, TextMeshPro 텍스트, 오디오 클립 또는 GameObject를 언어별로 저장하고 플레이어가 게임에서 설정한 언어에 맞는 항목을 선택합니다. 현재 게임의 콘텐츠 필터에 이 컴포넌트에 대한 규칙이 없어 콘텐츠를 불러올 때 제거됩니다.
+
+<Badge text="Not whitelisted" variant="caution" />
+
+:::caution[Removed on load]
+게임의 콘텐츠 필터 규칙에는 `CVRTranslatable`이 없습니다. 규칙이 없는 컴포넌트는 아바타, 프롭, 월드를 불러올 때 제거됩니다. CCK 메뉴에는 여전히 표시되고 `Deprecated` 표기도 없지만, 현재 게임 빌드에서는 동작하지 않습니다.
+:::
+
+## 필드
+
+| 이름 | 타입 | 설명 |
+|---|---|---|
+| `Translatables` | `List<ObjectTranslatable_t>` | 번역 대상마다 항목을 하나씩 추가합니다. |
+
+### ObjectTranslatable_t
+
+| 이름 | 타입 | 기본값 | 설명 |
+|---|---|---|---|
+| `Type` | `TranslatableType` | `Text` | `AudioClip` (`0`), `Text` (`1`), `TextMeshPro` (`2`), `GameObject` (`3`) 중 하나입니다. |
+| `Translations` | `List<Translation_t>` | 비어 있음 | 언어마다 항목을 하나씩 추가합니다. |
+| `Text` | `Text` | | `Text`에 사용할 Unity UI 텍스트 대상입니다. |
+| `TmpText` | `TMP_Text` | | `TextMeshPro`에 사용할 TextMeshPro 대상입니다. |
+| `Source` | `AudioSource` | | `AudioClip`에 사용할 Audio Source입니다. |
+| `FallbackLanguage` | `string` | `en` | 일치하는 번역이 없을 때 사용할 대체 언어입니다. |
+
+CCK에서 `TextMeshPro` 타입과 `TmpText` 필드를 사용하려면 컴파일 기호 `CCK_ADDIN_TRANSLATABLE_TMP`가 정의되어 있어야 합니다.
+
+### Translation_t
+
+| 이름 | 타입 | 기본값 | 설명 |
+|---|---|---|---|
+| `Language` | `string` | `en` | ISO 639-1 코드입니다. Inspector의 드롭다운에는 정적 `CVRTranslatable.Languages` 테이블의 언어가 표시됩니다. `ab`(압하스어)부터 `zu`(줄루어)까지 있습니다. |
+| `Text` | `string` | | `Text`와 `TextMeshPro`에 사용할 텍스트입니다. |
+| `Clip` | `AudioClip` | | `AudioClip`에 사용할 클립입니다. |
+| `Object` | `GameObject` | | `GameObject`에 사용할 오브젝트입니다. |
+
+## 게임 쪽 동작 방식
+
+게임 쪽 클래스에는 번역 로직이 남아 있습니다. 각 항목에서 플레이어의 언어에 맞는 번역을 찾고, 일치하는 번역이 없으면 `FallbackLanguage`를 사용합니다. 결과는 항목의 타입에 따라 다음과 같이 적용됩니다.
+
+| `Type` | 동작 |
+|---|---|
+| `Text` 및 `TextMeshPro` | 해당 언어의 텍스트를 씁니다. |
+| `AudioClip` | 해당 언어의 클립을 `Source`에 할당합니다. 이때 클립을 재생하지는 않습니다. |
+| `GameObject` | 해당 언어의 오브젝트를 활성화하고 나머지를 비활성화합니다. |
+
+## 소스
+
+관련 코드는 `Assembly-CSharp.dll`의 `ABI.CCK.Components.CVRTranslatable`과 `Assembly-CSharp-Editor.dll`의 `ABI.CCK.Scripts.Editor.CCK_CVRTranslatableEditor`에 있습니다.

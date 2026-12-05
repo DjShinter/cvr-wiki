@@ -1,0 +1,24 @@
+---
+title: "CVR Advanced Avatar Settings Trigger Helper（旧版角色设置触发辅助组件）"
+description: "已弃用的高级角色设置触发辅助组件。它是一个空类，已从客户端移除，CCK 仅为旧预制件保留它。"
+source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTriggerHelper (Assembly-CSharp.dll)"
+sourceHash: "41338fcb6424"
+---
+
+这个辅助组件已弃用，类中没有任何字段，客户端也已移除它。请直接配置 [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger)。
+
+<Badge text="Not whitelisted" variant="caution" /> <Badge text="Deprecated" variant="caution" />
+
+## 状态
+
+CCK 用 `[CVRComponent(ComponentStatus.Deprecated)]` 将该类标记为已弃用，并将它从 Add Component 菜单中隐藏。注释说明此组件已从客户端移除。原有成员（`triggers`、`onEnter`、`onExit`、`onStay`）都已被注释掉，因此该类没有任何字段。游戏文件中也没有同名的类。
+
+如果旧预制件上还有这个组件，删掉它，再配置触发器本身。
+
+## 相关组件
+
+参见 [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) 和 [CVR Pointer](cvr-pointer)。
+
+## 源码
+
+`ABI.CCK.Components.CVRAdvancedAvatarSettingsTriggerHelper` 位于 `Assembly-CSharp.dll`。

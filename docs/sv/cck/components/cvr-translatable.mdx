@@ -1,0 +1,56 @@
+---
+title: "CVR Translatable"
+description: "Byter text, TextMeshPro-text, ljudklipp eller GameObject efter spelarens språk, men stoppas av innehållsfiltret i det aktuella spelet."
+source: "ABI.CCK.Components.CVRTranslatable (Assembly-CSharp.dll)"
+sourceHash: "b133a6c6b4cb"
+---
+
+CVR Translatable håller olika språkversioner av en text, en TextMeshPro-text, ett ljudklipp eller ett GameObject och väljer den version som motsvarar spelarens spelspråk. Spelet saknar en regel för komponenten i innehållsfiltret och tar därför bort den när innehåll läses in.
+
+<Badge text="Not whitelisted" variant="caution" />
+
+:::caution[Removed on load]
+`CVRTranslatable` saknar en regel i spelets innehållsfilter. Komponenter utan regel tas bort när avatarer, props och världar läses in. Komponenten finns kvar i CCK-menyn och saknar markeringen `Deprecated`, men har ingen effekt i det aktuella bygget av spelet.
+:::
+
+## Fält
+
+| Namn | Typ | Beskrivning |
+| --- | --- | --- |
+| `Translatables` | `List<ObjectTranslatable_t>` | En post per mål som ska översättas. |
+
+### ObjectTranslatable_t
+
+| Namn | Typ | Standardvärde | Beskrivning |
+| --- | --- | --- | --- |
+| `Type` | `TranslatableType` | `Text` | `AudioClip` (`0`), `Text` (`1`), `TextMeshPro` (`2`) eller `GameObject` (`3`). |
+| `Translations` | `List<Translation_t>` | tom lista | En post per språk. |
+| `Text` | `Text` | | Textkomponenten i Unitys gränssnitt för typen `Text`. |
+| `TmpText` | `TMP_Text` | | TextMeshPro-komponenten för typen `TextMeshPro`. |
+| `Source` | `AudioSource` | | AudioSource-komponenten för typen `AudioClip`. |
+| `FallbackLanguage` | `string` | `en` | Språk som används om ingen översättning matchar. |
+
+Typen `TextMeshPro` och fältet `TmpText` finns bara i CCK när kompileringssymbolen `CCK_ADDIN_TRANSLATABLE_TMP` är definierad.
+
+### Translation_t
+
+| Namn | Typ | Standardvärde | Beskrivning |
+| --- | --- | --- | --- |
+| `Language` | `string` | `en` | Kod enligt ISO 639-1. I Inspector finns en rullgardinsmeny med språk från den statiska tabellen `CVRTranslatable.Languages` (från `ab` för abchaziska till `zu` för zulu). |
+| `Text` | `string` | | Text för `Text` och `TextMeshPro`. |
+| `Clip` | `AudioClip` | | Ljudklipp för `AudioClip`. |
+| `Object` | `GameObject` | | Objekt för `GameObject`. |
+
+## Beteende i spelet
+
+Logiken för språkvalet finns kvar i spelets klass. För varje post skulle den slå upp spelarens språk, använda `FallbackLanguage` om språket saknas och tillämpa resultatet enligt postens typ.
+
+| `Type` | Åtgärd |
+| --- | --- |
+| `Text` och `TextMeshPro` | Skriver texten för det valda språket. |
+| `AudioClip` | Tilldelar ljudklippet för det valda språket till `Source` utan att spela upp det. |
+| `GameObject` | Aktiverar objektet för det valda språket och inaktiverar de andra. |
+
+## Källa
+
+Koden finns i `ABI.CCK.Components.CVRTranslatable` i `Assembly-CSharp.dll` och i `ABI.CCK.Scripts.Editor.CCK_CVRTranslatableEditor` i `Assembly-CSharp-Editor.dll`.

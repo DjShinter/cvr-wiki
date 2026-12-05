@@ -1,0 +1,45 @@
+---
+title: "FPR Exclusion"
+description: "控制 Humanoid 和 Generic 角色的哪些骨骼链会在你自己的第一人称视角中显示或隐藏。"
+tags: [cck, components, avatar]
+source: "ABI.CCK.Components.FPRExclusion (Assembly-CSharp.dll)"
+sourceHash: "503201d1023f"
+---
+
+ChilloutVR 默认会在第一人称视角隐藏你的角色头部。使用 FPR Exclusion，你可以自行决定任意骨骼链在这个视角中是否可见，例如保留头盔或头发，也可以隐藏其他部位。
+
+<Badge text="Whitelisted: Local avatar" variant="success" />
+
+此组件只影响你当前使用的角色，而且仅改变你自己看到的画面。其他玩家始终能看到你的完整角色。
+
+## 字段
+
+| 名称 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `isShown` | `bool` | `true` | 在第一人称视角显示（`true`）或隐藏（`false`）该骨骼链。可通过动画控制。 |
+| `target` | `Transform` | 无 | 骨骼链的根节点。沿骨骼层级向下包含所有子节点，直到遇到下一个 FPR Exclusion。 |
+| `shrinkToZero` | `bool` | `true` | 隐藏方式。Inspector 中显示为 Shrink（`true`，将变换的缩放设为零）或 Cut（`false`，隐藏网格顶点）。 |
+
+每个 GameObject 最多只能挂一个 FPR Exclusion（`DisallowMultipleComponent`）。Inspector 会列出受影响的变换，并为它们绘制辅助标记。
+
+## 自动隐藏头部
+
+游戏通过 FPR Exclusion 实现默认的头部隐藏。如果一个有效的 Humanoid 角色的头部骨骼上没有此组件，游戏会在加载时自动添加一个，将 `target` 指向头部，并设置 `isShown = false`。要改掉这个默认行为，你可以在头部骨骼上添加自己的 FPR Exclusion。
+
+## 运行行为
+
+加载时，游戏会挂上负责缩小或裁掉网格的隐藏逻辑。仅当 `isShown` 为 `false` 时，游戏才会应用一次初始状态。
+
+你可以直接用 Animator 控制可见性。动画改变 `isShown` 时，游戏会通过 `OnDidApplyAnimationProperties` 检测到变化并更新显示状态。`UpdateExclusions()` 会重新应用当前状态。
+
+## 旧版名称标记 `[FPR]`
+
+旧方法仍然有效。如果 GameObject 的名称包含 `[FPR]`，游戏在收集第一人称渲染用的 Renderer 时会跳过该对象的 Renderer，因此隐藏头部时不会影响它。
+
+## 在游戏中调试
+
+Portable Camera 设置中的 First Person Render Debug 有一个 Display FPR Exclusions 开关。打开开关并把相机对准自己，就能看到角色在第一人称视角下的渲染效果。
+
+## 相关内容
+
+将 FPR Exclusion 添加到 [CVR Avatar](cvr-avatar) 下的骨骼上。相关类型为 `ABI.CCK.Components.FPRExclusion`、`ABI.CCK.Components.IExclusionBehaviour` 和 `ABI_RC.Core.Player.AvatarClone`，均位于 `Assembly-CSharp.dll` 中。

@@ -1,0 +1,32 @@
+---
+title: "CVR Toggle State Trigger（切换状态触发器）"
+description: "角色上的触发区域，原本用于在 CVR Pointer 进入时切换角色状态。"
+source: "ABI.CCK.Components.CVRToggleStateTrigger (Assembly-CSharp.dll)"
+sourceHash: "cbb6454bd9ca"
+---
+
+CVR Toggle State Trigger 是角色上的盒形区域，关联一个切换状态 ID。按 CCK 的说明，[CVR Pointer](cvr-pointer) 进入该区域时应设置角色的切换状态，但当前游戏不会执行这个操作。
+
+<Badge text="Whitelisted: Local avatar" variant="success" />
+
+## 字段
+
+| 名称 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | 盒形触发区域的大小。 |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | 盒形区域相对于 GameObject 的偏移。 |
+| `toggleStateID` | `int` | `0` | 要激活的切换状态。`0` 表示默认状态，`1` 表示第一个切换状态，依此类推。 |
+
+编辑器会用实心绿盒显示触发区域。
+
+## 当前状态
+
+你仍然可以从 Add Component 菜单添加该组件。它没有标记为 `Deprecated`，游戏也会在你自己的角色上保留它。不过，游戏中的类只保存这三个字段。除了向脚本公开 `toggleStateID` 的 Lua 绑定，游戏代码没有读取这些字段的地方。要在当前版本中制作这种角色交互，请使用 [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger)。
+
+## 相关组件
+
+另见 [CVR Pointer](cvr-pointer)、[CVR Toggle State Pointer](cvr-toggle-state-pointer) 和 [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger)。
+
+## 源代码
+
+该组件是 `Assembly-CSharp.dll` 中的 `ABI.CCK.Components.CVRToggleStateTrigger`。

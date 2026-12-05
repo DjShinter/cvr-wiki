@@ -1,0 +1,109 @@
+---
+title: "CVR Video Player"
+description: "Lecteur vidéo synchronisé sur le réseau pour les mondes et les props, avec listes de lecture, interface intégrée, plusieurs modes audio et événements de lecture."
+tags: [cck, components, video, audio, world, props]
+source: "ABI.CCK.Components.CVRVideoPlayer (Assembly-CSharp.dll)"
+sourceHash: "41ad1fa5f090"
+---
+
+CVR Video Player est le lecteur vidéo synchronisé des mondes et des props. Il affiche la vidéo dans une RenderTexture et peut afficher l’interface intégrée de la vidéothèque. Le son peut être lu en mode direct, Audio Source ou Room Scale. Le lecteur déclenche des UnityEvents au démarrage, à la fin et à la mise en pause de la lecture, ainsi qu’à chaque changement d’URL.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+Un prop peut contenir un seul lecteur vidéo. Le jeu retire les lecteurs supplémentaires au chargement. Les joueurs peuvent aussi retirer les lecteurs vidéo des props avec leur filtre de contenu.
+
+## Général
+
+| Nom | Type | Valeur par défaut | Description |
+| --- | --- | --- | --- |
+| `playerId` | `string` | nouveau GUID | Champ masqué, généré dans `Reset()`. Identifie le lecteur pour la synchronisation. |
+| `syncEnabled` | `bool` | `true` | Libellé Network Sync dans l’Inspector. Synchronise l’URL, l’état de lecture et la position de lecture avec l’instance. |
+| `autoplay` | `bool` | `false` | Libellé Play On Awake dans l’Inspector. Si aucune lecture n’est en cours au démarrage, lance `playOnAwakeObject` ou, à défaut, la première vidéo de la première liste de lecture. |
+| `interactiveUI` | `bool` | `true` | Affiche l’interface intégrée de la vidéothèque. Nécessite `videoPlayerUIPosition`. |
+| `videoPlayerUIPosition` | `Transform` | aucun | Parent de l’interface. Déplacez-le ou changez son échelle pour placer l’interface. Un GameObject vide suffit. L’éditeur trace le contour de l’interface à cet emplacement. |
+| `localPlaybackSpeed` | `float` | `1` | Vitesse de lecture, de 0,5 à 2. À `2`, deux secondes de vidéo s’écoulent en une seconde. |
+| `ProjectionTexture` | `RenderTexture` | aucune | Texture de sortie. Le bouton Create Sample Render Texture de l’Inspector en crée une. Le lecteur conserve les proportions de la vidéo en ajoutant des bandes si nécessaire pour l’adapter à la texture. |
+| `subtitleTextComponents` | `List<Text>` | vide | Champ du CCK pour les libellés de sous-titres. La version actuelle du jeu n’a pas de champ équivalent et affiche les sous-titres dans sa propre interface. |
+
+:::note[À venir dans public-nightly]
+Depuis la version 27128313 (2026-12-03), `localPlaybackSpeed` s’applique aussi aux joueurs qui utilisent le décodeur VLC. Auparavant, VLC n’acceptait que la vitesse déjà en cours et restait donc à la vitesse normale. Les deux décodeurs ignorent désormais les changements de vitesse quand la vitesse demandée s’écarte de 0,005 ou moins de la vitesse en cours. Le décodeur VLC privilégie désormais la précision lors des sauts dans la vidéo.
+:::
+
+:::note[À venir dans public-nightly]
+Depuis la version 27128313 (2026-12-03), si Network Sync est activé, le lecteur d’un joueur qui commence à regarder la vidéo attend la réponse du serveur de jeu à sa demande de synchronisation avant de lancer la lecture. Si le serveur refuse, le lecteur lance localement l’URL qu’il avait déjà. Sur une vidéo qui n’est pas une diffusion en direct, la mise en pause transmet immédiatement la position de lecture à l’instance. Un saut de lecture synchronisé effectué pendant la pause transmet lui aussi la position. Après un saut destiné à corriger un décalage, le lecteur attend cinq secondes avant d’appliquer une nouvelle correction de ce type.
+:::
+
+## Audio
+
+| Nom | Type | Valeur par défaut | Description |
+| --- | --- | --- | --- |
+| `playbackVolume` | `float` | `1` | Volume initial, de 0 à 1. |
+| `audioPlaybackMode` | `AudioMode` | `Direct` | Consultez le tableau suivant. Vous pouvez changer de mode en jeu avec `SetAudioMode`. |
+| `customAudioSource` | `AudioSource` | aucune | Modèle pour le mode `AudioSource`. |
+| `roomScaleAudioSources` | `List<VideoPlayerAudioSource>` | vide | Enceintes du mode `RoomScale`. Chaque entrée contient un `type` (canal) et une `audioSource`. |
+
+| `AudioMode` | Comportement |
+| --- | --- |
+| `Direct` (2) | Son 2D sans configuration. La valeur 1 correspondait à l’ancien mode Direct2D. |
+| `AudioSource` (3) | En jeu, le lecteur crée une source audio enfant et y copie les réglages de `customAudioSource` (atténuation, portée, etc.). Vous pouvez laisser la source modèle désactivée. |
+| `RoomScale` (4) | Mode expérimental. Il utilise une enceinte par canal pour le son 5.1 ou 7.1. Le rendu stéréo est moins bon dans ce mode. Partez de l’exemple `VideoPlayerRoomScaleAudioPrefab` dans `Assets/CVR.CCK/Samples/VideoPlayer/`. |
+
+Les enceintes du mode Room Scale utilisent les types de canaux suivants (`AudioChannelMaskFlags`) : `FrontLeft`, `FrontRight`, `FrontCenter`, `LowFrequency`, `BackLeft`, `BackRight`, `SideLeft`, `SideRight`.
+
+## Listes de lecture
+
+`entities` est de type `List<CVRVideoPlayerPlaylist>`. Chaque liste de lecture contient un `playlistTitle`, une `playlistThumbnailUrl` et ses `playlistVideos`. Chaque vidéo de la liste (`CVRVideoPlayerPlaylistEntity`) contient les champs suivants.
+
+| Nom | Type | Description |
+| --- | --- | --- |
+| `videoTitle` | `string` | Titre affiché dans l’interface. |
+| `videoUrl` | `string` | URL de la vidéo. |
+| `thumbnailUrl` | `string` | URL de la miniature. |
+| `introEndInSeconds` | `int` | Position de fin de l’introduction. |
+| `creditsStartInSeconds` | `int` | Position de début du générique. |
+
+Pour lancer une vidéo au démarrage, utilisez Set as Play On Awake Object sur cette vidéo. Elle est alors enregistrée dans `playOnAwakeObject`. Remove Play On Awake Object efface cette sélection.
+
+## Événements
+
+| Nom | Déclenchement |
+| --- | --- |
+| `startedPlayback` | La lecture démarre. |
+| `finishedPlayback` | Une vidéo se termine. |
+| `pausedPlayback` | La lecture se met en pause. |
+| `setUrl` | Le lecteur reçoit une nouvelle URL. |
+
+:::note[À venir dans public-nightly]
+Depuis la version 27128313 (2026-12-03), lorsqu’une vidéo finit de charger alors que le lecteur est en pause, elle reste en pause et déclenche `pausedPlayback` au lieu de `startedPlayback`. Avec le décodeur VLC, elle reste également silencieuse jusqu’à ce que vous lanciez la lecture.
+:::
+
+La version actuelle du jeu comporte aussi un événement `subtitleChange`, déclenché à chaque changement de ligne de sous-titres. Le composant du CCK ne l’expose pas encore. Le filtre de contenu soumet tous les événements aux contrôles applicables aux UnityEvents.
+
+## Méthodes
+
+Depuis les UnityEvents, vous pouvez appeler les méthodes du CCK `Play()`, `Pause()`, `Previous()`, `Next()`, `SetUrl(string)`, `SetNetworkSync(bool)` et `SetAudioMode(int)`. La version du jeu en ajoute d’autres, dont celles-ci.
+
+| Membre | Description |
+| --- | --- |
+| `SetVolume(float)` | Change le volume. |
+| `SetTime(double)` | Change la position de lecture. |
+| `SetVideo(playlist, video)` | Sélectionne une entrée de la liste de lecture. |
+| `SetMaxResolution(int)` | Limite la résolution du flux. Les valeurs proposées vont de 144 à 1440 et au-delà. La valeur par défaut est 720p. |
+| `SetYTAudioOnly(bool)` | Active ou désactive le mode audio seul pour les flux. |
+| `SetBuiltinWhitelistUrl(string)` | Définit une URL si elle figure dans la liste d’autorisation intégrée. Sinon, l’appel échoue. |
+| `SetControlPermission(permission)` | Change les autorisations de contrôle du lecteur (`ControlPermission`). |
+| `IsPlaying`, `PlayerState`, `Time`, `CurrentVideoUrl`, `CurrentPlaylist`, `CurrentPlaylistVideo` | Accesseurs de l’état du lecteur. La plupart renvoient `null` tant que le lecteur n’est pas initialisé. |
+
+La définition locale d’une URL est limitée à 10 appels par tranche de 20 secondes. Si les règles de sécurité des URL ne reconnaissent pas l’URL comme fiable, le lecteur demande une confirmation avant de lancer la lecture.
+
+## Médias pris en charge
+
+Le lecteur utilise AVPro Video. Pour connaître les formats et les codecs compatibles, consultez la [liste des médias pris en charge par AVPro](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html).
+
+## Voir aussi
+
+Consultez [CVR World](cvr-world), [CVR Audio Material Parser](cvr-audio-material-parser), [CVR Audio Driver](cvr-audio-driver) et [CVR LTCGI Adapter](cvr-ltcgi-adapter).
+
+## Source
+
+Le code se trouve dans `ABI.CCK.Components.CVRVideoPlayer`, `ABI_RC.VideoPlayer.Scripts.VideoPlayerUtils` et `ABI_RC.Core.Util.ContentFiltering.ContentPermissions` dans `Assembly-CSharp.dll`.

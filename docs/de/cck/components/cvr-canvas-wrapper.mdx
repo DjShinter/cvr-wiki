@@ -1,0 +1,50 @@
+---
+title: "CVR Canvas Wrapper"
+description: "Legt die Interaktionsreichweite und den Trigger-Collider für UI-Canvases im Weltkoordinatensystem fest."
+source: "ABI.CCK.Components.CVRCanvasWrapper (Assembly-CSharp.dll)"
+sourceHash: "23ddb9073ac2"
+---
+
+Füge den Canvas Wrapper auf demselben Spielobjekt wie den `Canvas` hinzu. Damit legst du fest, aus welcher Entfernung Spieler mit dem Canvas interagieren können. Die Komponente richtet auch einen passenden Trigger-Collider ein. Wenn ein Canvas keinen Wrapper hat, fügt das Spiel einen mit Standardeinstellungen hinzu.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Felder
+
+| Name                  | Typ    | Standardwert | Beschreibung |
+|-----------------------|---------|---------|-------------|
+| `interactionDistance` | `float` | `100`   | Maximale Interaktionsreichweite, gemessen vom Trefferpunkt zum Ursprung des Strahls. Das CCK begrenzt den Wert auf `0` bis `100`. |
+
+Die Spielklasse hat zusätzlich das Feld `doNotTouchCollider`. Ist es aktiviert, passt `Start` den Collider nicht an. Das CCK serialisiert das Feld nicht, daher kannst du es dort nicht einstellen.
+
+## Eigenschaften und Methoden
+
+| Name                                         | Beschreibung |
+|----------------------------------------------|-------------|
+| `IsCanvasEnabled`                            | `true`, wenn der Canvas vorhanden und `isActiveAndEnabled` ist. |
+| `UpdateColliderForRenderMode()`              | Aktiviert den `BoxCollider` nur bei `RenderMode.WorldSpace` und passt seine Größe an den `RectTransform` an. Rufe die Methode auf, wenn du den Render-Modus zur Laufzeit wechselst. |
+| `CVRCanvasWrapper.AddForLegacyCanvas(Canvas)` | Statische Methode. Fügt einem Canvas ohne Wrapper einen Wrapper hinzu und markiert diesen als Legacy. Dadurch erhält der Canvas auch einen `GraphicRaycaster`. |
+
+## Verhalten
+
+Die Komponente braucht einen `Canvas` auf demselben Spielobjekt. Fehlt er, schreibt sie einen Fehler ins Log und entfernt sich selbst.
+
+In `Start` fügt sie bei Bedarf einen `BoxCollider` hinzu. Einen `GraphicRaycaster` fügt nur ein automatisch ergänzter Legacy-Wrapper hinzu. Wenn du den Wrapper selbst einrichtest, füge den Raycaster ebenfalls selbst hinzu. Der Collider wird zum Trigger und erhält die Größe `sizeDelta` des Rechtecks und die Tiefe `0.0125 / lossyScale.z`. Sein Mittelpunkt wird passend zum Pivot verschoben. Bei NaN oder unendlichen Größen greift der Ersatzwert `0.0125`.
+
+Der Canvas übernimmt als `worldCamera` die aktive Kamera des Spielers, zuerst in `Start` und danach bei jedem Wechsel zwischen Desktop und VR.
+
+:::tip[Out-of-bounds UI elements]
+Der erzeugte Collider deckt nur das Rechteck des Canvas ab. Interaktive Elemente außerhalb der Breite oder Höhe des `Canvas` brauchen eigene Collider.
+:::
+
+:::tip[Disable interaction]
+Wenn Spieler mit einem Canvas im Weltkoordinatensystem nicht interagieren sollen, füge diese Komponente hinzu und deaktiviere sie.
+:::
+
+## Siehe auch
+
+Siehe [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) und [CVR Interactable](cvr-interactable).
+
+## Quelle
+
+`ABI.CCK.Components.CVRCanvasWrapper` in `Assembly-CSharp.dll`.

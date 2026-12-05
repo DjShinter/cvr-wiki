@@ -1,0 +1,157 @@
+---
+title: "Componentenoverzicht"
+description: "Alle CVR-componenten in CCK 4.0.3, gegroepeerd op functie, met waar het spel ze toestaat en of ze verouderd zijn."
+tags: [cck, components, reference]
+sourceHash: "fa88a4dfb204"
+---
+
+In deze tabellen vind je alle componenten van de Content Creation Kit (CCK 4.0.3), gegroepeerd op functie, met een link naar de pagina van elke component. De kolom Toegestaan in volgt het contentfilter van het spel. Als een component voor een bepaald contenttype niet is toegestaan, verwijdert het spel die bij het laden. Daardoor kan een component in de editor werken en in het spel niets doen.
+
+<Aside type="tip" title="Waar begin je?">
+Als je voor het eerst een avatar, wereld of prop opzet, begin dan met de kerncomponent die erbij hoort. Gebruik `CVRAvatar`, `CVRWorld` of `CVRSpawnable`. Die component is verplicht en voegt de overige vereisten toe.
+</Aside>
+
+In de kolom Toegestaan in staan Avatars, Lokale avatar (alleen de avatar die je zelf draagt), Props en Werelden. Bij 'Niet toegestaan' verwijdert het spel de component bij het laden. Bij 'Alleen editor' verwijdert de CCK de component tijdens het bouwen.
+
+## Kerncomponenten
+
+| Component | Toegestaan in | Functie |
+|-----------|---------------|---------|
+| [CVR Avatar](cvr-avatar) | Hoofdobject van avatar | Hoofdobject van een avatar met kijk- en stempositie, visemen, knipperen en geavanceerde avatarinstellingen. |
+| [CVR World](cvr-world) | Werelden | Hoofdobject van een wereld met spawnpunten, respawnhoogte, referentiecamera en wereldregels. |
+| [CVR Spawnable](cvr-spawnable) | Hoofdobject van prop, werelden | Hoofdobject van een prop met synchronisatiewaarden, transforms met onderliggende synchronisatie en netwerkfunctionaliteit. |
+| [CVR Asset Info](cvr-asset-info) | Avatars, props, werelden | GUID die een upload koppelt aan de bijbehorende registratie. Verouderd volgens de CCK, maar nog steeds verplicht. |
+| [CVR Data Store](data-store) | Avatars, props, werelden | Sleutel-waardeparen met vaste typen die je in de Inspector instelt en tijdens het uitvoeren uitleest. |
+| [CVR Builder Spawnable](cvr-builder-spawnable) | Niet toegestaan | Verouderde spawnable voor de bouwmodus. |
+| [CVR World Modifiers](cvr-world-modifiers) | Niet toegestaan | Oude, verborgen component die het spel overslaat bij het laden. |
+
+## Interactie
+
+| Component | Toegestaan in | Functie |
+|-----------|---------------|---------|
+| [CVR Pointer](cvr-pointer) | Avatars, props, werelden | Pointer voor interactie met triggers, interactables en contacten. |
+| [CVR Interactable](cvr-interactable) | Props, werelden | Koppelt acties aan onder meer vastpakken, botsingen, aanwijzen, invoer en timers. |
+| [CVR Pickup Object](cvr-pickup-object) | Props, werelden | Maakt een object grijpbaar, met verschillende manieren van vasthouden, bescherming tegen afpakken en opties voor vastklikken. |
+| [CVR Attachment](cvr-attachment) | Props, werelden | Bevestigt een object aan een bone, tracker of bevestigingspunt. |
+| [CVR Snapping Point](cvr-snapping-point) | Lokale avatar, props, werelden | Punt waarop pickupobjecten en bevestigingen vastklikken. |
+| [CVR Content Placard](cvr-content-placard) | Werelden | Kaart in de wereld voor een avatar, prop, wereld, groep of profiel. Nieuw in 4.0.2. |
+| [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) | Werelden | Verouderd. Gebruik CVR Content Placard. |
+| [Spawnable Pickup Marker](spawnable-pickup-marker) | Werelden | Verouderd. Gebruik CVR Content Placard. |
+| [CVR Portal Marker](cvr-portal-marker) | Werelden | Spawnt een portaal naar een andere wereld op basis van een GUID. |
+| [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) | Props, werelden | Bepaalt of het CVR-toetsenbord opent bij een invoerveld. |
+| [CVR Canvas Wrapper](cvr-canvas-wrapper) | Props, werelden | Geeft UI-canvassen in wereldruimte een interactieafstand en een collider. |
+
+## Animatie en toestand
+
+| Component | Toegestaan in | Functie |
+|-----------|---------------|---------|
+| [CVR Animator Driver](cvr-animator-driver) | Avatars, props, werelden | Schrijft maximaal 16 Animator-parameters vanuit geanimeerde slots. |
+| [CVR Parameter Stream](cvr-parameter-stream) | Lokale avatar, props, werelden | Geeft de speltoestand door aan Animator-parameters, eigen floatwaarden of variabelenbuffers. |
+| [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) | Lokale avatar | Wijzigt avatarparameters wanneer een pointer binnenkomt, blijft of weer weggaat. |
+| [CVR Spawnable Trigger](cvr-spawnable-trigger) | Props, werelden | Wijzigt een synchronisatiewaarde van een prop bij triggergebeurtenissen. |
+| [CVR Toggle State Trigger](cvr-toggle-state-trigger) | Lokale avatar | Zet de schakelstand van de avatar om als een pointer binnenkomt. |
+| [CVR Advanced Avatar Settings Pointer](cvr-advanced-avatar-settings-pointer) | Avatars, props, werelden | Oude, verborgen subklasse van CVR Pointer. |
+| [CVR Toggle State Pointer](cvr-toggle-state-pointer) | Avatars, props, werelden | Oude, verborgen subklasse van CVR Pointer. |
+| [CVR Advanced Avatar Settings Trigger Helper](cvr-advanced-avatar-settings-trigger-helper) | Niet toegestaan | Verouderde, lege hulpcomponent. |
+| [CVR Action](cvr-action) | Niet toegestaan | Verouderde component die nooit is geïmplementeerd. |
+| [CVR Translatable](cvr-translatable) | Niet toegestaan | Wisselt tekst, audio of objecten per taal. Het spel verwijdert de component bij het laden. |
+| [CVR Timeline Sync](cvr-timeline-sync) | Niet toegestaan | Oude, lege component. |
+
+## Scripts schrijven
+
+| Component | Toegestaan in | Functie |
+|-----------|---------------|---------|
+| [CVR Lua Client Behaviour](cvr-lua-client-behaviour) | Avatars, props, werelden | Voert een Lua-script uit op de client. |
+| [CVR Variable Buffer](cvr-variable-buffer) | Werelden | Eén floatwaarde die interactables, parameterstreams en scripts delen. |
+
+## Audio
+
+| Component | Toegestaan in | Functie |
+|-----------|---------------|---------|
+| [CVR Audio Driver](cvr-audio-driver) | Avatars, props, werelden | Wisselt clips op één AudioSource. |
+| [CVR Audio Material Parser](cvr-audio-material-parser) | Werelden | Schrijft het audiospectrum of audiogegevens van de uitvoer naar shaderparameters. |
+| [CVR Particle Sound](cvr-particle-sound) | Avatars, props, werelden | Speelt clips af als deeltjes ontstaan of verdwijnen. |
+
+## Rendering en materialen
+
+| Component | Toegestaan in | Functie |
+|-----------|---------------|---------|
+| [CVR Render Controller](cvr-render-controller) | Avatars, props | Voert elk frame blitters en materiaalgegevensproviders in volgorde uit. |
+| [CVR Material Data Provider](cvr-material-data-provider) | Avatars, props | Geeft matrices, meshbuffers of rendertexturen door aan shaders. |
+| [CVR Blitter](cvr-blitter) | Avatars, props, werelden | Voert elk frame een blit uit via een materiaal, desgewenst naar meerdere renderdoelen. |
+| [CVR Blitter Controller](cvr-blitter-controller) | Avatars, props, werelden | Voert een reeks blitters in een vaste volgorde uit. |
+| [CVR Material Driver](cvr-material-driver) | Avatars, props, werelden | Stelt materiaaleigenschappen in vanuit animeerbare slots. |
+| [CVR Material Updater](cvr-material-updater) | Avatars, props, werelden | Schrijft snelheid en hoeksnelheid naar het materiaal van de renderer. |
+| [CVR Global Material Property Updater](cvr-global-material-property-updater) | Props, werelden | Schrijft een eigenschap naar een gedeelde materiaalasset. |
+| [CVR Global Shader Updater](cvr-global-shader-updater) | Werelden | Stelt globale shader-vectoren en een rendertextuur in. |
+| [CVR Texture Property Parser](cvr-texture-property-parser) | Avatars, props, werelden | Leest een pixelkanaal en schrijft de waarde naar een eigenschap van een component. |
+| [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) | Avatars, props, werelden | Werkt elk frame een CustomRenderTexture bij. |
+| [CVR GI Material Updater](cvr-gi-material-updater) | Werelden | Werkt realtime GI bij voor renderers met emissie. |
+| [CVR Skybox Manipulator](cvr-skybox-manipulator) | Avatars, props, werelden | Stelt voor een camera een eigen skyboxmateriaal, mesh en oorsprong in. |
+| [CVR Mirror](cvr-mirror) | Werelden | Spiegel met instellingen voor resolutie, lagen en culling. |
+| [CVR LTCGI Adapter](cvr-ltcgi-adapter) | Werelden | Koppelt LTCGI aan een wereld. |
+| [CVR Line Renderer Helper](cvr-line-renderer-helper) | Avatars, props, werelden | Stuurt de punten van een LineRenderer aan vanuit transforms. |
+| [CVR Distance LOD](cvr-distance-lod) | Werelden | Zet objecten aan of uit op basis van de afstand tot de lokale speler. |
+| [CVR Camera Helper](cvr-camera-helper) | Avatars, props, werelden | Maakt schermafbeeldingen met een camera die vervangende shaders gebruikt. |
+| [Player Material Parser](player-material-parser) | Avatars, props, werelden | Verouderd. Spelersposities zijn nu beschikbaar als globale shaderarrays. |
+
+## Fysica en zones
+
+| Component | Toegestaan in | Functie |
+|-----------|---------------|---------|
+| [Physics Influencer](physics-influencer) | Props, werelden | Laat een Rigidbody reageren op zwaartekrachtvelden en vloeistofvolumes. |
+| [Gravity Zone](gravity-zone) | Props, werelden | Zwaartekrachtvelden met een instelbare vorm voor spelers en fysicaobjecten. |
+| [Fluid Volume](fluid-volume) | Props, werelden | Vloeistof met dichtheid en stroming, om te kunnen drijven en zwemmen. |
+| [Force Applicator](force-applicator) | Props, werelden | Oefent een constante kracht uit op een Rigidbody, eventueel alleen bij onderdompeling. |
+| [CVR Shared Physics Controller](cvr-shared-physics-controller) | Props, werelden | Regelt de toestand van een Rigidbody wanneer een object wordt vastgepakt, bevestigd of gesynchroniseerd. |
+| [CVR Distance Constrain](cvr-distance-constrain) | Avatars, props, werelden | Houdt een object binnen een bepaald afstandsbereik van een doelobject. |
+| [CVR Haptic Zone](cvr-haptic-zone) | Werelden | Triggergebied dat haptische feedback op de borst aanstuurt. |
+| [CVR Haptic Area Chest](cvr-haptic-area-chest) | Lokale avatar, werelden | Haptisch borstgebied met veertig punten voor de bHaptics TactSuit X40. |
+| [FPR Exclusion](fpr-exclusion) | Lokale avatar | Toont of verbergt boneketens in je eerstepersoonsweergave. |
+
+## IK, voortbeweging en voertuigen
+
+| Component | Toegestaan in | Functie |
+|-----------|---------------|---------|
+| [CVR IK Angle Limit](cvr-ik-angle-limit) | Props | Beperkt het uitzwaaien en verdraaien van een IK-bone. |
+| [CVR IK Hinge Limit](cvr-ik-hinge-limit) | Props | Beperkt de rotatie van een IK-bone tot één as. |
+| [CVR Leg](cvr-leg) | Avatars, props, werelden | Procedureel aangestuurd been dat stapplaatsen bepaalt met raycasts. |
+| [CVR Movement Driver](cvr-movement-driver) | Props | Stuurt een Rigidbody aan als lopend wezen of voertuig. |
+| [CVR Movement Parent](cvr-movement-parent) | Avatars, props, werelden | Platform waarmee de speler meebeweegt. |
+| [CVR Nav Controller](cvr-nav-controller) | Props, werelden | Stuurt een NavMeshAgent langs doelen of over een patrouilleroute. |
+| [CVR Wheel Controller](cvr-wheel-controller) | Props, werelden | Stuurt één WheelCollider en de bijbehorende weergave aan. |
+| [CVR Wheel Hub Controller](cvr-wheel-hub-controller) | Props, werelden | Zet voertuigbediening om in aandrijfkoppel, remmen en sturen voor de wielen. |
+
+## Netwerk en media
+
+| Component | Toegestaan in | Functie |
+|-----------|---------------|---------|
+| [CVR Object Sync](cvr-object-sync) | Werelden | Synchroniseert de transform van een wereldobject en of het wordt vastgehouden. |
+| [CVR Video Player](cvr-video-player) | Props, werelden | Videospeler via het netwerk, met afspeellijsten en gebeurtenissen. |
+| [CVR Face Tracking](cvr-face-tracking) | Avatars, props, werelden | Stuurt blendshapes aan met gegevens van hardware voor gezichtstracking. |
+
+## Spelmechanieken
+
+| Component | Toegestaan in | Functie |
+|-----------|---------------|---------|
+| [Game Instance Controller](game-instance-controller) | Werelden | Spelmodi voor teams met een aftelling voor de start, rondes en eindvoorwaarden. |
+| [Score Board Controller](score-board-controller) | Werelden | Toont de speltoestand in tekstlabels van de UI. |
+| [Combat System](combat-system) | Werelden | Regelt gezondheid, pantser, schild, respawn en schadegetallen voor spelers. |
+| [Object Health](object-health) | Props, werelden | Geeft objecten gezondheid, pantser en een schild. |
+| [Damage](damage) | Props, werelden | Laat colliders of deeltjes schade toebrengen. |
+| [CVR Damage Raycaster](cvr-damage-raycaster) | Props, werelden | Stuurt één schadestraal per gespawnd deeltje. |
+| [Gun Controller](gun-controller) | Werelden | Afstandswapen met magazijnen en schietstanden. |
+| [Control Point](control-point) | Werelden | Instellingen voor een veroveringspunt. De spellogica gebruikt ze nog niet. |
+
+## Verouderd en alleen voor de editor
+
+| Component | Toegestaan in | Functie |
+|-----------|---------------|---------|
+| [CCK Build Action](build-action) | Alleen editor | Past de scène tijdens het bouwen per platform aan. |
+| [CVR Description](cvr-description) | Alleen editor | Opmerking in de Inspector met een pictogram en een link. |
+| [CVR Object Library](cvr-object-library) | Niet toegestaan | Oude, verborgen catalogus van objecten. |
+| [CVR Warp Point](cvr-warp-point) | Niet toegestaan | Oud, verborgen warp-punt. |
+
+## Bron
+
+De toelatingslijst komt uit `ABI_RC.Core.Util.ContentFiltering.ContentProfiles` in `Assembly-CSharp.dll`. Of een component verouderd is, volgt uit het attribuut `CVRComponent` in `ABI.CCK.Components.CVRComponentAttribute` in `Assembly-CSharp.dll`.

@@ -1,0 +1,71 @@
+---
+title: "CVR Lua Client Behaviour"
+description: "为道具、角色或世界挂载在客户端运行的 Lua 脚本，让脚本接收 Unity 生命周期事件、输入事件和 CVR API 事件。"
+tags: [cck, components, lua, scripting]
+source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
+sourceHash: "d3df66cb1742"
+---
+
+CVR Lua Client Behaviour 会在客户端为角色、道具或世界运行 Lua 脚本资源。发生 Unity 或 ChilloutVR 事件时，如果你的脚本定义了对应函数，游戏就会调用它，例如 `Start`、`Update` 或 `OnPlayerJoined`。
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+组件菜单中的名称是 **ChilloutVR/CVR Lua ClientBehaviour**。组件继承自 `CVRBaseLuaBehaviour`，并实现了 `IStateMachineCallbackReceiver`，因此 Animator 的状态机回调也能传给脚本。
+
+:::note
+本页介绍组件字段和脚本可以实现的事件函数。要学习怎么编写脚本，请参阅 [Lua 脚本](/lua)，从 [Hello World](/lua/hello-world) 开始。
+:::
+
+## 字段
+
+| 名称 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `asset` | `CVRLuaScript` | 无 | 要运行的脚本资源，必填。`CVRLuaScript` 是一个 ScriptableObject，保存脚本文本（`m_ScriptText`）和源文件路径（`m_ScriptPath`）。 |
+| `localOnly` | `bool` | `true` | 在基类中声明，无法设置关键帧。用于角色时，脚本只在使用该角色的玩家客户端运行。用于道具时，只在道具生成者的客户端运行。世界目前会忽略这个设置。 |
+| `boundObjects` | `BoundObject[]` | 空 | 在基类中声明。由名称和对象组成的配对会在脚本启动时传给脚本。 |
+
+### BoundObject
+
+| 名称 | 类型 | 说明 |
+| --- | --- | --- |
+| `name` | `string` | 脚本用来查找对象的键。 |
+| `boundThing` | `UnityEngine.Object` | 任意 Unity 对象，例如 GameObject、组件、Animator 或音源。 |
+
+## 支持的事件函数
+
+你可以在脚本中实现下表里的任意 Lua 函数。函数沿用 Unity 的消息名称，另有一些 ChilloutVR 专用事件。
+
+| 类别 | 函数 |
+| --- | --- |
+| 生命周期 | `Awake`、`Start`、`OnDestroy`、`Update`、`FixedUpdate`、`LateUpdate`、`OnEnable`、`OnDisable`、`OnApplicationQuit`、`OnApplicationPause`、`OnApplicationFocus` |
+| 碰撞 | `OnCollisionEnter`、`OnCollisionExit`、`OnCollisionStay`、`OnCollisionEnter2D`、`OnCollisionExit2D`、`OnCollisionStay2D` |
+| 触发器 | `OnTriggerEnter`、`OnTriggerExit`、`OnTriggerStay`、`OnTriggerEnter2D`、`OnTriggerExit2D`、`OnTriggerStay2D` |
+| 角色控制器和关节 | `OnControllerColliderHit`、`OnJointBreak`、`OnJointBreak2D` |
+| UI 和 Transform | `OnCanvasGroupChanged`、`OnRectTransformRemoved`、`OnRectTransformDimensionsChange`、`OnTransformChildrenChanged`、`OnTransformParentChanged`、`OnBeforeTransformParentChanged` |
+| 鼠标 | `OnMouseDown`、`OnMouseEnter`、`OnMouseDrag`、`OnMouseExit`、`OnMouseOver`、`OnMouseUp`、`OnMouseUpAsButton` |
+| Animator | `OnAnimatorMove`、`OnAnimatorIK` |
+| 渲染 | `OnRenderImage`、`OnPostRender`、`OnPreCull`、`OnPreRender`、`OnRenderObject`、`OnWillRenderObject`、`OnBecameVisible`、`OnBecameInvisible` |
+| 粒子 | `OnParticleCollision`、`OnParticleSystemStopped`、`OnParticleTrigger`、`OnParticleUpdateJobScheduled` |
+| CVR API | `OnPlayerJoined`、`OnPlayerLeft`、`OnInstanceConnected`、`OnInstanceDisconnected`、`OnInstanceConnectionLost`、`OnInstanceConnectionRecovered`、`OnLocalPlayerAvatarLoaded`、`OnLocalPlayerAvatarClear`、`OnRemotePlayerAvatarLoaded`、`OnRemotePlayerAvatarClear`、`OnSpawnableCreated`、`OnSpawnableDestroyed` |
+| VR 模式 | `OnPreVRModeSwitch`、`OnPostVRModeSwitch`、`OnFailedVRModeSwitch` |
+| 更新后事件 | `OnPostFixedUpdate`、`OnPostUpdate`、`OnPostLateUpdate` |
+| 状态机 | `OnStateMachineEnter`、`OnStateMachineExit` |
+| 运行时辅助标记 | `OnDrawRuntimeGizmos`。如果脚本定义了这个函数，组件会附加 `RuntimeGizmo`，由它在 `LateUpdate` 中进入辅助标记的绘制上下文后调用该函数。 |
+
+CVR API 事件和碰撞事件传给脚本的是封装过的 `_LUAINSTANCE_*` 对象，例如 `_LUAINSTANCE_ScriptedPlayer`、`_LUAINSTANCE_ScriptedCollision` 和 `_LUAINSTANCE_ScriptedRenderTexture`。各对象提供的接口见 Lua API 文档。
+
+## 执行规则
+
+事件监听器在 `Start` 中注册，在 `OnDestroy` 中移除。只有脚本定义了对应的函数，组件才会注册监听器。
+
+每次事件调用的时限为 1000 毫秒。脚本加载和首次运行的时限为 5000 毫秒。超过任一时限，脚本都会被标记为崩溃。
+
+Unity 事件函数由游戏调用。例如，在 Lua 中手动调用 `Update()` 会报错：“Game Event function, and can't be manually called!”
+
+## 相关组件
+
+另请参阅 [CVR Spawnable](cvr-spawnable)、[CVR World](cvr-world) 和 [CVR Avatar](cvr-avatar)。
+
+## 来源
+
+`ABI.CCK.Components.CVRLuaClientBehaviour`、`ABI.CCK.Components.CVRBaseLuaBehaviour` 和 `ABI.CCK.Components.ScriptableObjects.CVRLuaScript` 位于 `Assembly-CSharp.dll`。

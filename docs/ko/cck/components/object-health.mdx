@@ -1,0 +1,90 @@
+---
+title: "Object Health"
+description: "GameObject에 체력, 방어력, 실드를 부여해 Damage 컴포넌트의 피해를 받게 합니다. 자동 회복, 재소환 동작, 피해 수치 표시도 설정할 수 있습니다."
+tags: [cck, components, gameplay, combat]
+source: "ABI.CCK.Components.ObjectHealth (Assembly-CSharp.dll)"
+sourceHash: "178e2a1dfd68"
+---
+
+사격 표적이나 상자, 부술 수 있는 프롭처럼 피해를 받아야 하는 오브젝트에 Object Health를 추가하세요. 오브젝트는 [Damage](damage) 컴포넌트에서 피해를 받고, 자동으로 회복할 수 있으며, 체력이 0이 되면 쓰러집니다. 그 뒤에 파괴할지, 일정 시간이 지나거나 라운드가 바뀔 때 다시 소환할지는 Down Behavior에서 설정합니다.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+`ObjectHealth`는 CCK의 기반 클래스인 `Health`(`ABI.CCK.Scripts.Health`)를 상속합니다. [Combat System](combat-system)도 플레이어에 이 클래스를 사용합니다. 아래의 체력, 방어력, 실드, 자동 회복, UI 관련 필드는 모두 `Health`에 속합니다.
+
+## 체력, 방어력, 실드
+
+| 이름 | 기본값 | 설명 |
+|----------------------------|---------|-----------------------------------------------------|
+| `referenceID` | 새 GUID | `Reset()`에서 생성합니다. 로드할 때 게임이 인스턴스마다 자체 ID로 바꿉니다. |
+| `healthBaseAmount` | `100` | 시작 시점과 재소환 직후의 체력입니다. |
+| `healthMaxAmount` | `100` | 최대 체력입니다. |
+| `healthRegenerationDelay` | `0` | 마지막으로 피해를 받은 뒤 자동 회복을 시작하기까지 걸리는 시간(초)입니다. |
+| `healthRegenerationRate` | `0` | 초당 체력 회복량입니다. `0`이면 자동 회복을 끕니다. |
+| `healthRegenerationCap` | `0` | 이 값에 도달하면 자동 회복이 멈춥니다. |
+| `armorBaseAmount`, `armorMaxAmount` | `0` | 시작 방어력과 최대 방어력입니다. |
+| `armorRegenerationDelay`, `armorRegenerationRate`, `armorRegenerationCap` | `0` | 방어력의 자동 회복 설정입니다. |
+| `shieldBaseAmount`, `shieldMaxAmount` | `0` | 시작 실드와 최대 실드입니다. |
+| `shieldRegenerationDelay`, `shieldRegenerationRate`, `shieldRegenerationCap` | `0` | 실드의 자동 회복 설정입니다. |
+
+체력, 방어력, 실드 설정값의 타입은 모두 `float`입니다. 자동 회복은 오브젝트가 쓰러지기 전이나 다시 소환된 뒤에만 적용됩니다.
+
+## 피해 수치 표시(UI)
+
+CCK 4.0.2에서 추가되었습니다.
+
+| 이름 | 타입 | 기본값 | 설명 |
+|-----------------------|-------------|---------|---------------------------------------------------------------------|
+| `enableDamageNumbers` | `bool` | `false` | 피해가 적용될 때마다 피격 지점에 숫자를 띄웁니다. |
+| `customDamageNumbers` | `bool` | `false` | 아래의 시트와 색상을 사용하는 오브젝트 전용 피해 수치 파티클 시스템을 생성합니다. |
+| `damageNumberSheet` | `Texture2D` | 없음 | 숫자 스프라이트 시트입니다. CCK는 `numbers.png`와 `numbers_alternative.png`를 `Assets/CVR.CCK/Assets/Textures/`에 예제로 제공합니다. |
+| `damageColor` | `Color` | 빨간색 | 피해를 표시하는 색입니다. |
+| `healingColor` | `Color` | 초록색 | 회복(음수 피해)을 표시하는 색입니다. |
+
+## 체력이 0이 된 뒤의 동작
+
+| 이름 | 타입 | 기본값 | 설명 |
+|-------------------------|--------------------------|-----------|-----------------------------------------------------|
+| `downBehavior` | `DownBehavior` | `Destroy` | 체력이 0이 된 뒤에 어떻게 처리할지 정합니다. |
+| `respawnTime` | `float` | `10` | `RespawnAfterTime`에서 다시 소환되기까지 걸리는 시간(초)입니다. |
+| `respawnPoint` | `Transform` | 없음 | 다시 소환될 때 이동할 위치입니다. 비워 두면 제자리에 다시 소환됩니다. |
+| `connectedGameInstance` | `GameInstanceController` | 없음 | 라운드나 게임에 맞춰 재소환하려면 지정해야 합니다. |
+
+| `DownBehavior` | 동작 |
+|----------------------------|------------------------------------------------------------------|
+| `Destroy` (0) | `Respawn()`이 실행되면 GameObject를 파괴합니다. 이 모드에서는 `Respawn()`을 자동으로 호출하지 않으므로 `downEvent` 등을 통해 직접 호출하세요. |
+| `RespawnAfterTime` (1) | 쓰러진 뒤 `respawnTime`초가 지나면 다시 소환합니다. |
+| `RespawnOnRoundStart` (2) | 연결된 컨트롤러가 라운드를 시작하면 다시 소환합니다. |
+| `RespawnOnRoundEnd` (3) | 라운드가 끝나면 다시 소환합니다. |
+| `RespawnOnGameStart` (4) | 게임이 시작되면 다시 소환합니다. |
+| `RespawnOnGameEnd` (5) | 게임이 끝나면 다시 소환합니다. |
+| `Manual` (6) | `Respawn()`을 직접 호출할 때만 다시 소환합니다. |
+
+:::note
+체력이 0이 되면 쓰러진 상태로 전환하고 `downEvent`를 발생시킵니다. 이후 처리는 모두 `Respawn()`에서 이루어집니다. 먼저 체력, 방어력, 실드를 기본값으로 되돌립니다. `Destroy`에서는 GameObject를 파괴하고, 시간이나 라운드 또는 게임에 따른 재소환에서는 `respawnPoint`로 옮기며, `Manual`에서는 파괴하거나 옮기지 않습니다. 마지막으로 `respawnEvent`를 발생시킵니다.
+:::
+
+## 이벤트
+
+| 이름 | 발생 조건 |
+|----------------|----------------------------------------|
+| `downEvent` | 체력이 0이 되었습니다. |
+| `respawnEvent` | 오브젝트가 다시 소환되었습니다. |
+
+`damageReceivedEvent`도 `Health`에 속하지만 Inspector에는 표시되지 않습니다. 게임은 양수의 피해가 들어올 때마다 이 이벤트를 호출합니다. 세 이벤트 모두 콘텐츠 필터의 UnityEvent 검사를 거칩니다.
+
+## 메서드
+
+| 이름 | 설명 |
+|-------------|------------------------------------------------------|
+| `Respawn()` | 위에서 설명한 방식으로 오브젝트를 다시 소환합니다. [CVR Interactable](cvr-interactable)이나 UnityEvent에서 호출하세요. |
+
+## 참고 사항
+
+`Damage`는 트리거 접촉이나 파티클 충돌을 통해서만 오브젝트에 피해를 줄 수 있으니 콜라이더를 추가하세요. 게임은 오브젝트 자체의 `Collider`도 인덱스에 등록합니다. 덕분에 [CVR Damage Raycaster](cvr-damage-raycaster)의 레이캐스트가 명중했을 때 이 오브젝트를 찾을 수 있습니다.
+
+피해는 각 클라이언트에서 로컬로 적용됩니다.
+
+## 관련 문서
+
+라운드나 게임에 맞춰 재소환하려면 [Game Instance Controller](game-instance-controller)가 필요합니다. `ABI.CCK.Components.ObjectHealth`와 `ABI.CCK.Scripts.Health`는 `Assembly-CSharp.dll`에 있습니다.

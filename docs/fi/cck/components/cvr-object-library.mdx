@@ -1,0 +1,32 @@
+---
+title: "CVR Object Library"
+description: "Vanha objektiluettelokomponentti, joka on piilotettu Add Component -valikosta ja jonka peli poistaa sisältöä ladatessaan."
+source: "ABI.CCK.Components.CVRObjectLibrary (Assembly-CSharp.dll)"
+sourceHash: "2eb2e66d2a07"
+---
+
+CVR Object Library on vanha komponentti, joka tallentaa objektiluettelon luokat ja merkinnät. Sitä ei voi lisätä valikosta, ja peli poistaa sen sisältöä ladatessaan. Jätä se pois uudesta sisällöstä.
+
+<Badge text="Not whitelisted" variant="caution" />
+
+## Kentät
+
+| Nimi | Tyyppi | Kuvaus |
+|------|--------|--------|
+| `objectCatalogCategories` | `List<CVRObjectCatalogCategory>` | Luokat. Kullakin on kentät `id` (`string`), `name` (`string`) ja `image` (`Texture2D`). |
+| `objectCatalogEntries` | `List<CVRObjectCatalogEntry>` | Merkinnät. Kullakin on kentät `name` (`string`), `prefab` (`GameObject`), `preview` (`Texture2D`), `categoryId` (`string`) ja `guid` (`string`). |
+
+Voit yhä muokata kumpaakin listaa CCK:n Inspectorissa. Uudet luokat saavat tunnisteen muodossa `b~<guid>`. Voit lisätä merkintöjä, kun olet luonut vähintään yhden luokan.
+
+## Tila
+
+Luokka on rekisteröity määritteellä `[AddComponentMenu("")]`, joka piilottaa sen Add Component -valikosta. CCK ei merkitse sitä tunnisteella `Deprecated`, mutta pelin sisältösuodattimessa ei ole sille sääntöä. Siksi peli poistaa sen ladatessaan minkä tahansa tyyppistä sisältöä.
+
+## Lähde
+
+| Tyyppi | Kirjasto |
+|--------|----------|
+| `ABI.CCK.Components.CVRObjectLibrary` | `Assembly-CSharp.dll` |
+| `ABI.CCK.Scripts.Editor.CCK_CVRObjectLibraryEditor` | `Assembly-CSharp-Editor.dll` |
+| `ABI.CCK.Components.CVRObjectCatalogCategory` | `Assembly-CSharp.dll` |
+| `ABI.CCK.Components.CVRObjectCatalogEntry` | `Assembly-CSharp.dll` |

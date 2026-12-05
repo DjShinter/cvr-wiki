@@ -1,0 +1,80 @@
+---
+title: "CVR Pickup Object"
+description: "Lar spillere gripe et GameObject og gir deg innstillinger for grep, hvem som kan ta det, gripeavstand, festepunkter og kasting."
+source: "ABI.CCK.Components.CVRPickupObject (Assembly-CSharp.dll)"
+sourceHash: "754e36a74568"
+---
+
+Legg CVR Pickup Object på objekter spillerne skal kunne gripe med hendene eller med musepekeren i skrivebordsmodus. Du kan styre hvem som kan ta objektet fra andre, hvor langt unna det kan gripes, hvordan det ligger i hånden, hvor det festes, hvordan det beveger seg mens du holder det, og hvor hardt du kan kaste det.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+Objektet må ha en kolliderer på samme GameObject for at du skal kunne gripe det. I spillet arver komponenten fra `Pickupable`. I `Awake` legger den til en kinematisk `Rigidbody` uten tyngdekraft og en [CVR Shared Physics Controller](cvr-shared-physics-controller) hvis de mangler.
+
+## Felt
+
+I Inspector er feltene delt inn i Rules, Grip and Snap og Physics.
+
+### Rules
+
+| Navn | Type | Standardverdi | Beskrivelse |
+|---|---|---|---|
+| `autoHold` | `bool` | `false` | Du fortsetter å holde objektet når du slipper gripeknappen, til du aktivt slipper objektet. |
+| `disallowTheft` | `bool` | `false` | Spillere kan ikke ta objektet fra den som holder det. |
+| `disableObjectPushPull` | `bool` | `false` | Hindrer deg i å skyve objektet fra deg eller trekke det til deg mens du holder det. Gjelder bare med grepet `Free`. |
+| `maximumGrabDistance` | `float` | `5` | Største gripeavstand i meter, begrenset til intervallet `0` til `100`. Med `0` kan du bare gripe objektet på nært hold. I skrivebordsmodus legger spillet til `1.5 * playSpaceScale`. |
+
+### Grip and Snap
+
+| Navn | Type | Standardverdi | Beskrivelse |
+|---|---|---|---|
+| `gripType` | `GripType` | `Free` | Med `Free` (`1`) blir objektet der du grep det, og du kan rotere, skyve eller trekke det. Med `Origin` (`2`) flytter objektet seg slik at `gripOrigin` ligger på linje med hånden. |
+| `gripOrigin` | `Transform` | | Håndpositur for grepet `Origin`. Feltet vises bare for denne greptypen. I skrivebordsmodus brukes et underordnet objekt med navnet `[Desktop]`, slik at du kan lage en egen positur for den modusen. |
+| `snappingReferences` | `List<SnappingReference>` | tom | Punkter på objektet som kan festes til en [CVR Snapping Point](cvr-snapping-point). Hvert punkt har `referencePoint` (`Transform`) og `allowedType` (`string`, sammenlignes med festepunktets type). |
+| `ikReference` | `Transform` | | Valgfritt IK-mål for håndposituren mens du holder objektet. |
+
+### Physics
+
+| Navn | Type | Standardverdi | Beskrivelse |
+|---|---|---|---|
+| `moveMode` | `MoveMode` | `Rigidbody` | `Rigidbody (Physics)` setter hastigheten til et ikke-kinematisk legeme, eller posisjon og rotasjon for et kinematisk legeme, sent i `FixedUpdate`. Modusen tar til en viss grad hensyn til kollisjoner. `Transform (Update)` skriver til Transform sent i `Update` og ignorerer kollisjoner. |
+| `collisionWithPlayer` | `CollisionWithPlayer` | `DisableWhileHeldAndColliding` | `DisableWhileHeldAndColliding` (`0`), `DisableWhileHeld` (`1`) eller `DontDisable` (`2`). Styrer kollisjonen mellom spilleren og objektet spilleren holder. |
+| `throwForceMultiplier` | `float` | `1.5` | Faktor som justerer styrken på kastet når du slipper objektet. |
+| `throwForceMinVelocity` | `float` | `1` | Minste hastighet før faktoren brukes. |
+| `updateWithPhysics` | `bool` | `true` | Eldre felt erstattet av `moveMode`. Leses bare når eldre objekter oppgraderes. |
+| `version` | `int` | `1` på nye komponenter | Dataversjon (`LATEST_VERSION = 1`). |
+
+### Oppgradering av eldre objekter
+
+Et objekt med `version` `0` oppgraderes til versjon `1` både i CCK (i `OnValidate`) og i spillet (i `Start`). Hvis `updateWithPhysics` var av eller `gripType` er `Origin`, settes `moveMode` til `Transform`. En `maximumGrabDistance` på `0`, som før betydde ubegrenset avstand, settes til `100`.
+
+### Felt som bare finnes i spillet
+
+Spillklassen har også `disableTelepathicGrab`, men CCK serialiserer ikke feltet. Derfor kan du alltid gripe opplastede objekter på avstand. På samme måte har spillets `SnappingReference` feltene `target`, `distance` (standardverdi `9999`) og et mellomlagret `point` som CCK aldri skriver.
+
+## Virkemåte
+
+`CanPickup` er sann når objektet kan gripes, er aktivt og komponenten er aktivert, og har en aktivert kolliderer. Hvis `disallowTheft` er på, må objektet også være ledig.
+
+I `Start` lagres objektets posisjon og rotasjon som stedet det skal tilbake til. Høyden for tilbakestilling hentes fra verdenen, med `-100` som reserveverdi. Faller objektet under den høyden, tilbakestilles det.
+
+Spillets gizmovisning tegner grepets ankerpunkt med den samme håndformede trådmodellen som du ser i editoren.
+
+## API i kjøremiljøet
+
+| Medlem | Beskrivelse |
+|---|---|
+| `IsPickupable` | Kan endres. Når verdien er usann, kan ingen gripe objektet, men spilleren som allerede holder det, beholder grepet. |
+| `SetAutoHold(bool)` | Endrer `autoHold`. |
+| `ForceRelease()` | Slipper objektet hvis du holder det. |
+| `ForcePickup()` | Plasserer objektet i hånden din. |
+| `SetRespawnLocation(Vector3, Quaternion)` | Overstyrer posisjonen og rotasjonen som objektet tilbakestilles til. |
+| `SetRespawnHeight(float)` | Overstyrer høyden som utløser tilbakestilling når objektet faller under den. |
+| `ResetLocation()` | Flytter objektet tilbake til den lagrede posisjonen og rotasjonen, slipper det hvis du holder det, og nullstiller hastigheten hvis legemet ikke er kinematisk. |
+| `GetTimeSinceGrabStart()` | Sekunder siden det gjeldende grepet startet (`GrabStartTime`). |
+| `IsTelepathicGrabbed` | Sann mens objektet trekkes til hånden din når du griper det på avstand. |
+| `Initialized` | Sann etter at `Start` har kjørt. |
+
+## Relatert
+
+Koden er `ABI.CCK.Components.CVRPickupObject`, `CollisionWithPlayer` og `ABI.CCK.Components.SnappingReference` i `Assembly-CSharp.dll`. Se også [CVR Interactable](cvr-interactable), [CVR Spawnable](cvr-spawnable), [CVR Snapping Point](cvr-snapping-point) og [CVR Object Sync](cvr-object-sync).

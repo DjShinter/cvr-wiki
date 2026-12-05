@@ -1,0 +1,20 @@
+---
+title: "Generador de prompts"
+description: "Crea un prompt para que un asistente de IA escriba código de WASM de CVR. Elige el objetivo, los comportamientos que debe respetar y la herramienta que usas. Luego copia el resultado."
+tags: [wasm, ai, prompt, tool]
+sourceHash: "e3b1b8230297"
+---
+
+Completa el formulario y pega el prompt que genera en Claude, Gemini, ChatGPT o tu modelo local. El resultado siempre incluye la URL de la documentación para que la IA pueda consultar la información actual de la API.
+
+<Aside type="tip">
+Encontrarás el prompt de sistema en [Creación de scripts con ayuda de IA](/wasm/ai-assisted-authoring/). Configúralo una sola vez en tu proyecto, tu Gem o tus instrucciones personalizadas. Después, usa este formulario para generar el mensaje de usuario de cada tarea.
+</Aside>
+
+<PromptBuilder />
+
+## Cómo usar el generador con el resto de la documentación
+
+Sigue las indicaciones de [Creación de scripts con ayuda de IA](/wasm/ai-assisted-authoring/#what-the-ai-must-understand-before-it-writes-a-line) para configurar una sola vez el prompt de sistema de tu herramienta. Puedes usar las instrucciones del proyecto, las instrucciones personalizadas o la directiva `SYSTEM` de un Modelfile. A partir de ahí, el formulario genera el mensaje de usuario que envías para cada script.
+
+Cuando la IA tiene dudas sobre un miembro, consulta la [Referencia de enlaces de la API](/wasm/api/bindings-surface/), que se mantiene por versión y actualmente corresponde a CCK 4.0.3-Preview.2-WASM. Si la consulta es sobre algo ajeno a la API estándar de Unity, usa la sección [Enlaces de la API específicos de CVR](/wasm/ai-assisted-authoring/#cvr-specific-binding-surface-snapshot) de la guía de creación de scripts.

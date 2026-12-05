@@ -1,0 +1,32 @@
+---
+title: "CVR Object Library"
+description: "用于保存对象目录的旧版组件，在 Add Component 菜单中隐藏，加载时会被游戏移除。"
+source: "ABI.CCK.Components.CVRObjectLibrary (Assembly-CSharp.dll)"
+sourceHash: "2eb2e66d2a07"
+---
+
+CVR Object Library 是保存对象目录类别和条目的旧版组件。你无法通过菜单添加它，游戏也会在加载内容时将它移除，所以制作新内容时请跳过这个组件。
+
+<Badge text="Not whitelisted" variant="caution" />
+
+## 字段
+
+| 名称 | 类型 | 说明 |
+| --- | --- | --- |
+| `objectCatalogCategories` | `List<CVRObjectCatalogCategory>` | 类别列表。每个类别包含 `id`（`string`）、`name`（`string`）和 `image`（`Texture2D`）。 |
+| `objectCatalogEntries` | `List<CVRObjectCatalogEntry>` | 条目列表。每个条目包含 `name`（`string`）、`prefab`（`GameObject`）、`preview`（`Texture2D`）、`categoryId`（`string`）和 `guid`（`string`）。 |
+
+你仍可以在 CCK 的 Inspector 里编辑这两个列表。新类别的 ID 格式为 `b~<guid>`，并且至少要有一个类别才能添加条目。
+
+## 当前状态
+
+该类用 `[AddComponentMenu("")]` 注册，因此不会显示在 Add Component 菜单里。CCK 没有将它标记为 `Deprecated`，但游戏的内容过滤器没有相应规则，所以任何类型的内容在加载时都会销毁这个组件。
+
+## 源码
+
+| 类型 | 程序集 |
+| --- | --- |
+| `ABI.CCK.Components.CVRObjectLibrary` | `Assembly-CSharp.dll` |
+| `ABI.CCK.Scripts.Editor.CCK_CVRObjectLibraryEditor` | `Assembly-CSharp-Editor.dll` |
+| `ABI.CCK.Components.CVRObjectCatalogCategory` | `Assembly-CSharp.dll` |
+| `ABI.CCK.Components.CVRObjectCatalogEntry` | `Assembly-CSharp.dll` |

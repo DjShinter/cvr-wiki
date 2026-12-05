@@ -1,0 +1,53 @@
+---
+title: "CVR Material Driver"
+description: "Sætter materialeegenskaber på en eller flere Renderer-komponenter ud fra felter, du kan animere, med op til 16 materialer pr. komponent."
+tags: [cck, components, rendering, materials, animation]
+source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
+sourceHash: "9410722ae6a9"
+---
+
+CVR Material Driver giver dig 16 pladser, hver med fire float-værdier, du kan animere. Du binder hver plads til én egenskab på ét materiale på en Renderer. På den måde kan en animation styre et enkelt materiale på et mesh, selv om flere af dets materialer bruger samme shader.
+
+<Badge text="Tilladt på avatarer, props og i verdener" variant="success" />
+
+## Felter
+
+| Navn | Type | Beskrivelse |
+| --- | --- | --- |
+| `material01X` ... `material16W` | `float` | Animér disse 64 værdier. Hver af pladserne `01` til `16` har kanalerne `X`, `Y`, `Z` og `W`. |
+| `tasks` | `List<CVRMaterialDriverTask>` | Bindinger, du redigerer i komponentens Inspector. Opgave 1 læser plads `01`, opgave 2 læser plads `02`, og så videre. Spillet skriver ingen værdier for opgaver efter den sekstende. |
+
+### CVRMaterialDriverTask
+
+| Navn | Type | Standardværdi | Beskrivelse |
+| --- | --- | --- | --- |
+| `Renderer` | `Renderer` | ingen | Renderer-komponenten, som bindingen gælder for. |
+| `Index` | `int` | `0` | Materialeplads på Renderer-komponenten. |
+| `PropertyName` | `string` | tom | Shaderegenskab, der skal skrives til. |
+| `PropertyType` | `Type` | `Float` | `Float` (0), `Vector4` (1) eller `Color` (2). |
+| `RendererType` | `string` | tom | Kun i CCK. Navnet på Renderer-typen, som Inspector gemmer. |
+| `values` | `Vector4` | | Kun i CCK. Inspectorens tilstand. Spillet gemmer selv den senest skrevne værdi. |
+
+### Egenskabstyper
+
+| Type | Skrivning |
+| --- | --- |
+| `Float` | Kun kanal X via `SetFloat`. |
+| `Vector4` | Alle fire kanaler via `SetVector`. |
+| `Color` | Alle fire kanaler som RGBA via `SetColor`. |
+
+## Sådan virker komponenten
+
+I `Start` finder spillet materialet til hver opgave én gang ved at slå det delte materiale op på Renderer-komponentens `Index`. Hvis en opgave mangler sin Renderer, fjerner spillet den ved at flytte den sidste opgave ind på dens plads. Dermed kan en senere opgave få et andet pladsnummer. Tildel en Renderer til hver opgave, hvis du vil bevare pladsnumrene.
+
+Ved hvert `Update` får hver tilbageværende opgave værdierne fra sin plads. Spillet skriver kun, hvis en værdi har ændret sig. For `Float` tæller kun ændringer i X.
+
+Spillet skriver direkte til Renderer-komponentens delte materiale og opretter derfor ingen særskilt kopi for hver Renderer via `Renderer.materials`. Ændringen ses også på andre Renderer-komponenter i samme indhold, hvis de bruger det samme materiale.
+
+## Relaterede sider
+
+Se [CVR Material Updater](cvr-material-updater), [CVR Global Material Property Updater](cvr-global-material-property-updater) og [CVR Global Shader Updater](cvr-global-shader-updater).
+
+## Kilde
+
+`ABI.CCK.Components.CVRMaterialDriver` og `ABI.CCK.Components.CVRMaterialDriverTask` i `Assembly-CSharp.dll`.

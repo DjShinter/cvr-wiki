@@ -1,0 +1,44 @@
+---
+title: "CVR Distance LOD"
+description: "Ativa ou desativa GameObjects de acordo com a distância até o jogador local."
+tags: [cck, components, rendering, optimization]
+source: "ABI.CCK.Components.CVRDistanceLod (Assembly-CSharp.dll)"
+sourceHash: "77cfac7be2b6"
+---
+
+O CVR Distance LOD ativa GameObjects enquanto o jogador local está dentro de uma faixa de distância e os desativa quando ele sai dela. Configure um grupo por GameObject, cada um com sua distância mínima e máxima.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Campos
+
+| Nome | Tipo | Padrão | Descrição |
+|--------------|-----------------------------|---------|-------------|
+| `distance3D` | `bool` | `false` | Quando ativado, usa a distância em 3D. Quando desativado, projeta as duas posições no plano perpendicular ao vetor que aponta para cima em relação ao jogador local e mede a distância em 2D, sem levar em conta a diferença de altura. |
+| `Groups` | `List<CVRDistanceLodGroup>` | vazio | Faixas de distância. |
+
+### CVRDistanceLodGroup
+
+| Nome | Tipo | Descrição |
+|---------------|--------------|-------------|
+| `GameObject` | `GameObject` | Objeto a ativar ou desativar. Entradas vazias são ignoradas. |
+| `MinDistance` | `float` | Limite inferior da faixa. |
+| `MaxDistance` | `float` | Limite superior da faixa. |
+
+O GameObject de um grupo fica ativo quando a distância medida é `>= MinDistance` e `<= MaxDistance`. Fora desses limites, ele fica inativo. O componente avalia cada grupo separadamente, então as faixas podem se sobrepor ou deixar intervalos entre si.
+
+## Frequência de atualização
+
+O componente verifica a distância uma vez em `Start`, depois uma vez por segundo pelo agendador do jogo enquanto estiver habilitado e sempre que o jogador local se teletransportar. Se você cruzar o limite de uma faixa andando, a mudança pode levar até um segundo para aparecer.
+
+## Gizmos
+
+Com o objeto selecionado, o componente desenha uma esfera de contorno com raio `MaxDistance` para cada grupo. As três primeiras são verde, amarela e vermelha, respectivamente. A partir da quarta, todas são brancas. Com `distance3D` desativado, o componente desenha círculos.
+
+## Veja também
+
+Veja [CVR Distance Constrain](cvr-distance-constrain) e [CVR Movement Parent](cvr-movement-parent).
+
+## Código-fonte
+
+`ABI.CCK.Components.CVRDistanceLod` em `Assembly-CSharp.dll`. O tipo de grupo `ABI.CCK.Components.CVRDistanceLodGroup` fica no mesmo assembly.

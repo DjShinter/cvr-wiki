@@ -1,0 +1,53 @@
+---
+title: "Fluid Volume"
+description: "密度と流れを設定できる箱形または球形の流体領域です。Physics Influencer による浮力や、プレイヤーが泳げる水域に使います。"
+tags: [cck, components, physics]
+source: "ABI.CCK.Components.FluidVolume (Assembly-CSharp.dll)"
+sourceHash: "72edf24a98e4"
+---
+
+Fluid Volume は、箱形または球形の領域を、水や任意の密度の流体で満たすコンポーネントです。[Physics Influencer](physics-influencer) が付いた Rigidbody は領域内で浮力を受け、流れに乗って移動します。領域に入ったプレイヤーは泳げます。
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+プロップに使う場合は、プレイヤーがプロップのコンテンツフィルターで Fluid Volume を取り除ける点に注意してください。
+
+## フィールド
+
+| 名前 | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `volumeType` | `VolumeType` | `Box` | `Box`（1）または `Sphere`（2）です。 |
+| `extend` | `Vector2` | `(10, 10)` | 箱形の場合にだけ使います。ローカル X 軸方向の幅とローカル Z 軸方向の長さです。 |
+| `depth` | `float` | `5` | 箱形ではローカル Y 軸方向の高さ、球形では半径です。 |
+| `placeFromCenter` | `bool` | `false` | 箱形の場合にだけ使います。`false` では GameObject の位置が上面になり、そこから下に流体が広がります。`true` では GameObject の位置が箱の中心になります。 |
+| `density` | `float` | `1` | 流体の密度です。単位は kg/L で、`1` は水の密度です。浮力の計算では 1000 倍して使います。 |
+| `streamType` | `StreamType` | `Directional` | `Directional`（1）では領域全体で流れの向きが一定です。`Outwards`（2）では GameObject の位置から外向きに流れます。 |
+| `streamAngle` | `float` | `0` | Directional の場合にだけ使います。ローカル Y 軸まわりの角度を度で指定します。`0` はローカルの正の Z 方向です。 |
+| `streamStrength` | `float` | `0` | 流れが加える力です。Physics Influencer に対しては、水没している部分の体積を掛けます。負の値を指定すると流れが反転します。 |
+| `splashParticleSystem` | `ParticleSystem` | なし | オブジェクトが領域に入った位置にパーティクルを 1 個放出します。`startSize` はオブジェクトの境界に合わせて設定されます。 |
+
+## 動作
+
+コライダーを手動で追加する必要はありません。`Start` で、領域はレイヤー 4（Water）に `FluidTrigger` という子の GameObject を作成し、トリガーコライダーを付けます。箱形には大きさが `(extend.x, depth, extend.y)` の `BoxCollider` が付きます。`placeFromCenter` に応じて中心に置くか、深さの半分だけ下にずらします。球形には半径 `depth` の `SphereCollider` が付きます。球が真球のままになるよう、親のスケールのうち最も大きい軸の値を子の全軸に適用します。
+
+流体領域のトリガーとして扱われるのは自動生成されたコライダーだけです（`IsMainTrigger`）。GameObject 上のほかのコライダーは無視されます。レイヤーやコライダーの設定で領域との衝突を無視するオブジェクトには、流体の効果が一切適用されません。
+
+`IsInside(point)` は、指定した点が領域内にあるかを判定します。箱形で `placeFromCenter` がオフの場合、上面より下にあり、X と Z が範囲内なら、どれだけ下に離れていても領域内と判定されます。`GetStreamForce(position)` は、一定方向の流れでは流れの方向に `streamStrength` を掛けた値を返します。外向きの流れでは、領域の位置から指定位置までの変位を正規化し、`streamStrength` を掛けた値を返します。
+
+領域を無効にすると、プレイヤーは領域から出たものとして扱われます。水中でだけ動くスラスターやプロペラを作る場合は、[Force Applicator](force-applicator) が Fluid Volume の内側でだけ力を加えるように設定できます。
+
+## シェーダープロパティ
+
+GameObject に Renderer がある場合、ゲームは毎フレーム `MaterialPropertyBlock` を通して以下のプロパティを設定します。水のシェーダーを流れに合わせてアニメーションさせるのに使えます。
+
+| プロパティ | 型 | 値 |
+| --- | --- | --- |
+| `_StreamDirection` | `Vector` | ワールド座標系での流れの方向です。一定方向の流れで使います。 |
+| `_StreamStrength` | `Float` | `streamStrength` の値です。 |
+| `_StreamTime` | `Float` | テクスチャをスクロールさせるために、`streamStrength * deltaTime` を積算します。 |
+
+エディターでは、ギズモの描画時に同じ値が Renderer の共有マテリアルに書き込まれるため、再生モードに入らなくても流れを確認できます。ギズモは領域を半透明の箱または球で示し、`streamStrength` が 0 以外なら、流れの方向を矢印で示します。
+
+## 関連項目
+
+領域内の重力を変更するには、[Gravity Zone](gravity-zone) を参照してください。コンポーネントの型は `Assembly-CSharp.dll` の `ABI.CCK.Components.FluidVolume` です。

@@ -1,0 +1,59 @@
+---
+title: "CCK Build Action"
+description: "Composant réservé à l’éditeur qui active, désactive, modifie, détruit ou instancie des objets pendant la compilation par le CCK, avec une configuration par plateforme cible."
+tags: [cck, components, editor, build]
+source: "CCK.CE.Runtime.BuildActions.CCKBuildAction (Assembly-CSharp.dll)"
+sourceHash: "11a950828c6d"
+---
+
+`CCKBuildAction` applique une série de modifications à votre scène ou à votre prefab pendant la compilation par le CCK. Utilisez-le pour publier des configurations différentes pour Windows et Android à partir du même projet. Le CCK retire le composant avant l’envoi.
+
+<Badge text="Editor only" variant="note" />
+
+Ajoutez-le depuis **Add Component > ChilloutVR Editor > CCK Build Action**. Toutes les modifications s’appliquent à la copie utilisée pour la compilation, ce qui préserve votre scène de travail.
+
+## Champs
+
+| Nom | Type | Valeur par défaut | Description |
+|----------------|------------------|---------------------|--------------------------------------------------------------|
+| `platformType` | `PlatformType` | `Windows, Android` | Indicateurs des plateformes cibles pour lesquelles les actions s’exécutent. |
+| `buildActions` | `BuildAction[]` | vide | Actions à exécuter dans l’ordre. |
+
+### PlatformType (indicateurs)
+
+| Valeur | Plateforme cible |
+|-----------|-------------------------|
+| `Windows` | `StandaloneWindows64` |
+| `Android` | `Android` |
+
+## BuildAction
+
+Chaque entrée possède un `actionType` et un `targetObject`. Le reste dépend du type d’action choisi. L’Inspector affiche uniquement les champs qui s’appliquent à ce type.
+
+| Type d’action | Cible | Champs utilisés | Effet |
+|---------------------------------|----------------------------------|-----------------------------------------------|------------------------------------------------------------------------|
+| `SetGameObjectOrBehaviourState` | `GameObject` ou `Behaviour` | `boolValue` (Enabled) | Appelle `SetActive` sur un GameObject ou modifie `enabled` sur un Behaviour. |
+| `SetPropertyValue` | tout objet | `propertyName` et un champ de valeur | Modifie une propriété publique accessible en écriture ou un champ public désigné par son nom. |
+| `DestroyObject` | `GameObject` ou `Component` de la scène | aucun | Détruit la cible. L’action refuse les ressources situées hors de la scène. |
+| `InstantiateObject` | `GameObject` d’un prefab | aucun | Instancie le prefab, puis exécute les actions de compilation sur la racine de la nouvelle copie. |
+| `SetGameObjectLayer` | `GameObject` | `layerValue` (Layer), `boolValue` (Include Children) | Définit la couche. Si Include Children est activé, l’applique aussi aux enfants directs. |
+
+`SetPropertyValue` lit le champ qui correspond au type de la propriété parmi `intValue`, `floatValue`, `stringValue`, `boolPropertyValue`, `vector3Value` et `colorValue`. L’Inspector vous signale les autres types, que cette action ne prend pas en charge.
+
+## Comportement
+
+Lors du prétraitement des avatars, des objets que vous pouvez faire apparaître et des mondes, le CCK exécute chaque `CCKBuildAction` du contenu. Les actions s’exécutent uniquement si la plateforme cible active correspond à `platformType`. Si vous décochez le composant dans l’Inspector, le CCK l’ignore et ses champs restent grisés tant qu’il est désactivé.
+
+Vous pouvez imbriquer des actions `InstantiateObject` jusqu’à une profondeur de 10, où la compilation les arrête avec une erreur. Seules les actions sur la racine instanciée s’exécutent.
+
+Si une exception survient, le CCK la consigne dans le journal et interrompt la liste d’actions de ce composant.
+
+Comme le composant implémente l’interface de marquage `ICCKEditorOnly` du CCK, réservée à l’éditeur, la compilation le retire avant l’envoi.
+
+## Voir aussi
+
+Voir [CVR Description](cvr-description).
+
+## Source
+
+`CCK.CE.Runtime.BuildActions.CCKBuildAction` dans `Assembly-CSharp.dll` et `CVR.CCKEditor.ContentBuilder.Processors.CCKBuildActionProcessor` dans `Assembly-CSharp-Editor.dll`.

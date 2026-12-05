@@ -1,0 +1,79 @@
+---
+title: "Gun Controller"
+description: "Sett opp et skytevåpen med magasin, avfyringsmoduser, treff via partikler eller strålekast, lyder og Animator-parametere."
+tags: [cck, components, gameplay, combat]
+source: "ABI.CCK.Components.GunController (Assembly-CSharp.dll)"
+sourceHash: "71c7b93e7e79"
+---
+
+Gun Controller gjør et partikkelsystem om til et nettverkssynkronisert våpen for [Combat System](combat-system). Komponenten holder styr på ammunisjonen i magasinet og reserven, håndterer avfyringsmodusen, spiller av lyder for skudd og omlading og skriver Animator-parametere som du kan bruke til å animere våpenet. Selve skaden kommer fra en [Damage](damage)-komponent på partikkelsystemet.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Felt
+
+| Navn | Type | Standardverdi | Beskrivelse |
+| --- | --- | --- | --- |
+| `referenceID` | `string` | ny GUID | Genereres i `Reset()`. Identifiserer våpenet når skudd sendes over nettverket. La feltet stå som det er. |
+| `particleSystem` | `ParticleSystem` | ingen | Partikkelsystemet for prosjektilene. Våpenet virker bare hvis du angir det. |
+| `shootSounds` | `List<AudioClip>` | tom | Velger én tilfeldig lyd per skudd. |
+| `reloadSounds` | `List<AudioClip>` | tom | Velger én tilfeldig lyd når omladingen begynner. |
+| `emptyShootSounds` | `List<AudioClip>` | tom | Velger én tilfeldig lyd ved forsøk på å skyte med tomt magasin. |
+| `magazineSize` | `int` | `1` | Antall skudd per magasin. |
+| `ammoCapacity` | `int` | `10` | Ammunisjon i reserve. |
+| `firingMode` | `FiringMode` | `HalfAuto` | Se nedenfor. |
+| `firingRate` | `float` | `1` | Skudd per sekund. Det går minst `1 / firingRate` sekunder mellom skuddene. |
+| `reloadTime` | `float` | `1` | Antall sekunder en omlading tar. |
+| `hitDetection` | `HitDetection` | `Particle` | `Particle` (0) eller `Raycast` (1). Se nedenfor. |
+| `hitMask` | `LayerMask` | lag 0 og 8 | Lag som strålekastet kan treffe. |
+
+### Avfyringsmoduser
+
+| Verdi | Virkemåte ved `ShootDown()` |
+| --- | --- |
+| `Single` (0) | Avfyrer ett skudd hvis det har gått lang nok tid siden forrige skudd, og begynner så å lade om med en gang. |
+| `HalfAuto` (1) | Avfyrer ett skudd hvis det har gått lang nok tid siden forrige skudd. Kall `ShootDown()` igjen for neste skudd. |
+| `FullAuto` (2) | Avfyrer et skudd hvert `1 / firingRate` sekund til `ShootUp()` kalles eller magasinet er tomt. |
+
+### Treffregistrering
+
+Med `Particle` slår spillet på kollisjoner i partikkelsystemet, legger til lag 8 blant kollisjonslagene og slår på kollisjonsmeldinger. Partiklene gjør skade når de kolliderer med en spiller eller et objekt med [Object Health](object-health).
+
+Med `Raycast` kaster hvert skudd en stråle framover fra partikkelsystemets Transform og sjekker lagene i `hitMask`. Lag 8 legges alltid til i lagmasken, og spillet hopper over triggerkolliderere. Treffer strålen en spiller eller et objekt med Object Health, gjør den skade i treffpunktet. Partiklene vises fortsatt som en visuell effekt, med kollisjonsmeldingene slått av.
+
+Våpenet styrer partikkelutslippet i begge modusene. Partikkelsystemets egne utslipp over tid og avstand slås av, sammen med pulsutslippene. Systemet sender dermed bare ut partikler når våpenet avfyres.
+
+## Metoder
+
+Kall disse metodene fra en [CVR Interactable](cvr-interactable), fra inndatahendelsene til et objekt som kan gripes, eller fra en UnityEvent.
+
+| Metode | Beskrivelse |
+| --- | --- |
+| `Shoot()` | Avfyrer ett skudd med en gang, uansett avfyringsmodus og tid siden forrige skudd. Bruker ammunisjon som vanlig. |
+| `ShootDown()` | Kalles når avtrekkeren trykkes inn. Begynner å skyte i modusen som er satt i `firingMode`. I VR begynner våpenet også å lade om hvis magasinet er tomt. |
+| `ShootUp()` | Kalles når du slipper avtrekkeren. Stanser helautomatisk avfyring. |
+| `Reload()` | Begynner å lade om. Flytter opptil `magazineSize - current` skudd fra reserven når det har gått `reloadTime` sekunder. Et skudd avbryter en pågående omlading. |
+| `GrantMagazineAmmo(int)` | Fyller på skudd i magasinet opptil `magazineSize`. |
+| `GrantReserveAmmo(int)` | Fyller på skudd i reserven opptil `ammoCapacity`. |
+
+Hvis du prøver å skyte med tomt magasin uten at våpenet lader om, spilles en av lydene for tomt magasin av, og `dryFire` settes. Skudd, forsøk på å skyte med tomt magasin og omlading sendes over nettverket, slik at andre spillere også ser og hører dem.
+
+## Animator-parametere
+
+Hvis GameObject med Gun Controller også har en `Animator` med en Animator-kontroller, skriver spillet disse parameterne til den. Navnene skiller mellom store og små bokstaver.
+
+| Parameter | Type | Verdi |
+| --- | --- | --- |
+| `clipAmmoMax` | `int` | Magasinstørrelsen. Settes én gang ved oppstart. |
+| `clipAmmo` | `int` | Antall skudd i magasinet. |
+| `reserveAmmoMax` | `int` | Kapasiteten til ammunisjonsreserven. Settes én gang ved oppstart. |
+| `reserveAmmo` | `int` | Antall skudd i reserven. |
+| `reloading` | `bool` | `true` mens våpenet lader om. |
+| `fire` | `bool` | Settes til `true` ved hvert skudd. |
+| `dryFire` | `bool` | Settes til `true` ved forsøk på å skyte uten ammunisjon. |
+
+Spillet setter `fire` og `dryFire` til `true` uten å tilbakestille dem til `false`. Bruk parametere av typen Trigger, eller tilbakestill dem selv i Animator. Ellers blir de stående på `true` etter første skudd.
+
+## Se også
+
+[CVR Damage Raycaster](cvr-damage-raycaster) er enklere når du bare trenger én skadestråle per partikkel og klarer deg uten ammunisjon og avfyringslogikk. Komponenten er `ABI.CCK.Components.GunController` i `Assembly-CSharp.dll`.

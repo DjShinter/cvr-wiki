@@ -1,0 +1,115 @@
+---
+title: "Bindingsoverzicht"
+description: "Hoe ChilloutVR .NET-typen via wrappers beschikbaar maakt in Lua, met een overzicht van _CVRSpecial, System, CVR en TextMeshPro en de gedeelde hulpfuncties voor componenten."
+tags: [lua, api, bindings, reference]
+source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
+sourceHash: "11b2091a008b"
+---
+
+Vanuit Lua kun je een .NET-type alleen gebruiken als er een wrapper voor is gegenereerd en een module het type registreert. `_CVRSpecial` wordt voor elk script geregistreerd. De modules `System`, `UnityEngine`, `UnityEngine.AI`, `UnityEngine.UI`, `CVR`, `CVR.CCK`, `TextMeshPro` en `RCC` worden geregistreerd zodra je ze met `require()` laadt. Typen die in geen enkele module staan, zijn voor Lua onbereikbaar.
+
+Het overzicht van modules is verdeeld over drie pagina's. Hier lees je hoe wrappers werken en vind je `_CVRSpecial`, `System`, `CVR`, `TextMeshPro`, de hulpfuncties voor componenten en de verwijderde module `CVR.Network`. Voor `UnityEngine`, `UnityEngine.AI` en `UnityEngine.UI` ga je naar [UnityEngine-bindings](./bindings-unityengine). Voor `CVR.CCK` en `RCC` ga je naar [CCK- en RCC-bindings](./bindings-cck).
+
+## Hoe wrappers werken
+
+Elke moduleklasse (bijvoorbeeld `ABI.Scripting.CVRSTL.Common.Modules.UnityEngineLuaModule` in `Assembly-CSharp.dll`) heeft een verzameling `RegisteredTypes`. Elk geregistreerd type heeft maximaal drie wrapperklassen.
+
+| Wrapper | Functie |
+| --- | --- |
+| `_LUAINSTANCE_Scripted<Name>` | Wrapper per instantie. Die gebruik je voor waarden waarop je methoden aanroept. |
+| `_LUASTATIC_Scripted<Name>` | Geeft toegang tot statische leden als `Module.Name.StaticMember` zodra je de module met `require` hebt geladen. |
+| `_LUASTRUCT_Scripted<Name>` | Wrapper voor waardetypen, zoals de Unity-structs `Vector3` en `Bounds`. Die geef je door op waarde. |
+
+Bij het lezen of schrijven van een eigenschap of het aanroepen van een methode op een wrapper wordt eerst `CheckIfCanAccessProperty` of `CheckIfCanAccessMethod` aangeroepen. Onder [Context en rechten](./context-and-permissions) lees je hoe die controles de toegang beperken. Kijk in de wrapperklasse om te zien welke leden je vanuit Lua kunt gebruiken. Als een lid daarin ontbreekt, kun je er vanuit Lua niet bij, ook als het in Unity bestaat.
+
+De tabellen op deze pagina's noemen de leden die de meeste scripts nodig hebben. Er kunnen meer overloads beschikbaar zijn.
+
+## `_CVRSpecial` (altijd geladen)
+
+`LuaScriptFactory.ForLuaBehaviour` registreert deze module voor elk script en stelt de API-objecten beschikbaar als [globale variabelen](./globals). Je hoeft de module dus nooit met `require` te laden.
+
+| Type met wrapper | Functie | Pagina |
+| --- | --- | --- |
+| `ABI_RC.API.PlayerAPI` | `LocalPlayer`, `AllPlayers`, `RemotePlayers`, `PlayerCount`, `FindPlayerByUserId`, `FindPlayerByUsername`, `GetClosestPlayer`, `IsFriendsWith`. | [PlayerAPI](./player-api) |
+| `ABI_RC.API.Player` | Eén lokale of andere speler. Identiteit, kernparameters, posities, beweging, teleporteren, vliegen, IK-gewichten en profielafbeelding. | [PlayerAPI](./player-api#player) |
+| `ABI_RC.API.Player.CoreParameters` | Kernwaarden van de Animator, alleen-lezen (`Player.Core`). | [PlayerAPI](./player-api#core-parameters) |
+| `ABI_RC.API.AvatarAPI` | `LocalAvatar`, `CurrentAvatar`. | [AvatarAPI](./avatar-api) |
+| `ABI_RC.API.Avatar` | Eén avatar. ID, speler die de avatar draagt, hoogte, bones, Animator-parameters en afbeelding. | [AvatarAPI](./avatar-api#avatar) |
+| `ABI_RC.API.InstancesAPI` | `InstanceID`, `InstanceName`, `InstancePrivacy`, `IsConnected`, `IsHomeInstance`, `Ping`. | [InstancesAPI](./instances-api) |
+| `ABI_RC.API.SpawnableAPI` | `AllSpawnables`, `MySpawnables`, `OthersSpawnables`. | [SpawnableAPI](./spawnable-api) |
+| `ABI_RC.API.Spawnable` | Eén prop. ID's, de speler die de prop heeft gespawnd, hoofdobject en afbeelding. | [SpawnableAPI](./spawnable-api#spawnable) |
+| `ABI_RC.API.WorldAPI` | `CurrentWorld`. | [WorldAPI](./world-api) |
+| `ABI_RC.API.World` | `WorldID` en de afbeelding. | [WorldAPI](./world-api#world) |
+| `ABI_RC.API.DebugAPI` | `RuntimeGizmos`. | [DebugAPI](./debug-api) |
+| `ABI_RC.API.RuntimeGizmosAPI` | Gizmo's voor lijnen, pijlen, vormen, colliders, meshes en tekst. | [DebugAPI](./debug-api#runtimegizmos) |
+| `ABI_RC.Scripting.Persistence.PersistenceCollection` | De globale variabele `Storage`, met `Public`, `Private` en `GetPublicStorage`. | [Opslag](./storage) |
+| `ABI_RC.Scripting.Persistence.BasePersistentStorage` | Gedeelde basisklasse voor opslag. | [Opslag](./storage#bin-members) |
+| `ABI_RC.Scripting.Persistence.PublicPersistentStorage` | Openbare opslag. Onversleutelde JSON die andere content kan lezen. | [Opslag](./storage#public-bin) |
+| `ABI_RC.Scripting.Persistence.PrivatePersistentStorage` | Privéopslag. Versleuteld en alleen toegankelijk voor de eigenaar. | [Opslag](./storage#private-bin) |
+| `ABI_RC.Scripting.Persistence.PublicPersistentStorageReadonly` | Alleen-lezen toegang tot de openbare opslag van een andere asset. | [Opslag](./storage#read-only-public-bin) |
+
+## `System`
+
+```lua
+System = require("System")
+```
+
+| Type met wrapper | Overzicht |
+| --- | --- |
+| `System.ValueType` | Basistype van .NET-waardetypen. Door deze registratie kun je Unity-structs aan Lua doorgeven en weer terugkrijgen. Dit type heeft zelf geen leden. |
+
+## `CVR`
+
+```lua
+CVR = require("CVR")
+```
+
+| Type met wrapper | Overzicht |
+| --- | --- |
+| `ABI_RC.Core.InteractionSystem.ControllerRay` | Interactiestraal voor controller of desktop, met transform, richting, de straal van de andere hand en de gebruikelijke componentleden. |
+| `ABI_RC.Core.CVRLayers` | Statische laagindices die CVR gebruikt, zoals `CVR.CVRLayers.PlayerNetwork`, `PlayerLocal`, `MirrorReflection`, `UI` en de lagen `CVRContent1` tot en met `CVRContent16`. Combineer ze met `bit32.lshift` tot laagmaskers. |
+
+De module stelt ook twee enums rechtstreeks beschikbaar.
+
+| Enum | Waarden |
+| --- | --- |
+| `CVR.CVRContentType` | `Avatar`, `World`, `Spawnable`. Gebruikt door `Storage.GetPublicStorage`. |
+| `CVR.CVRHand` | De hand waarmee de interactie plaatsvindt. |
+
+## `TextMeshPro`
+
+```lua
+TMP = require("TextMeshPro")
+```
+
+| Type met wrapper | Overzicht |
+| --- | --- |
+| `TMP_Text` | Basisklasse voor tekst met `text`, `fontSize`, `fontStyle`, `color`, `alignment`, eigenschappen voor tussenruimte, `richText`, `maxVisibleCharacters`, `maxVisibleWords`, `maxVisibleLines`, `pageToDisplay`, `margin`, `textInfo`, voorkeursafmetingen en gerenderde afmetingen, `ForceMeshUpdate` en `SetText`. |
+| `TMPro.TextMeshPro` | Tekstcomponent in wereldruimte. Erft alles hierboven. |
+| `TextMeshProUGUI` | Tekstcomponent voor uGUI. Erft alles hierboven. |
+
+Bij `SetText(string)` is de vlag `syncTextInputBox` vervallen. De andere overloads voegen maximaal acht getallen met opmaak in de tekst in of nemen een `StringBuilder` of een array met tekens aan.
+
+## Hulpfuncties voor componenten
+
+Elke wrapper voor een `Component` of `GameObject` krijgt functies uit `ABI.Scripting.CVRSTL.StaticOverrides.ComponentHelpers` in `Assembly-CSharp.dll` waarmee je componenten op typenaam opzoekt. Geef de volledige typenaam als tekenreeks mee, bijvoorbeeld `"UnityEngine.Transform"` of `"TMPro.TextMeshPro"`.
+
+| Methode | Geeft terug |
+| --- | --- |
+| `GetComponent(typeName)` | De eerste component van dat type, of `nil`. |
+| `GetComponentInChildren(typeName, includeInactive)` | De eerste passende component op het object of op een van zijn onderliggende objecten. |
+| `GetComponentInParent(typeName, includeInactive)` | De eerste passende component op het object of op een van zijn bovenliggende objecten. |
+| `GetComponents(typeName)` | Een array met componenten die elk een wrapper hebben. |
+| `GetComponentsInChildren(typeName, includeInactive)` | Een array met passende componenten op het object en zijn onderliggende objecten. |
+| `GetComponentsInParent(typeName, includeInactive)` | Een array met passende componenten op het object en zijn bovenliggende objecten. |
+| `TryGetComponent(typeName)` | `true` en de component, of `false` en `nil`. |
+
+`includeInactive` is optioneel en staat standaard op `false`. Als de functie de typenaam niet kan vinden, schrijft ze een waarschuwing naar het logbestand van het script en geeft ze `nil` of een lege array terug. In het [recept voor het opzoeken van componenten](../recipes/getting-components) vind je voorbeelden.
+
+## `CVR.Network` (verwijderd)
+
+Oudere builds van het spel hadden een module `CVR.Network` met `IncomingScriptNetworkMessage`, `OutgoingScriptNetworkMessage` en `SubscribeToScriptMessages`. In de huidige build registreert die module geen typen en geeft `require("CVR.Network")` de waarde `nil` terug. Lua heeft daardoor geen netwerk-API.
+
+## Zie ook
+
+Onder [Globale variabelen](./globals) zie je wat zonder `require` beschikbaar is. [Context en rechten](./context-and-permissions) beschrijft de toegangscontrole voor elk lid. Onder [Gebeurtenissen](./events) staan de Unity- en CVR-gebeurtenissen die je script ontvangt.

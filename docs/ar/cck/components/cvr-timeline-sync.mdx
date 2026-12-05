@@ -1,0 +1,20 @@
+---
+title: "CVR Timeline Sync"
+description: "مكوّن قديم وفارغ لمزامنة Timeline، يخفيه CCK وتزيله اللعبة عند التحميل."
+source: "ABI.CCK.Components.CVRTimelineSync (Assembly-CSharp.dll)"
+sourceHash: "30a79c9e44f9"
+---
+
+يحتفظ CCK بالمكوّن الفارغ CVR Timeline Sync حتى تظل المشاهد القديمة قابلة للتحميل. لا ينفّذ المكوّن أي إجراء، وتزيله اللعبة من المحتوى عند تحميله.
+
+<Badge text="Not whitelisted" variant="caution" />
+
+## الحالة
+
+صنف المكوّن في CCK بلا حقول، ويُسجّل باستخدام `[AddComponentMenu("")]`، لذا لا يظهر في قائمة Add Component رغم أنه لا يحمل وسم `Deprecated`. وفي اللعبة، لا يحتوي الصنف إلا على الدالة الفارغة `Start`. يزيل مرشّح المحتوى المكوّن عند التحميل لعدم وجود قاعدة تسمح به.
+
+لمزامنة الحالة، استخدم [CVR Object Sync](cvr-object-sync) أو نصًا برمجيًا.
+
+## المصدر
+
+`ABI.CCK.Components.CVRTimelineSync` في `Assembly-CSharp.dll`.

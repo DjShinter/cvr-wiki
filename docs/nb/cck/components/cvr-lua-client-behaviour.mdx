@@ -1,0 +1,71 @@
+---
+title: "CVR Lua Client Behaviour"
+description: "Knytter et Lua-skript til en rekvisitt, avatar eller verden og kjører det på klienten, der det mottar livssyklus-, inndata- og CVR API-hendelser."
+tags: [cck, components, lua, scripting]
+source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
+sourceHash: "d3df66cb1742"
+---
+
+Med CVR Lua Client Behaviour kan du knytte en Lua-skriptressurs til en avatar, rekvisitt eller verden. Skriptet kjører på klienten. Spillet kaller hendelsesfunksjonene fra Unity og ChilloutVR som du har definert i skriptet, for eksempel `Start`, `Update` eller `OnPlayerJoined`.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+I komponentmenyen heter den **ChilloutVR/CVR Lua ClientBehaviour**. Den arver fra `CVRBaseLuaBehaviour` og implementerer `IStateMachineCallbackReceiver`, så skriptet får også tilbakekall fra tilstandsmaskinen til Animator.
+
+:::note
+Her finner du feltene til komponenten og hendelsene du kan håndtere i skriptet. Hvis du vil lære å skrive Lua-skript, kan du gå til [Lua-delen](/lua) og begynne med [Hello World](/lua/hello-world).
+:::
+
+## Felt
+
+| Navn | Type | Standardverdi | Beskrivelse |
+| --- | --- | --- | --- |
+| `asset` | `CVRLuaScript` | ingen | Skriptressursen som skal kjøres. Feltet er påkrevd. `CVRLuaScript` er et ScriptableObject som inneholder skriptteksten (`m_ScriptText`) og stien til kildefilen (`m_ScriptPath`). |
+| `localOnly` | `bool` | `true` | Deklarert i basisklassen og kan ikke animeres med nøkkelbilder. På avatarer kjører skriptet bare på klienten til den som bruker avataren. På rekvisitter kjører det bare på klienten til spilleren som satte ut objektet. Verdener ignorerer feltet foreløpig. |
+| `boundObjects` | `BoundObject[]` | tom | Deklarert i basisklassen. Skriptet får disse parene av navn og objekter ved oppstart. |
+
+### BoundObject
+
+| Navn | Type | Beskrivelse |
+| --- | --- | --- |
+| `name` | `string` | Nøkkelen skriptet bruker til å slå opp objektet. |
+| `boundThing` | `UnityEngine.Object` | Et valgfritt Unity-objekt, for eksempel et GameObject, en komponent, en Animator eller en lydkilde. |
+
+## Støttede hendelsesfunksjoner
+
+Skriptet ditt kan implementere Lua-funksjonene nedenfor. De følger navnene på meldingene i Unity, med noen ekstra funksjoner for ChilloutVR.
+
+| Gruppe | Funksjoner |
+| --- | --- |
+| Livssyklus | `Awake`, `Start`, `OnDestroy`, `Update`, `FixedUpdate`, `LateUpdate`, `OnEnable`, `OnDisable`, `OnApplicationQuit`, `OnApplicationPause`, `OnApplicationFocus` |
+| Kollisjon | `OnCollisionEnter`, `OnCollisionExit`, `OnCollisionStay`, `OnCollisionEnter2D`, `OnCollisionExit2D`, `OnCollisionStay2D` |
+| Trigger | `OnTriggerEnter`, `OnTriggerExit`, `OnTriggerStay`, `OnTriggerEnter2D`, `OnTriggerExit2D`, `OnTriggerStay2D` |
+| Kontroller og ledd | `OnControllerColliderHit`, `OnJointBreak`, `OnJointBreak2D` |
+| Grensesnitt og Transform | `OnCanvasGroupChanged`, `OnRectTransformRemoved`, `OnRectTransformDimensionsChange`, `OnTransformChildrenChanged`, `OnTransformParentChanged`, `OnBeforeTransformParentChanged` |
+| Mus | `OnMouseDown`, `OnMouseEnter`, `OnMouseDrag`, `OnMouseExit`, `OnMouseOver`, `OnMouseUp`, `OnMouseUpAsButton` |
+| Animator | `OnAnimatorMove`, `OnAnimatorIK` |
+| Gjengivelse | `OnRenderImage`, `OnPostRender`, `OnPreCull`, `OnPreRender`, `OnRenderObject`, `OnWillRenderObject`, `OnBecameVisible`, `OnBecameInvisible` |
+| Partikler | `OnParticleCollision`, `OnParticleSystemStopped`, `OnParticleTrigger`, `OnParticleUpdateJobScheduled` |
+| CVR API | `OnPlayerJoined`, `OnPlayerLeft`, `OnInstanceConnected`, `OnInstanceDisconnected`, `OnInstanceConnectionLost`, `OnInstanceConnectionRecovered`, `OnLocalPlayerAvatarLoaded`, `OnLocalPlayerAvatarClear`, `OnRemotePlayerAvatarLoaded`, `OnRemotePlayerAvatarClear`, `OnSpawnableCreated`, `OnSpawnableDestroyed` |
+| VR-modus | `OnPreVRModeSwitch`, `OnPostVRModeSwitch`, `OnFailedVRModeSwitch` |
+| Etter oppdatering | `OnPostFixedUpdate`, `OnPostUpdate`, `OnPostLateUpdate` |
+| Tilstandsmaskin | `OnStateMachineEnter`, `OnStateMachineExit` |
+| Gizmo under kjøring | `OnDrawRuntimeGizmos`. Hvis du definerer funksjonen, legger komponenten til en `RuntimeGizmo` som kaller den fra `LateUpdate` i en kontekst for tegning av gizmoer. |
+
+CVR API-hendelser og kollisjonshendelser gir skriptet tilgang til Unity-typene gjennom innkapslede `_LUAINSTANCE_*`-objekter som `_LUAINSTANCE_ScriptedPlayer`, `_LUAINSTANCE_ScriptedCollision` og `_LUAINSTANCE_ScriptedRenderTexture`. Lua API-dokumentasjonen beskriver hva hver av disse typene gir tilgang til.
+
+## Kjøring
+
+Spillet registrerer hendelseslytterne i `Start` og fjerner dem i `OnDestroy`. Det registrerer bare en lytter hvis skriptet definerer den tilhørende funksjonen.
+
+Hvert hendelseskall har en tidsgrense på 1000 ms. Innlasting og første kjøring av skriptet har en tidsgrense på 5000 ms. Hvis skriptet overskrider en av grensene, merker spillet det som krasjet.
+
+Du kan ikke kalle en Unity-hendelsesfunksjon selv. Hvis du for eksempel kaller `Update()` fra Lua, får du feilmeldingen "Game Event function, and can't be manually called!".
+
+## Relatert
+
+Se [CVR Spawnable](cvr-spawnable), [CVR World](cvr-world) og [CVR Avatar](cvr-avatar).
+
+## Kilde
+
+`ABI.CCK.Components.CVRLuaClientBehaviour`, `ABI.CCK.Components.CVRBaseLuaBehaviour` og `ABI.CCK.Components.ScriptableObjects.CVRLuaScript` i `Assembly-CSharp.dll`.

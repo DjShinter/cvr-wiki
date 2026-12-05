@@ -1,0 +1,110 @@
+---
+title: "CVR World"
+description: "Hovedkomponenten for hver verden du laster opp. Den styrer startpunkter, høydegrensen for gjenoppliving og referansekameraet, og har valgfrie innstillinger for regler, bevegelse, tyngdekraft og kollisjoner."
+tags: [cck, components, world]
+source: "ABI.CCK.Components.CVRWorld (Assembly-CSharp.dll)"
+sourceHash: "6731adc1e799"
+---
+
+Hver verden trenger nøyaktig én `CVRWorld`. Komponenten bestemmer hvor spillere dukker opp og gjenopplives, og hvilke kamerainnstillinger de får. Slå på Use Advanced Settings hvis du også vil styre reglene, bevegelsesverdiene, tyngdekraften og kollisjonsmatrisen for lag i verdenen.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+Når du redigerer komponenten, legger den til en [CVR Asset Info](cvr-asset-info) av typen World på samme GameObject. Spillet krever også denne komponenten. `CVRWorld` har kjørerekkefølgen `int.MinValue` og initialiseres dermed før andre skript. Har scenen to slike komponenter, fjerner spillet den overflødige.
+
+## Generelle innstillinger
+
+| Navn | Type | Standardverdi (CCK) | Beskrivelse |
+| --- | --- | --- | --- |
+| `referenceCamera` | `GameObject` | ingen | Spillet kopierer innstillingene og lytterkomponentene for Steam Audio fra dette kameraet til spillerkameraene. Uten et referansekamera brukes standardinnstillingene. |
+| `spawns` | `GameObject[]` | tom | Startpunkter med posisjon og rotasjon. Tomme oppføringer fjernes ved innlasting. Hvis ingen startpunkter gjenstår, brukes posisjonen og rotasjonen til `CVRWorld`. |
+| `spawnRule` | `SpawnRule` | `Random` | `Sequential` (1) eller `Random` (2). |
+| `spawnRadius` | `float` | `0.5` | Tilfeldig forskyvning rundt startpunktet. Verdien settes til `0.5` når du legger til komponenten. Minste verdi er 0. |
+| `respawnHeightY` | `int` | `-25` | Spillere som faller under denne Y-verdien i verdenskoordinater, gjenopplives. Se nedenfor. |
+| `objectRespawnBehaviour` | `RespawnBehaviour` | `Respawn` | Beregnet på objekter under høydegrensen for gjenoppliving. Valgene er `Respawn` (1) og `Destroy` (2). Det gjeldende spillbygget leser ikke feltet. |
+
+Feltet `portalReferenceTransform` brukes bare til forhåndsvisning av portaler i editoren. Hvis feltet er tomt, bruker forhåndsvisningen det første startpunktet. Hvis det heller ikke finnes et startpunkt, brukes verdensobjektet.
+
+:::note
+Spillets egen klasse initialiserer feltene med andre verdier (`-100` og `Destroy`). De gjelder bare for innhold der feltene aldri ble serialisert. Alt innhold som bygges med gjeldende CCK, bruker verdiene ovenfor.
+:::
+
+Spillerkontrolleren sammenligner `respawnHeightY` med høyden én meter under det laveste startpunktet (eller én meter under `y = 0` hvis det ikke finnes startpunkter). Den laveste av verdiene blir høydegrensen for gjenoppliving. Plasser startpunktene litt over bakken.
+
+## Verdensregler under avanserte innstillinger
+
+Disse reglene gjelder bare når `useAdvancedSettings` er på. Med standardinnstillingene kan spillerne fly, sette ut rekvisitter og plassere portaler. Spillet viser navneskilt og bruker standardprofilen for utheving og standard kollisjonsmatrise.
+
+| Navn | Type | Standardverdi | Beskrivelse |
+| --- | --- | --- | --- |
+| `useAdvancedSettings` | `bool` | `false` | Slår på de avanserte innstillingene. |
+| `allowSpawnables` | `bool` | `true` | Spillerne kan sette ut rekvisitter. |
+| `allowPortals` | `bool` | `true` | Spillerne kan plassere portaler. |
+| `allowFlying` | `bool` | `true` | Spillerne kan fly. Slår du av feltet, settes spillere som flyr, ned på bakken igjen. |
+| `showNamePlates` | `bool` | `true` | Viser spillernes navneskilt. |
+| `enableZoom` | `bool` | `true` | Zoom i skrivebordsmodus. Gjelder også når avanserte innstillinger er av. |
+| `enableDepthNormals` | `bool` | `false` | Beregnet på gjengivelse av dybdenormaler til shadere. Det gjeldende spillbygget leser ikke feltet. |
+| `allowExtremeFarClippingPlane` | `bool` | `false` | Kopierer det fjerne klippeplanet fra referansekameraet uten den vanlige øvre grensen. Feltet het tidligere `allowCustomFarClippingPlane`. |
+| `highlightProfile` | `HighlightProfile` | ingen | Highlight Plus-profil for omrisset rundt interaktive objekter. Feltet vises bare hvis Highlight Plus-tillegget er installert. Uten en egen profil brukes standardprofilen. |
+
+Spillmenyen viser hvilke regler som gjelder, for eksempel om flyging, rekvisitter, portaler, navneskilt eller zoom er slått av, eller om fysikken er endret.
+
+`enableBuilder` serialiseres fortsatt, men feltet er skjult og ute av bruk. Det gamle feltet `fov` er fjernet. Spilleren kan nå justere synsfeltet i tilgjengelighetsinnstillingene.
+
+## Bevegelse og tyngdekraft under avanserte innstillinger
+
+| Navn | Standardverdi | Beskrivelse |
+| --- | --- | --- |
+| `baseMovementSpeed` | `2` | Gangfart. |
+| `sprintMultiplier` | `2` | Fartsfaktor ved sprint. |
+| `strafeMultiplier` | `1` | Fartsfaktor for sideveis bevegelse. |
+| `crouchMultiplier` | `0.5` | Fartsfaktor når spilleren sitter på huk. |
+| `proneMultiplier` | `0.3` | Fartsfaktor når spilleren ligger flatt. |
+| `flyMultiplier` | `5` | Fartsfaktor ved flyging. |
+| `inAirMovementMultiplier` | `1` | Faktor for hvor mye spilleren kan styre bevegelsen i lufta. |
+| `jumpHeight` | `1` | Hoppimpuls. |
+| `airFriction` | `0.3` | Friksjon når spilleren er i lufta, faller eller svever uten tyngdekraft. |
+| `gravity` | `18` | Tyngdekraft for spillere. |
+| `objectGravity` | `9.81` | Tyngdekraft for fysikkobjekter. Setter også `Physics.gravity`. |
+| `playerGravityAlignmentMode` | `Auto` | Standard for hvordan spillere rettes inn etter tyngdekraften. Valgene er de samme som for [Gravity Zone](gravity-zone). |
+| `playerGravityCustomAlignmentValue` | `0` | Grader per sekund i modusen `Custom`. Verdien begrenses til intervallet fra 0 til 3600. |
+
+Hvis en av verdiene er NaN eller uendelig, logger spillet en advarsel og bruker standardverdiene for alle feltene. Hvis en verdi avviker fra standardverdien, merker spillet verdenen som en verden med endret fysikk.
+
+## Kollisjonsmatrise under avanserte innstillinger
+
+| Navn | Type | Beskrivelse |
+| --- | --- | --- |
+| `useCustomCollisionMatrix` | `bool` | Slår på den egendefinerte matrisen `collisionMatrix`. |
+| `collisionMatrix` | `List<CVRCollisionListWrapper>` | Trekantet tabell som viser hvilke lag som kolliderer med innholdslagene 16 til 31. Alle verdiene er `true` som standard. |
+
+`CaptureCollisionMatrix()` fyller tabellen med prosjektets gjeldende fysikkinnstillinger. Oppsettet for kollisjoner med lag 8 (den lokale spilleren) oppdaterer også spillerkontrollerens kollisjonslag. Med standardmatrisen går objekter på lag 5 og 15 gjennom objekter på lag 16 til 31.
+
+## Objektkatalog
+
+`objectCatalogCategories` (`List<CVRObjectCatalogCategory>`) og `objectCatalogEntries` (`List<CVRObjectCatalogEntry>`) inneholder katalogdata for byggeverktøyet. Selve verktøyet er slått av (`enableBuilder` er ute av bruk).
+
+## Metoder
+
+Hver av disse metodene endrer sin verdi og kaller deretter `ApplyMovementSettings()`. Slik kan du justere bevegelse mens spillet kjører, via en UnityEvent, en [CVR Interactable](cvr-interactable) eller et skript.
+
+`SetBaseMovementSpeed`, `SetSprintMultiplier`, `SetStrafeMultiplier`, `SetCrouchMultiplier`, `SetProneMultiplier`, `SetFlyMultiplier`, `SetInAirMovementMultiplier`, `SetJumpHeight`, `SetAirFriction`, `SetGravity`, `SetObjectGravity`, `SetPlayerGravityAlignmentMode(int)`, `SetPlayerGravityCustomAlignmentValue`.
+
+Spillbygget har disse metodene i tillegg.
+
+| Metode | Beskrivelse |
+| --- | --- |
+| `ApplyMovementSettings()` | Bruker bevegelsesverdiene og tyngdekraften på nytt. |
+| `SetPlayerRemotePlayerVisibility(bool)` | Viser eller skjuler andre spillere. |
+| `SetPlayerPropVisibility(bool)` | Viser eller skjuler rekvisitter. |
+| `GetVideoPlayer(...)`, `RegisterVideoPlayer`, `UnregisterVideoPlayer`, `ClearRegisteredVideoPlayers`, `ReannounceVideoPlayers` | Holder oversikt over instanser av [CVR Video Player](cvr-video-player). |
+| `GetRespawnHeight()`, `GetSafeRespawnHeight()` | Gir de beregnede høydegrensene for gjenoppliving. |
+| `GetReferenceCamera()` | Gir `Camera` på `referenceCamera`, hvis det finnes (CCK). |
+
+## Se også
+
+Se [CVR Asset Info](cvr-asset-info), [CVR Portal Marker](cvr-portal-marker), [Gravity Zone](gravity-zone) og [CVR Warp Point](cvr-warp-point).
+
+## Kilde
+
+Komponenten er `ABI.CCK.Components.CVRWorld` i `Assembly-CSharp.dll`.

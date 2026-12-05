@@ -1,0 +1,71 @@
+---
+title: "CVR Movement Driver"
+description: "Liikuttaa Rigidbody-komponenttia jalkojen varassa kulkevana olentona tai ajoneuvona CVR Leg -komponenttien ja PID-nopeudensäädön avulla."
+tags: [cck, components, locomotion, physics]
+source: "ABI.CCK.Components.CVRMovementDriver (Assembly-CSharp.dll)"
+sourceHash: "b6ef8e32b8e9"
+---
+
+CVR Movement Driver liikuttaa Rigidbody-komponenttia kiihdytys-, sivuttaisliike- ja ohjaussyötteiden mukaan. PID-säätimet muuttavat nopeutta asteittain, ja [CVR Leg -komponentit](cvr-leg) kannattelevat runkoa. Jos komponentin alla on ohjaimet lukitseva istuin, siinä istuva pelaaja voi ajaa omilla ohjaimillaan.
+
+<Badge text="Whitelisted: Props" variant="success" />
+
+Samassa GameObjectissa on oltava [Rigidbody](https://docs.unity3d.com/ScriptReference/Rigidbody.html) (`[RequireComponent(typeof(Rigidbody))]`). Komponentilla ei ole omaa kohtaa **Add Component** -valikossa, joten lisää se nimellä.
+
+## Kentät
+
+### Käyttöönotto
+
+| Nimi | Tyyppi | Oletus | Kuvaus |
+|------|--------|--------|--------|
+| `Legs` | `List<CVRLeg>` | tyhjä | Jalat, jotka kohdistavat tukivoimansa tähän Rigidbody-komponenttiin jokaisella fysiikka-askeleella. |
+
+### Nopeus
+
+| Nimi | Tyyppi | Oletus | Kuvaus |
+|------|--------|--------|--------|
+| `MaxForwardSpeed` | `float` | `10` | Huippunopeus eteenpäin metreinä sekunnissa. |
+| `MaxBackwardSpeed` | `float` | `10` | Huippunopeus taaksepäin metreinä sekunnissa. |
+| `MaxSidewaysSpeed` | `float` | `10` | Sivuttaisliikkeen huippunopeus paikallisella X-akselilla metreinä sekunnissa. |
+| `timeToTopSpeed` | `float` | `2` | Aika sekunteina, jossa tavoitenopeus nousee nollasta huippunopeuteen. |
+| `timeToZeroSpeed` | `float` | `1` | Aika sekunteina, jossa tavoitenopeus palaa nollaan, kun syöte lakkaa. |
+| `steerForce` | `float` | `100` | Vääntömomentti paikallisen pystyakselin ympäri ohjaussyötteen yksikköä kohti. |
+
+### Syöte
+
+| Nimi | Tyyppi | Oletus | Kuvaus |
+|------|--------|--------|--------|
+| `inputAccelerate` | `float` | `0` | Välillä `-1` ja `1`. Positiivinen arvo ajaa eteenpäin, negatiivinen taaksepäin. |
+| `inputSteering` | `float` | `0` | Välillä `-1` ja `1`. Käytetään suoraan vääntömomenttiin. |
+| `inputStrafe` | `float` | `0` | Välillä `-1` ja `1`. Sivuttaisliike. |
+| `useDefaultCarControls` | `bool` | `false` | Lukee syötteet istuimella istuvalta paikalliselta pelaajalta. Katso seuraava osio. |
+
+Voit asettaa syötteet animaatiolla, [CVR Interactable](cvr-interactable) -komponentilla tai skriptillä.
+
+## Ohjaus istuimelta
+
+Kun ohjaimet lukitseva istuin on tässä GameObjectissa tai sen lapsiobjektissa, istuin rekisteröityy kuljettajan paikaksi. Jos istuimia on useita, ensimmäinen saa ohjauksen. Kun `useDefaultCarControls` on päällä, komponentti päivittää syötteet joka ruudulla paikallisen pelaajan istuessa sillä paikalla.
+
+| Syöte | Mistä arvo tulee |
+|-------|------------------|
+| `inputAccelerate` | Kiihdytyssyöte, josta vähennetään jarrusyöte. |
+| `inputSteering` | Ohjaussyöte. |
+| `inputStrafe` | VR:ssä katselusuuntaa ohjaavan tatin X-akseli. Työpöytätilassa `Q` vie vasemmalle ja `E` oikealle. |
+
+## Toiminta
+
+Jokaisella `FixedUpdate`-kutsulla komponentti tekee seuraavat vaiheet.
+
+1. Muuntaa Rigidbody-komponentin nopeuden paikalliseen koordinaatistoon.
+2. Kutsuu metodia `ApplyForce` jokaiselle listan `Legs` jalalle ja antaa metodille tämän Rigidbody-komponentin.
+3. Säätää eteenpäin- ja sivuttaisliikkeen tavoitenopeuksia erikseen kohti arvoa `input * max speed` ajassa `timeToTopSpeed`. Tavoitenopeus palaa kohti nollaa ajassa `timeToZeroSpeed`, kun kyseinen syöte on `0`.
+4. Laskee tavoitenopeuden ja nykyisen nopeuden erosta voiman PID-säätimellä ja kertoo sen Rigidbody-komponentin massalla. Kummallakin akselilla on oma säädin kiihdytykselle ja jarrutukselle. Säätimen lähtö rajataan välille `-10..10`.
+5. Kohdistaa voiman maailmakoordinaatistossa ja vääntömomentin `inputSteering * steerForce` akselin `transform.up` ympäri.
+
+## Katso myös
+
+Katso [CVR Leg](cvr-leg), [CVR Movement Parent](cvr-movement-parent), [CVR Nav Controller](cvr-nav-controller) ja [CVR Wheel Hub Controller](cvr-wheel-hub-controller).
+
+## Lähde
+
+`ABI.CCK.Components.CVRMovementDriver` ja `ABI_RC.Core.InteractionSystem.CVRSeat` ovat kirjastossa `Assembly-CSharp.dll`.

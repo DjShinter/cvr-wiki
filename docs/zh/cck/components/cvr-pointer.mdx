@@ -1,0 +1,44 @@
+---
+title: "CVR Pointer"
+description: "将一个 Transform 标记为交互指针，可激活 Advanced Avatar Settings 触发器、切换状态触发器和可交互对象，也能参与接触检测。"
+source: "ABI.CCK.Components.CVRPointer (Assembly-CSharp.dll)"
+sourceHash: "9796a4c8069d"
+---
+
+CVR Pointer 将 GameObject 标记为可以激活触发器的指针。给它设定一个类型字符串 `type` 和一个数值 `value`。只要触发器或可交互对象接受该类型，它就能在指针进入、停留或离开时做出响应。
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+每个 GameObject 只能有一个 CVR Pointer（`DisallowMultipleComponent`）。编辑器会用一个蓝色小球表示它。
+
+## 字段
+
+| 名称 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `type` | `string` | | 自定义标签。触发器只响应类型与其允许列表匹配的指针。 |
+| `value` | `float` | `0` | 指针携带的值，触发器和接触接收器都可以读取。你可以用动画改变它，游戏会读取变化后的值。 |
+
+## 运行方式
+
+游戏在 `Start` 时将指针转换成一个或多个接触发送器（`PointerToContact.Create`）。每个发送器都带有指针的类型标签 `type` 和数值 `value`。
+
+发送器的形状取决于同一 GameObject 上的其他组件。如果有碰撞体，发送器就沿用它的形状。除非还有其他组件可能要用这个碰撞体，否则游戏会将其禁用。没有碰撞体时，游戏会使用一个小型的点状发送器。如果对象有 Particle System，粒子会通过由两个球形发送器组成的池充当指针，球的半径为 `0.5`。如果指针位于 [CVR Spawnable](cvr-spawnable) 下，它的所有者会关联到该道具。
+
+每当指针的 `value` 变化时，例如被动画修改，新值都会传给发送器。`OwnerId` 和 `SourceContentType` 是游戏创建指针时填入的运行时属性，由游戏管理即可。
+
+:::caution[MagicaCloth]
+如果指针所在的 GameObject 或其父对象上有 MagicaCloth 组件，CCK 的 Inspector 会报错，因为这可能导致指针无法正常工作。
+:::
+
+## 使用指针的组件
+
+| 组件 | 指针的用途 |
+|---|---|
+| [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) | 按允许的指针类型筛选。 |
+| [CVR Toggle State Trigger](cvr-toggle-state-trigger) | 用同样的方式筛选指针，用于切换状态的交互。 |
+| [CVR Spawnable Trigger](cvr-spawnable-trigger) | 用同样的方式筛选指针，用于更改可生成道具的同步值。 |
+| [CVR Interactable](cvr-interactable) | 指针触发器可以通过 `allowedPointer` 列表限制接受的指针。 |
+
+## 相关组件
+
+相关类型包括 `ABI.CCK.Components.CVRPointer` 和 `NAK.Contacts.PointerToContact`，均位于 `Assembly-CSharp.dll`。配置指针交互时，参见 [CVR Interactable](cvr-interactable)、[CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) 和 [CVR Toggle State Trigger](cvr-toggle-state-trigger)。

@@ -1,0 +1,36 @@
+---
+title: "Force Applicator"
+description: "Übt entlang eines lokalen Vektors eine konstante Kraft auf einen Rigidbody aus. Auf Wunsch wirkt sie nur innerhalb eines Fluid Volume."
+tags: [cck, components, physics]
+source: "ABI.CCK.Components.ForceApplicator (Assembly-CSharp.dll)"
+sourceHash: "610e3d2947d0"
+---
+
+Ein Force Applicator schiebt in jedem Physik-Tick einen Rigidbody in eine Richtung im lokalen Koordinatensystem. Damit baust du Triebwerke, Schubdüsen und Propeller. Aktiviere Only While Submerged, wenn der Schub nur wirken soll, solange die Komponente in einem [Fluid Volume](fluid-volume) liegt.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Felder
+
+| Name | Typ | Beschreibung |
+|------|-----|--------------|
+| `target` | `Rigidbody` | Rigidbody, auf den die Kraft wirkt. |
+| `forceVector` | `Vector3` | Richtung der Kraft im lokalen Koordinatensystem dieses Spielobjekts. |
+| `strength` | `float` | Multiplikator für `forceVector`. Ein negativer Wert kehrt die Kraftrichtung um. |
+| `onlyWhenSubmerged` | `bool` | Die Kraft wirkt nur, solange dieses Spielobjekt innerhalb eines Fluid Volume liegt. |
+
+## Verhalten
+
+Bei jedem `FixedUpdate` prüft die Komponente, ob `target` gesetzt ist. Bei aktivem `onlyWhenSubmerged` muss das Spielobjekt zusätzlich als eingetaucht gelten. Sind die Bedingungen erfüllt, ruft die Komponente `target.AddForceAtPosition(transform.TransformDirection(forceVector) * strength, transform.position)` auf. Die Kraft greift an der Position dieses Spielobjekts an. Verläuft ihre Wirkungslinie am Schwerpunkt des Ziels vorbei, dreht sich das Ziel zusätzlich. Richte die Komponente so aus, dass die Schubrichtung durch den Schwerpunkt verläuft, wenn du nur geradlinigen Schub willst.
+
+Trigger-Ereignisse beim Betreten und Verlassen erfassen, in welchen Flüssigkeitsbereichen sich das Objekt befindet. Dabei zählt nur der Haupttrigger eines Bereichs (`FluidVolume.IsMainTrigger`). Zerstörte Bereiche fallen bei jedem Physik-Tick aus der Liste. Wenn `onlyWhenSubmerged` aktiv ist und das Spielobjekt keinen Collider hat, fügt `Start` einen `SphereCollider` mit dem Radius `0.0125` als Trigger hinzu, damit die Ereignisse ausgelöst werden können.
+
+Die Komponente liefert Schub. Für Auftrieb verwendest du [Physics Influencer](physics-influencer).
+
+## Gizmos
+
+Im Editor zeigt eine gelbe Linie `forceVector`, skaliert mit `max(strength * 0.001, 0.25)`. Im Spiel zeigt ein gelber Gizmo-Pfeil die Kraftrichtung an. Bei negativem `strength` kehrt sich der Pfeil um.
+
+## Siehe auch
+
+Wenn du die Schwerkraft für alles in einem Bereich ändern willst, verwende [Gravity Zone](gravity-zone). Der Code steht in `ABI.CCK.Components.ForceApplicator` in `Assembly-CSharp.dll`.

@@ -1,0 +1,30 @@
+---
+title: "CVR Warp Point"
+description: "Alter Marker für Teleportziele, den das CCK für alte Szenen behält. Er ist im Menü Add Component ausgeblendet und wird vom Spiel nicht geladen."
+tags: [cck, components, world, legacy]
+source: "CVRWarpPoint (Assembly-CSharp.dll)"
+sourceHash: "84cae5c57609"
+---
+
+Mit CVR Warp Point konntest du früher einem Teleportziel in einer Welt einen Namen geben. Das CCK enthält die Klasse noch, damit es alte Szenen deserialisieren kann. Die Komponente ist im Menü Add Component ausgeblendet und hat kein Gegenstück zur Laufzeit im Spiel. Wenn du sie auf einem alten Prefab findest, kannst du sie löschen.
+
+<Badge text="Not whitelisted" variant="caution" />
+
+## Felder
+
+| Name | Typ | Beschreibung |
+| --- | --- | --- |
+| `warpPointName` | `string` | Anzeigename des Warp-Punkts. |
+| `warpPointDescription` | `string` | Beschreibung, die neben dem Namen angezeigt wird. |
+
+Im Inspector steht die Überschrift „Will teleport you to the position of this object on ui interaction.“
+
+## Verhalten
+
+Die Klasse ist mit `[AddComponentMenu("")]` versehen. In aktuellen CCK-Versionen kannst du sie daher nicht über das Menü hinzufügen. `CVRWorld` hat noch ein ausgeblendetes Array `warpPoints` (`CVRWarpPoint[]`), das nur für die Serialisierung erhalten bleibt.
+
+In den Spieldateien gibt es kein `CVRWarpPoint` und im Inhaltsfilter keine Regel dafür. Die Komponente hat daher im Spiel keine Wirkung. Verwende Spawn-Punkte in [CVR World](cvr-world) oder einen [CVR Portal Marker](cvr-portal-marker).
+
+## Quelle
+
+`CVRWarpPoint` in `Assembly-CSharp.dll`.

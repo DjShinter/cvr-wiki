@@ -1,0 +1,56 @@
+---
+title: "CVR Translatable"
+description: "Подставляет текст, текст TextMeshPro, аудиоклипы или GameObject в зависимости от языка игрока. Фильтр контента текущей сборки игры не пропускает этот компонент."
+source: "ABI.CCK.Components.CVRTranslatable (Assembly-CSharp.dll)"
+sourceHash: "b133a6c6b4cb"
+---
+
+CVR Translatable хранит варианты обычного текста, текста TextMeshPro, аудиоклипа или GameObject для разных языков и выбирает вариант по языку игры у игрока. В текущей сборке воспользоваться компонентом нельзя. Для него нет правила в фильтре контента, поэтому при загрузке контента компонент удаляется.
+
+<Badge text="Not whitelisted" variant="caution" />
+
+:::caution[Removed on load]
+`CVRTranslatable` отсутствует в правилах фильтра контента игры. Компоненты без правила уничтожаются при загрузке аватаров, предметов и миров. Компонент всё ещё есть в меню CCK и не помечен как `Deprecated`, но в текущей сборке игры он не работает.
+:::
+
+## Поля
+
+| Поле | Тип | Описание |
+|------|-----|----------|
+| `Translatables` | `List<ObjectTranslatable_t>` | По одной записи на каждую цель локализации. |
+
+### ObjectTranslatable_t
+
+| Поле | Тип | По умолчанию | Описание |
+|------|-----|--------------|----------|
+| `Type` | `TranslatableType` | `Text` | `AudioClip` (`0`), `Text` (`1`), `TextMeshPro` (`2`) или `GameObject` (`3`). |
+| `Translations` | `List<Translation_t>` | пусто | По одной записи на язык. |
+| `Text` | `Text` | | Текстовый компонент Unity UI для варианта `Text`. |
+| `TmpText` | `TMP_Text` | | Компонент TextMeshPro для варианта `TextMeshPro`. |
+| `Source` | `AudioSource` | | Источник звука для варианта `AudioClip`. |
+| `FallbackLanguage` | `string` | `en` | Запасной язык на случай, если нужного перевода нет. |
+
+Тип `TextMeshPro` и поле `TmpText` есть в CCK только при заданном символе условной компиляции `CCK_ADDIN_TRANSLATABLE_TMP`.
+
+### Translation_t
+
+| Поле | Тип | По умолчанию | Описание |
+|------|-----|--------------|----------|
+| `Language` | `string` | `en` | Код ISO 639-1. В Inspector есть раскрывающийся список из статической таблицы `CVRTranslatable.Languages` (от `ab` для абхазского до `zu` для зулу). |
+| `Text` | `string` | | Текст для `Text` и `TextMeshPro`. |
+| `Clip` | `AudioClip` | | Аудиоклип для `AudioClip`. |
+| `Object` | `GameObject` | | Объект для `GameObject`. |
+
+## Поведение в игре
+
+В игровом классе по-прежнему есть логика подстановки перевода. Для каждой записи класс ищет вариант на языке игрока. Если совпадения нет, берёт язык из `FallbackLanguage`. Действие зависит от типа записи.
+
+| `Type` | Действие |
+|--------|----------|
+| `Text` и `TextMeshPro` | Записывает текст подходящего перевода. |
+| `AudioClip` | Назначает подходящий аудиоклип в `Source` без запуска воспроизведения. |
+| `GameObject` | Активирует объект для подходящего перевода и отключает остальные. |
+
+## Исходный код
+
+`ABI.CCK.Components.CVRTranslatable` в `Assembly-CSharp.dll` и `ABI.CCK.Scripts.Editor.CCK_CVRTranslatableEditor` в `Assembly-CSharp-Editor.dll`.

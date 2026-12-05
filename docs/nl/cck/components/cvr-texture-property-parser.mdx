@@ -1,0 +1,69 @@
+---
+title: "CVR Texture Property Parser"
+description: "Leest een kleurkanaal van één pixel uit een rendertextuur en schrijft de omgerekende waarde naar een eigenschap van een andere component."
+source: "ABI.CCK.Components.CVRTexturePropertyParser (Assembly-CSharp.dll)"
+sourceHash: "b05cec57e3b2"
+---
+
+Met CVR Texture Property Parser stuur je waarden van componenten aan vanuit een rendertextuur. De parser leest één kleurkanaal van een pixel, rekent de waarde van `0` tot `1` om naar een bereik tussen een minimum en maximum, en schrijft de uitkomst naar een openbaar veld of een openbare eigenschap van een component naar keuze. Elke taak in de lijst verwerkt één pixel en één doel.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+Je vindt de component in het menu Add Component onder ChilloutVR/Texture Property Parser. Op avatars en props valt de component onder de categorie `Cameras`. Het contentfilter van een andere speler kan de parser daardoor samen met de camera's verwijderen.
+
+## Velden
+
+| Naam | Type | Standaard | Beschrijving |
+|------|------|-----------|--------------|
+| `textureType` | `TextureType` | `LocalTexture` | `LocalTexture` (`0`) leest `texture`. `GlobalTexture` (`1`) leest de globale textuur met de naam in `globalTextureName`. |
+| `texture` | `RenderTexture` | | Textuur die `LocalTexture` uitleest. |
+| `globalTextureName` | `string` | leeg | Naam van een globale textuur, bijvoorbeeld een die je instelt met een [CVR Global Shader Updater](cvr-global-shader-updater). De naam moet naar een rendertextuur verwijzen. |
+| `tasks` | `List<CVRTexturePropertyParserTask>` | leeg | De lees- en schrijftaken die de parser uitvoert. |
+
+### Velden per taak
+
+| Naam | Type | Standaard | Beschrijving |
+|------|------|-----------|--------------|
+| `x`, `y` | `int` | `0` | Pixelcoördinaten. `(0, 0)` is de pixel linksonder. |
+| `channel` | `Channel` | `r` | `r`, `g`, `b` of `a`. |
+| `minValue` | `float` | `0` | Waarde die de parser schrijft als het kanaal `0` is. |
+| `maxValue` | `float` | `1` | Waarde die de parser schrijft als het kanaal `1` is. |
+| `target` | `GameObject` | | GameObject waarop de component staat. |
+| `component` | `Component` | | Component waarnaar de parser schrijft. De Inspector toont alle componenten op `target`. |
+| `propertyName` | `string` | leeg | Openbaar veld of schrijfbare openbare eigenschap die je wilt instellen. |
+| `typeIndex` | `int` | `0` | Type van de eigenschap. Het spel bepaalt dit bij `Start`. |
+| `targetIndex` | `int` | `0` | Onderdeel van een vector of kleur waarnaar de parser schrijft. |
+
+## Ondersteunde typen eigenschappen
+
+Vóór het schrijven begrenst de parser de kanaalwaarde tot het bereik van `0` tot `1` en rekent die daarna om naar het bereik tussen `minValue` en `maxValue`. De uitkomst krijgt geen verdere begrenzing. Om de schaal om te keren, mag je `minValue` groter maken dan `maxValue`.
+
+| Type | `targetIndex` | Wat de parser schrijft |
+|------|---------------|-----------------------|
+| `float` | | Schrijft de waarde. |
+| `int` | | Zet de waarde om naar `int` en schrijft die weg. |
+| `bool` | | `true` als de waarde minstens `0.5` is. |
+| `Vector2` | `0` tot `1` | Schrijft naar X of Y. De overige onderdelen behouden hun waarde. |
+| `Vector3` | `0` tot `2` | Schrijft naar X, Y of Z. |
+| `Vector4` | `0` tot `3` | Schrijft naar X, Y, Z of W. |
+| `Color` | `0` tot `3` | Schrijft naar R, G, B of A. |
+
+:::tip[Animator parameters]
+Wil je Animator-parameters aansturen, richt dan een taak op een parameter van een [CVR Animator Driver](cvr-animator-driver).
+:::
+
+## Gedrag
+
+Bij `Start` zoekt elke taak `propertyName` op haar component op. Ze zoekt eerst naar openbare instantievelden en daarna naar schrijfbare openbare eigenschappen. Een taak doet niets als de component ontbreekt of als het doel of de component bij een prefab hoort waarvan geen instantie bestaat.
+
+De textuurparsermanager van het spel verzorgt het uitlezen. Die leest texturen asynchroon terug van de GPU (`AsyncGPUReadback`). Alle parsers die dezelfde textuur gebruiken, delen één uitlezing. Daardoor komen de waarden minstens één frame na een wijziging van de textuur aan. Op systemen zonder ondersteuning voor asynchroon teruglezen valt de manager terug op een synchrone kopie met `ReadPixels`.
+
+In de modus `GlobalTexture` zoekt de manager de globale textuur telkens opnieuw op als die verandert. Roep `SwapTexture(RenderTexture)` aan om tijdens het uitvoeren van textuur te wisselen.
+
+## Zie ook
+
+Je gebruikt de parser meestal samen met een [CVR Global Shader Updater](cvr-global-shader-updater) of een [CVR Animator Driver](cvr-animator-driver). Zie ook [CVR Global Material Property Updater](cvr-global-material-property-updater).
+
+## Bron
+
+De code bij deze pagina staat in `ABI.CCK.Components.CVRTexturePropertyParser`, `ABI.CCK.Components.CVRTexturePropertyParserTask` en `ABI_RC.Core.InteractionSystem.CVRTexturePropertyParserManager` in `Assembly-CSharp.dll`.

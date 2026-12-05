@@ -1,0 +1,90 @@
+---
+title: "Physics Influencer"
+description: "Saa Rigidbody-objektin reagoimaan Gravity Zone- ja Fluid Volume -komponentteihin. Voit säätää massakeskipistettä, nostetta, vastusta ja asennon oikaisua."
+tags: [cck, components, physics]
+source: "ABI.CCK.Components.PhysicsInfluencer (Assembly-CSharp.dll)"
+sourceHash: "ff6ae9345260"
+---
+
+Lisää maailman tai esineen Rigidbody-objektille Physics Influencer, kun haluat, että [Gravity Zone](gravity-zone) vaikuttaa sen painovoimaan ja [Fluid Volume](fluid-volume) tuottaa sille nostetta. Voit myös siirtää objektin massakeskipistettä ja pitää sen pystyssä, mistä on hyötyä esimerkiksi veneessä.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+Komponentti vaatii komponentit `Rigidbody` ja `Collider` (`RequireComponent`). Unity lisää Rigidbodyn, jos se puuttuu. Kunkin Inspector-osion otsikossa on valintaruutu, jolla otat osion käyttöön tai poistat sen käytöstä.
+
+## Massakeskipisteen siirtäminen
+
+| Kenttä | Tyyppi | Kuvaus |
+|--------|--------|--------|
+| `changeCenterOfMass` | `bool` | Ottaa osion käyttöön. |
+| `centerOfMass` | `Transform` | Lapsiobjektin Transform. `Start` siirtää Rigidbodyn massakeskipisteen sen sijaintiin. Tämä muuttaa vakautta, kiertopistettä ja välillisesti nosteen vaikutuspistettä. |
+| `updateContinuously` | `bool` | Päivittää massakeskipisteen jokaisella fysiikka-askeleella seuraamaan Transformia. |
+
+Kun `centerOfMass` on asetettu, painovoima vaikuttaa valitussa pisteessä Rigidbodyn oman keskipisteen sijaan.
+
+## Noste
+
+| Kenttä | Tyyppi | Oletus | Kuvaus |
+|--------|--------|--------|--------|
+| `enableBuoyancy` | `bool` | `false` | Ottaa osion käyttöön. |
+| `density` | `float` | | Inspector näyttää objektin tiheyden yksikössä kg/l (`mass / 1000 / volume`). Arvo on tiedoksi. |
+| `volume` | `float` | | Kaikkien törmäyttimien tilavuus kuutiometreinä. Käytetään nosteen laskemiseen. |
+| `airDrag` | `float` | `0` | Liikevastus nesteen ulkopuolella. |
+| `airAngularDrag` | `float` | `0.05` | Pyörimisvastus nesteen ulkopuolella. |
+| `fluidDrag` | `float` | `3` | Liikevastus nesteeseen uponneena. |
+| `fluidAngularDrag` | `float` | `1` | Pyörimisvastus nesteeseen uponneena. |
+
+Inspectorin Recalculate Density and Volume -painike mittaa tilavuuden asettamalla Rigidbodyn tiheydeksi 1 ja palauttaa sitten alkuperäisen massan. Sama laskenta tehdään myös metodissa `Reset`. Laske arvot uudelleen aina, kun muutat törmäyttimiä tai massaa. Fluid Volume -alueen tiheys `1` vastaa vettä. Objekti kelluu siinä, jos sen tiheys on alle `1`.
+
+## Paikallinen painovoima
+
+| Kenttä | Tyyppi | Oletus | Kuvaus |
+|--------|--------|--------|--------|
+| `enableLocalGravity` | `bool` | `false` | Ottaa käyttöön Gravity Zone -painovoiman ja kertoimen `gravityFactor`. |
+| `gravityFactor` | `float` | `1` | Objektiin vaikuttavan painovoiman kerroin. |
+| `forceAlignUpright` | `bool` | `false` | Oikaisee objektin suoraan pystyyn painovoiman suuntaa vasten jokaisella fysiikka-askeleella. |
+| `gentleAlignUpright` | `bool` | `false` | Kääntää objektia pystyyn vääntömomentilla. |
+| `gentleAlignSpeed` | `float` | `2` | Oikaisevan vääntömomentin voimakkuus. Nopeus korotetaan toiseen potenssiin. |
+| `gentleAlignStability` | `float` | `0.3` | Vaimennus. Arvo jaetaan arvolla `gentleAlignSpeed` (vähintään 0,01), jotta nykyinen pyöriminen voidaan ennakoida ja sitä voidaan vaimentaa. |
+| `gentleAlignAxis` | `Vector3` | nolla | Paikallinen akseli, jolle vääntömomentti rajataan. Nolla sallii kaikki akselit. |
+
+## Liikkuva alusta
+
+| Kenttä | Tyyppi | Kuvaus |
+|--------|--------|--------|
+| `enableMovementParent` | `bool` | Tarkoitettu siihen, että objekti voi toimia [CVR Movement Parent](cvr-movement-parent) -alustana. |
+| `ignoreForcesWhileParented` | `bool` | Tarkoitettu poistamaan komponentin voimat käytöstä, kun objekti on kiinni liikkuvassa alustassa. |
+
+:::note
+Molemmat kentät serialisoidaan. Nykyinen koontiversio ei vielä lue niitä, joten niillä ei ole vaikutusta.
+:::
+
+## Toiminta
+
+`Start` lisää [CVR Shared Physics Controller](cvr-shared-physics-controller) -komponentin, jos se puuttuu, ja merkitsee sen Physics Influencerin ohjattavaksi. Siitä lähtien Physics Influencer kohdistaa painovoiman itse jokaisella fysiikka-askeleella. Kun paikallinen painovoima on käytössä ja objekti on alueella, komponentti kertoo Gravity Zonen laskeman painovoiman kertoimella `gravityFactor`. Muussa tapauksessa se käyttää maailman objekteille määritettyä painovoimaa ja kertoo sen kertoimella `gravityFactor` vain, jos paikallinen painovoima on käytössä.
+
+Nosteen laskentaa varten komponentti muodostaa törmäyttimien rajojen sisään ruudukon vertailupisteistä (5 pistettä akselia kohden ja hieman tiheämmin suurissa objekteissa) ja siirtää pisteet törmäyttimille. Kun objekti koskettaa Fluid Volume -aluetta, komponentti tekee jokaisella fysiikka-askeleella seuraavat vaiheet järjestyksessä.
+
+1. `Depth` on kosketetun nestealueen sisällä olevien vertailupisteiden osuus. Nosteen vaikutuspiste on näiden pisteiden sijaintien keskiarvo.
+2. Uponnut massa on `volume * Depth * fluidDensity * 1000`. Komponentti lisää ensimmäisen kosketetun nestealueen virtausvoiman kerrottuna uponneella tilavuudella.
+3. Komponentti interpoloi ilman ja nesteen vastusarvojen välillä kertoimella `Depth + 0.5`. Täysi nestevastus saavutetaan, kun objekti on puoliksi uponnut.
+4. Jos uponnut massa poikkeaa Rigidbodyn massasta yli 2,5 %, komponentti kohdistaa painovoiman massakeskipisteeseen ja nosteen sen vaikutuspisteeseen. Enintään 2,5 %:n erolla kumpaakaan voimaa ei kohdisteta, joten objekti jää leijumaan.
+
+Kun objekti saapuu nestealueelle, peli luo alueen roiskehiukkasen ja sovittaa sen koon objektin mittoihin. Kun verkkosynkronointi on siirtänyt fysiikan toiselle omistajalle (`applyForces` on poissa käytöstä), komponentti ei kohdista voimia. Pelissä ajonaikaiset gizmot näyttävät massakeskipisteen, painovoiman nuolen ja voimakkuuden sekä vertailupisteet. Uponneet pisteet ovat vihreitä ja muut punaisia.
+
+## Vain luettavat ominaisuudet
+
+| Nimi | Tyyppi | Kuvaus |
+|------|--------|--------|
+| `Depth` | `float` | Uponnut osuus välillä 0 ja 1. |
+| `Submerged` | `bool` | `true`, kun objekti koskettaa vähintään yhtä Fluid Volume -aluetta. |
+| `AppliedGravity` | `Vector3` | Objektiin tällä hetkellä kohdistuva painovoima. |
+| `AppliedGravityDirection` | `Vector3` | Normalisoitu `AppliedGravity`. |
+| `TimeSinceEnter` | `float` | Sekunnit siitä, kun objekti saapui nesteeseen. |
+| `TimeSinceExit` | `float` | Sekunnit siitä, kun objekti poistui viimeisestä nestealueesta. |
+
+Metodit `GetDepth()`, `GetSubmerged()`, `GetAppliedGravity()`, `GetAppliedGravityDirection()`, `GetTimeSinceEnter()` ja `GetTimeSinceExit()` palauttavat samat arvot.
+
+## Katso myös
+
+Lisää [Force Applicator](force-applicator), kun haluat liikuttaa objektia moottorilla tai potkurilla. Physics Influencerin luokka on `ABI.CCK.Components.PhysicsInfluencer` tiedostossa `Assembly-CSharp.dll`.

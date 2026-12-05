@@ -1,0 +1,35 @@
+---
+title: "CVR Snapping Point"
+description: "Et fastgørelsespunkt til gribbare objekter og CVR Attachment, med hændelser for fastgørelse og frigørelse."
+source: "ABI.CCK.Components.CVRSnappingPoint (Assembly-CSharp.dll)"
+sourceHash: "2f9c4cec1284"
+---
+
+CVR Snapping Point er et fastgørelsespunkt, som et [CVR Pickup Object](cvr-pickup-object) kan klikke på plads i, mens du holder det, når en af objektets fastgørelsesreferencer har samme type og kommer tæt nok på. Brug det f.eks. til at sætte en genstand i en holder. Tilknyt handlinger til punktets hændelser, hvis noget skal ske, når genstanden klikker på plads eller trækkes fri.
+
+<Badge text="Whitelisted: Local avatar, Props, Worlds" variant="success" />
+
+## Felter
+
+| Navn | Type | Standard | Beskrivelse |
+|---|---|---|---|
+| `type` | `string` | | Mærke, du selv vælger. Kun fastgørelsesreferencer med en tilsvarende `allowedType` kommer i betragtning. |
+| `distance` | `float` | `0.05` | Fastgørelsesradius i meter. |
+| `onSnapped` | `UnityEvent` | | Kaldes, når et gribart objekt eller en CVR Attachment fastgøres til punktet. |
+| `onReleased` | `UnityEvent` | | Kaldes, når det fastgjorte objekt forlader punktet. |
+
+Når du vælger punktet, viser editoren radius som en hvid kugle i trådmodel med akselinjer. En mørk kugle med en radius på 1,25 gange værdien viser, hvor objektet frigøres.
+
+## Sådan virker komponenten
+
+Ved `Start` registrerer punktet sig hos spillets `CVRSnappingPointManager`. Når du slår GameObject til eller fra, opdaterer systemet sin liste. Når objektet fjernes, afregistreres punktet.
+
+Mens du holder et gribart objekt, finder spillet det nærmeste fastgørelsespunkt med samme type, hvor en af objektets fastgørelsesreferencer er inden for punktets `distance`. Spillet retter objektet ind, så referencepunktet flugter med fastgørelsespunktet. Objektet sidder fast, indtil referencen kommer mere end `1.25 * distance` væk.
+
+`onSnapped` udløses, når objektet begynder at klikke på plads i et nyt punkt. `onReleased` udløses på det forrige punkt, når objektet flyttes væk eller fastgøres et andet sted. En [CVR Attachment](cvr-attachment), der bruger fastgørelsestypen SnappingPoint, udløser de samme hændelser. `onSnapped` udløses ved fastgørelse til et GameObject med komponenten, og `onReleased` udløses ved frigørelse.
+
+Som med andre CCK-hændelser filtrerer spillet `onSnapped` og `onReleased`, når indholdet indlæses. Spillet fjerner kald, som er forbudt eller går til objekter uden for indholdet.
+
+## Se også
+
+Koden er `ABI.CCK.Components.CVRSnappingPoint` og `ABI_RC.Core.InteractionSystem.BasePickupHandler` i `Assembly-CSharp.dll`. Du indstiller fastgørelsesreferencerne på [CVR Pickup Object](cvr-pickup-object). Se [CVR Attachment](cvr-attachment) for fastgørelse med den komponent.

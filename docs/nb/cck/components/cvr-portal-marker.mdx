@@ -1,0 +1,26 @@
+---
+title: "CVR Portal Marker"
+description: "Plasserer en permanent portal til verdenen med angitt GUID når verdenen din lastes inn."
+source: "ABI.CCK.Components.CVRPortalMarker (Assembly-CSharp.dll)"
+sourceHash: "09df69ef6297"
+---
+
+Plasser en CVR Portal Marker i verdenen din og gi den GUID-en til en annen verden. Når verdenen din lastes inn, åpner spillet en permanent portal til den andre verdenen på stedet du har merket.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Felt
+
+| Navn | Type | Beskrivelse |
+|---|---|---|
+| `worldGUID` | `string` | GUID for verdenen portalen fører til. Du finner GUID-en i den verdenens [CVR Asset Info](cvr-asset-info). |
+
+## Virkemåte
+
+I `Start` kaller spillet `CVRPortalManager.CreateWorldPortal` med markørens Transform og `worldGUID`. Spillet bruker standard portaltype og versjon, og portalen får markørens posisjon og rotasjon.
+
+For å gjøre det lettere å plassere markøren tegner editoren en magentafarget kube ved bunnen og en kule én meter over den. Begge tegnes som trådmodeller og følger skaleringen til markørens Transform.
+
+## Relatert
+
+Komponenten er `ABI.CCK.Components.CVRPortalMarker` i `Assembly-CSharp.dll`. Se også [CVR Asset Info](cvr-asset-info), [CVR World](cvr-world) og [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), den eldre markøren for avatarplattformer.

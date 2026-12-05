@@ -1,0 +1,44 @@
+---
+title: "CVR Distance LOD"
+description: "Aktiverar eller inaktiverar spelobjekt beroende på avståndet till den lokala spelaren."
+tags: [cck, components, rendering, optimization]
+source: "ABI.CCK.Components.CVRDistanceLod (Assembly-CSharp.dll)"
+sourceHash: "77cfac7be2b6"
+---
+
+CVR Distance LOD aktiverar spelobjekt när den lokala spelaren befinner sig inom ett visst avståndsintervall och inaktiverar dem utanför intervallet. Lägg upp en grupp per spelobjekt och ange ett minsta och ett största avstånd för varje grupp.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Fält
+
+| Namn | Typ | Standardvärde | Beskrivning |
+|--------------|-----------------------------|---------|-------------|
+| `distance3D` | `bool` | `false` | När fältet är på mäts avståndet i 3D. När det är av projiceras båda positionerna på planet vinkelrätt mot den lokala spelarens uppåtriktade vektor. Avståndet mäts sedan i planet, så höjdskillnader inte räknas med. |
+| `Groups` | `List<CVRDistanceLodGroup>` | tom | Avståndsintervall. |
+
+### CVRDistanceLodGroup
+
+| Namn | Typ | Beskrivning |
+|---------------|--------------|-------------|
+| `GameObject` | `GameObject` | Objektet som ska aktiveras eller inaktiveras. Tomma poster hoppas över. |
+| `MinDistance` | `float` | Intervallets nedre gräns. |
+| `MaxDistance` | `float` | Intervallets övre gräns. |
+
+Gruppens spelobjekt är aktivt när det uppmätta avståndet är `>= MinDistance` och `<= MaxDistance`. Utanför intervallet är det inaktivt. Grupperna kontrolleras var för sig, så intervallen kan överlappa eller ha luckor mellan sig.
+
+## Uppdateringsintervall
+
+Avståndet kontrolleras en gång vid `Start`, sedan en gång i sekunden via spelets schemaläggare så länge komponenten är aktiverad, och dessutom varje gång den lokala spelaren teleporterar sig. När du går över en intervallgräns kan det därför dröja upp till en sekund innan ändringen syns.
+
+## Gizmos
+
+När du markerar objektet ritar komponenten en sfär i trådmodell med radien `MaxDistance` för varje grupp. De tre första grupperna visas i grönt, gult respektive rött. Från och med den fjärde är sfärerna vita. När `distance3D` är av visas cirklar i stället för sfärer.
+
+## Se även
+
+Se [CVR Distance Constrain](cvr-distance-constrain) och [CVR Movement Parent](cvr-movement-parent).
+
+## Källa
+
+`ABI.CCK.Components.CVRDistanceLod` i `Assembly-CSharp.dll`, med grupptypen `ABI.CCK.Components.CVRDistanceLodGroup` i samma assembly.

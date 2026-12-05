@@ -1,0 +1,38 @@
+---
+title: "CVR Nav Controller"
+description: "Unity의 NavMeshAgent를 지정한 타깃으로 이동시키거나 순찰 경로를 따라 움직이게 합니다."
+source: "ABI.CCK.Components.CVRNavController (Assembly-CSharp.dll)"
+sourceHash: "ad071e3e4495"
+---
+
+CVR Nav Controller는 매 프레임 [NavMeshAgent](https://docs.unity3d.com/ScriptReference/AI.NavMeshAgent.html)의 목적지를 설정합니다. 지정한 타깃으로 에이전트를 보내거나 순찰 지점 목록을 순서대로 반복해서 돌게 할 수 있습니다.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## 필드
+
+| 이름 | 타입 | 기본값 | 설명 |
+|---|---|---|---|
+| `navMeshAgent` | `NavMeshAgent` | | 이 컴포넌트가 제어할 에이전트입니다. 지정하지 않으면 동작하지 않습니다. |
+| `navTargetList` | `Transform[]` | | 에이전트가 이동할 수 있는 타깃 목록입니다. |
+| `navTargetIndex` | `int` | `0` | `navTargetList`에서 현재 타깃의 인덱스입니다. |
+| `patrolPoints` | `Transform[]` | | 순서대로 방문할 순찰 지점입니다. |
+| `patrolPointIndex` | `int` | `0` | 현재 순찰 지점의 인덱스입니다. 순찰 중에 자동으로 다음 인덱스로 넘어가며 직접 설정할 수도 있습니다. |
+| `patrolPointCheckDistance` | `float` | `0.5` | 순찰 지점에 도착한 것으로 판단하는 거리입니다. 단위는 미터입니다. |
+| `patrolEnabled` | `bool` | `false` | 순찰 모드를 켭니다. 켜져 있는 동안은 `navTargetList`를 무시합니다. |
+
+## 동작
+
+Patrol Enabled가 켜져 있으면 매 `Update`에서 목적지를 `patrolPoints[patrolPointIndex]`로 설정합니다. CVR Nav Controller 자체의 Transform이 그 지점에서 `patrolPointCheckDistance` 이내에 들어오면 다음 인덱스로 넘어갑니다. 마지막 지점 다음에는 다시 `0`으로 돌아갑니다. 거리는 컨트롤러의 Transform을 기준으로 재므로 이 컴포넌트를 에이전트와 같은 GameObject에 붙이세요.
+
+순찰을 끄면 목적지는 `navTargetList[navTargetIndex]`가 됩니다. 이 인덱스는 자동으로 바뀌지 않으므로 애니메이션, [CVR Interactable](cvr-interactable), 스크립트로 설정하세요.
+
+현재 인덱스가 범위를 벗어나거나 비어 있는 항목을 가리키면 해당 프레임에는 목적지를 갱신하지 않습니다. 순찰 중이라면 인덱스도 다음으로 넘어가지 않습니다. 두 목록에 빈 슬롯이 없도록 하세요.
+
+## 관련 문서
+
+[CVR Movement Driver](cvr-movement-driver)와 [CVR Parameter Stream](cvr-parameter-stream)도 참고하세요.
+
+## 소스
+
+`ABI.CCK.Components.CVRNavController`는 `Assembly-CSharp.dll`에 있습니다.

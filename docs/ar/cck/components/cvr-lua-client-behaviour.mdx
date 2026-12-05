@@ -1,0 +1,71 @@
+---
+title: "CVR Lua Client Behaviour"
+description: "يربط أصل نص Lua برمجي يعمل على العميل لشخصية افتراضية أو عنصر قابل للاستدعاء أو عالم، ويتلقّى أحداث دورة الحياة والإدخال في Unity وأحداث CVR API."
+tags: [cck, components, lua, scripting]
+source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
+sourceHash: "d3df66cb1742"
+---
+
+يشغّل CVR Lua Client Behaviour أصل نص Lua برمجي على العميل لشخصية افتراضية أو عنصر قابل للاستدعاء أو عالم. تستدعي اللعبة دوال أحداث Unity وChilloutVR التي تعرّفها في نصك البرمجي، مثل `Start` أو `Update` أو `OnPlayerJoined`.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+تجده في قائمة المكوّنات باسم **ChilloutVR/CVR Lua ClientBehaviour**. يرث المكوّن من `CVRBaseLuaBehaviour` وينفّذ الواجهة `IStateMachineCallbackReceiver`، فتصل الاستدعاءات الراجعة من آلة حالات Animator إلى النص البرمجي أيضًا.
+
+:::note
+تشرح هذه الصفحة حقول المكوّن والأحداث التي يمكنك معالجتها في النص البرمجي. لتتعلّم كتابة النصوص البرمجية، راجع [قسم Lua](/lua) وابدأ بصفحة [مرحبًا بالعالم](/lua/hello-world).
+:::
+
+## الحقول
+
+| الاسم | النوع | القيمة الافتراضية | الوصف |
+|-------|-------|------------------|-------|
+| `asset` | `CVRLuaScript` | لا شيء | أصل النص البرمجي المطلوب تشغيله. الحقل إلزامي. النوع `CVRLuaScript` هو ScriptableObject يحفظ النص (`m_ScriptText`) ومسار مصدره (`m_ScriptPath`). |
+| `localOnly` | `bool` | `true` | معرّف في الصنف الأساسي ولا يقبل إطارات مفتاحية. عند تفعيله على شخصية افتراضية، يعمل النص البرمجي على عميل اللاعب الذي يرتديها فقط. وعلى عنصر قابل للاستدعاء، يعمل على عميل اللاعب الذي استدعى العنصر فقط. تتجاهله العوالم حاليًا. |
+| `boundObjects` | `BoundObject[]` | فارغ | معرّف في الصنف الأساسي. يحتوي على أزواج من الأسماء والكائنات تُمرّر إلى النص البرمجي عند بدء تشغيله. |
+
+### BoundObject
+
+| الاسم | النوع | الوصف |
+|-------|-------|-------|
+| `name` | `string` | المفتاح الذي يستخدمه النص البرمجي للعثور على الكائن. |
+| `boundThing` | `UnityEngine.Object` | أي كائن في Unity، مثل GameObject أو مكوّن أو Animator أو Audio Source. |
+
+## دوال الأحداث المدعومة
+
+يمكنك تعريف أيّ من دوال Lua التالية في نصك البرمجي. تتبع أسماؤها أسماء رسائل Unity، وتضم القائمة أيضًا دوال خاصة بـ CVR.
+
+| المجموعة | الدوال |
+|---------|-------|
+| دورة الحياة | `Awake`، `Start`، `OnDestroy`، `Update`، `FixedUpdate`، `LateUpdate`، `OnEnable`، `OnDisable`، `OnApplicationQuit`، `OnApplicationPause`، `OnApplicationFocus` |
+| التصادم | `OnCollisionEnter`، `OnCollisionExit`، `OnCollisionStay`، `OnCollisionEnter2D`، `OnCollisionExit2D`، `OnCollisionStay2D` |
+| حيّز التشغيل | `OnTriggerEnter`، `OnTriggerExit`، `OnTriggerStay`، `OnTriggerEnter2D`، `OnTriggerExit2D`، `OnTriggerStay2D` |
+| وحدة التحكّم والمفاصل | `OnControllerColliderHit`، `OnJointBreak`، `OnJointBreak2D` |
+| الواجهة وTransform | `OnCanvasGroupChanged`، `OnRectTransformRemoved`، `OnRectTransformDimensionsChange`، `OnTransformChildrenChanged`، `OnTransformParentChanged`، `OnBeforeTransformParentChanged` |
+| الفأرة | `OnMouseDown`، `OnMouseEnter`، `OnMouseDrag`، `OnMouseExit`، `OnMouseOver`، `OnMouseUp`، `OnMouseUpAsButton` |
+| Animator | `OnAnimatorMove`، `OnAnimatorIK` |
+| التصيير | `OnRenderImage`، `OnPostRender`، `OnPreCull`، `OnPreRender`، `OnRenderObject`، `OnWillRenderObject`، `OnBecameVisible`، `OnBecameInvisible` |
+| الجسيمات | `OnParticleCollision`، `OnParticleSystemStopped`، `OnParticleTrigger`، `OnParticleUpdateJobScheduled` |
+| CVR API | `OnPlayerJoined`، `OnPlayerLeft`، `OnInstanceConnected`، `OnInstanceDisconnected`، `OnInstanceConnectionLost`، `OnInstanceConnectionRecovered`، `OnLocalPlayerAvatarLoaded`، `OnLocalPlayerAvatarClear`، `OnRemotePlayerAvatarLoaded`، `OnRemotePlayerAvatarClear`، `OnSpawnableCreated`، `OnSpawnableDestroyed` |
+| وضع الواقع الافتراضي | `OnPreVRModeSwitch`، `OnPostVRModeSwitch`، `OnFailedVRModeSwitch` |
+| الأحداث اللاحقة للتحديث | `OnPostFixedUpdate`، `OnPostUpdate`، `OnPostLateUpdate` |
+| آلة الحالات | `OnStateMachineEnter`، `OnStateMachineExit` |
+| العلامات المرئية في وقت التشغيل | `OnDrawRuntimeGizmos`. إذا عرّفت هذه الدالة، يرفق المكوّن `RuntimeGizmo` ليستدعيها من `LateUpdate` ضمن سياق رسم العلامات المرئية. |
+
+تمرّر أحداث CVR API وأحداث التصادم كائنات وسيطة من أنواع `_LUAINSTANCE_*` تغلّف أنواع Unity الأصلية، مثل `_LUAINSTANCE_ScriptedPlayer` و`_LUAINSTANCE_ScriptedCollision` و`_LUAINSTANCE_ScriptedRenderTexture`. توضّح وثائق Lua API ما يتيحه كل نوع منها.
+
+## ملاحظات حول التنفيذ
+
+يُسجَّل مستمع الحدث عند `Start` ويُزال عند `OnDestroy`. ولا يُضاف المستمع إلا إذا عرّفت الدالة المقابلة له في النص البرمجي.
+
+المهلة لكل استدعاء حدث هي 1000 ملّي ثانية، ومهلة تحميل النص البرمجي وتشغيله لأول مرة هي 5000 ملّي ثانية. إذا تجاوز النص إحدى المهْلتين، تعدّه اللعبة متعطّلًا.
+
+لا يمكنك استدعاء دوال أحداث Unity بنفسك. إذا استدعيت `Update()` من Lua مثلًا، فسيظهر الخطأ "Game Event function, and can't be manually called!".
+
+## صفحات ذات صلة
+
+راجع [CVR Spawnable](cvr-spawnable) و[CVR World](cvr-world) و[CVR Avatar](cvr-avatar).
+
+## المصدر
+
+الأنواع `ABI.CCK.Components.CVRLuaClientBehaviour` و`ABI.CCK.Components.CVRBaseLuaBehaviour` و`ABI.CCK.Components.ScriptableObjects.CVRLuaScript` في `Assembly-CSharp.dll`.

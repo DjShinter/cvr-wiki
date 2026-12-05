@@ -1,0 +1,44 @@
+---
+title: "CVR Audio Driver"
+description: "Alterna entre vários clipes de áudio em um único AudioSource e pode reproduzir o novo clipe a cada troca."
+source: "ABI.CCK.Components.CVRAudioDriver (Assembly-CSharp.dll)"
+sourceHash: "f4a45163300c"
+---
+
+Com o CVR Audio Driver, um único [AudioSource](https://docs.unity3d.com/ScriptReference/AudioSource.html) pode alternar entre os clipes de uma lista. Use o componente quando precisar reproduzir vários clipes no mesmo ponto e com as mesmas configurações de áudio. Você pode escolher o clipe animando um índice ou chamando os métodos do componente por eventos de animação, objetos interativos ou Lua.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Campos
+
+| Nome | Tipo | Padrão | Descrição |
+|------|------|---------|-------------|
+| `audioSource` | `AudioSource` | | Fonte que reproduz os clipes. O clipe selecionado é atribuído a `audioSource.clip`. |
+| `audioClips` | `List<AudioClip>` | vazio | Clipes disponíveis para alternar. |
+| `selectedAudioClip` | `int` | `0` | Índice do clipe selecionado. Quando uma animação altera o índice, o componente detecta a mudança em `OnDidApplyAnimationProperties` (e em `OnValidate` no editor) e troca de clipe. |
+| `playOnSwitch` | `bool` | `true` | Reproduz o novo clipe assim que a seleção muda. |
+
+## Métodos
+
+Em Lua, você pode chamar `PlaySound`, `PlayNext`, `PlayPrev` e `SelectRandomSound` pelo módulo `CVR.CCK`.
+
+| Método | Descrição |
+|--------|-------------|
+| `PlaySound(int index)` | Seleciona o clipe de índice `index` e o reproduz se `playOnSwitch` estiver ativado. |
+| `PlaySound()` | Reproduz o clipe atual se o AudioSource estiver ativo e habilitado. |
+| `PlayNext()` | Seleciona o próximo clipe. Se estiver no último, volta ao índice `0`. Reproduz o clipe se `playOnSwitch` estiver ativado. |
+| `PlayPrev()` | Seleciona o clipe anterior. Se estiver no primeiro, volta ao último. Reproduz o clipe se `playOnSwitch` estiver ativado. |
+| `SelectRandomSound()` | Seleciona um clipe aleatório. Reproduz o clipe se `playOnSwitch` estiver ativado. |
+| `SetAudioClip(int index)` | Seleciona um clipe sem reproduzi-lo. Retorna `false` se o índice estiver fora do intervalo ou se faltar o clipe ou a fonte. Indisponível em Lua. |
+
+## Eventos de animação
+
+Para indicar o método de destino de um [AnimationEvent](https://docs.unity3d.com/ScriptReference/AnimationEvent.html), use `AnimEventPlaySound`, `AnimEventPlayNext`, `AnimEventPlayPrev` ou `AnimEventSelectRandomSound`. O jogo ainda tem `AnimEventSetAudioClip`, marcado com `[Obsolete]`. O método deixou de estar disponível no CCK e só existe para conteúdo antigo.
+
+## Veja também
+
+Veja [CVR Audio Material Parser](cvr-audio-material-parser) e [CVR Particle Sound](cvr-particle-sound).
+
+## Código-fonte
+
+`ABI.CCK.Components.CVRAudioDriver` em `Assembly-CSharp.dll`.

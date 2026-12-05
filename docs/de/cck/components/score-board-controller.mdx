@@ -1,0 +1,48 @@
+---
+title: "Score Board Controller"
+description: "Übernimmt Rundenzeit, Spielstatus, Team-Punktestände und Spielerlisten vom Game Instance Controller und zeigt sie in Unity-UI-Textfeldern an."
+tags: [cck, components, gameplay, ui, world]
+source: "ABI.CCK.Components.ScoreBoardController (Assembly-CSharp.dll)"
+sourceHash: "96ee2794f355"
+---
+
+Mit einem Score Board Controller verbindest du `Text`-Felder der älteren Unity UI mit einem [Game Instance Controller](game-instance-controller). Das Spiel schreibt dann Rundenzeit, Spielstatus, Team-Punktestände und Spielerlisten in diese Felder.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Felder
+
+| Name | Typ | Beschreibung |
+|------|-----|--------------|
+| `gameInstanceController` | `GameInstanceController` | Controller, der die Spielstandsanzeige steuert. |
+| `roundTimers` | `List<Text>` | Textfelder für die Rundenzeit im Format `mm:ss`. |
+| `roundStatus` | `List<Text>` | Textfelder für den Spielstatus. |
+| `teamElements` | `List<ScoreBoardDisplayElementsTeam>` | Ein Eintrag pro Team, in derselben Reihenfolge wie in der Liste `teams` des Controllers. |
+
+Jeder Eintrag vom Typ `ScoreBoardDisplayElementsTeam` hat diese Felder.
+
+| Name | Typ | Beschreibung |
+|------|-----|--------------|
+| `playerLists` | `List<Text>` | Spielerliste des Teams mit einem Namen pro Zeile. Vor dem Namen steht bei bereiten Spielern `[R] `, sonst `[_] `. |
+| `teamScore` | `List<Text>` | Aktueller Punktestand des Teams. |
+
+## Verhalten
+
+Die Spielstandsanzeige aktualisiert ihre Textfelder nicht selbst. Bei `Start` trägt sie sich in die Liste `ScoreBoardControllers` des Controllers ein. Ab dann aktualisiert der Controller die Textfelder, sobald sich die Teamliste, die Punktestände oder der Spielstatus ändern.
+
+Der Statustext richtet sich nach `GameInstanceController.GameStates`.
+
+| Zustand | Text |
+|---------|------|
+| `0` | `waiting for players` |
+| `5` | `ready up` |
+| `7` | `Round starting` |
+| `10` | `game in progress` |
+
+:::note
+Die Felder erwarten `UnityEngine.UI.Text` aus der älteren Unity UI. TextMeshPro-Felder lassen sich hier nicht zuweisen.
+:::
+
+## Siehe auch
+
+Für weitere Teile deines Spielaufbaus siehe [Combat System](combat-system) und [Control Point](control-point). Der Code liegt in `ABI.CCK.Components.ScoreBoardController`, `ABI.CCK.Components.ScoreBoardDisplayElementsTeam` und `ABI.CCK.Components.GameInstanceController` in `Assembly-CSharp.dll`.

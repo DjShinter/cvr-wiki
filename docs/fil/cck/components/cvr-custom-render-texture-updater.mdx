@@ -1,0 +1,35 @@
+---
+title: "CVR Custom Render Texture Updater"
+description: "Tinatawag ang Update() sa naka-assign na CustomRenderTexture nang isang beses kada frame."
+source: "ABI.CCK.Components.CVRCustomRenderTextureUpdater (Assembly-CSharp.dll)"
+sourceHash: "361ed4560a79"
+---
+
+Tinatawag ng component na ito ang [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html) sa [Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html) na in-assign mo, isang beses kada frame.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Mga field
+
+| Field                 | Uri                   | Paglalarawan |
+|-----------------------|-----------------------|-------------|
+| `customRenderTexture` | `CustomRenderTexture` | Texture na ia-update kada frame. Nilalaktawan ng laro ang update kapag wala pang naka-assign na texture. |
+| `updatePeriod`        | `float`               | (darating sa public-nightly) Bilang ng segundo sa pagitan ng mga update. Ang default ay `0`. Kapag `0` o mas mababa, kada frame pa rin ang update ng texture. |
+
+:::note[Coming in public-nightly]
+Simula build 27128313 (2026-12-03), may field na `updatePeriod` ang component. Kapag positibo ang value, hanggang isang beses lang sa bawat itinakdang pagitan ang pag-update ng texture. Sinusukat ang pagitan sa oras ng laro (`Time.time`). Puwedeng basahin ng mga Lua script ang `updatePeriod` sa anumang updater at itakda ang value nito sa updater na nasa sarili nilang content. Hindi kasama rito ang mga event script.
+:::
+
+Kapag bina-block ng content filter ng tumitingin ang mga camera para sa content na iyon, inaalis din ng filter ang component na ito (rule na `Removable.Cameras`).
+
+:::note[Coming in public-nightly]
+Simula build 27128313 (2026-12-03), kapag nag-load ang avatar o prop at binigyan ito ng laro ng sariling kopya ng Custom Render Texture, kinokopya rin ang mga material para sa update at initialization kung may tinutukoy silang render texture. Ginagamit ng mga kopyang material ang sariling mga kopya ng render texture ng content na iyon. Kung Realtime ang setting ng texture asset, inililipat ang kopya sa OnDemand. Ina-update ito ng laro mula sa root object ng content ayon sa `updatePeriod` ng texture. Hihinto ang update habang inactive ang root. Tuloy ang mga update sa parehong pagitan kahit baguhin mo sa script ang `updateMode` o `updatePeriod` ng kopya pagkatapos.
+:::
+
+## Mga kaugnay na page
+
+Tingnan ang [CVR Blitter](cvr-blitter) at [CVR Global Shader Updater](cvr-global-shader-updater).
+
+## Pinagmulan
+
+`ABI.CCK.Components.CVRCustomRenderTextureUpdater` sa `Assembly-CSharp.dll`.

@@ -1,0 +1,69 @@
+---
+title: "CVR Texture Property Parser"
+description: "Lê um canal de cor de um pixel de uma textura de renderização e grava o valor remapeado em uma propriedade de outro componente."
+source: "ABI.CCK.Components.CVRTexturePropertyParser (Assembly-CSharp.dll)"
+sourceHash: "b05cec57e3b2"
+---
+
+Com o CVR Texture Property Parser, você pode controlar valores de componentes a partir de uma textura de renderização. Ele lê um canal de cor de um pixel, converte o intervalo de `0`-`1` para a faixa entre um mínimo e um máximo e grava o resultado em um campo ou propriedade pública de qualquer componente. Cada tarefa da lista tem um pixel e um alvo.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+No menu Add Component, procure ChilloutVR/Texture Property Parser. Em avatares e props, o componente pertence à categoria removível `Cameras`, então o filtro de conteúdo de quem vê o objeto pode removê-lo junto com as câmeras.
+
+## Campos
+
+| Nome | Tipo | Padrão | Descrição |
+| --- | --- | --- | --- |
+| `textureType` | `TextureType` | `LocalTexture` | `LocalTexture` (`0`) lê `texture`. `GlobalTexture` (`1`) lê a textura global com o nome indicado em `globalTextureName`. |
+| `texture` | `RenderTexture` | | Textura que será lida com `LocalTexture`. |
+| `globalTextureName` | `string` | vazio | Nome de uma textura global, como a que um [CVR Global Shader Updater](cvr-global-shader-updater) define. O nome precisa identificar uma textura de renderização. |
+| `tasks` | `List<CVRTexturePropertyParserTask>` | vazio | Leituras e gravações a executar. |
+
+### Campos da tarefa
+
+| Nome | Tipo | Padrão | Descrição |
+| --- | --- | --- | --- |
+| `x`, `y` | `int` | `0` | Coordenadas do pixel. `(0, 0)` é o pixel no canto inferior esquerdo. |
+| `channel` | `Channel` | `r` | `r`, `g`, `b` ou `a`. |
+| `minValue` | `float` | `0` | Valor gravado quando o canal vale `0`. |
+| `maxValue` | `float` | `1` | Valor gravado quando o canal vale `1`. |
+| `target` | `GameObject` | | GameObject que contém o componente. |
+| `component` | `Component` | | Componente que recebe o valor. O Inspector lista todos os componentes de `target`. |
+| `propertyName` | `string` | vazio | Campo público ou propriedade pública que aceita escrita. |
+| `typeIndex` | `int` | `0` | Tipo da propriedade. O jogo o identifica em `Start`. |
+| `targetIndex` | `int` | `0` | Componente do vetor ou da cor que recebe o valor. |
+
+## Tipos de propriedade compatíveis
+
+Antes da gravação, o valor do canal é limitado ao intervalo de `0` a `1` e depois remapeado para a faixa entre `minValue` e `maxValue`. O remapeamento aceita limites em ordem inversa, então você pode definir `minValue` acima de `maxValue` para inverter o valor.
+
+| Tipo | `targetIndex` | Como o valor é gravado |
+| --- | --- | --- |
+| `float` | | Grava o valor. |
+| `int` | | Converte o valor para `int` e o grava. |
+| `bool` | | Grava `true` quando o valor é pelo menos `0.5`. |
+| `Vector2` | `0` a `1` | Grava em X ou Y e preserva o valor dos demais componentes. |
+| `Vector3` | `0` a `2` | Grava em X, Y ou Z. |
+| `Vector4` | `0` a `3` | Grava em X, Y, Z ou W. |
+| `Color` | `0` a `3` | Grava em R, G, B ou A. |
+
+:::tip[Animator parameters]
+Para controlar parâmetros do Animator, use um parâmetro do [CVR Animator Driver](cvr-animator-driver) como alvo da tarefa.
+:::
+
+## Comportamento
+
+Em `Start`, cada tarefa procura `propertyName` no componente. Ela verifica primeiro os campos públicos de instância e depois as propriedades públicas que aceitam escrita. A tarefa é ignorada se o componente estiver ausente ou se o alvo ou o componente pertencer a um prefab que ainda não foi instanciado.
+
+O gerenciador de leitura de texturas do jogo recupera os dados da GPU de forma assíncrona (`AsyncGPUReadback`). Ele compartilha uma única leitura por textura entre todos os componentes que a usam, então os valores chegam um ou mais quadros depois que a textura muda. Em sistemas sem suporte à leitura assíncrona, o gerenciador usa uma cópia síncrona com `ReadPixels`.
+
+No modo `GlobalTexture`, o gerenciador procura a textura global de novo sempre que ela muda. Para trocar de textura em tempo de execução, chame `SwapTexture(RenderTexture)`.
+
+## Relacionados
+
+O CVR Texture Property Parser costuma ser usado com um [CVR Global Shader Updater](cvr-global-shader-updater) ou um [CVR Animator Driver](cvr-animator-driver). Veja também [CVR Global Material Property Updater](cvr-global-material-property-updater).
+
+## Código-fonte
+
+Esta página descreve `ABI.CCK.Components.CVRTexturePropertyParser`, `ABI.CCK.Components.CVRTexturePropertyParserTask` e `ABI_RC.Core.InteractionSystem.CVRTexturePropertyParserManager` em `Assembly-CSharp.dll`.

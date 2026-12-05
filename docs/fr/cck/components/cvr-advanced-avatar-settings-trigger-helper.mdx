@@ -1,0 +1,24 @@
+---
+title: "CVR Advanced Avatar Settings Trigger Helper"
+description: "Composant auxiliaire vide et obsolète pour les déclencheurs de paramètres avancés de l’avatar. Retiré du client, il reste dans le CCK pour les anciens prefabs."
+source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTriggerHelper (Assembly-CSharp.dll)"
+sourceHash: "41338fcb6424"
+---
+
+Ce composant auxiliaire obsolète ne contient plus aucun champ et a été retiré du client. Configurez directement [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
+
+<Badge text="Not whitelisted" variant="caution" /> <Badge text="Deprecated" variant="caution" />
+
+## Statut
+
+Dans le CCK, la classe porte l’attribut `[CVRComponent(ComponentStatus.Deprecated)]` et est masquée dans le menu Add Component. Un commentaire précise que le composant « a été retiré du client ». Ses anciens membres (`triggers`, `onEnter`, `onExit`, `onStay`) sont en commentaire, ce qui laisse la classe sans aucun champ. Les fichiers du jeu ne contiennent aucune classe de ce nom.
+
+Si un ancien prefab contient encore ce composant, supprimez-le et configurez le déclencheur lui-même.
+
+## Voir aussi
+
+Voir [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) et [CVR Pointer](cvr-pointer).
+
+## Source
+
+`ABI.CCK.Components.CVRAdvancedAvatarSettingsTriggerHelper` dans `Assembly-CSharp.dll`.

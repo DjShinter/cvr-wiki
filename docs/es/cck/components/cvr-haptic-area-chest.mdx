@@ -1,0 +1,45 @@
+---
+title: "CVR Haptic Area Chest"
+description: "Define una zona háptica de 40 puntos en el torso que hace vibrar un chaleco bHaptics TactSuit X40 al detectar contactos y zonas hápticas."
+tags: [cck, components, haptics, avatars]
+source: "ABI.CCK.Components.CVRHapticAreaChest (Assembly-CSharp.dll)"
+sourceHash: "ad129d46a8f0"
+---
+
+CVR Haptic Area Chest define una caja en el torso de tu avatar con 40 puntos hápticos, 20 delante y 20 detrás, distribuidos como los motores de un bHaptics TactSuit X40. Cuando un colisionador o una [CVR Haptic Zone](cvr-haptic-zone) toca la caja, vibran los motores correspondientes.
+
+<Badge text="Whitelisted: Local avatar, Worlds" variant="success" />
+
+Cada punto corresponde a uno de los 40 motores del [bHaptics TactSuit X40](https://www.bhaptics.com/tactsuit/tactsuit-x40). La respuesta háptica solo funciona si el usuario activa bHaptics en sus ajustes, con opciones independientes para VR y escritorio. Puedes empezar con una intensidad de alrededor del 20 % en el software de bHaptics.
+
+## Campos
+
+| Campo | Tipo | Valor predeterminado | Descripción |
+|-------|------|----------------------|-------------|
+| `chestAreaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Tamaño de la caja del torso en unidades locales. Si la medida en algún eje es `0` o menos, el componente no hace nada en el juego. |
+| `HapticPoints40` | `Vector3[]` | distribución fija | Campo oculto. Contiene las posiciones normalizadas de los 40 puntos, en una cuadrícula de 4 por 5 en la cara frontal (`z = 1`) y otra en la trasera (`z = -1`). Las posiciones se escalan por la mitad de `chestAreaSize`. |
+| `selectedPoint` | `int` | `-1` | Campo oculto. Guarda el estado de selección solo en el editor. |
+
+:::note[Component location]
+Pon el componente en un GameObject propio que sea hijo del hueso del pecho. Así podrás mover, rotar y escalar la caja para ajustarla al torso.
+:::
+
+## Comportamiento
+
+En `Start`, si el tamaño es válido, el componente añade un `BoxCollider` como activador, con dimensiones del 110 %, 110 % y 120 % de `chestAreaSize`. También añade un `Rigidbody` cinemático sin gravedad para recibir los eventos del activador.
+
+Cuando un colisionador permanece dentro de la caja (`OnTriggerStay`), se ignoran los colisionadores en las capas `PlayerLocal` (8) y `PlayerClone` (9), los de formas distintas a las admitidas (caja, esfera, cápsula y malla convexa) y los objetos con un `PuppetMaster`, un [CVR Interactable](cvr-interactable) o un [CVR Pointer](cvr-pointer) de tipo `mouth`.
+
+Con un colisionador normal, el componente compara el punto más cercano del colisionador con cada punto del torso. Los puntos próximos al contacto reciben un valor ponderado por la distancia y multiplicado por una intensidad local de `0.2`. Si una [CVR Haptic Zone](cvr-haptic-zone) tiene habilitado el evento de permanencia, cada punto del torso dentro de su colisionador recibe la intensidad de permanencia de la zona. Esa intensidad se aplica de forma continua o al azar en cada paso de física, según el modo.
+
+Si la zona háptica tiene habilitados los eventos de entrada o de salida, al entrar o salir los 40 puntos reciben la intensidad del evento correspondiente. El evento de permanencia en modo `once` también se dispara al entrar.
+
+En cada `FixedUpdate`, el valor de cada punto disminuye en `0.05` hasta llegar a cero. Una corrutina envía los valores actuales al SDK de bHaptics cada 50 ms en dos patrones, uno para la parte delantera del chaleco y otro para la trasera.
+
+## Véase también
+
+Consulta [CVR Haptic Zone](cvr-haptic-zone) y [CVR Avatar](cvr-avatar).
+
+## Código fuente
+
+`ABI.CCK.Components.CVRHapticAreaChest` en `Assembly-CSharp.dll`.

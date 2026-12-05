@@ -1,0 +1,24 @@
+---
+title: "CVR Advanced Avatar Settings Trigger Helper"
+description: "مكوّن مساعد فارغ ومتوقّف الدعم لمشغّلات إعدادات الشخصية الافتراضية المتقدّمة. أُزيل من عميل اللعبة وأُبقي في CCK من أجل أصول Prefab القديمة فقط."
+source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTriggerHelper (Assembly-CSharp.dll)"
+sourceHash: "41338fcb6424"
+---
+
+هذا المكوّن المساعد فارغ ومتوقّف الدعم، وقد أُزيل من عميل اللعبة. اضبط [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) مباشرةً.
+
+<Badge text="Not whitelisted" variant="caution" /> <Badge text="Deprecated" variant="caution" />
+
+## الحالة
+
+يَسِم CCK الصنف بالسمة `[CVRComponent(ComponentStatus.Deprecated)]` ويخفيه من قائمة Add Component. ويذكر تعليق أن المكوّن أُزيل من عميل اللعبة. لا تظهر أعضاؤه القديمة (`triggers` و`onEnter` و`onExit` و`onStay`) إلا في تعليقات الشيفرة، فأصبح الصنف بلا حقول. ولا يوجد في ملفات اللعبة صنف بهذا الاسم.
+
+إذا وجدت هذا المكوّن على أصل Prefab قديم، فاحذفه واضبط المشغّل نفسه.
+
+## صفحات ذات صلة
+
+راجع [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) و[CVR Pointer](cvr-pointer).
+
+## المصدر
+
+النوع `ABI.CCK.Components.CVRAdvancedAvatarSettingsTriggerHelper` في `Assembly-CSharp.dll`.

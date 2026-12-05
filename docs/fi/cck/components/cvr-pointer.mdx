@@ -1,0 +1,44 @@
+---
+title: "CVR Pointer"
+description: "Merkitsee Transformin osoittimeksi, joka voi aktivoida avatarin lisäasetusten laukaisimia, tilanvaihdon laukaisimia, vuorovaikutuskohteita ja kontakteja."
+source: "ABI.CCK.Components.CVRPointer (Assembly-CSharp.dll)"
+sourceHash: "9796a4c8069d"
+---
+
+CVR Pointer merkitsee GameObjectin osoittimeksi, joka voi aktivoida laukaisimia. Anna osoittimelle tyyppi merkkijonona kenttään `type` ja arvo kenttään `value`. Tyypin hyväksyvät laukaisimet ja vuorovaikutuskohteet reagoivat, kun osoitin saapuu niiden alueelle, pysyy siellä tai poistuu sieltä.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+Samalla GameObjectilla voi olla vain yksi CVR Pointer (`DisallowMultipleComponent`). Editori piirtää sen pienenä sinisenä pallona.
+
+## Kentät
+
+| Nimi | Tyyppi | Oletus | Kuvaus |
+|---|---|---|---|
+| `type` | `string` | | Vapaamuotoinen tunniste. Laukaisimet reagoivat vain niiden sallittujen tyyppien luetteloon kuuluviin osoittimiin. |
+| `value` | `float` | `0` | Osoittimen välittämä arvo, jonka laukaisimet ja kontaktivastaanottimet voivat lukea. Voit animoida arvon, ja peli ottaa animoidut muutokset käyttöön. |
+
+## Toiminta
+
+Metodissa `Start` peli muuntaa osoittimen yhdeksi tai useammaksi kontaktilähettimeksi (`PointerToContact.Create`). Jokainen saa osoittimen tyypin kentästä `type` ja arvon kentästä `value`.
+
+Lähettimen muoto riippuu GameObjectin muista komponenteista. Jos objektilla on törmäytin, lähetin saa sen muodon ja törmäytin poistetaan käytöstä, ellei jokin toinen komponentti vielä tarvitse sitä. Ilman törmäytintä käytetään pientä pistelähetintä. Jos objektilla on Particle System, hiukkaset toimivat osoittimena kahden uudelleenkäytettävän pallolähettimen kautta (säde `0.5`). Jos osoitin on [CVR Spawnable](cvr-spawnable) -komponentin alla, osoittimen omistajuus sidotaan kyseiseen esineeseen.
+
+Kun osoittimen `value` muuttuu esimerkiksi animaation vaikutuksesta, uusi arvo välitetään sen lähettimille. Peli täyttää ajonaikaiset ominaisuudet `OwnerId` ja `SourceContentType` luodessaan osoittimen, joten jätä ne ennalleen.
+
+:::caution[MagicaCloth]
+CCK:n Inspector näyttää virheen, jos samalla GameObjectilla tai sen ylemmällä objektilla on MagicaCloth-komponentti, sillä silloin osoittimet eivät välttämättä toimi odotetusti.
+:::
+
+## Osoitinta käyttävät komponentit
+
+| Komponentti | Miten se käyttää osoittimia |
+|---|---|
+| [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) | Suodattaa osoittimet sallittujen tyyppien mukaan. |
+| [CVR Toggle State Trigger](cvr-toggle-state-trigger) | Käyttää samaa suodatusta tilaa vaihtavissa toiminnoissa. |
+| [CVR Spawnable Trigger](cvr-spawnable-trigger) | Käyttää samaa suodatusta esineen synkronointiarvojen muuttamiseen. |
+| [CVR Interactable](cvr-interactable) | Osoitinlaukaisimet voi rajata luettelolla `allowedPointer`. |
+
+## Katso myös
+
+Sivulla kuvatut tyypit ovat `ABI.CCK.Components.CVRPointer` ja `NAK.Contacts.PointerToContact` tiedostossa `Assembly-CSharp.dll`. Katso myös [CVR Interactable](cvr-interactable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) ja [CVR Toggle State Trigger](cvr-toggle-state-trigger).

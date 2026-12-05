@@ -1,0 +1,43 @@
+---
+title: "CVR Avatar Pickup Marker"
+description: "Utfasad markör för avatarställ som spelet numera hanterar med CVR Content Placard. Använd CVR Content Placard i nya världar."
+source: "ABI.CCK.Components.CVRAvatarPickupMarker (Assembly-CSharp.dll)"
+sourceHash: "656fefd61d14"
+---
+
+CVR Avatar Pickup Marker markerar en plats i världen där spelare kan förhandsgranska en avatar och byta till den. Sedan CCK 4.0.2 är komponenten utfasad till förmån för [CVR Content Placard](cvr-content-placard), som spelet använder för att hantera markören.
+
+<Badge text="Whitelisted: Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+
+## Status
+
+CCK 4.0.2 döljer komponenten från menyn Add Component med kommentaren "Deprecated, use CVRContentPlacard instead". Samma varning visas i Inspector bredvid knappen **Convert to CVRContentPlacard**. När du klickar lägger CCK till en `CVRContentPlacard` (eller återanvänder en som redan finns), anger `contentType = Avatar` och behåller samma GUID. Sedan tas markören bort. Du kan ångra konverteringen och konvertera flera objekt samtidigt.
+
+Markörer som du redan har placerat ut fungerar fortfarande. I `Start` lägger spelet till en `CVRContentPlacard` på samma GameObject, anger `PlacardContentType.Avatar` och `avatarGuid` och skickar vidare alla metodanrop till den.
+
+## Fält
+
+| Namn         | Typ      | Beskrivning |
+|--------------|----------|-------------|
+| `avatarGuid` | `string` | GUID för avataren som ska visas. |
+
+## Metoder
+
+| Namn | Beskrivning |
+|------|-------------|
+| `ShowAvatarDetailsPage()` | Öppnar avatarens detaljsida i huvudmenyn via kortets `OpenDetails()`. |
+| `ChangeAvatar()` | Byter den lokala spelarens avatar via kortets `PrimaryAction()`. |
+| `TrySetGuid(string)` | Ställer in kortet så att det visar en annan avatar. Returnerar resultatet från `TrySetContent`. Finns bara i spelklassen. |
+| `SetGuid(string)` | Äldre metod som anropar `TrySetGuid` utan att returnera resultatet. |
+
+:::tip[Details page rate limit]
+Ett kort kan öppna en detaljsida högst en gång var tredje sekund. Gränsen delas av alla kort och markörer.
+:::
+
+## Se även
+
+Se [CVR Content Placard](cvr-content-placard), [Spawnable Pickup Marker](spawnable-pickup-marker) och [CVR Portal Marker](cvr-portal-marker).
+
+## Källa
+
+`ABI.CCK.Components.CVRAvatarPickupMarker` i `Assembly-CSharp.dll` och `ABI.CCK.Components.CCK_CVRAvatarPickupMarkerEditor` i `Assembly-CSharp-Editor.dll`.

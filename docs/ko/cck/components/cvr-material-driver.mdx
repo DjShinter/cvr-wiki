@@ -1,0 +1,53 @@
+---
+title: "CVR Material Driver"
+description: "애니메이션으로 제어할 수 있는 슬롯을 통해 하나 이상의 Renderer에 있는 머티리얼의 속성 값을 설정합니다. 컴포넌트 하나로 머티리얼을 최대 16개까지 제어할 수 있습니다."
+tags: [cck, components, rendering, materials, animation]
+source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
+sourceHash: "9410722ae6a9"
+---
+
+CVR Material Driver는 애니메이션으로 제어할 수 있는 슬롯 16개를 제공하며, 각 슬롯에는 부동 소수점 값이 네 개 들어갑니다. 슬롯 하나를 Renderer에 있는 머티리얼 하나의 속성에 연결할 수 있습니다. 메시에서 여러 머티리얼이 같은 셰이더를 써도 애니메이션으로 원하는 머티리얼 하나를 제어할 수 있습니다.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## 필드
+
+| 이름 | 타입 | 설명 |
+|------|------|------|
+| `material01X` ... `material16W` | `float` | `01`번부터 `16`번까지 각 슬롯에 `X`, `Y`, `Z`, `W` 채널이 있어 총 64개 값이 있습니다. 이 값에 애니메이션 키를 지정하세요. |
+| `tasks` | `List<CVRMaterialDriverTask>` | 커스텀 Inspector에서 편집하는 바인딩 목록입니다. 첫 번째 작업은 `01`번 슬롯, 두 번째 작업은 `02`번 슬롯을 읽는 식입니다. 17번째 작업부터는 값을 기록하지 않습니다. |
+
+### CVRMaterialDriverTask
+
+| 이름 | 타입 | 기본값 | 설명 |
+|------|------|--------|------|
+| `Renderer` | `Renderer` | 없음 | 대상 Renderer입니다. |
+| `Index` | `int` | `0` | Renderer의 머티리얼 슬롯입니다. |
+| `PropertyName` | `string` | 비어 있음 | 값을 기록할 셰이더 속성입니다. |
+| `PropertyType` | `Type` | `Float` | `Float`(0), `Vector4`(1), `Color`(2) 중 하나입니다. |
+| `RendererType` | `string` | 비어 있음 | CCK 전용입니다. Inspector가 캐시한 Renderer 타입 이름입니다. |
+| `values` | `Vector4` | | CCK 전용입니다. Inspector의 상태를 저장하며, 게임이 마지막으로 기록한 값은 따로 관리합니다. |
+
+### 속성 타입
+
+| 타입 | 기록 방식 |
+|------|-----------|
+| `Float` | `SetFloat`으로 X 채널만 기록합니다. |
+| `Vector4` | `SetVector`로 네 채널을 모두 기록합니다. |
+| `Color` | `SetColor`로 네 채널을 RGBA 값으로 기록합니다. |
+
+## 동작
+
+게임은 `Start`에서 각 작업의 머티리얼을 한 번 찾습니다. Renderer의 `Index`에 해당하는 공유 머티리얼을 사용합니다. Renderer가 지정되지 않은 작업은 마지막 작업을 그 자리로 옮기는 방식으로 제거하므로 뒤쪽 작업이 다른 슬롯에 연결됩니다. 슬롯 번호를 설정한 대로 유지하려면 모든 작업에 Renderer를 지정하세요.
+
+매 `Update`마다 남아 있는 각 작업은 자기 슬롯의 값을 받습니다. 값이 바뀌었을 때만 기록하며, `Float`에서는 X 채널의 변경만 확인합니다.
+
+게임은 `Renderer.materials`를 호출하지 않고 Renderer의 공유 머티리얼에 직접 기록하므로 대상 Renderer마다 별도의 복사본을 만들지 않습니다. 같은 콘텐츠에서 이 머티리얼을 사용하는 다른 Renderer에도 변경이 반영됩니다.
+
+## 관련 문서
+
+[CVR Material Updater](cvr-material-updater), [CVR Global Material Property Updater](cvr-global-material-property-updater), [CVR Global Shader Updater](cvr-global-shader-updater)도 참고하세요.
+
+## 소스
+
+`Assembly-CSharp.dll`의 `ABI.CCK.Components.CVRMaterialDriver`, `ABI.CCK.Components.CVRMaterialDriverTask`입니다.

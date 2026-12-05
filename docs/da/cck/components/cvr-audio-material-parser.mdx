@@ -1,0 +1,44 @@
+---
+title: "CVR Audio Material Parser"
+description: "Kopierer spektrum- eller outputdata fra en AudioSource til shaderparametre, så det visuelle i verdenen kan reagere på lyd."
+source: "ABI.CCK.Components.CVRAudioMaterialParser (Assembly-CSharp.dll)"
+sourceHash: "4ac45ad5f268"
+---
+
+Brug CVR Audio Material Parser, når du vil have visuelle effekter i din verden til at reagere på musik eller en videoafspiller. For hvert billede kopierer komponenten output- eller spektrumværdier fra en AudioSource til arrays af float-værdier på et materiale. Lydkildens lydstyrke, afstand, tonehøjde, dopplerniveau og blandingsforhold mellem 2D- og 3D-lyd overføres som hver sin float-værdi.
+
+<Badge text="Tilladt i verdener" variant="success" />
+
+## Felter
+
+| Navn | Type | Standardværdi | Beskrivelse |
+|------|------|---------|-------------|
+| `useSeparateAudioSources` | `bool` | `false` | Når feltet er slået fra, læses begge kanaler fra `sourceAudio`. Når det er slået til, læses kanal 0 fra både `sourceAudioL` og `sourceAudioR`. |
+| `sourceAudio` | `AudioSource` | | Lydkilde, når `useSeparateAudioSources` er slået fra. |
+| `sourceAudioL` / `sourceAudioR` | `AudioSource` | | Lydkilder til venstre og højre kanal, når `useSeparateAudioSources` er slået til. |
+| `audioDataType` | `AudioDataType` | `OutputData` | `OutputData` (0) bruger `GetOutputData`. `SpectrumData` (1) bruger `GetSpectrumData` med et rektangulært FFT-vindue. |
+| `processingMaterial` | `Material` | | Materiale, der modtager værdierne. |
+| `fragmentSize` | `int` | `1024` | Antal float-værdier i hvert array, der sendes til shaderen. |
+| `fragmentParameterNameL1`..`L4` | `string` | `_leftSamples1`..`4` | Arraynavne for venstre kanal. |
+| `fragmentParameterNameR1`..`R4` | `string` | `_rightSamples1`..`4` | Arraynavne for højre kanal. |
+| `volumeParameterName` | `string` | `_volume` | Lydkildens lydstyrke. |
+| `distanceParameterName` | `string` | `_distance` | Afstanden fra den lokale spillers rotationspunkt til lydkilden. |
+| `pitchParameterName` | `string` | `_pitch` | Lydkildens tonehøjde. |
+| `dopplerParameterName` | `string` | `_doppler` | Lydkildens dopplerniveau. |
+| `spatialParameterName` | `string` | `_spatial` | Lydkildens blandingsforhold mellem 2D- og 3D-lyd. |
+
+CCK bruger som standard små bogstaver først i navnene for venstre kanal (`_leftSamples1`). Spilklassens standard er `_LeftSamples1`, men spillet indlæser den værdi, som CCK har serialiseret. Hvis du lader et parameternavn stå tomt, springer spillet parameteren over.
+
+## Sådan virker komponenten
+
+For hvert billede aflæser spillet 4096 værdier pr. kanal og deler dem op i fire fortløbende arrays med hver `fragmentSize` float-værdier (`L1`..`L4`, `R1`..`R4`). Hold derfor `fragmentSize * 4` på højst 4096. Standardværdien `1024` udnytter hele bufferen.
+
+Med separate lydkilder bruger komponenten gennemsnittet af de to kilder til parametrene med enkeltværdier og måler afstanden til punktet midt imellem dem. Opdateringerne går i stå, hvis en påkrævet lydkilde mangler.
+
+## Se også
+
+Se [CVR Audio Driver](cvr-audio-driver), [CVR Material Driver](cvr-material-driver) og [CVR Video Player](cvr-video-player).
+
+## Kilde
+
+`ABI.CCK.Components.CVRAudioMaterialParser` i `Assembly-CSharp.dll`.

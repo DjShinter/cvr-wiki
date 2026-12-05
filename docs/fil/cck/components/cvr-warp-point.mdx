@@ -1,0 +1,30 @@
+---
+title: "CVR Warp Point"
+description: "Lumang warp point marker na nasa CCK pa para sa mga lumang scene. Nakatago ito sa Add Component menu at hindi ito nilo-load ng laro."
+tags: [cck, components, world, legacy]
+source: "CVRWarpPoint (Assembly-CSharp.dll)"
+sourceHash: "84cae5c57609"
+---
+
+Ang CVR Warp Point ay lumang marker na ginamit para pangalanan ang destinasyon ng teleport sa isang world. Kasama pa rin ang class sa CCK para ma-deserialize ang mga lumang scene. Nakatago ito sa Add Component menu at wala itong katumbas na component sa runtime ng laro. Kung may makita ka nito sa lumang prefab, puwede mo itong tanggalin.
+
+<Badge text="Not whitelisted" variant="caution" />
+
+## Mga field
+
+| Pangalan | Type | Paglalarawan |
+| --- | --- | --- |
+| `warpPointName` | `string` | Pangalan ng warp point na ipinapakita. |
+| `warpPointDescription` | `string` | Paglalarawang ipinapakita kasama ng pangalan. |
+
+Ang nakasulat sa header ng Inspector ay "Will teleport you to the position of this object on ui interaction."
+
+## Paano ito gumagana
+
+May `[AddComponentMenu("")]` ang class, kaya hindi mo ito maidadagdag mula sa menu sa mga kasalukuyang bersiyon ng CCK. Sa `CVRWorld`, nakatago pa rin ang `warpPoints` array (`CVRWarpPoint[]`) para lang sa serialization.
+
+Walang `CVRWarpPoint` sa mga file ng laro at wala rin itong rule sa content filter, kaya wala itong epekto sa laro. Gamitin ang mga spawn point ng [CVR World](cvr-world) o ang [CVR Portal Marker](cvr-portal-marker).
+
+## Pinagmulan
+
+`CVRWarpPoint` sa `Assembly-CSharp.dll`.

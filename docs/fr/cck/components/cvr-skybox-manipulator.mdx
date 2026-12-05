@@ -1,0 +1,55 @@
+---
+title: "CVR Skybox Manipulator"
+description: "Personnalise le matériau, le maillage, l’origine et le Transform local de la skybox d’une caméra cible."
+source: "ABI.CCK.Components.CVRSkyboxManipulator (Assembly-CSharp.dll)"
+sourceHash: "2674d0865092"
+---
+
+CVR Skybox Manipulator redessine la skybox d’une caméra à l’aide d’un tampon de commandes. Vous pouvez choisir son matériau ou son maillage, l’origine de la parallaxe ainsi que sa position, sa rotation et son échelle locales. Utilisez-le si vous superposez des caméras et devez redessiner la skybox sans effacer le tampon de profondeur. Le composant fonctionne en mode édition, ce qui vous permet de prévisualiser le résultat dans l’éditeur.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+:::note
+Ce composant n’a aucun effet sur l’éclairage de la scène ni sur l’éclairage global. Pour simplement changer le matériau de la skybox, utilisez le composant [Skybox](https://docs.unity3d.com/ScriptReference/Skybox.html) de Unity.
+:::
+
+## Champs
+
+| Nom | Type | Valeur par défaut | Description |
+| --- | --- | --- | --- |
+| `targetCamera` | `Camera` | Caméra du même GameObject lors de l’ajout | Caméra dont le composant modifie la skybox. Choisissez la caméra de référence de [CVR World](cvr-world) pour agir sur celle du joueur. Le composant se désactive si ce champ est vide. |
+| `useCustomSkyboxMaterial` | `bool` | `false` | Remplace le matériau de skybox actuel de la caméra par `skyboxMaterial`. |
+| `skyboxMaterial` | `Material` | | Matériau personnalisé de la skybox. |
+| `useCustomSkyboxMesh` | `bool` | `false` | Remplace le maillage intégré, sphère ou cube, par `skyboxMesh`. |
+| `skyboxMesh` | `Mesh` | | Maillage personnalisé de la skybox. |
+| `centerOnEye` | `float` | `1` | `0` centre la skybox à l’origine et `1` la centre sur l’œil de la caméra. Les valeurs intermédiaires font varier le centre entre ces deux points. Plage de `0` à `1`. |
+| `originTransform` | `Transform` | | Origine de l’effet de parallaxe. Par défaut, l’effet prend l’origine du monde. |
+| `alignToWorldSpace` | `bool` | `true` | Aligne la skybox sur le repère du monde. Désactivez ce réglage pour suivre la rotation de la caméra. |
+| `localPosition` | `Vector3` | `(0, 0, 0)` | Décalage de position par rapport à la caméra et à l’origine. |
+| `localRotation` | `Vector3` | `(0, 0, 0)` | Rotation en angles d’Euler par rapport à la caméra et à l’origine. |
+| `localScale` | `Vector3` | `(0.5, 0.5, 0.5)` | Échelle de la skybox. |
+
+## Modes de rendu
+
+Les champs déterminent le maillage utilisé et la façon dont il est dessiné.
+
+| Mode | Condition | Rendu |
+| --- | --- | --- |
+| Six faces (maillage personnalisé) | Le maillage personnalisé est activé et comporte exactement six sous-maillages. | Chaque sous-maillage `i` est dessiné avec la passe de shader `i`, dans la limite du nombre de passes du matériau. |
+| Personnalisé | Le maillage personnalisé est activé et comporte un autre nombre de sous-maillages. | Premier sous-maillage dessiné avec la première passe. |
+| Six faces (cube) | Aucun maillage personnalisé. Le nom du shader du matériau contient `6 Sided` ou `6Sided` et le shader a au moins six passes. | Maillage cubique intégré, avec une passe par face. |
+| Sphère | Dans les autres cas. | Sphère intégrée de la skybox, dessinée avec la première passe. |
+
+## Fonctionnement
+
+Si `targetCamera` est la caméra de référence de [CVR World](cvr-world), le jeu la remplace par la caméra active du joueur à l’activation du composant.
+
+Un tampon de commandes dessine la skybox à l’événement `CameraEvent.BeforeForwardOpaque`. Tant que le composant est actif, il règle `clearFlags` sur `Nothing` pour la caméra cible. Il rétablit la valeur d’origine à la désactivation. En VR, avec le rendu instancié en une seule passe, la skybox est dessinée une fois par œil avec le décalage propre à cet œil. Elle semble ainsi toujours à une distance infinie.
+
+## Propriétés accessibles par script
+
+Les propriétés `SkyboxMaterial`, `UseCustomSkyboxMaterial`, `SkyboxMesh`, `UseCustomSkyboxMesh`, `CenterOnEye` (bornée de `0` à `1`), `OriginTransform`, `AlignToWorldSpace`, `LocalPosition`, `LocalRotation` et `LocalScale` donnent accès aux champs ci-dessus. Modifier l’une d’elles demande la reconstruction du tampon de commandes. Modifier le matériau ou le maillage efface aussi la valeur correspondante du cache. Pour reconstruire le tampon sans modifier les réglages, appelez `ForceUpdate()`. Cette méthode efface les deux caches et reconstruit le tampon au prochain rendu.
+
+## Voir aussi
+
+Le composant est `ABI.CCK.Components.CVRSkyboxManipulator` dans `Assembly-CSharp.dll`. Consultez aussi [CVR Mirror](cvr-mirror), [CVR Camera Helper](cvr-camera-helper) et [CVR World](cvr-world).

@@ -1,0 +1,30 @@
+---
+title: "CVR Toggle State Pointer"
+description: "Äldre pekare för utlösare som växlar läge, numera en dold underklass till CVR Pointer."
+source: "ABI.CCK.Components.CVRToggleStatePointer (Assembly-CSharp.dll)"
+sourceHash: "3b84291b4de9"
+---
+
+CVR Toggle State Pointer är en äldre pekartyp som fungerar precis som [CVR Pointer](cvr-pointer). Den är numera dold i menyn Add Component, så använd CVR Pointer när du lägger till nya pekare.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Fält
+
+Komponenten saknar egna fält och ärver `type` och `value` från [CVR Pointer](cvr-pointer).
+
+```csharp
+public class CVRToggleStatePointer : CVRPointer
+```
+
+## Status
+
+CCK registrerar komponenten med `[AddComponentMenu("")]` så att den inte visas i menyn. Befintliga instanser fungerar fortfarande och spelets innehållsfilter släpper igenom dem. Vid körtid kommer allt beteende från `CVRPointer`. Den enda synliga skillnaden finns i redigeraren, där den ritas som ett litet grönt klot medan CVR Pointer visas som ett blått.
+
+## Se även
+
+Se [CVR Pointer](cvr-pointer) och [CVR Toggle State Trigger](cvr-toggle-state-trigger).
+
+## Källa
+
+Komponenten är `ABI.CCK.Components.CVRToggleStatePointer` i `Assembly-CSharp.dll`.

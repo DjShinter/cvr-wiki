@@ -1,0 +1,40 @@
+---
+title: "Spawnable Pickup Marker"
+description: "プロップの台座を示す非推奨のマーカーです。実行時には、対象のプロップを設定した CVR Content Placard を作成します。"
+tags: [cck, components, world, props, deprecated]
+source: "ABI.CCK.Components.SpawnablePickupMarker (Assembly-CSharp.dll)"
+sourceHash: "e297e29c2d23"
+---
+
+Spawnable Pickup Marker は、プレイヤーがワールド内でプロップをプレビューしてスポーンできる場所を示します。CCK 4.0.2 以降は [CVR Content Placard](cvr-content-placard) に置き換わりました。ワールドの読み込み時にゲームが各マーカーを CVR Content Placard に変換するので、古いワールドも引き続き動作します。
+
+<Badge text="Whitelisted: Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+
+## フィールド
+
+| 名前 | 型 | 説明 |
+| --- | --- | --- |
+| `spawnableGuid` | `string` | 表示するスポーン可能なアイテムの GUID です。 |
+
+## 非推奨化
+
+コンポーネントは `[AddComponentMenu("/")]` で Add Component メニューから隠されています。コードのコメントには「Deprecated, use CVRContentPlacard instead」とあります。すでに配置したマーカーは、引き続き Inspector に表示されます。
+
+Inspector には「This component is deprecated. Use CVRContentPlacard instead.」というメッセージと、Convert to CVRContentPlacard ボタンが表示されます。このボタンを押すと、同じ GameObject に `CVRContentPlacard` を追加します。すでに付いている場合はそのまま使います。`contentType` を `Prop` に設定し、GUID をコピーしてマーカーを削除します。複数選択と操作の取り消しに対応しているので、並んだ台座をまとめて変換できます。GUID が空の場合は「GUID is empty」、読み取れない場合は「Invalid GUID」と Inspector に表示されます。
+
+## 実行時の動作
+
+`Start` でゲームは GameObject に `CVRContentPlacard` を追加し、`contentType = Prop` と `guid = spawnableGuid` を設定します。以降、マーカーの公開メソッドはすべて、この CVR Content Placard に処理を引き渡します。
+
+| メソッド | 呼び出し先 |
+| --- | --- |
+| `ShowSpawnableDetailsPage()` | `CVRContentPlacard.OpenDetails()` |
+| `SelectSpawnableForSpawn()` | `CVRContentPlacard.PrimaryAction()` |
+| `TrySetGuid(string)` | `CVRContentPlacard.TrySetContent(Prop, guid)`。CVR Content Placard が直前のコンテンツを取得中の場合は `false` を返します。 |
+| `SetGuid(string)` | `TrySetGuid` を呼び出し、戻り値は使いません。 |
+
+エディターでは、マーカーがマゼンタのワイヤーフレームで台座の輪郭として描画されます。
+
+## 関連項目
+
+[CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) はアバター用のマーカーで、同様に非推奨です。プロップ本体には [CVR Spawnable](cvr-spawnable) を使います。該当する型は `Assembly-CSharp.dll` の `ABI.CCK.Components.SpawnablePickupMarker` と、`Assembly-CSharp-Editor.dll` の `ABI.CCK.Components.CCK_SpawnablePickupMarkerEditor` です。

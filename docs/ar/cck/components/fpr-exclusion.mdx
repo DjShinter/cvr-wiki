@@ -1,0 +1,45 @@
+---
+title: "FPR Exclusion"
+description: "يحدّد سلاسل العظام التي تظهر أو تختفي في منظورك أنت من الشخص الأول على الشخصيات الافتراضية من نوع Humanoid أو Generic."
+tags: [cck, components, avatar]
+source: "ABI.CCK.Components.FPRExclusion (Assembly-CSharp.dll)"
+sourceHash: "503201d1023f"
+---
+
+تخفي ChilloutVR رأس شخصيتك الافتراضية في منظور الشخص الأول. يتيح لك FPR Exclusion ضبط ظهور أي سلسلة عظام بنفسك، مثل إبقاء الخوذة أو الشعر ظاهرًا أو إخفاء أجزاء إضافية.
+
+<Badge text="Whitelisted: Local avatar" variant="success" />
+
+يقتصر تأثيره على الشخصية الافتراضية التي ترتديها وعلى منظورك أنت لها. يرى اللاعبون الآخرون شخصيتك كاملة دائمًا.
+
+## الحقول
+
+| الاسم | النوع | القيمة الافتراضية | الوصف |
+| --- | --- | --- | --- |
+| `isShown` | `bool` | `true` | يُظهر السلسلة (`true`) أو يخفيها (`false`) في منظور الشخص الأول. يمكنك تغيير القيمة عبر حركة. |
+| `target` | `Transform` | بلا قيمة | جذر سلسلة العظام. يشمل كل الكائنات الفرعية حتى مكوّن FPR Exclusion التالي. |
+| `shrinkToZero` | `bool` | `true` | طريقة الإخفاء. يعرض Inspector خيار Shrink (يضبط المقياس في مكوّنات Transform على الصفر عند `true`) أو Cut (يخفي رؤوس المجسّم الشبكي عند `false`). |
+
+يمكنك وضع مكوّن FPR Exclusion واحد لكل GameObject (`DisallowMultipleComponent`). يسرد Inspector مكوّنات Transform المتأثّرة ويرسم علامات مرئية لها.
+
+## إخفاء الرأس تلقائيًا
+
+تعتمد طريقة إخفاء الرأس الافتراضية نفسها على FPR Exclusion. عند تحميل شخصية افتراضية صالحة من نوع Humanoid لا يحمل عظم رأسها هذا المكوّن، تضيفه اللعبة وتعيّن `target` إلى الرأس وتضبط `isShown = false`. لتغيير هذا السلوك الافتراضي، أضف المكوّن بنفسك إلى عظم الرأس.
+
+## السلوك
+
+عند التحميل، تُرفق اللعبة السلوك الذي ينفّذ التصغير أو القصّ. تطبّق الحالة الأولية مرة واحدة فقط، بشرط أن تكون `isShown` بقيمة `false`.
+
+يمكنك تبديل الظهور من Animator من دون كتابة نص برمجي. عندما تغيّر حركة قيمة `isShown`، تلتقط اللعبة التغيير عبر `OnDidApplyAnimationProperties` وتحدّث الاستبعاد. تعيد `UpdateExclusions()` تطبيق الحالة الحالية.
+
+## الوسم القديم `[FPR]` في الاسم
+
+لا تزال الطريقة القديمة تعمل. إذا تضمّن اسم الـ GameObject الوسم `[FPR]`، تتخطّى اللعبة مكوّن Renderer عليه عند جمع مكوّنات التصيير لمنظور الشخص الأول، فيظل خارج نطاق إخفاء الرأس.
+
+## تنقيح الأخطاء داخل اللعبة
+
+في إعدادات Portable Camera، ستجد قسم First Person Render Debug وفيه خيار Display FPR Exclusions. فعّل الخيار ووجّه الكاميرا نحو نفسك لترى شخصيتك الافتراضية كما تظهر في منظور الشخص الأول.
+
+## مواضيع ذات صلة
+
+ضع FPR Exclusion على العظام التابعة لمكوّن [CVR Avatar](cvr-avatar). الأنواع هي `ABI.CCK.Components.FPRExclusion` و`ABI.CCK.Components.IExclusionBehaviour` و`ABI_RC.Core.Player.AvatarClone` في `Assembly-CSharp.dll`.

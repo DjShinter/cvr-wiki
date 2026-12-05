@@ -1,0 +1,63 @@
+---
+title: "CVR Attachment"
+description: "يثبّت كائن GameObject على عظمة في شخصية افتراضية أو على جهاز تتبّع أو نقطة تثبيت ضمن مسافة قصوى."
+source: "ABI.CCK.Components.CVRAttachment (Assembly-CSharp.dll)"
+sourceHash: "2351bf5a1b25"
+---
+
+يثبّت CVR Attachment كائن GameObject على عظمة في شخصية افتراضية أو على جهاز تتبّع أو على [CVR Snapping Point](cvr-snapping-point) ضمن مسافة قصوى. استخدمه للقبّعات والنظّارات وأي عنصر قابل للاستدعاء ينبغي أن يظلّ مثبّتًا على جزء معيّن من شخصية افتراضية أو عنصر آخر. استدعِ `Attach()` و`DeAttach()` من الكائنات التفاعلية أو أحداث الحركة أو النصوص البرمجية.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+يعمل المكوّن بقيمة مرتفعة لترتيب التنفيذ `DefaultExecutionOrder (16000)` كي يُحدّث بعد معظم عمليات IK والحركة.
+
+## الحقول
+
+| الحقل | النوع | الوصف |
+|---|---|---|
+| Attachment Type | أعلام `AttachmentType` | أنواع الأهداف التي يمكن التثبيت عليها. يمكنك الجمع بينها كيفما شئت، ولا يُحدّد أي نوع افتراضيًا. راجع الجدول أدناه. |
+| Bone Type | أعلام `BoneType` | العظام المرشّحة للتثبيت. يمكنك تحديد عدة عظام، ويختار المكوّن أقربها. |
+| Tracker Type | أعلام `TrackerType` | `MainCamera` و`RightHand` و`LeftHand` و`AdditionalTracker`. يختار المكوّن أقرب Transform مطابق. |
+| Snapping Point Types | `List<string>` | تحدّد قيم `CVRSnappingPoint.type` التي يقبلها المكوّن. |
+| Max Attachment Distance | `float` | أقصى مسافة تسمح بالتثبيت على Transform مرشّح. تتجاهل القيمة `0` المسافة. |
+| Normalize Bone Attachment | `bool` | عند التثبيت على عظمة في هيكل Humanoid، يستخدم المكوّن `BoneCalibrationData` من نظام IK لتحويل إزاحتَي الموضع والدوران في Inspector إلى إحداثيات محلية للعظمة وفق مقياس مساحة اللعب. بذلك يظلّ موضع العنصر متّسقًا بين الشخصيات ذات النسب المختلفة. |
+| Use Fixed Position Offset | `bool` | يطبّق `positionOffset` مباشرةً عوضًا عن قياس إزاحة الكائن الحالية عن نقطة التثبيت. |
+| Use Fixed Rotation Offset | `bool` | يضبط دوران الكائن على حاصل ضرب دوران هدف التثبيت في `Quaternion.Euler(rotationOffset)` عوضًا عن الإبقاء على دوران الكائن الحالي. |
+| Position Offset / Rotation Offset | `Vector3` | الإزاحتان بالنسبة إلى العظمة أو جهاز التتبّع أو نقطة التثبيت. |
+| Collision With Player | `CollisionWithPlayer` | القيمة الافتراضية `DisableWhileHeld`. ويقبل القيم نفسها التي يقبلها [CVR Pickup Object](cvr-pickup-object)، وهي `DisableWhileHeldAndColliding` و`DisableWhileHeld` و`DontDisable`. |
+| On Attach / On DeAttach | `UnityEvent` | يُستدعى الحدث المناسب عند التثبيت أو فصله. تُعطَّل الاستدعاءات التي تستهدف المكوّن نفسه في `Start` عن طريق `UnityEventsHelper.DisableCallsToSelf`. |
+
+يقبل `AttachmentType` القيم الآتية.
+
+| القيمة | الهدف المطابق |
+|---|---|
+| `Bone` | عظمة في هيكل Humanoid للشخصية الافتراضية. |
+| `Tracker` | كاميرا أو وحدة تحكّم أو جهاز تتبّع إضافي. |
+| `SnappingPoint` | مكوّن `CVRSnappingPoint`. |
+
+يبحث المكوّن عند التثبيت عن `SnappingPoint` أولًا، ثم `Tracker`، ثم `Bone`.
+
+العظام الصالحة في `BoneType` هي `Hips` و`Spine` و`Chest` و`UpperChest` و`Neck` و`Head` و`LeftUpperLeg` و`LeftLowerLeg` و`LeftFoot` و`RightUpperLeg` و`RightLowerLeg` و`RightFoot` و`LeftShoulder` و`LeftArm` و`LeftForearm` و`LeftHand` و`RightShoulder` و`RightArm` و`RightForearm` و`RightHand` و`Root` (مكوّن Transform في جذر الشخصية الافتراضية).
+
+## واجهة برمجة وقت التشغيل
+
+| العضو | الوصف |
+|---|---|
+| `Attach()` | يطلب التثبيت، ويُبتّ في الطلب في دورة التحديث المتأخّر التالية. |
+| `Attach(InteractionContext)` | الصيغة التي تستخدمها إجراءات التفاعل. تُعيد `bool`. |
+| `DeAttach()` | يفصل الكائن، ويمسح مرجع Transform الذي ثُبّت عليه، ويطلق `onDeattach`. |
+| `IsAttached()` | تُعيد قيمة صحيحة ما دام الكائن مثبّتًا. وعند التثبيت على `SnappingPoint`، تشترط أيضًا أن يكون الهدف نشطًا ومفعّلًا. |
+| `ShouldSync(int depth = 0)` | يستخدمها `CVRSpawnable` لتحديد ما إذا كان هذا العميل هو المرجع المعتمد لمزامنة العنصر القابل للاستدعاء الذي يحمل الكائن المثبّت. تتبّع الدالة سلاسل `SnappingPoint` حتى عمق 10. |
+| `AnimEventAttach(AnimationEvent)` / `AnimEventDeAttach(AnimationEvent)` | دالتان تستدعيهما أحداث الحركة، وتتحقّق `InteractionContext.ShouldExecuteAttachment` من السماح بتنفيذهما. |
+
+توجد أيضًا أربع خصائص للقراءة فقط، وهي `AttachedTransform` و`AttachedSnappingPoint` و`AttachedBone` (`HumanBodyBones?`) و`IsOnTracker`.
+
+عند تحميل المحتوى، يمرّ `onAttach` و`onDeattach` أيضًا عبر مرشّح اللعبة للأحداث المحفوظة بالتسلسل.
+
+## صفحات ذات صلة
+
+راجع [CVR Pickup Object](cvr-pickup-object) و[CVR Avatar](cvr-avatar) و[CVR Snapping Point](cvr-snapping-point).
+
+## المصدر
+
+النوع `ABI.CCK.Components.CVRAttachment` في `Assembly-CSharp.dll`.

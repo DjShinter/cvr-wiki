@@ -1,0 +1,11 @@
+{
+  "title": "Welt",
+  "pages": [
+    "clicker",
+    "idle",
+    "visual-novel",
+    "turn-based",
+    "rpg",
+    "networked-rpg"
+  ]
+}

@@ -1,0 +1,47 @@
+---
+title: "CVR Distance Constrain"
+description: "Begrenser hvor nær og hvor langt unna en valgt Transform et objekt kan bevege seg."
+tags: [cck, components, constraints]
+source: "ABI.CCK.Components.CVRDistanceConstrain (Assembly-CSharp.dll)"
+sourceHash: "b3a8ada9efd8"
+---
+
+CVR Distance Constrain holder et GameObject innenfor et avstandsintervall fra en valgt Transform. Sett en av grensene til `0` hvis du vil fjerne den.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+I menyen i Inspector står komponenten som **ChilloutVR/CVR Distance Constraint**. Klassenavnet har fortsatt den eldre skrivemåten `Constrain`.
+
+## Felt
+
+| Navn | Type | Standardverdi | Beskrivelse |
+| --- | --- | --- | --- |
+| `target` | `Transform` | ingen | Transform som avstanden måles fra. |
+| `minDistance` | `float` | `0` | Hvor nær målet objektet kan komme. `0` fjerner den nedre grensen. |
+| `maxDistance` | `float` | `0` | Hvor langt fra målet objektet kan bevege seg. `0` fjerner den øvre grensen. |
+
+CCK-versjonen serialiserer også det private feltet `currentDistance`. Komponenten kjører i redigeringsmodus og oppdaterer feltet for hvert bilde, slik at du kan følge med på avstanden i Inspector. Spillet bruker ikke feltet.
+
+## Virkemåte
+
+I spillet registrerer `OnEnable` avstandsbegrensningen mellom objektets Transform og `target` i spillets system for begrensninger. `OnDisable` fjerner den.
+
+Du kan animere avstandsintervallet. Når en animasjon endrer `minDistance` eller `maxDistance`, overfører `OnDidApplyAnimationProperties` de nye verdiene til avstandsbegrensningen. På avataren til en annen spiller hopper spillet over begrensningen når spilleren selv utelates av synlighetskontrollen.
+
+Avstandsbegrensningen opprettes når komponenten aktiveres. Tilordne derfor `target` før objektet blir aktivt. Hvis du endrer `target` under kjøring, trer endringen først i kraft når du deaktiverer og aktiverer komponenten på nytt.
+
+:::caution[Bruk med fysikk]
+Komponenten flytter Transform direkte og fungerer dårlig sammen med Rigidbody-komponenter eller andre objekter som styres av fysikk. Bruk den på objekter som beveges av animasjoner eller følger et overordnet objekt.
+:::
+
+## Gizmoer
+
+Når objektet er valgt, tegner komponenten en linje fra målet mot objektet. Linjen er rød frem til `minDistance` og deretter grønn over det tillatte intervallet frem til `maxDistance`. Uten øvre grense tegner komponenten en lang grønn stråle. Hvis `maxDistance` er forskjellig fra null og mindre enn `minDistance`, tegnes ingenting.
+
+## Se også
+
+Se [CVR Distance LOD](cvr-distance-lod) og [CVR Movement Parent](cvr-movement-parent).
+
+## Kilde
+
+`ABI.CCK.Components.CVRDistanceConstrain` i `Assembly-CSharp.dll`.

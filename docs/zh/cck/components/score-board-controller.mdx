@@ -1,0 +1,48 @@
+---
+title: "Score Board Controller"
+description: "在 Unity UI Text 标签中显示 Game Instance Controller 的状态，包括计时器、对局状态、队伍得分和玩家名单。"
+tags: [cck, components, gameplay, ui, world]
+source: "ABI.CCK.Components.ScoreBoardController (Assembly-CSharp.dll)"
+sourceHash: "96ee2794f355"
+---
+
+Score Board Controller 将旧版 UI 的 `Text` 标签与 [Game Instance Controller](game-instance-controller) 连接起来。游戏会自动把回合计时、对局状态、队伍得分和玩家名单写入这些标签。
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## 字段
+
+| 名称 | 类型 | 说明 |
+| --- | --- | --- |
+| `gameInstanceController` | `GameInstanceController` | 为此计分板提供数据的控制器。 |
+| `roundTimers` | `List<Text>` | 以 `mm:ss` 格式显示回合计时的标签。 |
+| `roundStatus` | `List<Text>` | 显示对局状态文本的标签。 |
+| `teamElements` | `List<ScoreBoardDisplayElementsTeam>` | 每队对应一个条目，顺序与控制器的 `teams` 列表一致。 |
+
+每个 `ScoreBoardDisplayElementsTeam` 条目都包含以下字段。
+
+| 名称 | 类型 | 说明 |
+| --- | --- | --- |
+| `playerLists` | `List<Text>` | 队伍名单，每行一个名字。已准备的玩家带有前缀 `[R] `，未准备的玩家带有前缀 `[_] `。 |
+| `teamScore` | `List<Text>` | 队伍当前的得分。 |
+
+## 运行行为
+
+计分板由对局控制器更新。它在 `Start` 时将自身加入控制器的 `ScoreBoardControllers` 列表。此后，每当队伍列表、得分或状态有变化，控制器就会更新标签。
+
+状态文本由 `GameInstanceController.GameStates` 决定。
+
+| 状态 | 文本 |
+| --- | --- |
+| `0` | `waiting for players` |
+| `5` | `ready up` |
+| `7` | `Round starting` |
+| `10` | `game in progress` |
+
+:::note
+这些字段只接受 `UnityEngine.UI.Text`（旧版 UI 文本）。TextMeshPro 标签无法赋给这些字段。
+:::
+
+## 相关内容
+
+配置对局的其他部分时，可参见 [Combat System](combat-system) 和 [Control Point](control-point)。相关类型为 `ABI.CCK.Components.ScoreBoardController`、`ABI.CCK.Components.ScoreBoardDisplayElementsTeam` 和 `ABI.CCK.Components.GameInstanceController`，均位于 `Assembly-CSharp.dll` 中。

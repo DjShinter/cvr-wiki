@@ -1,0 +1,109 @@
+---
+title: "CVR Video Player"
+description: "Nettverkssynkronisert videospiller for verdener og rekvisitter med spillelister, innebygd grensesnitt, flere lydmoduser og avspillingshendelser."
+tags: [cck, components, video, audio, world, props]
+source: "ABI.CCK.Components.CVRVideoPlayer (Assembly-CSharp.dll)"
+sourceHash: "41ad1fa5f090"
+---
+
+CVR Video Player er en synkronisert videospiller for verdener og rekvisitter. Den skriver videobildet til en RenderTexture, kan vise det innebygde bibliotekgrensesnittet og kan spille av lyd direkte, via Audio Source eller med én høyttaler per kanal i RoomScale-modus. Den utløser UnityEvents når avspillingen starter, stopper ved slutten av en video eller settes på pause, og når URL-en endres.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+En rekvisitt kan ha høyst én videospiller. Eventuelle ekstra spillere fjernes ved innlasting. Spillerne kan også bruke innholdsfilteret for rekvisitter til å fjerne videospillere.
+
+## Generelt
+
+| Navn | Type | Standardverdi | Beskrivelse |
+| --- | --- | --- | --- |
+| `playerId` | `string` | ny GUID | Skjult. Opprettes i `Reset()` og identifiserer videospilleren ved synkronisering. |
+| `syncEnabled` | `bool` | `true` | Vises som Network Sync i Inspector. Synkroniserer URL, avspillingstilstand og avspillingsposisjon med instansen. |
+| `autoplay` | `bool` | `false` | Vises som Play On Awake i Inspector. Spiller av `playOnAwakeObject` ved oppstart hvis ingenting annet spilles av. Hvis feltet er tomt, spilles den første videoen i den første spillelisten av. |
+| `interactiveUI` | `bool` | `true` | Viser det innebygde bibliotekgrensesnittet. Krever `videoPlayerUIPosition`. |
+| `videoPlayerUIPosition` | `Transform` | ingen | Overordnet objekt for grensesnittet. Flytt eller skaler det for å plassere grensesnittet. Du kan bruke et tomt GameObject. Unity-editoren tegner omrisset av grensesnittet her. |
+| `localPlaybackSpeed` | `float` | `1` | Avspillingshastighet fra 0,5 til 2. Med `2` spilles to sekunder med video av per sekund. |
+| `ProjectionTexture` | `RenderTexture` | ingen | Teksturen videoen gjengis til. Knappen Create Sample Render Texture i Inspector oppretter en tekstur. Videoen tilpasses teksturens sideforhold med svarte felt ved behov. |
+| `subtitleTextComponents` | `List<Text>` | tom | Felt i CCK for tekstkomponenter til undertekster. Gjeldende spillbygg har ikke et tilsvarende felt og viser undertekstene i sitt eget grensesnitt. |
+
+:::note[Coming in public-nightly]
+Fra bygg 27128313 (2026-12-03) gjelder `localPlaybackSpeed` også for spillere som bruker VLC-dekoderen. Tidligere godtok VLC bare hastigheten som allerede var i bruk, så avspillingen fortsatte i normal hastighet. Begge dekoderne hopper nå over hastighetsendringen når ønsket hastighet ligger innenfor 0,005 av gjeldende hastighet. VLC bruker nå nøyaktig spoling framfor hurtigspoling.
+:::
+
+:::note[Coming in public-nightly]
+Fra bygg 27128313 (2026-12-03) venter videospilleren, med Network Sync på, på svar fra spillserveren på synkroniseringsforespørselen når en spiller begynner å se. Hvis serveren avviser forespørselen, spiller videospilleren av URL-en den allerede hadde, lokalt. Når en video som ikke er en direktesending settes på pause, sendes avspillingsposisjonen straks til instansen. Det samme skjer ved et synkronisert hopp i videoen mens den står på pause. Når videospilleren hopper for å korrigere et tidsavvik, venter den fem sekunder før den korrigerer på nytt.
+:::
+
+## Lyd
+
+| Navn | Type | Standardverdi | Beskrivelse |
+| --- | --- | --- | --- |
+| `playbackVolume` | `float` | `1` | Startvolum fra 0 til 1. |
+| `audioPlaybackMode` | `AudioMode` | `Direct` | Se neste tabell. Du kan bytte modus under kjøring med `SetAudioMode`. |
+| `customAudioSource` | `AudioSource` | ingen | Mal for modusen `AudioSource`. |
+| `roomScaleAudioSources` | `List<VideoPlayerAudioSource>` | tom | Høyttalere for `RoomScale`. Hver oppføring har en `type` (kanal) og en `audioSource`. |
+
+| `AudioMode` | Virkemåte |
+| --- | --- |
+| `Direct` (2) | Vanlig 2D-lyd uten ekstra oppsett. Verdien 1 ble brukt til den gamle modusen Direct2D. |
+| `AudioSource` (3) | Under kjøring oppretter spillet en underordnet lydkilde og kopierer innstillingene fra `customAudioSource`, som demping med avstand og rekkevidde. Selve malen kan være deaktivert. |
+| `RoomScale` (4) | Eksperimentell modus med én høyttaler per kanal for 5.1- eller 7.1-lyd. Stereolyd høres dårligere ut i denne modusen. Ta utgangspunkt i eksempelet `VideoPlayerRoomScaleAudioPrefab` i `Assets/CVR.CCK/Samples/VideoPlayer/`. |
+
+Høyttalerne i RoomScale bruker kanaltypene (`AudioChannelMaskFlags`) `FrontLeft`, `FrontRight`, `FrontCenter`, `LowFrequency`, `BackLeft`, `BackRight`, `SideLeft` og `SideRight`.
+
+## Spillelister
+
+`entities` er en `List<CVRVideoPlayerPlaylist>`. Hver spilleliste har `playlistTitle`, `playlistThumbnailUrl` og `playlistVideos`. Hver video i listen (`CVRVideoPlayerPlaylistEntity`) har feltene nedenfor.
+
+| Navn | Type | Beskrivelse |
+| --- | --- | --- |
+| `videoTitle` | `string` | Tittelen som vises i grensesnittet. |
+| `videoUrl` | `string` | URL til videoen. |
+| `thumbnailUrl` | `string` | URL til miniatyrbildet. |
+| `introEndInSeconds` | `int` | Tidspunktet der introen slutter. |
+| `creditsStartInSeconds` | `int` | Tidspunktet der rulleteksten begynner. |
+
+Velg Set as Play On Awake Object på videoen du vil spille av ved oppstart. Den lagres da i `playOnAwakeObject`. Velg Remove Play On Awake Object for å tømme feltet igjen.
+
+## Hendelser
+
+| Navn | Når hendelsen utløses |
+| --- | --- |
+| `startedPlayback` | Avspillingen starter. |
+| `finishedPlayback` | Videoen er ferdig. |
+| `pausedPlayback` | Avspillingen settes på pause. |
+| `setUrl` | En ny URL angis. |
+
+:::note[Coming in public-nightly]
+Fra bygg 27128313 (2026-12-03) blir en video som lastes ferdig mens videospilleren står på pause, værende på pause. Den utløser `pausedPlayback` i stedet for `startedPlayback`. Med VLC-dekoderen er videoen også lydløs til du starter avspillingen.
+:::
+
+Spillet har også hendelsen `subtitleChange`, som utløses når undertekstlinjen endres. CCK-komponenten gir foreløpig ikke tilgang til den. Innholdsfilteret kjører UnityEvent-kontrollene sine på alle hendelsene.
+
+## Metoder
+
+Fra UnityEvents kan du kalle CCK-metodene `Play()`, `Pause()`, `Previous()`, `Next()`, `SetUrl(string)`, `SetNetworkSync(bool)` og `SetAudioMode(int)`. Spillbygget har flere medlemmer, blant annet disse.
+
+| Medlem | Beskrivelse |
+| --- | --- |
+| `SetVolume(float)` | Endrer volumet. |
+| `SetTime(double)` | Hopper til en posisjon i videoen. |
+| `SetVideo(playlist, video)` | Velger en oppføring i en spilleliste. |
+| `SetMaxResolution(int)` | Setter øvre grense for strømmeoppløsningen, fra 144 til 1440 og høyere. Standard er 720p. |
+| `SetYTAudioOnly(bool)` | Strømmer bare lyden. |
+| `SetBuiltinWhitelistUrl(string)` | Setter en URL hvis den står på den innebygde tillatelseslisten for URL-er. Ellers mislykkes kallet. |
+| `SetControlPermission(permission)` | Endrer hvem som kan styre videospilleren (`ControlPermission`). |
+| `IsPlaying`, `PlayerState`, `Time`, `CurrentVideoUrl`, `CurrentPlaylist`, `CurrentPlaylistVideo` | Leser avspillingstilstanden. De fleste returnerer `null` til videospilleren er initialisert. |
+
+Du kan sette en URL lokalt høyst 10 ganger per 20 sekunder. Hvis reglene for URL-er ikke godkjenner en adresse automatisk, må brukeren bekrefte avspillingen.
+
+## Støttede medier
+
+Videospilleren bruker AVPro Video. Du finner oversikten over formater og kodeker i [listen over støttede medier for AVPro](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html).
+
+## Se også
+
+Se [CVR World](cvr-world), [CVR Audio Material Parser](cvr-audio-material-parser), [CVR Audio Driver](cvr-audio-driver) og [CVR LTCGI Adapter](cvr-ltcgi-adapter).
+
+## Kilde
+
+Typene er `ABI.CCK.Components.CVRVideoPlayer`, `ABI_RC.VideoPlayer.Scripts.VideoPlayerUtils` og `ABI_RC.Core.Util.ContentFiltering.ContentPermissions` i `Assembly-CSharp.dll`.

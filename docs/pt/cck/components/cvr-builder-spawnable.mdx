@@ -1,0 +1,36 @@
+---
+title: "CVR Builder Spawnable"
+description: "Componente obsoleto de um modo de construção, que só aplica cor aos renderizadores. O componente nunca foi implementado no cliente e está fora da lista de permissões."
+source: "ABI.CCK.Components.CVRBuilderSpawnable (Assembly-CSharp.dll)"
+sourceHash: "fe7b888283e4"
+---
+
+O CVR Builder Spawnable é um componente obsoleto de um modo de construção que nunca foi lançado. Para props, use [CVR Spawnable](cvr-spawnable).
+
+<Badge text="Not whitelisted" variant="caution" /> <Badge text="Deprecated" variant="caution" />
+
+## Status
+
+O CCK marca a classe com `[CVRComponent(ComponentStatus.Deprecated)]` e a oculta do menu Add Component com o comentário "Not implemented". A classe não tem campos serializados e só executa código em `Reset()`, quando o componente se destrói se o GameObject já tiver um `CVRSpawnable`. O componente fica fora da lista de permissões do filtro de conteúdo do jogo.
+
+## Campos na classe do jogo
+
+A classe do jogo ainda declara os campos a seguir. A versão do CCK não os serializa, então você não consegue defini-los pelo CCK.
+
+| Nome | Tipo | Padrão | Descrição |
+|------------------------|----------|------------|-------------|
+| `allowGenerateTrigger` | `bool` | `true` | Sinalizador do modo de construção. Nenhum outro trecho da classe lê esse valor. |
+| `PrimaryColour` | `string` | `#E100FF` | Cor em formato HTML gravada em `_PrimaryColor` e `_Color`. |
+| `SecondaryColour` | `string` | `#E100FF` | Cor em formato HTML gravada em `_SecondaryColor` e `_EmissionColor`. |
+| `guid` | `string` | `""` | ID do recurso. Nenhum outro trecho da classe lê esse valor. |
+| `instanceId` | `string` | `""` | ID da instância. Nenhum outro trecho da classe lê esse valor. |
+
+`SetColours(string primary, string secondary)` interpreta as duas strings com `ColorUtility.TryParseHtmlString`, lança uma exceção se alguma for inválida e aplica um `MaterialPropertyBlock` a cada renderizador filho. `Start()` chama o método com as cores armazenadas. A classe do jogo já não contém código de rede ou de sincronização.
+
+## Veja também
+
+Veja [CVR Spawnable](cvr-spawnable).
+
+## Código-fonte
+
+`ABI.CCK.Components.CVRBuilderSpawnable` em `Assembly-CSharp.dll`.

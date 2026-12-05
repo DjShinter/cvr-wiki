@@ -1,0 +1,42 @@
+---
+title: "CVR Input Field Keyboard Handler"
+description: "Styr om det inbyggda tangentbordet i ChilloutVR visas när du klickar på ett Input Field eller TMP Input Field i världen."
+tags: [cck, components, ui]
+source: "ABI.CCK.Components.CVRInputFieldKeyboardHandler (Assembly-CSharp.dll)"
+sourceHash: "a402ad7a3ef6"
+---
+
+Lägg CVR Input Field Keyboard Handler på samma spelobjekt som ett `InputField` eller `TMP_InputField` i världen för att styra vad som händer vid klick. Komponenten kan öppna skärmtangentbordet i ChilloutVR eller låta spelaren skriva direkt i fältet.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Fält
+
+| Namn | Typ | Standardvärde | Beskrivning |
+|----------------|----------------|----------------|-------------|
+| `keyboardMode` | `KeyboardMode` | `OpenKeyboard` | Anger om det inbyggda tangentbordet öppnas när spelaren klickar i fältet. |
+
+### KeyboardMode
+
+| Värde | Beteende |
+|----------------|-----------|
+| `OpenKeyboard` | När spelaren klickar i fältet öppnas tangentbordet i ChilloutVR med fältets aktuella text. När spelaren bekräftar skrivs resultatet tillbaka till fältet. |
+| `Disabled` | Spelaren skriver direkt i fältet. Muspekaren låses upp och spelets tangentbordsinmatning för rörelse och kortkommandon låses så att tangenttryckningarna går till fältet. Båda låsningarna återgår till sina tidigare lägen när redigeringen avslutas (`onEndEdit`). |
+
+## Beteende
+
+Komponenten reagerar bara på vänsterklick som träffar det egna spelobjektet.
+
+Vid `Start` ändras fält med Multi Line Newline till Multi Line Submit. Returtangenten skickar då in fältets innehåll i stället för att infoga en radbrytning. Det gäller för både TMP och äldre inmatningsfält.
+
+I läget `OpenKeyboard` får tangentbordet fältets text, inställning för flera rader och teckengräns. Det får också platshållartexten om platshållaren är av den äldre typen `Text`. Fältet tappar fokus när tangentbordet öppnas.
+
+Om spelobjektet har båda typerna har `TMP_InputField` företräde. Oavsett typ måste fältet vara aktivt och aktiverat.
+
+## Se även
+
+Se [CVR Canvas Wrapper](cvr-canvas-wrapper) och [CVR Interactable](cvr-interactable).
+
+## Källa
+
+`ABI.CCK.Components.CVRInputFieldKeyboardHandler` i `Assembly-CSharp.dll`.

@@ -1,0 +1,45 @@
+---
+title: "FPR Exclusion"
+description: "Humanoid 및 Generic 아바타에서 자신의 1인칭 시점에 표시하거나 숨길 본 체인을 지정합니다."
+tags: [cck, components, avatar]
+source: "ABI.CCK.Components.FPRExclusion (Assembly-CSharp.dll)"
+sourceHash: "503201d1023f"
+---
+
+ChilloutVR는 1인칭 시점에서 착용한 아바타의 머리를 숨깁니다. FPR Exclusion을 사용하면 어느 본 체인이 보일지 직접 정할 수 있습니다. 헬멧이나 머리카락을 계속 표시하거나 추가 파츠를 숨기는 데 쓸 수 있습니다.
+
+<Badge text="Whitelisted: Local avatar" variant="success" />
+
+이 설정은 자신이 착용한 아바타를 자신의 시점에서 볼 때만 적용됩니다. 다른 플레이어에게는 아바타 전체가 보입니다.
+
+## 필드
+
+| 이름 | 타입 | 기본값 | 설명 |
+|---|---|---|---|
+| `isShown` | `bool` | `true` | 1인칭 시점에서 본 체인을 표시(`true`)하거나 숨깁니다(`false`). 애니메이션으로 제어할 수 있습니다. |
+| `target` | `Transform` | 없음 | 본 체인의 루트입니다. 다음 FPR Exclusion이 붙은 곳에 이르기 전까지 모든 하위 본을 포함합니다. |
+| `shrinkToZero` | `bool` | `true` | 숨기는 방식입니다. Inspector에는 Shrink(`true`, Transform의 스케일을 0으로 줄임) 또는 Cut(`false`, 메시 버텍스를 숨김)으로 표시됩니다. |
+
+GameObject 하나에 FPR Exclusion을 하나만 붙일 수 있습니다(`DisallowMultipleComponent`). Inspector에는 영향을 받는 Transform 목록이 표시되며, 해당 Transform에 기즈모가 그려집니다.
+
+## 머리 자동 숨김
+
+기본 머리 숨김도 FPR Exclusion으로 처리합니다. 유효한 Humanoid 아바타의 머리 본에 이 컴포넌트가 없으면, 게임이 아바타를 불러올 때 하나를 추가합니다. 이때 `target`은 머리 본이고 `isShown = false`로 설정합니다. 이 기본 동작을 바꾸려면 머리 본에 FPR Exclusion을 직접 붙이세요.
+
+## 동작 방식
+
+아바타를 불러올 때 게임은 실제로 축소하거나 잘라 내는 동작을 담당하는 컴포넌트를 붙입니다. 초기 상태는 `isShown`이 `false`일 때만 한 번 적용됩니다.
+
+코드를 작성하지 않고도 Animator에서 표시 여부를 전환할 수 있습니다. 애니메이션이 `isShown`을 바꾸면 게임은 `OnDidApplyAnimationProperties`에서 변경을 감지하고 표시 상태를 갱신합니다. `UpdateExclusions()`는 현재 상태를 다시 적용합니다.
+
+## 레거시 이름 태그 `[FPR]`
+
+이름 태그를 사용하는 예전 방식도 여전히 작동합니다. 이름에 `[FPR]`이 들어간 GameObject의 Renderer는 1인칭 렌더러 목록을 만들 때 제외되므로 머리 숨김의 영향을 받지 않습니다.
+
+## 게임 내 디버깅
+
+Portable Camera 설정의 First Person Render Debug 섹션에는 Display FPR Exclusions 토글이 있습니다. 이 토글을 켜고 카메라가 자신을 향하게 하면 1인칭 시점에서 렌더링되는 모습 그대로 아바타를 확인할 수 있습니다.
+
+## 관련 문서
+
+FPR Exclusion은 [CVR Avatar](cvr-avatar) 아래의 본에 붙입니다. 관련 코드는 `Assembly-CSharp.dll`의 `ABI.CCK.Components.FPRExclusion`, `ABI.CCK.Components.IExclusionBehaviour`, `ABI_RC.Core.Player.AvatarClone`에 있습니다.

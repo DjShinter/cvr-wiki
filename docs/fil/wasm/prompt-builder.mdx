@@ -1,0 +1,20 @@
+---
+title: "Paggawa ng Prompt"
+description: "Gumawa ng prompt para sa AI assistant na magsusulat ng CVR WASM code. Piliin ang layunin, ang mga dapat sundin ng script at ang tool na gamit mo, saka kopyahin ang resulta."
+tags: [wasm, ai, prompt, tool]
+sourceHash: "e3b1b8230297"
+---
+
+Sagutan ang form sa ibaba at i-paste ang mabubuong prompt sa Claude, Gemini, ChatGPT o sa lokal mong model. Laging kasama sa resulta ang URL ng dokumentasyon para alam ng AI kung saan kukunin ang kasalukuyang impormasyon tungkol sa API.
+
+<Aside type="tip">
+Nasa [Paggawa ng Script sa Tulong ng AI](/wasm/ai-assisted-authoring/) ang system prompt na isang beses mo lang ise-set up sa bawat project, Gem o custom instructions. Dito mo gagawin ang mensaheng ipapadala mo para sa bawat gawain kapag naka-set up na ang system prompt.
+</Aside>
+
+<PromptBuilder />
+
+## Paano ito gamitin kasama ng ibang page
+
+I-set up nang isang beses ang system prompt sa tool mo bilang project instructions, custom instructions o `SYSTEM` sa Modelfile. Sundin ang [Paggawa ng Script sa Tulong ng AI](/wasm/ai-assisted-authoring/#what-the-ai-must-understand-before-it-writes-a-line). Pagkatapos, gamitin ang form sa itaas para gawin ang mensaheng ipapadala mo para sa bawat script.
+
+Kapag hindi sigurado ang AI tungkol sa isang miyembro, kinukuha nito ang reperensiya ng mga binding sa [Saklaw ng mga Binding](/wasm/api/bindings-surface/). May bersiyon ang reperensiyang iyon at kasalukuyan itong tumutugma sa CCK 4.0.3-Preview.2-WASM. Para sa mga partikular sa CVR, ginagamit nito ang seksiyong [Saklaw ng mga Binding na Partikular sa CVR](/wasm/ai-assisted-authoring/#cvr-specific-binding-surface-snapshot) sa page tungkol sa paggawa ng script.

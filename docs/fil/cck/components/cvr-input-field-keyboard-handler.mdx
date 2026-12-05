@@ -1,0 +1,42 @@
+---
+title: "CVR Input Field Keyboard Handler"
+description: "Kinokontrol kung lalabas ang built-in na CVR keyboard kapag may nag-click sa Input Field o TMP Input Field sa world."
+tags: [cck, components, ui]
+source: "ABI.CCK.Components.CVRInputFieldKeyboardHandler (Assembly-CSharp.dll)"
+sourceHash: "a402ad7a3ef6"
+---
+
+Ilagay ito sa tabi ng `InputField` o `TMP_InputField` sa world mo para makontrol ang mangyayari kapag may nag-click sa field. Puwede mong pabuksan ang on-screen keyboard ng ChilloutVR o hayaang direktang mag-type ang manlalaro sa field.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Mga field
+
+| Field | Uri | Default | Paglalarawan |
+|----------------|----------------|----------------|-------------|
+| `keyboardMode` | `KeyboardMode` | `OpenKeyboard` | Kung bubukas ang built-in na keyboard kapag may nag-click sa field. |
+
+### KeyboardMode
+
+| Value | Paano ito gumagana |
+|----------------|-----------|
+| `OpenKeyboard` | Kapag may nag-click sa field, bubukas ang ChilloutVR keyboard na may kasalukuyang text ng field. Kapag kinumpirma ng manlalaro ang inilagay niya sa keyboard, isusulat ang resulta pabalik sa field. |
+| `Disabled` | Walang bubukas na keyboard. Ina-unlock ang cursor at nila-lock ang keyboard input ng laro, gaya ng paggalaw at mga shortcut, para sa field mapunta ang mga key press. Kapag natapos ang pag-edit (`onEndEdit`), ibinabalik sa dati ang cursor at keyboard input. |
+
+## Paano ito gumagana
+
+Left click lang sa mismong GameObject ng handler ang pinoproseso nito.
+
+Sa `Start`, inililipat sa Multi Line Submit ang field na naka-set sa Multi Line Newline. Dahil dito, nagsu-submit ng laman ng field ang Enter imbes na magpasok ng bagong linya. Pareho itong nangyayari sa TMP at sa lumang input field.
+
+Sa mode na `OpenKeyboard`, natatanggap ng keyboard ang text ng field, ang flag kung multiline ito, ang character limit nito at ang placeholder text kung lumang `Text` ang placeholder. Inaalis ang selection sa field pagkabukas ng keyboard.
+
+Kung parehong uri ng field ang nasa GameObject, nauuna ang `TMP_InputField`. Alinman ang gamitin, dapat active at naka-enable ang field.
+
+## Mga kaugnay na page
+
+Tingnan ang [CVR Canvas Wrapper](cvr-canvas-wrapper) at [CVR Interactable](cvr-interactable).
+
+## Pinagmulan
+
+`ABI.CCK.Components.CVRInputFieldKeyboardHandler` sa `Assembly-CSharp.dll`.

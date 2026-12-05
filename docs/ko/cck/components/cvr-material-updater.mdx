@@ -1,0 +1,36 @@
+---
+title: "CVR Material Updater"
+description: "같은 GameObject에 있는 Renderer의 머티리얼에 속도와 각속도를 셰이더 속성으로 기록합니다."
+tags: [cck, components, rendering, materials]
+source: "ABI.CCK.Components.CVRMaterialUpdater (Assembly-CSharp.dll)"
+sourceHash: "fd5c19284b86"
+---
+
+CVR Material Updater는 오브젝트의 움직임을 같은 GameObject에 있는 Renderer의 셰이더 벡터 `_CVR_Velocity`와 `_CVR_Angular_Velocity`에 기록합니다. 셰이더를 움직임에 반응시키고 싶을 때 사용하세요.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+컴포넌트는 `Start`에서 같은 GameObject에 있는 [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html)를 찾습니다. Renderer가 없으면 아무 동작도 하지 않습니다.
+
+## 필드
+
+| 이름 | 타입 | 기본값 | 설명 |
+|---|---|---|---|
+| `updateType` | `UpdateType` | `Update` | `Update`(0)는 매 프레임 실행하며 `Time.deltaTime`으로 나눕니다. `FixedUpdate`(1)는 물리 틱마다 실행하며 `Time.fixedDeltaTime`으로 나눕니다. |
+
+## 셰이더 속성
+
+| 속성 | 값 |
+|---|---|
+| `_CVR_Velocity` | `(lastPosition - position) / deltaTime`로 계산한 값이며, 단위는 월드 단위/초입니다. 부호에 주의하세요. 벡터는 현재 위치에서 이전 위치를 향합니다. |
+| `_CVR_Angular_Velocity` | 이전 틱과 현재 틱 사이의 `rotation.eulerAngles` 차이입니다. 단위는 도이며 경과 시간으로 나누지 않습니다. 오일러 각이 359도에서 0도로 넘어갈 때처럼 범위 경계를 넘으면 값이 크게 튑니다. |
+
+두 값 모두 `Renderer.material.SetVector`로 기록하므로 Renderer에 별도의 머티리얼 인스턴스가 생깁니다. 셰이더에서 두 속성을 `float4`로 선언하세요. 첫 틱에는 이전 위치를 원점으로 간주하므로 오브젝트가 소환된 직후에는 큰 값이 한 번 들어올 수 있습니다.
+
+## 관련 문서
+
+[CVR Material Driver](cvr-material-driver)와 [CVR Global Shader Updater](cvr-global-shader-updater)도 참고하세요.
+
+## 소스
+
+`ABI.CCK.Components.CVRMaterialUpdater`는 `Assembly-CSharp.dll`에 있습니다.

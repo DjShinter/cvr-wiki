@@ -1,0 +1,76 @@
+---
+title: "Enlaces de la API"
+description: "Todos los tipos y miembros de Unity, TMPro y CVR que expone la versión actual del juego, con su disponibilidad en mundos, objetos generables y avatares, sus comprobaciones de acceso y los componentes permitidos."
+tags: [wasm, bindings, reference, explorer]
+sourceHash: "cb9e34e6ba30"
+---
+
+La versión actual del juego expone 333 tipos y 4276 miembros a los scripts de WASM. En esta página puedes buscarlos o pegar un script para ver qué API usa. Para cada tipo y miembro puedes consultar si funciona en mundos, objetos generables o avatares, qué comprobación de acceso aplica y si el juego conserva el componente al cargar el contenido. Los scripts solo pueden llamar a los tipos y miembros que figuran aquí.
+
+Los datos proceden de la versión actual del juego, que usa Unity 6000.3.26f1, y de CCK 4.0.3-Preview.2-WASM (módulo WASM 0.0.86). Se comprobaron con la versión public-scripting del 2026-11-28 (ID de compilación 27001621). Para compilar sigue usando una versión de Unity entre 2021.3.19f1 y 2022.3.61f1, que son las que admite el CCK. Los enlaces llevan a la referencia de scripting de Unity 6000.3 y a las referencias de los paquetes uGUI, TextMeshPro y AI Navigation. Los tipos de CVR enlazan a [Funciones del anfitrión de CVR](cvr-bindings.md).
+
+El explorador de abajo necesita JavaScript. Si lo tienes desactivado, consulta [Referencia de tipos](/wasm/api/types/), que tiene una página para cada tipo. Por ejemplo, [Physics](/wasm/api/types/unityengine/physics/) incluye todas las sobrecargas de `Raycast`, `SphereCast` y `OverlapSphere`. También puedes consultar el archivo JSON en `/assets/wasm-api.json`. Si solo trabajas con objetos generables, la [Guía de scripts para objetos generables](../prop-scripting.md) recoge lo esencial.
+
+## Cómo interpretar las etiquetas
+
+Los scripts de mundo usan el enlazador de mundos. Los scripts de objetos generables y avatares usan el enlazador de objetos generables, así que todo lo que falte en este último queda reservado a los mundos. Además, en la versión actual del juego, los scripts de avatar carecen de contexto de propietario. Por eso cualquier miembro que compruebe el acceso lanza una excepción en un avatar.
+
+| Etiqueta | Significado |
+| --- | --- |
+| Funciona | El miembro está disponible para este tipo de contenido. Se ejecuta si el destino supera la comprobación de acceso indicada. |
+| Limitado | Aquí solo está disponible parte de la funcionalidad. Puede que algunas sobrecargas solo funcionen en mundos (por ejemplo, las de `new Texture2D(...)` que quedan fuera de los objetos generables), que solo se permita leer o escribir, o que el juego conserve el componente únicamente en tu propio avatar. |
+| No hace nada | Es exclusivo de los mundos. En un objeto generable o un avatar, la llamada compila y se carga, pero el juego usa una implementación vacía. Devuelve cero, false, un valor vacío o un objeto con identificador `0` que, aunque no es nulo, no representa un objeto real. La llamada no genera errores. |
+| Lanza una excepción | En avatares ocurre con todos los miembros que comprueban el acceso. Algunos lanzan una excepción en todos los tipos de contenido para los que están disponibles (`World.Name`, `Player.SetOriginPosition`). `UnityEngine.PhysicsMaterial` lleva esta etiqueta porque el módulo del CCK no contiene esa clase y el código que la nombra no compila. |
+| Eliminado | El componente no está permitido para este tipo de contenido. El juego lo elimina al cargar el contenido y `GetComponent` no lo encuentra. |
+| No permitido | No hay ninguna regla que permita este tipo de componente. El juego lo elimina en todos los tipos de contenido. |
+| Clase base | Clase base abstracta de componentes. Si la usas con `GetComponent`, puedes encontrar cualquier subclase permitida. |
+
+La comprobación de acceso se muestra como `Owner|Scope`. La parte del propietario indica qué copia del script puede llamar al miembro. `Any` permite cualquier script de mundo y todas las copias de un script de objeto generable. `Self` permite cualquier script de mundo y, en objetos generables, solo la copia de quien los generó. Ninguno admite scripts de avatar. La parte del alcance indica qué destinos se admiten. `Self` permite los objetos del propio contenido del script y lanza una excepción para cualquier otro destino. `Self+ExternalContent` permite tanto el contenido propio como otros contenidos de la escena. `Any` permite cualquier destino y es lo que suelen comprobar los miembros estáticos y los tipos de valor. En los avatares solo funcionan los miembros que no tienen ninguna comprobación. La lectura y la escritura de una misma propiedad suelen tener comprobaciones distintas, así que se muestran las dos.
+
+La lista de componentes permitidos indica en qué tipos de contenido (avatar, objeto generable o mundo) conserva el juego un componente. Si solo se conserva en tu propio avatar, la etiqueta lo indica.
+
+<BindingsExplorer />
+
+## Recuento por módulo
+
+| Módulo | Tipos | Miembros | Miembros exclusivos de los mundos |
+| --- | --- | --- | --- |
+| `UnityEngine` | 220 | 2913 | 131 |
+| `UnityEngine.UI` | 36 | 357 | 0 |
+| `TMPro` | 28 | 392 | 0 |
+| `UnityEngine.AI` | 14 | 142 | 9 |
+| `UnityEngine.Rendering` | 9 | 103 | 0 |
+| `UnityEngine.Animations` | 7 | 89 | 0 |
+| `Unity.AI.Navigation` | 4 | 40 | 4 |
+| `UnityEngine.EventSystems` | 2 | 6 | 0 |
+| `UnityEngine.Playables` | 1 | 12 | 0 |
+| CVR | 12 | 222 | 14 |
+
+Las enumeraciones pasan entre el anfitrión y el módulo como enteros. Por eso funcionan todas las que use un miembro expuesto, aunque no aparezcan en la lista. La lista también omite los tipos de valor que se pueden copiar directamente (`Vector2`, `Vector3`, `Vector4`, `Quaternion`, `Color`, `Matrix4x4`, `Rect`, `Bounds` y otros similares). El script los copia a través de la memoria lineal y el entorno de ejecución del módulo implementa sus operaciones matemáticas.
+
+Los tipos anidados se escriben con punto, como en C# (`Camera.GateFitParameters`, `ParticleSystem.MainModule`). Para cada tipo expuesto se genera una clase de enlace `WasmScripting.Bindings.<Namespace>.<Type>Links` en `Assembly-CSharp.dll`. En el nombre de esa clase, los tipos anidados usan un guion bajo (`ParticleSystem_MainModule`).
+
+## Tipos exclusivos de los mundos
+
+Todos los miembros de estos tipos se enlazan solo en el enlazador de mundos. En objetos generables y avatares, las llamadas a esos miembros no hacen nada.
+
+| Tipo | Para qué sirve |
+| --- | --- |
+| `UnityEngine.Input` | Lee el teclado y el mouse. Los valores se ponen a cero mientras CVR bloquea la entrada. |
+| `UnityEngine.ComputeBuffer` | Búferes de la GPU. |
+| `UnityEngine.ComputeShader` | Lanza operaciones de cómputo. |
+| `UnityEngine.GraphicsBuffer` | Búferes de la GPU, con métodos como `SetData` y `GetData`. |
+| `UnityEngine.AvatarBuilder` | `BuildHumanAvatar` y `BuildGenericAvatar` crean recursos de tipo `Avatar` durante la ejecución. |
+| `CVR.World` | Nombre e ID de contenido del mundo actual. En la versión actual del juego, todos sus miembros lanzan `NotImplementedException` en los mundos. |
+| `CVR.WorldSettings` | Visibilidad de los objetos generables y los jugadores en la instancia. |
+| `CVR.FileStorage` | Almacenamiento de archivos por usuario para mundos. Consulta [Almacenamiento de archivos](../file-storage.md). |
+
+`WasmScripting.WorldPermissions` también es exclusivo de los mundos. Muchos tipos compartidos tienen miembros que solo funcionan en mundos. Entre ellos están los constructores de objetos (`new GameObject`, `new Material`, `new Mesh`, `new RenderTexture` y todas las sobrecargas de `new Texture2D`), la escritura de valores globales como `Physics.gravity` y los métodos de escritura de `RenderSettings`, el renderizado directo (`Camera.Render`, los métodos del búfer de comandos y los constructores de `RenderParams`) y la generación de mallas de navegación. Los constructores de valores como `new MaterialPropertyBlock()`, `new Keyframe(...)` y `new Gradient()` están disponibles para objetos generables. Para ver todos los miembros exclusivos de los mundos, selecciona «World-only members only» en el filtro del explorador.
+
+## Tipos de CVR
+
+Las filas de CVR corresponden a las funciones del anfitrión del módulo de importación `CVR`. Los scripts acceden a ellas a través de las clases del CCK `CVR.Player`, `CVR.LocalPlayer`, `CVR.Avatar`, `CVR.Prop`, `CVR.Portal`, `CVR.World`, `CVR.WorldSettings`, `WasmScripting.Networking`, `WasmScripting.FileStorage` y las demás clases de `Assembly-CSharp.dll`. El CCK proporciona funciones auxiliares que usan estas llamadas y que no aparecen aquí. Consulta la API completa de CVR en [Funciones del anfitrión de CVR](cvr-bindings.md).
+
+## Páginas relacionadas
+
+[API de UnityEngine](unity-surface.md) explica cómo se generan las clases de enlace, cómo se limita su disponibilidad y cómo se comprueba el acceso. [API no disponible](not-exposed.md) recoge qué falta y qué puedes usar en su lugar. El [Validador de scripts](../validator.mdx) comprueba si un script completo usa API disponibles.

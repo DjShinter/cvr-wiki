@@ -1,0 +1,61 @@
+---
+title: "CVR Spawnable Trigger"
+description: "Advanced Avatar Trigger のプロップ版です。ポインターの進入時、滞在時、退出時にスポーン可能なアイテムの同期値を変更します。"
+source: "ABI.CCK.Components.CVRSpawnableTrigger (Assembly-CSharp.dll)"
+sourceHash: "5f4c63654b60"
+---
+
+CVR Spawnable Trigger は、[CVR Spawnable](cvr-spawnable) の同期値を変更するトリガー領域です。[CVR Pointer](cvr-pointer) の進入時、滞在時、退出時に動作します。プロップ向けの [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) にあたり、アバター用のトリガーとほぼ同じように使えます。
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+トリガーと同じゲームオブジェクトか、その親に CVR Spawnable が必要です。同期値は、その CVR Spawnable の `syncValues` リスト内のインデックスで指定します。
+
+## フィールド
+
+| 名前 | 型 | 既定値 | 説明 |
+|----------------------------|-------------------------------------|----------------------|-------------|
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | コライダーがない場合に使う直方体のトリガー領域の大きさです。 |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | 直方体のトリガー領域のオフセットです。 |
+| `settingIndex` | `int` | `-1` | シンプルモードで、進入時に変更する同期値です。 |
+| `settingValue` | `float` | `0` | シンプルモードで設定する値です。 |
+| `useAdvancedTrigger` | `bool` | `false` | 以下のタスクリストとポインターのタイプによるフィルターを有効にします。 |
+| `allowedTypes` | `string[]` | 空 | 詳細モードでトリガーを発火できるポインターのタイプです。先頭の 16 件だけが使われます。空の場合はすべてのポインターを受け付けます。 |
+| `allowParticleInteraction` | `bool` | `false` | ポインター付きのパーティクルでトリガーを発火できます。 |
+| `enterTasks` | `List<CVRSpawnableTriggerTask>` | 空 | 詳細モードで、ポインターの進入時に実行するタスクです。 |
+| `exitTasks` | `List<CVRSpawnableTriggerTask>` | 空 | 詳細モードで、ポインターの退出時に実行するタスクです。 |
+| `stayTasks` | `List<CVRSpawnableTriggerTaskStay>` | 空 | 詳細モードで、ポインターが領域内にいる間、毎フレーム実行するタスクです。 |
+| `sampleDirection` | `SampleDirection` | `XPositive` | 滞在時の `SetFromPosition` タスクが参照する軸と方向です。`XPositive`、`XNegative`、`YPositive`、`YNegative`、`ZPositive`、`ZNegative` から選びます。 |
+
+### 進入時と退出時のタスク
+
+| 名前 | 型 | 既定値 | 説明 |
+|----------------|----------------|------------|-------------|
+| `settingIndex` | `int` | `-1` | 変更する同期値です。 |
+| `settingValue` | `float` | `0` | 更新処理で使う値です。 |
+| `delay` | `float` | `0` | 実行までの待ち時間を秒で指定します。 |
+| `holdTime` | `float` | `0` | タスクを実行するまでに、ポインターが領域内にとどまる必要がある時間を秒で指定します。 |
+| `updateMethod` | `UpdateMethod` | `Override` | `Override`（1）は値を設定し、`Add`（2）と `Subtract`（3）は `settingValue` の分だけ加算または減算します。`Toggle`（4）は `0` と `settingValue` を切り替え、`SetFromPointer`（5）はポインターの `value` をコピーします。 |
+
+### 滞在時のタスク
+
+| 名前 | 型 | 既定値 | 説明 |
+|----------------|----------------|-------------------|-------------|
+| `settingIndex` | `int` | `-1` | 変更する同期値です。 |
+| `minValue` | `float` | `0` | `SetFromPosition` の下限です。`Add` と `Subtract` では 1 秒あたりの変化量になります。 |
+| `maxValue` | `float` | `1` | `SetFromPosition` の上限です。 |
+| `updateMethod` | `UpdateMethod` | `SetFromPosition` | `SetFromPosition`（1）は、`sampleDirection` に沿ったポインターの位置に応じて下限と上限の間を線形補間します。`Add`（2）と `Subtract`（3）は 1 秒あたり `minValue` だけ加算または減算します。`SetFromDistance`（4）はポインターの近さに応じて値を設定し、`SetFromPointer`（5）はポインターの `value` をコピーします。 |
+
+## 動作
+
+`Start` で、ゲームはコンポーネントを無効にし、コンタクト受信側に置き換えます（`TriggerToContact.Create`）。ゲームオブジェクトにコライダーがある場合、受信側はその形状を使い、ほかにそのコライダーを必要とするコンポーネントがなければ無効にします。コライダーがない場合は、`areaOffset` と `areaSize` で指定された直方体を使います。ゲーム側のクラスは `CVRTrigger` と同じフィールドを使います。
+
+シンプルモード（`useAdvancedTrigger` が無効）で処理が走るのはポインターが領域に入ったときだけで、`settingIndex` の同期値を `settingValue` で上書きします。詳細モードでは、上の表にある進入時、退出時、滞在時のタスクリストが実行され、`allowedTypes` で反応するポインターを絞り込みます。
+
+同期値が変わるのは、自分のクライアントにそのプロップの制御権があると見なされる場合に限られます。具体的には、ポインターが属するプロップを自分が持っているか同期している場合、自分のアバターにポインターが付いている場合、ワールド側のポインターが自分の同期しているプロップに当たった場合です。テスト中にトリガーが反応しないときは、まずここを確認してください。
+
+エディターでトリガーを選択すると、トリガー領域がシアンの直方体で表示され、サンプリング方向が矢印で示されます。滞在時のタスクが `SetFromDistance` だけの場合、領域は球で表示されます。
+
+## 関連項目
+
+対応するコードは `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRSpawnableTrigger`、`ABI.CCK.Components.CVRTrigger`、`NAK.Contacts.TriggerToContact` です。[CVR Spawnable](cvr-spawnable)、[CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger)、[CVR Pointer](cvr-pointer) も参照してください。

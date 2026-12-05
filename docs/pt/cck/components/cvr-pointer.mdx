@@ -1,0 +1,44 @@
+---
+title: "CVR Pointer"
+description: "Marca um transform como ponteiro de interação para acionar gatilhos de Advanced Avatar Settings, gatilhos de alternância, objetos interativos e contatos."
+source: "ABI.CCK.Components.CVRPointer (Assembly-CSharp.dll)"
+sourceHash: "9796a4c8069d"
+---
+
+O CVR Pointer marca um GameObject como capaz de acionar gatilhos. Você define um tipo em `type` e um valor em `value`. Qualquer gatilho ou objeto interativo que aceite esse tipo reage quando o ponteiro entra na área, permanece nela ou sai.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+Você só pode ter um CVR Pointer por GameObject (`DisallowMultipleComponent`). O editor o mostra como uma pequena esfera azul.
+
+## Campos
+
+| Nome | Tipo | Padrão | Descrição |
+|---|---|---|---|
+| `type` | `string` | | Rótulo de sua escolha. Os gatilhos listam os tipos permitidos e só reagem a ponteiros desses tipos. |
+| `value` | `float` | `0` | Valor que o ponteiro carrega. Gatilhos e receptores de contato podem ler esse valor. Você pode animá-lo, e o jogo acompanha as mudanças da animação. |
+
+## Comportamento
+
+Em `Start`, o jogo converte o ponteiro em um ou mais emissores de contato (`PointerToContact.Create`). Cada emissor recebe o rótulo `type` e carrega o `value` do ponteiro.
+
+A forma do emissor depende dos outros componentes no GameObject. Se houver um collider, o emissor assume a forma dele e o jogo desativa o collider, a menos que outro componente possa precisar dele. Sem collider, o jogo usa um emissor pontual pequeno. Com um Particle System, as partículas atuam como ponteiro por meio de um pool de dois emissores esféricos de raio `0.5`. Se o ponteiro estiver sob um [CVR Spawnable](cvr-spawnable), seu proprietário fica vinculado a esse objeto.
+
+Sempre que o `value` do ponteiro muda, por exemplo por causa de uma animação, os emissores recebem o novo valor. O jogo preenche as propriedades `OwnerId` e `SourceContentType` em tempo de execução ao criar o ponteiro. Deixe que ele cuide desses valores.
+
+:::caution[MagicaCloth]
+O Inspector do CCK mostra um erro se houver um componente MagicaCloth no mesmo GameObject do ponteiro ou em um pai. Nessa configuração, o ponteiro pode não funcionar como esperado.
+:::
+
+## Componentes que usam o ponteiro
+
+| Componente | Como usa os ponteiros |
+|---|---|
+| [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) | Filtra os ponteiros pelos tipos permitidos. |
+| [CVR Toggle State Trigger](cvr-toggle-state-trigger) | Usa o mesmo filtro em interações de alternância. |
+| [CVR Spawnable Trigger](cvr-spawnable-trigger) | Usa o mesmo filtro para valores sincronizados de um objeto colocado na cena. |
+| [CVR Interactable](cvr-interactable) | Os gatilhos de ponteiro podem aceitar apenas os tipos da lista `allowedPointer`. |
+
+## Veja também
+
+O código está em `ABI.CCK.Components.CVRPointer` e `NAK.Contacts.PointerToContact` em `Assembly-CSharp.dll`. Para configurar as interações, veja [CVR Interactable](cvr-interactable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) e [CVR Toggle State Trigger](cvr-toggle-state-trigger).

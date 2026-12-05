@@ -1,0 +1,33 @@
+---
+title: "CVR Animator Driver"
+description: "Schreibt bis zu 16 Animator-Parameter aus animierten Float-Slots, damit dein Haupt-Animator andere Animator-Komponenten steuern kann."
+source: "ABI.CCK.Components.CVRAnimatorDriver (Assembly-CSharp.dll)"
+sourceHash: "ce556e963f80"
+---
+
+Der Animator-Driver kopiert Werte aus 16 Float-Slots in Parameter anderer [Animator-Komponenten](https://docs.unity3d.com/ScriptReference/Animator.html). Du animierst die Slots über deinen Haupt-Animator, und die Komponente gibt die Werte weiter. So steuerst du in der Regel untergeordnete Animator-Komponenten.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Felder
+
+| Name | Typ | Beschreibung |
+|------|-----|--------------|
+| `animatorParameter01` ... `animatorParameter16` | `float` | Animierte Slots, einer pro Eintrag in `animators`. |
+| `animators` | `List<Animator>` | Ziel-Animator pro Slot. Das CCK begrenzt die Liste in `OnValidate` auf 16 Einträge. |
+| `animatorParameters` | `List<string>` | Parametername pro Slot. Bei `-none-` oder einem leeren Namen wird der Slot übersprungen. Die Liste bleibt so lang wie `animators`. |
+| `animatorParameterType` | `List<int>` | Parametertyp pro Slot, den der Editor aus dem Ziel-Controller übernimmt. `0` Float, `1` Int (gerundet mit `Mathf.RoundToInt`), `2` Bool (`value > 0.5`), `3` Trigger (löst aus, wenn `value > 0.5`). `-1` kennzeichnet einen ungültigen Slot. |
+
+## Verhalten
+
+Das Spiel prüft jeden Slot in `Update` und in `OnDidApplyAnimationProperties`. Es schreibt den Wert nur, wenn er sich vom zuletzt für diesen Slot geschriebenen Wert unterscheidet. Das Spiel überspringt den Slot, wenn dessen Animator fehlt, deaktiviert ist oder keinen Controller hat. Dasselbe gilt, wenn der Parametername leer ist oder `-none-` lautet.
+
+Ist das Ziel der Avatar-Animator des lokalen Spielers, läuft der Wert über `PlayerSetup.Instance.AnimatorManager.SetParameter` und wird wie jeder andere Avatar-Parameter behandelt. Bei allen anderen Animator-Komponenten schreibt das Spiel direkt über `SetFloat`, `SetInteger`, `SetBool` oder `SetTrigger`. Dabei überspringt es Float- und Int-Schreibzugriffe, wenn eine Animationskurve den Parameter steuert (`IsParameterControlledByCurve`).
+
+## Siehe auch
+
+Siehe [CVR Parameter Stream](cvr-parameter-stream) und [CVR Texture Property Parser](cvr-texture-property-parser).
+
+## Quelle
+
+`ABI.CCK.Components.CVRAnimatorDriver` in `Assembly-CSharp.dll`.

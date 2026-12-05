@@ -1,0 +1,55 @@
+---
+title: "CVR Skybox Manipulator"
+description: "대상 카메라의 스카이박스에 사용할 머티리얼, 메시, 원점과 로컬 Transform을 설정합니다."
+source: "ABI.CCK.Components.CVRSkyboxManipulator (Assembly-CSharp.dll)"
+sourceHash: "2674d0865092"
+---
+
+CVR Skybox Manipulator는 커맨드 버퍼를 사용해 카메라 한 대의 스카이박스를 다시 그립니다. 전용 머티리얼이나 메시, 시차 효과의 원점, 로컬 위치와 회전 및 스케일을 지정할 수 있습니다. 카메라를 겹쳐 쓰면서 깊이 버퍼를 지우지 않고 스카이박스를 다시 그려야 할 때 사용하세요. 편집 모드에서도 동작하므로 에디터에서 결과를 바로 확인할 수 있습니다.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+:::note
+이 컴포넌트는 씬 조명이나 전역 조명(GI)에 영향을 주지 않습니다. 스카이박스 머티리얼만 바꾸려면 Unity의 [Skybox](https://docs.unity3d.com/ScriptReference/Skybox.html) 컴포넌트를 사용하세요.
+:::
+
+## 필드
+
+| 이름 | 타입 | 기본값 | 설명 |
+|---|---|---|---|
+| `targetCamera` | `Camera` | 추가할 때 같은 GameObject에 있는 Camera | 스카이박스를 바꿀 카메라입니다. 플레이어의 카메라에 적용하려면 [CVR World](cvr-world)의 참조 카메라를 지정하세요. 이 값을 지정하지 않으면 컴포넌트가 스스로 비활성화됩니다. |
+| `useCustomSkyboxMaterial` | `bool` | `false` | 카메라의 현재 스카이박스 머티리얼 대신 `skyboxMaterial`을 사용합니다. |
+| `skyboxMaterial` | `Material` | | 커스텀 스카이박스 머티리얼입니다. |
+| `useCustomSkyboxMesh` | `bool` | `false` | 내장 구체 또는 큐브 메시 대신 `skyboxMesh`를 사용합니다. |
+| `skyboxMesh` | `Mesh` | | 커스텀 스카이박스 메시입니다. |
+| `centerOnEye` | `float` | `1` | `0`이면 스카이박스의 중심이 원점에, `1`이면 카메라의 눈 위치에 놓입니다. 중간 값은 두 위치를 보간합니다. 범위는 `0`에서 `1`까지입니다. |
+| `originTransform` | `Transform` | | 시차 효과의 원점입니다. 지정하지 않으면 월드 원점을 사용합니다. |
+| `alignToWorldSpace` | `bool` | `true` | 스카이박스의 방향을 카메라 회전 대신 월드 좌표계에 맞춥니다. |
+| `localPosition` | `Vector3` | `(0, 0, 0)` | 카메라와 원점을 기준으로 한 위치 오프셋입니다. |
+| `localRotation` | `Vector3` | `(0, 0, 0)` | 카메라와 원점을 기준으로 한 오일러 각입니다. |
+| `localScale` | `Vector3` | `(0.5, 0.5, 0.5)` | 스카이박스의 스케일입니다. |
+
+## 렌더링 모드
+
+어떤 메시를 어떻게 그릴지는 필드 설정에 따라 달라집니다.
+
+| 모드 | 조건 | 렌더링 방식 |
+|---|---|---|
+| 6면(커스텀 메시) | 커스텀 메시를 사용하며 서브 메시가 정확히 6개입니다. | 서브 메시 `i`를 셰이더 패스 `i`로 그립니다. 머티리얼에 있는 패스 수까지만 그립니다. |
+| 커스텀 | 커스텀 메시를 사용하며 서브 메시 수가 6개가 아닙니다. | 첫 번째 서브 메시를 첫 번째 패스로 그립니다. |
+| 6면(큐브) | 커스텀 메시를 사용하지 않으며, 머티리얼의 셰이더 이름에 `6 Sided` 또는 `6Sided`가 포함되고 패스가 6개 이상입니다. | 내장 큐브 메시의 각 면을 패스 하나씩 사용해 그립니다. |
+| 구체 | 그 외의 경우입니다. | 내장 스카이박스 구체를 첫 번째 패스로 그립니다. |
+
+## 동작
+
+`targetCamera`가 [CVR World](cvr-world)의 참조 카메라라면, 게임은 컴포넌트를 활성화할 때 플레이어가 사용 중인 카메라로 바꿉니다.
+
+`CameraEvent.BeforeForwardOpaque` 시점에 커맨드 버퍼로 스카이박스를 그립니다. 컴포넌트가 활성 상태인 동안 대상 카메라의 `clearFlags`를 `Nothing`으로 설정하고, 비활성화되면 원래 값으로 되돌립니다. VR에서 싱글 패스 인스턴스 렌더링을 사용하면 각 눈의 오프셋을 적용해 눈마다 한 번씩 스카이박스를 그리므로, 스카이박스는 여전히 무한히 멀리 있는 것처럼 보입니다.
+
+## 스크립팅 속성
+
+`SkyboxMaterial`, `UseCustomSkyboxMaterial`, `SkyboxMesh`, `UseCustomSkyboxMesh`, `CenterOnEye`(`0`에서 `1` 사이로 제한), `OriginTransform`, `AlignToWorldSpace`, `LocalPosition`, `LocalRotation`, `LocalScale`은 위 필드에 대응하는 속성입니다. 어느 속성이든 설정하면 커맨드 버퍼를 다시 만들도록 표시하며, 머티리얼과 메시를 설정할 때는 해당 캐시도 비웁니다. 값을 바꾸지 않고 버퍼를 다시 만들려면 `ForceUpdate()`를 호출하세요. 두 캐시를 모두 비우고 다음 렌더링 시 버퍼를 다시 만듭니다.
+
+## 관련 문서
+
+`ABI.CCK.Components.CVRSkyboxManipulator` 컴포넌트는 `Assembly-CSharp.dll`에 있습니다. [CVR Mirror](cvr-mirror), [CVR Camera Helper](cvr-camera-helper), [CVR World](cvr-world)도 참고하세요.

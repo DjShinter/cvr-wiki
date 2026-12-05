@@ -1,0 +1,33 @@
+---
+title: "Control Point"
+description: "Настройки точки захвата для начисления очков через Game Instance Controller. В текущей сборке игры эти настройки не используются."
+source: "ABI.CCK.Components.ControlPoint (Assembly-CSharp.dll)"
+sourceHash: "354892348e24"
+---
+
+Control Point хранит настройки точки захвата, привязанной к [Game Instance Controller](game-instance-controller). В текущей сборке игра только хранит эти значения. Механика захвата пока не реализована.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+:::caution
+В CCK и в игре класс содержит только поля настроек и метод `Reset()`, который создаёт `referenceID`. В остальных файлах игры этот класс встречается только в списке разрешённых компонентов фильтра контента и в списке типов Lua. Захват и начисление очков в текущей сборке не работают.
+:::
+
+## Поля
+
+| Имя | Тип | По умолчанию | Описание |
+|-----|-----|--------------|----------|
+| `gameInstanceController` | `GameInstanceController` | нет | Контроллер, которому должны передаваться события захвата и начисления очков. |
+| `referenceID` | `string` | GUID при `Reset()` | Идентификатор, по которому клиенты сопоставляют точку захвата. Оставьте его как есть. |
+| `captureTime` | `float` | `10` | Сколько секунд один игрок должен оставаться внутри зоны, чтобы захватить точку. |
+| `captureBonusForMultiplePeople` | `bool` | `false` | Должно сокращать время захвата, если в зоне несколько игроков. |
+| `recaptureDelay` | `float` | `30` | Сколько секунд должно пройти после захвата, прежде чем точку можно будет захватить снова. |
+| `scorePerSecond` | `int` | `1` | Сколько очков за секунду получает команда, удерживающая точку. |
+
+## См. также
+
+См. [Game Instance Controller](game-instance-controller), [Combat System](combat-system) и [Score Board Controller](score-board-controller).
+
+## Исходный код
+
+`ABI.CCK.Components.ControlPoint` в `Assembly-CSharp.dll`.

@@ -1,0 +1,289 @@
+---
+title: "CVR Parameter Stream"
+description: "Repassa valores do jogo, como tempo, entradas, rastreamento ocular, velocidade do Rigidbody e dano, para parâmetros do Animator, valores de ponto flutuante personalizados ou buffers de variáveis."
+source: "ABI.CCK.Components.CVRParameterStream (Assembly-CSharp.dll)"
+sourceHash: "6f73da23f48b"
+---
+
+Com o CVR Parameter Stream, você pode usar valores do jogo em tempo real no seu conteúdo sem escrever scripts. Cada entrada lê um valor, como tempo, entrada de controle, rastreamento ocular, velocidade do Rigidbody ou vida, pode combiná-lo com uma constante e grava o resultado em um parâmetro do Animator, em um CVR Variable Buffer, no Animator do avatar local ou em um valor sincronizado de um objeto que pode ser colocado na cena.
+
+<Badge text="Whitelisted: Local avatar, Props, Worlds" variant="success" />
+
+Alguns tipos de fluxo leem dados de um componente no mesmo GameObject ou em um GameObject pai. Confira o que cada categoria exige antes de escolher onde colocar o CVR Parameter Stream.
+
+## Campos
+
+| Nome | Tipo | Padrão | Descrição |
+|---|---|---|---|
+| `referenceType` | `ReferenceType` | `World` | `World`, `Avatar` ou `Spawnable`. Seleciona o tipo de conteúdo ao qual o fluxo pertence. O campo não aceita quadros-chave. |
+| `entries` | `List<CVRParameterStreamEntry>` | vazio | Cada entrada associa uma origem a um destino. |
+| `onlyUpdateWhenHeld` | `bool` | `false` | Atualiza apenas enquanto você segura um [CVR Pickup Object](cvr-pickup-object) em um objeto pai. |
+| `onlyUpdateWhenAttached` | `bool` | `false` | Atualiza apenas enquanto um [CVR Attachment](cvr-attachment) em um objeto pai está encaixado. |
+| `onlyUpdateWhenControlled` | `bool` | `false` | Atualiza apenas enquanto você ocupa um assento em um objeto filho (um `CVRSeat` com `lockControls`, procurado primeiro abaixo do fluxo e depois abaixo do CVR Spawnable). |
+| `onlyUpdateWhenOwner` | `bool` | `false` | Também permite atualizações enquanto você é o proprietário do [CVR Spawnable](cvr-spawnable) na hierarquia acima. |
+
+### Campos da entrada
+
+| Nome | Tipo | Padrão | Descrição |
+|---|---|---|---|
+| `type` | `Type` | `TimeSeconds` | Valor a ler (veja as categorias abaixo). |
+| `targetType` | `TargetType` | `Animator` | `Animator` (um Animator em `target`), `VariableBuffer` (um [CVR Variable Buffer](cvr-variable-buffer) em `target`), `AvatarAnimator` (o Animator do avatar do jogador local) ou `CustomFloat` (um valor sincronizado do CVR Spawnable, identificado pelo nome). |
+| `applicationType` | `ApplicationType` | `Override` | Como o valor é combinado antes da gravação (veja [Aplicação do valor](#value-application)). |
+| `staticValue` | `float` | `0` | Constante usada nas operações com valor fixo e nas comparações. |
+| `target` | `GameObject` | | GameObject que contém o Animator ou o CVR Variable Buffer. |
+| `parameterName` | `string` | | Nome do parâmetro do Animator ou do valor sincronizado. Diferencia maiúsculas de minúsculas. |
+
+## Regras de atualização
+
+As condições de atualização só se aplicam às referências `Spawnable` e `World` quando você marca pelo menos uma das opções de segurar, encaixar ou controlar. A partir daí, o fluxo atualiza sempre que qualquer condição marcada for atendida. `onlyUpdateWhenOwner` acrescenta uma condição que pode ser atendida, mas por si só não ativa a verificação.
+
+O jogo só processa entradas `CustomFloat` quando há pelo menos uma condição de atualização marcada. Assim, evita que todos os clientes gravem o mesmo valor sincronizado. O jogo grava as entradas `VariableBuffer` apenas no ciclo mais lento, cerca de duas vezes por segundo. Os demais destinos são atualizados a cada quadro.
+
+Um fluxo configurado como `Avatar` só funciona abaixo de um `CVRAvatar`. Um fluxo configurado como `Spawnable` só funciona abaixo de um `CVRSpawnable`. Destinos `AvatarAnimator` só recebem valores no seu próprio avatar.
+
+Em destinos `Animator`, o jogo define os parâmetros Float e Int diretamente e atribui o resultado de `value >= 0.5` aos parâmetros Bool. O jogo ignora parâmetros Trigger e os que são controlados por uma curva de animação.
+
+A cada atualização, o fluxo sobrescreve qualquer alteração manual. Use uma única fonte para controlar cada parâmetro.
+
+## Tipos de fluxo
+
+### Geral
+
+Esses tipos funcionam sem outros componentes.
+
+| Tipo de fluxo | Tipo do parâmetro | Descrição |
+|---|---|---|
+| Time Seconds | Float | Hora local do sistema em segundos desde a meia-noite, com os milissegundos na parte fracionária. |
+| Time Seconds Utc | Float | Hora UTC em segundos desde a meia-noite. |
+| Device Mode | Bool | `1` em VR e `0` no modo desktop. |
+| Headset On Head | Bool | Indica se você está com o headset na cabeça. |
+| Game Focused | Bool | Indica se a janela do jogo está em foco. |
+| Zoom Factor | Float | Entrada de zoom no modo desktop (`0` sem zoom, `1` no máximo). |
+| Zoom Factor Curve | Float | Nível de zoom no modo desktop. Na versão atual do jogo, retorna o mesmo valor que Zoom Factor. |
+| Time Since Headset Removed | Float | Segundos desde que você tirou o headset. |
+| Time Since Game Unfocused | Float | Segundos desde que a janela perdeu o foco. |
+| Time Since AFK | Float | Segundos desde que você ficou ausente. Vale `0` enquanto você está presente. |
+| Time Since Local Avatar Loaded | Float | Segundos desde que seu avatar terminou de carregar. |
+| Local World Download Percentage | Float | Progresso do download do próximo mundo (de `0` a `1`). |
+| Local FPS | Float | Seus FPS atuais. |
+| Local Ping | Int | Seu ping até o servidor do jogo. |
+| Local Player Count | Int | Número de jogadores na instância online atual. |
+| Local Time Since First World Join | Float | Segundos desde a primeira vez que você entrou em um mundo depois de abrir o jogo. |
+| Local Time Since World Join | Float | Segundos desde a última entrada em um mundo. |
+| Local Player Muted | Bool | Indica se seu microfone está silenciado. |
+| Local Player Hud Enabled | Bool | Indica se o seu HUD está ativado. |
+| Local Player Nameplates Enabled | Bool | Indica se você consegue ver os nomes sobre os jogadores. |
+| Local Player Height | Float | Sua altura de jogador em centímetros, conforme definida no menu. |
+| Local Player Left Controller Type | Int | Tipo do controle esquerdo. Veja [Tipos de controle](#controller-types). |
+| Local Player Right Controller Type | Int | Tipo do controle direito. |
+| Local Player Full Body Enabled | Bool | Indica se o rastreamento de corpo inteiro está ativado com rastreadores suficientes. |
+| ChatBox Is Typing | Bool | Indica se você está digitando no ChatBox. |
+
+#### Tipos de controle [#controller-types]
+
+`0` None, `1` Other, `2` Vive, `3` MixedReality, `4` HpMotion, `5` Index, `6` Oculus, `7` Pico, `8` XRHand, `9` ViveCosmos.
+
+### Instância
+
+Esses tipos funcionam sem outros componentes.
+
+| Tipo de fluxo | Tipo do parâmetro | Descrição |
+|---|---|---|
+| Current Instance Type | Int | `0` Public, `1` Friends of Friends, `2` Friends, `3` Group Members Only, `4` Everyone Can Invite, `5` Owner Must Invite, `6` Group Friends Of Members, `7` Group Public. |
+| Is Private Instance | Bool | Indica se a instância é privada. |
+| Is Public Instance | Bool | Inverso de Is Private Instance. |
+| Is Group Instance | Bool | Indica se a instância é de um grupo. |
+
+### Rastreamento ocular e sincronização labial
+
+Esses tipos funcionam sem outros componentes.
+
+| Tipo de fluxo | Tipo do parâmetro | Descrição |
+|---|---|---|
+| Eye Movement Left X / Left Y | Float | Movimento do olho esquerdo, de `-1` a `1`, com `0` no centro. |
+| Eye Movement Right X / Right Y | Float | Movimento do olho direito, de `-1` a `1`. |
+| Eye Blinking Left / Right | Float | Fechamento do olho durante a piscada, com `0` para aberto e `1` para fechado. |
+| Viseme Level | Float | Intensidade da voz quando a sincronização labial usa um único blendshape ou o osso da mandíbula. Nos demais casos, é o índice do visema atual mapeado no intervalo de `0` a `1` (sil `0.000`, PP `0.071`, FF `0.143`, TH `0.214`, DD `0.286`, kk `0.357`, CH `0.429`, SS `0.500`, nn `0.571`, RR `0.643`, aa `0.714`, E `0.786`, ih `0.857`, oh `0.929`, ou `1.000`). |
+
+### Entrada
+
+Esses tipos funcionam sem outros componentes.
+
+| Tipo de fluxo | Tipo do parâmetro | Descrição |
+|---|---|---|
+| Trigger Left Value | Float | Gatilho esquerdo, de `0` a `1`. |
+| Trigger Right Value | Float | Gatilho direito, botão esquerdo do mouse ou gatilho direito do gamepad. |
+| Grip Left Value | Float | Empunhadura esquerda, de `0` a `1`. |
+| Grip Right Value | Float | Empunhadura direita, botão direito do mouse ou gatilho esquerdo do gamepad. |
+| Gripped Object Left | Bool | Indica se você está segurando um objeto com a mão esquerda. |
+| Gripped Object Right | Bool | Indica se você está segurando um objeto com a mão direita ou no modo desktop. |
+| Input Movement X / Y | Float | Entrada de movimento, de `-1` a `1`. |
+| Input Look X / Y | Float | Entrada de controle da visão, de `-1` a `1`. |
+| Input Jump | Bool | Entrada de salto. |
+
+### Entrada de veículo
+
+Esses tipos funcionam sem outros componentes e recebem valores mesmo quando você está fora de um veículo.
+
+| Tipo de fluxo | Tipo do parâmetro | Descrição |
+|---|---|---|
+| Input Car Steering | Float | De `-1` a `1`. Use o analógico esquerdo em VR ou no gamepad, ou A/D no teclado. |
+| Input Car Accelerate | Float | Em VR e no gamepad, o gatilho direito vai de `0` a `1` e o esquerdo vai de `0` a `-1`. No teclado, W vale `1` e S vale `-1`. |
+| Input Car Brake | Float | De `0` a `1`. Use o gatilho esquerdo em VR ou no gamepad, ou S no teclado. |
+| Input Car Handbrake | Float | De `0` a `1`. Em VR, mova o analógico direito para baixo. No teclado, use a barra de espaço. No gamepad, use o botão inferior do grupo de quatro botões frontais. |
+| Input Car Boost | Float | De `0` a `1`. Em VR, mova o analógico direito para cima. No teclado, use F. No gamepad, use o botão direito do grupo de quatro botões frontais. |
+
+### Avatar e menu
+
+Esses tipos funcionam sem outros componentes.
+
+| Tipo de fluxo | Tipo do parâmetro | Descrição |
+|---|---|---|
+| Avatar Height | Float | Altura do ponto de visão do seu avatar atual, em metros. |
+| Avatar Upright | Float | `0` quando o avatar está deitado no chão e `1` quando está totalmente na vertical. |
+| Is Any Menu Open | Bool | Indica se algum menu está aberto. |
+| Is Main Menu Open | Bool | Indica se o menu principal está aberto. |
+| Is Quick Menu Open | Bool | Indica se o menu rápido está aberto. |
+
+### Semente e usuário
+
+Esses tipos só funcionam em avatares e props.
+
+| Tipo de fluxo | Tipo do parâmetro | Descrição |
+|---|---|---|
+| Seed Owner | Int | CRC32 do ID de quem usa o avatar ou de quem colocou o prop na cena. |
+| Seed Instance | Int | Número derivado do ID de instância do prop. |
+| Is Owner | Bool | `1` se você colocou o prop na cena ou se o avatar é seu. |
+
+:::note[Coming in public-nightly]
+Desde a build 27128313 (2026-12-03), o jogo também fornece as cores de jogador do proprietário em avatares e props. Owner Primary Color, Owner Secondary Color e Owner Emission Color têm, cada uma, valores de ponto flutuante separados para R, G e B, de `0` a `1`. O proprietário é quem usa o avatar ou quem colocou o prop na cena. A cor de emissão é a primária se o proprietário escolheu usá-la para emissão. Caso contrário, vale a secundária. Veja os IDs em [Fluxos de parâmetros](/avatars/parameter-streams/).
+:::
+
+### Transform
+
+Esses tipos leem o transform do GameObject que contém o CVR Parameter Stream.
+
+| Tipo de fluxo | Tipo do parâmetro | Descrição |
+|---|---|---|
+| Transform Global Position X / Y / Z | Float | Posição no espaço do mundo. |
+| Transform Global Rotation X / Y / Z | Float | Ângulos de Euler no espaço do mundo, de `0` a `360`. |
+| Transform Local Position X / Y / Z | Float | Posição local. |
+| Transform Local Rotation X / Y / Z | Float | Ângulos de Euler locais, de `0` a `360`. |
+
+### Volume de fluido
+
+Com `Avatar`, os valores descrevem o seu jogador. Com outra referência, eles vêm de um [Physics Influencer](physics-influencer) no mesmo GameObject ou em um GameObject pai.
+
+| Tipo de fluxo | Tipo do parâmetro | Descrição |
+|---|---|---|
+| Fluid Volume Submerged | Bool | Indica se os ombros do jogador ou o Physics Influencer estão submersos. |
+| Fluid Volume Depth | Float | Grau de submersão, de `0` a `1`. |
+| Fluid Volume Time Since Entered | Float | Segundos desde a entrada em um volume de fluido. |
+| Fluid Volume Time Since Exit | Float | Segundos desde a saída de um volume de fluido. |
+
+### Rigidbody
+
+Esses tipos leem o primeiro Rigidbody que encontrarem no mesmo GameObject ou em um GameObject pai. O jogo calcula a aceleração em `FixedUpdate`.
+
+| Tipo de fluxo | Tipo do parâmetro | Descrição |
+|---|---|---|
+| Speed | Float | Velocidade em m/s. |
+| Velocity X / Y / Z | Float | Velocidade no espaço do mundo, em m/s. |
+| Local Velocity X / Y / Z | Float | Velocidade no espaço local, em m/s. |
+| Acceleration | Float | Módulo da aceleração, em m/s². |
+| Acceleration X / Y / Z | Float | Aceleração no espaço do mundo. |
+| Local Acceleration X / Y / Z | Float | Aceleração no espaço local. |
+
+### Rodas
+
+Esses tipos leem um [CVR Wheel Hub Controller](cvr-wheel-hub-controller) ou [CVR Wheel Controller](cvr-wheel-controller) no mesmo GameObject ou em um GameObject pai.
+
+| Tipo de fluxo | Tipo do parâmetro | Descrição |
+|---|---|---|
+| WheelHubController Current Speed | Float | Velocidade longitudinal em m/s, com valor negativo em marcha a ré. |
+| WheelHubController Speed Factor | Float | De `0` a `1`, em que `1` é a velocidade máxima configurada. |
+| WheelHubController Is Grounded | Bool | Indica se pelo menos uma roda toca o chão. |
+| WheelController Is Grounded | Bool | Indica se esta roda toca o chão. |
+| WheelController RPM | Float | RPM da roda. Multiplique por `0.016667` para obter o número de rotações por segundo. |
+
+### Sistema de dano
+
+Esses tipos funcionam em avatares e props. Com `Avatar`, os valores vêm do [Combat System](combat-system) do seu jogador. Com `Spawnable`, vêm de um [Object Health](object-health) no mesmo GameObject ou em um GameObject pai. O Combat System ou o Object Health define os valores máximos.
+
+| Tipo de fluxo | Tipo do parâmetro | Descrição |
+|---|---|---|
+| Current Health | Float | Vida. |
+| Current Armor | Float | Armadura. |
+| Current Shield | Float | Escudo. |
+
+### NavMeshAgent
+
+Esses tipos leem um NavMeshAgent no mesmo GameObject ou em um GameObject pai.
+
+| Tipo de fluxo | Tipo do parâmetro | Descrição |
+|---|---|---|
+| Speed | Float | Velocidade atual. |
+| Remaining Distance | Float | Distância que falta até o alvo. |
+| Has Path | Bool | Indica se existe um caminho. |
+| On OffMeshLink | Bool | Indica se o agente está em um OffMeshLink. |
+| OffMeshLink Type | Int | `0` Manual, `1` DropDown, `2` JumpAcross. |
+
+### Perna
+
+Esse tipo lê um [CVR Leg](cvr-leg) no mesmo GameObject ou em um GameObject pai.
+
+| Tipo de fluxo | Tipo do parâmetro | Descrição |
+|---|---|---|
+| Is on ground | Bool | Indica se a perna toca o chão. |
+
+## Aplicação do valor [#value-application]
+
+Na tabela abaixo, `value` é o valor recebido pelo fluxo, `current` é o valor atual do destino e `static` é o `staticValue` da entrada.
+
+| Modo de aplicação | Resultado |
+|---|---|
+| Override | `value` |
+| Add To Current | `current + value` |
+| Add To Static | `static + value` |
+| Subtract From Current | `current - value` |
+| Subtract From Static | `static - value` |
+| Subtract With Current | `value - current` |
+| Subtract With Static | `value - static` |
+| Multiply With Current | `value * current` |
+| Multiply With Static | `value * static` |
+| Compare Less Than / Less Than Equals / Equals / More Than Equals / More Than | `1` se a comparação entre `value` e `static` for verdadeira, ou `0` caso contrário |
+| Mod | `value % abs(static)` (resto da divisão inteira para valores de semente) |
+| Pow | `value ^ static` |
+
+:::caution[Current value on Animator targets]
+Em destinos `Animator`, o jogo lê o parâmetro e descarta o resultado. Por isso, todas as operações com «Current» tratam `current` como `0`. Elas funcionam como esperado nos destinos Variable Buffer, Avatar Animator e Custom Float.
+:::
+
+A entrada do lado do jogo também reconhece o tipo de fluxo `DateTimeSecondsUtc`, os modos de aplicação `Clamp`, `Remap` e `ClampRemap` e os campos extras de `staticValue2` a `staticValue4`. Como o CCK 4.0.3-Preview.2-WASM ainda não os exibe nem os serializa, eles ainda estão indisponíveis pelo CCK.
+
+## Tipos que o jogo ainda não lê [#types-the-game-does-not-read-yet]
+
+O CCK 4.0.3-Preview.2-WASM acrescenta ao Inspector os tipos de fluxo abaixo. Na build do jogo que esta página acompanha (public-scripting, build 27001621), uma entrada de qualquer um desses tipos fornece `0`, que o jogo aplica como qualquer outro valor. Só conte com esses tipos quando uma build do jogo oferecer suporte a eles. As descrições vêm dos textos de ajuda do CCK.
+
+| Tipo de fluxo | Grupo no Inspector | Valor (texto de ajuda do CCK) |
+|---|---|---|
+| Local Player Eye Tracking | General | `1` se você recebe dados de rastreamento ocular, inclusive do ponteiro por raio no modo desktop ou do Tobii, ou `0` caso contrário. |
+| Local Player Mouth Tracking | General | `1` se você recebe dados de rastreamento da boca, ou `0` caso contrário. |
+| Input Gesture Left / Right | Input | Gesto da mão. `-1` Open Hand, `0` Neutral, `1` Fist, `2` Thumbs Up, `3` Gun, `4` Point, `5` Peace, `6` Rock n Roll. |
+| Transform Global Scale X / Y / Z | Transform | Escala do transform no espaço do mundo. |
+| Transform Local Scale X / Y / Z | Transform | Escala local do transform. |
+| Owner Primary Color R / G / B | User | Um canal da cor primária de quem colocou o prop na cena. |
+| Owner Secondary Color R / G / B | User | Um canal da cor secundária de quem colocou o prop na cena. |
+| Owner Emission Color R / G / B | User | Um canal da cor de emissão de quem colocou o prop na cena. |
+
+:::note[Coming in public-nightly]
+Desde a build 27075534 (2026-12-02), o jogo lê Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left e Right e os seis tipos de escala em Transform. Desde a build 27128313 (2026-12-03), também lê os nove tipos de cor do proprietário (veja a nota sobre as cores do proprietário acima).
+:::
+
+## Veja também
+
+Veja [CVR Animator Driver](cvr-animator-driver), [CVR Variable Buffer](cvr-variable-buffer) e [CVR Leg](cvr-leg).
+
+## Código-fonte
+
+`ABI.CCK.Components.CVRParameterStream` e `ABI.CCK.Components.CVRParameterStreamEntry` em `Assembly-CSharp.dll` e `ABI.CCK.Components.CCK_CVRParameterStreamEditor` em `Assembly-CSharp-Editor.dll`.

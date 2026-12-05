@@ -1,0 +1,36 @@
+---
+title: "Force Applicator"
+description: "Прикладывает к выбранному Rigidbody постоянную силу вдоль локального вектора. Может работать только при погружении в Fluid Volume."
+tags: [cck, components, physics]
+source: "ABI.CCK.Components.ForceApplicator (Assembly-CSharp.dll)"
+sourceHash: "610e3d2947d0"
+---
+
+Force Applicator прикладывает к Rigidbody силу в заданном локальном направлении на каждом шаге физики. Используйте его для движителей, реактивных струй и винтов. Если включить Only While Submerged, компонент будет прикладывать силу только внутри [Fluid Volume](fluid-volume).
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Поля
+
+| Поле | Тип | Описание |
+|------|-----|----------|
+| `target` | `Rigidbody` | Rigidbody, к которому прикладывается сила. |
+| `forceVector` | `Vector3` | Направление силы в локальных координатах этого GameObject. |
+| `strength` | `float` | Множитель для `forceVector`. Отрицательное значение меняет направление силы на обратное. |
+| `onlyWhenSubmerged` | `bool` | Прикладывает силу только пока этот GameObject находится внутри Fluid Volume. |
+
+## Поведение
+
+На каждом вызове `FixedUpdate` компонент проверяет, задан ли `target` и выполнено ли условие погружения (либо выключено ли `onlyWhenSubmerged`). Если проверка пройдена, он вызывает `target.AddForceAtPosition(transform.TransformDirection(forceVector) * strength, transform.position)`. Точка приложения силы совпадает с позицией этого GameObject, поэтому сила, направленная мимо центра масс, ещё и вращает тело. Если вам нужна тяга без вращения, разместите компонент так, чтобы линия действия силы проходила через центр масс.
+
+По событиям входа в триггер и выхода из него компонент отслеживает, в каких Fluid Volume находится объект. Учитывается только основной триггер объёма (`FluidVolume.IsMainTrigger`), а уничтоженные объёмы удаляются из списка на каждом шаге. Если включено `onlyWhenSubmerged` и на GameObject нет Collider, при вызове `Start` добавляется коллайдер-триггер `SphereCollider` радиусом `0.0125`, чтобы события триггера могли срабатывать.
+
+Force Applicator создаёт только тягу. Чтобы объект держался на плаву, используйте [Physics Influencer](physics-influencer).
+
+## Гизмо
+
+В редакторе жёлтая линия показывает `forceVector`, умноженный на `max(strength * 0.001, 0.25)`. В игре жёлтая стрелка гизмо указывает направление силы. Если `strength` отрицательно, стрелка разворачивается.
+
+## См. также
+
+Чтобы изменить гравитацию для всего, что находится внутри области, используйте [Gravity Zone](gravity-zone). Соответствующий код находится в `ABI.CCK.Components.ForceApplicator` в `Assembly-CSharp.dll`.

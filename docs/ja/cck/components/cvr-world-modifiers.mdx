@@ -1,0 +1,39 @@
+---
+title: "CVR World Modifiers"
+description: "古いシーンとの互換性のため CCK に残っている旧式のワールド設定コンポーネントです。Add Component メニューには表示されず、ゲームでは読み込まれません。"
+tags: [cck, components, world, legacy]
+source: "ABI.CCK.Components.CVRWorldModifiers (Assembly-CSharp.dll)"
+sourceHash: "9e7b6331c854"
+---
+
+CVR World Modifiers は、声が届く距離や移動、権限の設定をワールドごとに上書きするための旧式のコンポーネントです。古いシーンをデシリアライズできるよう CCK にクラスが残っていますが、Add Component メニューには表示されず、ゲーム側に対応するクラスもありません。同等の設定は [CVR World](cvr-world) で行ってください。
+
+<Badge text="Not whitelisted" variant="caution" />
+
+## フィールド
+
+| 名前 | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `voiceCommsMinDistance` | `float` | `1.5` | 声の距離減衰が始まる距離です。範囲は 1 から 5 です。 |
+| `voiceCommsMaxDistance` | `float` | `10` | 声の距離減衰が終わる距離です。範囲は 3 から 50 です。 |
+| `baseMovementSpeed` | `float` | `2` | 基本の歩行速度です。 |
+| `jumpHeight` | `float` | `1` | ジャンプの高さです。 |
+| `disableJumping` | `bool` | `false` | ジャンプを無効にします。 |
+| `disableFlight` | `bool` | `false` | 飛行を無効にします。 |
+| `disableTeleportRequests` | `bool` | `false` | テレポートリクエストを無効にします。 |
+| `disableProps` | `bool` | `false` | プロップを無効にします。 |
+| `newtonEnabled` | `bool` | `false` | Newton Runtime 見出しの項目です。 |
+| `autoRegisterFlavors` | `bool` | `false` | Newton Runtime 見出しの項目です。 |
+| `useGameObjectRegistry` | `bool` | `false` | Newton Runtime 見出しの項目です。 |
+
+## 動作
+
+クラスに `[AddComponentMenu("")]` が付いているため、現在の CCK ではメニューから追加できません。ゲームには `CVRWorldModifiers` がなく、コンテンツフィルターにも対応するルールがないため、これらの値はゲーム内では反映されません。
+
+## 関連項目
+
+[CVR World](cvr-world)、[Gravity Zone](gravity-zone)、[Fluid Volume](fluid-volume) を参照してください。
+
+## ソース
+
+`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRWorldModifiers` が該当します。

@@ -1,0 +1,33 @@
+---
+title: "CVR IK Angle Limit"
+description: "Angle constraint para sa IK bone na naglilimita sa swing at twist nito."
+tags: [cck, components, ik]
+source: "ABI.CCK.Components.CVRIKAngleLimit (Assembly-CSharp.dll)"
+sourceHash: "4e1c83a0811a"
+---
+
+Pinapanatili ng IK Angle Limit ang rotation ng bone sa loob ng cone na nakasentro sa isang axis. Puwede mo ring limitahan ang twist. Sa laro, nagse-set up ito ng Final IK na `RotationLimitAngle` sa parehong GameObject.
+
+<Badge text="Whitelisted: Props" variant="success" />
+
+## Mga field
+
+| Field | Uri | Default | Range | Paglalarawan |
+|--------------|-----------|------------------|----------|-------------|
+| `axis` | `Vector3` | `Vector3.down` | | Lokal na axis na sentro ng cone. |
+| `limit` | `float` | `45` | 0 hanggang 180 | Swing limit sa degrees. Ito ang pinakamalaking anggulo na puwedeng ikiling ng bone palayo sa `axis`. |
+| `twistLimit` | `float` | `180` | 0 hanggang 180 | Twist limit sa degrees sa palibot ng `axis`. Kapag `180`, malayang makakaikot ang bone sa axis. |
+
+## Paano ito gumagana
+
+Sa `Awake`, nagdadagdag ang laro ng Final IK na `RotationLimitAngle` sa parehong GameObject at kinokopya rito ang tatlong value. Kinokopya ulit ang mga ito kada `LateUpdate`, kaya puwede mong i-animate ang mga ito.
+
+Kapag nakapili ang object, iginuguhit ng editor ang axis at isang cyan na cone na nagpapakita ng swing limit.
+
+## Mga kaugnay na page
+
+Tingnan ang [CVR IK Hinge Limit](cvr-ik-hinge-limit) at [CVR Leg](cvr-leg).
+
+## Pinagmulan
+
+`ABI.CCK.Components.CVRIKAngleLimit` sa `Assembly-CSharp.dll`.

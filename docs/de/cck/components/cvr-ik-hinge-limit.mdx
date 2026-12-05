@@ -1,0 +1,35 @@
+---
+title: "CVR IK Hinge Limit"
+description: "Beschränkt die Drehung eines IK-Knochens wie bei einem Scharnier auf eine einzelne Achse."
+tags: [cck, components, ik]
+source: "ABI.CCK.Components.CVRIKHingeLimit (Assembly-CSharp.dll)"
+sourceHash: "e23214941849"
+---
+
+Mit IK Hinge Limit lässt du einen Knochen nur um eine Achse rotieren. Bei Bedarf kannst du einen kleinsten und einen größten Winkel festlegen. Im Spiel richtet die Komponente ein `RotationLimitHinge` von Final IK am selben Spielobjekt ein.
+
+<Badge text="Whitelisted: Props" variant="success" />
+
+## Felder
+
+| Name              | Typ       | Standardwert      | Beschreibung |
+|-------------------|-----------|-------------------|--------------|
+| `axis`            | `Vector3` | `Vector3.forward` | Lokale Scharnierachse. |
+| `useLimits`       | `bool`    | `true`            | Begrenzt den Winkel auf den Bereich von `minAngle` bis `maxAngle`. Wenn deaktiviert, gilt nur die Beschränkung auf eine Achse. |
+| `minAngle`        | `float`   | `-45`             | Untergrenze in Grad. |
+| `maxAngle`        | `float`   | `45`              | Obergrenze in Grad. |
+| `displayRotation` | `float`   | `0`               | Nur im CCK. Dreht das Gizmo im Editor und hat keinen Einfluss auf die Drehbeschränkung. |
+
+## Verhalten
+
+Bei `Awake` fügt das Spiel demselben Spielobjekt ein `RotationLimitHinge` von Final IK hinzu und kopiert `axis`, `useLimits`, `minAngle` und `maxAngle` dorthin. Das Spiel kopiert sie bei jedem `LateUpdate` erneut. Du kannst sie daher animieren.
+
+Wenn du das Objekt auswählst, zeichnet der Editor die Achse, einen cyanfarbenen Kreisausschnitt für den zulässigen Winkelbereich und eine weiße Linie für `displayRotation`.
+
+## Siehe auch
+
+Siehe [CVR IK Angle Limit](cvr-ik-angle-limit) und [CVR Leg](cvr-leg).
+
+## Quelle
+
+`ABI.CCK.Components.CVRIKHingeLimit` in `Assembly-CSharp.dll`.

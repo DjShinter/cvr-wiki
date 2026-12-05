@@ -1,0 +1,70 @@
+---
+title: "CVR Advanced Avatar Settings Trigger"
+description: "Triggerbereich am lokalen Avatar, der Parameter der Advanced Avatar Settings (AAS) ändert, wenn ein CVR Pointer den Bereich betritt, darin bleibt oder ihn verlässt."
+source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger (Assembly-CSharp.dll)"
+sourceHash: "0eb2b888ba3c"
+---
+
+Füge deinem Avatar diese Komponente hinzu, wenn ein [CVR Pointer](cvr-pointer) einen Parameter deiner Advanced Avatar Settings (AAS) ändern soll, sobald er einen bestimmten Bereich berührt. Du kannst beim Betreten des Bereichs einen einzelnen Wert überschreiben oder getrennte Aufgabenlisten fürs Betreten, Verlassen und den Aufenthalt einrichten.
+
+<Badge text="Whitelisted: Local avatar" variant="success" />
+
+Im Menü Add Component heißt die Komponente „CVR Advanced Avatar Trigger“. Pro GameObject ist nur eine Instanz erlaubt (`[DisallowMultipleComponent]`).
+
+## Verarbeitung im Spiel
+
+Die Klasse im Spiel erbt von `CVRTrigger`. In `Start` ruft sie `TriggerToContact.Create` auf. Die Methode deaktiviert die Trigger-Komponente und fügt demselben GameObject einen `ContactReceiver` hinzu (nur lokal, mit cyanfarbenem Gizmo).
+
+Hat das GameObject einen Collider, übernimmt der Receiver dessen Form. Das Spiel deaktiviert den Collider anschließend, sofern ihn offenbar keine andere Komponente verwendet. Ohne Collider verwendet der Receiver einen Quader mit dem Versatz `areaOffset` und der Größe `areaSize`. In beiden Fällen bewegt sich der Bereich mit dem übergeordneten Knochen oder GameObject.
+
+`isLocalInteractable` und `isNetworkInteractable` werden zu `allowSelf` und `allowOthers` des Receivers. `allowedTypes` legt seine Kollisions-Tags fest.
+
+## Felder
+
+| Name | Typ | Standardwert | Beschreibung |
+|------|-----|--------------|--------------|
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Größe des Quaders, wenn kein Collider vorhanden ist. |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | Versatz des Quaders relativ zum GameObject. |
+| `settingName` | `string` | | Parameter, den der Trigger im einfachen Modus ändert. |
+| `settingValue` | `float` | `0` | Wert, den der Trigger im einfachen Modus setzt. |
+| `useAdvancedTrigger` | `bool` | `false` | Ist das Feld aus, setzt eine einzelne Aufgabe beim Betreten `settingName` auf `settingValue`. Ist es an, werden die folgenden Aufgabenlisten ausgeführt. |
+| `isLocalInteractable` | `bool` | `true` | Deine eigenen Pointer können den Trigger auslösen. |
+| `isNetworkInteractable` | `bool` | `true` | Pointer anderer Spieler können den Trigger auslösen. |
+| `allowParticleInteraction` | `bool` | `false` | Partikelsysteme mit einem `CVRPointer` können den Trigger auslösen. |
+| `allowedPointer` | `List<CVRPointer>` | leer | Einzelne Pointer, die den Trigger auslösen dürfen. |
+| `allowedTypes` | `string[]` | leer | Erlaubte Zeichenketten für `CVRPointer.type`. |
+| `enterTasks` / `exitTasks` | Aufgabenliste | leer | Aufgaben beim Betreten oder Verlassen des Bereichs (erweiterter Modus). |
+| `stayTasks` | Aufgabenliste für den Aufenthalt | leer | Aufgaben, die in jedem Frame ausgeführt werden, solange sich ein Pointer im Bereich befindet (erweiterter Modus). |
+| `sampleDirection` | `SampleDirection` | `XPositive` | Richtung, in der `SetFromPosition` die Position abliest. Möglich sind `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive` und `ZNegative`. |
+
+Die Klasse `CVRTrigger` und die Aufgabenklassen im Spiel haben außerdem ein Feld `settingIndex`. Das Spiel ermittelt den Index zur Laufzeit. Das CCK serialisiert das Feld nicht.
+
+## Aufgaben beim Betreten und Verlassen
+
+| Feld | Standardwert | Beschreibung |
+|------|--------------|--------------|
+| `settingName` | | Zielparameter. |
+| `settingValue` | `0` | Wert, den `updateMethod` verwendet. |
+| `delay` | `0` | Wartezeit in Sekunden, bevor die Aufgabe ausgeführt wird. |
+| `holdTime` | `0` | Zeit in Sekunden, die der Pointer im Bereich bleiben muss, bevor die Aufgabe ausgeführt wird. |
+| `updateMethod` | `Override` | `Override` (1) setzt den Wert. `Add` (2) und `Subtract` (3) erhöhen bzw. verringern ihn um `settingValue`. `Toggle` (4) setzt `settingValue`, wenn der Parameter `0` ist, und sonst `0`. `SetFromPointer` (5) übernimmt den Wert des Pointers. |
+
+## Aufgaben während des Aufenthalts
+
+| Feld | Standardwert | Beschreibung |
+|------|--------------|--------------|
+| `settingName` | | Zielparameter. |
+| `minValue` / `maxValue` | `0` / `1` | Ausgabebereich für `SetFromPosition`. |
+| `updateMethod` | `SetFromPosition` | `SetFromPosition` (1) bildet die Position des Pointers entlang `sampleDirection` auf den Bereich `minValue`..`maxValue` ab. `Add` (2) und `Subtract` (3) erhöhen bzw. verringern den Wert pro Sekunde um `minValue`. `SetFromDistance` (4) bestimmt den Wert aus dem Abstand zwischen Pointer und Receiver. `SetFromPointer` (5) übernimmt den Wert des Pointers. |
+
+:::note
+Bei Aufgaben während des Aufenthalts skaliert das Spiel für `Add` und `Subtract` den Wert `minValue` mit `Time.deltaTime`. `maxValue` spielt dabei keine Rolle. Trag die Änderung pro Sekunde deshalb in `minValue` ein.
+:::
+
+## Siehe auch
+
+Siehe [CVR Pointer](cvr-pointer), [CVR Toggle State Trigger](cvr-toggle-state-trigger) und [CVR Spawnable Trigger](cvr-spawnable-trigger).
+
+## Quelle
+
+`ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger`, `ABI.CCK.Components.CVRTrigger`, `ABI.CCK.Components.CVRTriggerTask`, `ABI.CCK.Components.CVRTriggerTaskStay` und `NAK.Contacts.TriggerToContact`, alle in `Assembly-CSharp.dll`.

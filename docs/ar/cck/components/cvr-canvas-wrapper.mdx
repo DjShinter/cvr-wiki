@@ -1,0 +1,50 @@
+---
+title: "CVR Canvas Wrapper"
+description: "يضبط مسافة التفاعل مع واجهات المستخدم في إحداثيات العالم ويهيّئ لها Collider يعمل كحيّز تشغيل."
+source: "ABI.CCK.Components.CVRCanvasWrapper (Assembly-CSharp.dll)"
+sourceHash: "23ddb9073ac2"
+---
+
+أضف CVR Canvas Wrapper بجوار `Canvas` لتضبط أقصى مسافة يمكن للاعبين التفاعل منها مع الواجهة، ولتجهّز Collider يعمل كحيّز تشغيل بأبعادها. تضيف اللعبة هذا المكوّن بإعداداته الافتراضية إلى كل واجهة Canvas تخلو منه.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## الحقول
+
+| الحقل | النوع | القيمة الافتراضية | الوصف |
+|---|---|---|---|
+| `interactionDistance` | `float` | `100` | أقصى مسافة للتفاعل، تُقاس بين نقطة الإصابة ومنشأ الشعاع. يقيّدها CCK ضمن النطاق من `0` إلى `100`. |
+
+تحتوي نسخة اللعبة على حقل إضافي هو `doNotTouchCollider`. إذا كانت قيمته صحيحة، يمتنع المكوّن عن تعديل Collider في `Start`. لا يحفظه CCK بالتسلسل، لذا لا يمكنك ضبطه من CCK.
+
+## الخصائص والدوال
+
+| الاسم | الوصف |
+|---|---|
+| `IsCanvasEnabled` | تكون `true` عند وجود واجهة Canvas وتحقّق `isActiveAndEnabled` فيها. |
+| `UpdateColliderForRenderMode()` | تفعّل `BoxCollider` في وضع `RenderMode.WorldSpace` وحده وتضبط أبعاده لتطابق `RectTransform`. استدعها بعد تبديل وضع التصيير أثناء التشغيل. |
+| `CVRCanvasWrapper.AddForLegacyCanvas(Canvas)` | دالة على مستوى النوع. تضيف المكوّن إلى واجهة Canvas تخلو منه وتوسمه بأنه من الإعداد القديم، فتُضاف إليها أيضًا `GraphicRaycaster`. |
+
+## السلوك
+
+يحتاج المكوّن إلى `Canvas` على كائن GameObject نفسه. إذا لم يجده، يسجّل خطأً ويزيل نفسه.
+
+في `Start`، يضيف المكوّن `BoxCollider` إذا لم يكن موجودًا. لا يُضاف `GraphicRaycaster` إلا إذا أضافت اللعبة CVR Canvas Wrapper تلقائيًا للتوافق مع الإعداد القديم. عند إعداد الواجهة بالطريقة الحالية، أضف Graphic Raycaster بنفسك. يُضبط Collider ليعمل كحيّز تشغيل بأبعاد المستطيل `sizeDelta` وبعمق `0.0125 / lossyScale.z`، ويُزاح مركزه بحسب نقطة الارتكاز. تُستبدل الأبعاد غير العددية (NaN) أو اللانهائية بالقيمة `0.0125`.
+
+تُضبط `worldCamera` في واجهة Canvas على كاميرا اللاعب النشطة في `Start`، ثم يُعاد ضبطها كلما بدّل اللاعب بين وضع سطح المكتب والواقع الافتراضي.
+
+:::tip[Out-of-bounds UI elements]
+لا يغطي Collider الذي يولّده المكوّن سوى مستطيل واجهة Canvas. أضف Collider مستقلًا لكل عنصر تفاعلي يقع خارج عرض `Canvas` وارتفاعها.
+:::
+
+:::tip[Disable interaction]
+لمنع اللاعبين من التفاعل مع واجهة Canvas في إحداثيات العالم، أضف هذا المكوّن ثم عطّله.
+:::
+
+## صفحات ذات صلة
+
+راجع [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) و[CVR Interactable](cvr-interactable).
+
+## المصدر
+
+النوع `ABI.CCK.Components.CVRCanvasWrapper` في `Assembly-CSharp.dll`.

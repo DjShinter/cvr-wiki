@@ -1,0 +1,44 @@
+---
+title: "CVR Pointer"
+description: "Markerar en transformkomponent som en pekare som aktiverar utlösare för avancerade avatarinställningar och växlingar, samt interaktiva objekt och kontakter."
+source: "ABI.CCK.Components.CVRPointer (Assembly-CSharp.dll)"
+sourceHash: "9796a4c8069d"
+---
+
+Med CVR Pointer kan ett GameObject aktivera utlösare. Du anger en typsträng i `type` och ett värde i `value`. Utlösare och interaktiva objekt som tillåter typen reagerar när pekaren kommer in i området, stannar kvar eller lämnar det.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+Du kan bara ha en CVR Pointer per GameObject (`DisallowMultipleComponent`). Redigeraren visar den som ett litet blått klot.
+
+## Fält
+
+| Namn | Typ | Standardvärde | Beskrivning |
+|-----|-----|--------------|-------------|
+| `type` | `string` | | Valfri etikett. Utlösare har en lista över tillåtna pekartyper och reagerar bara på matchande pekare. |
+| `value` | `float` | `0` | Värde som pekaren förmedlar. Utlösare och kontaktmottagare kan läsa det. Du kan animera värdet och spelet läser av ändringarna. |
+
+## Beteende
+
+Vid `Start` omvandlar spelet pekaren till en eller flera kontaktsändare (`PointerToContact.Create`). Varje sändare märks med pekarens `type` och förmedlar dess `value`.
+
+Sändarens form beror på vilka andra komponenter som finns på samma GameObject. Om det finns en collider tar sändaren dess form och spelet stänger av collidern såvida ingen annan komponent kan behöva den. Utan collider används en liten punktsändare. Om det finns ett Particle System fungerar partiklarna som pekare med hjälp av en pool med två sfäriska sändare med radien `0.5`. Under en [CVR Spawnable](cvr-spawnable) kopplas pekarens ägare till den spawnablen.
+
+Varje gång pekarens `value` ändras, till exempel av en animation, skickas det nya värdet till sändarna. Spelet fyller i körtidsegenskaperna `OwnerId` och `SourceContentType` när det skapar pekaren, så låt dem vara.
+
+:::caution[MagicaCloth]
+Inspector i CCK visar ett fel om en MagicaCloth-komponent sitter på pekarens GameObject eller på ett föräldraobjekt, eftersom pekaren då kan fungera annorlunda än väntat.
+:::
+
+## Komponenter som använder pekare
+
+| Komponent | Så används pekare |
+|-----------|------------------|
+| [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) | Filtrerar på tillåtna pekartyper. |
+| [CVR Toggle State Trigger](cvr-toggle-state-trigger) | Filtrerar på samma sätt för interaktioner som växlar tillstånd. |
+| [CVR Spawnable Trigger](cvr-spawnable-trigger) | Filtrerar på samma sätt för en spawnables synkvärden. |
+| [CVR Interactable](cvr-interactable) | Pekarutlösare kan begränsas till en `allowedPointer`-lista. |
+
+## Relaterat
+
+Koden bakom komponenten är `ABI.CCK.Components.CVRPointer` och `NAK.Contacts.PointerToContact` i `Assembly-CSharp.dll`. Se även [CVR Interactable](cvr-interactable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) och [CVR Toggle State Trigger](cvr-toggle-state-trigger).

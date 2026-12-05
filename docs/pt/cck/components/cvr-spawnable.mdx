@@ -1,0 +1,93 @@
+---
+title: "CVR Spawnable"
+description: "Componente raiz de um prop que define a altura inicial, a privacidade, os valores sincronizados e os transforms filhos sincronizados."
+source: "ABI.CCK.Components.CVRSpawnable (Assembly-CSharp.dll)"
+sourceHash: "60014696e11b"
+---
+
+Todo prop tem um CVR Spawnable no GameObject raiz. Ele define a altura em que o prop é colocado na cena e quem pode interagir com ele. Também reúne os valores de ponto flutuante e os transforms filhos que o jogo sincroniza pela rede.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+O selo acima indica onde o filtro de conteúdo permite componentes adicionais. No GameObject raiz de um prop, o jogo sempre mantém o componente porque ele é o descritor de conteúdo. A regra do filtro só se aplica a componentes `CVRSpawnable` adicionais, que podem ficar em mundos como objetos integrados ao mundo e são removidos nos demais tipos de conteúdo. Ao adicionar o componente, o CCK também adiciona um [CVR Asset Info](cvr-asset-info) do tipo `Spawnable`, caso ainda não exista um.
+
+## Campos
+
+| Nome | Tipo | Padrão | Descrição |
+|---|---|---|---|
+| `spawnHeight` | `float` | `0` | Altura acima do chão em que o jogo coloca o prop. Quando você seleciona o prop, o gizmo traça uma linha até um anel no chão. |
+| `useAdditionalValues` | `bool` | `false` | Ativa a seção de valores sincronizados e sincronizações secundárias no Inspector. |
+| `syncValues` | `List<CVRSpawnableValue>` | vazio | Valores de ponto flutuante sincronizados. Veja abaixo. |
+| `propPrivacy` | `PropPrivacy` | `everyone` | `everyone` (`1`) ou `owner` (`2`). |
+| `subSyncs` | `List<CVRSpawnableSubSync>` | vazio | Transforms filhos cuja posição e rotação são sincronizadas. |
+| `spawnableType` | `SpawnableType` | `StandaloneSpawnable` | Campo oculto. `StandaloneSpawnable` (`0`) ou `WorldSpawnable` (`1`), este último para um prop integrado ao mundo. |
+| `preGeneratedInstanceId` | `string` | vazio | Campo oculto. ID fixo de instância usado pelos objetos integrados a mundos. |
+
+## Limite de bits de sincronização
+
+O Inspector do CCK permite um total de 40 valores sincronizados (`CVRCommon.SPAWNABLE_BIT_LIMIT`). Um valor sincronizado custa 1, e cada eixo de uma sincronização secundária custa `precision / 4`. Isso dá 1 para `Full`, 0,5 para `Half` e 0,25 para `Quarter`. O CCK arredonda para cima o subtotal das sincronizações secundárias e oculta os botões de adição quando o total geral passa de 39. Reduza a precisão de uma sincronização secundária para incluir mais eixos dentro do mesmo limite.
+
+O jogo aceita até 160 valores sincronizados e até 160 sincronizações secundárias. Se uma lista ultrapassar seu limite, o jogo descarta todas as entradas daquela lista. Sincronizações secundárias com precisão inválida ficam fora da sincronização.
+
+## Valores sincronizados
+
+Cada entrada em `syncValues` é um `CVRSpawnableValue`.
+
+| Nome | Tipo | Padrão | Descrição |
+|---|---|---|---|
+| `name` | `string` | | Rótulo que o [CVR Parameter Stream](cvr-parameter-stream) e outros componentes também usam para localizar o valor. |
+| `startValue` | `float` | `0` | Valor inicial ao colocar o prop na cena. |
+| `updatedBy` | `UpdatedBy` | `None` | Fonte opcional para atualização automática. Veja abaixo. |
+| `updateMethod` | `UpdateMethod` | `Override` | Define como o valor da fonte é aplicado. As opções são `Override` (`1`), `AddToDefault` (`2`), `AddToCurrent` (`3`), `SubtractFromDefault` (`4`), `SubtractFromCurrent` (`5`), `MultiplyWithDefault` (`6`) e `DefaultDividedByCurrent` (`7`). |
+| `animator` | `Animator` | | Animator que recebe o valor. |
+| `animatorParameterName` | `string` | | Parâmetro a atualizar. Deixe vazio ou use `-none-` para desativar a escrita. O jogo detecta o tipo do parâmetro (Float, Int, Bool ou Trigger) em `Start`. |
+
+O campo `updatedBy` aceita as seguintes fontes.
+
+| Grupo | Valores |
+|---|---|
+| Tempo | `SystemTime` (1), `WorldTime` (2) |
+| Posição de quem colocou o prop na cena | `SpawnerPositionX` (3), `SpawnerPositionY` (4), `SpawnerPositionZ` (5), `SpawnerDistance` (6) |
+| Direções de quem colocou o prop na cena | `SpawnerLookDirectionX/Y/Z` (7-9), `SpawnerLeftHandDirectionX/Y/Z` (10-12), `SpawnerRightHandDirectionX/Y/Z` (13-15) |
+| Entradas de quem colocou o prop na cena | `SpawnerLeftGrip` (16), `SpawnerRightGrip` (17), `SpawnerLeftTrigger` (18), `SpawnerRightTrigger` (19) |
+| Entradas de quem segura o prop | `OwnerLeftGrip` (20), `OwnerRightGrip` (21), `OwnerLeftTrigger` (22), `OwnerRightTrigger` (23), `OwnerCurrentGrip` (24), `OwnerCurrentTrigger` (25), `OwnerOppositeGrip` (26), `OwnerOppositeTrigger` (27) |
+
+Só o jogador que colocou o prop na cena calcula os valores das fontes de tempo e das fontes `Spawner*`. As fontes `Owner*` precisam de um [CVR Pickup Object](cvr-pickup-object) no GameObject raiz do prop. Seu cliente calcula esses valores enquanto nenhum outro jogador estiver segurando o prop. Ao soltar o prop, o jogo redefine os valores de `OwnerCurrentGrip` que usam `Override` para `0`.
+
+## Sincronizações secundárias
+
+Cada entrada em `subSyncs` é um `CVRSpawnableSubSync`.
+
+| Nome | Tipo | Padrão | Descrição |
+|---|---|---|---|
+| `transform` | `Transform` | | Transform filho a sincronizar. |
+| `syncedValues` | `SyncFlags` | todos os seis eixos | Sinalizadores disponíveis: `TransformX` (2), `TransformY` (4), `TransformZ` (8), `RotationX` (16), `RotationY` (32) e `RotationZ` (64). |
+| `precision` | `SyncPrecision` | `Full` | `Quarter` (1 byte), `Half` (2 bytes) ou `Full` (4 bytes) por eixo. |
+| `syncBoundary` | `float` | `0.5` | Com `Half` e `Quarter`, as posições locais ficam entre o negativo e o positivo desse valor. |
+
+Com o prop selecionado, o gizmo desenha o limite de cada sincronização secundária de precisão reduzida como um cubo ao redor do pai. O cubo fica azul enquanto o transform está dentro e muda para vermelho quando ele sai.
+
+## Comportamento em tempo de execução
+
+Em `Start`, o jogo adiciona um [CVR Shared Physics Controller](cvr-shared-physics-controller) se ele estiver ausente e registra o prop. Em seguida, repõe cada valor sincronizado em `startValue`, procura um CVR Pickup Object no GameObject raiz e encaixes nos filhos, e aplica o estado inicial da rede.
+
+Em tempo de execução, o componente também expõe `ownerId`, `guid`, `instanceId`, `customData`, `SpawnedByMe`, `SpawnedByFriend` e `ContentType` (sempre `Spawnable`), além dos métodos abaixo.
+
+| Método | Descrição |
+|---|---|
+| `SetValue(int index, float value)` | Define um valor sincronizado localmente. |
+| `GetValue(int index)` | Retorna o valor atual ou `0` se o índice for inválido. |
+| `UpdateValueIfNecessary(string name, float value)` | Define todos os valores sincronizados cujo `animatorParameterName` corresponda ao nome informado. Só funciona para quem colocou o prop na cena. |
+| `IsMine()` | Retorna verdadeiro se você colocou o prop na cena. |
+| `IsSyncedByMe()` | Retorna verdadeiro se você estiver segurando o prop ou se um dos encaixes dele tiver de ser sincronizado pelo seu cliente. |
+| `CheckTransformInSync(Transform t)` | Retorna verdadeiro se `t` for o transform de uma sincronização secundária. |
+| `Delete()` | Solicita a remoção do prop. |
+| `AnimEventDestroyProp`, `AnimEventDestroyThis` | Eventos de animação que removem o prop. |
+
+## Veja também
+
+Veja [CVR Asset Info](cvr-asset-info), [CVR Spawnable Trigger](cvr-spawnable-trigger), [CVR Pickup Object](cvr-pickup-object) e [Spawnable Pickup Marker](spawnable-pickup-marker).
+
+## Código-fonte
+
+O código está em `ABI.CCK.Components.CVRSpawnable`, `ABI.CCK.Components.CVRSpawnableValue` e `ABI.CCK.Components.CVRSpawnableSubSync` em `Assembly-CSharp.dll`. O Inspector está em `ABI.CCK.Components.CCK_CVRSpawnableEditor` em `Assembly-CSharp-Editor.dll`.

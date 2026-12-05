@@ -1,0 +1,53 @@
+---
+title: "CVR Material Driver"
+description: "Règle les propriétés de matériau d’un ou de plusieurs Renderer à partir d’emplacements animables, jusqu’à seize matériaux par composant."
+tags: [cck, components, rendering, materials, animation]
+source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
+sourceHash: "9410722ae6a9"
+---
+
+CVR Material Driver vous donne 16 emplacements animables de quatre flottants chacun. Associez chaque emplacement à une propriété d’un matériau sur un Renderer. Vous pouvez ainsi animer un seul matériau du maillage, même si plusieurs de ses matériaux utilisent le même shader.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Champs
+
+| Nom | Type | Description |
+|------|------|-------------|
+| `material01X` ... `material16W` | `float` | 64 valeurs à animer, réparties entre les emplacements `01` à `16` et les canaux `X`, `Y`, `Z` et `W`. |
+| `tasks` | `List<CVRMaterialDriverTask>` | Liaisons à configurer dans l’Inspector (inspecteur) personnalisé. La première tâche lit l’emplacement `01`, la deuxième lit l’emplacement `02`, et ainsi de suite. Au-delà de la seizième tâche, aucune écriture n’a lieu. |
+
+### CVRMaterialDriverTask
+
+| Nom | Type | Valeur par défaut | Description |
+|----------------|------------|---------|-------------|
+| `Renderer` | `Renderer` | aucun | Renderer cible. |
+| `Index` | `int` | `0` | Emplacement du matériau sur le renderer. |
+| `PropertyName` | `string` | vide | Propriété de shader à renseigner. |
+| `PropertyType` | `Type` | `Float` | `Float` (0), `Vector4` (1) ou `Color` (2). |
+| `RendererType` | `string` | vide | Réservé au CCK. Nom du type de renderer mis en cache par l’Inspector. |
+| `values` | `Vector4` | | Réservé au CCK. État de l’Inspector. Le jeu garde sa propre copie de la dernière valeur écrite. |
+
+### Types de propriétés
+
+| Type | Écriture |
+|-----------|-------|
+| `Float` | Canal X uniquement, via `SetFloat`. |
+| `Vector4` | Les quatre canaux, via `SetVector`. |
+| `Color` | Les quatre canaux au format RGBA, via `SetColor`. |
+
+## Comportement
+
+Dans `Start`, le jeu détermine une seule fois le matériau de chaque tâche en prenant le matériau partagé du renderer à l’index `Index`. Si une tâche n’a pas de renderer, le jeu la retire et place la dernière tâche à sa place. Cette opération modifie l’association des tâches suivantes à leurs emplacements. Assignez un renderer à chaque tâche pour conserver la numérotation des emplacements.
+
+À chaque `Update`, chacune des tâches restantes reçoit les valeurs de son emplacement. Le jeu écrit dans la propriété seulement si une valeur a changé. Pour `Float`, seul un changement du canal X compte.
+
+Le jeu écrit directement dans le matériau partagé du renderer sans appeler `Renderer.materials`. Il évite ainsi de créer une copie distincte pour chaque renderer piloté. Les autres renderers du même contenu qui utilisent ce matériau reçoivent aussi la modification.
+
+## Voir aussi
+
+Voir [CVR Material Updater](cvr-material-updater), [CVR Global Material Property Updater](cvr-global-material-property-updater) et [CVR Global Shader Updater](cvr-global-shader-updater).
+
+## Source
+
+`ABI.CCK.Components.CVRMaterialDriver` et `ABI.CCK.Components.CVRMaterialDriverTask` dans `Assembly-CSharp.dll`.

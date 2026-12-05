@@ -1,0 +1,42 @@
+---
+title: "CVR Input Field Keyboard Handler（输入框键盘处理器）"
+description: "控制玩家点击世界中的 Input Field 或 TMP Input Field 时是否打开 CVR 内置键盘。"
+tags: [cck, components, ui]
+source: "ABI.CCK.Components.CVRInputFieldKeyboardHandler (Assembly-CSharp.dll)"
+sourceHash: "a402ad7a3ef6"
+---
+
+将此组件与世界中的 `InputField` 或 `TMP_InputField` 放在同一个对象上，就可以指定点击输入框时的行为。你可以打开 ChilloutVR 的屏幕键盘，也可以跳过屏幕键盘，让玩家直接在输入框中打字。
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## 字段
+
+| 名称 | 类型 | 默认值 | 说明 |
+|----------------|----------------|----------------|-------------|
+| `keyboardMode` | `KeyboardMode` | `OpenKeyboard` | 决定点击输入框时是否打开内置键盘。 |
+
+### KeyboardMode
+
+| 值 | 运行方式 |
+|----------------|-----------|
+| `OpenKeyboard` | 点击输入框后，ChilloutVR 键盘会打开，并带入输入框的当前文本。在键盘上确认后，结果会写回输入框。 |
+| `Disabled` | 点击后直接编辑输入框。此时光标解锁，游戏的移动、快捷键等键盘操作被锁定，按键会交给输入框处理。结束编辑（`onEndEdit`）后，光标和游戏键盘输入恢复原状。 |
+
+## 运行方式
+
+此组件仅响应直接点中自身所在 GameObject 的鼠标左键点击。
+
+组件在 `Start` 时会把输入框的 Multi Line Newline 设置改为 Multi Line Submit，使 Enter 键提交输入内容。TMP 和旧版输入框都会执行这一转换。
+
+在 `OpenKeyboard` 模式下，键盘会接收输入框的文本、多行标记和字符数上限。占位对象为旧版 `Text` 时，键盘还会接收占位文本。键盘打开后，输入框会取消选中。
+
+如果同一个 GameObject 上同时有两种输入框，优先使用 `TMP_InputField`。无论使用哪种，都必须处于激活且启用的状态。
+
+## 相关组件
+
+参见 [CVR Canvas Wrapper](cvr-canvas-wrapper) 和 [CVR Interactable](cvr-interactable)。
+
+## 源码
+
+`ABI.CCK.Components.CVRInputFieldKeyboardHandler` 位于 `Assembly-CSharp.dll`。

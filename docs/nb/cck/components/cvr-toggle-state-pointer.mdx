@@ -1,0 +1,30 @@
+---
+title: "CVR Toggle State Pointer"
+description: "Eldre peker for utløsing av tilstandsvalg, nå en skjult underklasse av CVR Pointer."
+source: "ABI.CCK.Components.CVRToggleStatePointer (Assembly-CSharp.dll)"
+sourceHash: "3b84291b4de9"
+---
+
+Dette er en eldre pekertype som fungerer akkurat som [CVR Pointer](cvr-pointer). Den er nå skjult i menyen Add Component, så bruk CVR Pointer når du legger til en ny peker.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Felt
+
+Komponenten har ingen egne felt. Den arver `type` og `value` fra [CVR Pointer](cvr-pointer).
+
+```csharp
+public class CVRToggleStatePointer : CVRPointer
+```
+
+## Status
+
+CCK registrerer komponenten med `[AddComponentMenu("")]`, så den er skjult i menyen. Eksisterende instanser virker fortsatt, og spillets innholdsfilter tillater dem. All oppførsel i spillet kommer fra `CVRPointer`. Den eneste synlige forskjellen er i Unity-editoren. Der vises denne pekeren som en liten grønn kule, mens CVR Pointer vises som en blå kule.
+
+## Se også
+
+Se [CVR Pointer](cvr-pointer) og [CVR Toggle State Trigger](cvr-toggle-state-trigger).
+
+## Kilde
+
+Komponenten er `ABI.CCK.Components.CVRToggleStatePointer` i `Assembly-CSharp.dll`.

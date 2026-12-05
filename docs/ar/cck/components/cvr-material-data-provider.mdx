@@ -1,0 +1,67 @@
+---
+title: "CVR Material Data Provider"
+description: "يمرّر مصفوفات التحويل أو مخازن بيانات المجسّمات الشبكية أو مخازن رؤوس المجسّمات المشوّهة بالعظام أو أنسجة التصيير إلى خصائص الخامات أو خانات UAV في كل إطار."
+tags: [cck, components, rendering, shaders]
+source: "ABI.CCK.Components.CVRMaterialDataProvider (Assembly-CSharp.dll)"
+sourceHash: "f052645b63ef"
+---
+
+يتيح `CVRMaterialDataProvider` للمظلّل الوصول إلى بيانات لا يراها عادةً، مثل مصفوفات التحويل أو المخازن الخام للرؤوس أو الفهارس أو نسيج تصيير. يمرّر البيانات عبر خاصية في الخامة أو خانة للكتابة العشوائية (UAV). أدرجه في قائمة [CVR Render Controller](cvr-render-controller) ليشغّله في كل إطار.
+
+<Badge text="Whitelisted: Avatars, Props" variant="success" />
+
+## الحقول
+
+| الاسم | النوع | القيمة الافتراضية | الوصف |
+|-------|-------|------------------|-------|
+| `dataMode` | `DataMode` | `TransformWorldToLocal` | نوع البيانات التي يمرّرها المكوّن. يظهر باسم Data Source Type في لوحة Inspector. |
+| `dataType` | `DataType` | `ReadOnly` | يحدّد ما إذا كان الربط سيكون بخاصية الخامة للقراءة فقط أو بخانة UAV للقراءة والكتابة. يظهر باسم Type of Access في لوحة Inspector. |
+| `uavSlot` | `UAVslot` | `U2` | سجل UAV المستخدم عندما يكون `dataType` مضبوطًا على `ReadWrite`. يظهر باسم UAV Register في لوحة Inspector. |
+| `shaderPropertyName` | `string` | `_ShaderData` | خاصية الخامة التي تتلقّى البيانات. |
+| `materials` | `Material[]` | فارغ | الخامات التي تتلقّى البيانات. تُحذف الإدخالات الخالية من المراجع. |
+| `transforms` | `Transform[]` | فارغ | مكوّنات Transform المستخدمة في أوضاع المصفوفات. |
+| `Renderer` | `Renderer` | لا شيء | مصدر المجسّم الشبكي في أوضاع مخازن المجسّمات الشبكية (`MeshRenderer` مع `MeshFilter`، أو `SkinnedMeshRenderer`). |
+| `smr` | `SkinnedMeshRenderer` | لا شيء | مصدر البيانات في أوضاع مخازن الرؤوس المشوّهة بالعظام. |
+| `rt` | `RenderTexture` | لا شيء | مصدر البيانات للوضع `RenderTextureData`. |
+| `BufferSize`، `StrideSize` | `int` | `0` | معلومات لتنقيح الأخطاء فقط. |
+
+الحقول `dataMode` و`dataType` و`uavSlot` لا تقبل إطارات مفتاحية، لذا لا يمكنك تحريكها.
+
+### DataMode
+
+| القيمة | العدد الصحيح | البيانات التي يمرّرها |
+|--------|--------------|----------------------|
+| `TransformWorldToLocal` | 0 | قيمة `worldToLocalMatrix` لكل مكوّن Transform في مصفوفة من المصفوفات. |
+| `TransformLocalToWorld` | 1 | قيمة `localToWorldMatrix` لكل مكوّن Transform في مصفوفة من المصفوفات. |
+| `MeshVertexBuffer` | 2 | أول مخزن لرؤوس المجسّم الشبكي، على هيئة مخزن خام. |
+| `MeshIndexBuffer` | 3 | مخزن فهارس المجسّم الشبكي، على هيئة مخزن خام. |
+| `SkinnedMeshRendererVertexBuffer` | 4 | مخزن رؤوس `smr` بعد تشويهها بالعظام، ويُحدَّث كل إطار. |
+| `SkinnedMeshRendererPreviousVertexBuffer` | 5 | مخزن رؤوس `smr` المشوّهة بالعظام من الإطار السابق. |
+| `RenderTextureData` | 6 | قيمة `rt` على هيئة نسيج للقراءة فقط أو هدف للكتابة العشوائية يتيح القراءة والكتابة. |
+| `LastFrameTransformWorldToLocal` | 7 | مثل الوضع 0، لكن المصفوفات تأتي من الإطار السابق. |
+| `LastFrameTransformLocalToWorld` | 8 | مثل الوضع 1، لكن المصفوفات تأتي من الإطار السابق. |
+
+### DataType
+
+| القيمة | الأثر |
+|--------|-------|
+| `ReadOnly` | يربط المخزن أو النسيج بالخاصية `shaderPropertyName` في كل خامة. |
+| `ReadWrite` | يربط المخزن أو النسيج بخانة `uavSlot` بوصفه هدفًا للكتابة العشوائية (من `U2` إلى `U7`). |
+
+تتجاهل أوضاع المصفوفات والوضع `SkinnedMeshRendererPreviousVertexBuffer` قيمة `dataType` وتكتب دائمًا في خاصية الخامة.
+
+## السلوك
+
+في اللعبة، يتولّى `CVRRenderController` إعداد مزوّد البيانات وتشغيله إذا أدرجته في قائمته، فالمزوّد لا يملك حلقة تحديث خاصة به. يتحقّق المزوّد من مصدر البيانات أثناء الإعداد. إذا كان مصدر الوضع المحدّد مفقودًا، كغياب مكوّن تصيير أو مجسّم شبكي أو `smr` أو `rt`، يُزال المكوّن.
+
+تضيف أوضاع المجسّمات الشبكية والرؤوس المشوّهة بالعظام علم المخزن الخام إلى المجسّم الشبكي أو مكوّن التصيير حتى يمكن ربط المخزن. إذا أردت تفادي تعديل أصل مجسّم شبكي مشترك، فأضف مكوّن التصيير إلى قائمة `renderersToInstantiate` في وحدة التحكّم. يفعّل الوضع `RenderTextureData` الكتابة العشوائية على `rt` إذا كانت معطّلة، فيُعاد إنشاء النسيج.
+
+حين يرتدي اللاعب المحلي الشخصية الافتراضية، تفعّل أوضاع الرؤوس المشوّهة بالعظام خاصية `updateWhenOffscreen` على `smr` ليستمر تحديث المخزن حتى عندما يكون المجسّم خارج مجال الرؤية. ينسخ وضع الإطار السابق مخزن الرؤوس في كل إطار إلى أحد مخزنين بالتناوب.
+
+## صفحات ذات صلة
+
+راجع [CVR Render Controller](cvr-render-controller) و[CVR Blitter](cvr-blitter) و[CVR Material Driver](cvr-material-driver).
+
+## المصدر
+
+النوع `ABI.CCK.Components.CVRMaterialDataProvider` في `Assembly-CSharp.dll`، والنوع `ABI.CCK.Components.CCK_CVRMaterialDataProviderEditor` في `Assembly-CSharp-Editor.dll`.

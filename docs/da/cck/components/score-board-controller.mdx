@@ -1,0 +1,48 @@
+---
+title: "Score Board Controller"
+description: "Viser tidsmålere, kampstatus, holdenes point og spillerlister fra Game Instance Controller i Unity-brugerfladens Text-felter."
+tags: [cck, components, gameplay, ui, world]
+source: "ABI.CCK.Components.ScoreBoardController (Assembly-CSharp.dll)"
+sourceHash: "96ee2794f355"
+---
+
+Med Score Board Controller kan du forbinde tekstfelter af den ældre UI-type `Text` til en [Game Instance Controller](game-instance-controller). Spillet skriver derefter rundens tid, kampstatus, holdenes point og spillerlister i felterne.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Felter
+
+| Navn | Type | Beskrivelse |
+| --- | --- | --- |
+| `gameInstanceController` | `GameInstanceController` | Controlleren, der styrer pointtavlen. |
+| `roundTimers` | `List<Text>` | Tekstfelter, der viser rundens tid i formatet `mm:ss`. |
+| `roundStatus` | `List<Text>` | Tekstfelter, der viser kampens status. |
+| `teamElements` | `List<ScoreBoardDisplayElementsTeam>` | Ét element pr. hold, i samme rækkefølge som på controllerens liste `teams`. |
+
+Hvert element af typen `ScoreBoardDisplayElementsTeam` har disse felter.
+
+| Navn | Type | Beskrivelse |
+| --- | --- | --- |
+| `playerLists` | `List<Text>` | Holdets spillerliste med ét navn pr. linje. Foran navnet står `[R] `, hvis spilleren er klar, og ellers `[_] `. |
+| `teamScore` | `List<Text>` | Holdets aktuelle pointtal. |
+
+## Virkemåde
+
+Ved `Start` føjer pointtavlen sig til controllerens liste `ScoreBoardControllers`. Derefter opdaterer controlleren tekstfelterne, hver gang holdlisten, pointene eller kampstatus ændrer sig. Pointtavlen opdaterer aldrig selv felterne.
+
+Statusteksten kommer fra `GameInstanceController.GameStates`.
+
+| Tilstand | Tekst |
+| --- | --- |
+| `0` | `waiting for players` |
+| `5` | `ready up` |
+| `7` | `Round starting` |
+| `10` | `game in progress` |
+
+:::note
+Felterne kræver `UnityEngine.UI.Text`, den ældre komponent til tekst i brugerfladen. Du kan derfor ikke tildele TextMeshPro-felter.
+:::
+
+## Se også
+
+Se [Combat System](combat-system) og [Control Point](control-point) for resten af kampopsætningen. Koden findes i `ABI.CCK.Components.ScoreBoardController`, `ABI.CCK.Components.ScoreBoardDisplayElementsTeam` og `ABI.CCK.Components.GameInstanceController` i `Assembly-CSharp.dll`.

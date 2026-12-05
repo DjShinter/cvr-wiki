@@ -1,0 +1,35 @@
+---
+title: "CVR Snapping Point"
+description: "Ein Punkt, an dem gehaltene Pickups und befestigbare Objekte einrasten, mit Ereignissen fürs Einrasten und Lösen."
+source: "ABI.CCK.Components.CVRSnappingPoint (Assembly-CSharp.dll)"
+sourceHash: "2f9c4cec1284"
+---
+
+An einem CVR Snapping Point rastet ein gehaltenes [CVR Pickup Object](cvr-pickup-object) ein, sobald eine seiner Einrastreferenzen mit passendem Typ nah genug herankommt. So kannst du zum Beispiel einen Gegenstand in eine Halterung einsetzen und über Ereignisse darauf reagieren, wenn er einrastet oder wieder herausgezogen wird.
+
+<Badge text="Whitelisted: Local avatar, Props, Worlds" variant="success" />
+
+## Felder
+
+| Name | Typ | Standardwert | Beschreibung |
+|------|-----|--------------|--------------|
+| `type` | `string` | | Frei wählbare Kennung. Nur Einrastreferenzen mit passendem `allowedType` kommen infrage. |
+| `distance` | `float` | `0.05` | Einrastradius in Metern. |
+| `onSnapped` | `UnityEvent` | | Wird aufgerufen, wenn ein Pickup oder ein befestigbares Objekt an diesem Punkt einrastet. |
+| `onReleased` | `UnityEvent` | | Wird aufgerufen, wenn sich das eingerastete Objekt von diesem Punkt löst. |
+
+Wenn du den Punkt auswählst, zeichnet der Editor den Radius als weiße Drahtgitterkugel mit Achsenlinien. Eine dunkle Kugel mit dem 1,25-Fachen des Radius zeigt, ab wo sich das Pickup löst.
+
+## Verhalten
+
+In `Start` meldet sich der Punkt beim `CVRSnappingPointManager` des Spiels an. Wenn du das GameObject aktivierst oder deaktivierst, aktualisiert der Manager seine Liste. Beim Zerstören des GameObjects meldet sich der Punkt ab.
+
+Solange du ein Pickup hältst, sucht das Spiel den nächstgelegenen Snapping Point mit passendem Typ, in dessen Radius `distance` eine Einrastreferenz liegt. Der Punkt zieht das Pickup so zu sich, dass der Referenzpunkt genau auf ihm liegt. Das Pickup bleibt eingerastet, bis sich die Referenz weiter als `1.25 * distance` entfernt.
+
+`onSnapped` wird ausgelöst, sobald das Einrasten an einem neuen Punkt beginnt. `onReleased` wird am bisherigen Punkt ausgelöst, wenn du das Pickup wegbewegst oder es woanders einrastet. Ein [CVR Attachment](cvr-attachment) mit dem Befestigungstyp für Snapping Points löst dieselben Ereignisse aus. `onSnapped` feuert beim Befestigen an einem GameObject mit dieser Komponente, `onReleased` beim Lösen.
+
+Wie bei anderen CCK-Ereignissen filtert das Spiel `onSnapped` und `onReleased` beim Laden des Inhalts. Es verwirft Aufrufe, die unzulässig sind oder sich an Objekte außerhalb des Inhalts richten.
+
+## Siehe auch
+
+Der Code steckt in `ABI.CCK.Components.CVRSnappingPoint` und `ABI_RC.Core.InteractionSystem.BasePickupHandler` in `Assembly-CSharp.dll`. Die Einrastreferenzen richtest du in [CVR Pickup Object](cvr-pickup-object) ein. Wie du Objekte befestigst, steht unter [CVR Attachment](cvr-attachment).

@@ -1,0 +1,106 @@
+---
+title: "CVR Face Tracking"
+description: "フェイストラッキング機器のデータを使い、従来の表情セットまたは Unified Expressions に従って、顔、目、口のブレンドシェイプとローカルの Animator パラメーターを操作します。"
+tags: [cck, components, avatars, face-tracking]
+source: "ABI.CCK.Components.CVRFaceTracking (Assembly-CSharp.dll)"
+sourceHash: "8ae5579442f2"
+---
+
+CVR Face Tracking は、フェイストラッキングのデータをアバターの `SkinnedMeshRenderer` のブレンドシェイプに割り当てます。必要に応じて、アバターの Animator のローカル浮動小数点パラメーターにも割り当てられます。従来の表情セット（SRanipal 方式、37 種類）か Unified Expressions を選び、反映したい表情ごとにブレンドシェイプとパラメーターを指定します。
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## フィールド
+
+| 名前 | 型 | 既定値 | Inspector の表示名 | 説明 |
+|----------------------|----------------------------------|---------|-----------------|-------------|
+| `UseFacialTracking` | `bool` | `true` | Enable Facial Tracking | フェイストラッキング全体の切り替えです。オフにすると、割り当て済みのブレンドシェイプとパラメーターがすべて `0` に戻ります。アニメーションで変更できます。 |
+| `BlendShapeStrength` | `float` | `100` | Blend Shape Weight | トラッキング値に掛ける倍率です。Inspector のスライダーで 50 から 500 まで設定できます。 |
+| `FaceMesh` | `SkinnedMeshRenderer` | なし | Face Mesh | フェイストラッキング用のブレンドシェイプを持つメッシュです。未設定の場合は、パラメーターも含めて何も更新されません。 |
+| `expressionsMode` | `CVRFaceTrackingExpressionsMode` | `Legacy` | Expression Mode | 使用する表情セットです。コンポーネントを新規追加したときは `UnifiedExpressions` に設定されます。アニメーションのキーは設定できません。 |
+| `PauseBuiltInBlinking` | `bool` | `true` | Pause Built-in Blinking | Unified Expressions モードでのみ表示されます。アイトラッキングがオンの間は内蔵のまばたきを停止し、閉じ目のブレンドシェイプでまばたきを表現します。このページの対象ビルドではまだ読み込まれません（public-nightly で対応し、ビルド 27128313 からはアニメーションでも変更できます）。 |
+| `PauseBuiltInGaze` | `bool` | `true` | Pause Built-in Eye Movement | Unified Expressions モードでのみ表示されます。アイトラッキングがオンの間は内蔵の視線移動を停止し、視線用のブレンドシェイプで目を動かします。これらのブレンドシェイプがまぶただけを動かす場合は、オフにしてください。このページの対象ビルドではまだ読み込まれません（public-nightly で対応し、ビルド 27128313 からはアニメーションでも変更できます）。 |
+| `version` | `int` | `0` | なし | `0` は `FaceBlendShapes` だけを持つ旧形式です。`1` はエントリー形式です。新規追加したコンポーネントは `1` になります。アニメーションのキーは設定できません。 |
+| `ExpressionEntries` | `List<CVRFaceTrackingExpressionEntry>` | 空 | 表情の一覧 | コンポーネントで操作する表情です。`version` が `1` のときに使われます。アニメーションのキーは設定できません。 |
+| `FaceBlendShapes` | `string[]` | 空 | Blend Shapes（旧形式のみ） | 各スロットで使うブレンドシェイプの名前です。Legacy に 37 個、Unified Expressions に 88 個のスロットがあります。旧形式のみを読み込めるゲームビルドに対応するため、エントリー形式でも CCK がエントリーの内容を旧形式のスロット配置に沿って書き込みます。 |
+
+各 `CVRFaceTrackingExpressionEntry` には 3 つのフィールドがあります。いずれもアニメーションのキーは設定できません。
+
+| 名前 | 型 | 説明 |
+|------|------|-------------|
+| `expressionID` | `int` | 現在のモードの一覧で、その表情に割り当てられているゲーム内 ID です。 |
+| `blendshapeName` | `string` | 表情を反映する `FaceMesh` 上のブレンドシェイプです。割り当てない場合は空欄にします。 |
+| `machineName` | `string` | 表情を反映する、アバターの Animator のローカル浮動小数点パラメーターです。割り当てない場合は空欄にします。 |
+
+:::note[Coming in public-nightly]
+ビルド 27075534（2026-12-02）から、ゲームの `CVRFaceTracking` に `PauseBuiltInBlinking` と `PauseBuiltInGaze` が追加されました。既定値はどちらも `true` です。Unified Expressions のコンポーネントが目を直接動かすときに、内蔵のまばたきや視線移動を停止するかどうかを指定します。詳細は「実行時の動作」を参照してください。CCK 4.0.3-Preview.2-WASM はすでに両方をシリアライズしますが、このページの対象ビルドはこれらのフィールドを使いません。ビルド 27128313（2026-12-03）からは両方にアニメーションのキーを設定できるようになり、アニメーションクリップで実行時に切り替えられます。
+:::
+
+### CVRFaceTrackingExpressionsMode
+
+| 値 | 説明 |
+|----------------------|-------------|
+| `Legacy` | `Jaw_Right`、`Mouth_Smile_Left`、`Tongue_Roll` など、SRanipal 方式の 37 種類の表情です。口と唇のみが対象です。 |
+| `UnifiedExpressions` | Unified Expressions の表情名を使います。エントリー形式では全 144 種類を表示します。`EyeLook` の 8 方向と `EyeClosedRight`、`EyeClosedLeft` を含む目と眉の表情が 26 種類、鼻、頬、あご、唇、口、舌、喉、首の表情が 76 種類、`EyeClosed`、`BrowDown`、`MouthSmile` などの複合表情が 42 種類です。旧形式には 88 個のスロットがあり、先頭の 16 個は目と眉（`EyeWideRight`、`BrowInnerUpLeft` など）、残りの 72 個は口、あご、頬、鼻、舌のブレンドシェイプ用です。 |
+
+## 旧形式とエントリー形式
+
+CCK 4.0.2 以前でビルドしたコンポーネントは旧形式です。固定のスロットごとにブレンドシェイプを 1 つ指定し、パラメーターは指定しません。CCK の Inspector には従来のスロットに加え、コンポーネントがそのまま動作するというメッセージと Convert to new format ボタンが表示されます。変換すると、設定済みのスロットがそれぞれエントリーに変わり、`version` が `1` になります。スロットと表情の対応は、ゲームが旧形式のコンポーネントを読み込む際と同じです。旧形式の配置に戻すには、Undo を使ってください。
+
+CCK 4.0.3-Preview.2-WASM で追加したコンポーネントは、最初からエントリー形式になります。
+
+## エディターの補助機能
+
+エントリー形式では、選択中のモードの表情がすべて、表情名の先頭の語（`Eye`、`Brow`、`Mouth`、`Tongue` など）にちなんだ折りたたみ式のグループに表示されます。`Nasal` の表情は `Nose` に、`SoftPalateClose`、`ThroatSwallow`、2 つの `NeckFlex` は `Throat & Neck` に、Unified Expressions の複合表情は `Blended` に入ります。各行には Blendshape と Parameter のドロップダウンがあります。Blendshape では `FaceMesh` 上のブレンドシェイプを選びます。Parameter では CVR Avatar の `overrides` フィールドにあるコントローラーから、名前が `#` で始まるローカル浮動小数点パラメーターを選びます。メッシュにないブレンドシェイプや、Animator 上でローカルかつ浮動小数点型という条件を満たさないパラメーターなど、ゲームで使えない値が入ると、ドロップダウンが赤くなります。ポインターを重ねると理由が表示されます。検索欄と Mapped only トグルで一覧を絞り込めます。ヘッダーには割り当て済みの表情の数が表示されます。
+
+Auto select Blendshapes は、表情名と一致する名前のブレンドシェイプを自動で割り当てます。名前は小文字にそろえ、`_`、空白、`.`、`/`、`-` を除いて比較するので、`Jaw_Open` と `jawOpen` はどちらも `JawOpen` に一致します。名前全体の一致が優先され、末尾だけが表情名と一致する場合も候補になります。そのため、`v2/JawOpen` のような接頭辞付きの名前は使えますが、`EyeWide` に `EyeWideRight` は割り当てられません。割り当て済みの表情に別のブレンドシェイプが見つかった場合は、未割り当ての表情だけを埋めるか、既存の割り当ても置き換えるかをダイアログで選べます。パラメーターは変更されません。Clear all は、確認後にすべてのエントリーを削除します。
+
+エントリー形式で Expression Mode を変更すると、確認のあとにすべてのエントリーが削除されます。同じ表情 ID でも、モードが変わると指す表情が変わるためです。現在のモードの範囲外にある ID のエントリーは一覧に表示されません。該当する件数と Remove them ボタンが警告に表示されます。ゲームでは範囲外の ID を、モードの先頭または末尾の表情に丸めます。
+
+旧形式で Auto select Blendshapes ボタンを押すと、各スロットに、名前にスロット名を含むブレンドシェイプのうちメッシュ上で最初に見つかったものが入ります。大文字と小文字は区別せず、一致するものが見つからなければアンダースコアも無視して比較します。
+
+Open Blendshape Generator (Experimental) でフェイストラッキングのユーティリティウィンドウが開きます。ここでは、メッシュのコピーに簡易的なトラッキング用ブレンドシェイプを生成できます。Reset to original Mesh を押すと元のメッシュに戻せます。Unified Expressions モードでは、Inspector に Unified Expressions のドキュメントへのリンクも表示されます。
+
+## 検証
+
+アバターをビルドするとき、CCK はアバター上のフェイストラッキングコンポーネントをすべて検証します。エラーがあればビルドは停止します。
+
+| 問題 | 重要度 |
+|---------|----------|
+| アバター上のフェイストラッキングコンポーネントで Expression Mode の設定が一致していません。ゲームが送信する顔のデータはアバターにつき 1 セットです。 | エラー |
+| Face Mesh が設定されていないコンポーネントがあります。 | エラー |
+| 名前が `#` で始まらないパラメーターを指定したエントリーがあります。フェイストラッキングは Advanced Avatar Settings では同期されないため、操作できるのはローカルパラメーターだけです。 | エラー |
+| アバターの Animator に存在しないか、浮動小数点型でないローカルパラメーターを指定したエントリーがあります。 | エラー |
+| Face Mesh にないブレンドシェイプを使うコンポーネントがあります。 | エラー |
+| フェイストラッキングで使うブレンドシェイプが、アバターの Animator のアニメーションクリップでも操作されています。このブレンドシェイプではアニメーションが優先されます。意図して併用することもできます。検証結果には該当するクリップが表示され、各クリップを展開すると操作対象のブレンドシェイプを確認できます。 | 情報 |
+| アバターの Animator に、名前が `v2/` で始まるか、名前に `/v2/` を含む同期パラメーターがあります。このアバターでは VRCFaceTracking が旧パラメーターモードを使います。アニメーションカーブが操作するパラメーターは対象から外れます。検証結果には該当するパラメーターが表示されます。 | 警告 |
+
+## 実行時の動作
+
+このページの対象ビルドは `version` と `ExpressionEntries` を読み込みます。旧形式のコンポーネント（`version` が 0）を読み込むと、`Awake` で一度だけ `FaceBlendShapes` をエントリーに変換します。その際、Legacy と Unified Expressions のスロット番号をゲーム内の表情 ID に置き換えます。エントリー形式でビルドしたコンポーネントは、そのまま使われます。
+
+`Start` では、Legacy の 37 種類または Unified Expressions の 144 種類を超える分のエントリーを切り捨て、各 `expressionID` をその範囲内に収めます。その後、`FaceMesh` 上のブレンドシェイプのインデックスを取得します。ブレンドシェイプが見つからないエントリーでも、パラメーターは更新されます。
+
+ローカルプレイヤーの口の表情は両方のモードで更新されますが、目の表情が更新されるのは Unified Expressions モードだけです。ブレンドシェイプには、トラッキングで得たウェイトに `BlendShapeStrength` を掛けた値が入ります。既定の強さである 100 では、ウェイトが 1 ならブレンドシェイプの値は 100 になります。リモートプレイヤーの値はネットワーク経由で届き、同じ方法で適用されます。
+
+:::note[Coming in public-nightly]
+ビルド 27075534（2026-12-02）から、有効な Unified Expressions コンポーネントで、閉じ目の表情（`EyeClosedRight`、`EyeClosedLeft`、または複合表情の `EyeClosed`）か視線の表情（`EyeLook` の 8 方向）が、`FaceMesh` 上のブレンドシェイプまたは有効なパラメーターに割り当てられている場合、トラッキングデータで目を動かしている間は対応する内蔵のまばたきや視線移動が停止します。ローカルでもリモート側のアバターでも同じです。内蔵の動作を使い続けるには、`PauseBuiltInBlinking` または `PauseBuiltInGaze` を `false` に設定してください。旧形式の 88 個のスロットを変換して得られる表情 ID には、閉じ目も視線も含まれません。そのため、この動作が適用されるのは、エントリー形式でこれらの表情を割り当てた場合です。
+
+ビルド 27128313（2026-12-03）からは、コンポーネント自身がアイトラッキングデータを適用するフレームごとに停止を要求します。ローカルではアイトラッキングデータがあり、目の更新処理が走るときに要求します。リモート側のアバターでは、そのプレイヤーの最後の移動パケットがフェイストラッキングデータありと示している間、要求します。目のコントローラーは処理後に要求をクリアするため、どのコンポーネントからも要求が来なくなった最初のフレームで、内蔵の動作が再開します。たとえば、コンポーネントを無効にした場合、フェイストラッキングをオフにした場合、ローカルの目のデータが取得できなくなった場合、リモートプレイヤーのパケットがフェイストラッキングデータなしと報告した場合です。リモート側のアバターは、新しいパケットが届くまで最後に報告された状態を保ちます。
+:::
+
+:::note[Coming in public-nightly]
+ビルド 27075534（2026-12-02）からは、アバター上の有効なフェイストラッキングコンポーネントすべてを確認し、目と口のどちらかに更新があれば、フェイストラッキングデータを送信します。モードが混在していて最初のコンポーネントが Legacy のアバターでも、後続の Unified Expressions コンポーネントで目の更新があれば、送信が有効になります。Legacy のデータセットと Unified Expressions のデータセットのどちらを送るかは、引き続き最初のコンポーネントが決めます。
+:::
+
+エントリーで指定した Animator パラメーターがアバターに存在し、同期の対象になっていなければ、トラッキングのウェイトに `BlendShapeStrength` と `0.01` を掛けた値も、そのパラメーターに書き込まれます。既定の強さではトラッキングのウェイト（0 から 1）がそのまま入ります。強さを上げると、ブレンドシェイプと同じ比率で値が増え、1 を超えることもあります。コンポーネントを無効にするか、`UseFacialTracking` をオフにすると、割り当て済みのブレンドシェイプとパラメーターが `0` に戻ります。
+
+各ブレンドシェイプが表す動きは、[VIVE Eye and Facial Tracking SDK](https://developer.vive.com/resources/vive-sense/sdk/vive-eye-and-facial-tracking-sdk/) と Unified Expressions のリファレンスを参照してください。
+
+## 関連項目
+
+[CVR Avatar](cvr-avatar)、[CVR Parameter Stream](cvr-parameter-stream)、[OSC フェイストラッキング](/avatars/osc-face-tracking/) を参照してください。
+
+## ソース
+
+`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRFaceTracking` と `ABI.CCK.Components.CVRFaceTrackingExpressions` です。Inspector の `ABI.CCK.Components.CCK_CVRFaceTrackingEditor` と検証ステップの `CVR.CCKEditor.Validations.Steps.FaceTrackingStep` は `Assembly-CSharp-Editor.dll` にあります。

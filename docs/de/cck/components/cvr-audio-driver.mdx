@@ -1,0 +1,44 @@
+---
+title: "CVR Audio Driver"
+description: "Wechselt auf einer AudioSource zwischen mehreren Audioclips und kann den neuen Clip bei jedem Wechsel abspielen."
+source: "ABI.CCK.Components.CVRAudioDriver (Assembly-CSharp.dll)"
+sourceHash: "f4a45163300c"
+---
+
+Mit dem Audio Driver wechselst du auf einer einzigen [AudioSource](https://docs.unity3d.com/ScriptReference/AudioSource.html) zwischen mehreren Clips. Verwende ihn, wenn du mehrere Clips am selben Ort mit denselben Audioeinstellungen abspielen willst. Wähle den Clip über einen animierten Index oder rufe die Methoden der Komponente über Animationsereignisse, Interactables oder Lua auf.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Felder
+
+| Name | Typ | Standardwert | Beschreibung |
+|------|------|---------|-------------|
+| `audioSource` | `AudioSource` | | Quelle, auf der die Clips abgespielt werden. Der ausgewählte Clip wird `audioSource.clip` zugewiesen. |
+| `audioClips` | `List<AudioClip>` | leer | Clips, zwischen denen du wechseln kannst. |
+| `selectedAudioClip` | `int` | `0` | Index des ausgewählten Clips. Ändert eine Animation den Index, übernimmt die Komponente die Änderung in `OnDidApplyAnimationProperties` und wechselt den Clip. Im Editor greift die Änderung auch in `OnValidate`. |
+| `playOnSwitch` | `bool` | `true` | Spielt den neuen Clip ab, sobald sich die Auswahl ändert. |
+
+## Methoden
+
+In Lua kannst du `PlaySound`, `PlayNext`, `PlayPrev` und `SelectRandomSound` über das Modul `CVR.CCK` aufrufen.
+
+| Methode | Beschreibung |
+|--------|-------------|
+| `PlaySound(int index)` | Wählt den Clip mit dem Index `index` aus und spielt ihn ab, wenn `playOnSwitch` aktiviert ist. |
+| `PlaySound()` | Spielt den aktuellen Clip ab, wenn die AudioSource aktiv und aktiviert ist. |
+| `PlayNext()` | Wählt den nächsten Clip aus. Nach dem letzten geht es bei `0` weiter. Spielt den Clip ab, wenn `playOnSwitch` aktiviert ist. |
+| `PlayPrev()` | Wählt den vorherigen Clip aus. Vor dem ersten geht es beim letzten weiter. Spielt den Clip ab, wenn `playOnSwitch` aktiviert ist. |
+| `SelectRandomSound()` | Wählt einen zufälligen Clip aus. Spielt ihn ab, wenn `playOnSwitch` aktiviert ist. |
+| `SetAudioClip(int index)` | Wählt einen Clip aus, ohne ihn abzuspielen. Gibt `false` zurück, wenn der Index außerhalb des gültigen Bereichs liegt, der Clip fehlt oder keine Quelle zugewiesen ist. In Lua ist die Methode nicht verfügbar. |
+
+## Animationsereignisse
+
+Für ein [AnimationEvent](https://docs.unity3d.com/ScriptReference/AnimationEvent.html) stehen dir `AnimEventPlaySound`, `AnimEventPlayNext`, `AnimEventPlayPrev` und `AnimEventSelectRandomSound` als Ziele zur Verfügung. Das Spiel enthält für ältere Inhalte weiterhin `AnimEventSetAudioClip`. Die Methode ist als `[Obsolete]` markiert und im CCK nicht mehr verfügbar.
+
+## Siehe auch
+
+Siehe [CVR Audio Material Parser](cvr-audio-material-parser) und [CVR Particle Sound](cvr-particle-sound).
+
+## Quelle
+
+`ABI.CCK.Components.CVRAudioDriver` in `Assembly-CSharp.dll`.

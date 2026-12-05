@@ -1,0 +1,115 @@
+---
+title: "바인딩 목록"
+description: "ChilloutVR이 Lua에서 .NET 타입을 사용할 수 있게 감싸는 방식과 _CVRSpecial, System, CVR, TextMeshPro 모듈의 타입 및 공통 컴포넌트 헬퍼를 설명합니다."
+tags: [lua, api, bindings, reference]
+source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
+sourceHash: "11b2091a008b"
+---
+
+Lua에서 .NET 타입을 사용하려면 해당 타입에 대해 생성된 래퍼가 있어야 하고, 모듈이 그 타입을 등록해야 합니다. `_CVRSpecial`은 모든 스크립트에 등록됩니다. `System`, `UnityEngine`, `UnityEngine.AI`, `UnityEngine.UI`, `CVR`, `CVR.CCK`, `TextMeshPro`, `RCC`는 `require()`로 불러올 때 등록됩니다. 어느 모듈에도 없는 타입은 Lua에서 사용할 수 없습니다.
+
+모듈 목록은 세 페이지로 나뉩니다. 이 페이지에서는 래퍼의 동작 방식, `_CVRSpecial`, `System`, `CVR`, `TextMeshPro`, 컴포넌트 헬퍼와 제거된 `CVR.Network` 모듈을 다룹니다. `UnityEngine`, `UnityEngine.AI`, `UnityEngine.UI`는 [UnityEngine 바인딩](./bindings-unityengine)에서, `CVR.CCK`와 `RCC`는 [CCK 및 RCC 바인딩](./bindings-cck)에서 확인할 수 있습니다.
+
+## 래퍼의 동작 방식
+
+`ABI.Scripting.CVRSTL.Common.Modules.UnityEngineLuaModule`(`Assembly-CSharp.dll`) 같은 모든 모듈 클래스에는 `RegisteredTypes` 집합이 있습니다. 등록된 타입 하나에는 래퍼 클래스가 최대 세 개까지 있습니다.
+
+| 래퍼 | 용도 |
+| --- | --- |
+| `_LUAINSTANCE_Scripted<Name>` | 인스턴스 래퍼입니다. 메서드를 호출할 대상 값에 사용합니다. |
+| `_LUASTATIC_Scripted<Name>` | 정적 멤버용 래퍼입니다. `require`로 불러온 후 `Module.Name.StaticMember` 형태로 접근합니다. |
+| `_LUASTRUCT_Scripted<Name>` | `Vector3`나 `Bounds` 같은 Unity 구조체를 감싸는 값 타입 래퍼입니다. 값으로 전달됩니다. |
+
+래퍼의 속성을 읽거나 쓰거나 메서드를 호출하면 먼저 `CheckIfCanAccessProperty` 또는 `CheckIfCanAccessMethod`로 권한을 검사합니다. 어떤 기준으로 접근이 제한되는지는 [실행 환경과 권한](./context-and-permissions)을 참고하세요. Lua에서 특정 타입의 멤버를 호출할 수 있는지 확인하려면 래퍼 클래스를 보세요. Unity에 있는 멤버라도 래퍼에 없으면 Lua에서 접근할 수 없습니다.
+
+이 페이지들의 멤버 목록은 대부분의 스크립트에서 필요한 멤버 위주로 정리했습니다. 일부 오버로드는 생략했습니다.
+
+## `_CVRSpecial`(항상 로드됨)
+
+`LuaScriptFactory.ForLuaBehaviour`가 모든 스크립트에 이 모듈을 등록하고 API 오브젝트를 [전역 항목](./globals)으로 제공하므로 `require`로 불러올 필요가 없습니다.
+
+| 래퍼가 제공하는 타입 | 용도 | 페이지 |
+| --- | --- | --- |
+| `ABI_RC.API.PlayerAPI` | `LocalPlayer`, `AllPlayers`, `RemotePlayers`, `PlayerCount`, `FindPlayerByUserId`, `FindPlayerByUsername`, `GetClosestPlayer`, `IsFriendsWith`. | [PlayerAPI](./player-api) |
+| `ABI_RC.API.Player` | 로컬 또는 원격 플레이어 한 명을 나타냅니다. 식별 정보, 핵심 파라미터, 위치, 이동, 텔레포트, 비행, IK 가중치, 프로필 이미지. | [PlayerAPI](./player-api#player) |
+| `ABI_RC.API.Player.CoreParameters` | 읽기 전용인 Animator 핵심 파라미터 값입니다(`Player.Core`). | [PlayerAPI](./player-api#core-parameters) |
+| `ABI_RC.API.AvatarAPI` | `LocalAvatar`, `CurrentAvatar`. | [AvatarAPI](./avatar-api) |
+| `ABI_RC.API.Avatar` | 아바타 하나를 나타냅니다. ID, 착용자, 키, 본, Animator 파라미터, 이미지. | [AvatarAPI](./avatar-api#avatar) |
+| `ABI_RC.API.InstancesAPI` | `InstanceID`, `InstanceName`, `InstancePrivacy`, `IsConnected`, `IsHomeInstance`, `Ping`. | [InstancesAPI](./instances-api) |
+| `ABI_RC.API.SpawnableAPI` | `AllSpawnables`, `MySpawnables`, `OthersSpawnables`. | [SpawnableAPI](./spawnable-api) |
+| `ABI_RC.API.Spawnable` | 프롭 하나를 나타냅니다. 여러 ID, 소환한 플레이어, 루트 오브젝트, 이미지. | [SpawnableAPI](./spawnable-api#spawnable) |
+| `ABI_RC.API.WorldAPI` | `CurrentWorld`. | [WorldAPI](./world-api) |
+| `ABI_RC.API.World` | `WorldID`와 월드 이미지. | [WorldAPI](./world-api#world) |
+| `ABI_RC.API.DebugAPI` | `RuntimeGizmos`. | [DebugAPI](./debug-api) |
+| `ABI_RC.API.RuntimeGizmosAPI` | 선, 화살표, 도형, 콜라이더, 메시, 텍스트 기즈모입니다. | [DebugAPI](./debug-api#runtimegizmos) |
+| `ABI_RC.Scripting.Persistence.PersistenceCollection` | 전역 항목 `Storage`입니다. `Public`, `Private`, `GetPublicStorage`. | [저장소](./storage) |
+| `ABI_RC.Scripting.Persistence.BasePersistentStorage` | 공개 및 비공개 저장소의 공통 기본 클래스입니다. | [저장소](./storage#bin-members) |
+| `ABI_RC.Scripting.Persistence.PublicPersistentStorage` | 공개 저장소입니다. 다른 콘텐츠에서 평문 JSON으로 읽을 수 있습니다. | [저장소](./storage#public-bin) |
+| `ABI_RC.Scripting.Persistence.PrivatePersistentStorage` | 비공개 저장소입니다. 암호화되며 소유자만 접근할 수 있습니다. | [저장소](./storage#private-bin) |
+| `ABI_RC.Scripting.Persistence.PublicPersistentStorageReadonly` | 다른 에셋의 공개 저장소를 읽기 전용으로 보여 줍니다. | [저장소](./storage#read-only-public-bin) |
+
+## `System`
+
+```lua
+System = require("System")
+```
+
+| 래퍼가 제공하는 타입 | 개요 |
+| --- | --- |
+| `System.ValueType` | .NET 값 타입의 기본 타입입니다. Unity 구조체를 Lua로 전달했다가 다시 받아올 수 있도록 등록합니다. 자체 멤버는 없습니다. |
+
+## `CVR`
+
+```lua
+CVR = require("CVR")
+```
+
+| 래퍼가 제공하는 타입 | 개요 |
+| --- | --- |
+| `ABI_RC.Core.InteractionSystem.ControllerRay` | 컨트롤러나 데스크톱 모드에서 상호작용에 쓰는 레이입니다. Transform, 방향, 반대 손의 레이, 일반 컴포넌트 멤버를 제공합니다. |
+| `ABI_RC.Core.CVRLayers` | CVR에서 쓰는 정적 레이어 인덱스입니다. 예를 들어 `CVR.CVRLayers.PlayerNetwork`, `PlayerLocal`, `MirrorReflection`, `UI`와 `CVRContent1`부터 `CVRContent16`까지의 레이어가 있습니다. `bit32.lshift`로 각 인덱스를 비트로 바꿔 조합하면 레이어 마스크를 만들 수 있습니다. |
+
+이 모듈은 두 열거형도 직접 제공합니다.
+
+| 열거형 | 값 |
+| --- | --- |
+| `CVR.CVRContentType` | `Avatar`, `World`, `Spawnable`. `Storage.GetPublicStorage`에서 사용합니다. |
+| `CVR.CVRHand` | 상호작용에 사용한 손을 나타냅니다. |
+
+## `TextMeshPro`
+
+```lua
+TMP = require("TextMeshPro")
+```
+
+| 래퍼가 제공하는 타입 | 개요 |
+| --- | --- |
+| `TMP_Text` | 텍스트 기본 클래스입니다. `text`, `fontSize`, `fontStyle`, `color`, `alignment`, 간격 속성, `richText`, `maxVisibleCharacters`, `maxVisibleWords`, `maxVisibleLines`, `pageToDisplay`, `margin`, `textInfo`, 선호 크기와 렌더링 크기, `ForceMeshUpdate`, `SetText`. |
+| `TMPro.TextMeshPro` | 월드 좌표계에 텍스트를 표시하는 컴포넌트입니다. 위의 멤버를 모두 상속합니다. |
+| `TextMeshProUGUI` | uGUI 텍스트 컴포넌트입니다. 위의 멤버를 모두 상속합니다. |
+
+`SetText(string)`는 더 이상 `syncTextInputBox` 플래그를 받지 않습니다. 다른 오버로드는 숫자를 최대 여덟 개까지 서식에 맞춰 텍스트에 넣거나, `StringBuilder` 또는 문자 배열을 받습니다.
+
+## 컴포넌트 헬퍼 [#component-helpers]
+
+`Component` 또는 `GameObject`의 모든 래퍼는 `ABI.Scripting.CVRSTL.StaticOverrides.ComponentHelpers`(`Assembly-CSharp.dll`)에서 제공하는 문자열 기반 컴포넌트 검색을 사용합니다. `"UnityEngine.Transform"`이나 `"TMPro.TextMeshPro"`처럼 네임스페이스를 포함한 타입 이름을 전달하세요.
+
+| 메서드 | 반환값 |
+| --- | --- |
+| `GetComponent(typeName)` | 해당 타입의 첫 번째 컴포넌트입니다. 없으면 `nil`을 반환합니다. |
+| `GetComponentInChildren(typeName, includeInactive)` | 오브젝트 자체나 그 하위에서 처음 찾은 컴포넌트입니다. |
+| `GetComponentInParent(typeName, includeInactive)` | 오브젝트 자체나 그 상위에서 처음 찾은 컴포넌트입니다. |
+| `GetComponents(typeName)` | 래퍼로 감싼 컴포넌트의 배열입니다. |
+| `GetComponentsInChildren(typeName, includeInactive)` | 오브젝트 자체와 그 하위에서 찾은 컴포넌트의 배열입니다. |
+| `GetComponentsInParent(typeName, includeInactive)` | 오브젝트 자체와 그 상위에서 찾은 컴포넌트의 배열입니다. |
+| `TryGetComponent(typeName)` | 찾으면 `true`와 해당 컴포넌트를, 찾지 못하면 `false`와 `nil`을 반환합니다. |
+
+`includeInactive`는 생략할 수 있으며 기본값은 `false`입니다. 타입 이름을 해석할 수 없으면 헬퍼가 스크립트 로그에 경고를 남기고 `nil` 또는 빈 배열을 반환합니다. 예제는 [컴포넌트 가져오기](../recipes/getting-components)를 참고하세요.
+
+## `CVR.Network`(제거됨) [#cvrnetwork-removed]
+
+이전 게임 빌드의 `CVR.Network` 모듈에는 `IncomingScriptNetworkMessage`, `OutgoingScriptNetworkMessage`, `SubscribeToScriptMessages`가 있었습니다. 현재 게임 빌드에서는 이 모듈이 타입을 등록하지 않으며 `require("CVR.Network")`는 `nil`을 반환합니다. 따라서 Lua에서 사용할 수 있는 네트워킹 API는 없습니다.
+
+## 함께 보기
+
+[전역 항목](./globals)에서는 `require` 없이 사용할 수 있는 항목을, [실행 환경과 권한](./context-and-permissions)에서는 멤버에 접근할 때 적용되는 검사 규칙을 확인할 수 있습니다. [이벤트](./events)에는 스크립트에 전달되는 Unity 및 CVR 이벤트가 정리되어 있습니다.

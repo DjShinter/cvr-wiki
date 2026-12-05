@@ -1,0 +1,54 @@
+---
+title: "CVR Global Material Property Updater"
+description: "Muuttamalla jaetun materiaaliresurssin varjostinominaisuutta päivität arvon jokaiselle samaa materiaalia käyttävälle Renderer-komponentille."
+tags: [cck, components, rendering, materials]
+source: "ABI.CCK.Components.CVRGlobalMaterialPropertyUpdater (Assembly-CSharp.dll)"
+sourceHash: "aed41ab65de7"
+---
+
+CVR Global Material Property Updater kirjoittaa yhden varjostinominaisuuden arvon suoraan jaettuun materiaaliresurssiin, jolloin muutos näkyy kaikissa samaa materiaalia käyttävissä Renderer-komponenteissa. Ohjaa arvoa animaatiolla tai [CVR Interactable](cvr-interactable) -komponentin Set Property -toiminnolla.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Kentät
+
+| Kenttä | Tyyppi | Oletus | Kuvaus |
+|-----------------|----------------|--------------|-------------|
+| `material` | `Material` | ei asetettu | Muutettava materiaali. Jos kenttä on pelissä tyhjä, komponentti tuhoaa itsensä `Start`-metodissa. Kenttää ei voi animoida. |
+| `propertyName` | `string` | tyhjä | Varjostinominaisuuden nimi, esimerkiksi `_EmissionStrength`. Kenttää ei voi animoida. |
+| `propertyType` | `PropertyType` | `paramFloat` | Valitsee kirjoitusmetodin. Kenttää ei voi animoida. |
+| `intValueAnimatable` | `int` | | Animoitava arvo tyypille `paramInt`. |
+| `floatValueAnimatable` | `float` | | Animoitava arvo tyypille `paramFloat`. |
+| `vector4ValueAnimatable` | `Vector4` | | Animoitava arvo tyypille `paramVector4`. |
+| `integerValueAnimatable` | `int` | | Animoitava arvo tyypille `paramInteger`. |
+
+Kun animaation tallennus ei ole käynnissä, `OnValidate` kopioi ominaisuuden nykyisen arvon materiaalista vastaavaan animoitavaan kenttään editorissa. Inspectorissa näkyy siis aluksi materiaalin nykyinen arvo.
+
+:::tip[Finding the property name]
+Avaa varjostimen lähdekoodi tai valitse varjostinresurssi Unityssä. Useimmissa varjostimissa ominaisuudet määritellään lähdekoodin alussa olevassa `Properties`-lohkossa.
+:::
+
+### PropertyType
+
+| Arvo | Kirjoitusmetodi | Huomioita |
+|----------------|------------------------|-------|
+| `paramInt` | `Material.SetInt` | Säilytetty vanhaa sisältöä varten. Unity käsittelee `Int`-tyyppisiä varjostinominaisuuksia liukulukuina, joten uudessa sisällössä niille käytetään tyyppiä `paramFloat`. |
+| `paramFloat` | `Material.SetFloat` | Oletus. |
+| `paramVector4` | `Material.SetVector` | Käytetään myös väreille. |
+| `paramInteger` | `Material.SetInteger` | Kokonaislukuominaisuudet (varjostimessa `Integer`). |
+
+## Toiminta
+
+`Start`-metodissa haetaan ominaisuuden tunniste ja kirjoitetaan materiaalin nykyinen arvo kerran. Kun animaatio sen jälkeen päivittää komponenttia (`OnDidApplyAnimationProperties`), materiaaliin kirjoitetaan tyyppiä `propertyType` vastaavan animoitavan kentän arvo.
+
+[CVR Interactable](cvr-interactable) -komponentin Set Property -toiminto käyttää serialisoimattomia kirjoitusmetodeja `intValue`, `floatValue`, `vector4Value` tai `integerValue`. Vain tyyppiä `propertyType` vastaava kirjoitusmetodi vaikuttaa arvoon. `*Animatable`-kentät on piilotettu toiminnolta.
+
+Arvo kirjoitetaan vain, jos se poikkeaa viimeksi kirjoitetusta arvosta (liukulukuja verrataan metodilla `Mathf.Approximately`). Kirjoitus kohdistuu suoraan resurssiin `material`. Jos Renderer-komponentilla on oma materiaali-instanssi esimerkiksi siksi, että jokin koodi on lukenut ominaisuutta `Renderer.material`, muutos ei näy siinä.
+
+## Katso myös
+
+[CVR Global Shader Updater](cvr-global-shader-updater), [CVR Material Driver](cvr-material-driver) ja [CVR Texture Property Parser](cvr-texture-property-parser).
+
+## Lähdekoodi
+
+`ABI.CCK.Components.CVRGlobalMaterialPropertyUpdater` tiedostossa `Assembly-CSharp.dll`.

@@ -1,0 +1,18 @@
+{
+  "title": "Exempel",
+  "pages": [
+    "---Steg för steg---",
+    "01-hello-world",
+    "02-click-counter",
+    "03-timed-animator",
+    "04-racing-system",
+    "05-file-storage-notepad",
+    "06-networked-counter",
+    "---Efter kontext---",
+    "avatar",
+    "prop",
+    "world",
+    "---Porteringar från UdonSharp---",
+    "ports"
+  ]
+}

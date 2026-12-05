@@ -1,0 +1,93 @@
+---
+title: "CVR Spawnable"
+description: "Component op het hoofdobject van een prop die de spawnhoogte, privacy, synchronisatiewaarden en gesynchroniseerde onderliggende Transforms bepaalt."
+source: "ABI.CCK.Components.CVRSpawnable (Assembly-CSharp.dll)"
+sourceHash: "60014696e11b"
+---
+
+Elke prop heeft een CVR Spawnable op zijn hoofdobject. Daarmee stel je in op welke hoogte de prop spawnt en wie ermee mag werken. De component bevat ook de floatwaarden en onderliggende Transforms die via het netwerk worden gesynchroniseerd.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+Op het hoofdobject van een prop beschrijft deze component de content en blijft hij altijd behouden. De regel voor het contentfilter hierboven geldt alleen voor extra `CVRSpawnable`-componenten. Het spel staat die toe in werelden (world spawnables) en verwijdert ze overal elders. Voeg je de component toe, dan krijg je er een [CVR Asset Info](cvr-asset-info) van het type `Spawnable` bij als die ontbreekt.
+
+## Velden
+
+| Naam                     | Type                        | Standaard             | Beschrijving |
+|--------------------------|-----------------------------|-----------------------|-------------|
+| `spawnHeight`            | `float`                     | `0`                   | Hoogte boven de vloer waarop de prop verschijnt. Als je de prop selecteert, tekent de gizmo een lijn omlaag naar een ring op de vloer. |
+| `useAdditionalValues`    | `bool`                      | `false`               | Toont het gedeelte voor synchronisatiewaarden en onderliggende synchronisaties in de Inspector. |
+| `syncValues`             | `List<CVRSpawnableValue>`   | leeg                  | Gesynchroniseerde floatwaarden. Zie hieronder. |
+| `propPrivacy`            | `PropPrivacy`               | `everyone`            | `everyone` (`1`) of `owner` (`2`). |
+| `subSyncs`               | `List<CVRSpawnableSubSync>` | leeg                  | Onderliggende Transforms waarvan de positie en rotatie worden gesynchroniseerd. |
+| `spawnableType`          | `SpawnableType`             | `StandaloneSpawnable` | Verborgen. `StandaloneSpawnable` (`0`) of `WorldSpawnable` (`1`) voor een prop die in een wereld is ingebouwd. |
+| `preGeneratedInstanceId` | `string`                    | leeg                  | Verborgen. Vaste instantie-ID voor world spawnables. |
+
+## Synchronisatiebudget
+
+De Inspector van de CCK staat in totaal 40 gesynchroniseerde waarden toe (`CVRCommon.SPAWNABLE_BIT_LIMIT`). Een synchronisatiewaarde kost 1 en elke gesynchroniseerde as van een onderliggende synchronisatie kost `precision / 4`. Dat komt neer op 1 voor `Full`, 0,5 voor `Half` en 0,25 voor `Quarter`. Het subtotaal voor onderliggende synchronisaties wordt naar boven afgerond. De knoppen om items toe te voegen verdwijnen zodra het eindtotaal boven de 39 uitkomt. Met een lagere precisie passen er dus meer assen binnen hetzelfde budget.
+
+Het spel zelf accepteert maximaal 160 synchronisatiewaarden en 160 onderliggende synchronisaties. Als een lijst langer is, negeert het spel de hele lijst. Onderliggende synchronisaties met een ongeldige precisie worden overgeslagen.
+
+## Synchronisatiewaarden
+
+Elk item in `syncValues` is een `CVRSpawnableValue`.
+
+| Naam                    | Type           | Standaard  | Beschrijving |
+|-------------------------|----------------|------------|-------------|
+| `name`                  | `string`       |            | Label. Ook [CVR Parameter Stream](cvr-parameter-stream) en andere componenten gebruiken dit om de waarde te vinden. |
+| `startValue`            | `float`        | `0`        | Waarde bij het spawnen. |
+| `updatedBy`             | `UpdatedBy`    | `None`     | Optionele bron voor automatische updates. Zie hieronder. |
+| `updateMethod`          | `UpdateMethod` | `Override` | Bewerking die de bronwaarde toepast. De opties zijn `Override` (`1`), `AddToDefault` (`2`), `AddToCurrent` (`3`), `SubtractFromDefault` (`4`), `SubtractFromCurrent` (`5`), `MultiplyWithDefault` (`6`) en `DefaultDividedByCurrent` (`7`). |
+| `animator`              | `Animator`     |            | Animator waarnaar de component de waarde schrijft. |
+| `animatorParameterName` | `string`       |            | Parameter waarnaar de component schrijft. Laat dit veld leeg of vul `-none-` in om het schrijven uit te schakelen. Bij `Start` bepaalt het spel het parametertype (Float, Int, Bool of Trigger). |
+
+Met `updatedBy` kies je een van deze bronnen.
+
+| Groep | Waarden |
+|---|---|
+| Tijd | `SystemTime` (1), `WorldTime` (2) |
+| Positie van de speler die de prop heeft gespawnd | `SpawnerPositionX` (3), `SpawnerPositionY` (4), `SpawnerPositionZ` (5), `SpawnerDistance` (6) |
+| Kijk- en handrichtingen van de speler die de prop heeft gespawnd | `SpawnerLookDirectionX/Y/Z` (7-9), `SpawnerLeftHandDirectionX/Y/Z` (10-12), `SpawnerRightHandDirectionX/Y/Z` (13-15) |
+| Invoer van de speler die de prop heeft gespawnd | `SpawnerLeftGrip` (16), `SpawnerRightGrip` (17), `SpawnerLeftTrigger` (18), `SpawnerRightTrigger` (19) |
+| Invoer van de speler die de prop vasthoudt | `OwnerLeftGrip` (20), `OwnerRightGrip` (21), `OwnerLeftTrigger` (22), `OwnerRightTrigger` (23), `OwnerCurrentGrip` (24), `OwnerCurrentTrigger` (25), `OwnerOppositeGrip` (26), `OwnerOppositeTrigger` (27) |
+
+Alleen de client van de speler die de prop heeft gespawnd, verwerkt de tijdbronnen en bronnen met `Spawner*`. Voor bronnen met `Owner*` is een [CVR Pickup Object](cvr-pickup-object) op het hoofdobject van de prop nodig. Je client verwerkt die bronnen zolang niemand anders de prop vasthoudt. Laat je de prop los, dan zet je client waarden van `OwnerCurrentGrip` met `Override` terug op `0`.
+
+## Onderliggende synchronisaties
+
+Elk item in `subSyncs` is een `CVRSpawnableSubSync`.
+
+| Naam           | Type            | Standaard       | Beschrijving |
+|----------------|-----------------|-----------------|-------------|
+| `transform`    | `Transform`     |                 | Te synchroniseren onderliggende Transform. |
+| `syncedValues` | `SyncFlags`     | alle zes assen  | Vlaggen: `TransformX` (2), `TransformY` (4), `TransformZ` (8), `RotationX` (16), `RotationY` (32), `RotationZ` (64). |
+| `precision`    | `SyncPrecision` | `Full`          | `Quarter` (1 byte), `Half` (2 bytes) of `Full` (4 bytes) per as. |
+| `syncBoundary` | `float`         | `0.5`           | Bij `Half` en `Quarter` zijn lokale posities begrensd tot plus of min deze waarde. |
+
+Als je de prop selecteert, toont de gizmo het bereik van elke onderliggende synchronisatie met lagere precisie als een kubus rond het bovenliggende object. De kubus is blauw zolang de Transform binnen het bereik ligt en wordt rood zodra die erbuiten ligt.
+
+## Gedrag tijdens het uitvoeren
+
+Bij `Start` voegt het spel een [CVR Shared Physics Controller](cvr-shared-physics-controller) toe als die ontbreekt en registreert het de prop. Daarna zet het elke synchronisatiewaarde terug op `startValue`, zoekt het een pickupcomponent op het hoofdobject en attachmentcomponenten op onderliggende objecten, en past het de begintoestand van het netwerk toe.
+
+Tijdens het uitvoeren stelt de component ook `ownerId`, `guid`, `instanceId`, `customData`, `SpawnedByMe`, `SpawnedByFriend` en `ContentType` (altijd `Spawnable`) beschikbaar, samen met de volgende methoden.
+
+| Methode | Beschrijving |
+|---|---|
+| `SetValue(int index, float value)` | Stelt een synchronisatiewaarde lokaal in. |
+| `GetValue(int index)` | Huidige waarde, of `0` bij een ongeldige index. |
+| `UpdateValueIfNecessary(string name, float value)` | Stelt elke synchronisatiewaarde met een overeenkomende `animatorParameterName` in. Werkt alleen voor de speler die de prop heeft gespawnd. |
+| `IsMine()` | Waar als je de prop hebt gespawnd. |
+| `IsSyncedByMe()` | Waar als je het pickupobject van de prop vasthoudt of als een van zijn attachments vanaf jouw client hoort te synchroniseren. |
+| `CheckTransformInSync(Transform t)` | Waar als `t` de Transform van een onderliggende synchronisatie is. |
+| `Delete()` | Vraagt om de prop te verwijderen. |
+| `AnimEventDestroyProp`, `AnimEventDestroyThis` | Animatiegebeurtenissen die de prop verwijderen. |
+
+## Zie ook
+
+Zie [CVR Asset Info](cvr-asset-info), [CVR Spawnable Trigger](cvr-spawnable-trigger), [CVR Pickup Object](cvr-pickup-object) en [Spawnable Pickup Marker](spawnable-pickup-marker).
+
+## Bron
+
+De code staat in `ABI.CCK.Components.CVRSpawnable`, `ABI.CCK.Components.CVRSpawnableValue` en `ABI.CCK.Components.CVRSpawnableSubSync` in `Assembly-CSharp.dll`. De Inspector staat in `ABI.CCK.Components.CCK_CVRSpawnableEditor` in `Assembly-CSharp-Editor.dll`.

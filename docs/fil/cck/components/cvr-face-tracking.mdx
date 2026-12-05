@@ -1,0 +1,106 @@
+---
+title: "CVR Face Tracking"
+description: "Kinokontrol ang mga blendshape ng mukha, mata at bibig at ang mga lokal na parameter ng Animator gamit ang face tracking hardware at ang Legacy o Unified Expressions na set."
+tags: [cck, components, avatars, face-tracking]
+source: "ABI.CCK.Components.CVRFaceTracking (Assembly-CSharp.dll)"
+sourceHash: "8ae5579442f2"
+---
+
+Itinutugma ng CVR Face Tracking ang data mula sa face tracking sa mga blendshape ng `SkinnedMeshRenderer` sa avatar mo. Puwede mo ring itugma ang data sa mga lokal na float parameter ng Animator ng avatar. Pumili sa lumang set ng mga shape (estilo ng SRanipal, 37 expression) at Unified Expressions, tapos pumili ng blendshape at parameter para sa bawat expression na gusto mong kontrolin.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Mga field
+
+| Field | Uri | Default | Label sa Inspector | Paglalarawan |
+|----------------------|----------------------------------|---------|-----------------|-------------|
+| `UseFacialTracking` | `bool` | `true` | Enable Facial Tracking | Pangunahing toggle. Kapag naka-off, nire-reset sa `0` ang lahat ng naka-map na blendshape at parameter. Puwede itong i-animate. |
+| `BlendShapeStrength` | `float` | `100` | Blend Shape Weight | Multiplier para sa mga value mula sa tracking. Mula 50 hanggang 500 ang slider sa Inspector. |
+| `FaceMesh` | `SkinnedMeshRenderer` | wala | Face Mesh | Mesh na may mga blendshape para sa face tracking. Kung wala ito, walang gagawin ang component kahit may naka-map na parameter. |
+| `expressionsMode` | `CVRFaceTrackingExpressionsMode` | `Legacy` | Expression Mode | Set ng mga expression na gagamitin. Nire-reset sa `UnifiedExpressions` ang bagong dagdag na component. Hindi puwedeng lagyan ng keyframe. |
+| `PauseBuiltInBlinking` | `bool` | `true` | Pause Built-in Blinking | Lumalabas lang sa Unified Expressions mode. Pinapahinto nito ang built-in na pagkurap habang naka-on ang eye tracking, kaya mga shape mo para sa pagpikit ang ginagamit. Hindi pa ito binabasa ng build ng laro na sinusubaybayan dito. Darating ito sa public-nightly, kung saan puwede na rin itong baguhin ng animation mula sa build 27128313. |
+| `PauseBuiltInGaze` | `bool` | `true` | Pause Built-in Eye Movement | Lumalabas lang sa Unified Expressions mode. Pinapahinto nito ang built-in na galaw ng mata habang naka-on ang eye tracking, kaya mga shape mo para sa direksyon ng tingin ang nagpapagalaw sa mga mata. I-off ito kung talukap lang ang ginagalaw ng mga shape na iyon. Hindi pa ito binabasa ng build ng laro na sinusubaybayan dito. Darating ito sa public-nightly, kung saan puwede na rin itong baguhin ng animation mula sa build 27128313. |
+| `version` | `int` | `0` | wala | Ang `0` ang lumang format, na `FaceBlendShapes` lang ang laman. Ang `1` ang format na gumagamit ng mga entry. Nagsisimula sa `1` ang bagong dagdag na component. Hindi puwedeng lagyan ng keyframe. |
+| `ExpressionEntries` | `List<CVRFaceTrackingExpressionEntry>` | walang laman | listahan ng mga expression | Mga expression na pinapagana ng component kapag ang `version` ay `1`. Hindi puwedeng lagyan ng keyframe. |
+| `FaceBlendShapes` | `string[]` | walang laman | Blend Shapes (sa lumang format lang) | Pangalan ng blendshape sa bawat slot. May 37 slot sa Legacy at 88 sa Unified Expressions. Sa format na gumagamit ng mga entry, pinupunan ito ng CCK mula sa mga entry ayon sa lumang pagkakaayos ng mga slot, para gumana sa mga build ng laro na lumang format lang ang nababasa. |
+
+May tatlong field ang bawat `CVRFaceTrackingExpressionEntry`. Walang puwedeng lagyan ng keyframe sa mga ito.
+
+| Field | Uri | Paglalarawan |
+|------|------|-------------|
+| `expressionID` | `int` | ID ng expression sa laro, mula sa listahan ng kasalukuyang mode. |
+| `blendshapeName` | `string` | Blendshape sa `FaceMesh` na ise-set ng expression. Iwanang walang laman kung wala kang gagamitin. |
+| `machineName` | `string` | Lokal na float parameter sa Animator ng avatar na ise-set ng expression. Iwanang walang laman kung wala kang gagamitin. |
+
+:::note[Coming in public-nightly]
+Mula sa build 27075534 (2026-12-02), may dalawang bagong field ang `CVRFaceTracking` ng laro, ang `PauseBuiltInBlinking` at `PauseBuiltInGaze`. Parehong `true` ang default. Tinutukoy ng mga ito kung ipo-pause ng Unified Expressions component na mismong kumokontrol sa mga mata ang built-in na pagkurap at galaw ng mata. Nasa seksyong Paano ito gumagana sa runtime ang mga detalye. Sine-serialize na ng CCK 4.0.3-Preview.2-WASM ang dalawang field, pero nilalaktawan pa ang mga ito ng build ng laro na sinusubaybayan dito. Mula sa build 27128313 (2026-12-03), puwede nang lagyan ng keyframe ang parehong field, kaya puwede nang baguhin ng animation clip ang mga ito sa runtime.
+:::
+
+### CVRFaceTrackingExpressionsMode
+
+| Value | Paglalarawan |
+|----------------------|-------------|
+| `Legacy` | 37 expression sa estilo ng SRanipal (`Jaw_Right`, `Mouth_Smile_Left`, `Tongue_Roll`, ...). Para lang sa bibig at labi. |
+| `UnifiedExpressions` | Mga pangalan mula sa Unified Expressions. Nasa listahan ng format na gumagamit ng mga entry ang lahat ng 144 na expression. May 26 para sa mata at kilay, kasama ang walong direksyon ng `EyeLook` at ang `EyeClosedRight` / `EyeClosedLeft`. May 76 para sa ilong, pisngi, panga, labi, bibig, dila, lalamunan at leeg, at 42 na pinagsamang expression gaya ng `EyeClosed`, `BrowDown` at `MouthSmile`. May 88 slot sa lumang format. Nauuna ang 16 na shape para sa mata at kilay (`EyeWideRight`, `BrowInnerUpLeft`, ...), na sinusundan ng 72 na shape para sa bibig, panga, pisngi, ilong at dila. |
+
+## Lumang format at format na gumagamit ng mga entry
+
+Lumang format ang gamit ng mga component na binuo gamit ang CCK 4.0.2 o mas luma. May isang blendshape sa bawat nakapirming slot at walang parameter. Ipinapakita pa rin ng Inspector ng CCK ang mga slot na ito, kasama ang mensaheng gagana pa rin ang component sa kasalukuyang ayos nito at ang button na Convert to new format. Kapag nag-convert ka, nagiging entry ang bawat slot na may laman, gamit ang parehong pagtutugma ng slot sa expression na ginagamit ng laro kapag naglo-load ng component sa lumang format. Itinatakda rin nito ang `version` sa `1`. Gamitin ang Undo kung gusto mong ibalik ang lumang layout.
+
+Lahat ng component na idinagdag gamit ang CCK 4.0.3-Preview.2-WASM ay nagsisimula sa format na gumagamit ng mga entry.
+
+## Mga tool sa editor
+
+Sa format na gumagamit ng mga entry, nakalista sa Inspector ang lahat ng expression sa mode. Nakapangkat ang mga ito sa mga foldout na ipinangalan sa unang salita ng expression (`Eye`, `Brow`, `Mouth`, `Tongue`, ...). Ang mga expression na `Nasal` ay nasa `Nose`. Ang `SoftPalateClose`, `ThroatSwallow` at ang pares na `NeckFlex` ay nasa `Throat & Neck`. Ang mga pinagsamang expression ng Unified Expressions ay nasa `Blended`. Ang bawat row ay may Blendshape dropdown para sa mga blendshape sa `FaceMesh` at Parameter dropdown para sa mga lokal na float parameter (mga pangalang nagsisimula sa `#`) ng controller na nasa field na `overrides` ng CVR Avatar. Namumula ang dropdown kapag hindi gagana sa laro ang value, gaya ng blendshape na wala sa mesh o parameter ng Animator na hindi lokal o hindi float. Itapat ang cursor sa dropdown para makita ang dahilan. Puwede mong i-filter ang listahan sa search field o sa toggle na Mapped only. Makikita sa header kung ilang expression na ang naka-map.
+
+Itinutugma ng Auto select Blendshapes ang bawat expression sa blendshape na kapangalan nito. Ginagawang lowercase ang mga pangalan at inaalis ang `_`, mga espasyo, `.`, `/` at `-` bago ihambing, kaya tugma ang `Jaw_Open` at `jawOpen` sa `JawOpen`. Mas inuuna ang eksaktong tugma kaysa sa blendshape na sa dulo lang ng pangalan tugma. Kaya tinatanggap ang pangalang may prefix gaya ng `v2/JawOpen`, at hindi tinutugma ang `EyeWide` sa `EyeWideRight`. Kapag may naka-map nang expression na tatapat sa ibang blendshape, may dialog na magtatanong kung pupunan lang ang mga wala pang mapping o papalitan din ang mga naka-map na. Nananatili ang mga parameter. Inaalis ng Clear all ang lahat ng entry kapag kinumpirma mo ito.
+
+Kapag binago mo ang Expression Mode sa format na gumagamit ng mga entry, hihingi muna ng kumpirmasyon bago alisin ang lahat ng entry. Iba kasi ang expression na tinutukoy ng parehong ID sa kabilang mode. Nakatago sa listahan ang mga entry na wala sa listahan ng kasalukuyang mode ang ID. Ipinapakita sa warning kung ilan ang mga iyon, kasama ang button na Remove them. Nililimitahan ng laro ang mga ID na iyon sa una o huling expression ng mode.
+
+Sa lumang format, pinupunan ng button na Auto select Blendshapes ang bawat slot gamit ang unang blendshape sa mesh na may pangalan ng slot sa pangalan nito. Pareho ang turing sa uppercase at lowercase. Kapag walang tugma, inuulit ang paghahanap nang hindi isinasaalang-alang ang mga underscore.
+
+Binubuksan ng Open Blendshape Generator (Experimental) ang window ng mga face tracking utility. Puwede itong gumawa ng mga simpleng shape para sa tracking sa kopya ng mesh. Ibinabalik ng Reset to original Mesh ang mesh na ginamit mo sa simula. Sa Unified Expressions mode, may link din sa Inspector papunta sa dokumentasyon ng Unified Expressions.
+
+## Pagsusuri sa build
+
+Sinusuri ng CCK ang bawat face tracking component sa avatar kapag bina-build mo ito. Humihinto ang build kapag may error.
+
+| Problema | Antas |
+|---------|----------|
+| Magkakaiba ang Expression Mode ng mga face tracking component sa avatar. Isang set ng face data lang ang ipinapadala ng laro para sa buong avatar. | Error |
+| Walang Face Mesh ang isang component. | Error |
+| Kinokontrol ng entry ang parameter na hindi nagsisimula sa `#` ang pangalan. Hindi nagsi-sync ang face tracking sa pamamagitan ng Advanced Avatar Settings, kaya mga lokal na parameter lang ang puwedeng kontrolin. | Error |
+| Kinokontrol ng entry ang isang lokal na parameter na wala sa Animator ng avatar o hindi float. | Error |
+| Gumagamit ang component ng blendshape na wala sa Face Mesh nito. | Error |
+| May blendshape na ginagamit ng face tracking na ina-animate din ng clip sa Animator ng avatar. Masusunod ang animation sa blendshape na iyon, na puwede mong sadyain. Nakalista sa resulta ang mga clip. Puwede mong i-expand ang bawat clip para makita ang mga blendshape na ina-animate nito. | Info |
+| May mga naka-sync na parameter sa Animator ng avatar na nagsisimula sa `v2/` o may `/v2/` sa pangalan, kaya ginagamit ng VRCFaceTracking ang lumang parameter mode nito para sa avatar na ito. Hindi kasama sa bilang ang mga parameter na kontrolado ng animation curve. Nakalista sa resulta ang mga parameter na nabilang. | Warning |
+
+## Paano ito gumagana sa runtime
+
+Binabasa ng build ng laro na sinusubaybayan dito ang `version` at `ExpressionEntries`. Kapag nag-load ito ng component na nasa lumang format (`version` 0), isang beses na kino-convert ng `Awake` ang `FaceBlendShapes` sa mga entry. Itinutugma nito ang mga index ng slot sa Legacy at Unified sa mga expression ID ng laro. Direktang ginagamit ang component na binuo sa format na gumagamit ng mga entry.
+
+Sa `Start`, nilalaktawan ng laro ang mga entry na lampas sa 37 Legacy o 144 Unified na expression, nililimitahan ang bawat `expressionID` sa range na iyon, at hinahanap ang index ng blendshape sa `FaceMesh`. Kapag walang nakitang blendshape para sa isang entry, kinokontrol pa rin nito ang parameter.
+
+Para sa lokal na manlalaro, nag-a-update ang mga expression ng bibig sa parehong mode, at sa Unified Expressions mode lang nag-a-update ang mga expression ng mata. Minumultiply ang weight mula sa tracking sa `BlendShapeStrength` para makuha ang value ng blendshape. Sa default na strength na 100, nagiging 100 ang value ng blendshape kapag 1 ang weight. Dumarating sa network ang mga value ng remote na manlalaro at ganoon din ang paglalapat sa mga ito.
+
+:::note[Coming in public-nightly]
+Mula sa build 27075534 (2026-12-02), puwedeng i-pause ng active na Unified Expressions component ang built-in na pagkurap o galaw ng mata habang kinokontrol ng eye tracking data ang avatar, sa lokal at sa mga remote na kopya. Para ma-pause ang pagkurap o galaw ng mata, kailangang i-map ng entry ang expression para sa pagpikit (`EyeClosedRight`, `EyeClosedLeft` o ang pinagsamang `EyeClosed`) o para sa direksyon ng tingin (ang walong direksyon ng `EyeLook`) sa blendshape sa `FaceMesh` o sa valid na parameter. I-set ang `PauseBuiltInBlinking` o `PauseBuiltInGaze` sa `false` para manatili ang katumbas na built-in na galaw. Ang 88 slot sa lumang format ay nako-convert sa mga expression ID na walang kasama mula sa dalawang grupong ito. Kaya sa format na gumagamit ng mga entry lang nangyayari ang pag-pause, kapag naka-map ang isa sa mga expression na ito.
+
+Mula sa build 27128313 (2026-12-03), ang component mismo ang humihiling na mag-pause kada frame na naglalapat ito ng eye tracking data. Sa lokal na kopya, nangyayari ito kapag pinoproseso ng component ang mata at may available na eye tracking data. Sa mga remote na kopya, nangyayari ito habang sinasabi ng huling movement packet ng manlalaro na may available na face tracking data. Binubura ng eye controller ang request pagkatapos nitong tumakbo, kaya natatapos ang pause sa unang frame na walang component na humiling nito. Halimbawa, puwedeng mangyari ito kapag na-disable ang component, na-off ang face tracking, nawala ang lokal na eye tracking data o iniulat ng mga packet ng remote na manlalaro na wala nang face tracking data. Nananatili sa remote na kopya ang huling iniulat na state hanggang may dumating na bagong packet.
+:::
+
+:::note[Coming in public-nightly]
+Mula sa build 27075534 (2026-12-02), tinitingnan ang mga update sa mata at bibig mula sa lahat ng active na face tracking component ng avatar para malaman kung dapat magpadala ng face tracking data. Kung pinaghalo mo ang mga mode at Legacy component ang nauna, nagpapasimula na rin ng pagpapadala ang mga update sa mata mula sa kasunod na Unified Expressions component. Ang unang component pa rin ang nagtatakda kung Legacy o Unified na data set ang ipapadala.
+:::
+
+Kapag ang pangalan ng parameter sa isang entry ay tumutukoy sa umiiral na parameter ng Animator ng avatar na hindi naka-sync, isinusulat din ng laro sa parameter na iyon ang weight mula sa tracking na minultiply sa `BlendShapeStrength` at sa `0.01`. Sa default na strength, ang mismong weight mula sa tracking (0 hanggang 1) ang nakukuha ng parameter. Sa mas mataas na strength, puwedeng lumampas sa 1 ang value at tumataas ito sa parehong proporsyon ng value ng blendshape. Kapag i-disable mo ang component o i-off ang `UseFacialTracking`, mare-reset sa `0` ang mga naka-map na shape at parameter.
+
+Para malaman kung ano ang ibig sabihin ng bawat shape, tingnan ang [VIVE Eye and Facial Tracking SDK](https://developer.vive.com/resources/vive-sense/sdk/vive-eye-and-facial-tracking-sdk/) at ang reperensiya ng Unified Expressions.
+
+## Mga kaugnay na page
+
+Tingnan ang [CVR Avatar](cvr-avatar), [CVR Parameter Stream](cvr-parameter-stream) at [OSC Face Tracking](/avatars/osc-face-tracking/).
+
+## Pinagmulan
+
+Makikita ang `ABI.CCK.Components.CVRFaceTracking` at `ABI.CCK.Components.CVRFaceTrackingExpressions` sa `Assembly-CSharp.dll`. Ang Inspector na `ABI.CCK.Components.CCK_CVRFaceTrackingEditor` at ang validation step na `CVR.CCKEditor.Validations.Steps.FaceTrackingStep` ay nasa `Assembly-CSharp-Editor.dll`.

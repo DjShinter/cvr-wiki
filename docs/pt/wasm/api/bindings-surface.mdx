@@ -1,0 +1,76 @@
+---
+title: "Bindings disponíveis"
+description: "Todos os tipos e membros do Unity, do TMPro e do CVR com bindings na build atual do jogo, com disponibilidade em mundos, props e avatares, verificações de acesso e listas de permissões de componentes."
+tags: [wasm, bindings, reference, explorer]
+sourceHash: "cb9e34e6ba30"
+---
+
+A build atual do jogo oferece bindings para 333 tipos com 4.276 membros para scripts WASM. Você pode pesquisar todos eles nesta página ou colar um script para ver quais desses bindings ele usa. Para cada tipo e membro, você pode conferir se funciona em mundos, props e avatares, qual verificação de acesso é feita e se o jogo mantém o componente no conteúdo carregado. Se um tipo ou membro não aparece aqui, os scripts não podem chamá-lo.
+
+Os dados vêm da build atual do jogo, que roda no Unity 6000.3.26f1, e do CCK 4.0.3-Preview.2-WASM (módulo WASM 0.0.86). A verificação foi feita com a build public-scripting de 2026-11-28 (build 27001621). Para gerar sua build, continue usando uma versão do Unity entre 2021.3.19f1 e 2022.3.61f1, a faixa compatível com o CCK. Os links de documentação levam à referência de scripts do Unity 6000.3 e às referências dos pacotes uGUI, TextMeshPro e AI Navigation. Os tipos do CVR apontam para [Funções do host do CVR](cvr-bindings.md).
+
+O explorador abaixo precisa de JavaScript. Sem ele, consulte as páginas da [Referência de tipos](/wasm/api/types/), uma por tipo. A página de [Physics](/wasm/api/types/unityengine/physics/), por exemplo, traz todas as sobrecargas de `Raycast`, `SphereCast` e `OverlapSphere`. Você também pode consultar o JSON em `/assets/wasm-api.json`. Para props, o [Guia de criação de scripts para props](../prop-scripting.md) traz uma visão mais breve.
+
+## Como ler os indicadores
+
+Scripts de mundo usam o linker de mundos. Scripts de props e avatares usam o linker de props, então tudo o que fica de fora dele é exclusivo de mundos. Na build atual do jogo, scripts de avatares ficam sem contexto de proprietário. Por isso, todo membro que faz uma verificação de acesso lança uma exceção nesses scripts.
+
+| Indicador | Significado |
+| --- | --- |
+| Funciona (Works) | Há um binding para esse tipo de conteúdo. A chamada funciona se o alvo passar na verificação de acesso indicada. |
+| Limitado (Limited) | Funciona em parte. Pode haver sobrecargas exclusivas de mundos (por exemplo, `new Texture2D(...)` em um prop), acesso só para leitura ou só para escrita, ou um componente que só é mantido no seu próprio avatar. |
+| Sem efeito (Does nothing) | Exclusivo de mundos. Em um prop ou avatar, a chamada compila e carrega, mas o jogo usa uma implementação vazia que retorna zero, falso, um valor vazio ou um objeto cujo identificador interno é `0`. Nesse último caso, o objeto parece válido por ser diferente de nulo, mas não representa um objeto real. A chamada termina sem lançar erro. |
+| Lança exceção (Throws) | A chamada lança uma exceção. Em avatares, isso vale para todo membro com verificação de acesso. Alguns membros lançam exceção em todos os contextos em que têm bindings (`World.Name` e `Player.SetOriginPosition`). `UnityEngine.PhysicsMaterial` recebe o mesmo indicador porque o módulo do CCK não tem essa classe, então o código que a referencia falha na compilação. |
+| Removido (Stripped) | O componente está fora da lista de permissões desse tipo de conteúdo. O jogo o remove ao carregar o conteúdo, e `GetComponent` deixa de encontrá-lo. |
+| Fora da lista de permissões (Not whitelisted) | O tipo de componente não tem nenhuma regra na lista de permissões. O jogo o remove de todos os tipos de conteúdo. |
+| Classe base (Base class) | Classe base abstrata de componentes. Ao usá-la com `GetComponent`, você pode encontrar qualquer subclasse que esteja na lista de permissões. |
+
+A verificação de acesso aparece no formato `Owner|Scope`. A parte do proprietário indica quem pode chamar o membro. `Any` vale para qualquer script de mundo e para toda cópia de um script de prop. `Self` vale para scripts de mundo e, no caso de um prop, só para a cópia de quem colocou o prop na cena. Scripts de avatar ficam fora dos dois casos. A parte do escopo indica quais alvos passam na verificação. `Self` aceita objetos do próprio conteúdo do script e lança exceção para os demais. `Self+ExternalContent` aceita tanto o próprio conteúdo quanto outros conteúdos na cena. `Any` aceita qualquer alvo e costuma aparecer em membros estáticos e tipos por valor. Em avatares, só funcionam membros sem verificação de acesso. Como a leitura e a escrita de uma mesma propriedade muitas vezes têm verificações diferentes, o explorador mostra as duas.
+
+A lista de permissões de componentes define em quais tipos de conteúdo (avatar, prop ou mundo) o jogo mantém cada componente. Quando o jogo mantém um componente apenas no seu próprio avatar, o indicador informa isso.
+
+<BindingsExplorer />
+
+## Totais por módulo
+
+| Módulo | Tipos | Membros | Membros exclusivos de mundos |
+| --- | --- | --- | --- |
+| `UnityEngine` | 220 | 2.913 | 131 |
+| `UnityEngine.UI` | 36 | 357 | 0 |
+| `TMPro` | 28 | 392 | 0 |
+| `UnityEngine.AI` | 14 | 142 | 9 |
+| `UnityEngine.Rendering` | 9 | 103 | 0 |
+| `UnityEngine.Animations` | 7 | 89 | 0 |
+| `Unity.AI.Navigation` | 4 | 40 | 4 |
+| `UnityEngine.EventSystems` | 2 | 6 | 0 |
+| `UnityEngine.Playables` | 1 | 12 | 0 |
+| CVR | 12 | 222 | 14 |
+
+Os enums passam entre o módulo e o host como inteiros, por isso qualquer enum usado por um membro com binding funciona e fica fora da lista. Tipos por valor que podem ser copiados diretamente (`Vector2`, `Vector3`, `Vector4`, `Quaternion`, `Color`, `Matrix4x4`, `Rect`, `Bounds` e semelhantes) também ficam fora. O script os copia pela memória linear, e o ambiente de execução do módulo implementa as operações matemáticas desses tipos.
+
+Os nomes de tipos aninhados usam ponto, como em C# (`Camera.GateFitParameters` e `ParticleSystem.MainModule`). Para cada tipo com binding, o jogo tem uma classe gerada `WasmScripting.Bindings.<Namespace>.<Type>Links` em `Assembly-CSharp.dll`. No nome dessa classe, o tipo aninhado usa sublinhado (`ParticleSystem_MainModule`).
+
+## Tipos exclusivos de mundos
+
+Os membros desses tipos só têm bindings no linker de mundos. Em props e avatares, as chamadas ficam sem efeito.
+
+| Tipo | O que faz |
+| --- | --- |
+| `UnityEngine.Input` | Lê o teclado e o mouse. Enquanto o CVR bloqueia a entrada, os valores ficam zerados. |
+| `UnityEngine.ComputeBuffer` | Buffers da GPU. |
+| `UnityEngine.ComputeShader` | Dispara tarefas de computação na GPU. |
+| `UnityEngine.GraphicsBuffer` | Buffers da GPU, com métodos como `SetData` e `GetData`. |
+| `UnityEngine.AvatarBuilder` | `BuildHumanAvatar` e `BuildGenericAvatar` criam recursos `Avatar` em tempo de execução. |
+| `CVR.World` | Nome e ID de conteúdo do mundo atual. Mesmo em mundos, todos os membros lançam `NotImplementedException` na build atual do jogo. |
+| `CVR.WorldSettings` | Visibilidade de props e jogadores na instância. |
+| `CVR.FileStorage` | Armazenamento de arquivos por usuário em mundos. Veja [Armazenamento de arquivos](../file-storage.md). |
+
+`WasmScripting.WorldPermissions` também é exclusivo de mundos. Muitos tipos compartilhados têm alguns membros exclusivos de mundos, como construtores de objetos (`new GameObject`, `new Material`, `new Mesh`, `new RenderTexture` e todas as sobrecargas de `new Texture2D`), atribuições a propriedades globais como `Physics.gravity` e as de `RenderSettings`, renderização direta (`Camera.Render`, os métodos de buffer de comandos e os construtores de `RenderParams`) e geração de NavMesh. Construtores de valores como `new MaterialPropertyBlock()`, `new Keyframe(...)` e `new Gradient()` têm bindings para props. Para listar todos os membros exclusivos de mundos, selecione «World-only members only» no filtro do explorador.
+
+## Tipos do CVR
+
+As linhas do CVR mostram as funções do host no módulo de importação `CVR`. Os scripts chamam essas funções pelas classes com implementação vazia do CCK, como `CVR.Player`, `CVR.LocalPlayer`, `CVR.Avatar`, `CVR.Prop`, `CVR.Portal`, `CVR.World`, `CVR.WorldSettings`, `WasmScripting.Networking` e `WasmScripting.FileStorage`, em `Assembly-CSharp.dll`. O CCK implementa algumas funções auxiliares sobre essas chamadas, por isso elas ficam fora do explorador. Consulte a API completa do CVR em [Funções do host do CVR](cvr-bindings.md).
+
+## Veja também
+
+[Bindings do UnityEngine](unity-surface.md) explica como o jogo gera as classes de binding e verifica o acesso a elas. [APIs indisponíveis](not-exposed.md) lista o que fica de fora e o que você pode usar no lugar. O [Validador de scripts](../validator.mdx) confere o script inteiro com base nesses bindings.

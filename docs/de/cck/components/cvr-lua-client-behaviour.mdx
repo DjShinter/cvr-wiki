@@ -1,0 +1,71 @@
+---
+title: "CVR Lua Client Behaviour"
+description: "Bindet ein Lua-Skript für ein Prop, einen Avatar oder eine Welt ein. Es läuft auf dem Client und empfängt Lebenszyklusereignisse von Unity, Eingabeereignisse und Ereignisse der CVR-API."
+tags: [cck, components, lua, scripting]
+source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
+sourceHash: "d3df66cb1742"
+---
+
+Mit CVR Lua Client Behaviour führst du ein Lua-Skript-Asset für einen Avatar, ein Prop oder eine Welt auf dem Client aus. Das Spiel ruft die Ereignisfunktionen von Unity und ChilloutVR auf, die du im Skript definiert hast, etwa `Start`, `Update` oder `OnPlayerJoined`.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+Im Komponentenmenü findest du die Komponente unter **ChilloutVR/CVR Lua ClientBehaviour**. Sie erbt von `CVRBaseLuaBehaviour` und implementiert `IStateMachineCallbackReceiver`. Dadurch erreichen auch Callbacks von Animator-Zustandsautomaten das Skript.
+
+:::note
+Hier findest du die Felder der Komponente und die Ereignisse, die dein Skript verarbeiten kann. Wie du ein Skript schreibst, erfährst du im [Abschnitt zu Lua](/lua). Fang mit [Hello World](/lua/hello-world) an.
+:::
+
+## Felder
+
+| Name | Typ | Standardwert | Beschreibung |
+|------|-----|--------------|--------------|
+| `asset` | `CVRLuaScript` | keines | Erforderliches Skript-Asset. `CVRLuaScript` ist ein ScriptableObject mit dem Skripttext (`m_ScriptText`) und dem Pfad zur Quelldatei (`m_ScriptPath`). |
+| `localOnly` | `bool` | `true` | In der Basisklasse deklariert. Du kannst dafür keine Keyframes setzen. Bei Avataren läuft das Skript nur auf dem Client des Spielers, der den Avatar trägt. Bei Props läuft es nur auf dem Client des Spielers, der das Prop gespawnt hat. Welten ignorieren das Feld derzeit. |
+| `boundObjects` | `BoundObject[]` | leer | In der Basisklasse deklariert. Beim Start erhält das Skript diese Paare aus Name und Objekt. |
+
+### BoundObject
+
+| Name | Typ | Beschreibung |
+|------|-----|--------------|
+| `name` | `string` | Schlüssel, über den das Skript das Objekt findet. |
+| `boundThing` | `UnityEngine.Object` | Beliebiges Unity-Objekt, etwa ein Spielobjekt, eine Komponente, ein Animator oder eine Audio Source. |
+
+## Unterstützte Ereignisfunktionen
+
+Du kannst jede der folgenden Lua-Funktionen in deinem Skript implementieren. Die Namen stammen aus den Unity-Nachrichten und werden durch ChilloutVR-spezifische Funktionen ergänzt.
+
+| Gruppe | Funktionen |
+|--------|------------|
+| Lebenszyklus | `Awake`, `Start`, `OnDestroy`, `Update`, `FixedUpdate`, `LateUpdate`, `OnEnable`, `OnDisable`, `OnApplicationQuit`, `OnApplicationPause`, `OnApplicationFocus` |
+| Kollision | `OnCollisionEnter`, `OnCollisionExit`, `OnCollisionStay`, `OnCollisionEnter2D`, `OnCollisionExit2D`, `OnCollisionStay2D` |
+| Trigger | `OnTriggerEnter`, `OnTriggerExit`, `OnTriggerStay`, `OnTriggerEnter2D`, `OnTriggerExit2D`, `OnTriggerStay2D` |
+| Controller und Joints | `OnControllerColliderHit`, `OnJointBreak`, `OnJointBreak2D` |
+| UI und Transform | `OnCanvasGroupChanged`, `OnRectTransformRemoved`, `OnRectTransformDimensionsChange`, `OnTransformChildrenChanged`, `OnTransformParentChanged`, `OnBeforeTransformParentChanged` |
+| Maus | `OnMouseDown`, `OnMouseEnter`, `OnMouseDrag`, `OnMouseExit`, `OnMouseOver`, `OnMouseUp`, `OnMouseUpAsButton` |
+| Animator | `OnAnimatorMove`, `OnAnimatorIK` |
+| Rendering | `OnRenderImage`, `OnPostRender`, `OnPreCull`, `OnPreRender`, `OnRenderObject`, `OnWillRenderObject`, `OnBecameVisible`, `OnBecameInvisible` |
+| Partikel | `OnParticleCollision`, `OnParticleSystemStopped`, `OnParticleTrigger`, `OnParticleUpdateJobScheduled` |
+| CVR API | `OnPlayerJoined`, `OnPlayerLeft`, `OnInstanceConnected`, `OnInstanceDisconnected`, `OnInstanceConnectionLost`, `OnInstanceConnectionRecovered`, `OnLocalPlayerAvatarLoaded`, `OnLocalPlayerAvatarClear`, `OnRemotePlayerAvatarLoaded`, `OnRemotePlayerAvatarClear`, `OnSpawnableCreated`, `OnSpawnableDestroyed` |
+| VR-Modus | `OnPreVRModeSwitch`, `OnPostVRModeSwitch`, `OnFailedVRModeSwitch` |
+| Späte Ereignisse | `OnPostFixedUpdate`, `OnPostUpdate`, `OnPostLateUpdate` |
+| Zustandsautomat | `OnStateMachineEnter`, `OnStateMachineExit` |
+| Gizmo zur Laufzeit | `OnDrawRuntimeGizmos`. Wenn du diese Funktion definierst, fügt die Komponente ein `RuntimeGizmo` hinzu. Es ruft die Funktion aus `LateUpdate` in einem Zeichenkontext für Gizmos auf. |
+
+Ereignisse der CVR-API und Kollisionsereignisse übergeben Unity-Objekte in Form von `_LUAINSTANCE_*`-Wrappern wie `_LUAINSTANCE_ScriptedPlayer`, `_LUAINSTANCE_ScriptedCollision` und `_LUAINSTANCE_ScriptedRenderTexture`. In der Lua-API-Dokumentation findest du die Funktionen und Eigenschaften der einzelnen Wrapper.
+
+## Ausführung
+
+Die Komponente registriert Listener in `Start` und entfernt sie in `OnDestroy`. Sie registriert einen Listener nur, wenn das Skript die passende Funktion definiert.
+
+Ein Ereignisaufruf darf höchstens 1000 ms dauern. Für das Laden und die erste Ausführung hat das Skript insgesamt 5000 ms Zeit. Überschreitet es eines dieser Zeitlimits, markiert das Spiel das Skript als abgestürzt.
+
+Unity-Ereignisfunktionen werden vom Spiel aufgerufen. Rufst du zum Beispiel `Update()` aus Lua auf, erhältst du den Fehler „Game Event function, and can't be manually called!“.
+
+## Siehe auch
+
+Siehe [CVR Spawnable](cvr-spawnable), [CVR World](cvr-world) und [CVR Avatar](cvr-avatar).
+
+## Quelle
+
+`ABI.CCK.Components.CVRLuaClientBehaviour`, `ABI.CCK.Components.CVRBaseLuaBehaviour` und `ABI.CCK.Components.ScriptableObjects.CVRLuaScript` in `Assembly-CSharp.dll`.

@@ -1,0 +1,70 @@
+---
+title: "CVR Advanced Avatar Settings Trigger"
+description: "CVR Pointer が範囲に入ったとき、範囲内にいる間、または範囲から出たときに、ローカルアバターの Advanced Avatar Settings パラメーターを変更するトリガーです。"
+source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger (Assembly-CSharp.dll)"
+sourceHash: "0eb2b888ba3c"
+---
+
+[CVR Pointer](cvr-pointer) が指定した範囲に触れたときに、Advanced Avatar Settings のパラメーターを変更したい場合は、このコンポーネントをアバターに追加してください。値を 1 つ上書きするだけの設定も、ポインターが範囲に入ったとき、出たとき、範囲内にいる間にそれぞれ別のタスクリストを実行する設定もできます。
+
+<Badge text="Whitelisted: Local avatar" variant="success" />
+
+Add Component メニューでの表示名は「CVR Advanced Avatar Trigger」です。1 つの GameObject につき 1 つだけ追加できます（`[DisallowMultipleComponent]`）。
+
+## ゲーム内での動作
+
+ゲーム側のクラスは `CVRTrigger` を継承しています。`Start` で `TriggerToContact.Create` を呼び出し、トリガーコンポーネントを無効にして、同じ GameObject に `ContactReceiver`（ローカル専用で、ギズモはシアン色）を追加します。
+
+GameObject にコライダーがある場合、レシーバーはその形状をコピーします。ほかのコンポーネントがそのコライダーを使っているとゲームが判断した場合を除き、コピー後にコライダーは無効になります。コライダーがない場合、レシーバーには `areaOffset` と `areaSize` で指定したボックスが使われます。どちらの場合も、範囲は親のボーンや GameObject に追従します。
+
+`isLocalInteractable` と `isNetworkInteractable` はそれぞれレシーバーの `allowSelf` と `allowOthers` に引き継がれ、`allowedTypes` は衝突判定用のタグになります。
+
+## フィールド
+
+| 名前 | 型 | 既定値 | 説明 |
+|------|------|---------|-------------|
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | コライダーがない場合に使うボックスの大きさです。 |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | GameObject からのボックスの位置オフセットです。 |
+| `settingName` | `string` | | シンプルモードで変更するパラメーターです。 |
+| `settingValue` | `float` | `0` | シンプルモードで設定する値です。 |
+| `useAdvancedTrigger` | `bool` | `false` | オフの場合は、ポインターが範囲に入ったときに 1 つのタスクを実行し、`settingName` を `settingValue` で上書きします。オンの場合は、下記のタスクリストを実行します。 |
+| `isLocalInteractable` | `bool` | `true` | 自分のポインターでトリガーを作動させられます。 |
+| `isNetworkInteractable` | `bool` | `true` | ほかのプレイヤーのポインターでトリガーを作動させられます。 |
+| `allowParticleInteraction` | `bool` | `false` | `CVRPointer` が付いたパーティクルシステムでトリガーを作動させられます。 |
+| `allowedPointer` | `List<CVRPointer>` | 空 | トリガーを作動させられるポインターを個別に指定します。 |
+| `allowedTypes` | `string[]` | 空 | 許可する `CVRPointer.type` の文字列です。 |
+| `enterTasks` / `exitTasks` | タスクリスト | 空 | ポインターが範囲に入ったとき、または範囲から出たときに実行します（詳細モード）。 |
+| `stayTasks` | 滞在時のタスクリスト | 空 | ポインターが範囲内にいる間、毎フレーム実行します（詳細モード）。 |
+| `sampleDirection` | `SampleDirection` | `XPositive` | `SetFromPosition` が位置を読み取る軸と向きです。`XPositive`、`XNegative`、`YPositive`、`YNegative`、`ZPositive`、`ZNegative` から選びます。 |
+
+ゲーム側の `CVRTrigger` と各タスククラスには `settingIndex` もあります。ゲームが実行時に解決する値で、CCK ではシリアライズされません。
+
+## 進入時と退出時のタスク
+
+| フィールド | 既定値 | 説明 |
+|-------|---------|-------------|
+| `settingName` | | 対象のパラメーターです。 |
+| `settingValue` | `0` | `updateMethod` で使う値です。 |
+| `delay` | `0` | タスクを実行するまでの待ち時間（秒）です。 |
+| `holdTime` | `0` | タスクが実行されるまでポインターが範囲内にとどまる必要がある秒数です。 |
+| `updateMethod` | `Override` | `Override`（1）は値を設定します。`Add`（2）と `Subtract`（3）は `settingValue` を加算または減算します。`Toggle`（4）で `settingValue` が設定されるのは、現在の値が `0` のときです。それ以外の場合は `0` が設定されます。`SetFromPointer`（5）はポインターの値を使います。 |
+
+## 滞在時のタスク
+
+| フィールド | 既定値 | 説明 |
+|-------|---------|-------------|
+| `settingName` | | 対象のパラメーターです。 |
+| `minValue` / `maxValue` | `0` / `1` | `SetFromPosition` の出力範囲です。 |
+| `updateMethod` | `SetFromPosition` | `SetFromPosition`（1）は、`sampleDirection` に沿ったポインターの位置を `minValue` から `maxValue` までの範囲に変換します。`Add`（2）と `Subtract`（3）は、1 秒当たり `minValue` を加算または減算します。`SetFromDistance`（4）はポインターとレシーバーの近さを使います。`SetFromPointer`（5）はポインターの値を使います。 |
+
+:::note
+滞在時のタスクで `Add` または `Subtract` を使う場合、ゲームは `minValue` に `Time.deltaTime` を掛けます。`maxValue` は使わないため、1 秒当たりの変化量は `minValue` に設定してください。
+:::
+
+## 関連項目
+
+[CVR Pointer](cvr-pointer)、[CVR Toggle State Trigger](cvr-toggle-state-trigger)、[CVR Spawnable Trigger](cvr-spawnable-trigger) を参照してください。
+
+## ソース
+
+`ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger`、`ABI.CCK.Components.CVRTrigger`、`ABI.CCK.Components.CVRTriggerTask`、`ABI.CCK.Components.CVRTriggerTaskStay`、`NAK.Contacts.TriggerToContact` は、いずれも `Assembly-CSharp.dll` にあります。

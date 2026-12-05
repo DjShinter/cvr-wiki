@@ -1,0 +1,58 @@
+---
+title: "CVR Haptic Zone"
+description: "Volume de déclenchement dont les événements d’entrée, de présence et de sortie pilotent un CVR Haptic Area Chest."
+tags: [cck, components, haptics, worlds]
+source: "ABI.CCK.Components.CVRHapticZone (Assembly-CSharp.dll)"
+sourceHash: "b269a88031cb"
+---
+
+CVR Haptic Zone crée un volume de déclenchement en forme de boîte ou de sphère dans votre monde. La zone fait vibrer le gilet d’un joueur quand son [CVR Haptic Area Chest](cvr-haptic-area-chest) y entre, y reste ou en sort.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Champs
+
+### Forme
+
+| Nom | Type | Valeur par défaut | Description |
+| --- | --- | --- | --- |
+| `triggerForm` | `TriggerForm` | `Box` | `Box` (1) ou `Sphere` (2). |
+| `center` | `Vector3` | `(0, 0, 0)` | Centre du volume de déclenchement dans le repère local. |
+| `bounds` | `Vector3` | `(1, 1, 1)` | Dimensions de la boîte. Pour une sphère, `bounds.x` donne le rayon. |
+
+### Événements
+
+| Nom | Type | Valeur par défaut | Description |
+| --- | --- | --- | --- |
+| `enableOnEnter` | `bool` | `false` | Déclenche l’événement quand le torse entre dans la zone. |
+| `onEnterIntensity` | `float` | `0.2` | Valeur appliquée aux 40 points du torse à l’entrée. |
+| `enableOnStay` | `bool` | `false` | Déclenche l’événement tant que le torse reste dans la zone. |
+| `onStayIntensity` | `float` | `0.2` | Valeur appliquée aux points du torse situés dans la zone. |
+| `onStayTiming` | `TriggerTiming` | `continuous` | `once` (1), `continuous` (2) ou `random` (3). |
+| `onStayChance` | `float` | `0.1` | En mode `random`, probabilité (de 0 à 1) que l’événement de présence se déclenche à chaque pas de simulation physique. |
+| `enableOnExit` | `bool` | `false` | Déclenche l’événement quand le torse quitte la zone. |
+| `onExitIntensity` | `float` | `0.2` | Valeur appliquée aux 40 points du torse à la sortie. |
+
+### TriggerTiming
+
+| Valeur | Comportement |
+| --- | --- |
+| `once` | Applique l’intensité de présence à tous les points une seule fois, quand le torse entre dans la zone. |
+| `continuous` | Applique l’intensité de présence à chaque pas de simulation physique tant que le torse reste dans la zone. |
+| `random` | Applique l’intensité si la valeur tirée au hasard à ce pas de simulation physique est inférieure à `onStayChance`. |
+
+Par défaut, la simulation physique effectue 50 pas par seconde et le composant du torse réduit la valeur de chaque point de `0.05` par pas. En mode continu, la zone maintient donc une vibration constante. Les vibrations déclenchées une seule fois s’estompent.
+
+## Comportement
+
+Dans `Start`, si le GameObject n’a pas encore de collider, le jeu ajoute un `BoxCollider` ou un `SphereCollider` de déclenchement à partir de `center` et `bounds`. Il le stocke dans le champ `collider`, utilisé uniquement en jeu. Le composant du torse se sert de ce collider pour détecter la présence dans la zone. Laissez donc la zone créer son propre collider.
+
+Dans l’éditeur, le gizmo de la zone est une boîte ou une sphère filaire jaune.
+
+## Voir aussi
+
+Consultez [CVR Haptic Area Chest](cvr-haptic-area-chest) et [CVR Pointer](cvr-pointer).
+
+## Source
+
+`ABI.CCK.Components.CVRHapticZone` dans `Assembly-CSharp.dll`.

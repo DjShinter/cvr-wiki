@@ -1,0 +1,32 @@
+---
+title: "CVR Toggle State Trigger"
+description: "CVR Pointer が入ったときにアバターのトグル状態を切り替えるためのトリガー領域です。"
+source: "ABI.CCK.Components.CVRToggleStateTrigger (Assembly-CSharp.dll)"
+sourceHash: "cbb6454bd9ca"
+---
+
+CVR Toggle State Trigger は、トグル状態の ID を持つ、アバター上の箱形の領域です。CCK では [CVR Pointer](cvr-pointer) が入るとアバターのトグル状態を切り替えると説明されていますが、現在のゲームでは領域に入っても何も起きません。
+
+<Badge text="Whitelisted: Local avatar" variant="success" />
+
+## フィールド
+
+| 名前 | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | 箱形のトリガー領域の大きさです。 |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | GameObject から見た領域の位置オフセットです。 |
+| `toggleStateID` | `int` | `0` | 切り替え先のトグル状態です。`0` は既定の状態、`1` は最初のトグル状態で、以降も順に番号が付きます。 |
+
+エディターでは、領域が緑色で塗りつぶされた立方体として表示されます。
+
+## 現在の状態
+
+現在も Add Component メニューから追加でき、`Deprecated` は指定されていません。ゲームでも、自分のアバターからは除去されません。ただし、ゲーム側のクラスは 3 つのフィールドを保持するだけです。ゲーム内でこれらのフィールドを参照するのは、`toggleStateID` を公開する Lua バインディングだけです。現在のゲームでアバターのインタラクションを作るには、[CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) を使ってください。
+
+## 関連項目
+
+[CVR Pointer](cvr-pointer)、[CVR Toggle State Pointer](cvr-toggle-state-pointer)、[CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) を参照してください。
+
+## ソース
+
+`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRToggleStateTrigger` が該当します。

@@ -1,0 +1,13 @@
+{
+  "title": "Lua 脚本",
+  "pages": [
+    "getting-started",
+    "hello-world",
+    "ai-assisted-authoring",
+    "security",
+    "api",
+    "examples",
+    "recipes",
+    "changelog"
+  ]
+}

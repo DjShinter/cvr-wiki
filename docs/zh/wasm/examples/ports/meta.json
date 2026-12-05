@@ -1,0 +1,11 @@
+{
+  "title": "UdonSharp 移植示例",
+  "pages": [
+    "snippets",
+    "aachair",
+    "openflight",
+    "hnfclimbing",
+    "playerpicker",
+    "udonchat"
+  ]
+}

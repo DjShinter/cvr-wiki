@@ -1,0 +1,85 @@
+---
+title: "CVR Data Store"
+description: "Armazena pares de chave e valor preenchidos no Inspector. O jogo carrega os dados em um dicionário tipado que você pode ler e alterar em tempo de execução."
+tags: [cck, components, data, scripting]
+source: "ABI.CCK.Components.CVRDataStore (Assembly-CSharp.dll)"
+sourceHash: "7f9fe35120ff"
+---
+
+O `CVRDataStore` é uma lista de valores com nome e tipo que você preenche no Inspector. Você pode incluir números, strings, vetores, cores, referências a objetos e arrays de qualquer um desses tipos. Em tempo de execução, o jogo converte a lista em um dicionário no componente, que os scripts podem ler e alterar. Os dados ficam sem persistência ou sincronização.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Inspector
+
+O Inspector mostra uma lista reordenável chamada Data Store Items. Cada entrada tem os campos abaixo.
+
+| Campo | Descrição |
+| --- | --- |
+| `key` | Nome do valor. Novas entradas começam com `NewKey`. |
+| `type` | Um dos tipos aceitos, listados abaixo. |
+| `isArray` | Opção Array. Desativada, armazena um único valor. Ativada, armazena um array daquele tipo. |
+| value | O valor ou os elementos do array. Para objetos do Unity, um seletor permite escolher o GameObject ou um de seus componentes. |
+
+A lista que você edita só existe no editor. Na validação do componente, as entradas são empacotadas em `serializedBytes`, e as referências a objetos são armazenadas em `serializedUnityObjects`.
+
+### Tipos aceitos
+
+| Tipo | Valor único | Array |
+| --- | --- | --- |
+| `UnityObject` | `Object` | `Object[]` |
+| `String` | `string` | `string[]` |
+| `Int` | `int` | `int[]` |
+| `Float` | `float` | `float[]` |
+| `Bool` | `bool` | `bool[]` |
+| `Vector2` | `Vector2` | `Vector2[]` |
+| `Vector2Int` | `Vector2Int` | `Vector2Int[]` |
+| `Vector3` | `Vector3` | `Vector3[]` |
+| `Vector3Int` | `Vector3Int` | `Vector3Int[]` |
+| `Vector4` | `Vector4` | `Vector4[]` |
+| `Quaternion` | `Quaternion` | `Quaternion[]` |
+| `Rect` | `Rect` | `Rect[]` |
+| `RectInt` | `RectInt` | `RectInt[]` |
+| `Bounds` | `Bounds` | `Bounds[]` |
+| `BoundsInt` | `BoundsInt` | `BoundsInt[]` |
+| `Color` | `Color` | `Color[]` |
+| `LayerMask` | `LayerMask` | `LayerMask[]` |
+
+## API em tempo de execução
+
+Ao desserializar o componente, o jogo extrai os dados e monta um dicionário de valores tipados. Você pode trabalhar com ele pelos métodos públicos abaixo.
+
+| Método | Descrição |
+| --- | --- |
+| `bool SetValue<T>(string key, T value)` | Adiciona a chave ou atualiza seu valor se o tipo armazenado for exatamente `T`. Retorna `false` se os tipos forem diferentes. |
+| `bool SetValueForce<T>(string key, T value)` | Define o valor da chave e substitui o tipo armazenado se for diferente. |
+| `bool TryGetValue<T>(string key, out T value)` | Lê o valor se a chave existir e o tipo corresponder. |
+| `bool HasKey(string key)` | Indica se a chave existe. |
+| `bool HasKey<T>(string key)` | Indica se a chave existe com o tipo `T`. |
+| `bool RemoveKey(string key)` | Remove a chave. |
+| `void Clear()` | Remove todas as chaves. |
+| `string[] GetAllKeys()` | Retorna todas as chaves atuais. |
+| `Type GetValueType(string key)` | Retorna o tipo armazenado para a chave, ou `null` se a chave não existir. |
+
+Os tipos precisam corresponder exatamente, exceto no caso de objetos do Unity. Um objeto armazenado corresponde a qualquer tipo de `UnityEngine.Object`, então você pode recuperar o valor com o tipo específico de que precisa.
+
+```csharp
+if (store.TryGetValue("spawnHeight", out float height))
+    target.position += Vector3.up * height;
+
+store.SetValue("score", 10);      // creates an int key
+store.SetValue("score", 10f);     // false: stored type is int
+store.SetValueForce("score", 10f); // replaces it with a float
+```
+
+## Comportamento
+
+Cada instância do componente tem seus próprios valores. As alterações ficam na instância local e são descartadas quando o conteúdo é descarregado.
+
+Os descritores de conteúdo dão acesso direto ao armazenamento de dados do próprio GameObject. [CVR Avatar](cvr-avatar), [CVR Spawnable](cvr-spawnable) e [CVR World](cvr-world) (`CVRAvatar`, `CVRSpawnable` e `CVRWorld`) têm uma propriedade `DataStore` que retorna o `CVRDataStore` no mesmo GameObject, ou `null` se ele estiver ausente.
+
+O jogo também tem sobrecargas de `TryGetValue`, `SetValue`, `SetValueForce`, `GetValueType`, `HasKey`, `RemoveKey`, `GetAllKeys` e `Clear` voltadas para Lua. Elas convertem valores de Lua para os tipos armazenados e vice-versa. Os arrays retornam ao Lua como tabelas. Nesta build, o wrapper de `CVRDataStore` para Lua expõe apenas os membros comuns do componente. Confira os bindings de Lua antes de depender dessas sobrecargas.
+
+## Veja também
+
+Para um único valor de ponto flutuante que objetos interativos e fluxos de parâmetros possam ler e escrever, veja [CVR Variable Buffer](cvr-variable-buffer). O código fica em `ABI.CCK.Components.CVRDataStore` e `ABI_RC.Core.Base.UGCDescriptor`, em `Assembly-CSharp.dll`, e em `CVRDataStoreEditor`, em `Assembly-CSharp-Editor.dll`.

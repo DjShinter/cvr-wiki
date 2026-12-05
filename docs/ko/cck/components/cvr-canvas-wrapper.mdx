@@ -1,0 +1,50 @@
+---
+title: "CVR Canvas Wrapper"
+description: "월드 좌표계 UI Canvas의 상호작용 거리와 트리거 콜라이더를 설정합니다."
+source: "ABI.CCK.Components.CVRCanvasWrapper (Assembly-CSharp.dll)"
+sourceHash: "23ddb9073ac2"
+---
+
+`Canvas`와 같은 GameObject에 CVR Canvas Wrapper를 추가하면 플레이어가 상호작용할 수 있는 최대 거리를 지정할 수 있고, Canvas 크기에 맞는 트리거 콜라이더가 설정됩니다. CVR Canvas Wrapper가 없는 Canvas에는 게임이 기본 설정으로 추가합니다.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## 필드
+
+| 이름 | 타입 | 기본값 | 설명 |
+|-----------------------|---------|---------|-------------|
+| `interactionDistance` | `float` | `100` | 레이의 충돌 지점에서 시작점까지 잰 최대 상호작용 거리입니다. CCK는 값을 `0`부터 `100` 사이로 제한합니다. |
+
+게임 클래스에는 `doNotTouchCollider` 필드가 하나 더 있습니다. 이 값이 참이면 `Start`에서 콜라이더를 조정하지 않습니다. CCK에서는 이 필드를 직렬화하지 않으므로 설정할 수 없습니다.
+
+## 속성과 메서드
+
+| 이름 | 설명 |
+|----------------------------------------------|-------------|
+| `IsCanvasEnabled` | `true`를 반환하려면 Canvas가 있고 `isActiveAndEnabled`가 참이어야 합니다. |
+| `UpdateColliderForRenderMode()` | `BoxCollider`는 `RenderMode.WorldSpace`에서만 활성화하며, 크기를 `RectTransform`에 맞춥니다. 런타임에 렌더 모드를 바꾼 뒤 호출하세요. |
+| `CVRCanvasWrapper.AddForLegacyCanvas(Canvas)` | 정적 메서드입니다. CVR Canvas Wrapper가 없는 Canvas에 컴포넌트를 추가하고 레거시로 표시해 `GraphicRaycaster`도 추가되도록 합니다. |
+
+## 동작
+
+같은 GameObject에 `Canvas`가 필요합니다. 없으면 오류를 로그에 남기고 CVR Canvas Wrapper가 자기 자신을 제거합니다.
+
+`Start`에서 `BoxCollider`가 없으면 추가합니다. 자동 추가된 레거시 CVR Canvas Wrapper만 `GraphicRaycaster`까지 추가하므로, 직접 구성할 때는 레이캐스터도 추가하세요. 콜라이더는 사각 영역의 `sizeDelta`에 맞는 트리거로 설정되며, 깊이는 `0.0125 / lossyScale.z`이고 중심은 피벗에 맞춰 오프셋을 적용합니다. 크기가 NaN이거나 무한대이면 `0.0125`를 사용합니다.
+
+Canvas의 `worldCamera`는 `Start`에서 플레이어가 사용하는 카메라로 설정됩니다. 플레이어가 데스크톱 모드와 VR 모드 사이를 전환할 때마다 다시 지정합니다.
+
+:::tip[Out-of-bounds UI elements]
+자동으로 설정된 콜라이더는 Canvas의 사각 영역만 덮습니다. `Canvas`의 너비나 높이 범위를 벗어난 상호작용 요소에는 콜라이더를 따로 추가하세요.
+:::
+
+:::tip[Disable interaction]
+월드 좌표계 Canvas에서 플레이어의 상호작용을 막으려면 이 컴포넌트를 추가한 뒤 끄세요.
+:::
+
+## 관련 문서
+
+[CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler)와 [CVR Interactable](cvr-interactable)을 참고하세요.
+
+## 소스
+
+`ABI.CCK.Components.CVRCanvasWrapper`는 `Assembly-CSharp.dll`에 있습니다.

@@ -1,0 +1,112 @@
+---
+title: "CVR Wheel Hub Controller"
+description: "Controlador de veículo que converte as entradas de aceleração, freio e direção em torque do motor, torque de frenagem e ângulo de direção para um conjunto de componentes CVR Wheel Controller."
+tags: [cck, components, vehicles, physics]
+source: "ABI.CCK.Components.CVRWheelHubController (Assembly-CSharp.dll)"
+sourceHash: "59521a06318b"
+---
+
+O CVR Wheel Hub Controller converte as entradas de condução em ações nas rodas. Adicione-o ao GameObject raiz do veículo junto do Rigidbody e liste os componentes [CVR Wheel Controller](cvr-wheel-controller) do veículo. Ele lê as entradas dos próprios campos ou dos controles padrão de carro enquanto alguém ocupa o assento de controle. Com essas entradas, aplica torque do motor, frenagem e direção às rodas. Você também pode ativar a direção por derrapagem, usada em tanques.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Configuração inicial
+
+| Nome | Tipo | Descrição |
+| --- | --- | --- |
+| `rigidBody` | `Rigidbody` | Corpo do veículo. A velocidade longitudinal é a componente da velocidade no eixo que aponta para a frente do controlador. |
+| `wheels` | `List<CVRWheelController>` | Rodas que este componente controla. Em `Start`, ele se registra em cada uma. |
+
+## Configurações
+
+| Nome | Tipo | Padrão | Descrição |
+| --- | --- | --- | --- |
+| `motorTorque` | `float` | `200` | Torque máximo do motor por roda, multiplicado pelo valor de `torqueCurve`. |
+| `brakeTorque` | `float` | `200` | Torque de frenagem quando o freio é acionado ao máximo. |
+| `maxSpeedForward` | `float` | `20` | Velocidade máxima teórica para a frente, em m/s. Define o fator de velocidade. |
+| `maxSpeedReverse` | `float` | `20` | Velocidade máxima teórica em marcha a ré, em m/s. |
+| `steeringRange` | `float` | `30` | Ângulo de direção, em graus, com o veículo parado. |
+| `steeringRangeAtMaxSpeed` | `float` | `10` | Ângulo de direção na velocidade máxima. O fator de velocidade define a interpolação entre esse ângulo e o ângulo com o veículo parado. |
+| `reverseForward` | `bool` | `false` | Usa o sentido local -Z, indicado pela seta branca do gizmo, como frente do veículo para o controle e o cálculo da velocidade. |
+| `torqueCurve` | `AnimationCurve` | veja abaixo | Curva que fornece o multiplicador de torque para o fator de velocidade (de 0 a 1). |
+
+A curva de torque padrão do CCK tem pontos em (0, 0.25), (0.75, 1) e (1, 0). Isso dá um quarto do torque na partida, torque máximo a três quartos da velocidade máxima e torque zero na velocidade máxima. O fator usado para consultar a curva é `|forwardSpeed|` dividido por `maxSpeedForward` ou `maxSpeedReverse`, com o resultado limitado ao intervalo de 0 a 1.
+
+### Câmbio (somente no CCK)
+
+O componente do CCK 4.0.2 também serializa `enableGearbox`, `gears` (cada `CVRWheelHubControllerGear` tem `maxSpeed`, `torque`, `shiftUpRatio` = `0.8`, `shiftDownRatio` = `0.2`), `shiftTime` (`0.1`), `mirrorGearsToReverse`, `automaticShifting` (`true`) e `desiredGear`. Essas configurações ainda não têm efeito no jogo, porque a build atual não inclui os campos do câmbio em `CVRWheelHubController`.
+
+## Entradas
+
+| Nome | Tipo | Descrição |
+| --- | --- | --- |
+| `inputAccelerate` | `float` | De -1 a 1. Valores negativos movem o veículo em marcha a ré. |
+| `inputBrake` | `float` | De 0 a 1. |
+| `inputSteering` | `float` | De -1 (esquerda) a 1 (direita). |
+| `useDefaultCarControls` | `bool` | Enquanto o jogador local ocupa o primeiro assento de controle do veículo, usa os controles padrão de carro. Usa o acelerador menos o freio para `inputAccelerate`, a direção para `inputSteering` e o freio de mão para `inputBrake`. |
+
+Você também pode controlar as entradas sem usar um assento. Use uma animação, um [CVR Interactable](cvr-interactable) ou um script WASM que passe pelo Animator (veja [Em um script WASM](#from-a-wasm-script)).
+
+## Direção por derrapagem
+
+| Nome | Tipo | Padrão | Descrição |
+| --- | --- | --- | --- |
+| `useSkidSteering` | `bool` | `false` | Faz o veículo virar acionando as rodas da esquerda e da direita de forma diferente. As rodas direcionais ficam retas. |
+| `lowSkidSteeringSpeed` | `float` | `5` | Abaixo dessa velocidade, as curvas ficam mais suaves, e o atrito lateral de cada roda se aproxima gradualmente do valor de `skidSteerSidewaysFriction`. |
+| `useBrakeTurning` | `bool` | `false` | Ao virar com o veículo em movimento, freia as rodas do lado interno da curva em vez de inverter a rotação delas. |
+
+O controlador separa as rodas por lado com o sinalizador `isOnLeftSide`. Qualquer entrada de freio corta todo o torque do motor e aplica o valor integral de `brakeTorque` a todas as rodas.
+
+## Configurações adicionais
+
+| Nome | Tipo | Padrão | Descrição |
+| --- | --- | --- | --- |
+| `counterInputBrake` | `bool` | `false` | Acima de 0,1 m/s, uma entrada de aceleração no sentido contrário ao deslocamento aciona o freio. |
+| `usePassiveBraking` | `bool` | `false` | Sem nenhuma entrada, as rodas com frenagem recebem `passiveBrakingTorque * (1 - speedFactor)` (no mínimo 1%). |
+| `passiveBrakingTorque` | `float` | `200` | Torque da frenagem passiva. |
+| `debugWASDSteering` | `bool` | `false` | Permite dirigir com W, A, S, D e Espaço apenas no Play Mode do editor. Não tem efeito no jogo. |
+
+## Direção normal
+
+Sem direção por derrapagem, o controlador define os valores abaixo a cada passo da física.
+
+| Roda | Valor |
+| --- | --- |
+| Direcional | `inputSteering * currentSteerRange * steerMultiplier` |
+| Motorizada | `acceleration * torqueCurve(speedFactor) * motorTorque` durante a aceleração |
+| Com frenagem | `inputBrake * brakeTorque` durante a frenagem |
+
+Sem entradas, o torque do motor e o torque de frenagem ficam zerados, a menos que a frenagem passiva se aplique. As rodas repassam os valores imediatamente aos seus colliders.
+
+## Métodos
+
+| Membro | Descrição |
+| --- | --- |
+| `GetForwardSpeed()` | Última velocidade longitudinal, em m/s. O valor é negativo em marcha a ré. |
+| `GetSpeedFactor()` | Fator de velocidade atual, de 0 a 1. |
+| `GetGrounded()` | Retorna `true` se pelo menos uma roda estiver em contato com o chão. |
+| `TrySetControlSeat(seat)` | Um assento chama esse método para assumir o controle. O primeiro a chamar fica com o controle. |
+| `RemoveControlSeat(seat)` | Limpa a referência ao assento de controle se for o assento informado. |
+
+Para repassar os valores de velocidade do controlador aos parâmetros do Animator, use um [CVR Parameter Stream](cvr-parameter-stream).
+
+## Em um script WASM [#from-a-wasm-script]
+
+O jogo não oferece bindings WASM para `CVRWheelHubController` ou `CVRWheelController`, e o módulo WASM do CCK não inclui classes para esses tipos. Um script que use qualquer um dos dois tipos não compila, e você não pode definir `inputAccelerate` ou consultar `GetForwardSpeed()` diretamente. Se o script estiver no mesmo prop ou mundo, você pode interagir com o veículo das formas abaixo, que foram verificadas na build atual do jogo.
+
+| Objetivo | Como fazer |
+| --- | --- |
+| Controlar as entradas | Anime `inputAccelerate`, `inputSteering` e `inputBrake` a partir de parâmetros do Animator e depois defina esses parâmetros pelo script com `Animator.SetFloat`. O Animator precisa fazer parte do mesmo conteúdo que o script. |
+| Ler a velocidade e o contato com o chão | Adicione uma entrada do [CVR Parameter Stream](cvr-parameter-stream), como WheelHubController Current Speed, WheelHubController Speed Factor ou WheelHubController Is Grounded. Configure a entrada para gravar em um parâmetro do Animator e leia esse parâmetro com `Animator.GetFloat`. |
+| Ativar ou desativar o controlador | Obtenha o controlador como um componente genérico com `GetComponent<MonoBehaviour>()` ou `GetComponents<MonoBehaviour>()` e ajuste `enabled`. O jogo o entrega ao script como `MonoBehaviour`, o tipo base mais próximo com binding. `ToString()` retorna o nome do objeto seguido do nome completo do tipo, o que permite distingui-lo de outros scripts. |
+| Controlar as rodas diretamente | `WheelCollider` tem bindings completos (`motorTorque`, `brakeTorque`, `steerAngle`, `rpm`, `isGrounded`, `GetGroundHit`, `GetWorldPose`). Desative o controlador antes de ajustar as rodas, pois enquanto ele estiver ativo, sobrescreve os valores de torque do motor, freio e direção a cada passo da física. |
+
+Os scripts não têm acesso aos controles padrão de carro. O controlador recebe esses valores do gerenciador de entradas do jogo. `CVR.CVRInput` não expõe os valores de aceleração, freio e direção do veículo nem oferece um meio de alterá-los. Você só pode usar o controlador em props e mundos, pois o jogo o remove de avatares.
+
+## Relacionados
+
+Veja [CVR Wheel Controller](cvr-wheel-controller) e [CVR Parameter Stream](cvr-parameter-stream).
+
+## Código-fonte
+
+O componente é `ABI.CCK.Components.CVRWheelHubController` em `Assembly-CSharp.dll`.
