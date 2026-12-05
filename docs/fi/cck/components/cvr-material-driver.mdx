@@ -3,7 +3,7 @@ title: "CVR Material Driver"
 description: "Asettaa materiaalien ominaisuusarvoja animoitavista paikoista yhdelle tai useammalle Renderer-komponentille. Yksi CVR Material Driver voi ohjata enintään 16 materiaalia."
 tags: [cck, components, rendering, materials, animation]
 source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
-sourceHash: "9410722ae6a9"
+sourceHash: "832fd6a703a7"
 ---
 
 CVR Material Driver tarjoaa 16 animoitavaa paikkaa, joissa kussakin on neljä liukulukua. Sido kukin paikka yhden Renderer-komponentin yhden materiaalin ominaisuuteen. Näin animaatio voi ohjata verkon yksittäistä materiaalia, vaikka useat materiaalit käyttäisivät samaa varjostinta.
@@ -43,6 +43,10 @@ Metodissa `Start` peli hakee kullekin tehtävälle kerran Renderer-komponentin j
 Jokaisella `Update`-kutsulla jäljellä olevat tehtävät saavat omien paikkojensa arvot. Peli kirjoittaa arvot vain, jos jokin arvo on muuttunut. Tyypillä `Float` kirjoituksen aiheuttaa vain X-kanavan muutos.
 
 Peli kirjoittaa suoraan Renderer-komponentin jaettuun materiaaliin. Koska se ei kutsu ominaisuutta `Renderer.materials`, se ei luo kullekin ohjattavalle Renderer-komponentille erillistä kopiota. Muutos näkyy siis myös kaikissa samaan sisältöön kuuluvissa Renderer-komponenteissa, jotka käyttävät samaa materiaalia.
+
+:::note[Tulossa public-nightly-haaraan]
+Koontiversiosta 26961388 (2026-11-27) alkaen peli ei enää tee jokaiselle ladatulle avatarille ja esineelle omaa kopiota kustakin materiaalista. Kokeellinen asetus `ExperimentalContentFilterMinimalInstancing` on oletuksena käytössä. Kun asetus on käytössä, peli kopioi materiaalin vain, jos se käyttää renderöintitekstuuria, sisältöön kuuluu Lua- tai WASM-skripti tai katsojan sisältösuodatin korvaa materiaalin varjostimet. Muissa tapauksissa saman avatarin tai esineen kaikki ladatut kopiot käyttävät yhteistä materiaalia sisältöpaketista. CVR Material Driver kirjoittaa jaettuun materiaaliin, joten sen kirjoittamat arvot voivat näkyä saman avatarin tai esineen kaikissa kopioissa instanssissa. Muutos voi siis näkyä myös kopioissa, joiden Animator ei ohjaa arvoja.
+:::
 
 ## Katso myös
 

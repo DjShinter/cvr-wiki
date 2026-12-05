@@ -3,7 +3,7 @@ title: "CVR Material Driver"
 description: "Ustawia właściwości materiałów na jednym lub kilku komponentach Renderer na podstawie animowanych slotów. Obsługuje do szesnastu materiałów na komponent."
 tags: [cck, components, rendering, materials, animation]
 source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
-sourceHash: "9410722ae6a9"
+sourceHash: "832fd6a703a7"
 ---
 
 CVR Material Driver daje ci 16 slotów, każdy z czterema animowanymi wartościami zmiennoprzecinkowymi. Każdy slot przypisujesz do jednej właściwości jednego materiału na komponencie Renderer. Dzięki temu możesz animować pojedynczy materiał siatki, nawet jeśli kilka jej materiałów korzysta z tego samego shadera.
@@ -43,6 +43,10 @@ W `Start` gra dla każdego zadania jednokrotnie pobiera współdzielony materia�
 W każdym `Update` pozostałe zadania dostają wartości ze swoich slotów, a zapis następuje tylko wtedy, gdy wartość się zmieniła. Dla `Float` gra sprawdza tylko zmianę kanału X.
 
 Gra zapisuje wartości we współdzielonym materiale komponentu Renderer, więc nie tworzy osobnej kopii dla każdego sterowanego komponentu, jak przy użyciu `Renderer.materials`. Zmianę zobaczysz również na innych komponentach Renderer w tej samej zawartości, które korzystają z tego materiału.
+
+:::note[Wkrótce w public-nightly]
+Od kompilacji 26961388 (2026-11-27) gra nie tworzy już osobnej kopii każdego materiału dla każdego wczytanego awatara i rekwizytu. Gdy eksperymentalne ustawienie `ExperimentalContentFilterMinimalInstancing` jest włączone (tak jest domyślnie), gra kopiuje materiał tylko wtedy, gdy używa on tekstury renderowania, zawartość ma skrypt Lua lub WASM albo filtr zawartości u gracza oglądającego awatar lub rekwizyt podmienia shadery materiału. Każdy pozostały materiał pozostaje współdzielonym zasobem z pakietu, używanym przez wszystkie wczytane kopie tego samego awatara lub rekwizytu. Material Driver zapisuje wartości we współdzielonym materiale, więc możesz zobaczyć je na każdej kopii awatara lub rekwizytu w instancji, także na tych, których Animator nimi nie steruje.
+:::
 
 ## Zobacz też
 

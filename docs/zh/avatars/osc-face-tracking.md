@@ -3,7 +3,7 @@ title: "OSC 面部追踪"
 description: "OSC 如何把参数同时写入 Animator 和面部追踪缓冲区，以及 CVR 的 OSC 模块识别的完整 Unified Expressions 参数列表，涵盖眼睛、眉毛、嘴部、下颌和舌头。"
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "4ad5836c138a"
+sourceHash: "8ac23679be27"
 ---
 
 每个发送到 `/avatar/parameters/<Name>` 的 OSC 浮点值都会进入两个队列，分别供角色 Animator 参数和面部追踪参数使用。如果当前使用的是 OSC 眼部或口部追踪模块，即使你没有在 Animator 中声明本页列出的参数名，它们也能驱动面部追踪。OSC 的 `int` 和 `bool` 值只会更新 Animator 参数。OSC 眼部和口部模块如果有 5 秒没收到能识别的参数，就会停止报告数据。
@@ -119,3 +119,7 @@ NeckFlexRight        NeckFlexLeft
 ## OSCQuery 公开的参数
 
 OSC 服务器绑定后，`OSCAvatarModule.SetupOSCQuery` 会在 `/avatar/parameters/...` 下公开角色的所有参数。如果当前使用的是 OSC 眼部模块，即使角色的 Animator 未声明这些名称，也会添加带 `v2/` 前缀的眼部参数名（如 `v2/EyeLeftX`、`v2/EyeLidRight`、`v2/PupilDiameterRight`）。OSC 口部模块也一样。这样，远端 OSCQuery 客户端就能通过标准的 `/avatar/parameters/` 通道发送面部追踪数据，角色创作者无需逐个声明每种表情。
+
+:::note[即将在 public-nightly 中推出]
+从构建号 27002562（2026-11-29）起，游戏也能通过 `/tracking/face/v1` 上的一条 OSC 消息接收面部追踪数据。这条消息的唯一参数是一个恰好为 102 字节的 blob，每个字节对应一种 Unified Expressions 表情，将 0 到 255 的值映射到 0 到 1。OSC 眼部模块读取前 26 个字节，OSC 口部模块读取其余 76 个字节。长度不符的 blob 会被忽略。OSCQuery 还会列出 `/avatar/name` 和 `/avatar/avatarfullfacetracking`。前者是只读字符串，表示当前角色的名称。后者是只读 bool 值，在角色支持面部追踪、没有名称以 `v2/` 开头的同步参数，且 OSC 眼部或口部模块正在运行时为 true。发送端可以读取这个标志，选择发送 blob 或使用 `/avatar/parameters/` 通道。
+:::

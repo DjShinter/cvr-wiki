@@ -2,10 +2,12 @@
 title: "Lua-scripting"
 description: "Med komponenten CVRLuaClientBehaviour kan du køre Lua-scripts på avatarer, props og verdener i ChilloutVR gennem en modificeret MoonSharp-fortolker."
 tags: [lua, overview]
-sourceHash: "7ae2b3412eb7"
+sourceHash: "9eb49572f3dd"
 ---
 
 ChilloutVR kører [Lua](https://lua.org/about.html) gennem en modificeret udgave af fortolkeren [MoonSharp](https://moonsharp.org). Med komponenten `CVRLuaClientBehaviour` kan du sætte et script på en avatar, prop eller verden. Scriptet kører på alle klienter, der indlæser indholdet.
+
+Scripts kører kun for spillere, der har valgt enten public-scripting eller public-nightly på Steam. public-scripting følger den stabile udgivelse. Standardgrenen public kører hverken Lua- eller WASM-scripts.
 
 ## Hvad kan et script gøre?
 

@@ -2,7 +2,7 @@
 title: Inicio rápido
 description: 'Escribe, compila y ejecuta tu primer script de WASM para CVR, que registra el mensaje "Hello, world!".'
 tags: [wasm, quickstart, tutorial]
-sourceHash: "88e0e1fe22df"
+sourceHash: "75bf8356393a"
 ---
 
 Para poner en marcha tu primer script de WASM para CVR, instala el paquete CCK Wasm, añade un `CCKWasmProjectDescriptor` a la raíz de contenido y escribe un `WasmBehaviour` que registre "Hello, world!". Luego compila y sube el contenido. Si ya has escrito un script de Unity, tardarás menos de cinco minutos.
@@ -13,7 +13,7 @@ Necesitas la versión de Unity que corresponda al CCK de CVR y el paquete `CVR.C
 
 ## Estado actual
 
-Los scripts de WASM ya funcionan en la rama public-scripting del juego, pero el CCK con el que se compilan sigue en pruebas cerradas por invitación. A largo plazo, está previsto que WASM sustituya a Lua para la programación con scripts en CVR.
+Los scripts de WASM ya funcionan en la rama public-scripting del juego, que sigue la versión estable, y en public-nightly, pero el CCK con el que se compilan sigue en pruebas cerradas por invitación. A largo plazo, está previsto que WASM sustituya a Lua para la programación con scripts en CVR.
 
 ## Paso 1. Crea el script
 

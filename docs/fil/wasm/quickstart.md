@@ -2,7 +2,7 @@
 title: Mabilisang pagsisimula
 description: 'Isulat, i-build at patakbuhin ang una mong CVR WASM script na nagla-log ng "Hello, world!".'
 tags: [wasm, quickstart, tutorial]
-sourceHash: "88e0e1fe22df"
+sourceHash: "75bf8356393a"
 ---
 
 Dito mo gagawin ang una mong CVR WASM script mula umpisa. I-install ang CCK Wasm package, magdagdag ng `CCKWasmProjectDescriptor` sa root ng content mo, at magsulat ng `WasmBehaviour` na nagla-log ng "Hello, world!". Pagkatapos, i-build at i-upload ang content. Kung nakapagsulat ka na ng Unity script, wala itong limang minuto.
@@ -13,7 +13,7 @@ Gamitin ang bersiyon ng Unity na tugma sa CVR CCK at i-import ang package na `CV
 
 ## Status
 
-Gumagana na ang mga WASM script sa public-scripting branch ng laro, pero kailangan mo ng imbitasyon para makasali sa saradong testing ng WASM CCK na ginagamit sa pag-build. Balak na palitan ng sistemang ito ang pag-script sa Lua ng CVR sa kalaunan.
+Gumagana na ang mga WASM script sa public-scripting branch ng laro, na sumusunod sa stable release, at sa public-nightly. Kailangan mo pa rin ng imbitasyon para makasali sa saradong testing ng WASM CCK na ginagamit sa pag-build. Balak na palitan ng sistemang ito ang pag-script sa Lua ng CVR sa kalaunan.
 
 ## Hakbang 1. Gumawa ng script
 

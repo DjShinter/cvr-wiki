@@ -3,14 +3,14 @@ title: WASM-skriptaus
 description: Miten ChilloutVR ajaa C#-skriptejä WebAssembly-moduuleina Wasmtimen hiekkalaatikossa ja mistä löydät ohjeet arkkitehtuurista, skriptien kirjoittamisesta ja käyttöoikeuksista sekä rajapintaviitteen ja esimerkit.
 tags: [wasm, scripting]
 source: "WasmScripting (Assembly-CSharp.dll)"
-sourceHash: "9d900d0b3b43"
+sourceHash: "8315589578f0"
 ---
 
 CVR ajaa C#-skriptisi WebAssembly-moduuleina sisäisessä Wasmtime-ajoympäristössä. CCK kääntää ne .NET 10:n esiversion NativeAOT-työkaluketjulla ja WASI SDK 25:llä. Peliasiakas lataa yhden moduulin sisältöjuurta kohti eli yhden kullekin maailmalle, esineelle tai avatarille. Maailmoilla on käytössään koko rajapinta. Esineiden ja avatarien suppeammasta rajapinnasta puuttuvat objektien luonti, globaalit asetukset ja maailman palvelut.
 
 Tämä osio käsittelee CCK-versiota 4.0.3-Preview.2-WASM (WASM-moduuli 0.0.86) ja pelin public-scripting-koontiversiota 2026-11-28 (koontitunnus 27001621).
 
-> WASM-sisältö toimii jo public-scripting-haarassa. Sen kokoamiseen käytettävä WASM CCK on yhä suljetussa testauksessa. Suunnitelmana on korvata CVR:n Lua-skriptaus WASMilla. Sekä rajapinta että työkaluketju muuttuvat vielä CCK-julkaisujen välillä.
+> WASM-sisältö toimii jo vakaata julkaisua seuraavassa public-scripting-haarassa sekä public-nightly-haarassa. Sen kokoamiseen käytettävä WASM CCK on yhä suljetussa testauksessa. Suunnitelmana on korvata CVR:n Lua-skriptaus WASMilla. Sekä rajapinta että työkaluketju muuttuvat vielä CCK-julkaisujen välillä.
 
 ## Maailman, esineen ja avatarin skriptit
 

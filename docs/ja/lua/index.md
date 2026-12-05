@@ -2,10 +2,12 @@
 title: "Lua スクリプティング"
 description: "ChilloutVR は改変版の MoonSharp インタープリターを使い、CVRLuaClientBehaviour で設定した Lua スクリプトをアバター、プロップ、ワールドで実行します。"
 tags: [lua, overview]
-sourceHash: "7ae2b3412eb7"
+sourceHash: "9eb49572f3dd"
 ---
 
 ChilloutVR は [Lua](https://lua.org/about.html) を、改変版の [MoonSharp](https://moonsharp.org) インタープリターで実行します。`CVRLuaClientBehaviour` コンポーネントでアバター、プロップ、ワールドにスクリプトを設定すると、そのコンテンツを読み込んだクライアントごとにスクリプトが実行されます。
+
+スクリプトが実行されるのは、Steam で安定版リリースに追随する public-scripting ブランチか、public-nightly ブランチを選んだプレイヤーだけです。既定の public ブランチでは、Lua と WASM のスクリプトは実行されません。
 
 ## スクリプトでできること
 

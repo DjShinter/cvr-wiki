@@ -3,7 +3,7 @@ title: "Suivi du visage par OSC"
 description: "Comment les paramètres OSC alimentent à la fois l’Animator et le tampon de suivi du visage, avec la liste des paramètres Unified Expressions reconnus par les modules OSC de ChilloutVR (yeux, sourcils, bouche, mâchoire et langue)."
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "4ad5836c138a"
+sourceHash: "8ac23679be27"
 ---
 
 Chaque valeur flottante OSC envoyée à `/avatar/parameters/<Name>` alimente deux files d’attente, celle des paramètres d’Animator de l’avatar et celle des paramètres de suivi du visage. Quand le module OSC de suivi des yeux ou de la bouche est actif, les noms de cette page pilotent donc le suivi du visage, même si votre Animator ne les déclare pas. Les valeurs OSC de type `int` et `bool` mettent seulement à jour le paramètre d’Animator. Les modules OSC des yeux et de la bouche cessent de signaler des données après 5 s sans paramètre reconnu.
@@ -119,3 +119,7 @@ Les deux modules mémorisent le moment où ils ont reçu leur dernier paramètre
 ## Paramètres exposés par OSCQuery
 
 Quand le serveur OSC est lié à une adresse, `OSCAvatarModule.SetupOSCQuery` expose tous les paramètres de l’avatar sous `/avatar/parameters/...`. Si le module OSC de suivi des yeux est actif, il ajoute aussi les noms de suivi des yeux préfixés par `v2/` (`v2/EyeLeftX`, `v2/EyeLidRight`, `v2/PupilDiameterRight`, entre autres), même si l’Animator de l’avatar ne les déclare pas. Il en va de même pour le module de suivi de la bouche. Un client OSCQuery distant peut ainsi envoyer les données de suivi du visage via le canal standard `/avatar/parameters/` sans que vous ayez à déclarer chaque expression sur l’avatar.
+
+:::note[À venir dans public-nightly]
+Depuis le build 27002562 (2026-11-29), le jeu accepte aussi les données de suivi du visage dans un seul message OSC à l’adresse `/tracking/face/v1`. Son seul argument est un bloc de données de 102 octets exactement, à raison d’un octet par expression Unified Expressions. Les valeurs de 0 à 255 sont ramenées à une plage de 0 à 1. Le module OSC de suivi des yeux lit les 26 premiers octets et le module OSC de suivi de la bouche lit les 76 autres. Le jeu ignore tout bloc d’une autre taille. OSCQuery expose aussi `/avatar/name`, le nom de l’avatar actuel sous forme de chaîne en lecture seule, et `/avatar/avatarfullfacetracking`, un booléen en lecture seule. Ce booléen est vrai si l’avatar prend en charge le suivi du visage, si aucun de ses paramètres synchronisés ne porte un nom préfixé par `v2/` et si un module OSC de suivi des yeux ou de la bouche est actif. L’application qui envoie les données peut lire ce booléen pour choisir entre le bloc de données et le canal `/avatar/parameters/`.
+:::

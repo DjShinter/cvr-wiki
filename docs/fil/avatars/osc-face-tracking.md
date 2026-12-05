@@ -3,7 +3,7 @@ title: "OSC Face Tracking"
 description: "Paano nagsusulat ang mga OSC parameter sa Animator at sa face tracking buffer, kasama ang buong listahan ng mga Unified Expressions parameter para sa mata, kilay, bibig, panga at dila na kinikilala ng mga OSC module ng CVR."
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "4ad5836c138a"
+sourceHash: "8ac23679be27"
 ---
 
 Bawat OSC float na ipinapadala sa `/avatar/parameters/<Name>` ay pumapasok sa dalawang queue, isa para sa mga parameter ng Animator ng avatar at isa para sa mga parameter ng face tracking. Kapag OSC eye o mouth tracking module ang aktibong face tracking module, kinokontrol ng mga pangalang nasa page na ito ang face tracking kahit hindi naka-declare ang mga ito sa Animator mo. Sa mga OSC value na `int` at `bool`, ang parameter lang ng Animator ang ina-update. Humihinto sa pag-report ng data ang mga OSC eye at mouth module kapag 5 segundo nang walang natatanggap na parameter na kinikilala nila.
@@ -119,3 +119,7 @@ Tinatandaan ng dalawang module kung kailan sila huling nakatanggap ng parameter 
 ## Mga parameter na inilalabas sa OSCQuery
 
 Kapag naka-bind ang OSC server, inilalabas ng `OSCAvatarModule.SetupOSCQuery` ang bawat parameter ng avatar sa ilalim ng `/avatar/parameters/...`. Kung OSC eye module ang aktibong module para sa mata, idinadagdag din nito ang mga pangalan para sa mata na may `v2/` (`v2/EyeLeftX`, `v2/EyeLidRight`, `v2/PupilDiameterRight` at iba pa). Ganoon din sa mouth module, kahit hindi naka-declare ang mga pangalang iyon sa Animator ng avatar. Kaya puwedeng magpadala ang remote na OSCQuery client ng face tracking data sa karaniwang channel na `/avatar/parameters/` kahit hindi i-declare ng gumawa ng avatar ang bawat shape.
+
+:::note[Paparating sa public-nightly]
+Mula sa build 27002562 (2026-11-29), tumatanggap din ang laro ng face tracking data sa iisang OSC message sa `/tracking/face/v1`. Ang tanging argument nito ay blob na eksaktong 102 byte, tig-isang byte para sa bawat shape ng Unified Expressions. Kino-convert ang mga value mula sa range na 0 hanggang 255 papunta sa 0 hanggang 1. Binabasa ng OSC eye module ang unang 26 byte at ng OSC mouth module ang natitirang 76. Binabalewala ng laro ang blob na iba ang haba. Nakalista rin sa OSCQuery ang `/avatar/name`, isang read-only na string na naglalaman ng pangalan ng kasalukuyang avatar, at `/avatar/avatarfullfacetracking`, isang read-only na bool. Ang bool ay true kapag may face tracking ang avatar, wala itong naka-sync na parameter na may pangalang nagsisimula sa `v2/`, at tumatakbo ang OSC eye o mouth module. Puwedeng basahin ng app na nagpapadala ng data ang flag na ito para pumili kung gagamitin nito ang blob o ang channel na `/avatar/parameters/`.
+:::

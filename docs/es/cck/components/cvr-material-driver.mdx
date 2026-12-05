@@ -3,7 +3,7 @@ title: "CVR Material Driver"
 description: "Usa ranuras animables para ajustar propiedades de materiales en uno o más Renderer, con hasta dieciséis materiales por componente."
 tags: [cck, components, rendering, materials, animation]
 source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
-sourceHash: "9410722ae6a9"
+sourceHash: "832fd6a703a7"
 ---
 
 CVR Material Driver ofrece 16 ranuras animables con cuatro valores de coma flotante cada una. Puedes enlazar cada ranura con una propiedad de un material de un Renderer para controlar con una animación un solo material de la malla, aunque varios de sus materiales usen el mismo shader.
@@ -43,6 +43,10 @@ En `Start`, el juego busca una sola vez el material de cada tarea. Usa el materi
 En cada `Update`, las tareas que quedan reciben los valores de su ranura y solo escriben si algún valor cambió. En `Float` solo se tiene en cuenta el canal X.
 
 El juego escribe directamente en el material compartido del renderizador, sin llamar a `Renderer.materials`. Así evita crear una copia independiente por cada renderizador controlado. El cambio también se aplica a los demás renderizadores del mismo contenido que usen ese material.
+
+:::note[Próximamente en public-nightly]
+Desde la compilación 26961388 (2026-11-27), el juego ya no crea una copia de cada material para cada avatar u objeto generable que carga. Con el ajuste experimental `ExperimentalContentFilterMinimalInstancing` activado, como viene de forma predeterminada, el juego solo copia un material si usa una textura de renderizado, si el contenido tiene un script de Lua o WASM, o si el filtro de contenido de quien lo ve sustituye sus shaders. En los demás casos, todas las copias cargadas de un mismo avatar u objeto generable usan el material compartido del paquete de recursos. Como Material Driver escribe en ese material compartido, los valores pueden verse en todas las copias del avatar u objeto generable presentes en la instancia, aunque solo el Animator de una de ellas controle esos valores.
+:::
 
 ## Véase también
 

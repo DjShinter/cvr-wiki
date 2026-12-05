@@ -2,7 +2,7 @@
 title: Kom igång
 description: 'Skriv, bygg och kör ditt första WASM-skript för CVR och se "Hello, world!" i loggen.'
 tags: [wasm, quickstart, tutorial]
-sourceHash: "88e0e1fe22df"
+sourceHash: "75bf8356393a"
 ---
 
 Installera CCK Wasm-paketet, lägg till en `CCKWasmProjectDescriptor` på innehållsroten och skriv ett `WasmBehaviour` som loggar "Hello, world!". Bygg och ladda sedan upp innehållet. Om du har skrivit ett Unity-skript förut tar det mindre än fem minuter.
@@ -13,7 +13,7 @@ Använd den Unity-version som passar CVR:s CCK och importera paketet `CVR.CCK.Wa
 
 ## Status
 
-WASM-skript körs redan i spelet på grenen public-scripting. Den version av CCK som du behöver för att bygga dem testas fortfarande i en sluten grupp som kräver inbjudan. På sikt är tanken att WASM ska ersätta Lua-skriptningen i CVR.
+WASM-skript körs redan i spelet på grenen public-scripting, som följer den stabila utgåvan, och på public-nightly. Den version av CCK som du behöver för att bygga dem testas fortfarande i en sluten grupp som kräver inbjudan. På sikt är tanken att WASM ska ersätta Lua-skriptningen i CVR.
 
 ## Steg 1. Skapa skriptet
 

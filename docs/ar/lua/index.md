@@ -2,10 +2,12 @@
 title: "برمجة النصوص بلغة Lua"
 description: "يشغّل ChilloutVR نصوص Lua البرمجية على الشخصيات الافتراضية والعناصر القابلة للاستدعاء والعوالم عبر مفسّر MoonSharp معدّل، وتربطها بالمحتوى باستخدام مكوّن CVRLuaClientBehaviour."
 tags: [lua, overview]
-sourceHash: "7ae2b3412eb7"
+sourceHash: "9eb49572f3dd"
 ---
 
 يشغّل ChilloutVR لغة [Lua](https://lua.org/about.html) عبر مفسّر [MoonSharp](https://moonsharp.org) معدّل. اربط النص البرمجي بشخصية افتراضية أو عنصر قابل للاستدعاء أو عالم باستخدام مكوّن `CVRLuaClientBehaviour`. يشغّل كل عميل النص البرمجي عند تحميل المحتوى.
+
+تعمل النصوص البرمجية لديك فقط إذا اخترت الانضمام إلى أحد فرعي Steam الاختياريين، public-scripting الذي يتبع الإصدار المستقر، أو public-nightly. لا يشغّل فرع public الافتراضي نصوص Lua أو WASM البرمجية.
 
 ## ما يمكنك فعله بنص برمجي
 

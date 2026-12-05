@@ -3,7 +3,7 @@ title: "CVR Material Driver"
 description: "Itinatakda ang mga value ng material property sa isa o higit pang Renderer gamit ang mga slot na puwedeng i-animate, hanggang 16 na material bawat component."
 tags: [cck, components, rendering, materials, animation]
 source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
-sourceHash: "9410722ae6a9"
+sourceHash: "832fd6a703a7"
 ---
 
 May 16 na slot ang CVR Material Driver na puwede mong i-animate, na may apat na float bawat isa. Ikabit ang bawat slot sa isang property ng isang material sa Renderer. Sa ganitong paraan, puwedeng kontrolin ng animation ang isang material sa mesh kahit pare-pareho ang shader ng ilan sa mga material nito.
@@ -43,6 +43,10 @@ Sa `Start`, minsang kinukuha ng laro ang material ng bawat task mula sa shared m
 Sa bawat `Update`, natatanggap ng bawat natitirang task ang mga value ng slot nito. Kapag may nagbagong value saka lang ito nagsusulat. Para sa `Float`, pagbabago lang sa X ang binibilang.
 
 Direktang nagsusulat ang laro sa shared material ng renderer, kaya walang tawag sa `Renderer.materials` at walang ginagawang hiwalay na kopya para sa bawat renderer na kinokontrol. Kung may iba pang renderer sa parehong content na gumagamit ng material na iyon, makikita rin sa mga iyon ang pagbabago.
+
+:::note[Paparating sa public-nightly]
+Mula sa build 26961388 (2026-11-27), hindi na gumagawa ang laro ng sariling kopya ng bawat material para sa bawat naka-load na avatar at prop. Kapag naka-on ang experimental na setting na `ExperimentalContentFilterMinimalInstancing`, gaya ng default, kinokopya lang ang material kung gumagamit ito ng render texture, kung may Lua o WASM script ang content, o kung pinapalitan ng content filter ng tumitingin ang mga shader nito. Sa ibang kaso, iisang shared asset mula sa bundle ang ginagamit ng lahat ng naka-load na kopya ng parehong avatar o prop. Dahil sa shared material nagsusulat ang Material Driver, puwedeng makita sa bawat kopya ng avatar o prop na iyon sa instance ang mga value na galing sa Animator ng isang kopya.
+:::
 
 ## Mga kaugnay na component
 

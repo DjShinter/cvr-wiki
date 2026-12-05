@@ -2,10 +2,12 @@
 title: "Lua 스크립팅"
 description: "ChilloutVR은 CVRLuaClientBehaviour 컴포넌트로 아바타, 프롭, 월드에 연결한 Lua 스크립트를 수정된 MoonSharp 인터프리터에서 실행합니다."
 tags: [lua, overview]
-sourceHash: "7ae2b3412eb7"
+sourceHash: "9eb49572f3dd"
 ---
 
 ChilloutVR은 [Lua](https://lua.org/about.html)를 실행할 때 수정된 [MoonSharp](https://moonsharp.org) 인터프리터를 사용합니다. `CVRLuaClientBehaviour` 컴포넌트로 아바타, 프롭, 월드에 스크립트를 연결하면 해당 콘텐츠를 불러오는 모든 클라이언트가 스크립트를 실행합니다.
+
+스크립트는 직접 선택해야 하는 Steam 브랜치인 public-scripting과 public-nightly를 이용하는 플레이어의 클라이언트에서만 실행됩니다. public-scripting은 안정 버전을 따라갑니다. 기본 public 브랜치에서는 Lua와 WASM 스크립트가 실행되지 않습니다.
 
 ## 스크립트로 할 수 있는 일
 

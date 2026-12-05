@@ -2,7 +2,7 @@
 title: Pikaopas
 description: 'Kirjoita, kokoa ja aja ensimmäinen CVR:n WASM-skriptisi. Se kirjoittaa lokiin viestin "Hello, world!".'
 tags: [wasm, quickstart, tutorial]
-sourceHash: "88e0e1fe22df"
+sourceHash: "75bf8356393a"
 ---
 
 Tämän ohjeen avulla saat ensimmäisen CVR:n WASM-skriptisi toimimaan. Asenna CCK Wasm -paketti, lisää `CCKWasmProjectDescriptor` sisältöjuureen ja kirjoita `WasmBehaviour`, joka tulostaa lokiin "Hello, world!". Kokoa ja lähetä sisältö lopuksi. Jos olet kirjoittanut Unity-skriptin aiemmin, tähän menee alle viisi minuuttia.
@@ -13,7 +13,7 @@ Tarvitset CVR CCK:n kanssa yhteensopivan Unity-version ja projektiin tuodun `CVR
 
 ## Nykyinen tila
 
-WASM-skriptit toimivat pelin public-scripting-haarassa, mutta niiden kokoamiseen tarvittavaa WASM CCK:ta testataan vielä suljetusti kutsusta. Pitkällä aikavälillä WASM-skriptauksella on tarkoitus korvata CVR:n Lua-skriptaus.
+WASM-skriptit toimivat jo pelin vakaata julkaisua seuraavassa public-scripting-haarassa sekä public-nightly-haarassa, mutta niiden kokoamiseen tarvittavaa WASM CCK:ta testataan vielä suljetusti kutsusta. Pitkällä aikavälillä WASM-skriptauksella on tarkoitus korvata CVR:n Lua-skriptaus.
 
 ## Vaihe 1. Luo skripti
 

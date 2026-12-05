@@ -3,14 +3,14 @@ title: WASM-skriptning
 description: Så kör ChilloutVR C#-skript som WebAssembly i en sandlåda med Wasmtime. Här hittar du arkitekturen, guider för att skriva skript, behörigheter, API-referensen och exempel.
 tags: [wasm, scripting]
 source: "WasmScripting (Assembly-CSharp.dll)"
-sourceHash: "9d900d0b3b43"
+sourceHash: "8315589578f0"
 ---
 
 CVR kör dina C#-skript som WebAssembly-moduler i den inbyggda körmiljön Wasmtime. CCK kompilerar skripten med NativeAOT-verktygskedjan från förhandsversionen av .NET 10 och med WASI SDK 25. Klienten läser in en modul per innehållsrot, alltså en per värld, prop eller avatar. Världar har tillgång till hela API:et. Props och avatarer har tillgång till en mindre del som saknar stöd för att skapa objekt, ändra globala inställningar och använda världstjänster.
 
 Hela avsnittet utgår från CCK 4.0.3-Preview.2-WASM (WASM-modul 0.0.86) och spelbygget public-scripting 2026-11-28 (bygge 27001621).
 
-> WASM-innehåll fungerar redan på grenen public-scripting. WASM-versionen av CCK som bygger innehållet testas fortfarande i en sluten grupp. Planen är att WASM ska ersätta Lua-skriptningen i CVR. Både de tillgängliga API:erna och verktygskedjan ändras fortfarande mellan CCK-utgåvorna.
+> WASM-innehåll fungerar redan på grenen public-scripting, som följer den stabila utgåvan, och på public-nightly. WASM-versionen av CCK som bygger innehållet testas fortfarande i en sluten grupp. Planen är att WASM ska ersätta Lua-skriptningen i CVR. Både de tillgängliga API:erna och verktygskedjan ändras fortfarande mellan CCK-utgåvorna.
 
 ## Skript för världar, props och avatarer
 

@@ -3,14 +3,14 @@ title: WASM 脚本
 description: 介绍 ChilloutVR 如何通过 Wasmtime 在沙箱中以 WebAssembly 模块运行 C# 脚本，并提供架构、脚本编写、权限、API 参考和示例的入口。
 tags: [wasm, scripting]
 source: "WasmScripting (Assembly-CSharp.dll)"
-sourceHash: "9d900d0b3b43"
+sourceHash: "8315589578f0"
 ---
 
 CVR 在内嵌的 Wasmtime 运行时中以 WebAssembly 模块运行你的 C# 脚本。CCK 用 .NET 10 预览版的 NativeAOT 工具链和 WASI SDK 25 编译这些脚本，客户端为每个内容根对象加载一个模块，也就是每个世界、道具或角色各一个。世界脚本能用完整的 API。道具和角色能用的接口较少，不包含对象创建、全局设置和世界服务。
 
 本栏目以 CCK 4.0.3-Preview.2-WASM（WASM 模块 0.0.86）和 2026-11-28 的游戏版本 public-scripting（构建号 27001621）为准。
 
-> 目前，WASM 内容已能在 public-scripting 分支上运行，用来构建这些内容的 WASM CCK 仍在封闭测试。CVR 计划用 WASM 取代 Lua 脚本，目前 API 范围和工具链仍会随 CCK 版本变化。
+> 目前，WASM 内容已能在跟随稳定版的 public-scripting 分支和 public-nightly 分支上运行，用来构建这些内容的 WASM CCK 仍在封闭测试。CVR 计划用 WASM 取代 Lua 脚本，目前 API 范围和工具链仍会随 CCK 版本变化。
 
 ## 世界、道具和角色脚本
 

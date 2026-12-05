@@ -3,7 +3,7 @@ title: "CVR Material Driver"
 description: "Sætter materialeegenskaber på en eller flere Renderer-komponenter ud fra felter, du kan animere, med op til 16 materialer pr. komponent."
 tags: [cck, components, rendering, materials, animation]
 source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
-sourceHash: "9410722ae6a9"
+sourceHash: "832fd6a703a7"
 ---
 
 CVR Material Driver giver dig 16 pladser, hver med fire float-værdier, du kan animere. Du binder hver plads til én egenskab på ét materiale på en Renderer. På den måde kan en animation styre et enkelt materiale på et mesh, selv om flere af dets materialer bruger samme shader.
@@ -43,6 +43,10 @@ I `Start` finder spillet materialet til hver opgave én gang ved at slå det del
 Ved hvert `Update` får hver tilbageværende opgave værdierne fra sin plads. Spillet skriver kun, hvis en værdi har ændret sig. For `Float` tæller kun ændringer i X.
 
 Spillet skriver direkte til Renderer-komponentens delte materiale og opretter derfor ingen særskilt kopi for hver Renderer via `Renderer.materials`. Ændringen ses også på andre Renderer-komponenter i samme indhold, hvis de bruger det samme materiale.
+
+:::note[Kommer i public-nightly]
+Fra og med build 26961388 (2026-11-27) giver spillet ikke længere hver indlæst avatar og prop sin egen kopi af hvert materiale. Den eksperimentelle indstilling `ExperimentalContentFilterMinimalInstancing` er slået til som standard. Når den er slået til, kopierer spillet kun et materiale, hvis materialet bruger en render texture, hvis indholdet har et Lua- eller WASM-script, eller hvis indholdsfilteret hos den spiller, der ser indholdet, erstatter materialets shadere. Alle andre materialer deles af alle indlæste kopier af den samme avatar eller prop og bruges direkte fra bundlen. Fordi Material Driver skriver til det delte materiale, kan værdierne slå igennem på alle kopier af avataren eller proppen i instansen, også dem, hvis Animator ikke styrer værdierne.
+:::
 
 ## Relaterede sider
 

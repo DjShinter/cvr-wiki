@@ -3,7 +3,7 @@ title: "OSC 얼굴 추적"
 description: "OSC 파라미터가 Animator와 얼굴 추적 버퍼에 함께 전달되는 방식과 ChilloutVR의 OSC 모듈이 인식하는 눈, 눈썹, 입, 턱, 혀의 Unified Expressions 파라미터 전체 목록을 다룹니다."
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "4ad5836c138a"
+sourceHash: "8ac23679be27"
 ---
 
 `/avatar/parameters/<Name>`으로 보낸 OSC float 값은 아바타 Animator의 파라미터 큐와 얼굴 추적의 파라미터 큐에 모두 들어갑니다. 얼굴 추적에 OSC 눈 또는 입 추적 모듈을 사용 중이라면 이 문서에 나온 이름을 Animator에 선언하지 않아도 얼굴 추적이 동작합니다. OSC의 `int`와 `bool` 값은 Animator 파라미터만 갱신합니다. OSC 눈 및 입 추적 모듈은 인식할 수 있는 파라미터를 5초 동안 받지 못하면 데이터가 없다고 보고합니다.
@@ -119,3 +119,7 @@ Animator 파라미터는 부호를 포함한 원래 float 값을 그대로 받�
 ## OSCQuery에 공개되는 파라미터
 
 OSC 서버가 바인딩되면 `OSCAvatarModule.SetupOSCQuery`가 아바타의 모든 파라미터를 `/avatar/parameters/...` 아래에 공개합니다. 현재 눈 추적 모듈이 OSC 모듈이면 `v2/`가 붙은 눈 파라미터(`v2/EyeLeftX`, `v2/EyeLidRight`, `v2/PupilDiameterRight` 등)도 추가합니다. 입 추적도 같은 방식으로 처리되며, 아바타의 Animator에 해당 이름이 선언되어 있지 않아도 추가됩니다. 덕분에 아바타 제작자가 모든 표정을 미리 선언하지 않아도 원격 OSCQuery 클라이언트가 표준 `/avatar/parameters/` 채널을 통해 얼굴 추적 데이터를 보낼 수 있습니다.
+
+:::note[public-nightly에 추가 예정]
+27002562 빌드(2026-11-29)부터 게임은 `/tracking/face/v1`에서 OSC 메시지 하나로 얼굴 추적 데이터를 받을 수도 있습니다. 메시지의 유일한 인수는 정확히 102바이트인 blob입니다. Unified Expressions 표정마다 1바이트를 쓰며, 0부터 255까지의 값을 0부터 1까지의 범위에 대응시킵니다. OSC 눈 추적 모듈은 처음 26바이트를 읽고 OSC 입 추적 모듈은 나머지 76바이트를 읽습니다. 길이가 102바이트가 아닌 blob은 무시합니다. OSCQuery는 현재 아바타의 이름을 읽기 전용 문자열로 제공하는 `/avatar/name`과 읽기 전용 bool인 `/avatar/avatarfullfacetracking`도 공개합니다. 아바타가 얼굴 추적을 지원하고, 이름에 `v2/`가 붙은 동기화 파라미터가 없으며, OSC 눈 추적 모듈이나 입 추적 모듈이 실행 중이면 이 bool 값이 참입니다. 데이터를 보내는 앱은 이 값을 읽어 blob을 보낼지 `/avatar/parameters/` 채널을 사용할지 결정할 수 있습니다.
+:::

@@ -2,7 +2,7 @@
 title: クイックスタート
 description: '最初の CVR WASM スクリプトを書いてビルドし、実行して「Hello, world!」をログに出力します。'
 tags: [wasm, quickstart, tutorial]
-sourceHash: "88e0e1fe22df"
+sourceHash: "75bf8356393a"
 ---
 
 この手順では、CVR の WASM スクリプトを一から作って動かします。CCK Wasm パッケージをインストールし、コンテンツのルートに `CCKWasmProjectDescriptor` を追加したら、「Hello, world!」をログに出力する `WasmBehaviour` を書いてビルドし、アップロードします。Unity でスクリプトを書いたことがあれば、5 分もかかりません。
@@ -13,7 +13,7 @@ CVR CCK に対応するバージョンの Unity を使い、プロジェクト�
 
 ## 提供状況
 
-WASM スクリプトは public-scripting ブランチのゲーム内ですでに動作します。ただし、ビルドに必要な WASM 対応 CCK は、現在も招待制のクローズドテスト中です。将来的には、この仕組みが CVR の Lua スクリプティングに代わる予定です。
+WASM スクリプトは、安定版リリースに追随する public-scripting ブランチと public-nightly ブランチのゲーム内ですでに動作します。ただし、ビルドに必要な WASM 対応 CCK は、現在も招待制のクローズドテスト中です。将来的には、この仕組みが CVR の Lua スクリプティングに代わる予定です。
 
 ## 手順 1：スクリプトを作成する
 

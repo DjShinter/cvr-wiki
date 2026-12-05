@@ -3,7 +3,7 @@ title: "CVR Material Driver"
 description: "Steuert Materialeigenschaften an einem oder mehreren Renderern über animierbare Slots für bis zu 16 Materialien pro Komponente."
 tags: [cck, components, rendering, materials, animation]
 source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
-sourceHash: "9410722ae6a9"
+sourceHash: "832fd6a703a7"
 ---
 
 Der CVR Material Driver bietet dir 16 animierbare Slots mit je vier Float-Werten. Du bindest jeden Slot an eine Eigenschaft eines Materials am Renderer. So kannst du per Animation gezielt ein Material eines Meshs steuern, auch wenn mehrere Materialien denselben Shader verwenden.
@@ -43,6 +43,10 @@ In `Start` ermittelt das Spiel einmalig das Material jedes Eintrags. Dazu greift
 Bei jedem `Update` erhält jeder verbleibende Eintrag die Werte seines Slots. Das Spiel schreibt erst, wenn sich ein Wert geändert hat. Bei `Float` zählt nur eine Änderung in Kanal X.
 
 Das Spiel schreibt direkt in das gemeinsam genutzte Material des Renderers. Ein Zugriff über `Renderer.materials` würde dagegen für jeden gesteuerten Renderer eine eigene Kopie erzeugen. Die Änderung wirkt deshalb auch auf andere Renderer im selben Inhalt, die dieses Material verwenden.
+
+:::note[Demnächst in public-nightly]
+Seit Build 26961388 (2026-11-27) legt das Spiel Materialkopien für geladene Avatare und Props nur noch bei Bedarf an. Ist die experimentelle Einstellung `ExperimentalContentFilterMinimalInstancing` aktiv, wie es standardmäßig der Fall ist, kopiert das Spiel ein Material nur dann, wenn es eine Render-Textur verwendet, der Inhalt ein Lua- oder WASM-Skript enthält oder der Inhaltsfilter des Betrachters die Shader des Materials ersetzt. In allen anderen Fällen verwenden alle geladenen Kopien desselben Avatars oder Props das gemeinsam genutzte Material aus dem Bundle. Weil der Material Driver in dieses gemeinsam genutzte Material schreibt, können die vom Animator einer einzigen Kopie gesteuerten Werte auf allen Kopien des Avatars oder Props in der Instanz sichtbar werden.
+:::
 
 ## Siehe auch
 

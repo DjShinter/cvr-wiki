@@ -3,7 +3,7 @@ title: "OSC フェイストラッキング"
 description: "OSC の値が Animator とフェイストラッキング用バッファーの両方に書き込まれる仕組みと、ChilloutVR の OSC モジュールが認識する Unified Expressions の全パラメーター（目、眉、口、顎、舌）を紹介します。"
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "4ad5836c138a"
+sourceHash: "8ac23679be27"
 ---
 
 `/avatar/parameters/<Name>` に送信した OSC の浮動小数点値は、アバターの Animator 用とフェイストラッキング用の 2 つのパラメーターキューに入ります。目や口のトラッキングに OSC モジュールを使っていれば、Animator に宣言していなくても、このページにある名前でフェイストラッキングを動かせます。OSC の `int` と `bool` は Animator パラメーターだけを更新します。目と口の OSC モジュールは、認識できるパラメーターが 5 秒間届かないと、データを報告しなくなります。
@@ -119,3 +119,7 @@ Animator パラメーターには、元の符号付きの浮動小数点値が�
 ## OSCQuery で公開されるパラメーター
 
 OSC サーバーがバインドされると、`OSCAvatarModule.SetupOSCQuery` はアバターの全パラメーターを `/avatar/parameters/...` 以下に公開します。目のトラッキングに OSC モジュールを使っている場合は、`v2/` 付きの目のパラメーター（`v2/EyeLeftX`、`v2/EyeLidRight`、`v2/PupilDiameterRight` など）も追加します。口にも同じ仕組みがあり、どちらも Animator に該当する名前が宣言されていなくても公開されます。クリエイターがすべての表情を宣言していなくても、別の OSCQuery クライアントから標準の `/avatar/parameters/` 経由でフェイストラッキングのデータを送れます。
+
+:::note[public-nightly で追加予定]
+ビルド 27002562（2026-11-29）以降では、フェイストラッキングのデータを `/tracking/face/v1` 宛ての OSC メッセージ 1 通で送ることもできます。引数はちょうど 102 バイトのブロブ 1 つだけです。Unified Expressions の表情 1 つにつき 1 バイトを使い、0 から 255 の値を 0 から 1 に対応させます。目の OSC モジュールは先頭の 26 バイトを、口の OSC モジュールは残りの 76 バイトを読み取ります。102 バイト以外のブロブは無視されます。OSCQuery には、現在のアバター名を読み取り専用の文字列として返す `/avatar/name` と、読み取り専用の真偽値 `/avatar/avatarfullfacetracking` も表示されます。この真偽値は、アバターがフェイストラッキングに対応し、名前が `v2/` で始まる同期パラメーターがなく、目または口の OSC モジュールが動作している場合に真になります。送信側のアプリは、この値を読んでブロブと `/avatar/parameters/` のどちらで送るかを判断できます。
+:::

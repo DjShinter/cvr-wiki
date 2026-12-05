@@ -2,10 +2,12 @@
 title: "Lua-Skripting"
 description: "ChilloutVR führt Lua-Skripte auf Avataren, Props und Welten mit einem angepassten MoonSharp-Interpreter aus. Du bindest sie über die Komponente CVRLuaClientBehaviour ein."
 tags: [lua, overview]
-sourceHash: "7ae2b3412eb7"
+sourceHash: "9eb49572f3dd"
 ---
 
 ChilloutVR führt [Lua](https://lua.org/about.html) mit einem angepassten [MoonSharp](https://moonsharp.org)-Interpreter aus. Mit der Komponente `CVRLuaClientBehaviour` fügst du einem Avatar, Prop oder einer Welt ein Skript hinzu. Jeder Client, der den Inhalt lädt, führt das Skript aus.
+
+Skripte laufen nur für Spieler, die in Steam den Branch public-scripting oder public-nightly ausgewählt haben. public-scripting folgt der stabilen Version. Auf dem Standardbranch public bleiben Lua- und WASM-Skripte deaktiviert.
 
 ## Was ein Skript kann
 

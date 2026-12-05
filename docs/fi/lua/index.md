@@ -2,10 +2,12 @@
 title: "Lua-skriptaus"
 description: "ChilloutVR ajaa avatarien, esineiden ja maailmojen Lua-skriptit muokatulla MoonSharp-tulkilla. Liitä skripti sisältöön CVRLuaClientBehaviour-komponentilla."
 tags: [lua, overview]
-sourceHash: "7ae2b3412eb7"
+sourceHash: "9eb49572f3dd"
 ---
 
 ChilloutVR ajaa [Luaa](https://lua.org/about.html) muokatulla [MoonSharp](https://moonsharp.org)-tulkilla. Liitä skripti avatariin, esineeseen tai maailmaan `CVRLuaClientBehaviour`-komponentilla. Jokainen sisällön lataava peliasiakas ajaa skriptin.
+
+Skriptit toimivat vain pelaajilla, jotka ovat valinneet Steamissa joko vakaata julkaisua seuraavan public-scripting-haaran tai public-nightly-haaran. Oletushaara public ei aja Lua- eikä WASM-skriptejä.
 
 ## Mitä skripti voi tehdä
 
