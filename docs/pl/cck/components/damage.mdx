@@ -1,0 +1,55 @@
+---
+title: "Damage"
+description: "Pozwala zadawać obrażenia w Combat System za pomocą collidera lub systemu cząstek. Obsługuje mnożniki, spadek obrażeń z odległością i obrażenia w czasie."
+tags: [cck, components, gameplay, combat]
+source: "ABI.CCK.Components.Damage (Assembly-CSharp.dll)"
+sourceHash: "635423b43261"
+---
+
+Komponent `Damage` określa, jakie obrażenia zadaje obiekt. Dodaj go do collidera typu trigger, do systemu cząstek z włączonymi kolizjami albo obok komponentu [CVR Damage Raycaster](cvr-damage-raycaster), który go wymaga. Po trafieniu obrażenia otrzyma każdy cel z punktami zdrowia, czy to gracz w [Combat System](combat-system), czy obiekt z [Object Health](object-health).
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Pola
+
+| Nazwa | Typ | Wartość domyślna | Opis |
+|---|---|---|---|
+| `damageType` | `DamageType` | `Stack` | Określa, do której puli trafiają obrażenia. Zobacz typy poniżej. |
+| `damageAmount` | `float` | `10` | Obrażenia zadawane raz przy kontakcie. Wartość ujemna leczy. |
+| `damageOverTimeAmount` | `float` | `0` | Obrażenia na sekundę. |
+| `damageOverTimeDuration` | `float` | `0` | Przez tyle sekund od zetknięcia cel otrzymuje obrażenia w czasie. |
+| `damageOverTimeContact` | `bool` | `false` | Dodatkowo nalicza obrażenia w każdej klatce, dopóki trigger pozostaje w kontakcie z celem. |
+| `healthMultiplier` | `float` | `1` | Mnożnik obrażeń odejmowanych od punktów zdrowia. |
+| `armorMultiplier` | `float` | `1` | Mnożnik obrażeń zadawanych pancerzowi. |
+| `shieldMultiplier` | `float` | `1` | Mnożnik obrażeń zadawanych tarczy. |
+| `enableFalloff` | `bool` | `false` | Zmniejsza obrażenia w miarę wzrostu odległości. |
+| `falloffDistance` | `float` | `5` | Odległość, przy której krzywa spadku osiąga koniec. |
+| `falloffCurve` | `AnimationCurve` | liniowo od 1 do 0 | Mnożnik odczytany z krzywej dla `distance / falloffDistance`. |
+| `falloffEffectDamageOverTime` | `bool` | `false` | Uwzględnia odległość także przy obrażeniach w czasie. |
+
+### Typy obrażeń
+
+| Wartość | Efekt |
+|---|---|
+| `Stack` (0) | Obrażenia trafiają najpierw w tarczę, potem w pancerz i na końcu w punkty zdrowia. Każda pula ma własny mnożnik. |
+| `Shield` (1) | Tylko tarcza. |
+| `Armor` (2) | Tylko pancerz. |
+| `Health` (3) | Tylko punkty zdrowia. |
+
+## Działanie
+
+Komponent `Damage` przechowuje parametry obrażeń. Za ich naliczanie odpowiada komponent `Health` celu (Combat System lub Object Health). Szuka on `Damage` na colliderze lub systemie cząstek za pomocą `GetComponentInParent` i stosuje odczytane parametry.
+
+| Zdarzenie | Efekt |
+|---|---|
+| Wejście w trigger | Zadaje raz `damageAmount` obrażeń. Dodatkowo uruchamia obrażenia w czasie na `damageOverTimeDuration` sekund, jeśli `damageOverTimeAmount` jest różne od zera. |
+| Pozostawanie w triggerze | Gdy `damageOverTimeContact` jest włączone, w każdej klatce zadaje `damageOverTimeAmount * deltaTime` obrażeń. |
+| Kolizja cząstki | Cząstki, które zetkną się z celem, zadają obrażenia w miejscu kolizji. |
+
+Spadek obrażeń zależy od odległości między źródłem a celem, ograniczonej do `falloffDistance`. Gdy celem jest Combat System, gra bierze pod uwagę pozycję lokalnego gracza.
+
+Powalony cel nie otrzymuje obrażeń. W Combat System gracze z twojej drużyny mogą cię zranić tylko wtedy, gdy włączono ostrzał sojuszniczy.
+
+## Powiązane
+
+Do wystrzeliwania pocisków z tym komponentem zwykle używa się [Gun Controller](gun-controller). Kod znajdziesz w `ABI.CCK.Components.Damage` i `ABI.CCK.Scripts.Health` w `Assembly-CSharp.dll`.

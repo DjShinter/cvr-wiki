@@ -1,0 +1,36 @@
+---
+title: "CVR Material Updater"
+description: "Zapisuje prędkość liniową i kątową CVR we właściwościach shadera materiału komponentu Renderer na tym samym obiekcie."
+tags: [cck, components, rendering, materials]
+source: "ABI.CCK.Components.CVRMaterialUpdater (Assembly-CSharp.dll)"
+sourceHash: "fd5c19284b86"
+---
+
+CVR Material Updater zapisuje ruch obiektu w dwóch wektorach shadera, `_CVR_Velocity` i `_CVR_Angular_Velocity`, w materiale komponentu Renderer na tym samym GameObject. Użyj go, gdy shader ma reagować na ruch.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+W `Start` komponent szuka komponentu [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) na swoim obiekcie. Jeśli go nie znajdzie, nic nie robi.
+
+## Pola
+
+| Nazwa | Typ | Wartość domyślna | Opis |
+|---|---|---|---|
+| `updateType` | `UpdateType` | `Update` | `Update` (0) działa co klatkę i dzieli wynik przez `Time.deltaTime`. `FixedUpdate` (1) działa co krok fizyki i dzieli wynik przez `Time.fixedDeltaTime`. |
+
+## Właściwości shadera
+
+| Właściwość | Wartość |
+|---|---|
+| `_CVR_Velocity` | `(lastPosition - position) / deltaTime`, w jednostkach świata na sekundę. Zwróć uwagę na znak. Wektor prowadzi od bieżącej pozycji do poprzedniej. |
+| `_CVR_Angular_Velocity` | Różnica wartości `rotation.eulerAngles` od ostatniego kroku, w stopniach, bez dzielenia przez czas. Przejście kątów Eulera przez granicę zakresu (np. z 359 na 0) daje duży skok wartości. |
+
+Komponent zapisuje oba wektory przez `Renderer.material.SetVector`, więc Renderer dostaje własną instancję materiału. Zadeklaruj je w shaderze jako właściwości typu `float4`. W pierwszym kroku poprzednia pozycja to początek układu współrzędnych, więc tuż po przywołaniu obiektu możesz dostać jedną dużą wartość.
+
+## Powiązane
+
+Zobacz [CVR Material Driver](cvr-material-driver) i [CVR Global Shader Updater](cvr-global-shader-updater).
+
+## Źródło
+
+`ABI.CCK.Components.CVRMaterialUpdater` w `Assembly-CSharp.dll`.

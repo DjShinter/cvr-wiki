@@ -1,0 +1,112 @@
+---
+title: "CVR Wheel Hub Controller"
+description: "Kontroler pojazdu, który na podstawie sygnałów sterowania wyznacza moment napędowy, moment hamujący i kąt skrętu dla komponentów CVR Wheel Controller."
+tags: [cck, components, vehicles, physics]
+source: "ABI.CCK.Components.CVRWheelHubController (Assembly-CSharp.dll)"
+sourceHash: "59521a06318b"
+---
+
+CVR Wheel Hub Controller steruje jazdą pojazdu na podstawie sygnałów sterowania. Dodaj go do obiektu głównego pojazdu obok Rigidbody i przypisz komponenty [CVR Wheel Controller](cvr-wheel-controller). Kontroler odczytuje sygnały z własnych pól albo z domyślnego sterowania pojazdem, gdy ktoś zajmie siedzenie. Przekazuje kołom moment napędowy, moment hamujący i kąt skrętu. W pojazdach takich jak czołgi możesz włączyć skręcanie różnicowe.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Konfiguracja komponentów
+
+| Nazwa | Typ | Opis |
+|---|---|---|
+| `rigidBody` | `Rigidbody` | Bryła sztywna pojazdu. Prędkość jazdy do przodu to składowa jej prędkości wzdłuż osi wyznaczającej przód kontrolera. |
+| `wheels` | `List<CVRWheelController>` | Koła obsługiwane przez kontroler. W `Start` rejestruje się on w każdym z nich. |
+
+## Ustawienia jazdy
+
+| Nazwa | Typ | Wartość domyślna | Opis |
+|---|---|---|---|
+| `motorTorque` | `float` | `200` | Maksymalny moment napędowy na koło, skalowany przez `torqueCurve`. |
+| `brakeTorque` | `float` | `200` | Moment hamujący przy pełnym sygnale hamowania. |
+| `maxSpeedForward` | `float` | `20` | Teoretyczna prędkość maksymalna do przodu w m/s. Służy do wyznaczania współczynnika prędkości. |
+| `maxSpeedReverse` | `float` | `20` | Teoretyczna prędkość maksymalna do tyłu w m/s. |
+| `steeringRange` | `float` | `30` | Kąt skrętu w stopniach na postoju. |
+| `steeringRangeAtMaxSpeed` | `float` | `10` | Kąt skrętu przy prędkości maksymalnej. Kontroler interpoluje kąt według współczynnika prędkości. |
+| `reverseForward` | `bool` | `false` | Przy sterowaniu i obliczaniu prędkości traktuje ujemny kierunek lokalnej osi Z jako przód (biała strzałka znacznika pomocniczego). |
+| `torqueCurve` | `AnimationCurve` | patrz niżej | Krzywa, z której kontroler odczytuje mnożnik momentu na podstawie współczynnika prędkości (od 0 do 1). |
+
+Domyślna krzywa momentu napędowego w CCK ma klatki kluczowe (0, 0.25), (0.75, 1) i (1, 0). Na postoju daje jedną czwartą momentu, przy trzech czwartych prędkości maksymalnej daje pełny moment, a przy prędkości maksymalnej moment spada do zera. Żeby wyznaczyć współczynnik do odczytu z krzywej, kontroler dzieli `|forwardSpeed|` przez `maxSpeedForward` lub `maxSpeedReverse` i ogranicza wynik do przedziału od 0 do 1.
+
+### Skrzynia biegów (tylko CCK)
+
+Komponent w CCK 4.0.2 zapisuje też przy serializacji `enableGearbox`, `gears` (każdy `CVRWheelHubControllerGear` ma `maxSpeed`, `torque`, `shiftUpRatio` = `0.8`, `shiftDownRatio` = `0.2`), `shiftTime` (`0.1`), `mirrorGearsToReverse`, `automaticShifting` (`true`) i `desiredGear`. W obecnej kompilacji gry `CVRWheelHubController` nie ma pól skrzyni biegów, więc te ustawienia jeszcze nie działają w grze.
+
+## Sygnały sterowania
+
+| Nazwa | Typ | Opis |
+|---|---|---|
+| `inputAccelerate` | `float` | Od -1 do 1. Wartości ujemne powodują jazdę do tyłu. |
+| `inputBrake` | `float` | Od 0 do 1. |
+| `inputSteering` | `float` | Od -1 (w lewo) do 1 (w prawo). |
+| `useDefaultCarControls` | `bool` | Gdy lokalny gracz zajmuje pierwsze siedzenie kierowcy, kontroler odczytuje domyślne sterowanie pojazdem. Od sygnału przyspieszania odejmuje sygnał hamowania i zapisuje wynik w `inputAccelerate`. Sygnał skrętu trafia do `inputSteering`, a sygnał hamulca ręcznego do `inputBrake`. |
+
+Możesz też podawać sygnały sterowania z animacji, z [CVR Interactable](cvr-interactable) lub ze skryptu WASM przez komponent Animator (patrz [Sterowanie ze skryptu WASM](#from-a-wasm-script)).
+
+## Skręcanie różnicowe
+
+| Nazwa | Typ | Wartość domyślna | Opis |
+|---|---|---|---|
+| `useSkidSteering` | `bool` | `false` | Pojazd skręca dzięki różnicy w napędzie lewych i prawych kół. Koła skrętne pozostają ustawione na wprost. |
+| `lowSkidSteeringSpeed` | `float` | `5` | Poniżej tej prędkości pojazd skręca łagodniej, a współczynnik sztywności tarcia bocznego każdego koła zbliża się do jego wartości `skidSteerSidewaysFriction`. |
+| `useBrakeTurning` | `bool` | `false` | Podczas skrętu w trakcie jazdy kontroler hamuje koła po wewnętrznej stronie zakrętu zamiast odwracać kierunek ich napędu. |
+
+Kontroler dzieli koła na lewe i prawe według flagi `isOnLeftSide`. Każdy sygnał hamowania zeruje moment napędowy i podaje pełne `brakeTorque` na wszystkie koła.
+
+## Dodatkowe ustawienia
+
+| Nazwa | Typ | Wartość domyślna | Opis |
+|---|---|---|---|
+| `counterInputBrake` | `bool` | `false` | Powyżej 0,1 m/s sygnał przyspieszania przeciwny do kierunku jazdy powoduje hamowanie. |
+| `usePassiveBraking` | `bool` | `false` | Przy całkowitym braku sygnałów sterowania koła z hamulcami otrzymują moment `passiveBrakingTorque * (1 - speedFactor)` (co najmniej 1% momentu). |
+| `passiveBrakingTorque` | `float` | `200` | Moment hamowania pasywnego. |
+| `debugWASDSteering` | `bool` | `false` | Pozwala sterować klawiszami W, A, S, D i spacją. Działa tylko w trybie Play w edytorze. |
+
+## Zwykłe skręcanie
+
+Gdy skręcanie różnicowe jest wyłączone, kontroler ustawia poniższe wartości w każdym kroku fizyki.
+
+| Koło | Wartość |
+|---|---|
+| Skrętne | `inputSteering * currentSteerRange * steerMultiplier` |
+| Napędzane | `acceleration * torqueCurve(speedFactor) * motorTorque` podczas przyspieszania |
+| Z hamulcem | `inputBrake * brakeTorque` podczas hamowania |
+
+Przy braku sygnałów sterowania moment napędowy i hamujący wynoszą zero, chyba że działa hamowanie pasywne. Koła od razu przekazują te wartości do swoich colliderów.
+
+## Metody
+
+| Składowa | Opis |
+|---|---|
+| `GetForwardSpeed()` | Ostatnio wyznaczona prędkość wzdłuż osi jazdy w m/s (ujemna przy jeździe do tyłu). |
+| `GetSpeedFactor()` | Bieżący współczynnik prędkości, od 0 do 1. |
+| `GetGrounded()` | Zwraca `true`, jeśli którekolwiek koło dotyka podłoża. |
+| `TrySetControlSeat(seat)` | Siedzenie wywołuje tę metodę, żeby zgłosić się jako siedzenie kierowcy. Kontroler przypisuje pierwsze zgłoszone siedzenie. |
+| `RemoveControlSeat(seat)` | Usuwa przypisanie siedzenia kierowcy, jeśli wskazujesz właśnie to siedzenie. |
+
+Aby przekazywać odczyty prędkości z kontrolera do parametrów komponentu Animator, użyj [CVR Parameter Stream](cvr-parameter-stream).
+
+## Sterowanie ze skryptu WASM [#from-a-wasm-script]
+
+Gra nie udostępnia w WASM funkcji powiązanych z `CVRWheelHubController` ani `CVRWheelController`. Moduł WASM w CCK też nie zawiera tych klas, więc skrypt odwołujący się do któregokolwiek z tych typów się nie skompiluje. Nie możesz bezpośrednio ustawić `inputAccelerate` ani odczytać wyniku `GetForwardSpeed()`. Skrypt na tym samym rekwizycie lub w tym samym świecie może jednak współpracować z pojazdem na poniższe sposoby, sprawdzone w obecnej kompilacji gry.
+
+| Cel | Jak to zrobić |
+|---|---|
+| Podawanie sygnałów sterowania | Steruj polami `inputAccelerate`, `inputSteering` i `inputBrake` przez animację opartą na parametrach komponentu Animator. Następnie ustawiaj te parametry ze skryptu przez `Animator.SetFloat`. Animator musi należeć do tej samej zawartości co skrypt. |
+| Odczyt prędkości i kontaktu z podłożem | Dodaj wpis [CVR Parameter Stream](cvr-parameter-stream) taki jak WheelHubController Current Speed, WheelHubController Speed Factor lub WheelHubController Is Grounded, który zapisuje wartość w parametrze komponentu Animator. Odczytaj ją przez `Animator.GetFloat`. |
+| Włączanie i wyłączanie kontrolera | Pobierz go jako zwykły komponent przez `GetComponent<MonoBehaviour>()` lub `GetComponents<MonoBehaviour>()` i ustaw `enabled`. Gra przekazuje go skryptowi jako `MonoBehaviour`, czyli najbliższy typ bazowy dostępny przez powiązania WASM. `ToString()` zwraca nazwę obiektu, a po niej pełną nazwę typu, więc możesz odróżnić kontroler od innych skryptów. |
+| Samodzielne sterowanie kołami | `WheelCollider` jest w pełni dostępny przez powiązania WASM (`motorTorque`, `brakeTorque`, `steerAngle`, `rpm`, `isGrounded`, `GetGroundHit`, `GetWorldPose`). Najpierw wyłącz CVR Wheel Hub Controller, bo włączony kontroler w każdym kroku fizyki nadpisuje moment napędowy, moment hamujący i kąt skrętu swoich kół. |
+
+Skrypty nie mają dostępu do domyślnego sterowania pojazdem. Kontroler odczytuje je z menedżera sterowania gry, a `CVR.CVRInput` nie pozwala odczytywać ani zapisywać sygnałów przyspieszania, hamowania i skrętu pojazdu. Gra zachowuje kontroler tylko na rekwizytach i w światach, więc nie możesz użyć go na awatarze.
+
+## Powiązane komponenty
+
+Zobacz [CVR Wheel Controller](cvr-wheel-controller) i [CVR Parameter Stream](cvr-parameter-stream).
+
+## Źródło
+
+Komponent to `ABI.CCK.Components.CVRWheelHubController` w `Assembly-CSharp.dll`.

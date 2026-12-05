@@ -1,0 +1,44 @@
+---
+title: "CVR Pointer"
+description: "Oznacza transformację jako wskaźnik interakcji, który uruchamia wyzwalacze ustawień zaawansowanych awatara, wyzwalacze przełączników, obiekty interaktywne i kontakty."
+source: "ABI.CCK.Components.CVRPointer (Assembly-CSharp.dll)"
+sourceHash: "9796a4c8069d"
+---
+
+CVR Pointer oznacza GameObject jako obiekt, który może uruchamiać wyzwalacze. Nadaj mu typ `type` i wartość `value`. Wyzwalacz lub obiekt interaktywny z tym typem na liście zareaguje, gdy wskaźnik wejdzie w jego obszar, będzie w nim przebywał lub z niego wyjdzie.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+Na jednym obiekcie GameObject może być tylko jeden CVR Pointer (`DisallowMultipleComponent`). Edytor rysuje go jako małą niebieską kulę.
+
+## Pola
+
+| Nazwa | Typ | Wartość domyślna | Opis |
+|---|---|---|---|
+| `type` | `string` | | Dowolna etykieta. Wyzwalacze mają listy dozwolonych typów wskaźników i reagują tylko na pasujące wskaźniki. |
+| `value` | `float` | `0` | Wartość przekazywana przez wskaźnik. Wyzwalacze i odbiorniki kontaktu mogą ją odczytać. Możesz ją animować, a gra uwzględni zmiany z animacji. |
+
+## Działanie
+
+W grze komponent zmienia postać. W `Start` gra zastępuje go co najmniej jednym nadajnikiem kontaktu (`PointerToContact.Create`). Każdy nadajnik ma typ `type` i przekazuje wartość `value` wskaźnika.
+
+Kształt nadajnika zależy od pozostałych komponentów na tym obiekcie GameObject. Jeśli jest kolider, nadajnik przyjmuje jego kształt, a gra wyłącza kolider, o ile nie potrzebuje go inny komponent. Bez kolidera gra używa małego nadajnika punktowego. Jeśli jest Particle System, jego cząstki działają jako wskaźnik za pośrednictwem puli dwóch kulistych nadajników o promieniu `0.5`. Gdy wskaźnik znajduje się w hierarchii [CVR Spawnable](cvr-spawnable), jego właściciel jest powiązany z tym rekwizytem.
+
+Przy każdej zmianie `value`, na przykład przez animację, wskaźnik przekazuje nową wartość do swoich nadajników. Właściwości `OwnerId` i `SourceContentType` uzupełnia gra podczas tworzenia wskaźnika. Zostaw je bez zmian.
+
+:::caution[MagicaCloth]
+Inspector CCK pokazuje błąd, jeśli komponent MagicaCloth znajduje się na tym samym obiekcie GameObject co wskaźnik albo na którymś z jego obiektów nadrzędnych. Wskaźnik może wtedy działać nieprawidłowo.
+:::
+
+## Komponenty korzystające ze wskaźników
+
+| Komponent | Jak korzysta ze wskaźników |
+|---|---|
+| [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) | Filtruje wskaźniki według dozwolonych typów. |
+| [CVR Toggle State Trigger](cvr-toggle-state-trigger) | Tak samo filtruje wskaźniki w interakcjach opartych na przełącznikach. |
+| [CVR Spawnable Trigger](cvr-spawnable-trigger) | Tak samo filtruje wskaźniki zmieniające synchronizowane wartości rekwizytu. |
+| [CVR Interactable](cvr-interactable) | Wyzwalacze wskaźników mogą reagować tylko na elementy z listy `allowedPointer`. |
+
+## Powiązane
+
+Kod komponentu to `ABI.CCK.Components.CVRPointer` i `NAK.Contacts.PointerToContact` w `Assembly-CSharp.dll`. Zobacz też [CVR Interactable](cvr-interactable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) i [CVR Toggle State Trigger](cvr-toggle-state-trigger).

@@ -1,0 +1,67 @@
+---
+title: "CVR Material Data Provider"
+description: "Co klatkę przekazuje macierze transformacji, bufory siatki, bufory wierzchołków po deformacji szkieletowej lub tekstury renderowania do właściwości materiałów albo slotów UAV."
+tags: [cck, components, rendering, shaders]
+source: "ABI.CCK.Components.CVRMaterialDataProvider (Assembly-CSharp.dll)"
+sourceHash: "f052645b63ef"
+---
+
+`CVRMaterialDataProvider` przekazuje shaderowi dane, do których ten zwykle nie ma dostępu, na przykład macierze transformacji, surowe bufory wierzchołków lub indeksów albo teksturę renderowania. Używa do tego właściwości materiału lub slotu UAV z zapisem z dostępem swobodnym. Dodaj go do listy w [CVR Render Controller](cvr-render-controller), który uruchomi go w każdej klatce.
+
+<Badge text="Whitelisted: Avatars, Props" variant="success" />
+
+## Pola
+
+| Nazwa | Typ | Domyślnie | Opis |
+|----------------------|------------------------|----------------|-----------------------------------------------------------------------------------|
+| `dataMode` | `DataMode` | `TransformWorldToLocal` | Rodzaj przekazywanych danych. W panelu Inspector to Data Source Type. |
+| `dataType` | `DataType` | `ReadOnly` | Powiązanie z materiałem tylko do odczytu albo z UAV do odczytu i zapisu. W panelu Inspector to Type of Access. |
+| `uavSlot` | `UAVslot` | `U2` | Rejestr UAV używany, gdy `dataType` ma wartość `ReadWrite`. W panelu Inspector to UAV Register. |
+| `shaderPropertyName` | `string` | `_ShaderData` | Właściwość materiału, do której trafiają dane. |
+| `materials` | `Material[]` | pusta tablica | Materiały, do których trafiają dane. Puste wpisy są usuwane. |
+| `transforms` | `Transform[]` | pusta tablica | Obiekty Transform używane w trybach macierzowych. |
+| `Renderer` | `Renderer` | brak | Źródło siatki dla trybów buforów siatki (`MeshRenderer` z `MeshFilter` albo `SkinnedMeshRenderer`). |
+| `smr` | `SkinnedMeshRenderer` | brak | Źródło dla trybów bufora wierzchołków po deformacji szkieletowej. |
+| `rt` | `RenderTexture` | brak | Źródło dla `RenderTextureData`. |
+| `BufferSize`, `StrideSize` | `int` | `0` | Dane wyłącznie do debugowania. |
+
+Pola `dataMode`, `dataType` i `uavSlot` nie obsługują klatek kluczowych, więc nie możesz ich animować.
+
+### DataMode
+
+| Wartość | Liczba całkowita | Przekazywane dane |
+|-------------------------------------------|-----|-----------------------------------------------------------------------------|
+| `TransformWorldToLocal` | 0 | Macierz `worldToLocalMatrix` każdego obiektu Transform, zebrana w tablicy macierzy. |
+| `TransformLocalToWorld` | 1 | Macierz `localToWorldMatrix` każdego obiektu Transform, zebrana w tablicy macierzy. |
+| `MeshVertexBuffer` | 2 | Pierwszy bufor wierzchołków siatki jako surowy bufor. |
+| `MeshIndexBuffer` | 3 | Bufor indeksów siatki jako surowy bufor. |
+| `SkinnedMeshRendererVertexBuffer` | 4 | Bufor wierzchołków `smr` po deformacji szkieletowej, aktualizowany co klatkę. |
+| `SkinnedMeshRendererPreviousVertexBuffer` | 5 | Bufor wierzchołków `smr` po deformacji szkieletowej z poprzedniej klatki. |
+| `RenderTextureData` | 6 | `rt` jako tekstura (tylko do odczytu) lub jako zasób z zapisem z dostępem swobodnym (do odczytu i zapisu). |
+| `LastFrameTransformWorldToLocal` | 7 | Jak w trybie 0, ale z macierzami z poprzedniej klatki. |
+| `LastFrameTransformLocalToWorld` | 8 | Jak w trybie 1, ale z macierzami z poprzedniej klatki. |
+
+### DataType
+
+| Wartość | Efekt |
+|-------------|---------------------------------------------------------------------------------------|
+| `ReadOnly` | Wiąże bufor lub teksturę z właściwością `shaderPropertyName` na każdym materiale. |
+| `ReadWrite` | Wiąże bufor lub teksturę ze slotem `uavSlot` jako zasób z zapisem z dostępem swobodnym (od `U2` do `U7`). |
+
+Tryby macierzowe i `SkinnedMeshRendererPreviousVertexBuffer` pomijają `dataType` i zawsze zapisują dane we właściwości materiału.
+
+## Działanie
+
+W grze za konfigurację i aktualizację tego komponentu odpowiada wyłącznie `CVRRenderController`, który ma go na swojej liście. Podczas konfiguracji komponent sprawdza źródło danych. Jeśli brakuje źródła dla wybranego trybu (komponentu Renderer lub siatki, `smr` albo `rt`), komponent zostaje usunięty.
+
+Tryby buforów siatki i wierzchołków po deformacji szkieletowej ustawiają na siatce lub komponencie Renderer flagę surowego bufora, aby umożliwić powiązanie bufora. Jeśli chcesz zachować współdzielony zasób siatki bez zmian, dodaj komponent Renderer do `renderersToInstantiate` w kontrolerze. Tryb `RenderTextureData` włącza zapis z dostępem swobodnym dla `rt`, jeśli jest wyłączony, co powoduje ponowne utworzenie tekstury.
+
+Jeśli awatara używa gracz lokalny, tryby deformacji szkieletowej ustawiają `updateWhenOffscreen` na `smr`, by aktualizować bufor również wtedy, gdy siatka jest poza kadrem. Tryb pobierający dane po deformacji szkieletowej z poprzedniej klatki co klatkę kopiuje bufor wierzchołków do jednego z dwóch buforów, na przemian.
+
+## Zobacz też
+
+Zobacz [CVR Render Controller](cvr-render-controller), [CVR Blitter](cvr-blitter) i [CVR Material Driver](cvr-material-driver).
+
+## Źródło
+
+`ABI.CCK.Components.CVRMaterialDataProvider` w `Assembly-CSharp.dll` oraz `ABI.CCK.Components.CCK_CVRMaterialDataProviderEditor` w `Assembly-CSharp-Editor.dll`.

@@ -1,0 +1,26 @@
+---
+title: "CVR Portal Marker"
+description: "Przy wczytaniu twojego świata umieszcza stały portal do innego świata wskazanego przez GUID."
+source: "ABI.CCK.Components.CVRPortalMarker (Assembly-CSharp.dll)"
+sourceHash: "09df69ef6297"
+---
+
+Umieść CVR Portal Marker w swoim świecie i podaj GUID innego świata. Gdy twój świat się wczyta, gra otworzy w miejscu znacznika stały portal do wskazanego świata.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Pola
+
+| Nazwa | Typ | Opis |
+|---|---|---|
+| `worldGUID` | `string` | GUID świata docelowego. Znajdziesz go w komponencie [CVR Asset Info](cvr-asset-info) tego świata. |
+
+## Działanie
+
+W `Start` gra wywołuje `CVRPortalManager.CreateWorldPortal`, przekazując transformację znacznika i `worldGUID`. Używa domyślnego typu i wersji portalu. Portal przejmuje pozycję i obrót znacznika.
+
+Żeby ułatwić ustawienie znacznika, edytor rysuje u jego podstawy druciany sześcian w kolorze magenta, a metr wyżej drucianą kulę. Obie figury skalują się wraz ze znacznikiem.
+
+## Powiązane
+
+Komponent to `ABI.CCK.Components.CVRPortalMarker` w `Assembly-CSharp.dll`. Zobacz też [CVR Asset Info](cvr-asset-info), [CVR World](cvr-world) i [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), starszy znacznik postumentów awatarów.

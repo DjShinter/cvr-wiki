@@ -1,0 +1,93 @@
+---
+title: "CVR Spawnable"
+description: "Główny komponent rekwizytu. Ustawia wysokość przywołania, dostęp do interakcji oraz synchronizację wartości i transformacji obiektów podrzędnych."
+source: "ABI.CCK.Components.CVRSpawnable (Assembly-CSharp.dll)"
+sourceHash: "60014696e11b"
+---
+
+Każdy rekwizyt ma CVR Spawnable na głównym obiekcie. Ten komponent określa, na jakiej wysokości pojawia się przywołany rekwizyt i kto może z nim wchodzić w interakcję. Przechowuje też wartości zmiennoprzecinkowe i transformacje obiektów podrzędnych synchronizowane przez sieć.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+Oznaczenie powyżej może dziwić na stronie komponentu rekwizytu. Na głównym obiekcie rekwizytu komponent opisuje zawartość, więc gra zawsze go zachowuje. Reguła filtra zawartości dotyczy tylko dodatkowych komponentów `CVRSpawnable`. Gra dopuszcza je w światach, gdzie służą jako rekwizyty osadzone w świecie, i usuwa je wszędzie indziej. Gdy dodasz komponent, CCK dodaje też [CVR Asset Info](cvr-asset-info) typu `Spawnable`, jeśli go brakuje.
+
+## Pola
+
+| Nazwa | Typ | Wartość domyślna | Opis |
+|---|---|---|---|
+| `spawnHeight` | `float` | `0` | Wysokość nad podłożem, na której pojawia się rekwizyt. Po zaznaczeniu rekwizytu gizmo rysuje linię w dół do okręgu na podłożu. |
+| `useAdditionalValues` | `bool` | `false` | Włącza w Inspectorze sekcję synchronizowanych wartości i transformacji obiektów podrzędnych. |
+| `syncValues` | `List<CVRSpawnableValue>` | pusta lista | Synchronizowane wartości zmiennoprzecinkowe, opisane niżej. |
+| `propPrivacy` | `PropPrivacy` | `everyone` | `everyone` (`1`) lub `owner` (`2`). |
+| `subSyncs` | `List<CVRSpawnableSubSync>` | pusta lista | Transformacje obiektów podrzędnych, których pozycja i obrót są synchronizowane. |
+| `spawnableType` | `SpawnableType` | `StandaloneSpawnable` | Pole ukryte. `StandaloneSpawnable` (`0`) oznacza samodzielny rekwizyt, a `WorldSpawnable` (`1`) rekwizyt osadzony w świecie. |
+| `preGeneratedInstanceId` | `string` | pusty ciąg | Pole ukryte. Stały identyfikator instancji rekwizytu osadzonego w świecie. |
+
+## Limit synchronizacji
+
+Inspector w CCK dopuszcza równowartość 40 synchronizowanych wartości (`CVRCommon.SPAWNABLE_BIT_LIMIT`). Każda synchronizowana wartość zajmuje 1 jednostkę limitu, a każda synchronizowana oś obiektu podrzędnego zajmuje `precision / 4`, czyli 1 dla `Full`, 0,5 dla `Half` i 0,25 dla `Quarter`. Sumę dla osi obiektów podrzędnych CCK zaokrągla w górę. Przyciski dodawania znikają, gdy łączna suma przekroczy 39. Jeśli obniżysz precyzję synchronizacji transformacji, zmieścisz w tym samym limicie więcej osi.
+
+Gra dopuszcza maksymalnie 160 wpisów na liście synchronizowanych wartości i 160 wpisów na liście synchronizowanych transformacji. Jeśli któraś lista przekroczy limit, gra odrzuci całą tę listę. Wpisy transformacji z nieprawidłową precyzją gra pomija przy synchronizacji.
+
+## Synchronizowane wartości
+
+Każdy wpis w `syncValues` to `CVRSpawnableValue`.
+
+| Nazwa | Typ | Wartość domyślna | Opis |
+|---|---|---|---|
+| `name` | `string` | | Etykieta. [CVR Parameter Stream](cvr-parameter-stream) i inne komponenty używają jej do wyszukania wartości. |
+| `startValue` | `float` | `0` | Wartość w chwili przywołania. |
+| `updatedBy` | `UpdatedBy` | `None` | Opcjonalne źródło automatycznej aktualizacji, opisane niżej. |
+| `updateMethod` | `UpdateMethod` | `Override` | Sposób zastosowania wartości ze źródła. Dostępne metody to `Override` (`1`), `AddToDefault` (`2`), `AddToCurrent` (`3`), `SubtractFromDefault` (`4`), `SubtractFromCurrent` (`5`), `MultiplyWithDefault` (`6`) i `DefaultDividedByCurrent` (`7`). |
+| `animator` | `Animator` | | Komponent Animator, do którego trafia wartość. |
+| `animatorParameterName` | `string` | | Parametr, do którego trafia wartość. Puste pole lub `-none-` wyłącza zapis. Gra wykrywa typ parametru (Float, Int, Bool lub Trigger) w `Start`. |
+
+W `updatedBy` możesz wybrać jedno z poniższych źródeł.
+
+| Grupa | Wartości |
+|---|---|
+| Czas | `SystemTime` (1), `WorldTime` (2) |
+| Pozycja gracza, który przywołał rekwizyt | `SpawnerPositionX` (3), `SpawnerPositionY` (4), `SpawnerPositionZ` (5), `SpawnerDistance` (6) |
+| Kierunki spojrzenia i ułożenia dłoni gracza, który przywołał rekwizyt | `SpawnerLookDirectionX/Y/Z` (7-9), `SpawnerLeftHandDirectionX/Y/Z` (10-12), `SpawnerRightHandDirectionX/Y/Z` (13-15) |
+| Sterowanie gracza, który przywołał rekwizyt | `SpawnerLeftGrip` (16), `SpawnerRightGrip` (17), `SpawnerLeftTrigger` (18), `SpawnerRightTrigger` (19) |
+| Sterowanie gracza trzymającego rekwizyt | `OwnerLeftGrip` (20), `OwnerRightGrip` (21), `OwnerLeftTrigger` (22), `OwnerRightTrigger` (23), `OwnerCurrentGrip` (24), `OwnerCurrentTrigger` (25), `OwnerOppositeGrip` (26), `OwnerOppositeTrigger` (27) |
+
+Czas i źródła `Spawner*` oblicza tylko klient gracza, który przywołał rekwizyt. Źródła `Owner*` wymagają komponentu [CVR Pickup Object](cvr-pickup-object) na głównym obiekcie rekwizytu. Twój klient oblicza te wartości, dopóki nikt inny nie trzyma rekwizytu. Gdy puścisz rekwizyt, wartości `OwnerCurrentGrip` używające `Override` wracają do `0`.
+
+## Synchronizacja obiektów podrzędnych
+
+Każdy wpis w `subSyncs` to `CVRSpawnableSubSync`.
+
+| Nazwa | Typ | Wartość domyślna | Opis |
+|---|---|---|---|
+| `transform` | `Transform` | | Transformacja obiektu podrzędnego do synchronizacji. |
+| `syncedValues` | `SyncFlags` | wszystkie sześć osi | Dostępne flagi to `TransformX` (2), `TransformY` (4), `TransformZ` (8), `RotationX` (16), `RotationY` (32) i `RotationZ` (64). |
+| `precision` | `SyncPrecision` | `Full` | Na każdą oś przypada `Quarter` (1 bajt), `Half` (2 bajty) lub `Full` (4 bajty). |
+| `syncBoundary` | `float` | `0.5` | Przy `Half` i `Quarter` współrzędne pozycji lokalnej są ograniczone symetrycznie względem zera do tej wartości. |
+
+Po zaznaczeniu rekwizytu gizmo rysuje zakres każdej transformacji synchronizowanej ze zmniejszoną precyzją jako sześcian wokół obiektu nadrzędnego. Sześcian jest niebieski, gdy obiekt podrzędny mieści się w środku, i czerwony, gdy jest poza nim.
+
+## Działanie w grze
+
+W `Start` gra dodaje [CVR Shared Physics Controller](cvr-shared-physics-controller), jeśli go brakuje, i rejestruje rekwizyt. Następnie przywraca wszystkim synchronizowanym wartościom ich `startValue`, wyszukuje komponent do chwytania na głównym obiekcie i komponenty mocowania na obiektach podrzędnych, po czym stosuje początkowy stan sieciowy.
+
+Podczas działania komponent udostępnia też `ownerId`, `guid`, `instanceId`, `customData`, `SpawnedByMe`, `SpawnedByFriend`, `ContentType` (zawsze `Spawnable`) i poniższe metody.
+
+| Metoda | Opis |
+|---|---|
+| `SetValue(int index, float value)` | Ustawia synchronizowaną wartość lokalnie. |
+| `GetValue(int index)` | Zwraca bieżącą wartość lub `0` dla nieprawidłowego indeksu. |
+| `UpdateValueIfNecessary(string name, float value)` | Ustawia wszystkie synchronizowane wartości o pasującym `animatorParameterName`. Działa tylko u gracza, który przywołał rekwizyt. |
+| `IsMine()` | Zwraca prawdę, jeśli to ty przywołałeś rekwizyt. |
+| `IsSyncedByMe()` | Zwraca prawdę, jeśli trzymasz rekwizyt albo jeden z jego komponentów mocowania powinien być synchronizowany przez twojego klienta. |
+| `CheckTransformInSync(Transform t)` | Zwraca prawdę, jeśli `t` jest na liście synchronizowanych transformacji obiektów podrzędnych. |
+| `Delete()` | Zgłasza żądanie usunięcia rekwizytu. |
+| `AnimEventDestroyProp`, `AnimEventDestroyThis` | Zdarzenia animacji, które usuwają rekwizyt. |
+
+## Powiązane
+
+Zobacz [CVR Asset Info](cvr-asset-info), [CVR Spawnable Trigger](cvr-spawnable-trigger), [CVR Pickup Object](cvr-pickup-object) i [Spawnable Pickup Marker](spawnable-pickup-marker).
+
+## Źródło
+
+Kod to `ABI.CCK.Components.CVRSpawnable`, `ABI.CCK.Components.CVRSpawnableValue` i `ABI.CCK.Components.CVRSpawnableSubSync` w `Assembly-CSharp.dll`. Za Inspector odpowiada `ABI.CCK.Components.CCK_CVRSpawnableEditor` w `Assembly-CSharp-Editor.dll`.

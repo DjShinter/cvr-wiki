@@ -1,0 +1,61 @@
+---
+title: "CVR Spawnable Trigger"
+description: "Odpowiednik Advanced Avatar Trigger dla rekwizytów. Zmienia synchronizowane wartości rekwizytu, gdy wskaźnik wchodzi w obszar wyzwalacza, przebywa w nim lub go opuszcza."
+source: "ABI.CCK.Components.CVRSpawnableTrigger (Assembly-CSharp.dll)"
+sourceHash: "5f4c63654b60"
+---
+
+CVR Spawnable Trigger wyznacza obszar, w którym zmienia się synchronizowana wartość komponentu [CVR Spawnable](cvr-spawnable), gdy [CVR Pointer](cvr-pointer) wchodzi w ten obszar, pozostaje w nim lub go opuszcza. To odpowiednik [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) dla rekwizytów. Jeśli znasz wyzwalacze awatarów, tutaj ustawisz je podobnie.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+Wyzwalacz wymaga komponentu CVR Spawnable na tym samym obiekcie GameObject albo na obiekcie nadrzędnym. Wartość do zmiany wskazujesz przez jej indeks na liście `syncValues` tego komponentu.
+
+## Pola
+
+| Nazwa | Typ | Wartość domyślna | Opis |
+|---|---|---|---|
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Wymiary prostopadłościennego obszaru wyzwalacza, gdy nie ma kolidera. |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | Przesunięcie obszaru wyzwalacza. |
+| `settingIndex` | `int` | `-1` | W trybie prostym wskazuje synchronizowaną wartość, która ma się zmienić po wejściu wskaźnika. |
+| `settingValue` | `float` | `0` | W trybie prostym określa, jaką wartość zapisać. |
+| `useAdvancedTrigger` | `bool` | `false` | Włącza opisane niżej listy zadań i filtr typów wskaźników. |
+| `allowedTypes` | `string[]` | pusta lista | W trybie zaawansowanym określa typy wskaźników, które uruchamiają wyzwalacz. Liczy się tylko pierwszych 16 typów. Pusta lista dopuszcza dowolny wskaźnik. |
+| `allowParticleInteraction` | `bool` | `false` | Pozwala cząstkom ze wskaźnikiem uruchamiać wyzwalacz. |
+| `enterTasks` | `List<CVRSpawnableTriggerTask>` | pusta lista | W trybie zaawansowanym uruchamia te zadania, gdy wskaźnik wchodzi w obszar. |
+| `exitTasks` | `List<CVRSpawnableTriggerTask>` | pusta lista | W trybie zaawansowanym uruchamia te zadania, gdy wskaźnik opuszcza obszar. |
+| `stayTasks` | `List<CVRSpawnableTriggerTaskStay>` | pusta lista | W trybie zaawansowanym uruchamia te zadania w każdej klatce, gdy wskaźnik jest w obszarze. |
+| `sampleDirection` | `SampleDirection` | `XPositive` | Kierunek osi używany przez zadania `SetFromPosition` podczas pobytu wskaźnika w obszarze. Dostępne wartości to `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive` i `ZNegative`. |
+
+### Zadania przy wejściu i wyjściu
+
+| Nazwa | Typ | Wartość domyślna | Opis |
+|---|---|---|---|
+| `settingIndex` | `int` | `-1` | Synchronizowana wartość do zmiany. |
+| `settingValue` | `float` | `0` | Wartość, której używa metoda aktualizacji. |
+| `delay` | `float` | `0` | Czas oczekiwania przed wykonaniem zadania, w sekundach. |
+| `holdTime` | `float` | `0` | Liczba sekund, przez które wskaźnik musi pozostać w obszarze, żeby zadanie się uruchomiło. |
+| `updateMethod` | `UpdateMethod` | `Override` | `Override` (1) ustawia wartość, `Add` (2) i `Subtract` (3) zmieniają ją o `settingValue`, `Toggle` (4) przełącza między `0` i `settingValue`, a `SetFromPointer` (5) kopiuje `value` wskaźnika. |
+
+### Zadania podczas pobytu w obszarze
+
+| Nazwa | Typ | Wartość domyślna | Opis |
+|---|---|---|---|
+| `settingIndex` | `int` | `-1` | Synchronizowana wartość do zmiany. |
+| `minValue` | `float` | `0` | Dolna granica dla `SetFromPosition` lub zmiana na sekundę dla `Add` i `Subtract`. |
+| `maxValue` | `float` | `1` | Górna granica dla `SetFromPosition`. |
+| `updateMethod` | `UpdateMethod` | `SetFromPosition` | `SetFromPosition` (1) interpoluje liniowo między minimum a maksimum na podstawie pozycji wskaźnika wzdłuż `sampleDirection`. `Add` (2) i `Subtract` (3) zmieniają wartość o `minValue` na sekundę, `SetFromDistance` (4) korzysta z odległości wskaźnika, a `SetFromPointer` (5) kopiuje `value` wskaźnika. |
+
+## Działanie
+
+W `Start` gra wyłącza komponent i zastępuje go odbiornikiem kontaktu (`TriggerToContact.Create`). Jeśli na obiekcie GameObject jest kolider, odbiornik przyjmuje jego kształt, a gra wyłącza kolider, o ile nie potrzebuje go inny komponent. Bez kolidera używa obszaru wyznaczonego przez `areaOffset` i `areaSize`. Klasa po stronie gry ma te same pola co `CVRTrigger`.
+
+W trybie prostym (z wyłączonym `useAdvancedTrigger`) wejście wskaźnika w obszar jedynie nadpisuje synchronizowaną wartość o indeksie `settingIndex` wartością `settingValue`. W trybie zaawansowanym listy zadań przy wejściu, wyjściu i podczas pobytu działają zgodnie z tabelami powyżej, a `allowedTypes` określa, które wskaźniki mogą je uruchomić.
+
+Wartość zmienia się tylko wtedy, gdy gra uzna, że twój klient prawdopodobnie ma kontrolę nad stanem rekwizytu. Tak jest, gdy trzymasz lub synchronizujesz rekwizyt, do którego należy wskaźnik, gdy wskaźnik jest na twoim awatarze albo gdy wskaźnik ze świata trafia w rekwizyt, który synchronizujesz. Jeśli podczas testu wyzwalacz nie reaguje, najpierw sprawdź te warunki.
+
+Po zaznaczeniu wyzwalacza edytor rysuje jego obszar w kolorze cyjanowym i pokazuje strzałkami kierunek próbkowania. Jeśli lista zadań wykonywanych w obszarze zawiera tylko zadania `SetFromDistance`, zamiast prostopadłościanu rysuje kulę.
+
+## Powiązane
+
+Kod to `ABI.CCK.Components.CVRSpawnableTrigger`, `ABI.CCK.Components.CVRTrigger` i `NAK.Contacts.TriggerToContact` w `Assembly-CSharp.dll`. Zobacz też [CVR Spawnable](cvr-spawnable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) i [CVR Pointer](cvr-pointer).

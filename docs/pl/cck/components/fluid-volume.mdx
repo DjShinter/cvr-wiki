@@ -1,0 +1,53 @@
+---
+title: "Fluid Volume"
+description: "Wyznacza obszar cieczy w kształcie prostopadłościanu lub kuli, z określoną gęstością i opcjonalnym nurtem. Pozwala graczom pływać, a komponentom Physics Influencer uwzględniać wyporność."
+tags: [cck, components, physics]
+source: "ABI.CCK.Components.FluidVolume (Assembly-CSharp.dll)"
+sourceHash: "72edf24a98e4"
+---
+
+Fluid Volume wypełnia prostopadłościan lub kulę wodą albo inną cieczą o podanej przez ciebie gęstości. Obiekty z komponentami Rigidbody i [Physics Influencer](physics-influencer) unoszą się w cieczy i płyną z nurtem. Gracze po wejściu do cieczy zaczynają pływać.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+Pamiętaj, że filtr zawartości rekwizytów może usunąć graczowi komponent Fluid Volume z rekwizytu.
+
+## Pola
+
+| Nazwa | Typ | Wartość domyślna | Opis |
+|---|---|---|---|
+| `volumeType` | `VolumeType` | `Box` | `Box` (1) lub `Sphere` (2). |
+| `extend` | `Vector2` | `(10, 10)` | Tylko prostopadłościan. Szerokość wzdłuż lokalnej osi X i długość wzdłuż lokalnej osi Z. |
+| `depth` | `float` | `5` | W prostopadłościanie to wysokość wzdłuż lokalnej osi Y, a w kuli promień. |
+| `placeFromCenter` | `bool` | `false` | Tylko prostopadłościan. Przy `false` górna ściana znajduje się na wysokości obiektu GameObject, a ciecz sięga od niej w dół. Przy `true` obiekt wyznacza środek prostopadłościanu. |
+| `density` | `float` | `1` | Gęstość cieczy w kg/l (dla wody `1`). Przy obliczaniu siły wyporu gra mnoży ją przez 1000. |
+| `streamType` | `StreamType` | `Directional` | W trybie `Directional` (1) cała ciecz płynie w tym samym kierunku. W trybie `Outwards` (2) ciecz płynie na zewnątrz od pozycji obiektu GameObject. |
+| `streamAngle` | `float` | `0` | Tylko tryb Directional. Kąt w stopniach wokół lokalnej osi Y. Wartość `0` oznacza kierunek lokalnej osi +Z. |
+| `streamStrength` | `float` | `0` | Siła nurtu. Dla obiektów z Physics Influencer gra mnoży ją przez objętość zanurzonej części obiektu. Wartość ujemna odwraca kierunek nurtu. |
+| `splashParticleSystem` | `ParticleSystem` | brak | Gdy obiekt wpływa do obszaru cieczy, emituje jedną cząstkę w jego pozycji. Gra ustala `startSize` na podstawie obwiedni obiektu. |
+
+## Działanie
+
+W metodzie `Start` komponent sam tworzy potomny obiekt GameObject o nazwie `FluidTrigger` na warstwie 4 (Water) i dodaje do niego collider typu trigger. Dla prostopadłościanu tworzy `BoxCollider` o wymiarach `(extend.x, depth, extend.y)`. Zależnie od `placeFromCenter` jego środek pokrywa się z pozycją obiektu nadrzędnego albo jest przesunięty w dół o połowę głębokości. Dla kuli komponent tworzy `SphereCollider` o promieniu `depth`. Skaluje obiekt potomny jednakowo we wszystkich osiach, przyjmując największą składową skali obiektu nadrzędnego, żeby zachować kształt kuli.
+
+Tylko ten collider pełni funkcję triggera obszaru (`IsMainTrigger`). Komponent pomija pozostałe collidery na obiekcie GameObject. Ciecz nie oddziałuje na obiekty, których warstwa lub collidery ignorują kolizje z obszarem.
+
+`IsInside(point)` sprawdza, czy punkt leży wewnątrz kształtu. W prostopadłościanie z wyłączonym `placeFromCenter` wystarczy, że punkt leży poniżej górnej ściany i mieści się w granicach osi X i Z. Głębokość nie ma wtedy znaczenia. `GetStreamForce(position)` dla jednokierunkowego nurtu mnoży jego kierunek przez `streamStrength`, a dla nurtu płynącego na zewnątrz mnoży przez `streamStrength` znormalizowany wektor od pozycji obszaru do podanego punktu.
+
+Wyłączenie obszaru cieczy gra traktuje tak, jakby gracz z niego wypłynął. Jeśli chcesz, żeby dysza albo śruba napędowa działała tylko pod wodą, możesz ograniczyć działanie komponentu [Force Applicator](force-applicator) do wnętrza obszaru Fluid Volume.
+
+## Właściwości shadera
+
+Jeśli obiekt GameObject ma komponent Renderer, gra w każdej klatce ustawia poniższe właściwości za pomocą `MaterialPropertyBlock`, żeby shader wody mógł animować jej powierzchnię zgodnie z nurtem.
+
+| Właściwość | Typ | Wartość |
+|---|---|---|
+| `_StreamDirection` | `Vector` | Kierunek nurtu w układzie współrzędnych świata (dla nurtu jednokierunkowego). |
+| `_StreamStrength` | `Float` | `streamStrength`. |
+| `_StreamTime` | `Float` | Sumuje `streamStrength * deltaTime` na potrzeby przewijania tekstur. |
+
+Podczas rysowania gizma w edytorze te same wartości trafiają do współdzielonego materiału komponentu Renderer. Dzięki temu możesz podejrzeć przepływ bez wchodzenia w tryb Play. Samo gizmo pokazuje obszar cieczy jako półprzezroczysty prostopadłościan lub kulę. Jeśli `streamStrength` jest różne od zera, strzałka wskazuje kierunek nurtu.
+
+## Powiązane
+
+Jeśli chcesz zmienić grawitację na danym obszarze, zobacz [Gravity Zone](gravity-zone). Kod znajdziesz w `ABI.CCK.Components.FluidVolume` w `Assembly-CSharp.dll`.

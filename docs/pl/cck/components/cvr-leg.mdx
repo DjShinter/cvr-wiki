@@ -1,0 +1,80 @@
+---
+title: "CVR Leg"
+description: "Proceduralna noga oparta na Final IK, która wyznacza kroki promieniem, dopasowuje stopę do podłoża i podpiera powiązany Rigidbody."
+tags: [cck, components, ik, locomotion]
+source: "ABI.CCK.Components.CVRLeg (Assembly-CSharp.dll)"
+sourceHash: "1f3e1aeccb43"
+---
+
+CVR Leg to proceduralna noga do chodzących stworzeń i maszyn. Ustawia łańcuch kości za pomocą Final IK, wyznacza położenie stopy promieniem i robi krok, gdy tułów za bardzo się oddali. Może też podpierać Rigidbody za pośrednictwem [CVR Movement Driver](cvr-movement-driver).
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Pola konfiguracji
+
+| Nazwa | Typ | Domyślnie | Opis |
+|-------------------|-------------------|---------|-------------|
+| `Segments` | `List<Transform>` | pusta lista | Łańcuch IK w kolejności od biodra do stopy. Trafia do solvera `CCDIK` w `Awake`. |
+| `HasFoot` | `bool` | `false` | Traktuje ostatni segment jako stopę i dopasowuje ją do podłoża po obliczeniu IK. |
+| `FootThickness` | `float` | `0` | Unosi cel IK nad punktem trafienia wzdłuż osi stopy skierowanej w górę. |
+| `layerMask` | `LayerMask` | brak | Warstwy uwzględniane przy rzutowaniu promieni do wyznaczania kroków i podparcia. Promienie pomijają Collidery z włączonym Is Trigger. |
+| `LinkedRigidBody` | `Rigidbody` | brak | Rigidbody, którego prędkość służy do stawiania stopy z wyprzedzeniem. |
+
+## Pola kroku
+
+| Nazwa | Typ | Domyślnie | Opis |
+|---------------------------|------------------|-----------------|-------------|
+| `LegForce` | `float` | `10000` | Maksymalna siła skierowana w górę, działająca na sterowany Rigidbody, gdy stopa opiera się o podłoże i noga nie robi kroku. |
+| `StepAreaOffset` | `Vector3` | `Vector3.down` | Lokalne przesunięcie od nasady nogi do spoczynkowego położenia stopy. Wyznacza też kierunek promienia, a jego długość określa wysokość tułowia nad podłożem. |
+| `StepAreaRadius` | `float` | `0.5` | Jak daleko stopa może oddalić się od położenia spoczynkowego, zanim noga zrobi następny krok. |
+| `StepSpeed` | `float` | `5` | Postęp kroku na sekundę. Im większa wartość, tym szybszy krok. |
+| `StepHeight` | `float` | `0.25` | Maksymalna wysokość kroku w metrach. |
+| `YOffset` | `AnimationCurve` | patrz opis | Łuk kroku. W `Awake` komponent zastępuje zapisaną krzywą punktami `(0,0) (0.5,1) (1,0)`, więc zapisana krzywa nie ma wpływu na ruch. |
+| `minDelay` | `float` | `0.2` | Najkrótszy odstęp w sekundach między dwoma krokami tej nogi. |
+| `footRotationSpeed` | `float` | `10` | Szybkość obrotu stopy w kierunku normalnej do podłoża. |
+| `SpeedCompensationFactor` | `float` | `0.1` | Mnożnik prędkości `LinkedRigidBody` przy wyznaczaniu celu następnego kroku. |
+| `BipedalMode` | `bool` | `false` | Noga robi krok również wtedy, gdy odległość stopy od nowego punktu na podłożu przekracza 25% `StepAreaRadius`. Dzięki temu chód na dwóch nogach jest bardziej zwarty. |
+
+## Pola koordynacji nóg
+
+| Nazwa | Typ | Opis |
+|---------------|----------|-------------|
+| `OppositSide` | `CVRLeg` | Ta noga czeka z rozpoczęciem kroku, aż wskazana noga skończy swój krok. |
+| `NeighbourA` | `CVRLeg` | Ta sama blokada dla sąsiedniej nogi. |
+| `NeighbourB` | `CVRLeg` | Ta sama blokada dla drugiej sąsiedniej nogi. |
+
+## Pola celu zewnętrznego
+
+| Nazwa | Typ | Opis |
+|------------------------|-------------|-------------|
+| `useTargetLocation` | `bool` | Wyłącza automatyczne kroki i kieruje nogę do `inputTargetLocation`. |
+| `inputTargetLocation` | `Transform` | Cel IK, gdy `useTargetLocation` jest włączone, na przykład animowany Transform. |
+| `outputTargetLocation` | `Transform` | W trybie automatycznym trafia do bieżącego celu IK w każdym kroku symulacji fizyki. Możesz do niego przypiąć efekty, które mają podążać za stopą. |
+
+## Działanie
+
+W każdym `FixedUpdate` noga rzutuje promień od nasady w kierunku wyznaczonym przez sumę `StepAreaOffset` i przeskalowanej prędkości. Zasięg promienia to maksymalnie czterokrotność długości przesunięcia. Gdy bieżący cel stopy jest oddalony od wyznaczonego położenia o więcej niż `StepAreaRadius`, noga zaczyna krok w stronę punktu trafienia. Czeka, jeśli ta lub powiązana noga jest w trakcie kroku albo od poprzedniego kroku minęło mniej niż `minDelay`.
+
+Podczas kroku cel przesuwa się liniowo z poprzedniego położenia do nowego, a iloczyn `YOffset` i `StepHeight` unosi go po łuku. Gdy `HasFoot` jest włączone, po obliczeniu IK komponent obraca jeszcze stopę w stronę wygładzonej normalnej do podłoża.
+
+[CVR Movement Driver](cvr-movement-driver) wywołuje `ApplyForce` na każdej ze swoich nóg. Noga, która stoi na podłożu i nie robi kroku, pcha tułów do góry z siłą do `LegForce`. Regulator PID dąży do tego, by punkt trafienia promienia był w odległości równej długości `StepAreaOffset`.
+
+[CVR Parameter Stream](cvr-parameter-stream) może odczytać `LegIsOnGround` z nogi znajdującej się wyżej w jego hierarchii.
+
+## Metody
+
+| Składowa | Opis |
+|----------------------------|-------------|
+| `isStepping` | Wartość prawdziwa w trakcie kroku. |
+| `IsFootOnGround()` | Zwraca wartość prawdziwą, gdy krok się skończył i stopa opiera się o podłoże. |
+| `SetUseTargetLocation(bool)` | Włącza lub wyłącza `useTargetLocation`, na przykład z poziomu zdarzenia UnityEvent. |
+| `ApplyForce(Rigidbody)` | Przykłada siłę podparcia. Wywołuje ją CVR Movement Driver. |
+| `UpdateIK(Vector3)` | Obsługuje krok. Wywoływana w każdym `FixedUpdate`. |
+
+## Zobacz też
+
+Zobacz [CVR Movement Driver](cvr-movement-driver), [CVR Parameter Stream](cvr-parameter-stream), [CVR IK Angle Limit](cvr-ik-angle-limit) i [CVR IK Hinge Limit](cvr-ik-hinge-limit).
+
+## Źródło
+
+`ABI.CCK.Components.CVRLeg` w `Assembly-CSharp.dll`.

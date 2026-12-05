@@ -1,0 +1,90 @@
+---
+title: "Object Health"
+description: "Dodaje do obiektu GameObject zdrowie, pancerz i tarczę, dzięki czemu może otrzymywać obrażenia od komponentów Damage. Obsługuje regenerację, odradzanie i liczby obrażeń."
+tags: [cck, components, gameplay, combat]
+source: "ABI.CCK.Components.ObjectHealth (Assembly-CSharp.dll)"
+sourceHash: "178e2a1dfd68"
+---
+
+Object Health pozwala zadawać obrażenia dowolnemu obiektowi, na przykład tarczy strzelniczej, skrzyni lub rekwizytowi, który ma się dać zniszczyć. Obiekt otrzymuje obrażenia od komponentów [Damage](damage), może się regenerować i zostaje powalony, gdy jego zdrowie spadnie do zera. W polu Down Behavior ustawisz, co ma się wtedy stać. Możesz przewidzieć zniszczenie obiektu, jego odrodzenie po określonym czasie lub odrodzenie wraz z rundą.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+`ObjectHealth` dziedziczy po klasie bazowej CCK `Health` (`ABI.CCK.Scripts.Health`), z której [Combat System](combat-system) korzysta w przypadku graczy. Poniższe pola dotyczące punktów, regeneracji i interfejsu pochodzą z klasy `Health`.
+
+## Zdrowie, pancerz i tarcza
+
+| Nazwa | Wartość domyślna | Opis |
+|-------|-----------------|------|
+| `referenceID` | nowy GUID | Powstaje w `Reset()`. Przy wczytywaniu gra zastępuje go własnym identyfikatorem przypisanym do instancji. |
+| `healthBaseAmount` | `100` | Punkty zdrowia na początku i po odrodzeniu. |
+| `healthMaxAmount` | `100` | Maksymalna liczba punktów zdrowia. |
+| `healthRegenerationDelay` | `0` | Czas od ostatnich obrażeń do rozpoczęcia regeneracji, w sekundach. |
+| `healthRegenerationRate` | `0` | Punkty zdrowia odzyskiwane na sekundę. `0` wyłącza regenerację. |
+| `healthRegenerationCap` | `0` | Regeneracja kończy się po osiągnięciu tej wartości. |
+| `armorBaseAmount`, `armorMaxAmount` | `0` | Działają jak odpowiednie pola zdrowia, ale dotyczą pancerza. |
+| `armorRegenerationDelay`, `armorRegenerationRate`, `armorRegenerationCap` | `0` | Regeneracja pancerza. |
+| `shieldBaseAmount`, `shieldMaxAmount` | `0` | Działają jak odpowiednie pola zdrowia, ale dotyczą tarczy. |
+| `shieldRegenerationDelay`, `shieldRegenerationRate`, `shieldRegenerationCap` | `0` | Regeneracja tarczy. |
+
+Wszystkie te wartości mają typ `float`. Regeneracja działa wyłącznie poza stanem powalenia.
+
+## Liczby obrażeń (UI)
+
+Dodano w CCK 4.0.2.
+
+| Nazwa | Typ | Wartość domyślna | Opis |
+|-------|-----|-----------------|------|
+| `enableDamageNumbers` | `bool` | `false` | Przy zadaniu obrażeń pokazuje unoszącą się liczbę w miejscu trafienia. |
+| `customDamageNumbers` | `bool` | `false` | Tworzy system cząstek liczb obrażeń osobno dla tego obiektu, z teksturą i kolorami ustawionymi poniżej. |
+| `damageNumberSheet` | `Texture2D` | brak | Arkusz sprite'ów z cyframi. W CCK znajdziesz przykłady `numbers.png` i `numbers_alternative.png` w folderze `Assets/CVR.CCK/Assets/Textures/`. |
+| `damageColor` | `Color` | czerwony | Kolor obrażeń. |
+| `healingColor` | `Color` | zielony | Kolor leczenia (ujemnych obrażeń). |
+
+## Zachowanie po powaleniu
+
+| Nazwa | Typ | Wartość domyślna | Opis |
+|-------|-----|-----------------|------|
+| `downBehavior` | `DownBehavior` | `Destroy` | Określa, co się dzieje, gdy zdrowie spada do zera. |
+| `respawnTime` | `float` | `10` | Czas do odrodzenia w sekundach w trybie `RespawnAfterTime`. |
+| `respawnPoint` | `Transform` | brak | Miejsce, w które obiekt przeniesie się przy odrodzeniu. Jeśli pole jest puste, obiekt pozostanie na miejscu. |
+| `connectedGameInstance` | `GameInstanceController` | brak | Wymagany w trybach zależnych od rundy lub rozgrywki. |
+
+| `DownBehavior` | Efekt |
+|----------------|-------|
+| `Destroy` (0) | Niszczy obiekt GameObject po wywołaniu `Respawn()`. W tym trybie wywołaj `Respawn()` samodzielnie, na przykład z `downEvent`. |
+| `RespawnAfterTime` (1) | Odradza obiekt po upływie `respawnTime` sekund od powalenia. |
+| `RespawnOnRoundStart` (2) | Odradza obiekt, gdy podłączony kontroler rozpocznie rundę. |
+| `RespawnOnRoundEnd` (3) | Odradza obiekt po zakończeniu rundy. |
+| `RespawnOnGameStart` (4) | Odradza obiekt na początku rozgrywki. |
+| `RespawnOnGameEnd` (5) | Odradza obiekt po zakończeniu rozgrywki. |
+| `Manual` (6) | Odradza obiekt tylko wtedy, gdy wywołasz `Respawn()`. |
+
+:::note
+Samo powalenie ustawia stan powalenia i wywołuje `downEvent`. Resztę obsługuje `Respawn()`. Przywraca początkowe wartości zdrowia, pancerza i tarczy, po czym w trybie `Destroy` niszczy obiekt GameObject, a w trybie czasowym i trybach związanych z rundą lub rozgrywką przenosi go do `respawnPoint`. W trybie `Manual` pomija oba te kroki. Na końcu wywołuje `respawnEvent`.
+:::
+
+## Zdarzenia
+
+| Nazwa | Kiedy |
+|-------|-------|
+| `downEvent` | Zdrowie spadło do zera. |
+| `respawnEvent` | Obiekt się odrodził. |
+
+Zdarzenie `damageReceivedEvent` z klasy `Health` jest ukryte w panelu Inspector. Gra wywołuje je, gdy obiekt otrzyma obrażenia o dodatniej wartości. Wszystkie trzy zdarzenia przechodzą kontrolę UnityEvent w filtrze zawartości.
+
+## Metody
+
+| Nazwa | Opis |
+|-------|------|
+| `Respawn()` | Odradza obiekt zgodnie z zasadami opisanymi powyżej. Wywołaj tę metodę z komponentu [CVR Interactable](cvr-interactable) lub z UnityEvent. |
+
+## Uwagi
+
+Dodaj do obiektu collider, ponieważ `Damage` może dotrzeć do niego tylko przez kontakt z wyzwalaczem lub kolizję cząstki. Gra rejestruje też własny `Collider` obiektu, żeby promienie z komponentu [CVR Damage Raycaster](cvr-damage-raycaster) mogły go trafić.
+
+Każdy klient nalicza obrażenia lokalnie.
+
+## Zobacz też
+
+Tryby odradzania związane z rundą lub rozgrywką wymagają komponentu [Game Instance Controller](game-instance-controller). Kod znajduje się w `ABI.CCK.Components.ObjectHealth` i `ABI.CCK.Scripts.Health` w `Assembly-CSharp.dll`.

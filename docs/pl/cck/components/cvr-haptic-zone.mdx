@@ -1,0 +1,58 @@
+---
+title: "CVR Haptic Zone"
+description: "Obszar triggera ze zdarzeniami wejścia, przebywania w strefie i wyjścia, które sterują komponentem CVR Haptic Area Chest."
+tags: [cck, components, haptics, worlds]
+source: "ABI.CCK.Components.CVRHapticZone (Assembly-CSharp.dll)"
+sourceHash: "b269a88031cb"
+---
+
+CVR Haptic Zone to trigger w twoim świecie w kształcie prostopadłościanu lub kuli. Strefa uruchamia wibracje kamizelki, gdy obszar [CVR Haptic Area Chest](cvr-haptic-area-chest) gracza do niej wchodzi, przebywa w niej lub ją opuszcza.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Pola
+
+### Kształt
+
+| Nazwa | Typ | Domyślnie | Opis |
+|-------|-----|-----------|------|
+| `triggerForm` | `TriggerForm` | `Box` | `Box` (1) lub `Sphere` (2). |
+| `center` | `Vector3` | `(0, 0, 0)` | Środek triggera we współrzędnych lokalnych. |
+| `bounds` | `Vector3` | `(1, 1, 1)` | Rozmiar prostopadłościanu. Dla kuli promieniem jest `bounds.x`. |
+
+### Zdarzenia
+
+| Nazwa | Typ | Domyślnie | Opis |
+|-------|-----|-----------|------|
+| `enableOnEnter` | `bool` | `false` | Uruchamia zdarzenie, gdy obszar na klatce piersiowej wchodzi do strefy. |
+| `onEnterIntensity` | `float` | `0.2` | Wartość ustawiana we wszystkich 40 punktach haptycznych przy wejściu. |
+| `enableOnStay` | `bool` | `false` | Uruchamia zdarzenie podczas przebywania obszaru na klatce piersiowej w strefie. |
+| `onStayIntensity` | `float` | `0.2` | Wartość ustawiana w punktach haptycznych znajdujących się w strefie. |
+| `onStayTiming` | `TriggerTiming` | `continuous` | `once` (1), `continuous` (2) lub `random` (3). |
+| `onStayChance` | `float` | `0.1` | W trybie `random` określa prawdopodobieństwo uruchomienia zdarzenia przebywania w strefie w pojedynczym kroku fizyki (od 0 do 1). |
+| `enableOnExit` | `bool` | `false` | Uruchamia zdarzenie, gdy obszar na klatce piersiowej opuszcza strefę. |
+| `onExitIntensity` | `float` | `0.2` | Wartość ustawiana we wszystkich 40 punktach haptycznych przy wyjściu. |
+
+### TriggerTiming
+
+| Wartość | Działanie |
+|---------|-----------|
+| `once` | Ustawia intensywność zdarzenia przebywania w strefie we wszystkich punktach raz, przy wejściu obszaru na klatce piersiowej do strefy. |
+| `continuous` | Ustawia tę intensywność w każdym kroku fizyki podczas przebywania w strefie. |
+| `random` | Ustawia tę intensywność tylko w tych krokach fizyki, w których wylosowana wartość jest mniejsza niż `onStayChance`. |
+
+Domyślnie gra wykonuje 50 kroków fizyki na sekundę, a obszar na klatce piersiowej zmniejsza wartość każdego punktu o `0.05` w każdym kroku. W trybie ciągłym wibracje utrzymują się na stałym poziomie, a po jednorazowym zdarzeniu stopniowo wygasają.
+
+## Działanie
+
+W `Start`, jeśli obiekt GameObject nie ma jeszcze kolidera, gra dodaje `BoxCollider` lub `SphereCollider` jako trigger na podstawie `center` i `bounds`. Zapisuje go w polu `collider`, które istnieje tylko podczas działania gry. Komponent na klatce piersiowej korzysta z tego pola do sprawdzania, czy przebywa w strefie, więc pozwól strefie utworzyć własny kolider.
+
+W edytorze strefa rysuje żółte gizmo w postaci konturu prostopadłościanu lub sfery.
+
+## Powiązane strony
+
+Zobacz [CVR Haptic Area Chest](cvr-haptic-area-chest) i [CVR Pointer](cvr-pointer).
+
+## Źródło
+
+`ABI.CCK.Components.CVRHapticZone` w `Assembly-CSharp.dll`.

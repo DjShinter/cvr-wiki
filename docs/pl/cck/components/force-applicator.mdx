@@ -1,0 +1,36 @@
+---
+title: "Force Applicator"
+description: "Przykłada stałą siłę wzdłuż lokalnego wektora do wskazanego komponentu Rigidbody. Może działać tylko po zanurzeniu w obszarze Fluid Volume."
+tags: [cck, components, physics]
+source: "ABI.CCK.Components.ForceApplicator (Assembly-CSharp.dll)"
+sourceHash: "610e3d2947d0"
+---
+
+Force Applicator popycha obiekt z komponentem Rigidbody w określonym lokalnym kierunku przy każdym kroku fizyki. Użyj go do napędu odrzutowego, dyszy lub śruby napędowej. Po zaznaczeniu Only While Submerged siła działa tylko wtedy, gdy obiekt z Force Applicator znajduje się wewnątrz obszaru [Fluid Volume](fluid-volume).
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Pola
+
+| Nazwa | Typ | Opis |
+|---|---|---|
+| `target` | `Rigidbody` | Komponent Rigidbody, na który działa siła. |
+| `forceVector` | `Vector3` | Kierunek siły w lokalnym układzie współrzędnych tego obiektu GameObject. |
+| `strength` | `float` | Mnożnik wektora `forceVector`. Wartość ujemna odwraca kierunek siły. |
+| `onlyWhenSubmerged` | `bool` | Ogranicza działanie siły do sytuacji, gdy ten obiekt GameObject znajduje się w obszarze Fluid Volume. |
+
+## Działanie
+
+Przy każdym `FixedUpdate` komponent sprawdza, czy przypisano `target` i czy obiekt jest zanurzony lub wyłączono `onlyWhenSubmerged`. Jeśli warunki są spełnione, wywołuje `target.AddForceAtPosition(transform.TransformDirection(forceVector) * strength, transform.position)`. Siła jest przyłożona w pozycji tego obiektu GameObject. Jeśli jej linia działania omija środek masy obiektu docelowego, siła wprawia go też w obrót. Jeśli chcesz uzyskać sam ruch po linii prostej, ustaw komponent tak, żeby siła działała wzdłuż osi przechodzącej przez środek masy.
+
+Komponent ustala, w których obszarach Fluid Volume jest zanurzony obiekt, na podstawie zdarzeń wejścia w trigger i wyjścia z niego. Uwzględnia tylko główny trigger danego obszaru (`FluidVolume.IsMainTrigger`) i w każdym kroku usuwa z listy zniszczone obszary. Jeśli `onlyWhenSubmerged` jest włączone, a na obiekcie GameObject brakuje komponentu Collider, metoda `Start` dodaje `SphereCollider` typu trigger o promieniu `0.0125`. Dzięki temu zdarzenia triggera mogą się uruchamiać.
+
+Force Applicator odpowiada za sam napęd. Jeśli chcesz, żeby obiekt unosił się w cieczy, użyj [Physics Influencer](physics-influencer).
+
+## Gizma
+
+W edytorze żółta linia pokazuje wektor `forceVector` przeskalowany przez `max(strength * 0.001, 0.25)`. W grze żółta strzałka gizma wskazuje kierunek siły. Strzałka odwraca się, gdy `strength` ma wartość ujemną.
+
+## Powiązane
+
+Jeśli chcesz zmienić grawitację dla wszystkiego w danym obszarze, zobacz [Gravity Zone](gravity-zone). Kod znajdziesz w `ABI.CCK.Components.ForceApplicator` w `Assembly-CSharp.dll`.

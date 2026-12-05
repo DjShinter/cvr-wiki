@@ -1,0 +1,38 @@
+---
+title: "CVR Variable Buffer"
+description: "Przechowuje pojedynczą wartość typu float, którą komponenty CVR Interactable, strumienie parametrów i skrypty mogą odczytywać, zapisywać i porównywać."
+source: "ABI.CCK.Components.CVRVariableBuffer (Assembly-CSharp.dll)"
+sourceHash: "e3a57097e014"
+---
+
+CVR Variable Buffer przechowuje pojedynczą wartość typu float na obiekcie GameObject w świecie. Mogą ją odczytywać i zapisywać akcje i operacje [CVR Interactable](cvr-interactable), wpisy [CVR Parameter Stream](cvr-parameter-stream) oraz skrypty Lua. Każdy komponent CVR Interactable odwołujący się do bufora otrzymuje powiadomienia o zmianach wartości.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Pola
+
+| Nazwa | Typ | Wartość domyślna | Opis |
+|---|---|---|---|
+| `defaultValue` | `float` | `0` | Wartość początkowa bufora. |
+
+`defaultValue` to jedyne pole zapisywane przez CCK przy serializacji. Klasa po stronie gry ma dodatkowe pole `value` na bieżącą wartość. Przypisuje mu `defaultValue` podczas wywołania `Start`.
+
+## Działanie
+
+Każdy `CVRInteractable` rejestruje się (`AddInteracteable`) w każdym buforze wskazanym w slotach bufora zmiennych w swoich akcjach lub operacjach. Przy rejestracji bufor usuwa też ze swojej listy komponenty, które już się do niego nie odwołują.
+
+`SetValue(float)` zapisuje nową wartość i wywołuje `OnVariableBufferChange()` na każdym zarejestrowanym komponencie. Częstotliwość powiadomień jest ograniczona. Po wysłaniu powiadomień kolejne wywołania `SetValue` tylko zapisują wartość, dopóki zaplanowane zadanie nie zresetuje flagi. Reset następuje co 0,1 sekundy, a zapisy z tego okresu nie są później zgłaszane. Jeśli chcesz, żeby następne wywołanie `SetValue` przed resetem nie wysłało powiadomienia, wywołaj `SuppressNextUpdate()`. Powiadomienia wrócą po zaplanowanym resecie.
+
+Wpisy [CVR Parameter Stream](cvr-parameter-stream), które wskazują bufor, zapisują w nim wartość w wolniejszym cyklu aktualizacji, mniej więcej dwa razy na sekundę.
+
+## Skrypty
+
+Skrypty klienckie Lua w kontekście świata mają dostęp do tej klasy przez `CVR.CCK`, w tym do `defaultValue`, `value` i `SetValue`.
+
+## Powiązane komponenty
+
+Zobacz [CVR Interactable](cvr-interactable), [CVR Parameter Stream](cvr-parameter-stream) i [CVR Object Sync](cvr-object-sync).
+
+## Źródło
+
+Komponent to `ABI.CCK.Components.CVRVariableBuffer` w `Assembly-CSharp.dll`.

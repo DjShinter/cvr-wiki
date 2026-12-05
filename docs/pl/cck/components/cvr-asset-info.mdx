@@ -1,0 +1,47 @@
+---
+title: "CVR Asset Info"
+description: "Przypisuje identyfikator GUID do awatara, świata lub rekwizytu, żeby serwer wiedział, który rekord zaktualizować przy przesyłaniu zawartości."
+source: "ABI.CCK.Components.CVRAssetInfo (Assembly-CSharp.dll)"
+sourceHash: "eca4433a7cc7"
+---
+
+CVR Asset Info przechowuje identyfikator GUID (`objectId`) używany przy przesyłaniu awatara, świata lub rekwizytu, a także wersje Unity i CCK użyte do kompilacji. CCK dodaje ten komponent automatycznie. Skorzystaj z niego, gdy chcesz przypisać, odłączyć lub skopiować GUID.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+
+CCK oznacza klasę atrybutem `[CVRComponent(ComponentStatus.Deprecated)]` i ukrywa ją w menu Add Component. Komponent nadal jest używany przez `CVRAvatar`, `CVRWorld` i `CVRSpawnable`, które dodają go do swojego obiektu GameObject i ustawiają pole `type`. Na jednym obiekcie GameObject może być tylko jeden taki komponent (`[DisallowMultipleComponent]`). Kod źródłowy nie wskazuje zamiennika.
+
+## Pola
+
+| Nazwa | Typ | Opis |
+|-------|-----|------|
+| `type` | `AssetType` | `Avatar` (1), `World` (2) lub `Spawnable` (3). W edytorze metody `Reset` i `OnValidate` ustawiają tę wartość na podstawie deskryptora na tym samym obiekcie GameObject. |
+| `objectId` | `string` | GUID zasobu. Serwer używa go, żeby ustalić, który rekord zaktualizować przy przesyłaniu. Gra zachowuje `FormerlySerializedAs("guid")` na potrzeby starszych zasobów. |
+| `unityVersion` | `string` | Pole ukryte. W edytorze przyjmuje wartość `Application.unityVersion`. |
+| `cckVersion` | `string` | Pole ukryte. W edytorze przyjmuje wartość wersji zapisanej w informacjach o zasobie przez CCK. |
+| `randomNum` | `string` | Pole ukryte, występuje tylko w CCK. |
+| `localEditorIdentifier` | `string` | Tylko w edytorze. Lokalnie generowany identyfikator, dzięki któremu panel kompilacji rozpoznaje zawartość po wczytaniu sceny. |
+
+W grze `GetVersion()` zamienia `cckVersion` na `CCKVersion`, a `GetUnityVersion()` zwraca `unityVersion`. Gdy to pole jest puste, zwraca `2019.4` lub `2021.3`. Skrypty Lua mogą odczytywać `type`, `objectId`, `unityVersion` i `cckVersion`.
+
+## Inspector
+
+Jeśli komponent nie ma przypisanego identyfikatora, wpisz lub wklej GUID w polu tekstowym, a potem go przypisz. Ostrzeżenie wyjaśnia skutki przypisania. Edytor akceptuje tylko poprawne identyfikatory GUID.
+
+Po przypisaniu Inspector pokazuje aktualny GUID oraz przyciski **Detach** i **Copy**. Przycisk Detach prosi o potwierdzenie, po czym czyści `objectId`. Poprzednia wartość zostaje w polu tekstowym, żeby można było ją zmienić. Przycisk Copy kopiuje GUID do schowka. Przydaje się, gdy chcesz ponownie przesłać ten sam zasób z innego projektu.
+
+## Gdy panel kompilacji odrzuca GUID
+
+Gdy API zawartości zgłasza, że przypisanego GUID nie można użyć, panel kompilacji pokazuje błąd i przycisk do odłączenia identyfikatora w miejscu informacji o zawartości. Od wersji CCK 4.0.3-Preview.2-WASM komunikat rozróżnia dwa przypadki. Jeśli zawartość powiązana z GUID została usunięta, komunikat wskazuje, że GUID usunięto i trzeba go odłączyć, żeby przesłać zawartość jako nową. W drugim przypadku informuje, że GUID nie należy do konta, na którym jesteś zalogowany. Przełącz się wtedy na konto właściciela albo odłącz GUID.
+
+## Gdzie znaleźć GUID zasobu
+
+W Hubie otwórz **My Content** i przejdź do zarządzania odpowiednim typem zasobu. Zobaczysz tam identyfikatory GUID wszystkich przesłanych zasobów tego typu.
+
+## Zobacz też
+
+Zobacz [CVR Avatar](cvr-avatar), [CVR World](cvr-world) i [CVR Spawnable](cvr-spawnable).
+
+## Źródło
+
+`ABI.CCK.Components.CVRAssetInfo` w `Assembly-CSharp.dll` oraz `ABI.CCK.Scripts.Editor.CCK_CVRAssetInfoEditor` w `Assembly-CSharp-Editor.dll`.

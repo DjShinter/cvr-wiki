@@ -1,0 +1,20 @@
+---
+title: "Generator promptów"
+description: "Ułóż prompt dla asystenta AI, który ma napisać skrypt WASM do ChilloutVR. Wybierz cel, wymagane zachowanie i narzędzie, a potem skopiuj wynik."
+tags: [wasm, ai, prompt, tool]
+sourceHash: "e3b1b8230297"
+---
+
+Wypełnij poniższy formularz i wklej wygenerowany prompt do Claude, Gemini, ChatGPT lub lokalnego modelu. Prompt zawsze zawiera adres dokumentacji, z której asystent AI może pobrać aktualne informacje o API.
+
+<Aside type="tip">
+Prompt systemowy znajdziesz na stronie [Pisanie skryptów z pomocą AI](/wasm/ai-assisted-authoring/). Ustawiasz go raz w projekcie, w konfiguracji Gema lub w instrukcjach niestandardowych. Potem użyj tej strony, żeby przygotować osobną wiadomość użytkownika do każdego zadania.
+</Aside>
+
+<PromptBuilder />
+
+## Jak korzystać z generatora i dokumentacji
+
+Ustaw prompt systemowy raz dla swojego narzędzia jako instrukcje projektu, instrukcje niestandardowe lub wpis `SYSTEM` w pliku Modelfile. Wskazówki znajdziesz na stronie [Pisanie skryptów z pomocą AI](/wasm/ai-assisted-authoring/#what-the-ai-must-understand-before-it-writes-a-line). Potem używaj formularza do tworzenia wiadomości użytkownika dla każdego skryptu.
+
+Jeśli asystent AI nie ma pewności co do którejś składowej, sprawdza [Wykaz powiązań](/wasm/api/bindings-surface/). Wykaz wskazuje wersję CCK, której dotyczy. Obecnie jest to CCK 4.0.3-Preview.2-WASM. W przypadku elementów spoza standardowego API Unity asystent korzysta z sekcji [Powiązania specyficzne dla CVR](/wasm/ai-assisted-authoring/#cvr-specific-binding-surface-snapshot) w poradniku.

@@ -1,0 +1,38 @@
+---
+title: "CVR Description"
+description: "Komponent dostępny tylko w edytorze, który pokazuje sformatowany opis, ikonę i opcjonalny link w panelu Inspector."
+tags: [cck, components, editor]
+source: "ABI.CCK.Components.CVRDescription (Assembly-CSharp.dll)"
+sourceHash: "cdc9b67631e6"
+---
+
+`CVRDescription` to notatka, którą możesz zostawić na obiekcie GameObject dla siebie lub dla osób korzystających z twojego prefabu. Komponent istnieje tylko w edytorze i jest usuwany z zawartości podczas kompilacji przed przesłaniem.
+
+<Badge text="Editor only" variant="note" />
+
+## Pola
+
+| Nazwa | Typ | Opis |
+|---------------|----------|-------------------------------------------------------------------------------------|
+| `description` | `string` | Tekst notatki. Obsługuje znaczniki formatowania. |
+| `url` | `string` | Opcjonalny link. Etykieta w panelu Inspector to Documentation Url. |
+| `type` | `int` | Ikona obok notatki. Dostępne wartości to `0` None, `1` Info, `2` Warning i `3` Error. Etykieta w panelu Inspector to Icon Type. |
+| `locked` | `bool` | Przy wartości `true` panel Inspector wyświetla gotową notatkę zamiast pól edycji. |
+
+## Działanie
+
+Gdy notatka jest odblokowana, panel Inspector pokazuje pole opisu, pole na adres URL, listę ikon i przycisk **Lock info**. Po zablokowaniu widzisz opis z wybraną ikoną w polu pomocy. Jeśli ustawisz `url`, pojawi się też przycisk **Read more about this topic**, który otwiera link. Żeby ponownie zmienić `locked`, przełącz panel Inspector na tryb Debug, ponieważ edytor nie pokazuje przycisku odblokowania.
+
+Komponent implementuje interfejs znacznikowy CCK dla komponentów dostępnych tylko w edytorze (`ICCKEditorOnly`). Walidacja go pomija, a kompilacja usuwa go przed przesłaniem. Notatka nigdy nie trafia do gry.
+
+## Powiązane
+
+Zobacz [CCK Build Action](build-action).
+
+## Kod źródłowy
+
+| Typ | Zestaw |
+|------|----------|
+| `ABI.CCK.Components.CVRDescription` | `Assembly-CSharp.dll` |
+| `ABI.CCK.Scripts.Editor.CCK_CVRDescriptionEditor` | `Assembly-CSharp-Editor.dll` |
+| `ICCKEditorOnly` | `Assembly-CSharp.dll` |

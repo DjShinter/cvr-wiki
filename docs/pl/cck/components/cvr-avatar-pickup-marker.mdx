@@ -1,0 +1,43 @@
+---
+title: "CVR Avatar Pickup Marker"
+description: "Wycofany znacznik awatara, który gra obsługuje za pomocą CVR Content Placard. W nowych światach użyj CVR Content Placard."
+source: "ABI.CCK.Components.CVRAvatarPickupMarker (Assembly-CSharp.dll)"
+sourceHash: "656fefd61d14"
+---
+
+CVR Avatar Pickup Marker wyznacza w świecie miejsce, w którym gracze mogą obejrzeć awatar i się na niego przełączyć. Od CCK 4.0.2 zastępuje go [CVR Content Placard](cvr-content-placard). Gra używa tego komponentu również do obsługi starych znaczników.
+
+<Badge text="Whitelisted: Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+
+## Status
+
+CCK 4.0.2 ukrywa komponent w menu Add Component z komentarzem „Deprecated, use CVRContentPlacard instead”. Panel Inspector pokazuje to samo ostrzeżenie obok przycisku **Convert to CVRContentPlacard**. Przycisk dodaje `CVRContentPlacard` lub wykorzystuje istniejący komponent, ustawia `contentType = Avatar` oraz ten sam GUID, po czym usuwa znacznik. Konwersję możesz cofnąć i wykonać na kilku obiektach naraz.
+
+Wcześniej rozmieszczone znaczniki nadal działają. W `Start` gra dodaje `CVRContentPlacard` do tego samego obiektu GameObject, ustawia typ `PlacardContentType.Avatar` i identyfikator z `avatarGuid`, a potem przekazuje do niego każde wywołanie metody.
+
+## Pola
+
+| Nazwa | Typ | Opis |
+|--------------|----------|-------------|
+| `avatarGuid` | `string` | GUID wyświetlanego awatara. |
+
+## Metody
+
+| Nazwa | Opis |
+|------|-------------|
+| `ShowAvatarDetailsPage()` | Otwiera stronę szczegółów awatara w menu głównym (wywołuje `OpenDetails()` na karcie). |
+| `ChangeAvatar()` | Zmienia awatar lokalnego gracza na wskazany (wywołuje `PrimaryAction()` na karcie). |
+| `TrySetGuid(string)` | Ustawia na powiązanej karcie inny awatar. Zwraca wynik `TrySetContent`. Metoda istnieje tylko w klasie gry. |
+| `SetGuid(string)` | Starsza metoda, która wywołuje `TrySetGuid` i pomija jego wynik. |
+
+:::tip[Details page rate limit]
+Stronę szczegółów można otworzyć najwyżej raz na trzy sekundy. Limit jest globalny, więc wszystkie karty i znaczniki korzystają ze wspólnego licznika.
+:::
+
+## Powiązane
+
+Zobacz [CVR Content Placard](cvr-content-placard), [Spawnable Pickup Marker](spawnable-pickup-marker) i [CVR Portal Marker](cvr-portal-marker).
+
+## Kod źródłowy
+
+`ABI.CCK.Components.CVRAvatarPickupMarker` w `Assembly-CSharp.dll` i `ABI.CCK.Components.CCK_CVRAvatarPickupMarkerEditor` w `Assembly-CSharp-Editor.dll`.
