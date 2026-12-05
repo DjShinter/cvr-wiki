@@ -3,14 +3,14 @@ title: Pisanie skryptów WASM
 description: Jak ChilloutVR uruchamia skrypty C# jako izolowane moduły WebAssembly w Wasmtime i gdzie znajdziesz opis architektury, zasady pisania skryptów, uprawnienia, dokumentację API i przykłady.
 tags: [wasm, scripting]
 source: "WasmScripting (Assembly-CSharp.dll)"
-sourceHash: "9d900d0b3b43"
+sourceHash: "8315589578f0"
 ---
 
 CVR uruchamia twoje skrypty C# jako moduły WebAssembly w osadzonym środowisku uruchomieniowym Wasmtime. CCK kompiluje je za pomocą narzędzi NativeAOT z .NET 10 w wersji zapoznawczej oraz WASI SDK 25. Klient wczytuje jeden moduł na główny obiekt zawartości, czyli jeden na świat, rekwizyt lub awatara. Światy mają dostęp do całego API. W rekwizytach i awatarach zakres API jest mniejszy i nie obejmuje tworzenia obiektów, ustawień globalnych ani usług świata.
 
 Ta sekcja opisuje CCK 4.0.3-Preview.2-WASM (moduł WASM 0.0.86) oraz kompilację gry z gałęzi public-scripting z 2026-11-28 (identyfikator kompilacji 27001621).
 
-> Zawartość ze skryptami WASM działa już na gałęzi public-scripting, ale CCK z obsługą WASM, potrzebny do jej kompilacji, nadal przechodzi zamknięte testy. Skrypty WASM mają docelowo zastąpić skrypty Lua w CVR. Zakres API i narzędzia do kompilacji wciąż zmieniają się między wydaniami CCK.
+> Zawartość ze skryptami WASM działa już na gałęzi public-scripting, która podąża za wydaniem stabilnym, oraz na gałęzi public-nightly. CCK z obsługą WASM, potrzebny do jej kompilacji, nadal przechodzi zamknięte testy. Skrypty WASM mają docelowo zastąpić skrypty Lua w CVR. Zakres API i narzędzia do kompilacji wciąż zmieniają się między wydaniami CCK.
 
 ## Skrypty światów, rekwizytów i awatarów
 

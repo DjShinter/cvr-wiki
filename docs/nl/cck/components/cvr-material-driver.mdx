@@ -3,7 +3,7 @@ title: "CVR Material Driver"
 description: "Stelt via animeerbare slots materiaaleigenschappen in op een of meer Renderers, voor maximaal zestien materialen per component."
 tags: [cck, components, rendering, materials, animation]
 source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
-sourceHash: "9410722ae6a9"
+sourceHash: "832fd6a703a7"
 ---
 
 CVR Material Driver heeft 16 animeerbare slots van elk vier floats. Je koppelt elk slot aan één eigenschap van één materiaal op een Renderer. Zo kun je met een animatie één materiaal op een mesh aansturen, ook als meerdere materialen op die mesh dezelfde shader gebruiken.
@@ -43,6 +43,10 @@ Bij `Start` zoekt het spel voor elke taak eenmalig het gedeelde materiaal op de 
 Bij elke `Update` krijgt elke overgebleven taak de waarden uit haar slot. De taak schrijft alleen als er een waarde is veranderd. Voor `Float` telt alleen een verandering in X.
 
 Het spel schrijft naar het gedeelde materiaal van de Renderer en roept `Renderer.materials` daarbij niet aan. Daardoor is er geen aparte materiaalkopie per aangestuurde Renderer. Andere renderers binnen dezelfde content die dat materiaal gebruiken, nemen de wijziging ook over.
+
+:::note[Binnenkort in public-nightly]
+Sinds build 26961388 (2026-11-27) krijgt niet elke geladen avatar en prop meer een eigen kopie van elk materiaal. De experimentele instelling `ExperimentalContentFilterMinimalInstancing` staat standaard aan. Met die instelling aan kopieert het spel een materiaal alleen als het een rendertextuur gebruikt, als de content een Lua- of WASM-script heeft of als het contentfilter van de kijker de shaders van het materiaal vervangt. Alle andere materialen blijven gedeelde assets uit de bundel. Elke geladen kopie van dezelfde avatar of prop gebruikt diezelfde assets. Omdat Material Driver naar het gedeelde materiaal schrijft, kunnen de ingestelde waarden zichtbaar zijn op elke kopie van die avatar of prop in de instantie, ook op kopieën waarvan de Animator het materiaal niet aanstuurt.
+:::
 
 ## Zie ook
 

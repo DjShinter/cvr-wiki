@@ -2,7 +2,7 @@
 title: 快速入门
 description: '编写、构建并运行你的第一个 CVR WASM 脚本，让它输出「Hello, world!」日志。'
 tags: [wasm, quickstart, tutorial]
-sourceHash: "88e0e1fe22df"
+sourceHash: "75bf8356393a"
 ---
 
 这篇指南带你从零开始运行一个 CVR WASM 脚本。先安装 CCK Wasm 包，把 `CCKWasmProjectDescriptor` 加到内容根对象上，再编写一个输出「Hello, world!」日志的 `WasmBehaviour`，最后构建并上传。如果你写过 Unity 脚本，整个过程不到五分钟。
@@ -13,7 +13,7 @@ sourceHash: "88e0e1fe22df"
 
 ## 当前状态
 
-WASM 脚本已经可以在 public-scripting 分支的游戏中运行。构建脚本所需的 WASM CCK 仍处于仅限受邀用户参与的封闭测试阶段。CVR 长期计划用这套系统替代 Lua 脚本。
+跟随稳定版的 public-scripting 分支和 public-nightly 分支均已支持在游戏中运行 WASM 脚本。构建脚本所需的 WASM CCK 仍处于仅限受邀用户参与的封闭测试阶段。CVR 长期计划用这套系统替代 Lua 脚本。
 
 ## 第 1 步：创建脚本
 

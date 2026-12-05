@@ -3,7 +3,7 @@ title: "Gesichtstracking per OSC"
 description: "Wie OSC-Parameter sowohl in den Animator als auch in den Puffer fürs Gesichtstracking gelangen und welche Unified-Expressions-Parameter die OSC-Module von CVR für Augen, Brauen, Mund, Kiefer und Zunge erkennen."
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "4ad5836c138a"
+sourceHash: "8ac23679be27"
 ---
 
 Jeder OSC-Float, den du an `/avatar/parameters/<Name>` schickst, landet in zwei Warteschlangen. Die eine ist für die Animator-Parameter des Avatars, die andere fürs Gesichtstracking. Wenn das OSC-Modul fürs Augen- oder Mundtracking aktiv ist, steuern die hier aufgeführten Namen das Gesichtstracking auch dann, wenn dein Animator sie nicht deklariert. OSC-Werte vom Typ `int` oder `bool` aktualisieren nur den Animator-Parameter. Empfangen die OSC-Module für Augen und Mund 5 s lang keinen erkannten Parameter, melden sie keine Daten mehr.
@@ -119,3 +119,7 @@ Beide Module merken sich, wann sie zuletzt einen erkannten Parameter empfangen h
 ## Über OSCQuery verfügbare Parameter
 
 Sobald ein OSC-Server gebunden ist, stellt `OSCAvatarModule.SetupOSCQuery` alle Parameter des Avatars unter `/avatar/parameters/...` bereit. Ist das OSC-Modul fürs Augentracking aktiv, kommen die Augenparameter mit dem Präfix `v2/` dazu (`v2/EyeLeftX`, `v2/EyeLidRight`, `v2/PupilDiameterRight` und weitere). Dasselbe gilt fürs Mundtracking. Diese Namen stehen selbst dann bereit, wenn der Animator des Avatars sie nicht deklariert. Ein externer OSCQuery-Client kann Gesichtstracking-Daten so über den üblichen Kanal `/avatar/parameters/` senden, ohne dass du für jeden Gesichtsausdruck einen Parameter anlegen musst.
+
+:::note[Demnächst in public-nightly]
+Seit Build 27002562 (2026-11-29) nimmt das Spiel Gesichtstracking-Daten auch als einzelne OSC-Nachricht an `/tracking/face/v1` entgegen. Ihr einziges Argument ist ein Blob mit genau 102 Bytes, je einem Byte pro Gesichtsausdruck aus Unified Expressions. Dabei werden die Werte von 0 bis 255 auf 0 bis 1 abgebildet. Das OSC-Modul fürs Augentracking liest die ersten 26 Bytes, das OSC-Modul fürs Mundtracking die übrigen 76 Bytes. Blobs mit einer anderen Länge ignoriert das Spiel. OSCQuery listet auch `/avatar/name` auf, den Namen des aktuellen Avatars als schreibgeschützten String, und `/avatar/avatarfullfacetracking` als schreibgeschützten booleschen Wert. Dieser Wert ist wahr, wenn der Avatar Gesichtstracking hat, keiner seiner synchronisierten Parameter das Präfix `v2/` trägt und ein OSC-Modul fürs Augen- oder Mundtracking läuft. Die sendende App kann den Wert abfragen und damit entscheiden, ob sie den Blob oder den Kanal `/avatar/parameters/` verwendet.
+:::

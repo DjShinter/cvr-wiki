@@ -2,7 +2,7 @@
 title: Snel aan de slag
 description: 'Schrijf, bouw en draai je eerste CVR WASM-script, dat "Hello, world!" logt.'
 tags: [wasm, quickstart, tutorial]
-sourceHash: "88e0e1fe22df"
+sourceHash: "75bf8356393a"
 ---
 
 In deze handleiding laat je een CVR WASM-script draaien. Je installeert het WASM-pakket van de CCK, voegt een `CCKWasmProjectDescriptor` toe aan het hoofdobject van je content, schrijft een `WasmBehaviour` die "Hello, world!" logt en bouwt en uploadt je content. Als je al eens een Unity-script hebt geschreven, ben je binnen vijf minuten klaar.
@@ -13,7 +13,7 @@ Gebruik de Unity-versie die bij de CVR CCK hoort en importeer het pakket `CVR.CC
 
 ## Status
 
-WASM-scripts draaien al in het spel op de branch public-scripting. De WASM CCK die je nodig hebt om ze te bouwen, is nog in een besloten testfase waarvoor je een uitnodiging nodig hebt. Op termijn moet WASM het schrijven van Lua-scripts in CVR vervangen.
+WASM-scripts draaien al in het spel op de branch public-scripting, die de stabiele release volgt, en op public-nightly. De WASM CCK die je nodig hebt om ze te bouwen, is nog in een besloten testfase waarvoor je een uitnodiging nodig hebt. Op termijn moet WASM het schrijven van Lua-scripts in CVR vervangen.
 
 ## Stap 1. Maak het script aan
 

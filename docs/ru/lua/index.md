@@ -2,10 +2,12 @@
 title: "Скрипты на Lua"
 description: "ChilloutVR выполняет скрипты Lua на аватарах, предметах и в мирах через изменённый интерпретатор MoonSharp. Скрипты подключаются через компонент CVRLuaClientBehaviour."
 tags: [lua, overview]
-sourceHash: "7ae2b3412eb7"
+sourceHash: "9eb49572f3dd"
 ---
 
 ChilloutVR выполняет код на [Lua](https://lua.org/about.html) через изменённый интерпретатор [MoonSharp](https://moonsharp.org). Добавьте компонент `CVRLuaClientBehaviour` на аватар, предмет или объект мира и назначьте ему скрипт. Скрипт выполнится на каждом клиенте, который загрузит этот контент.
+
+Скрипты выполняются только у игроков, которые выбрали в Steam ветку public-scripting или public-nightly. Ветка public-scripting следует за стабильным выпуском. В ветке public, которая используется по умолчанию, скрипты Lua и WASM не выполняются.
 
 ## Что может скрипт
 

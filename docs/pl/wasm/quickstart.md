@@ -2,7 +2,7 @@
 title: Pierwszy skrypt WASM
 description: 'Napisz, skompiluj i uruchom swój pierwszy skrypt WASM w ChilloutVR, który zapisze w logu komunikat "Hello, world!".'
 tags: [wasm, quickstart, tutorial]
-sourceHash: "88e0e1fe22df"
+sourceHash: "75bf8356393a"
 ---
 
 W tym poradniku uruchomisz swój pierwszy skrypt WASM w ChilloutVR. Zainstalujesz pakiet CCK Wasm, dodasz `CCKWasmProjectDescriptor` do głównego obiektu zawartości, napiszesz `WasmBehaviour` zapisujący „Hello, world!” w logu, a potem skompilujesz i prześlesz zawartość. Jeśli masz już za sobą pisanie skryptów w Unity, zajmie ci to mniej niż pięć minut.
@@ -13,7 +13,7 @@ Użyj wersji Unity zgodnej z CVR CCK i zaimportuj do projektu pakiet `CVR.CCK.Wa
 
 ## Stan prac
 
-Skrypty WASM działają już w grze na gałęzi public-scripting, ale CCK z obsługą WASM, którego potrzebujesz do kompilacji, nadal przechodzi zamknięte testy dostępne tylko na zaproszenie. Docelowo WASM ma zastąpić skrypty Lua w ChilloutVR.
+Skrypty WASM działają już w grze na gałęzi public-scripting, która podąża za wydaniem stabilnym, oraz na gałęzi public-nightly. CCK z obsługą WASM, którego potrzebujesz do kompilacji, nadal przechodzi zamknięte testy dostępne tylko na zaproszenie. Docelowo WASM ma zastąpić skrypty Lua w ChilloutVR.
 
 ## Krok 1. Utwórz skrypt
 

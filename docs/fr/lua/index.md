@@ -2,10 +2,12 @@
 title: "Écriture de scripts Lua"
 description: "ChilloutVR exécute les scripts Lua des avatars, des props et des mondes avec une version modifiée de l’interpréteur MoonSharp. Les scripts sont attachés au composant CVRLuaClientBehaviour."
 tags: [lua, overview]
-sourceHash: "7ae2b3412eb7"
+sourceHash: "9eb49572f3dd"
 ---
 
 ChilloutVR exécute [Lua](https://lua.org/about.html) avec une version modifiée de l’interpréteur [MoonSharp](https://moonsharp.org). Vous attachez un script à un avatar, à un prop ou à un monde avec le composant `CVRLuaClientBehaviour`. Chaque client qui charge ce contenu exécute le script.
+
+Les scripts s’exécutent uniquement pour les joueurs qui ont choisi l’une des deux branches Steam public-scripting et public-nightly. La branche public-scripting suit la version stable. La branche par défaut, public, n’exécute aucun script Lua ou WASM.
 
 ## Ce qu’un script peut faire
 

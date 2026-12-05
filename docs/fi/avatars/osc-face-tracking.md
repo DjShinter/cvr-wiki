@@ -3,7 +3,7 @@ title: "OSC-kasvonseuranta"
 description: "Miten OSC-parametrit kirjoitetaan sekä Animatoriin että kasvonseurantapuskuriin ja mitkä Unified Expressions -parametrit ChilloutVR:n OSC-moduulit tunnistavat silmille, kulmille, suulle, leualle ja kielelle."
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "4ad5836c138a"
+sourceHash: "8ac23679be27"
 ---
 
 Jokainen osoitteeseen `/avatar/parameters/<Name>` lähetetty OSC-liukuluku menee kahteen jonoon, avatarin Animator-parametrien jonoon ja kasvonseurannan parametrien jonoon. Kun silmien tai suun OSC-seurantamoduuli on käytössä kasvonseurannassa, voit ohjata kasvonseurantaa tämän sivun parametrinimillä riippumatta siitä, onko ne määritetty Animatorissa. OSC:n `int`- ja `bool`-arvot päivittävät vain Animator-parametrin. Silmien ja suun OSC-moduulit lakkaavat ilmoittamasta dataa, jos ne eivät saa tunnistamaansa parametria viiteen sekuntiin.
@@ -119,3 +119,7 @@ Molemmat moduulit muistavat, milloin ne viimeksi saivat tunnistamansa parametrin
 ## OSCQueryn kautta näkyvät parametrit
 
 Kun OSC-palvelin on sidottu osoitteeseen, `OSCAvatarModule.SetupOSCQuery` tuo kaikki avatarin parametrit näkyviin polkuun `/avatar/parameters/...`. Jos käytössä on silmien OSC-seurantamoduuli, metodi lisää myös silmäparametrit, joiden nimessä on etuliite `v2/` (esimerkiksi `v2/EyeLeftX`, `v2/EyeLidRight` ja `v2/PupilDiameterRight`). Sama koskee suun OSC-moduulia. Nimet lisätään, vaikka niitä ei olisi määritetty avatarin Animatorissa. Etäyhteydellä toimiva OSCQuery-asiakas voi näin lähettää kasvonseurantadataa tavallisen `/avatar/parameters/`-kanavan kautta ilman, että avatarin tekijän tarvitsee määrittää jokaista ilmettä.
+
+:::note[Tulossa public-nightly-haaraan]
+Koontiversiosta 27002562 (2026-11-29) alkaen peli vastaanottaa kasvonseurantadataa myös yhtenä OSC-viestinä osoitteessa `/tracking/face/v1`. Viestin ainoa argumentti on tasan 102 tavun binäärilohko, jossa on yksi tavu kutakin Unified Expressions -ilmettä kohti. Tavuarvot 0:sta 255:een muunnetaan asteikolle nollasta yhteen. Silmien OSC-moduuli lukee ensimmäiset 26 tavua ja suun OSC-moduuli loput 76. Peli ohittaa binäärilohkon, jos sen pituus ei ole 102 tavua. OSCQuery näyttää myös osoitteessa `/avatar/name` nykyisen avatarin nimen vain luettavana merkkijonona ja osoitteessa `/avatar/avatarfullfacetracking` vain luettavan totuusarvon. Arvo on tosi, kun avatarissa on kasvonseuranta, avatarilla ei ole yhtään synkronoitua parametria, jonka nimessä on etuliite `v2/`, ja silmien tai suun OSC-moduuli on käynnissä. Lähettävä sovellus voi lukea tämän arvon ja valita sen perusteella binäärilohkon tai `/avatar/parameters/`-kanavan.
+:::

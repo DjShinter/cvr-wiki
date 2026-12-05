@@ -3,14 +3,14 @@ title: WASM スクリプティング
 description: ChilloutVR が C# スクリプトを Wasmtime のサンドボックス内で WebAssembly として実行する仕組みと、アーキテクチャ、作成手順、権限、API リファレンス、サンプルの参照先を紹介します。
 tags: [wasm, scripting]
 source: "WasmScripting (Assembly-CSharp.dll)"
-sourceHash: "9d900d0b3b43"
+sourceHash: "8315589578f0"
 ---
 
 CVR は、組み込みの Wasmtime ランタイム内で C# スクリプトを WebAssembly モジュールとして実行します。CCK は .NET 10 プレビューの NativeAOT ツールチェーンと WASI SDK 25 でスクリプトをコンパイルし、クライアントはコンテンツのルートごと、つまりワールド、プロップ、アバターごとにモジュールを 1 つ読み込みます。ワールドでは公開 API をすべて使えます。プロップとアバターでは、オブジェクトの作成、グローバル設定、ワールド用サービスが使えません。
 
 このセクションの内容は、CCK 4.0.3-Preview.2-WASM（WASM モジュール 0.0.86）と、2026-11-28 の public-scripting ゲームビルド（ビルド 27001621）に基づいています。
 
-> 現在の状況：WASM コンテンツはすでに public-scripting ブランチで動作しますが、ビルドに使う WASM 対応 CCK はまだクローズドテスト中です。将来的には CVR の Lua スクリプティングを置き換える予定で、利用できる API とツールチェーンは、CCK のリリースごとに現在も変化しています。
+> 現在の状況：WASM コンテンツは、安定版リリースに追随する public-scripting ブランチと public-nightly ブランチですでに動作しますが、ビルドに使う WASM 対応 CCK はまだクローズドテスト中です。将来的には CVR の Lua スクリプティングを置き換える予定で、利用できる API とツールチェーンは、CCK のリリースごとに現在も変化しています。
 
 ## ワールド、プロップ、アバターのスクリプト
 

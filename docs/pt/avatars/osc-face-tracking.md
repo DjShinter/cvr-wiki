@@ -3,7 +3,7 @@ title: "Rastreamento facial via OSC"
 description: "Como os parâmetros OSC alimentam o Animator e o buffer de rastreamento facial, com a lista completa de parâmetros de Unified Expressions (olhos, sobrancelhas, boca, mandíbula e língua) que os módulos OSC do CVR reconhecem."
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "4ad5836c138a"
+sourceHash: "8ac23679be27"
 ---
 
 Cada float enviado via OSC para `/avatar/parameters/<Name>` entra tanto na fila de parâmetros do Animator do avatar quanto na fila de rastreamento facial. Se o módulo OSC de rastreamento dos olhos ou da boca estiver ativo, os nomes desta página controlam o rastreamento facial mesmo que seu Animator não os declare. Valores OSC do tipo `int` e `bool` atualizam apenas o parâmetro do Animator. Os módulos OSC de olhos e boca deixam de sinalizar que há dados disponíveis após 5 s sem receber um parâmetro que reconheçam.
@@ -119,3 +119,7 @@ Os dois módulos registram quando receberam pela última vez um parâmetro que r
 ## Parâmetros expostos via OSCQuery
 
 Quando o servidor OSC está associado a um endereço, `OSCAvatarModule.SetupOSCQuery` expõe todos os parâmetros do avatar em `/avatar/parameters/...`. Se o módulo de olhos ativo for o do OSC, o jogo também expõe os nomes dos olhos com o prefixo `v2/` (`v2/EyeLeftX`, `v2/EyeLidRight`, `v2/PupilDiameterRight` e outros). O mesmo vale para o módulo da boca, mesmo que o Animator do avatar não declare esses nomes. Com isso, um cliente OSCQuery remoto pode enviar dados de rastreamento facial pelo canal padrão `/avatar/parameters/` sem que você precise declarar cada expressão no avatar.
+
+:::note[Em breve na public-nightly]
+Desde a build 27002562 (2026-11-29), o jogo também recebe dados de rastreamento facial em uma única mensagem OSC no endereço `/tracking/face/v1`. O único argumento é um blob de exatamente 102 bytes, com um byte por expressão de Unified Expressions. Os valores de 0 a 255 são mapeados para o intervalo de 0 a 1. O módulo OSC dos olhos lê os primeiros 26 bytes e o módulo OSC da boca lê os outros 76. O jogo ignora blobs de qualquer outro tamanho. O OSCQuery também lista `/avatar/name`, uma string de somente leitura com o nome do avatar atual, e `/avatar/avatarfullfacetracking`, um bool de somente leitura. O bool é verdadeiro quando o avatar tem rastreamento facial, não tem parâmetros sincronizados com o prefixo `v2/` e pelo menos um dos módulos OSC, o dos olhos ou o da boca, está em execução. O aplicativo que envia os dados pode consultar esse valor para decidir entre o blob e o canal `/avatar/parameters/`.
+:::

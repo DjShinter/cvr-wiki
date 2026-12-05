@@ -2,10 +2,12 @@
 title: "Pag-script sa Lua"
 description: "Pinapatakbo ng ChilloutVR ang mga Lua script sa mga avatar, prop at world gamit ang binagong MoonSharp interpreter. Ikinakabit ang mga script gamit ang CVRLuaClientBehaviour component."
 tags: [lua, overview]
-sourceHash: "7ae2b3412eb7"
+sourceHash: "9eb49572f3dd"
 ---
 
 Pinapatakbo ng ChilloutVR ang [Lua](https://lua.org/about.html) gamit ang binagong [MoonSharp](https://moonsharp.org) interpreter. Ikabit ang script sa avatar, prop o world gamit ang component na `CVRLuaClientBehaviour`. Patatakbuhin ito ng bawat client na maglo-load ng content.
+
+Tumatakbo lang ang mga script kung pinili mo ang public-scripting o public-nightly na Steam branch. Sumusunod ang public-scripting sa stable release. Hindi nagpapatakbo ng mga Lua o WASM script ang default na public branch.
 
 ## Mga puwedeng gawin ng script
 

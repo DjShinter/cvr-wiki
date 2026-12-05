@@ -2,10 +2,12 @@
 title: "Lua 脚本"
 description: "ChilloutVR 通过修改过的 MoonSharp 解释器运行角色、道具和世界上的 Lua 脚本。使用 CVRLuaClientBehaviour 组件挂载脚本。"
 tags: [lua, overview]
-sourceHash: "7ae2b3412eb7"
+sourceHash: "9eb49572f3dd"
 ---
 
 ChilloutVR 支持运行 [Lua](https://lua.org/about.html)，使用的是修改过的 [MoonSharp](https://moonsharp.org) 解释器。你可以用 `CVRLuaClientBehaviour` 组件将脚本挂载到角色、道具或世界上。每个加载该内容的客户端都会运行这个脚本。
+
+只有主动在 Steam 上切换到 public-scripting 或 public-nightly 分支的玩家才会运行脚本。public-scripting 跟随稳定版。默认的 public 分支不会运行 Lua 或 WASM 脚本。
 
 ## 脚本能做什么
 

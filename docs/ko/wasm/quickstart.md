@@ -2,7 +2,7 @@
 title: 빠른 시작
 description: '첫 CVR WASM 스크립트를 작성하고 빌드한 뒤 실행해서 "Hello, world!" 로그를 확인합니다.'
 tags: [wasm, quickstart, tutorial]
-sourceHash: "88e0e1fe22df"
+sourceHash: "75bf8356393a"
 ---
 
 CCK Wasm 패키지를 설치하고 콘텐츠 루트에 `CCKWasmProjectDescriptor`를 추가합니다. 그런 다음 "Hello, world!"를 로그에 남기는 `WasmBehaviour`를 작성해 빌드하고 업로드합니다. Unity 스크립트를 작성해 본 적이 있다면 5분 안에 끝낼 수 있습니다.
@@ -13,7 +13,7 @@ CVR CCK에 맞는 Unity 버전을 사용하고 프로젝트에 `CVR.CCK.Wasm` �
 
 ## 현재 상태
 
-public-scripting 브랜치에서는 이미 게임에서 WASM 스크립트를 실행할 수 있습니다. 스크립트 빌드에 필요한 WASM CCK는 아직 초대받은 사람만 테스트할 수 있습니다. 장기적으로는 WASM이 CVR의 Lua 스크립팅을 대체할 예정입니다.
+안정 버전을 따라가는 public-scripting 브랜치와 public-nightly 브랜치에서는 이미 게임에서 WASM 스크립트를 실행할 수 있습니다. 스크립트 빌드에 필요한 WASM CCK는 아직 초대받은 사람만 테스트할 수 있습니다. 장기적으로는 WASM이 CVR의 Lua 스크립팅을 대체할 예정입니다.
 
 ## 1단계. 스크립트 만들기
 

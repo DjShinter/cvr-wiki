@@ -3,7 +3,7 @@ title: "CVR Material Driver"
 description: "Règle les propriétés de matériau d’un ou de plusieurs Renderer à partir d’emplacements animables, jusqu’à seize matériaux par composant."
 tags: [cck, components, rendering, materials, animation]
 source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
-sourceHash: "9410722ae6a9"
+sourceHash: "832fd6a703a7"
 ---
 
 CVR Material Driver vous donne 16 emplacements animables de quatre flottants chacun. Associez chaque emplacement à une propriété d’un matériau sur un Renderer. Vous pouvez ainsi animer un seul matériau du maillage, même si plusieurs de ses matériaux utilisent le même shader.
@@ -43,6 +43,10 @@ Dans `Start`, le jeu détermine une seule fois le matériau de chaque tâche en 
 À chaque `Update`, chacune des tâches restantes reçoit les valeurs de son emplacement. Le jeu écrit dans la propriété seulement si une valeur a changé. Pour `Float`, seul un changement du canal X compte.
 
 Le jeu écrit directement dans le matériau partagé du renderer sans appeler `Renderer.materials`. Il évite ainsi de créer une copie distincte pour chaque renderer piloté. Les autres renderers du même contenu qui utilisent ce matériau reçoivent aussi la modification.
+
+:::note[À venir dans public-nightly]
+Depuis le build 26961388 (2026-11-27), le jeu ne donne plus systématiquement à chaque avatar et à chaque prop chargé sa propre copie de chaque matériau. Quand le réglage expérimental `ExperimentalContentFilterMinimalInstancing` est actif, ce qui est le cas par défaut, le jeu copie un matériau uniquement s’il utilise une texture de rendu, si le contenu comporte un script Lua ou WASM, ou si le filtre de contenu de la personne qui le voit remplace les shaders du matériau. Dans les autres cas, toutes les copies chargées du même avatar ou prop utilisent le matériau partagé du bundle. Comme le Material Driver écrit dans le matériau partagé, les valeurs qu’il écrit peuvent être visibles sur toutes les copies de cet avatar ou de ce prop dans l’instance, y compris celles dont l’Animator ne pilote pas ces valeurs.
+:::
 
 ## Voir aussi
 

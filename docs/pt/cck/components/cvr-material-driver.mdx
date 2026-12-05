@@ -3,7 +3,7 @@ title: "CVR Material Driver"
 description: "Define propriedades de materiais em um ou mais Renderers a partir de slots animáveis, com até 16 materiais por componente."
 tags: [cck, components, rendering, materials, animation]
 source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
-sourceHash: "9410722ae6a9"
+sourceHash: "832fd6a703a7"
 ---
 
 O CVR Material Driver oferece 16 slots animáveis com quatro valores de ponto flutuante cada. Você vincula cada slot a uma propriedade de um material de um Renderer. Assim, uma animação pode controlar um único material de uma malha, mesmo que vários materiais dela usem o mesmo shader.
@@ -43,6 +43,10 @@ Em `Start`, o jogo identifica uma vez o material de cada tarefa. Ele usa o mater
 A cada `Update`, as tarefas restantes recebem os valores dos seus respectivos slots. A tarefa só escreve no material quando um valor muda. Para `Float`, só contam mudanças no canal X.
 
 O jogo escreve diretamente no material compartilhado do renderizador, sem chamar `Renderer.materials` para criar uma cópia para cada renderizador controlado. Isso faz com que qualquer outro renderizador do mesmo conteúdo que use esse material também receba a alteração.
+
+:::note[Em breve na public-nightly]
+Desde a build 26961388 (2026-11-27), o jogo deixou de criar uma cópia de cada material para cada avatar ou prop que carrega. Com a configuração experimental `ExperimentalContentFilterMinimalInstancing` ativada por padrão, o jogo só copia um material se ele usar uma textura de renderização, se o conteúdo tiver um script Lua ou WASM ou se o filtro de conteúdo de quem está vendo substituir os shaders do material. Em todos os outros casos, as cópias carregadas do mesmo avatar ou prop usam o asset compartilhado do bundle. Como o Material Driver escreve no material compartilhado, os valores escritos podem aparecer em todas as cópias desse avatar ou prop na instância quando o Animator de uma delas controla esses valores.
+:::
 
 ## Veja também
 

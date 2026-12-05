@@ -3,7 +3,7 @@ title: "Śledzenie twarzy przez OSC"
 description: "Jak wartości OSC trafiają jednocześnie do komponentu Animator i bufora śledzenia twarzy oraz które parametry Unified Expressions (oczy, brwi, usta, żuchwa i język) rozpoznają moduły OSC w ChilloutVR."
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "4ad5836c138a"
+sourceHash: "8ac23679be27"
 ---
 
 Każda wartość zmiennoprzecinkowa wysłana przez OSC na adres `/avatar/parameters/<Name>` trafia do dwóch kolejek. Jedna obsługuje parametry komponentu Animator awatara, a druga parametry śledzenia twarzy. Jeśli aktywnym modułem śledzenia twarzy jest moduł OSC do śledzenia oczu lub ust, nazwy z tej strony sterują mimiką niezależnie od tego, czy deklarujesz je w komponencie Animator. Wartości OSC typu `int` i `bool` aktualizują tylko parametr komponentu Animator. Moduły śledzenia oczu i ust przestają udostępniać dane po 5 s bez rozpoznanego parametru.
@@ -119,3 +119,7 @@ Oba moduły zapamiętują, kiedy ostatnio rozpoznały parametr. Po 5 s bez rozpo
 ## Parametry udostępniane przez OSCQuery
 
 Gdy serwer OSC nasłuchuje, `OSCAvatarModule.SetupOSCQuery` udostępnia wszystkie parametry awatara pod `/avatar/parameters/...`. Jeśli śledzenie oczu obsługuje moduł OSC, metoda dodaje również właściwe mu nazwy z prefiksem `v2/` (`v2/EyeLeftX`, `v2/EyeLidRight`, `v2/PupilDiameterRight` i pozostałe), nawet jeśli Animator awatara ich nie deklaruje. Tak samo działa to dla modułu śledzenia ust. Zdalny klient OSCQuery może wtedy przesyłać dane śledzenia twarzy przez standardowy kanał `/avatar/parameters/` bez deklarowania przez twórcę awatara każdego kształtu mimiki.
+
+:::note[Wkrótce w public-nightly]
+Od kompilacji 27002562 (2026-11-29) gra przyjmuje też dane śledzenia twarzy w jednej wiadomości OSC pod adresem `/tracking/face/v1`. Jej jedynym argumentem jest blob o długości dokładnie 102 bajtów. Każdy bajt odpowiada jednemu kształtowi mimiki Unified Expressions, a wartości od 0 do 255 są przeliczane na zakres od 0 do 1. Moduł OSC śledzenia oczu odczytuje pierwsze 26 bajtów, a moduł OSC śledzenia ust pozostałe 76. Gra ignoruje bloby o innej długości. OSCQuery udostępnia też `/avatar/name`, czyli nazwę bieżącego awatara jako ciąg znaków tylko do odczytu, oraz `/avatar/avatarfullfacetracking`, czyli wartość logiczną tylko do odczytu. Ta wartość jest prawdziwa, gdy awatar obsługuje śledzenie twarzy, nie ma synchronizowanego parametru o nazwie z prefiksem `v2/` i działa moduł OSC śledzenia oczu lub ust. Aplikacja wysyłająca dane może odczytać tę flagę, żeby wybrać między blobem a kanałem `/avatar/parameters/`.
+:::

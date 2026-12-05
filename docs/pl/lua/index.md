@@ -2,10 +2,12 @@
 title: "Skrypty Lua"
 description: "ChilloutVR uruchamia skrypty Lua na awatarach, rekwizytach i w światach przez zmodyfikowany interpreter MoonSharp. Skrypt dodajesz za pomocą komponentu CVRLuaClientBehaviour."
 tags: [lua, overview]
-sourceHash: "7ae2b3412eb7"
+sourceHash: "9eb49572f3dd"
 ---
 
 ChilloutVR uruchamia skrypty [Lua](https://lua.org/about.html) przez zmodyfikowany interpreter [MoonSharp](https://moonsharp.org). Skrypt dodajesz do awatara, rekwizytu lub świata za pomocą komponentu `CVRLuaClientBehaviour`. Uruchamia go każdy klient, który wczyta tę zawartość.
+
+Skrypty działają tylko u graczy, którzy na Steam wybrali gałąź public-scripting lub public-nightly. Gałąź public-scripting podąża za wydaniem stabilnym. Domyślna gałąź public nie uruchamia skryptów Lua ani WASM.
 
 ## Co może robić skrypt
 
