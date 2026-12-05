@@ -6,6 +6,8 @@ tags: [lua, overview]
 
 ChilloutVR runs [Lua](https://lua.org/about.html) through a modified [MoonSharp](https://moonsharp.org) interpreter. You attach a script to an avatar, prop or world with the `CVRLuaClientBehaviour` component, and every client that loads the content runs it.
 
+Scripts only run for players on the opt-in Steam branches public-scripting, which follows the stable release, and public-nightly. The default public branch does not run Lua or WASM scripts.
+
 ## What a script can do
 
 A script receives Unity-style events (`Start`, `Update`, collisions and so on) and CVR game events such as players joining, avatars loading and instance connection changes. It also gets a set of global APIs (`PlayerAPI`, `AvatarAPI`, `InstancesAPI`, `SpawnableAPI`, `WorldAPI`, `DebugAPI`), local persistence through `Storage`, and wrapped Unity and CCK types that you load with `require(...)`. Every wrapped member is gated by the four-axis permission model described in [Context & Permissions](/lua/api/context-and-permissions/).

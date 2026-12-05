@@ -9,7 +9,7 @@ CVR runs your C# scripts as WebAssembly modules inside an embedded Wasmtime runt
 
 Everything in this section is written against CCK 4.0.3-Preview.2-WASM (WASM module 0.0.86) and the game build public-scripting 2026-11-28 (build 27001621).
 
-> Status: WASM content already runs on the public-scripting branch, but the WASM CCK that builds it is still in closed testing. The plan is for it to replace CVR's Lua scripting, and both the API surface and the toolchain still change between CCK releases.
+> Status: WASM content already runs on the public-scripting branch, which follows the stable release, and on public-nightly, but the WASM CCK that builds it is still in closed testing. The plan is for it to replace CVR's Lua scripting, and both the API surface and the toolchain still change between CCK releases.
 
 ## World, prop and avatar scripts
 
