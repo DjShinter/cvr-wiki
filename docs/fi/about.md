@@ -2,7 +2,7 @@
 title: Tietoa cvr.wikistä
 description: Mikä sivusto on, kuka sitä ylläpitää ja mitä lupaamme ChilloutVR-tiimille.
 gameContent: false
-sourceHash: "50274b6a37aa"
+sourceHash: "d2becba7ddcd"
 ---
 
 cvr.wiki on fanien tekemä ChilloutVR-opas. Se on kirjoitettu selkeällä kielellä uusille pelaajille ja sisällöntuottajille. Opas on epävirallinen, ja virallinen dokumentaatio on aina ensisijainen lähde.
@@ -25,4 +25,6 @@ Emme tarjoa pelitiedostoja tai CCK:ta ladattavaksi. Emme myöskään julkaise mi
 
 ## Osallistu
 
-Jos löydät virheen tai haluat kirjoittaa oppaan, lähetä ylläpitäjälle sähköpostia osoitteeseen [shin@cvr.wiki](mailto:shin@cvr.wiki). Viralliseen dokumentaatioon kuuluvia korjauksia voit ehdottaa [dokumentaation virallisessa GitHub-repositoriossa](https://github.com/ChilloutVR-Team/docs), joka ottaa vastaan yhteisön muutoksia.
+cvr.wikin sivut ovat julkisessa repositoriossa [DjShinter/cvr-wiki GitHubissa](https://github.com/DjShinter/cvr-wiki). Voit osallistua sivujen tekemiseen siellä. Tee virheestä tai puuttuvasta aiheesta ilmoitus GitHubin Issues-osiossa tai lähetä korjaus tai uusi opas pull requestina. Repositorion CONTRIBUTING.md kertoo, miten sivut muotoillaan ja millaisia kirjoitusohjeita niissä noudatetaan. Englanti on lähdekieli. Tee muutos englanninkieliselle sivulle, niin käännökset päivitetään sen pohjalta.
+
+Jos käytät mieluummin sähköpostia kuin GitHubia, lähetä ylläpitäjälle sähköpostia osoitteeseen [shin@cvr.wiki](mailto:shin@cvr.wiki). Viralliseen dokumentaatioon kuuluvia korjauksia voit ehdottaa [dokumentaation virallisessa GitHub-repositoriossa](https://github.com/ChilloutVR-Team/docs), joka ottaa vastaan yhteisön muutoksia.

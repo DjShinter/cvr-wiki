@@ -2,7 +2,7 @@
 title: 关于 cvr.wiki
 description: 介绍本站的用途、维护者以及我们对 ChilloutVR 团队的承诺。
 gameContent: false
-sourceHash: "50274b6a37aa"
+sourceHash: "d2becba7ddcd"
 ---
 
 cvr.wiki 是爱好者编写的 ChilloutVR 指南，用容易理解的语言为新玩家和创作者提供参考。本站是非官方资料，始终以官方文档为准。
@@ -25,4 +25,6 @@ cvr.wiki 由社区独立维护。ChilloutVR 团队及其发行商均未参与制
 
 ## 参与贡献
 
-如果你发现错误或想写一篇指南，请发邮件给维护者 [shin@cvr.wiki](mailto:shin@cvr.wiki)。如果需要修正的是官方文档，可以向 [GitHub 上的官方文档仓库](https://github.com/ChilloutVR-Team/docs)提交修改，该仓库也接受社区贡献。
+cvr.wiki 的页面存放在公开仓库 [GitHub 上的 DjShinter/cvr-wiki](https://github.com/DjShinter/cvr-wiki)，欢迎你在仓库里参与贡献。如果你发现错误或有主题尚未收录，请提交议题。你也可以发起拉取请求来修正错误或添加新指南。仓库里的 CONTRIBUTING.md 说明了页面格式和写作规则。本站以英文为源语言，先修改英文页面，译文再随之更新。
+
+如果你不想使用 GitHub，请发邮件给维护者 [shin@cvr.wiki](mailto:shin@cvr.wiki)。如果需要修正的是官方文档，可以向 [GitHub 上的官方文档仓库](https://github.com/ChilloutVR-Team/docs)提交修改，该仓库也接受社区贡献。

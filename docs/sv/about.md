@@ -2,7 +2,7 @@
 title: Om cvr.wiki
 description: Vad webbplatsen handlar om, vem som driver den och vad vi lovar ChilloutVR Team.
 gameContent: false
-sourceHash: "50274b6a37aa"
+sourceHash: "d2becba7ddcd"
 ---
 
 cvr.wiki är en guide till ChilloutVR som fans skriver på enkel svenska för nya spelare och skapare. Guiden är inofficiell och den officiella dokumentationen har alltid företräde.
@@ -25,4 +25,6 @@ Vi tillhandahåller varken spelfiler eller CCK för nedladdning och publicerar i
 
 ## Bidra
 
-Om du hittar ett fel eller vill skriva en guide kan du mejla den som sköter webbplatsen på [shin@cvr.wiki](mailto:shin@cvr.wiki). Om rättelsen hör hemma i den officiella dokumentationen kan du bidra i [den officiella dokumentationens arkiv på GitHub](https://github.com/ChilloutVR-Team/docs).
+Sidorna på cvr.wiki finns i ett offentligt arkiv, [DjShinter/cvr-wiki på GitHub](https://github.com/DjShinter/cvr-wiki), där du gärna får bidra. Öppna ett ärende om du hittar ett fel eller saknar ett ämne, eller skicka en pull request med en rättelse eller en ny guide. Arkivets CONTRIBUTING.md beskriver sidformatet och skrivreglerna. Engelska är källspråket. Ändra den engelska sidan så följer översättningarna efter.
+
+Om du hellre vill slippa använda GitHub kan du mejla den som sköter webbplatsen på [shin@cvr.wiki](mailto:shin@cvr.wiki). Rättelser som hör hemma i den officiella dokumentationen kan du skicka till [den officiella dokumentationens arkiv på GitHub](https://github.com/ChilloutVR-Team/docs), som också tar emot bidrag.

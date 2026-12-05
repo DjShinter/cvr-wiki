@@ -2,7 +2,7 @@
 title: Over cvr.wiki
 description: Wat deze site is, wie de site beheert en wat we het ChilloutVR Team beloven.
 gameContent: false
-sourceHash: "50274b6a37aa"
+sourceHash: "d2becba7ddcd"
 ---
 
 cvr.wiki is een gids over ChilloutVR, geschreven door fans in gewone taal voor nieuwe spelers en makers. De gids is onofficieel en de officiële documentatie heeft altijd voorrang.
@@ -25,4 +25,6 @@ We hosten geen spelbestanden of downloads van de CCK en publiceren niets waarmee
 
 ## Bijdragen
 
-Heb je een fout gevonden of wil je een handleiding schrijven? Mail de beheerder op [shin@cvr.wiki](mailto:shin@cvr.wiki). Voor verbeteringen aan de officiële documentatie kun je terecht in de [GitHub-repository van de officiële documentatie](https://github.com/ChilloutVR-Team/docs), waar je ook kunt bijdragen.
+De pagina’s van cvr.wiki staan in een openbare repository, [DjShinter/cvr-wiki op GitHub](https://github.com/DjShinter/cvr-wiki). Je kunt daar bijdragen. Open een issue als je een fout vindt of een onderwerp mist, of dien een pull request in met een verbetering of een nieuwe handleiding. In CONTRIBUTING.md in de repository lees je hoe je een pagina opmaakt en welke schrijfregels gelden. Engels is de brontaal. Pas de Engelse pagina aan, dan volgen de vertalingen.
+
+Gebruik je liever geen GitHub? Mail de beheerder op [shin@cvr.wiki](mailto:shin@cvr.wiki). Voor verbeteringen aan de officiële documentatie kun je terecht in de [GitHub-repository van de officiële documentatie](https://github.com/ChilloutVR-Team/docs), waar je ook kunt bijdragen.

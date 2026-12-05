@@ -2,7 +2,7 @@
 title: cvr.wiki 소개
 description: 사이트의 성격과 운영 주체, ChilloutVR Team에 드리는 약속을 소개합니다.
 gameContent: false
-sourceHash: "50274b6a37aa"
+sourceHash: "d2becba7ddcd"
 ---
 
 cvr.wiki는 팬이 만든 비공식 ChilloutVR 가이드입니다. 처음 시작하는 플레이어와 제작자가 이해하기 쉽게 설명하며, 안내의 기준은 언제나 공식 문서입니다.
@@ -25,4 +25,6 @@ ChilloutVR Team이 요청하면 팀의 뜻에 따라 cvr.wiki 도메인과 이�
 
 ## 기여하기
 
-오류를 발견했거나 가이드를 작성하고 싶다면 관리자의 이메일 주소인 [shin@cvr.wiki](mailto:shin@cvr.wiki)로 연락해 주세요. 공식 문서에서 수정할 내용은 [GitHub 공식 문서 저장소](https://github.com/ChilloutVR-Team/docs)에 제안할 수 있습니다. 공식 저장소도 기여를 받습니다.
+cvr.wiki의 문서는 공개 저장소인 [GitHub의 DjShinter/cvr-wiki](https://github.com/DjShinter/cvr-wiki)에 있으며, 누구나 기여할 수 있습니다. 오류를 발견했거나 빠진 주제가 있다면 이슈를 등록하세요. 수정한 내용이나 새 가이드는 풀 리퀘스트로 보내 주세요. 저장소의 CONTRIBUTING.md에서 문서 형식과 작성 규칙을 확인할 수 있습니다. 영어가 원문이므로 영어 문서를 수정하면 번역에도 그 변경 사항이 반영됩니다.
+
+GitHub를 이용하고 싶지 않다면 관리자의 이메일 주소인 [shin@cvr.wiki](mailto:shin@cvr.wiki)로 연락해 주세요. 공식 문서에서 수정할 내용은 [GitHub 공식 문서 저장소](https://github.com/ChilloutVR-Team/docs)에 제안할 수 있습니다. 공식 저장소도 기여를 받습니다.
