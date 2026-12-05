@@ -2,7 +2,7 @@
 title: Tungkol sa cvr.wiki
 description: Para saan ang site na ito, sino ang nagpapatakbo nito at ano ang pangako namin sa ChilloutVR Team.
 gameContent: false
-sourceHash: "50274b6a37aa"
+sourceHash: "d2becba7ddcd"
 ---
 
 Ang cvr.wiki ay gabay sa ChilloutVR na gawa ng mga fan at isinulat sa simpleng wika para sa mga bagong manlalaro at creator. Di-opisyal ang gabay na ito. Unahin lagi ang opisyal na dokumentasyon.
@@ -25,4 +25,6 @@ Hindi kami nagho-host ng mga file ng laro o ng CCK download, at wala kaming inil
 
 ## Paano tumulong
 
-Kung may nakita kang mali o gusto mong magsulat ng gabay, mag-email sa maintainer sa [shin@cvr.wiki](mailto:shin@cvr.wiki). Kung sa opisyal na dokumentasyon dapat gawin ang pagwawasto, puwede kang mag-ambag sa [repository ng opisyal na dokumentasyon sa GitHub](https://github.com/ChilloutVR-Team/docs).
+Nasa pampublikong repository na [DjShinter/cvr-wiki sa GitHub](https://github.com/DjShinter/cvr-wiki) ang mga page ng cvr.wiki, at puwede kang mag-ambag doon. Magbukas ng issue kung may nakita kang mali o may paksang hindi pa saklaw. Puwede ka ring magsumite ng pull request na may pagwawasto o bagong gabay. Nasa CONTRIBUTING.md ng repository ang format ng mga page at ang mga tuntunin sa pagsulat. Sa English nakasulat ang orihinal, kaya sa English na page mo gawin ang pagbabago. Susunod dito ang mga salin.
+
+Kung mas gusto mong mag-ambag nang hindi gumagamit ng GitHub, mag-email sa maintainer sa [shin@cvr.wiki](mailto:shin@cvr.wiki). Kung sa opisyal na dokumentasyon dapat gawin ang pagwawasto, puwede kang mag-ambag sa [repository ng opisyal na dokumentasyon sa GitHub](https://github.com/ChilloutVR-Team/docs).

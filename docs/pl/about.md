@@ -2,7 +2,7 @@
 title: O cvr.wiki
 description: Czym jest ta strona, kto ją prowadzi i co obiecujemy zespołowi ChilloutVR.
 gameContent: false
-sourceHash: "50274b6a37aa"
+sourceHash: "d2becba7ddcd"
 ---
 
 cvr.wiki to nieoficjalny poradnik do ChilloutVR, napisany przez fanów prostym językiem z myślą o nowych graczach i twórcach. Pierwszeństwo zawsze ma oficjalna dokumentacja.
@@ -25,4 +25,6 @@ Nie udostępniamy plików gry ani pakietu CCK. Nie publikujemy też niczego, co 
 
 ## Jak pomóc
 
-Jeśli znajdziesz błąd albo chcesz napisać poradnik, napisz do opiekuna strony na adres [shin@cvr.wiki](mailto:shin@cvr.wiki). Poprawki do oficjalnej dokumentacji możesz zgłosić w jej [repozytorium na GitHubie](https://github.com/ChilloutVR-Team/docs), które także przyjmuje wkład społeczności.
+Strony cvr.wiki znajdziesz w publicznym repozytorium [DjShinter/cvr-wiki na GitHubie](https://github.com/DjShinter/cvr-wiki), gdzie możesz pomóc w ich rozwijaniu. Jeśli zauważysz błąd albo brakuje ci jakiegoś tematu, utwórz zgłoszenie. Możesz też przesłać pull request z poprawką lub nowym poradnikiem. Plik CONTRIBUTING.md w repozytorium opisuje format stron i zasady pisania. Językiem źródłowym jest angielski. Wprowadź zmianę na stronie angielskiej, a tłumaczenia zostaną do niej dostosowane.
+
+Jeśli wolisz nie korzystać z GitHuba, napisz do opiekuna strony na adres [shin@cvr.wiki](mailto:shin@cvr.wiki). Poprawki do oficjalnej dokumentacji możesz zgłosić w jej [repozytorium na GitHubie](https://github.com/ChilloutVR-Team/docs), które także przyjmuje wkład społeczności.

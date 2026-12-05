@@ -2,7 +2,7 @@
 title: cvr.wiki について
 description: このサイトの内容と運営、および ChilloutVR Team への約束について説明します。
 gameContent: false
-sourceHash: "50274b6a37aa"
+sourceHash: "d2becba7ddcd"
 ---
 
 cvr.wiki は、ChilloutVR を始めたばかりのプレイヤーやクリエイターにも分かるよう、ファンが平易な言葉で書いた非公式ガイドです。情報を確認するときは、常に公式ドキュメントを優先してください。
@@ -25,4 +25,6 @@ ChilloutVR Team から要請があれば、ご希望に応じて cvr.wiki のド
 
 ## 寄稿と修正
 
-誤りを見つけた場合やガイドを書きたい場合は、管理者の [shin@cvr.wiki](mailto:shin@cvr.wiki) までメールでご連絡ください。公式ドキュメントの修正は、[GitHub の公式ドキュメントリポジトリ](https://github.com/ChilloutVR-Team/docs)でも受け付けています。
+cvr.wiki のページは、公開リポジトリの [GitHub にある DjShinter/cvr-wiki](https://github.com/DjShinter/cvr-wiki) に収められており、そこで寄稿や修正を受け付けています。誤りや未掲載のトピックがあれば、イシューを作成してください。修正や新しいガイドを投稿する場合は、プルリクエストを送ってください。ページの形式と執筆ルールは、リポジトリの CONTRIBUTING.md に記載されています。原文は英語です。英語版のページを変更すると、翻訳にもその変更が反映されます。
+
+GitHub を使わずに連絡したい場合は、管理者の [shin@cvr.wiki](mailto:shin@cvr.wiki) までメールでご連絡ください。公式ドキュメントの修正は、[GitHub の公式ドキュメントリポジトリ](https://github.com/ChilloutVR-Team/docs)でも受け付けています。
