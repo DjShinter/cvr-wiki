@@ -1,0 +1,64 @@
+---
+title: "CVR Content Placard"
+description: "Affiche dans un monde une fiche d’avatar, de prop, de monde, de groupe ou de profil à partir d’un GUID."
+tags: [cck, components, world, ui]
+source: "ABI.CCK.Components.CVRContentPlacard (Assembly-CSharp.dll)"
+sourceHash: "4b273a74650d"
+---
+
+CVR Content Placard affiche dans votre monde une fiche qui présente un avatar, un prop, un monde, un groupe ou un profil. Les joueurs peuvent agir sur le contenu depuis cette fiche. Placez un `CVRContentPlacard`, choisissez le type de contenu et collez son GUID. En jeu, la fiche apparaît comme enfant de ce GameObject.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+Ce composant est apparu dans le CCK 4.0.2 pour remplacer [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) et [Spawnable Pickup Marker](spawnable-pickup-marker), désormais obsolètes. L’inspecteur de chacun de ces marqueurs propose un bouton pour le convertir en fiche. La fiche est un prefab du jeu. Votre GameObject définit uniquement son emplacement et le contenu affiché. Dans la scène, un gizmo matérialise l’encombrement de la fiche sous la forme d’un cadre magenta de 1 × 1,5 unité, dont le pivot se trouve au milieu du bord inférieur.
+
+## Champs
+
+| Nom           | Type                  | Valeur par défaut | Description |
+|---------------|-----------------------|----------|----------------------------------------------------------------------|
+| `contentType` | `PlacardContentType`  | `Avatar` | Type de contenu auquel renvoie `guid`. Ce champ s’affiche sous le nom Content Type dans l’inspecteur. |
+| `guid`        | `string`              | vide     | GUID du contenu à afficher. L’inspecteur affiche une erreur si le GUID est invalide. |
+
+### PlacardContentType
+
+| Valeur    | Signification        |
+|-----------|----------------------|
+| `Avatar`  | Un avatar            |
+| `Prop`    | Un prop (objet que vous pouvez faire apparaître) |
+| `World`   | Un monde             |
+| `Group`   | Un groupe            |
+| `Profile` | Un profil utilisateur |
+
+## Méthodes publiques
+
+Ces méthodes publiques du composant sont accessibles aux UnityEvents et aux scripts.
+
+| Méthode                                               | Description |
+|-------------------------------------------------------|---------------------------------------------------------------------------|
+| `SetAvatar(string guid)`                              | Affiche un avatar. |
+| `SetProp(string guid)`                                | Affiche un prop. |
+| `SetWorld(string guid)`                               | Affiche un monde. |
+| `SetGroup(string guid)`                               | Affiche un groupe. |
+| `SetProfile(string guid)`                             | Affiche un profil utilisateur. |
+| `TrySetContent(PlacardContentType type, string guid)` | Définit le type et le GUID en un seul appel. Renvoie `false` si le changement échoue. |
+| `Clear()`                                             | Efface le GUID et vide la fiche. |
+| `PrimaryAction()`                                     | Déclenche l’action principale de la fiche, comme si le joueur avait appuyé sur le bouton principal. |
+| `OpenDetails()`                                       | Ouvre la vue détaillée du contenu affiché. |
+
+## Comportement
+
+Dans `Start`, le jeu instancie le prefab de la fiche comme enfant de votre GameObject, puis applique `contentType` et `guid`.
+
+Tant que la fiche charge encore le contenu précédent, `TrySetContent` renvoie `false` et consigne un avertissement dans le journal. Espacez donc les changements de contenu. Lorsqu’un GUID est valide, le jeu l’enregistre sous sa forme normalisée, en minuscules avec des traits d’union.
+
+Si le GameObject reste désactivé pendant environ 67 secondes, le jeu vide la fiche pour libérer ses données. Quand vous réactivez l’objet, le jeu remplit à nouveau la fiche à partir du type et du GUID enregistrés.
+
+Dans le CCK, les méthodes ont une implémentation vide. Elles agissent uniquement en jeu.
+
+## Voir aussi
+
+Consultez [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), [Spawnable Pickup Marker](spawnable-pickup-marker) et [CVR Portal Marker](cvr-portal-marker).
+
+## Source
+
+`ABI.CCK.Components.CVRContentPlacard` dans `Assembly-CSharp.dll` et `ABI.CCK.Components.CCK_CVRContentPlacardEditor` dans `Assembly-CSharp-Editor.dll`.

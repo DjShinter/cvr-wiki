@@ -1,0 +1,30 @@
+---
+title: "CVR Toggle State Pointer"
+description: "トグル状態の切り替えに使われていた旧式のポインターです。現在はメニューに表示されない CVR Pointer のサブクラスです。"
+source: "ABI.CCK.Components.CVRToggleStatePointer (Assembly-CSharp.dll)"
+sourceHash: "3b84291b4de9"
+---
+
+CVR Toggle State Pointer は、[CVR Pointer](cvr-pointer) と同じように動作する旧式のポインターです。Add Component メニューには表示されないため、新しく作る場合は CVR Pointer を使ってください。
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## フィールド
+
+固有のフィールドはなく、[CVR Pointer](cvr-pointer) から `type` と `value` を継承します。
+
+```csharp
+public class CVRToggleStatePointer : CVRPointer
+```
+
+## 現在の状態
+
+CCK では `[AddComponentMenu("")]` が付いているためメニューに表示されませんが、既存のインスタンスは引き続き動作し、ゲームのコンテンツフィルターでも許可されます。実行時の動作はすべて `CVRPointer` から継承します。見た目の違いはエディターにだけあり、CVR Pointer が青い球で表示されるのに対し、このコンポーネントは小さな緑の球で表示されます。
+
+## 関連項目
+
+[CVR Pointer](cvr-pointer) と [CVR Toggle State Trigger](cvr-toggle-state-trigger) を参照してください。
+
+## ソース
+
+`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRToggleStatePointer` が該当します。

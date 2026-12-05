@@ -1,0 +1,64 @@
+---
+title: "CVR Content Placard"
+description: "Komponent som viser et kort i en verden for en avatar, rekvisitt, verden, gruppe eller profil du angir med en GUID."
+tags: [cck, components, world, ui]
+source: "ABI.CCK.Components.CVRContentPlacard (Assembly-CSharp.dll)"
+sourceHash: "4b273a74650d"
+---
+
+Med CVR Content Placard kan du vise et innholdskort i verdenen din med en avatar, rekvisitt, verden, gruppe eller profil som spillerne kan samhandle med. Plasser en `CVRContentPlacard`, velg en innholdstype og lim inn en GUID. Når verdenen kjører, oppretter spillet kortet som et barn av dette GameObject-et.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+Komponenten kom i CCK 4.0.2 som erstatning for de utfasede [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) og [Spawnable Pickup Marker](spawnable-pickup-marker). Begge markørene har en knapp i Inspector som konverterer dem til CVR Content Placard. Selve kortet er en prefab fra spillet. Ditt GameObject bestemmer bare hvor kortet står, og hva det viser. Den magentafargede rammen i Scene-visningen viser plassen kortet tar. Den måler 1 × 1,5 enheter, med ankerpunktet midt på nederste kant.
+
+## Felt
+
+| Navn | Type | Standardverdi | Beskrivelse |
+| --- | --- | --- | --- |
+| `contentType` | `PlacardContentType` | `Avatar` | Hvilken type innhold `guid` viser til. Feltet heter Content Type i Inspector. |
+| `guid` | `string` | tom | GUID-en til innholdet som skal vises. Inspector viser en feil hvis verdien ikke er en gyldig GUID. |
+
+### PlacardContentType
+
+| Verdi | Betydning |
+| --- | --- |
+| `Avatar` | En avatar |
+| `Prop` | En rekvisitt (et objekt som kan settes ut) |
+| `World` | En verden |
+| `Group` | En gruppe |
+| `Profile` | En brukerprofil |
+
+## Offentlige metoder
+
+Metodene er offentlige på komponenten, så du kan kalle dem fra UnityEvents og skript.
+
+| Metode | Beskrivelse |
+| --- | --- |
+| `SetAvatar(string guid)` | Viser en avatar. |
+| `SetProp(string guid)` | Viser en rekvisitt. |
+| `SetWorld(string guid)` | Viser en verden. |
+| `SetGroup(string guid)` | Viser en gruppe. |
+| `SetProfile(string guid)` | Viser en brukerprofil. |
+| `TrySetContent(PlacardContentType type, string guid)` | Setter type og GUID samtidig. Returnerer `false` hvis endringen ikke kan gjennomføres. |
+| `Clear()` | Fjerner GUID-en og tømmer kortet. |
+| `PrimaryAction()` | Utfører hovedhandlingen på kortet, som om spilleren trykket på hovedknappen. |
+| `OpenDetails()` | Åpner detaljvisningen for innholdet på kortet. |
+
+## Virkemåte
+
+I `Start` oppretter spillet en instans av kortets prefab som et barn av GameObject-et ditt og bruker deretter `contentType` og `guid`.
+
+Mens kortet fortsatt henter det forrige innholdet, returnerer `TrySetContent` verdien `false` og logger en advarsel. Vent derfor mellom endringer. En GUID som kan tolkes, lagres i standardformat med bindestreker og små bokstaver.
+
+Hvis GameObject forblir deaktivert i omtrent 67 sekunder, tømmes kortet for å frigjøre dataene. Når du aktiverer objektet igjen, fylles kortet ut fra den lagrede typen og GUID-en.
+
+Metodene i CCK er stubber for editoren. De har bare en virkning i spillet.
+
+## Se også
+
+Se [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), [Spawnable Pickup Marker](spawnable-pickup-marker) og [CVR Portal Marker](cvr-portal-marker).
+
+## Kilde
+
+`ABI.CCK.Components.CVRContentPlacard` i `Assembly-CSharp.dll` og `ABI.CCK.Components.CCK_CVRContentPlacardEditor` i `Assembly-CSharp-Editor.dll`.

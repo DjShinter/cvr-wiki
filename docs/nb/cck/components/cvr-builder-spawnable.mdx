@@ -1,0 +1,36 @@
+---
+title: "CVR Builder Spawnable"
+description: "Utfaset komponent fra en byggemodus. Den fargelegger bare Renderer-komponentene sine, ble aldri tatt i bruk i klienten og står utenfor tillatelseslisten."
+source: "ABI.CCK.Components.CVRBuilderSpawnable (Assembly-CSharp.dll)"
+sourceHash: "fe7b888283e4"
+---
+
+CVR Builder Spawnable er en utfaset rest fra en byggemodus som aldri ble utgitt. Bruk [CVR Spawnable](cvr-spawnable) til rekvisitter.
+
+<Badge text="Not whitelisted" variant="caution" /> <Badge text="Deprecated" variant="caution" />
+
+## Status
+
+CCK merker klassen med `[CVRComponent(ComponentStatus.Deprecated)]` og skjuler den fra menyen Add Component med kommentaren «Not implemented». Klassen har ingen serialiserte felt. Den eneste logikken ligger i `Reset()`, der komponenten fjerner seg selv hvis GameObject allerede har en `CVRSpawnable`. Komponenten står utenfor tillatelseslisten til spillets innholdsfilter.
+
+## Felt i spillet
+
+Klassen i spillfilene deklarerer fortsatt feltene nedenfor. CCK-versjonen serialiserer dem ikke, så du kan ikke angi verdiene fra CCK.
+
+| Navn | Type | Standardverdi | Beskrivelse |
+| --- | --- | --- | --- |
+| `allowGenerateTrigger` | `bool` | `true` | Flagg for byggemodusen. Ingen annen del av klassen leser feltet. |
+| `PrimaryColour` | `string` | `#E100FF` | HTML-farge som skrives til `_PrimaryColor` og `_Color`. |
+| `SecondaryColour` | `string` | `#E100FF` | HTML-farge som skrives til `_SecondaryColor` og `_EmissionColor`. |
+| `guid` | `string` | `""` | Ressurs-ID. Ingen annen del av klassen leser feltet. |
+| `instanceId` | `string` | `""` | Instans-ID. Ingen annen del av klassen leser feltet. |
+
+`SetColours(string primary, string secondary)` tolker begge strengene med `ColorUtility.TryParseHtmlString`, kaster et unntak hvis en av dem er ugyldig og bruker en `MaterialPropertyBlock` på hver underordnede Renderer-komponent. `Start()` kaller metoden med de lagrede fargene. Spillklassen har ingen kode igjen for nettverk eller synkronisering.
+
+## Se også
+
+Se [CVR Spawnable](cvr-spawnable).
+
+## Kilde
+
+`ABI.CCK.Components.CVRBuilderSpawnable` i `Assembly-CSharp.dll`.

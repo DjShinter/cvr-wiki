@@ -1,0 +1,54 @@
+---
+title: "CVR Global Material Property Updater"
+description: "Записывает свойство шейдера в общий ресурс материала, чтобы изменение применилось ко всем Renderer, которые его используют."
+tags: [cck, components, rendering, materials]
+source: "ABI.CCK.Components.CVRGlobalMaterialPropertyUpdater (Assembly-CSharp.dll)"
+sourceHash: "aed41ab65de7"
+---
+
+CVR Global Material Property Updater меняет одно свойство шейдера прямо в ресурсе материала. Новое значение применяется ко всем Renderer, которые используют этот общий материал. Управляйте компонентом из анимации или через действие Set Property в [CVR Interactable](cvr-interactable).
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Поля
+
+| Поле | Тип | По умолчанию | Описание |
+|-----------------|----------------|--------------|-------------|
+| `material` | `Material` | не задано | Материал, который нужно изменить. Если материал не задан, при вызове `Start` компонент удаляет себя. Поле нельзя анимировать. |
+| `propertyName` | `string` | пусто | Имя свойства шейдера, например `_EmissionStrength`. Поле нельзя анимировать. |
+| `propertyType` | `PropertyType` | `paramFloat` | Способ записи значения. Поле нельзя анимировать. |
+| `intValueAnimatable` | `int` | | Анимируемое значение для `paramInt`. |
+| `floatValueAnimatable` | `float` | | Анимируемое значение для `paramFloat`. |
+| `vector4ValueAnimatable` | `Vector4` | | Анимируемое значение для `paramVector4`. |
+| `integerValueAnimatable` | `int` | | Анимируемое значение для `paramInteger`. |
+
+В редакторе вне режима записи анимации метод `OnValidate` копирует текущее значение свойства материала в соответствующее анимируемое поле. Поэтому сначала в Inspector видно значение, уже заданное в материале.
+
+:::tip[Finding the property name]
+Откройте исходный код шейдера или выберите ресурс шейдера в Unity. В большинстве шейдеров объявления свойств находятся в начале, в блоке `Properties`.
+:::
+
+### PropertyType
+
+| Значение | Метод записи | Примечания |
+|----------------|------------------------|-------|
+| `paramInt` | `Material.SetInt` | Сохранён для старого контента. Unity хранит свойства шейдера типа `Int` как числа с плавающей точкой, поэтому в новом контенте для них используют `paramFloat`. |
+| `paramFloat` | `Material.SetFloat` | По умолчанию. |
+| `paramVector4` | `Material.SetVector` | Подходит и для цветов. |
+| `paramInteger` | `Material.SetInteger` | Целочисленные свойства (тип `Integer` в шейдере). |
+
+## Поведение
+
+При вызове `Start` компонент определяет идентификатор свойства и один раз записывает текущее значение из материала. Затем при каждом обновлении компонента анимацией (`OnDidApplyAnimationProperties`) в материал записывается анимируемое поле, соответствующее `propertyType`.
+
+Действие Set Property в [CVR Interactable](cvr-interactable) использует несериализуемые свойства записи `intValue`, `floatValue`, `vector4Value` или `integerValue`. Срабатывает только свойство, соответствующее `propertyType`. Поля `*Animatable` для этого действия скрыты.
+
+Компонент записывает значение только тогда, когда оно отличается от последнего записанного. Числа с плавающей точкой сравниваются через `Mathf.Approximately`. Запись идёт в сам ресурс `material`. Если у Renderer есть собственный экземпляр материала, например после обращения к `Renderer.material`, изменение его не затронет.
+
+## См. также
+
+См. [CVR Global Shader Updater](cvr-global-shader-updater), [CVR Material Driver](cvr-material-driver) и [CVR Texture Property Parser](cvr-texture-property-parser).
+
+## Исходный код
+
+`ABI.CCK.Components.CVRGlobalMaterialPropertyUpdater` в `Assembly-CSharp.dll`.

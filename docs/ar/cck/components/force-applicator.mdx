@@ -1,0 +1,36 @@
+---
+title: "Force Applicator"
+description: "يطبّق قوة ثابتة على جسم من نوع Rigidbody في اتجاه متّجه محلي، ويمكنك قصر تأثيره على وقت الغمر في Fluid Volume."
+tags: [cck, components, physics]
+source: "ABI.CCK.Components.ForceApplicator (Assembly-CSharp.dll)"
+sourceHash: "610e3d2947d0"
+---
+
+يدفع Force Applicator جسمًا من نوع Rigidbody في اتجاه محلي عند كل خطوة محاكاة فيزيائية. استخدمه للدافعات النفاثة والمراوح. إذا فعّلت Only While Submerged، فلن يعمل الدفع إلا داخل [Fluid Volume](fluid-volume).
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## الحقول
+
+| الاسم | النوع | الوصف |
+| --- | --- | --- |
+| `target` | `Rigidbody` | الجسم الذي تؤثّر فيه القوة. |
+| `forceVector` | `Vector3` | اتجاه القوة في الإحداثيات المحلية لهذا الـ GameObject. |
+| `strength` | `float` | معامل ضرب `forceVector`. تعكس القيمة السالبة اتجاه الدفع. |
+| `onlyWhenSubmerged` | `bool` | يقتصر تطبيق القوة على وجود هذا الـ GameObject داخل Fluid Volume. |
+
+## السلوك
+
+في كل استدعاء لـ `FixedUpdate`، إذا عيّنت `target` وتحقّق شرط الغمر أو عطّلت `onlyWhenSubmerged`، يستدعي المكوّن `target.AddForceAtPosition(transform.TransformDirection(forceVector) * strength, transform.position)`. تؤثّر القوة عند موضع الـ GameObject الذي يحمل المكوّن، لذلك يدور الجسم المستهدف أيضًا إذا وضعت المكوّن بعيدًا عن خط مركز كتلته. ضعه على خط المركز إذا أردت دفعًا مستقيمًا فقط.
+
+يتتبّع المكوّن أحياز Fluid Volume التي يوجد فيها الكائن عبر أحداث الدخول والخروج. يُحتسب حيّز التشغيل الرئيسي لكل حيّز سائل فقط (`FluidVolume.IsMainTrigger`)، ويزيل المكوّن الأحياز التي دُمّرت من سجل التتبّع عند كل خطوة. إذا فعّلت `onlyWhenSubmerged` ولم يكن للـ GameObject مكوّن Collider، تضيف `Start` مكوّن `SphereCollider` بحالة التشغيل ونصف قطر `0.0125` لكي تصدر هذه الأحداث.
+
+يقتصر تأثير هذا المكوّن على الدفع. لإضافة الطفو، استخدم [Physics Influencer](physics-influencer).
+
+## العلامات المرئية
+
+يظهر في المحرر خط أصفر يمثّل `forceVector` بعد ضربه في `max(strength * 0.001, 0.25)`. وأثناء اللعب يظهر سهم أصفر يشير إلى اتجاه القوة وينعكس عندما تكون `strength` سالبة.
+
+## مواضيع ذات صلة
+
+لتغيير الجاذبية لكل ما يقع داخل منطقة، راجع [Gravity Zone](gravity-zone). النوع هو `ABI.CCK.Components.ForceApplicator` في `Assembly-CSharp.dll`.

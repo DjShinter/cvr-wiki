@@ -1,0 +1,36 @@
+---
+title: "CVR Material Updater"
+description: "Schrijft de lineaire snelheid en hoeksnelheid van een object naar shadereigenschappen op het materiaal van de Renderer."
+tags: [cck, components, rendering, materials]
+source: "ABI.CCK.Components.CVRMaterialUpdater (Assembly-CSharp.dll)"
+sourceHash: "fd5c19284b86"
+---
+
+Material Updater geeft de beweging van een object door aan het materiaal van de Renderer op hetzelfde GameObject. Daarvoor gebruikt de component twee shadervectoren, `_CVR_Velocity` en `_CVR_Angular_Velocity`. Gebruik de component als je shader op beweging moet reageren.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+Bij `Start` zoekt de component op zijn eigen GameObject naar een [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html). Zonder Renderer doet de component niets.
+
+## Velden
+
+| Naam | Type | Standaard | Beschrijving |
+|------|------|-----------|--------------|
+| `updateType` | `UpdateType` | `Update` | `Update` (0) draait elk frame en deelt door `Time.deltaTime`. `FixedUpdate` (1) draait bij elke simulatiestap en deelt door `Time.fixedDeltaTime`. |
+
+## Shadereigenschappen
+
+| Eigenschap | Waarde |
+|------------|--------|
+| `_CVR_Velocity` | `(lastPosition - position) / deltaTime`, in wereldeenheden per seconde. Let op het teken. De vector wijst vanaf de huidige positie terug naar de vorige. |
+| `_CVR_Angular_Velocity` | Verschil in `rotation.eulerAngles` sinds de vorige stap, in graden. De tijd speelt geen rol in deze berekening. Een overgang van bijvoorbeeld 359 naar 0 graden geeft een grote sprong. |
+
+De component schrijft beide vectoren met `Renderer.material.SetVector`, waardoor de Renderer een eigen materiaalinstantie krijgt. Declareer ze als `float4`-eigenschappen in je shader. Bij de eerste stap geldt de oorsprong als vorige positie, dus houd rekening met een grote waarde vlak nadat het object spawnt.
+
+## Zie ook
+
+Zie [CVR Material Driver](cvr-material-driver) en [CVR Global Shader Updater](cvr-global-shader-updater).
+
+## Bron
+
+`ABI.CCK.Components.CVRMaterialUpdater` in `Assembly-CSharp.dll`.

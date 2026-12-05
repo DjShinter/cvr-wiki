@@ -1,0 +1,72 @@
+---
+title: "CVR Movement Parent"
+description: "Maintient le joueur sur une plateforme mobile et lui transmet sa vitesse et, au besoin, sa rotation."
+source: "ABI.CCK.Components.CVRMovementParent (Assembly-CSharp.dll)"
+sourceHash: "affb63474c36"
+---
+
+Placez CVR Movement Parent sur le collider d’une plateforme mobile pour que les joueurs qui se tiennent dessus se déplacent avec elle. Ils héritent de sa vitesse et peuvent également tourner avec elle.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+Sur les avatars et les props, le filtre de contenu des autres joueurs peut retirer ce composant, car il appartient à la catégorie de composants amovibles `MovementParent`.
+
+## Champs
+
+| Nom | Type | Valeur par défaut | Description |
+| --- | --- | --- | --- |
+| `orientationMode` | `OrientationMode` | `RotateWithParent` | Détermine si le joueur tourne avec la plateforme mobile. |
+| `velocityInheritance` | `VelocityInheritanceMode` | `Reference` | Détermine comment le joueur hérite de la vitesse de la plateforme mobile. |
+
+Le composant du CCK sérialise uniquement ces deux champs. La classe utilisée par le jeu possède aussi le booléen `applyForcesFromPlayers`, qui détermine si les joueurs exercent une force sur le Rigidbody non cinématique du parent en se déplaçant contre lui ou en pesant dessus. Ce champ reste à sa valeur par défaut, `false`, dans les contenus envoyés, car le CCK ne l’expose pas.
+
+## Énumérations
+
+### VelocityInheritanceMode
+
+| Nom | Valeur | Description |
+| --- | --- | --- |
+| `None` | `0` | Le joueur n’hérite d’aucune vitesse. |
+| `Parent` | `1` | La vitesse est calculée à partir de la position du Transform de la plateforme dans `FixedUpdate`. |
+| `Reference` | `2` | La vitesse est celle du point où le joueur se tient sur la plateforme. |
+
+### OrientationMode
+
+| Nom | Valeur | Description |
+| --- | --- | --- |
+| `Disabled` | `0` | Le joueur conserve son orientation quand la plateforme tourne. |
+| `RotateWithParent` | `1` | Le joueur hérite de la rotation de la plateforme. |
+
+:::tip[When to move platforms]
+Si vous déplacez la plateforme par script, faites-le dans `FixedUpdate` ou synchronisez les mises à jour de l’Animator avec la simulation physique. Le contrôleur du joueur local effectue sa simulation à chaque pas de simulation physique. Si vous déplacez la plateforme en dehors de ces mises à jour, vous verrez des à-coups.
+:::
+
+:::tip[Player-relative sync]
+Tant qu’un joueur se tient sur une plateforme, les autres le voient au même endroit par rapport à elle. Il ne paraît donc pas à la traîne quand elle se déplace vite. Vous pouvez aussi vous servir de ce comportement pour désynchroniser délibérément les positions des joueurs d’un client à l’autre.
+:::
+
+## Propriétés publiques
+
+| Nom | Type | Description |
+| --- | --- | --- |
+| `fixedVelocity` | `Vector3` | En lecture seule. Vitesse de la plateforme relevée au dernier `FixedUpdate`. La valeur est mise à jour uniquement si la plateforme est le parent actuel du joueur et si `velocityInheritance` vaut `Parent`. Dans les autres cas, elle vaut zéro. Les scripts Lua côté client peuvent y accéder. |
+
+## Comportement
+
+La classe utilisée par le jeu dérive de `RelativeSyncedBehaviour`, qui gère la synchronisation de la position relative. Dans `Start`, elle règle `ApplyRelativeRotation` d’après `orientationMode`. Le joueur suit donc la rotation uniquement en mode `RotateWithParent`. Elle active aussi `OnlyApplyRelativeHeading`, sauf si le même GameObject porte un composant [Gravity Zone](gravity-zone). Sans Gravity Zone, le joueur hérite uniquement du cap (lacet). Avec ce composant, il hérite de la rotation complète.
+
+:::note[Coming in public-nightly]
+Depuis la version 27075534 du 2 décembre 2026, si un GameObject porte plusieurs marqueurs de synchronisation relative (composants CVR Movement Parent ou sièges créés par des actions Sit At Position), le jeu ajoute l’indice de chaque marqueur parmi ces composants au chemin de l’objet pour générer son identifiant. L’ordre des composants sur l’objet détermine ainsi l’identifiant de chaque marqueur. Auparavant, le jeu calculait l’empreinte du même chemin pour tous les marqueurs et utilisait un identifiant décalé pour les suivants.
+:::
+
+Le composant se détruit s’il se trouve sous le `PlayerSetup` local, ce qui l’empêche de s’exécuter sur l’avatar que vous portez. Les copies sur les joueurs distants restent fonctionnelles.
+
+Quand la plateforme devient le parent du joueur, le composant commence à relever sa vitesse uniquement en mode `Parent`. En mode `Reference`, le contrôleur du joueur détermine la vitesse au point de contact. La vue des gizmos en jeu affiche les colliders de la plateforme en vert.
+
+## Voir aussi
+
+Consultez [CVR Movement Driver](cvr-movement-driver), [CVR Object Sync](cvr-object-sync) et [Gravity Zone](gravity-zone).
+
+## Source
+
+`ABI.CCK.Components.CVRMovementParent` dans `Assembly-CSharp.dll`.

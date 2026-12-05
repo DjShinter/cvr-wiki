@@ -1,0 +1,36 @@
+---
+title: "CVR Builder Spawnable"
+description: "Vanhentunut rakennustilan esinekomponentti, joka ainoastaan sävyttää renderöintikomponenttinsa. Peliasiakkaassa ei toteutettu rakennustilan toimintoja, eikä komponentti ole sallittujen luettelossa."
+source: "ABI.CCK.Components.CVRBuilderSpawnable (Assembly-CSharp.dll)"
+sourceHash: "fe7b888283e4"
+---
+
+CVR Builder Spawnable on vanhentunut jäänne rakennustilasta, jota ei koskaan julkaistu. Käytä maailmaan tuotavissa esineissä [CVR Spawnable](cvr-spawnable) -komponenttia.
+
+<Badge text="Not whitelisted" variant="caution" /> <Badge text="Deprecated" variant="caution" />
+
+## Tila
+
+CCK merkitsee luokan attribuutilla `[CVRComponent(ComponentStatus.Deprecated)]` ja piilottaa sen Add Component -valikosta kommentilla ”Not implemented”. Luokassa ei ole serialisoituja kenttiä, ja sen ainoa toiminto on metodissa `Reset()`. Siinä komponentti poistaa itsensä, jos samalla GameObjectilla on jo `CVRSpawnable`. Komponentti puuttuu pelin sisältösuodattimen sallittujen luettelosta.
+
+## Pelin kentät
+
+Pelin tiedostoissa oleva luokka määrittelee yhä seuraavat kentät. CCK:n versio ei serialisoi niitä, joten et voi asettaa niitä CCK:ssa.
+
+| Kenttä | Tyyppi | Oletus | Kuvaus |
+|------------------------|----------|------------|-------------|
+| `allowGenerateTrigger` | `bool` | `true` | Rakennustilan lippu. Luokka ei lue sitä missään muualla. |
+| `PrimaryColour` | `string` | `#E100FF` | HTML-väri, joka kirjoitetaan ominaisuuksiin `_PrimaryColor` ja `_Color`. |
+| `SecondaryColour` | `string` | `#E100FF` | HTML-väri, joka kirjoitetaan ominaisuuksiin `_SecondaryColor` ja `_EmissionColor`. |
+| `guid` | `string` | `""` | Resurssin tunniste. Luokka ei lue sitä missään muualla. |
+| `instanceId` | `string` | `""` | Instanssin tunniste. Luokka ei lue sitä missään muualla. |
+
+`SetColours(string primary, string secondary)` jäsentää molemmat merkkijonot metodilla `ColorUtility.TryParseHtmlString`. Jos jompikumpi on virheellinen, metodi heittää poikkeuksen. Kelvollisilla arvoilla se asettaa `MaterialPropertyBlock`-arvot lapsiobjektien jokaiselle renderöintikomponentille. `Start()` kutsuu metodia tallennetuilla väreillä. Pelin luokassa ei enää ole verkko- eikä synkronointikoodia.
+
+## Katso myös
+
+[CVR Spawnable](cvr-spawnable).
+
+## Lähdekoodi
+
+`ABI.CCK.Components.CVRBuilderSpawnable` tiedostossa `Assembly-CSharp.dll`.

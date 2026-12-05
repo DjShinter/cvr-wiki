@@ -1,0 +1,79 @@
+---
+title: "Gun Controller"
+description: "弾倉、射撃モード、パーティクルやレイキャストによる命中判定、効果音、Animator パラメーターを備えた遠距離武器を手軽に設定できます。"
+tags: [cck, components, gameplay, combat]
+source: "ABI.CCK.Components.GunController (Assembly-CSharp.dll)"
+sourceHash: "71c7b93e7e79"
+---
+
+Gun Controller を使うと、パーティクルシステムをネットワークで同期する [Combat System](combat-system) 用の武器にできます。弾倉と予備弾薬を管理し、射撃モードに従って発射します。発射音やリロード音を再生し、武器のアニメーションに使える Animator パラメーターも書き込みます。ダメージを与えるのは、パーティクルシステムに付けた [Damage](damage) コンポーネントです。
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## フィールド
+
+| 名前 | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `referenceID` | `string` | 新しい GUID | `Reset()` で生成されます。射撃をネットワークで同期する際に武器を識別するために使います。この値は変更しないでください。 |
+| `particleSystem` | `ParticleSystem` | なし | 弾を飛ばすパーティクルシステムです。設定が必須で、未設定のままでは武器は動作しません。 |
+| `shootSounds` | `List<AudioClip>` | 空 | 発射するたびに、いずれかの音をランダムに再生します。 |
+| `reloadSounds` | `List<AudioClip>` | 空 | リロード開始時に、いずれかの音をランダムに再生します。 |
+| `emptyShootSounds` | `List<AudioClip>` | 空 | 弾倉が空の状態で撃とうとしたときに、いずれかの音をランダムに再生します。 |
+| `magazineSize` | `int` | `1` | 弾倉に入る弾数です。 |
+| `ammoCapacity` | `int` | `10` | 予備弾薬の上限です。 |
+| `firingMode` | `FiringMode` | `HalfAuto` | 下の「射撃モード」を参照してください。 |
+| `firingRate` | `float` | `1` | 1 秒あたりの発射数です。発射間隔は最短で `1 / firingRate` 秒です。 |
+| `reloadTime` | `float` | `1` | リロードにかかる秒数です。 |
+| `hitDetection` | `HitDetection` | `Particle` | `Particle`（0）または `Raycast`（1）です。下の「命中判定」を参照してください。 |
+| `hitMask` | `LayerMask` | レイヤー 0 と 8 | レイキャストの対象となるレイヤーです。 |
+
+### 射撃モード
+
+| 値 | `ShootDown()` を呼び出したときの動作 |
+| --- | --- |
+| `Single`（0） | 前回の発射から必要な間隔が空いていれば 1 発撃ち、すぐにリロードを開始します。 |
+| `HalfAuto`（1） | 前回の発射から必要な間隔が空いていれば 1 発撃ちます。次の弾を撃つには、もう一度 `ShootDown()` を呼び出してください。 |
+| `FullAuto`（2） | `ShootUp()` を呼び出すか弾倉が空になるまで、`1 / firingRate` 秒ごとに発射します。 |
+
+### 命中判定
+
+`Particle` では、ゲームがパーティクルシステムの衝突判定を有効にし、衝突対象にレイヤー 8 を追加して衝突メッセージを有効にします。パーティクルがプレイヤーや [Object Health](object-health) に当たると、衝突時にダメージを与えます。
+
+`Raycast` では、発射するたびにパーティクルシステムの Transform の前方へ、`hitMask` を対象にレイを飛ばします。マスクには常にレイヤー 8 が加わり、トリガーコライダーは判定から除外されます。プレイヤーや Object Health に当たると、命中した位置でダメージを与えます。パーティクルの放出は見た目の演出に使われ、衝突メッセージは無効になります。
+
+どちらの方式でも、パーティクルの放出は Gun Controller が制御します。パーティクルシステム側の Rate over Time、Rate over Distance、Bursts は無効になり、発射時にだけパーティクルが出ます。
+
+## メソッド
+
+これらのメソッドは、[CVR Interactable](cvr-interactable)、つかめるオブジェクトの入力イベント、任意の UnityEvent から呼び出せます。
+
+| メソッド | 説明 |
+| --- | --- |
+| `Shoot()` | 射撃モードや発射間隔に関係なく、すぐに 1 発撃ちます。弾薬は消費します。 |
+| `ShootDown()` | トリガーを押したときに呼び出します。`firingMode` に従って射撃を開始します。VR で弾倉が空の場合はリロードも開始します。 |
+| `ShootUp()` | トリガーを離したときに呼び出します。フルオート射撃が止まります。 |
+| `Reload()` | リロードを開始します。`reloadTime` の経過後、予備弾薬から最大 `magazineSize - current` 発を弾倉に移します。リロード中に発射すると、リロードは中断されます。 |
+| `GrantMagazineAmmo(int)` | 弾倉に弾を追加します。上限は `magazineSize` です。 |
+| `GrantReserveAmmo(int)` | 予備弾薬を追加します。上限は `ammoCapacity` です。 |
+
+リロード中でなく、弾倉が空の状態で撃とうとすると、空撃ち音のいずれかを再生し、`dryFire` を設定します。発射、空撃ち、リロードはネットワークで配信されるため、ほかのプレイヤーにも動作と音が伝わります。
+
+## Animator パラメーター
+
+Gun Controller と同じ GameObject にコントローラーを割り当てた `Animator` があると、ゲームは次のパラメーターに値を書き込みます。パラメーター名では大文字と小文字が区別されます。
+
+| パラメーター | 型 | 値 |
+| --- | --- | --- |
+| `clipAmmoMax` | `int` | 弾倉の容量です。開始時に一度だけ設定されます。 |
+| `clipAmmo` | `int` | 弾倉に残っている弾数です。 |
+| `reserveAmmoMax` | `int` | 予備弾薬の上限です。開始時に一度だけ設定されます。 |
+| `reserveAmmo` | `int` | 予備弾薬の残弾数です。 |
+| `reloading` | `bool` | リロード中は `true` です。 |
+| `fire` | `bool` | 発射するたびに `true` になります。 |
+| `dryFire` | `bool` | 弾薬がない状態で撃とうとすると `true` になります。 |
+
+ゲームは `fire` と `dryFire` を `true` に設定しますが、`false` には戻しません。最初の射撃で `true` のままにならないように、トリガーパラメーターにするか、Animator 側で値をリセットしてください。
+
+## 関連項目
+
+弾薬や射撃の制御が不要で、パーティクル 1 個につきダメージ判定用のレイを 1 本飛ばすだけなら、[CVR Damage Raycaster](cvr-damage-raycaster) の方が簡単です。コンポーネントの型は `Assembly-CSharp.dll` の `ABI.CCK.Components.GunController` です。

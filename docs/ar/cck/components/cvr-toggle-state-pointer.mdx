@@ -1,0 +1,30 @@
+---
+title: "CVR Toggle State Pointer"
+description: "مؤشّر قديم لحيّزات تشغيل حالات التبديل، وهو الآن صنف فرعي مخفي من CVR Pointer."
+source: "ABI.CCK.Components.CVRToggleStatePointer (Assembly-CSharp.dll)"
+sourceHash: "3b84291b4de9"
+---
+
+هذا نوع قديم من المؤشّرات يعمل تمامًا مثل [CVR Pointer](cvr-pointer). اختفى من قائمة Add Component، لذا استخدم CVR Pointer عند إضافة مؤشّر جديد.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## الحقول
+
+لا يعرّف المكوّن حقولًا خاصة به، ويرث `type` و`value` من [CVR Pointer](cvr-pointer).
+
+```csharp
+public class CVRToggleStatePointer : CVRPointer
+```
+
+## الحالة
+
+يسجّل CCK المكوّن باستخدام `[AddComponentMenu("")]`، فيختفي من القائمة. تظل المثيلات الموجودة تعمل، ولا يزال مرشّح المحتوى في اللعبة يسمح بها. يرث المكوّن كل سلوكه وقت التشغيل من `CVRPointer`. يظهر الفرق الوحيد في المحرّر، حيث ترى كرة خضراء صغيرة مكان الكرة الزرقاء التي تميّز CVR Pointer.
+
+## صفحات ذات صلة
+
+راجع [CVR Pointer](cvr-pointer) و[CVR Toggle State Trigger](cvr-toggle-state-trigger).
+
+## المصدر
+
+المكوّن هو `ABI.CCK.Components.CVRToggleStatePointer` في `Assembly-CSharp.dll`.

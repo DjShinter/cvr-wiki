@@ -1,0 +1,53 @@
+---
+title: "Fluid Volume"
+description: "Definieert een balk of bol met vloeistof, met een dichtheid en optionele stroming, zodat spelers kunnen zwemmen en objecten met een Physics Influencer kunnen drijven."
+tags: [cck, components, physics]
+source: "ABI.CCK.Components.FluidVolume (Assembly-CSharp.dll)"
+sourceHash: "72edf24a98e4"
+---
+
+Met een Fluid Volume vul je een balk of bol met water of een andere vloeistof waarvan je de dichtheid instelt. Rigidbodies met een [Physics Influencer](physics-influencer) drijven erin en bewegen mee met de stroming. Spelers zwemmen zodra ze het vloeistofvolume binnenkomen.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+Op props kunnen spelers Fluid Volume-componenten verwijderen met hun contentfilter voor props.
+
+## Velden
+
+| Naam | Type | Standaard | Beschrijving |
+|------|------|-----------|--------------|
+| `volumeType` | `VolumeType` | `Box` | `Box` (1) of `Sphere` (2). |
+| `extend` | `Vector2` | `(10, 10)` | Alleen voor balken. Breedte langs de lokale X-as en lengte langs de lokale Z-as. |
+| `depth` | `float` | `5` | Hoogte langs de lokale Y-as bij een balk, straal bij een bol. |
+| `placeFromCenter` | `bool` | `false` | Alleen voor balken. Bij `false` ligt het bovenvlak op de positie van het GameObject en loopt de vloeistof omlaag. Bij `true` ligt het middelpunt van de balk op die positie. |
+| `density` | `float` | `1` | Dichtheid van de vloeistof in kg/L (`1` komt overeen met water). Voor de drijfkracht vermenigvuldigt het spel deze waarde met 1000. |
+| `streamType` | `StreamType` | `Directional` | Bij `Directional` (1) stroomt de vloeistof overal dezelfde kant op. Bij `Outwards` (2) stroomt ze weg van de positie van het GameObject. |
+| `streamAngle` | `float` | `0` | Alleen bij stroming in één richting. Hoek in graden om de lokale Y-as. Bij `0` stroomt de vloeistof langs de lokale +Z-as. |
+| `streamStrength` | `float` | `0` | Stromingskracht. Voor Physics Influencers vermenigvuldigt het spel die met het ondergedompelde volume. Negatieve waarden keren de stroming om. |
+| `splashParticleSystem` | `ParticleSystem` | geen | Stoot één deeltje uit op de positie van een object dat het volume binnenkomt. De begrenzing van het object bepaalt `startSize`. |
+
+## Gedrag
+
+Bij `Start` maakt het vloeistofvolume zelf een onderliggend GameObject aan met de naam `FluidTrigger` op laag 4 (Water), met een triggercollider. Een balk krijgt een `BoxCollider` met afmetingen `(extend.x, depth, extend.y)`. Afhankelijk van `placeFromCenter` staat die in het midden of schuift hij een halve diepte omlaag. Een bol krijgt een `SphereCollider` met straal `depth`. Het onderliggende GameObject krijgt een uniforme schaal op basis van de grootste schaalwaarde van het bovenliggende object, zodat de bol rond blijft.
+
+Alleen die gegenereerde collider geldt als trigger van het vloeistofvolume (`IsMainTrigger`). Het spel negeert de overige colliders op het GameObject. Het vloeistofvolume heeft geen invloed op objecten waarvan de laag of colliders botsingen met het volume negeren.
+
+`IsInside(point)` controleert of een punt binnen de vorm ligt. Bij een balk met `placeFromCenter` uit telt elk punt onder het bovenvlak en binnen de X- en Z-grenzen mee, hoe diep het ook ligt. `GetStreamForce(position)` geeft bij stroming in één richting de stromingsrichting maal `streamStrength` terug. Bij stroming naar buiten geeft de methode de genormaliseerde vector vanaf de positie van het vloeistofvolume naar het opgegeven punt maal `streamStrength` terug.
+
+Als je het vloeistofvolume uitschakelt, behandelt het spel dat alsof de speler het volume verlaat. Wil je een stuwmotor of schroef die alleen onder water werkt, stel dan een [Force Applicator](force-applicator) zo in dat hij alleen binnen een Fluid Volume kracht uitoefent.
+
+## Shadereigenschappen
+
+Als het GameObject een Renderer heeft, schrijft het spel daar elk frame via een `MaterialPropertyBlock` deze eigenschappen naartoe. Zo kan een watershader met de stroming mee animeren.
+
+| Eigenschap | Type | Waarde |
+|------------|------|--------|
+| `_StreamDirection` | `Vector` | Stromingsrichting in wereldruimte, voor stroming in één richting. |
+| `_StreamStrength` | `Float` | `streamStrength`. |
+| `_StreamTime` | `Float` | Telt telkens `streamStrength * deltaTime` op, zodat je texturen kunt laten verschuiven. |
+
+Bij het tekenen van de gizmo schrijft de editor dezelfde waarden naar het gedeelde materiaal van de Renderer. Zo kun je de stroming bekijken zonder Play Mode te starten. De gizmo toont het vloeistofvolume als een doorschijnende balk of bol. Als `streamStrength` ongelijk is aan nul, wijst een pijl in de stromingsrichting.
+
+## Zie ook
+
+Zie [Gravity Zone](gravity-zone) om de zwaartekracht binnen een gebied aan te passen. De code staat in `ABI.CCK.Components.FluidVolume` in `Assembly-CSharp.dll`.

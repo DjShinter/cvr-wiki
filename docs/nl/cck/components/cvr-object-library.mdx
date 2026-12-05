@@ -1,0 +1,32 @@
+---
+title: "CVR Object Library"
+description: "Verouderde component voor een objectcatalogus die verborgen is in Add Component en die het spel bij het laden verwijdert."
+source: "ABI.CCK.Components.CVRObjectLibrary (Assembly-CSharp.dll)"
+sourceHash: "2eb2e66d2a07"
+---
+
+CVR Object Library is een oude component voor categorieën en vermeldingen in een objectcatalogus. Je kunt hem niet via het menu toevoegen en het spel verwijdert hem bij het laden van content. Laat hem daarom weg uit nieuwe content.
+
+<Badge text="Not whitelisted" variant="caution" />
+
+## Velden
+
+| Naam | Type | Beschrijving |
+|------|------|--------------|
+| `objectCatalogCategories` | `List<CVRObjectCatalogCategory>` | Categorieën met elk een `id` (`string`), `name` (`string`) en `image` (`Texture2D`). |
+| `objectCatalogEntries` | `List<CVRObjectCatalogEntry>` | Vermeldingen met elk een `name` (`string`), `prefab` (`GameObject`), `preview` (`Texture2D`), `categoryId` (`string`) en `guid` (`string`). |
+
+In de Inspector van de CCK kun je beide lijsten nog bewerken. Nieuwe categorieën krijgen een ID in de vorm `b~<guid>`. Je kunt pas vermeldingen toevoegen als er minstens één categorie is.
+
+## Status
+
+De klasse is geregistreerd met `[AddComponentMenu("")]` en verschijnt daardoor niet in het menu Add Component. De CCK markeert de component niet als `Deprecated`, maar het contentfilter van het spel heeft er geen regel voor. Daardoor verwijdert het spel hem bij het laden van elk contenttype.
+
+## Bron
+
+| Type | Assembly |
+|------|----------|
+| `ABI.CCK.Components.CVRObjectLibrary` | `Assembly-CSharp.dll` |
+| `ABI.CCK.Scripts.Editor.CCK_CVRObjectLibraryEditor` | `Assembly-CSharp-Editor.dll` |
+| `ABI.CCK.Components.CVRObjectCatalogCategory` | `Assembly-CSharp.dll` |
+| `ABI.CCK.Components.CVRObjectCatalogEntry` | `Assembly-CSharp.dll` |

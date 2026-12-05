@@ -1,0 +1,38 @@
+---
+title: "CVR Variable Buffer（变量缓冲区）"
+description: "存放一个浮点值，供可交互对象、参数流和脚本读取、写入和比较。"
+source: "ABI.CCK.Components.CVRVariableBuffer (Assembly-CSharp.dll)"
+sourceHash: "e3a57097e014"
+---
+
+CVR Variable Buffer 在世界中的一个 GameObject 上存放一个浮点值。[CVR Interactable](cvr-interactable) 的动作和运算、[CVR Parameter Stream](cvr-parameter-stream) 的条目以及 Lua 脚本都能读写这个值。值发生变化时，引用该变量缓冲区的可交互对象会收到通知。
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## 字段
+
+| 名称 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `defaultValue` | `float` | `0` | 缓冲区的初始值。 |
+
+CCK 只序列化 `defaultValue`。游戏中的类另外用 `value` 字段保存当前值，并在 `Start` 时将它设为 `defaultValue`。
+
+## 运行方式
+
+每个 `CVRInteractable` 都会向其动作或运算的变量缓冲区槽位所引用的缓冲区注册自己（`AddInteracteable`）。缓冲区处理注册时，也会清除已不再引用它的可交互对象。
+
+`SetValue(float)` 保存新值，并对每个已注册的可交互对象调用 `OnVariableBufferChange()`。通知有频率限制。发出一轮通知后，再调用 `SetValue` 只会保存新值，直到定时任务重置通知标志。该任务每 0.1 秒运行一次，期间的写入事后也不会补发通知。如果你希望重置前的下一次 `SetValue` 不发通知，可以调用 `SuppressNextUpdate()`。通知会一直关闭到下一次定时重置。
+
+以缓冲区为目标的 [CVR Parameter Stream](cvr-parameter-stream) 条目会在参数流的低频更新时写入，大约每秒两次。
+
+## 脚本
+
+在世界上下文中运行的 Lua 客户端脚本可以通过 `CVR.CCK` 访问这个类，包括 `defaultValue`、`value` 和 `SetValue`。
+
+## 相关组件
+
+另见 [CVR Interactable](cvr-interactable)、[CVR Parameter Stream](cvr-parameter-stream) 和 [CVR Object Sync](cvr-object-sync)。
+
+## 源代码
+
+该组件是 `Assembly-CSharp.dll` 中的 `ABI.CCK.Components.CVRVariableBuffer`。

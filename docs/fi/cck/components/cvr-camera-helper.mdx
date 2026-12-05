@@ -1,0 +1,46 @@
+---
+title: "CVR Camera Helper"
+description: "Vaihtaa kameran korvaavaa varjostinta ja tallentaa enintään yhden kuvakaappauksen sekunnissa."
+source: "ABI.CCK.Components.CVRCameraHelper (Assembly-CSharp.dll)"
+sourceHash: "a0519e30fce9"
+---
+
+CVR Camera Helper antaa kameran renderöidä korvaavalla varjostimella ja tallentaa kuvakaappauksia renderöintitekstuuristaan galleriaan. Se on tarkoitettu kädessä pidettäville kameroille. Tallennus toimii vain, kun paikallinen pelaaja pitää kameraa ylempänä hierarkiassa olevaa tartuttavaa esinettä kädessään.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Kentät
+
+| Kenttä | Tyyppi | Oletus | Kuvaus |
+|------------------------|----------------|---------|-------------|
+| `cam` | `Camera` | | Renderöintiin ja kuvakaappauksiin käytettävä kamera. Pakollinen. |
+| `setAsMirroringCamera` | `bool` | `false` | Merkitsee kameran peilaavaksi kameraksi. Luokka ei lue kenttää missään. |
+| `replacementShaders` | `List<Shader>` | tyhjä | Varjostimet, joiden välillä voit vaihtaa kentällä `selectedShader`. |
+| `selectedShader` | `int` | `-1` | Indeksi listassa `replacementShaders`. Arvo `-1` palauttaa kameran omat varjostimet. |
+
+## Metodit
+
+| Metodi | Kuvaus |
+|-------------------------------------------|-------------|
+| `TakeScreenshot()` | Tallentaa tekstuurin `cam.targetTexture` metodilla `CVRPlatformGalleryHelper.TakePicture` ja näyttää ruudulla ilmoituksen ”Taking screenshot”. Skriptit voivat kutsua metodia (`AvailableToScripting`, peliasiakkaalla, omasta sisällöstä). |
+| `AnimEventTakeScreenshot(AnimationEvent)` | Animaatiotapahtumasta kutsuttava metodi, jonka suorituksen `AnimationEventsHelper.CanExecute` tarkistaa. |
+
+## Toiminta
+
+`TakeScreenshot()` toimii, kun kaikki kolme ehtoa täyttyvät.
+
+1. `cam` on asetettu ja sillä on `targetTexture`.
+2. Edellisestä kuvakaappauksesta on kulunut vähintään sekunti. Ajastin kasvaa metodissa `Update` ja nollautuu kuvakaappauksen yhteydessä.
+3. Tässä GameObjectissa tai sen ylemmässä objektihierarkiassa on `CVRPickupObject` (se etsitään kerran metodissa `Start`), ja paikallinen pelaaja pitää kyseistä esinettä kädessään.
+
+Jokaisella `Update`-kutsulla komponentti ottaa käyttöön varjostimen `replacementShaders[selectedShader]` metodilla `SetReplacementShader`, jos indeksi on kelvollinen. Komponentti kutsuu metodia `ResetReplacementShader`, kun `selectedShader` on `-1`.
+
+Toiminnallisuus on toteutettu pelissä. CCK:n luokassa on vain kentät ja tyhjä `TakeScreenshot()`.
+
+## Katso myös
+
+[CVR Mirror](cvr-mirror), [CVR Skybox Manipulator](cvr-skybox-manipulator) ja [CVR Pickup Object](cvr-pickup-object).
+
+## Lähdekoodi
+
+`ABI.CCK.Components.CVRCameraHelper` tiedostossa `Assembly-CSharp.dll`.

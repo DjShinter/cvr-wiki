@@ -1,0 +1,44 @@
+---
+title: "CVR Pointer"
+description: "Fait d’un Transform un pointeur qui active les déclencheurs de paramètres avancés d’avatar, les déclencheurs de bascule, les éléments interactifs et les contacts."
+source: "ABI.CCK.Components.CVRPointer (Assembly-CSharp.dll)"
+sourceHash: "9796a4c8069d"
+---
+
+CVR Pointer permet à un GameObject d’activer des déclencheurs. Renseignez une chaîne `type` et une `value`. Les déclencheurs et les éléments interactifs qui acceptent ce type réagissent quand le pointeur entre dans leur zone, y reste ou en sort.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+Vous pouvez ajouter un seul CVR Pointer par GameObject (`DisallowMultipleComponent`). L’éditeur le représente par une petite sphère bleue.
+
+## Champs
+
+| Nom | Type | Valeur par défaut | Description |
+| --- | --- | --- | --- |
+| `type` | `string` | | Libellé libre. Chaque déclencheur qui définit des types autorisés réagit uniquement aux pointeurs de ces types. |
+| `value` | `float` | `0` | Valeur portée par le pointeur. Les déclencheurs et les récepteurs de contact peuvent la lire. Vous pouvez l’animer, le jeu prend en compte les changements dus à l’animation. |
+
+## Fonctionnement
+
+Dans `Start`, le jeu convertit le pointeur en un ou plusieurs émetteurs de contact (`PointerToContact.Create`). Chacun reçoit le `type` du pointeur comme étiquette et porte sa `value`.
+
+La forme de l’émetteur dépend des autres composants du GameObject. En présence d’un collider, l’émetteur en reprend la forme et le jeu désactive le collider, sauf si un autre composant peut encore en avoir besoin. Sans collider, le jeu utilise un petit émetteur ponctuel. Avec un Particle System, les particules font office de pointeur via deux émetteurs sphériques réutilisables de rayon `0.5`. Sous un [CVR Spawnable](cvr-spawnable), le propriétaire du pointeur est lié à ce composant.
+
+Dès que la `value` du pointeur change, par exemple sous l’effet d’une animation, la nouvelle valeur est transmise à ses émetteurs. Le jeu renseigne les propriétés `OwnerId` et `SourceContentType` à la création du pointeur. Laissez-le gérer ces deux valeurs.
+
+:::caution[MagicaCloth]
+L’Inspector du CCK signale une erreur si un composant MagicaCloth se trouve sur le GameObject du pointeur ou sur un de ses parents, car le pointeur risque alors de mal fonctionner.
+:::
+
+## Composants qui utilisent les pointeurs
+
+| Composant | Utilisation des pointeurs |
+| --- | --- |
+| [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) | Filtre les pointeurs selon les types autorisés. |
+| [CVR Toggle State Trigger](cvr-toggle-state-trigger) | Applique le même filtre aux interactions de type bascule. |
+| [CVR Spawnable Trigger](cvr-spawnable-trigger) | Applique le même filtre pour modifier les valeurs synchronisées d’un prop. |
+| [CVR Interactable](cvr-interactable) | Les déclencheurs de pointeur peuvent se limiter à une liste `allowedPointer`. |
+
+## Voir aussi
+
+Le code se trouve dans `ABI.CCK.Components.CVRPointer` et `NAK.Contacts.PointerToContact` dans `Assembly-CSharp.dll`. Consultez aussi [CVR Interactable](cvr-interactable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) et [CVR Toggle State Trigger](cvr-toggle-state-trigger).

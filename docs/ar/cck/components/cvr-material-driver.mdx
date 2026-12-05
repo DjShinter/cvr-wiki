@@ -1,0 +1,53 @@
+---
+title: "CVR Material Driver"
+description: "يضبط قيم خصائص الخامات على مكوّن Renderer واحد أو أكثر من خانات تقبل التحريك، بما يصل إلى 16 خامة لكل مكوّن."
+tags: [cck, components, rendering, materials, animation]
+source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
+sourceHash: "9410722ae6a9"
+---
+
+يتيح لك CVR Material Driver تحريك قيم 16 خانة، في كل منها 4 قيم عشرية. اربط كل خانة بخاصية واحدة في إحدى خامات Renderer لتتمكّن من تحريك خاصية خامة بعينها على مجسّم شبكي، حتى إذا اشتركت عدة خامات عليه في المظلّل نفسه.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## الحقول
+
+| الاسم | النوع | الوصف |
+|-------|-------|-------|
+| `material01X` ... `material16W` | `float` | 64 قيمة موزّعة على الخانات من `01` إلى `16`، ولكل خانة القنوات `X` و`Y` و`Z` و`W`. حرّك هذه القيم. |
+| `tasks` | `List<CVRMaterialDriverTask>` | روابط تعدّلها من لوحة Inspector المخصّصة للمكوّن. تقرأ المهمة 1 الخانة `01` وتقرأ المهمة 2 الخانة `02`، وهكذا. لا تُكتب أي قيم للمهام التي تلي المهمة السادسة عشرة. |
+
+### CVRMaterialDriverTask
+
+| الاسم | النوع | القيمة الافتراضية | الوصف |
+|-------|-------|------------------|-------|
+| `Renderer` | `Renderer` | لا شيء | مكوّن التصيير المستهدف. |
+| `Index` | `int` | `0` | خانة الخامة على مكوّن التصيير. |
+| `PropertyName` | `string` | فارغ | خاصية المظلّل التي ستُكتب فيها القيمة. |
+| `PropertyType` | `Type` | `Float` | `Float` (0) أو `Vector4` (1) أو `Color` (2). |
+| `RendererType` | `string` | فارغ | خاص بـ CCK. اسم نوع مكوّن التصيير الذي تحتفظ به لوحة Inspector مؤقتًا. |
+| `values` | `Vector4` | | خاص بـ CCK. يمثّل حالة لوحة Inspector، وتحتفظ اللعبة بآخر قيمة كتبتها على حدة. |
+
+### أنواع الخصائص
+
+| النوع | القيم المكتوبة |
+|-------|---------------|
+| `Float` | القناة X وحدها عبر `SetFloat`. |
+| `Vector4` | القنوات الأربع عبر `SetVector`. |
+| `Color` | القنوات الأربع بصيغة RGBA عبر `SetColor`. |
+
+## السلوك
+
+عند `Start`، تحدّد اللعبة خامة كل مهمة مرة واحدة باستخدام الخامة المشتركة في خانة `Index` على مكوّن التصيير. إذا لم تعيّن مكوّن تصيير لإحدى المهام، تحذف اللعبة تلك المهمة وتضع المهمة الأخيرة مكانها، فيتغيّر ارتباط المهام اللاحقة بالخانات. عيّن مكوّن تصيير لكل مهمة حتى تبقى مرتبطة بالخانة التي اخترتها.
+
+عند كل `Update`، تتلقّى كل مهمة متبقّية قيم الخانة المرتبطة بها، ولا تُكتب القيم إلا إذا تغيّرت إحداها. في حالة `Float`، يُحتسَب تغيّر القناة X وحدها.
+
+تكتب اللعبة في الخامة المشتركة لمكوّن التصيير من دون استدعاء `Renderer.materials`، فتظلّ الخامة مشتركة بين مكوّنات التصيير التي يتحكّم فيها CVR Material Driver. لذلك يظهر التغيير أيضًا على أي مكوّن تصيير آخر يستخدم الخامة نفسها ضمن المحتوى نفسه.
+
+## صفحات ذات صلة
+
+راجع [CVR Material Updater](cvr-material-updater) و[CVR Global Material Property Updater](cvr-global-material-property-updater) و[CVR Global Shader Updater](cvr-global-shader-updater).
+
+## المصدر
+
+النوعان `ABI.CCK.Components.CVRMaterialDriver` و`ABI.CCK.Components.CVRMaterialDriverTask` في `Assembly-CSharp.dll`.

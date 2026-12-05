@@ -1,0 +1,38 @@
+---
+title: "CVR Description"
+description: "Componente de anotação exclusivo do editor que mostra uma descrição com formatação, um ícone e um link opcional no Inspector."
+tags: [cck, components, editor]
+source: "ABI.CCK.Components.CVRDescription (Assembly-CSharp.dll)"
+sourceHash: "cdc9b67631e6"
+---
+
+`CVRDescription` é uma anotação que você deixa em um GameObject, para você ou para quem usar seu prefab. O componente só existe no editor, e a build o remove do conteúdo a ser enviado.
+
+<Badge text="Editor only" variant="note" />
+
+## Campos
+
+| Nome | Tipo | Descrição |
+|---------------|----------|-------------------------------------------------------------------------------------|
+| `description` | `string` | Texto da anotação. O Inspector aplica a formatação das tags de rich text. |
+| `url` | `string` | Link opcional. Aparece como Documentation Url no Inspector. |
+| `type` | `int` | Ícone ao lado da anotação. Os valores são `0` None, `1` Info, `2` Warning e `3` Error. Aparece como Icon Type no Inspector. |
+| `locked` | `bool` | Com `true`, o Inspector mostra a anotação pronta e oculta os campos de edição. |
+
+## Comportamento
+
+Enquanto a anotação estiver desbloqueada, o Inspector mostra uma área de texto para a descrição, o campo de URL, o seletor de ícone e o botão **Lock info**. Depois que você bloqueia a anotação, o Inspector mostra a descrição em uma caixa de ajuda com o ícone escolhido. Se `url` estiver preenchido, também mostra o botão **Read more about this topic**, que abre o link. Para editar `locked` novamente, mude o Inspector para o modo Debug, pois não há um botão de desbloqueio.
+
+Como o componente implementa a interface de marcação `ICCKEditorOnly` do CCK, a build o remove antes do envio e a validação o ignora. O componente fica restrito ao editor.
+
+## Veja também
+
+Veja [CCK Build Action](build-action).
+
+## Código-fonte
+
+| Tipo | Assembly |
+|------|----------|
+| `ABI.CCK.Components.CVRDescription` | `Assembly-CSharp.dll` |
+| `ABI.CCK.Scripts.Editor.CCK_CVRDescriptionEditor` | `Assembly-CSharp-Editor.dll` |
+| `ICCKEditorOnly` | `Assembly-CSharp.dll` |

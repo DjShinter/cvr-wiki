@@ -1,0 +1,42 @@
+---
+title: "CVR Particle Sound"
+description: "パーティクルが生成または消滅した位置で、ランダムに選んだオーディオクリップを再生します。"
+source: "ABI.CCK.Components.CVRParticleSound (Assembly-CSharp.dll)"
+sourceHash: "616a68c44156"
+---
+
+CVR Particle Sound は Particle System を監視し、パーティクルが生成または消滅するたびに、その位置でランダムに選んだ [Audio Clip](https://docs.unity3d.com/ScriptReference/AudioClip.html) を再生します。火花や着弾など、エミッターの位置ではなくパーティクルの位置から音を鳴らしたいときに使います。
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+このコンポーネントは、除去対象のカテゴリとして `Audio` が付いています。コンテンツフィルターでオーディオを除去しているプレイヤーには、音が聞こえません。
+
+## フィールド
+
+| 名前 | 型 | 既定値 | 説明 |
+|------------------------------|------------------|---------|-------------|
+| `particleSystem` | `ParticleSystem` | | 監視対象のパーティクルシステムです。必須です。 |
+| `spawnSound` | `AudioClip[]` | | パーティクルが生成されるたびに、この中からランダムにクリップを選びます。生成時に音を鳴らさない場合は空にしてください。 |
+| `spawnPlaybackVolume` | `float` | `1` | 生成時の音量です。 |
+| `spawnAudioSourceReference` | `AudioSource` | | 生成時の音に適用する設定を持つ AudioSource です。距離減衰、Spatial Blend、3D 設定を参照します。指定は任意です。 |
+| `minSpawnAudioPitch` | `float` | `1` | 生成時にランダムに決まるピッチの下限です。 |
+| `maxSpawnAudioPitch` | `float` | `1` | 生成時にランダムに決まるピッチの上限です。 |
+| `dieSound` | `AudioClip[]` | | パーティクルが消滅するたびに、この中からランダムにクリップを選びます。消滅時に音を鳴らさない場合は空にしてください。 |
+| `diePlaybackVolume` | `float` | `1` | 消滅時の音量です。 |
+| `dieAudioSourceReference` | `AudioSource` | | 消滅時の音に使う参照先の AudioSource です。指定は任意です。 |
+| `minDieAudioPitch` | `float` | `1` | 消滅時にランダムに決まるピッチの下限です。 |
+| `maxDieAudioPitch` | `float` | `1` | 消滅時にランダムに決まるピッチの上限です。 |
+
+ゲーム側のクラスには、距離に応じて再生を遅らせるブール型の `simulateSpeedOfSound` もあります。CCK はこの項目をシリアライズしないため、アップロードしたコンテンツでは常に `false` のままです。
+
+## 動作
+
+ゲームは `Start` で音声の出力先を決めます。[CVR Avatar](cvr-avatar) の配下では `Avatar`、[CVR Spawnable](cvr-spawnable) の配下では `Spawnable`、それ以外では `World` を使います。両方の配下にある場合は CVR Spawnable が優先されます。この出力先に応じて、適用される音量カテゴリとオーディオフィルターが決まります。その後、`particleSystem` が未設定か、シミュレーション空間が `Custom` なのに参照先の Transform が未設定の場合、コンポーネントは自身を破棄します。
+
+毎回の `Update` で、現在のパーティクルと前のフレームのパーティクルを乱数シードで照合します。新しく現れたパーティクルには生成時の音を、見つからなくなったパーティクルには消滅時の音を鳴らします。どちらもゲームの単発再生用オーディオマネージャーを通し、下限と上限の間からランダムにピッチを選びます。シミュレーション空間が `Local` または `Custom` の場合、音源は対応する Transform の子になり、パーティクルの動きに追従します。`World` の場合はワールド空間の固定位置で鳴ります。
+
+CCK のエディター側の `Update` は `AudioSource.PlayClipAtPoint` を使うので、再生モードで音を確認できます。ピッチと参照先の AudioSource が反映されるのはゲーム内だけです。そのため、プレビューとアップロード後では聞こえ方が異なります。
+
+## 関連項目
+
+対応するコンポーネントは `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRParticleSound` です。コンテンツからオーディオを制御するほかの方法は、[CVR Audio Driver](cvr-audio-driver) と [CVR Audio Material Parser](cvr-audio-material-parser) を参照してください。

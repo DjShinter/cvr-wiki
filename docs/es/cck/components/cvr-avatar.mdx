@@ -1,0 +1,155 @@
+---
+title: "CVR Avatar"
+description: "Componente principal del objeto raíz de un avatar donde configuras las posiciones de la vista y la voz, los visemas, el parpadeo y Advanced Avatar Settings."
+source: "ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)"
+sourceHash: "0c32909f1231"
+---
+
+`CVRAvatar` es el descriptor que todo avatar necesita en su GameObject raíz. Ahí configuras las posiciones de la vista y la voz, el movimiento de los ojos, el parpadeo, los visemas, las etiquetas avanzadas y Advanced Avatar Settings.
+
+Requiere un [CVR Asset Info](cvr-asset-info) en el mismo GameObject (`[RequireComponent]`), que el CCK añade por ti. Como descriptor raíz, `CVRAvatar` no tiene una entrada propia en las reglas por componente del filtro de contenido.
+
+## Ajustes generales del avatar
+
+| Ajuste | Tipo | Valor predeterminado | Descripción |
+|---------|------|---------|-------------|
+| View Position | `Vector3` | `(0, 0.1, 0)` | Posición en el espacio local desde la que se renderiza la vista dentro del juego. En el editor se dibuja como un gizmo esférico verde. `GetViewWorldPosition` y `GetViewRelativePosition` usan esta posición si no hay un rig de jugador disponible. |
+| Voice Position | `Vector3` | `(0, 0.15, 0)` | Posición en el espacio local desde la que se transmite tu voz. En el editor se dibuja como un gizmo esférico rojo. |
+| Voice Parent | enumeración | `Head` | Hueso que sigue la fuente de voz. Consulta los valores de la tabla siguiente. |
+
+| Valor de Voice Parent | Entero |
+|-------|-----|
+| `Head` | 0 (predeterminado) |
+| `LeftHand` | 2 |
+| `RightHand` | 3 |
+| `Hips` | 4 |
+
+## Personalización del avatar
+
+Overrides (Animation Overrides) es un `AnimatorOverrideController` serializado que te permite sustituir animaciones predeterminadas de forma individual. Consulta [Ranuras de sustitución y capas](/avatars/override-slots-and-layers).
+
+## Movimiento de los ojos
+
+Use Eye Movement activa el movimiento automático de los ojos para que miren a los jugadores cercanos. Está activado (`true`) de forma predeterminada. Eye Movement Interval es un `Vector2` que indica el mínimo y el máximo de segundos entre cambios de mirada. Su valor predeterminado es `(5, 10)` y se ajusta a los límites `EyeMovementMinIntervalLimit` (1 s) y `EyeMovementMaxIntervalLimit` (30 s).
+
+Eye Movement Info es una estructura serializada que determina cómo se mueven los ojos.
+
+| Campo | Descripción |
+|-------|-------------|
+| `type` | Enumeración `CVRAvatarEyeLookMode` con los valores `Muscle` (0), `None` (1), `Transform` (2) y `Blendshape` (3). Determina cómo se mueven los ojos. |
+| `eyes` | Arreglo de entradas `EyeMovementInfoEye`. Cada entrada configura un solo ojo con los campos de la tabla siguiente. |
+
+| Campo de `EyeMovementInfoEye` | Descripción |
+|----------------------------|-------------|
+| `isLeft` | Indica si es el ojo izquierdo o el derecho. |
+| `eyeTransform` | Transform que gira cuando `type` es `Transform`. |
+| `eyeSkinnedMeshRenderer` | Malla que se usa cuando `type` es `Blendshape`. |
+| `eyeAngleLimitDown` / `eyeAngleLimitUp` / `eyeAngleLimitIn` / `eyeAngleLimitOut` | Límites de la mirada por eje, en grados (valores predeterminados `-10`, `15`, `-20` y `20`, con `25` como valor predeterminado uniforme). |
+| `eyeBlendShapeUp` / `eyeBlendShapeDown` / `eyeBlendShapeIn` / `eyeBlendShapeOut` | Nombres de los blendshapes que se usan cuando `type` es `Blendshape`. |
+
+:::tip[Toggle during runtime]
+Puedes desactivar el movimiento de los ojos durante la ejecución con una animación.
+:::
+
+## Parpadeo
+
+| Ajuste | Tipo | Valor predeterminado | Descripción |
+|---------|------|---------|-------------|
+| Use Blink Blendshapes | `bool` | | Activa el parpadeo mediante `blinkBlendshape`. |
+| Blink Blendshape | `string[4]` | | Nombres de los blendshapes que se usan para parpadear. |
+| Blink Gap | `Vector2` | `(3, 8)` | Mínimo y máximo de segundos entre parpadeos. Los límites van de 0,1 a 30 s. |
+| Blink Duration | `Vector2` | `(0.25, 0.35)` | Tiempo mínimo y máximo que dura un parpadeo. Los límites van de 0,1 a 3 s. |
+| Blink Mode | `CVRAvatarEyeBlinkMode` | `Combined` | Cómo se mueven los cuatro blendshapes. Consulta los valores de la tabla siguiente. |
+
+| Valor de Blink Mode | Comportamiento |
+|-------|-----------|
+| `Combined (Legacy)` (`Combined`, predeterminado) | Los cuatro blendshapes de parpadeo se mueven a la vez. |
+| `Separate` | Los blendshapes del ojo izquierdo y del derecho se mueven por separado. |
+
+:::caution
+Si animas los blendshapes que elegiste para parpadear, el parpadeo deja de funcionar. Reserva esos blendshapes para el parpadeo y usa otros en tus animaciones.
+:::
+
+## Visemas
+
+| Ajuste | Tipo | Valor predeterminado | Descripción |
+|---------|------|---------|-------------|
+| Body Mesh | `SkinnedMeshRenderer` | | Malla que contiene los blendshapes de visemas y parpadeo. |
+| Use Viseme Lipsync | `bool` | | Activa los visemas mediante blendshapes mientras transmites voz. |
+| Viseme Mode | `CVRAvatarVisemeMode` | | Consulta los valores de la tabla siguiente. |
+| Viseme Smoothing | `int` | `50` | Grado de suavizado, de `1` a `100`. |
+| Viseme Blendshapes | `string[15]` | | Nombres de los blendshapes, uno por visema. |
+
+| Valor de Viseme Mode | Comportamiento |
+|-------|-----------|
+| `Visemes` | 15 ranuras para blendshapes, una por fonema. |
+| `SingleBlendshape` | Un solo blendshape que responde al volumen de la voz. |
+| `JawBone` | Anima el hueso de la mandíbula en lugar de los blendshapes. |
+
+:::caution
+Si animas los blendshapes que elegiste para los visemas, estos dejan de funcionar. Reserva esos blendshapes para los visemas y usa otros en tus animaciones.
+:::
+
+## Etiquetado avanzado
+
+El etiquetado avanzado asigna etiquetas de contenido a GameObjects concretos para poder filtrarlos por separado del avatar completo. Enable Advanced Tagging activa el filtrado según `advancedTaggingList`.
+
+:::caution
+Además de etiquetar el avatar completo, incluye en esta lista todos los GameObjects a los que deba aplicarse el filtrado individual.
+:::
+
+Advanced Tagging List es una `List<CVRAvatarAdvancedTaggingEntry>`. Cada entrada tiene los campos de esta tabla.
+
+| Campo | Descripción |
+|-------|-------------|
+| `tags` | Enumeración de indicadores `Tags`. Una entrada puede contener varias etiquetas. Los nombres del CCK (con el nombre del juego entre paréntesis si difiere) son `LoudAudio`, `LongRangeAudio`, `ScreenFx`, `FlashingColors` (`FlashingEffects`), `FlashingLights` (`FlashingEffects2`), `Violence`, `Gore`, `Suggestive`, `Nudity` (`Explicit`) y `Horror`. Los valores, del 1 al 512, coinciden en ambos. |
+| `gameObject` | GameObject que quieres etiquetar. |
+| `fallbackGameObject` | Objeto opcional que se activa cuando una regla filtra `gameObject`. |
+
+## Advanced Avatar Settings
+
+Avatar Uses Advanced Settings activa el sistema de AAS para este avatar. Avatar Settings apunta al recurso `CVRAdvancedAvatarSettings` que define los controles.
+
+### Tipos de controles
+
+Los valores de `SettingsType` son `Toggle`, `Dropdown`, `Color`, `Slider`, `Joystick2D`, `Joystick3D`, `InputSingle`, `InputVector2` e `InputVector3`. Las clases que los implementan son los tipos `CVRAdvancesAvatarSetting*` de `ABI.CCK.Scripts.CVRAdvancedAvatarSettings` en `Assembly-CSharp.dll`.
+
+| Control | Función |
+|-------|--------------|
+| Game Object Toggle | Añade una casilla en la ventana de ajustes avanzados del avatar para activar o desactivar uno o más GameObjects. |
+| Game Object Dropdown | Menú desplegable que alterna entre los GameObjects de la lista. |
+| Material Color | Tres deslizadores que controlan una propiedad Vector3 de un material usada como color. |
+| Slider | Un deslizador que escribe en un parámetro del Animator, en una propiedad de un material o en ambos. |
+| Joystick 2D | Plano 2D en el que puedes elegir una posición. `Range Min` y `Range Max` fijan la escala. |
+| Joystick 3D | Plano 2D y deslizador vertical para elegir una coordenada 3D. |
+| Input Single / Input Vector 2 / Input Vector 3 | Campos numéricos para introducir 1, 2 o 3 valores de coma flotante. |
+
+## Ajustes de renderizado en primera persona (obsoletos)
+
+El CCK aún conserva `enableCustomFPR` y `fprSettingsList` (`List<CVRAvatarFPREntry>`, con `visibility` y `transform` en cada entrada). El CCK los marca como obsoletos y solo los compila en el editor, así que quedan fuera de la compilación del avatar. Usa [FPR Exclusion](fpr-exclusion).
+
+## Modo de actualización del Animator
+
+Desde el CCK 4.0.3-Preview.2-WASM, la compilación comprueba el `Animator` de la raíz del avatar y se detiene con un error si Update Mode tiene un valor distinto de Normal. El mensaje del CCK indica que los demás modos son incompatibles y afectan a algunos sistemas del juego. El error ofrece una corrección automática que restablece Normal y que puedes revertir con Undo. Las versiones anteriores del CCK compilaban estos avatares sin mostrar un aviso.
+
+## Datos disponibles durante la ejecución
+
+El juego rellena estos datos durante la ejecución. Deja que el juego los establezca sin configurarlos en el editor.
+
+| Miembro | Descripción |
+|--------|-------------|
+| `WornByMe` / `WornByFriend`, `PuppetMaster`, `Player` | Quién lleva puesto el avatar. |
+| `faceTrackingComponents` | Componentes [CVR Face Tracking](cvr-face-tracking) presentes en el avatar (`HasFaceTracking()`). |
+| `snappingPointTransforms`, `leftHandSender` / `rightHandSender` | Datos ocultos para el contacto de las manos y el acoplamiento. `SetLeftGrabPointer(bool)` y `SetRightGrabPointer(bool)` activan o desactivan la etiqueta de agarre en los emisores de las manos. |
+| `boneIndex` / `boneIndexRev` | Tablas de consulta de los huesos del cuerpo humano. |
+| `restMeasurements` | Medidas ocultas de la pose de reposo (altura de los ojos y la voz, y puntos de reposo de la vista y la voz). |
+
+`GetViewWorldPosition()`, `GetViewRelativePosition()` y `GetVoiceWorldPosition()` consultan primero el rig del jugador que lleva puesto el avatar. Solo usan `viewPosition` y `voicePosition` cuando no hay rig.
+
+## Véase también
+
+Consulta [CVR Asset Info](cvr-asset-info), [CVR Parameter Stream](cvr-parameter-stream) y [CVR Face Tracking](cvr-face-tracking).
+
+## Código fuente
+
+`ABI.CCK.Components.CVRAvatar`, `ABI.CCK.Scripts.CVRAdvancedAvatarSettings` y `ABI.CCK.Components.CVRAvatarAdvancedTaggingEntry` en `Assembly-CSharp.dll`.

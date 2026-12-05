@@ -1,0 +1,38 @@
+---
+title: "CVR Render Controller"
+description: "CVR Blitter と CVR Material Data Provider を毎フレーム決まった順で実行し、必要に応じてレンダラー用にメッシュを複製します。"
+tags: [cck, components, rendering, shaders]
+source: "ABI.CCK.Components.CVRRenderController (Assembly-CSharp.dll)"
+sourceHash: "892853bd7e4a"
+---
+
+`CVRRenderController` は、描画用コンポーネント（`CVRBlitter` と `CVRMaterialDataProvider`）をまとめて、リストに並べた順に毎フレーム 1 回実行します。アバターやプロップで複数のブリットをつなげたり、シェーダーにバッファーを渡したりするときなど、処理順序が結果に影響する場合に使います。
+
+<Badge text="Whitelisted: Avatars, Props" variant="success" />
+
+## フィールド
+
+| 名前 | 型 | 説明 |
+|--------------------------|------------------------------|-----------------------------------------------------------------------------------------------------|
+| `cvrRenderComponents` | `List<CVRRenderComponent>` | 実行する順に並べた描画用コンポーネントです。`CVRBlitter` と `CVRMaterialDataProvider` を指定できます。 |
+| `renderersToInstantiate` | `List<Renderer>` | 開始時に共有メッシュを専用のコピーに差し替える Mesh Renderer と Skinned Mesh Renderer です。 |
+
+## 動作
+
+コントローラーは開始時と、以後有効になるたびに、`renderersToInstantiate` に入っている各レンダラーの共有メッシュを複製します。これにより、バッファーへの変更が同じメッシュアセットを使うほかのオブジェクトに波及しなくなります。同じメッシュを使うリスト内のレンダラーは 1 つのコピーを共有し、コピーはコントローラーとともに破棄されます。
+
+この準備の間に、リスト内のすべての `CVRBlitter` が外部制御に切り替わります。カメラの描画直前に自動で実行する処理が止まり、コントローラーから呼ばれたときだけ実行されます。ゲーム内では同時に、リスト内のすべての `CVRMaterialDataProvider` が検証され、`cvrRenderComponents` の空の参照が取り除かれます。
+
+ゲームは毎フレーム、有効なすべてのコントローラーを処理します。各コントローラーはリスト順に各コンポーネントの `Execute` を呼び出し、その後でランダム書き込み先（UAV）をクリアして、コンポーネントが手放した一時グラフィックスバッファーを破棄します。コントローラーを無効にするとこの処理は止まり、再び有効にすると準備からやり直します。
+
+## UAV スロットの検査
+
+Inspector はバインディングの競合も検査します。複数ターゲットモードの `CVRBlitter` が書き込むレンダーターゲットの数が、読み書き可能な `CVRMaterialDataProvider` が使う最小の UAV スロット番号を超えると、エラーが表示されます。最小の UAV バインディングインデックスをレンダーターゲットの数より大きくする必要があるためです。データプロバイダーで UAV Register の番号を上げるか、書き込み先のテクスチャを減らしてください。
+
+## 関連項目
+
+このコントローラーは [CVR Blitter](cvr-blitter)、[CVR Blitter Controller](cvr-blitter-controller)、[CVR Material Data Provider](cvr-material-data-provider) と組み合わせて使います。
+
+## 実装
+
+対応するコードは `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRRenderController` と `ABI.CCK.Components.CVRRenderComponent` です。Inspector は `Assembly-CSharp-Editor.dll` の `ABI.CCK.Components.CCK_CVRRenderController` にあります。

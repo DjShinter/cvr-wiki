@@ -1,0 +1,42 @@
+---
+title: "CVR Damage Raycaster（射线伤害组件）"
+description: "Combat System 的射线检测伤害源，每生成一个粒子就发射一条射线。"
+source: "ABI.CCK.Components.CVRDamageRaycaster (Assembly-CSharp.dll)"
+sourceHash: "d9bf2b45fd04"
+---
+
+同一 GameObject 上的粒子系统每生成一个粒子，CVR Damage Raycaster 就会发射一条射线，并将关联的 [Damage](damage) 施加给命中的目标。这样，你就可以用任意粒子系统做出即时命中的枪械、锥形攻击或爆发式攻击。
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+同一个 GameObject 上必须有一个 [Damage](damage) 组件和一个 [ParticleSystem](https://docs.unity3d.com/ScriptReference/ParticleSystem.html)（`[RequireComponent]`）。
+
+## 字段
+
+| 名称 | 类型 | 默认值 | 说明 |
+|------|------|---------|-------------|
+| `onlyCoverFromEmitter` | `bool` | `false` | 开启时，每条射线的长度等于从射线起点到粒子的距离。关闭时，射线长度不受限制。如果锥形攻击的范围需要止于粒子所在的位置，请开启此项。 |
+
+## 运行方式
+
+每次执行 `Update` 时，组件都会按以下步骤处理。
+
+1. 读取粒子，根据 `randomSeed` 找出上一帧之后新增的粒子。
+2. 对每个新粒子，沿归一化后的 `totalVelocity` 方向发射射线。如果粒子没有速度，就沿发射器的前向轴发射。
+3. 根据 Shape 模块选取射线起点。Sphere、Hemisphere 和 Circle 从发射器的位置发射。其他形状从沿粒子速度方向的直线与发射器前向平面的交点发射。如果没有交点，就从发射器的位置发射。
+4. 按照粒子系统的碰撞遮罩（`collision.collidesWith`）执行 `Physics.Raycast`，忽略触发器。
+5. 如果射线命中本地玩家，就把伤害交给 [Combat System](combat-system) 处理。如果命中某个 [Object Health](object-health) 注册的碰撞体，就把伤害交给该组件处理。
+
+如果你为这个类型启用了运行时辅助标记，游戏会画出发射的射线，方便调试。
+
+### 射线频率限制
+
+内部计数器 `raycastBuffer` 每发射一条射线就加 1，每帧减去 `20 * deltaTime`。当它达到或超过 20 时，组件会跳过新粒子，以限制大量粒子同时生成时单帧发射的射线数量。
+
+## 相关组件
+
+参见 [Combat System](combat-system)、[Damage](damage)、[Gun Controller](gun-controller) 和 [Object Health](object-health)。
+
+## 源码
+
+`Assembly-CSharp.dll` 中的 `ABI.CCK.Components.CVRDamageRaycaster`。

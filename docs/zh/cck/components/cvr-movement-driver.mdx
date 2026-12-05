@@ -1,0 +1,71 @@
+---
+title: "CVR Movement Driver"
+description: "通过 CVR Leg 和 PID 速度控制驱动 Rigidbody，用于制作有腿的生物或载具。"
+tags: [cck, components, locomotion, physics]
+source: "ABI.CCK.Components.CVRMovementDriver (Assembly-CSharp.dll)"
+sourceHash: "b6ef8e32b8e9"
+---
+
+CVR Movement Driver 根据加速、横移和转向输入移动 Rigidbody，用 PID 控制器调节速度，并用一组 [CVR Leg](cvr-leg) 组件支撑主体。你还可以在它下面放置一个启用了控制锁定的座位，让坐上去的玩家直接操控它。
+
+<Badge text="Whitelisted: Props" variant="success" />
+
+同一 GameObject 上必须有 [Rigidbody](https://docs.unity3d.com/ScriptReference/Rigidbody.html)（`[RequireComponent(typeof(Rigidbody))]`）。**Add Component** 菜单没有单独列出这个组件，请按名称添加。
+
+## 字段
+
+### 设置
+
+| 名称 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `Legs` | `List<CVRLeg>` | 空 | 列表中的腿每个物理步都会对这个 Rigidbody 施加支撑力。 |
+
+### 速度
+
+| 名称 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `MaxForwardSpeed` | `float` | `10` | 前进最高速度，单位为米每秒。 |
+| `MaxBackwardSpeed` | `float` | `10` | 后退最高速度，单位为米每秒。 |
+| `MaxSidewaysSpeed` | `float` | `10` | 沿局部 X 轴横移的最高速度，单位为米每秒。 |
+| `timeToTopSpeed` | `float` | `2` | 目标速度从零升到最高速度所需的秒数。 |
+| `timeToZeroSpeed` | `float` | `1` | 输入停止后，目标速度降回零所需的秒数。 |
+| `steerForce` | `float` | `100` | 每单位转向输入绕局部向上轴施加的扭矩。 |
+
+### 输入
+
+| 名称 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `inputAccelerate` | `float` | `0` | 范围为 `-1` 到 `1`。正值前进，负值后退。 |
+| `inputSteering` | `float` | `0` | 范围为 `-1` 到 `1`，直接用于施加扭矩。 |
+| `inputStrafe` | `float` | `0` | 范围为 `-1` 到 `1`，用于横移。 |
+| `useDefaultCarControls` | `bool` | `false` | 从坐在驾驶座上的本地玩家读取输入，见下文。 |
+
+你可以通过动画、[CVR Interactable](cvr-interactable) 或脚本设置这些输入。
+
+## 座位控制
+
+挂在这个 GameObject 或其子对象上并启用了控制锁定的座位，会注册为驾驶座。有多个符合条件的座位时，使用第一个。开启 `useDefaultCarControls` 后，只要本地玩家坐在该座位上，组件就会每帧更新下列输入。
+
+| 输入 | 来源 |
+| --- | --- |
+| `inputAccelerate` | 加速输入减去制动输入。 |
+| `inputSteering` | 转向输入。 |
+| `inputStrafe` | VR 模式下控制视角的摇杆 X 轴，或桌面模式下的 `Q`（左）和 `E`（右）。 |
+
+## 运行方式
+
+每次 `FixedUpdate` 都会执行以下步骤。
+
+1. 将 Rigidbody 的速度转换到局部空间。
+2. 逐次调用 `ApplyForce`，让 `Legs` 列表中的每条腿对这个 Rigidbody 施加支撑力。
+3. 分别处理前进和横移，让目标速度向 `input * max speed` 靠近，变化速率由 `timeToTopSpeed` 决定。回到零时的变化速率由 `timeToZeroSpeed` 决定，适用于对应输入为 `0` 的情况。
+4. 用 PID 控制器根据目标速度与当前速度的差值计算输出。每个轴分别用一个控制器加速、一个控制器制动，输出限制在 `-10..10`，再乘以 Rigidbody 的质量得到力。
+5. 在世界空间中施加这个力，同时施加大小为 `inputSteering * steerForce`、旋转轴为 `transform.up` 的扭矩。
+
+## 相关组件
+
+参见 [CVR Leg](cvr-leg)、[CVR Movement Parent](cvr-movement-parent)、[CVR Nav Controller](cvr-nav-controller) 和 [CVR Wheel Hub Controller](cvr-wheel-hub-controller)。
+
+## 源码
+
+`ABI.CCK.Components.CVRMovementDriver` 和 `ABI_RC.Core.InteractionSystem.CVRSeat` 位于 `Assembly-CSharp.dll`。

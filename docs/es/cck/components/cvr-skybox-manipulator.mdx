@@ -1,0 +1,55 @@
+---
+title: "CVR Skybox Manipulator"
+description: "Personaliza el material, la malla, el origen y la transformación local del skybox de una cámara de destino."
+source: "ABI.CCK.Components.CVRSkyboxManipulator (Assembly-CSharp.dll)"
+sourceHash: "2674d0865092"
+---
+
+CVR Skybox Manipulator vuelve a dibujar el skybox de una cámara mediante un búfer de comandos. Puedes darle un material o una malla propios, un origen para el paralaje y una posición, rotación y escala locales. Úsalo al superponer cámaras si necesitas volver a dibujar el skybox sin borrar el búfer de profundidad. Como funciona en modo de edición, puedes ver el resultado en el editor.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+:::note
+Este componente deja intacta la iluminación de la escena, incluida la iluminación global. Si solo necesitas cambiar el material del skybox, usa el componente [Skybox](https://docs.unity3d.com/ScriptReference/Skybox.html) de Unity.
+:::
+
+## Campos
+
+| Campo | Tipo | Valor predeterminado | Descripción |
+|---|---|---|---|
+| `targetCamera` | `Camera` | Cámara del mismo GameObject al añadir el componente | Cámara cuyo skybox se modifica. Asígnale la cámara de referencia de [CVR World](cvr-world) para que afecte a la cámara del jugador. Es obligatoria. Si falta, el componente se deshabilita. |
+| `useCustomSkyboxMaterial` | `bool` | `false` | Usa `skyboxMaterial` en lugar del material actual del skybox de la cámara. |
+| `skyboxMaterial` | `Material` | | Material personalizado del skybox. |
+| `useCustomSkyboxMesh` | `bool` | `false` | Usa `skyboxMesh` en lugar de la malla integrada de esfera o cubo. |
+| `skyboxMesh` | `Mesh` | | Malla personalizada del skybox. |
+| `centerOnEye` | `float` | `1` | Con `0` el skybox se centra en el origen y con `1` en el punto de vista de la cámara. Los valores intermedios interpolan entre los dos. Rango de `0` a `1`. |
+| `originTransform` | `Transform` | | Punto de origen del efecto de paralaje. Si lo dejas sin asignar, se usa el origen del mundo. |
+| `alignToWorldSpace` | `bool` | `true` | Alinea el skybox con el espacio del mundo en lugar de seguir la rotación de la cámara. |
+| `localPosition` | `Vector3` | `(0, 0, 0)` | Desplazamiento de posición con respecto a la cámara y al origen. |
+| `localRotation` | `Vector3` | `(0, 0, 0)` | Rotación en ángulos de Euler con respecto a la cámara y al origen. |
+| `localScale` | `Vector3` | `(0.5, 0.5, 0.5)` | Escala del skybox. |
+
+## Modos de renderizado
+
+Los campos determinan qué malla se dibuja y cómo se renderiza.
+
+| Modo | Cuándo se usa | Renderizado |
+|---|---|---|
+| Seis caras (malla personalizada) | La malla personalizada está activada y tiene exactamente seis submallas. | Cada submalla `i` se dibuja con la pasada de shader `i`, hasta el límite de pasadas del material. |
+| Personalizado | La malla personalizada está activada y tiene cualquier otra cantidad de submallas. | Se dibuja la primera submalla con la primera pasada. |
+| Seis caras (cubo) | No hay malla personalizada, el nombre del shader del material contiene `6 Sided` o `6Sided` y el shader tiene al menos seis pasadas. | Se usa la malla de cubo integrada, con una pasada por cara. |
+| Esfera | En los demás casos. | Se usa la esfera integrada del skybox con la primera pasada. |
+
+## Comportamiento
+
+Si `targetCamera` es la cámara de referencia de [CVR World](cvr-world), el juego la sustituye por la cámara activa del jugador al habilitar el componente.
+
+El skybox se dibuja en un búfer de comandos en `CameraEvent.BeforeForwardOpaque`. Mientras está habilitado, el componente cambia el valor de `clearFlags` de la cámara de destino a `Nothing`. Al deshabilitarse, restablece el valor original. En VR, con renderizado instanciado en una sola pasada, el skybox se dibuja una vez por ojo con el desplazamiento correspondiente a ese ojo, de modo que sigue pareciendo que está a una distancia infinita.
+
+## Propiedades para scripts
+
+Las propiedades `SkyboxMaterial`, `UseCustomSkyboxMaterial`, `SkyboxMesh`, `UseCustomSkyboxMesh`, `CenterOnEye` (limitada de `0` a `1`), `OriginTransform`, `AlignToWorldSpace`, `LocalPosition`, `LocalRotation` y `LocalScale` dan acceso a los campos anteriores. Asignar un valor a cualquiera de ellas marca el búfer de comandos para que se reconstruya. Al asignar un material o una malla, también se borra el valor correspondiente de la caché. Si necesitas reconstruir el búfer sin modificar los campos, `ForceUpdate()` borra ambas cachés y lo reconstruye en el siguiente renderizado.
+
+## Relacionado
+
+El componente es `ABI.CCK.Components.CVRSkyboxManipulator` en `Assembly-CSharp.dll`. Consulta también [CVR Mirror](cvr-mirror), [CVR Camera Helper](cvr-camera-helper) y [CVR World](cvr-world).

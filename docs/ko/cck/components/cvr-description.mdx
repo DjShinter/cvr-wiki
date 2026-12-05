@@ -1,0 +1,38 @@
+---
+title: "CVR Description"
+description: "Inspector에 리치 텍스트 설명, 아이콘, 선택 사항인 링크를 표시하는 에디터 전용 메모 컴포넌트입니다."
+tags: [cck, components, editor]
+source: "ABI.CCK.Components.CVRDescription (Assembly-CSharp.dll)"
+sourceHash: "cdc9b67631e6"
+---
+
+`CVRDescription`은 제작자 본인이나 프리팹을 사용할 사람을 위해 GameObject에 메모를 남기는 컴포넌트입니다. 에디터에만 표시되며 빌드 과정에서 업로드 대상에서 제거됩니다.
+
+<Badge text="Editor only" variant="note" />
+
+## 필드
+
+| 이름 | 타입 | 설명 |
+|---------------|----------|-------------------------------------------------------------------------------------|
+| `description` | `string` | 메모 내용입니다. 리치 텍스트 태그가 적용됩니다. |
+| `url` | `string` | 필요할 때 지정하는 링크입니다. Inspector에는 Documentation Url로 표시됩니다. |
+| `type` | `int` | 메모 옆에 표시할 아이콘입니다. `0`은 None, `1`은 Info, `2`는 Warning, `3`은 Error입니다. Inspector에는 Icon Type으로 표시됩니다. |
+| `locked` | `bool` | `true`이면 Inspector에 편집 필드 대신 완성된 메모가 표시됩니다. |
+
+## 동작
+
+잠그기 전에는 Inspector에 설명 입력란, URL 필드, 아이콘 선택 메뉴, **Lock info** 버튼이 표시됩니다. 잠근 뒤에는 선택한 아이콘과 설명이 도움말 상자에 표시됩니다. `url`을 지정했다면 링크를 여는 **Read more about this topic** 버튼도 표시됩니다. 잠금 해제 버튼은 없으므로 `locked`를 다시 편집하려면 Inspector를 Debug 모드로 전환하세요.
+
+이 컴포넌트는 CCK의 에디터 전용 마커 인터페이스(`ICCKEditorOnly`)를 구현합니다. 빌드할 때 업로드 전에 제거되며 검증에서도 건너뛰므로 게임에는 포함되지 않습니다.
+
+## 관련 문서
+
+[CCK Build Action](build-action)을 참고하세요.
+
+## 소스
+
+| 타입 | 어셈블리 |
+|------|----------|
+| `ABI.CCK.Components.CVRDescription` | `Assembly-CSharp.dll` |
+| `ABI.CCK.Scripts.Editor.CCK_CVRDescriptionEditor` | `Assembly-CSharp-Editor.dll` |
+| `ICCKEditorOnly` | `Assembly-CSharp.dll` |

@@ -1,0 +1,42 @@
+---
+title: "CVR Damage Raycaster"
+description: "Combat Systemin vahinkolähde, joka tekee yhden sädetestin jokaista syntyvää hiukkasta kohti."
+source: "ABI.CCK.Components.CVRDamageRaycaster (Assembly-CSharp.dll)"
+sourceHash: "d9bf2b45fd04"
+---
+
+CVR Damage Raycaster lähettää yhden säteen jokaista samalla GameObjectilla olevan hiukkasjärjestelmän uutta hiukkasta kohti. Se kohdistaa liitetyn [Damage](damage)-komponentin vahingon säteen osumakohteeseen. Näin voit käyttää hiukkasjärjestelmää esimerkiksi heti osuman laskevana aseena tai tehdä sillä kartion muotoisia osumakuvioita tai purskeita.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+Komponentti vaatii samalle GameObjectille [Damage](damage)- ja [ParticleSystem](https://docs.unity3d.com/ScriptReference/ParticleSystem.html)-komponentit (`[RequireComponent]`).
+
+## Kentät
+
+| Kenttä | Tyyppi | Oletus | Kuvaus |
+|------|------|---------|-------------|
+| `onlyCoverFromEmitter` | `bool` | `false` | Kun asetus on käytössä, säde ulottuu enintään hiukkasen etäisyydelle. Muuten säteen pituutta ei rajata. Käytä asetusta kartiokuvioissa, joissa säde saa ulottua vain yhtä kauas kuin hiukkanen. |
+
+## Toiminta
+
+Jokainen `Update`-kutsu käy läpi seuraavat vaiheet.
+
+1. Lue hiukkaset ja tunnista edellisen ruudun jälkeen lisätyt hiukkaset arvon `randomSeed` perusteella.
+2. Suuntaa kunkin uuden hiukkasen säde sen normalisoidun `totalVelocity`-vektorin suuntaan. Jos hiukkasella ei ole nopeutta, käytä lähettimen eteenpäin osoittavaa akselia.
+3. Valitse säteen lähtöpiste Shape-moduulin mukaan. Sphere-, Hemisphere- ja Circle-muodoilla säde lähtee lähettimen sijainnista. Muilla muodoilla säde lähtee pisteestä, jossa hiukkasen nopeusvektorin suuntainen suora leikkaa lähettimen etusuuntaa vastaan kohtisuoran tason. Jos leikkauspistettä ei ole, käytä lähettimen sijaintia.
+4. Suorita `Physics.Raycast` hiukkasjärjestelmän törmäysmaskilla (`collision.collidesWith`) ja ohita laukaisimet.
+5. Jos säde osuu paikalliseen pelaajaan, välitä vahinko [Combat System](combat-system) -komponentille. Jos osuma kohdistuu [Object Health](object-health) -komponentin rekisteröimään törmäyttimeen, välitä vahinko sille komponentille.
+
+Kun otat tälle tyypille ajonaikaiset gizmot käyttöön, peli piirtää lähetetyt säteet virheenkorjausta varten.
+
+### Sädetestien määrän rajoitus
+
+Sisäinen `raycastBuffer` kasvaa yhdellä jokaista sädetestiä kohti ja pienenee joka ruudulla arvolla `20 * deltaTime`. Kun arvo on vähintään 20, komponentti ohittaa uudet hiukkaset. Näin se rajoittaa sädetestien määrää ruuduilla, joilla syntyy paljon hiukkasia kerralla.
+
+## Katso myös
+
+[Combat System](combat-system), [Damage](damage), [Gun Controller](gun-controller) ja [Object Health](object-health).
+
+## Lähdekoodi
+
+`ABI.CCK.Components.CVRDamageRaycaster` tiedostossa `Assembly-CSharp.dll`.

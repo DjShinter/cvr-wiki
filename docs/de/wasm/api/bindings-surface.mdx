@@ -1,0 +1,76 @@
+---
+title: "Bindungsübersicht"
+description: "Alle gebundenen Typen und Member aus Unity, TMPro und CVR im aktuellen Spielbuild, mit Verfügbarkeit in Welten, Props und Avataren, Zugriffsprüfungen und Positivlisten für Komponenten."
+tags: [wasm, bindings, reference, explorer]
+sourceHash: "cb9e34e6ba30"
+---
+
+Der aktuelle Spielbuild bindet 333 Typen mit 4.276 Membern für WASM-Skripte. Hier kannst du sie durchsuchen oder ein Skript einfügen, um zu sehen, welche gebundenen APIs es verwendet. Für jeden Typ und Member siehst du, ob er in Welten, Props oder Avataren funktioniert, welche Zugriffsprüfung gilt und ob das Spiel die Komponente beim Laden des Inhalts beibehält. Skripte können nur die hier aufgeführten Typen und Member aufrufen.
+
+Die Daten stammen aus dem aktuellen Spielbuild mit Unity 6000.3.26f1 und aus CCK 4.0.3-Preview.2-WASM (WASM-Modul 0.0.86). Geprüft wurden sie mit public-scripting vom 28.11.2026 (Build 27001621). Deine Inhalte baust du weiterhin mit Unity 2021.3.19f1 bis 2022.3.61f1. Diese Versionen unterstützt das CCK. Die Links zur Dokumentation führen zur Skriptreferenz von Unity 6000.3 sowie zu den Paketreferenzen für uGUI, TextMeshPro und AI Navigation. Die CVR-Typen verlinken auf die [CVR-Hostfunktionen](cvr-bindings.md).
+
+Die Suche unten braucht JavaScript. Ohne JavaScript kannst du die einzelnen Seiten der [Typreferenz](/wasm/api/types/) nutzen, etwa [Physics](/wasm/api/types/unityengine/physics/) mit allen Überladungen von `Raycast`, `SphereCast` und `OverlapSphere`. Die Daten findest du auch als JSON unter `/assets/wasm-api.json`. Wenn du nur an Props arbeitest, findest du eine kürzere Übersicht im [Leitfaden für Prop-Skripte](../prop-scripting.md).
+
+## Was die Kennzeichnungen bedeuten
+
+Weltskripte nutzen den Welt-Linker, Prop- und Avatarskripte den Prop-Linker. Was im Prop-Linker fehlt, ist Welten vorbehalten. Im aktuellen Spielbuild haben Avatarskripte außerdem keinen Besitzerkontext. Jeder Member mit Zugriffsprüfung löst dort daher eine Ausnahme aus.
+
+| Kennzeichnung | Bedeutung |
+| --- | --- |
+| Works | Für diesen Inhaltstyp gebunden. Der Aufruf funktioniert, wenn sein Ziel die angegebene Zugriffsprüfung besteht. |
+| Limited | Funktioniert hier nur teilweise. Manche Überladungen sind Welten vorbehalten, etwa `new Texture2D(...)` in einem Prop. Je nach Member kannst du auch nur lesen oder nur schreiben. Bei Komponenten kann die Kennzeichnung bedeuten, dass das Spiel sie nur auf deinem eigenen Avatar beibehält. |
+| Does nothing | Welten vorbehalten. In einem Prop oder Avatar lässt sich der Aufruf kompilieren und laden. Im Spiel übernimmt ein Stub den Aufruf und liefert ohne Fehlermeldung die Zahl 0, den Wahrheitswert false, einen leeren Wert oder ein Objekt mit Handle `0`. Dieses Objekt ist von null verschieden und verweist auf kein gültiges Objekt. |
+| Throws | Der Aufruf löst eine Ausnahme aus. In Avataren betrifft das alle Member mit Zugriffsprüfung. Einige Member lösen überall, wo sie gebunden sind, eine Ausnahme aus (`World.Name`, `Player.SetOriginPosition`). `UnityEngine.PhysicsMaterial` trägt diese Kennzeichnung, weil im CCK-Modul die Klasse fehlt. Code, der sie verwendet, lässt sich daher nicht kompilieren. |
+| Stripped | Die Komponente steht für diesen Inhaltstyp nicht auf der Positivliste. Das Spiel entfernt sie beim Laden und `GetComponent` findet sie nicht. |
+| Not whitelisted | Für diesen Komponententyp gibt es keine Regel in der Positivliste. Das Spiel entfernt ihn aus allen Inhaltstypen. |
+| Base class | Abstrakte Basisklasse einer Komponente. Mit dieser Klasse findet `GetComponent` jede Unterklasse auf der Positivliste. |
+
+Die Zugriffsprüfung wird als `Owner|Scope` angezeigt. Der erste Teil gibt an, wessen Skriptkopie den Member aufrufen darf. `Any` gilt für jedes Weltskript und für jede Kopie eines Prop-Skripts. `Self` gilt für Weltskripte und bei Props nur für die Kopie auf dem Client des Spielers, der das Prop gespawnt hat. Avatarskripte fallen unter keinen der beiden Fälle. Der zweite Teil gibt den Geltungsbereich an. Bei `Self` sind nur Objekte aus dem eigenen Inhalt des Skripts zulässig. Andere Ziele lösen eine Ausnahme aus. `Self+ExternalContent` erlaubt auch andere Inhalte in der Szene. `Any` erlaubt jedes Ziel und ist bei statischen Membern und Werttypen üblich. In Avataren funktionieren nur Member ohne Zugriffsprüfung. Beim Lesen und Schreiben derselben Eigenschaft gelten oft unterschiedliche Prüfungen, deshalb zeigt die Übersicht beide an.
+
+Die Positivliste für Komponenten legt fest, bei welchen Inhaltstypen das Spiel eine Komponente beibehält (Avatar, Prop, Welt). Bleibt eine Komponente nur auf deinem eigenen Avatar erhalten, steht das in der Kennzeichnung.
+
+<BindingsExplorer />
+
+## Anzahl pro Modul
+
+| Modul | Typen | Member | Member nur für Welten |
+| --- | --- | --- | --- |
+| `UnityEngine` | 220 | 2.913 | 131 |
+| `UnityEngine.UI` | 36 | 357 | 0 |
+| `TMPro` | 28 | 392 | 0 |
+| `UnityEngine.AI` | 14 | 142 | 9 |
+| `UnityEngine.Rendering` | 9 | 103 | 0 |
+| `UnityEngine.Animations` | 7 | 89 | 0 |
+| `Unity.AI.Navigation` | 4 | 40 | 4 |
+| `UnityEngine.EventSystems` | 2 | 6 | 0 |
+| `UnityEngine.Playables` | 1 | 12 | 0 |
+| CVR | 12 | 222 | 14 |
+
+Enums werden als Ganzzahlen zwischen Host und Gast übertragen. Jeder Enum, den ein gebundener Member verwendet, funktioniert daher auch ohne eigenen Eintrag. Die Übersicht lässt auch direkt kopierbare Werttypen aus (`Vector2`, `Vector3`, `Vector4`, `Quaternion`, `Color`, `Matrix4x4`, `Rect`, `Bounds` und ähnliche). Das Skript überträgt sie über den linearen Speicher. Die mathematischen Operationen dafür laufen in der Gastlaufzeit.
+
+Bei verschachtelten Typen steht wie in C# ein Punkt zwischen den Namen (`Camera.GateFitParameters`, `ParticleSystem.MainModule`). Zu jedem gebundenen Typ gehört die generierte Binderklasse `WasmScripting.Bindings.<Namespace>.<Type>Links` in `Assembly-CSharp.dll`. In diesen Klassennamen steht bei verschachtelten Typen ein Unterstrich (`ParticleSystem_MainModule`).
+
+## Typen nur für Welten
+
+Alle Member dieser Typen sind nur im Welt-Linker gebunden. In Props und Avataren bleiben ihre Aufrufe ohne Wirkung.
+
+| Typ | Funktion |
+| --- | --- |
+| `UnityEngine.Input` | Liest Tastatur- und Mauseingaben. Solange CVR Eingaben blockiert, liefert die API keine Eingabewerte. |
+| `UnityEngine.ComputeBuffer` | GPU-Puffer. |
+| `UnityEngine.ComputeShader` | Startet Compute-Shader auf der GPU. |
+| `UnityEngine.GraphicsBuffer` | GPU-Puffer, einschließlich `SetData` und `GetData`. |
+| `UnityEngine.AvatarBuilder` | `BuildHumanAvatar` und `BuildGenericAvatar` erzeugen zur Laufzeit `Avatar`-Assets. |
+| `CVR.World` | Name und Inhalts-ID der aktuellen Welt. Im aktuellen Spielbuild löst jeder Member in Welten `NotImplementedException` aus. |
+| `CVR.WorldSettings` | Sichtbarkeit von Props und Spielern in der Instanz. |
+| `CVR.FileStorage` | Dateispeicher für Welten pro Benutzer. Mehr dazu findest du unter [Dateispeicher](../file-storage.md). |
+
+Auch `WasmScripting.WorldPermissions` ist Welten vorbehalten. Bei vielen Typen, die auch in anderen Inhaltstypen verfügbar sind, funktionieren einzelne Member nur in Welten. Dazu gehören Objektkonstruktoren (`new GameObject`, `new Material`, `new Mesh`, `new RenderTexture` und alle Überladungen von `new Texture2D`), globale Schreibzugriffe wie bei `Physics.gravity` und `RenderSettings`, direktes Rendern (`Camera.Render`, die Methoden des Befehlspuffers und die Konstruktoren von `RenderParams`) sowie das Backen von NavMeshes. Konstruktoren für Werte wie `new MaterialPropertyBlock()`, `new Keyframe(...)` und `new Gradient()` sind auch für Props gebunden. Alle Member, die nur in Welten verfügbar sind, siehst du über den Filter „World-only members only“.
+
+## CVR-Typen
+
+Die CVR-Zeilen zeigen die Hostfunktionen im Importmodul `CVR`. Skripte erreichen sie über die CCK-Stubklassen `CVR.Player`, `CVR.LocalPlayer`, `CVR.Avatar`, `CVR.Prop`, `CVR.Portal`, `CVR.World`, `CVR.WorldSettings`, `WasmScripting.Networking`, `WasmScripting.FileStorage` und weitere in `Assembly-CSharp.dll`. Einige Hilfsfunktionen des CCK bauen auf diesen Aufrufen auf und erscheinen deshalb nicht in der Übersicht. Den gesamten CVR-spezifischen API-Umfang findest du unter [CVR-Hostfunktionen](cvr-bindings.md).
+
+## Siehe auch
+
+[Umfang der UnityEngine-API](unity-surface.md) erklärt, wie die Binder generiert werden, wann ihre Bindungen verfügbar sind und welche Zugriffsprüfungen greifen. [Nicht verfügbare APIs](not-exposed.md) zeigt, welche APIs fehlen und welche du stattdessen verwenden kannst. Mit dem [Skriptvalidator](../validator.mdx) kannst du ein ganzes Skript gegen die verfügbaren Bindungen prüfen.

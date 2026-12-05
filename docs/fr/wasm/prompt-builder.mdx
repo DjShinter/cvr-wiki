@@ -1,0 +1,20 @@
+---
+title: "Générateur de requêtes pour l’IA"
+description: "Préparez une requête pour demander à votre assistant IA d’écrire du code WASM pour CVR. Choisissez un objectif, les règles à respecter et votre outil, puis copiez le résultat."
+tags: [wasm, ai, prompt, tool]
+sourceHash: "e3b1b8230297"
+---
+
+Remplissez le formulaire ci-dessous et collez la requête générée dans Claude, Gemini, ChatGPT ou votre modèle local. La requête contient toujours l’URL de la documentation, pour que l’IA puisse consulter la référence à jour de l’API.
+
+<Aside type="tip">
+Vous trouverez l’instruction système dans la page [Écriture de scripts assistée par IA](/wasm/ai-assisted-authoring/). Configurez-la une fois pour votre projet, votre Gem ou vos instructions personnalisées. Ce formulaire prépare le message utilisateur à envoyer pour chaque tâche une fois l’instruction système en place.
+</Aside>
+
+<PromptBuilder />
+
+## Comment utiliser ce formulaire avec le reste de la documentation
+
+Configurez une fois l’instruction système de votre outil, dans les instructions du projet, les instructions personnalisées ou sous `SYSTEM` dans un Modelfile. Suivez les indications de la page [Écriture de scripts assistée par IA](/wasm/ai-assisted-authoring/#what-the-ai-must-understand-before-it-writes-a-line). Utilisez ensuite le formulaire ci-dessus pour préparer le message utilisateur que vous enverrez pour chaque script.
+
+Si l’IA a un doute sur un membre, elle consulte la référence [Liaisons disponibles](/wasm/api/bindings-surface/), qui indique la version du CCK qu’elle couvre. Elle correspond actuellement au CCK 4.0.3-Preview.2-WASM. Pour ce qui sort de l’API Unity standard, elle consulte la section [Liaisons propres à CVR](/wasm/ai-assisted-authoring/#cvr-specific-binding-surface-snapshot) du guide d’écriture de scripts assistée par IA.

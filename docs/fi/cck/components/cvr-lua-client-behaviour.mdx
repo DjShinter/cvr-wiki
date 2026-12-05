@@ -1,0 +1,71 @@
+---
+title: "CVR Lua Client Behaviour"
+description: "Liittää esineeseen, avatariin tai maailmaan Lua-skriptin, joka suoritetaan peliasiakkaassa ja vastaanottaa Unityn elinkaari- ja syötetapahtumia sekä CVR:n rajapinnan tapahtumia."
+tags: [cck, components, lua, scripting]
+source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
+sourceHash: "d3df66cb1742"
+---
+
+CVR Lua Client Behaviour suorittaa avatarin, esineen tai maailman Lua-skriptiresurssin peliasiakkaassa. Peli kutsuu niitä Unityn ja ChilloutVR:n tapahtumafunktioita, jotka olet määritellyt skriptissäsi, esimerkiksi `Start`, `Update` tai `OnPlayerJoined`.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+Löydät komponentin valikosta nimellä **ChilloutVR/CVR Lua ClientBehaviour**. Se perii luokan `CVRBaseLuaBehaviour` ja toteuttaa rajapinnan `IStateMachineCallbackReceiver`, joten myös Animatorin tilakoneen takaisinkutsut välittyvät skriptille.
+
+:::note
+Tällä sivulla kuvataan komponentin kentät ja tapahtumat, joita skripti voi käsitellä. Jos haluat oppia kirjoittamaan skriptejä, aloita [Lua-osion](/lua) [Hello World -esimerkistä](/lua/hello-world).
+:::
+
+## Kentät
+
+| Nimi | Tyyppi | Oletus | Kuvaus |
+|------|--------|--------|--------|
+| `asset` | `CVRLuaScript` | ei asetettu | Suoritettava skriptiresurssi. Pakollinen. `CVRLuaScript` on ScriptableObject, joka sisältää skriptin tekstin (`m_ScriptText`) ja lähdepolun (`m_ScriptPath`). |
+| `localOnly` | `bool` | `true` | Kenttä on määritelty kantaluokassa, eikä sitä voi animoida. Avatarin skripti suoritetaan vain avataria käyttävän pelaajan peliasiakkaassa ja esineen skripti vain sen maailmaan tuoneen pelaajan peliasiakkaassa. Maailmoissa kenttä ohitetaan toistaiseksi. |
+| `boundObjects` | `BoundObject[]` | tyhjä | Kenttä on määritelty kantaluokassa. Nimi- ja objektiparit välitetään skriptille, kun se käynnistyy. |
+
+### BoundObject
+
+| Nimi | Tyyppi | Kuvaus |
+|------|--------|--------|
+| `name` | `string` | Avain, jolla skripti hakee objektin. |
+| `boundThing` | `UnityEngine.Object` | Mikä tahansa Unity-objekti, esimerkiksi GameObject, komponentti, Animator tai äänilähde. |
+
+## Tuetut tapahtumafunktiot
+
+Voit määritellä skriptissäsi minkä tahansa alla olevista Lua-funktioista. Nimet ovat joko Unityn viestien nimiä tai ChilloutVR:n omia tapahtumanimiä.
+
+| Ryhmä | Funktiot |
+|-------|-----------|
+| Elinkaari | `Awake`, `Start`, `OnDestroy`, `Update`, `FixedUpdate`, `LateUpdate`, `OnEnable`, `OnDisable`, `OnApplicationQuit`, `OnApplicationPause`, `OnApplicationFocus` |
+| Törmäykset | `OnCollisionEnter`, `OnCollisionExit`, `OnCollisionStay`, `OnCollisionEnter2D`, `OnCollisionExit2D`, `OnCollisionStay2D` |
+| Laukaisimet | `OnTriggerEnter`, `OnTriggerExit`, `OnTriggerStay`, `OnTriggerEnter2D`, `OnTriggerExit2D`, `OnTriggerStay2D` |
+| Ohjain ja nivelet | `OnControllerColliderHit`, `OnJointBreak`, `OnJointBreak2D` |
+| Käyttöliittymä ja Transform | `OnCanvasGroupChanged`, `OnRectTransformRemoved`, `OnRectTransformDimensionsChange`, `OnTransformChildrenChanged`, `OnTransformParentChanged`, `OnBeforeTransformParentChanged` |
+| Hiiri | `OnMouseDown`, `OnMouseEnter`, `OnMouseDrag`, `OnMouseExit`, `OnMouseOver`, `OnMouseUp`, `OnMouseUpAsButton` |
+| Animator | `OnAnimatorMove`, `OnAnimatorIK` |
+| Renderöinti | `OnRenderImage`, `OnPostRender`, `OnPreCull`, `OnPreRender`, `OnRenderObject`, `OnWillRenderObject`, `OnBecameVisible`, `OnBecameInvisible` |
+| Hiukkaset | `OnParticleCollision`, `OnParticleSystemStopped`, `OnParticleTrigger`, `OnParticleUpdateJobScheduled` |
+| CVR:n rajapinta | `OnPlayerJoined`, `OnPlayerLeft`, `OnInstanceConnected`, `OnInstanceDisconnected`, `OnInstanceConnectionLost`, `OnInstanceConnectionRecovered`, `OnLocalPlayerAvatarLoaded`, `OnLocalPlayerAvatarClear`, `OnRemotePlayerAvatarLoaded`, `OnRemotePlayerAvatarClear`, `OnSpawnableCreated`, `OnSpawnableDestroyed` |
+| VR-tila | `OnPreVRModeSwitch`, `OnPostVRModeSwitch`, `OnFailedVRModeSwitch` |
+| Päivitysten jälkeiset tapahtumat | `OnPostFixedUpdate`, `OnPostUpdate`, `OnPostLateUpdate` |
+| Tilakone | `OnStateMachineEnter`, `OnStateMachineExit` |
+| Ajonaikainen gizmo | `OnDrawRuntimeGizmos`. Jos määrität funktion, komponentti liittää mukaan `RuntimeGizmo`-komponentin, joka kutsuu funktiota gizmon piirron yhteydessä metodista `LateUpdate`. |
+
+CVR:n rajapinnan tapahtumat ja törmäystapahtumat välittävät Unityn objektit kääreobjekteina, joiden tyypin nimi vastaa mallia `_LUAINSTANCE_*`, esimerkiksi `_LUAINSTANCE_ScriptedPlayer`, `_LUAINSTANCE_ScriptedCollision` ja `_LUAINSTANCE_ScriptedRenderTexture`. Lua-rajapinnan ohjeesta löydät kunkin objektin tarjoamat toiminnot.
+
+## Skriptin suoritus
+
+Tapahtumakuuntelijat rekisteröidään metodissa `Start` ja poistetaan metodissa `OnDestroy`. Kuuntelija lisätään vain, jos skripti määrittelee vastaavan funktion.
+
+Yksittäisen tapahtumakutsun aikaraja on 1000 ms. Skriptin lataukseen ja ensimmäiseen suoritukseen on aikaa 5000 ms. Jos jompikumpi aikaraja ylittyy, peli merkitsee skriptin kaatuneeksi.
+
+Unityn tapahtumafunktioita ei voi kutsua itse. Jos kutsut Luasta esimerkiksi `Update()`, saat virheen "Game Event function, and can't be manually called!".
+
+## Katso myös
+
+Katso [CVR Spawnable](cvr-spawnable), [CVR World](cvr-world) ja [CVR Avatar](cvr-avatar).
+
+## Lähde
+
+`ABI.CCK.Components.CVRLuaClientBehaviour`, `ABI.CCK.Components.CVRBaseLuaBehaviour` ja `ABI.CCK.Components.ScriptableObjects.CVRLuaScript` ovat kirjastossa `Assembly-CSharp.dll`.

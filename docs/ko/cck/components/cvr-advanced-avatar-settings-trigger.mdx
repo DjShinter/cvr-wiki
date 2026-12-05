@@ -1,0 +1,70 @@
+---
+title: "CVR Advanced Avatar Settings Trigger"
+description: "CVR Pointer가 진입하거나 머무르거나 이탈할 때 고급 아바타 설정 파라미터를 바꾸는 로컬 아바타의 트리거 영역입니다."
+source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger (Assembly-CSharp.dll)"
+sourceHash: "0eb2b888ba3c"
+---
+
+[CVR Pointer](cvr-pointer)가 특정 영역에 닿았을 때 고급 아바타 설정 파라미터를 바꾸려면 이 컴포넌트를 아바타에 추가하세요. 값을 한 번 덮어쓰도록 설정하거나, 포인터가 들어올 때, 나갈 때, 안에 머무는 동안 각각 실행할 작업 목록을 설정할 수 있습니다.
+
+<Badge text="Whitelisted: Local avatar" variant="success" />
+
+Add Component 메뉴에서는 "CVR Advanced Avatar Trigger"라는 이름으로 표시됩니다. GameObject 하나에 하나만 추가할 수 있습니다(`[DisallowMultipleComponent]`).
+
+## 게임에서의 동작
+
+게임의 클래스는 `CVRTrigger`를 상속합니다. `Start`에서 `TriggerToContact.Create`를 호출해 트리거 컴포넌트를 비활성화하고, 같은 GameObject에 `ContactReceiver`를 추가합니다. 이 수신기는 로컬 전용이며 청록색 기즈모로 표시됩니다.
+
+GameObject에 Collider가 있으면 수신기가 그 모양을 복사합니다. 그 뒤 다른 컴포넌트가 Collider를 사용 중인 것으로 보이지 않으면 게임이 Collider를 비활성화합니다. Collider가 없으면 `areaOffset`과 `areaSize`로 상자 모양의 수신기를 만듭니다. 어느 쪽이든 영역은 부모 본 또는 GameObject를 따라 움직입니다.
+
+`isLocalInteractable`과 `isNetworkInteractable`은 각각 수신기의 `allowSelf`와 `allowOthers`에 대응하고, `allowedTypes`는 수신기의 충돌 태그가 됩니다.
+
+## 필드
+
+| 이름 | 타입 | 기본값 | 설명 |
+|------|------|---------|-------------|
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Collider가 없을 때 사용하는 상자의 크기입니다. |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | GameObject를 기준으로 한 상자의 오프셋입니다. |
+| `settingName` | `string` | | 단순 모드에서 변경할 파라미터입니다. |
+| `settingValue` | `float` | `0` | 단순 모드에서 설정할 값입니다. |
+| `useAdvancedTrigger` | `bool` | `false` | 끄면 진입 작업 하나가 `settingName`을 `settingValue`로 덮어씁니다. 켜면 아래의 작업 목록을 실행합니다. |
+| `isLocalInteractable` | `bool` | `true` | 자신의 포인터로 트리거를 작동시킬 수 있습니다. |
+| `isNetworkInteractable` | `bool` | `true` | 다른 플레이어의 포인터로 트리거를 작동시킬 수 있습니다. |
+| `allowParticleInteraction` | `bool` | `false` | `CVRPointer`가 있는 파티클 시스템으로 트리거를 작동시킬 수 있습니다. |
+| `allowedPointer` | `List<CVRPointer>` | 비어 있음 | 트리거를 작동시킬 수 있는 포인터를 직접 지정합니다. |
+| `allowedTypes` | `string[]` | 비어 있음 | 허용하는 `CVRPointer.type` 문자열입니다. |
+| `enterTasks` / `exitTasks` | 작업 목록 | 비어 있음 | 고급 모드에서 포인터가 진입하거나 이탈할 때 각각 실행합니다. |
+| `stayTasks` | 체류 작업 목록 | 비어 있음 | 고급 모드에서 포인터가 영역 안에 있는 동안 매 프레임 실행합니다. |
+| `sampleDirection` | `SampleDirection` | `XPositive` | `SetFromPosition`이 위치를 읽는 축 방향입니다. `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive`, `ZNegative` 중에서 선택합니다. |
+
+게임 쪽 `CVRTrigger`와 작업 클래스에는 `settingIndex`도 있습니다. 게임이 런타임에 이 인덱스를 찾으며, CCK는 이 값을 직렬화하지 않습니다.
+
+## 진입 및 이탈 작업
+
+| 필드 | 기본값 | 설명 |
+|-------|---------|-------------|
+| `settingName` | | 대상 파라미터입니다. |
+| `settingValue` | `0` | `updateMethod`가 사용하는 값입니다. |
+| `delay` | `0` | 작업 실행 전에 기다리는 시간(초)입니다. |
+| `holdTime` | `0` | 작업이 실행되려면 포인터가 영역 안에 이 시간(초)만큼 머물러야 합니다. |
+| `updateMethod` | `Override` | `Override` (1)는 값을 덮어씁니다. `Add` (2)와 `Subtract` (3)는 값을 `settingValue`만큼 더하거나 뺍니다. `Toggle` (4)로 전환할 값은 `settingValue`(현재 값이 `0`인 경우) 또는 `0`(그 외의 경우)입니다. `SetFromPointer` (5)는 포인터의 값을 씁니다. |
+
+## 체류 작업
+
+| 필드 | 기본값 | 설명 |
+|-------|---------|-------------|
+| `settingName` | | 대상 파라미터입니다. |
+| `minValue` / `maxValue` | `0` / `1` | `SetFromPosition`의 출력 범위입니다. |
+| `updateMethod` | `SetFromPosition` | `SetFromPosition` (1)은 `sampleDirection` 방향의 포인터 위치를 `minValue`..`maxValue` 범위의 값으로 변환합니다. `Add` (2)와 `Subtract` (3)는 초당 `minValue`만큼 값을 더하거나 뺍니다. `SetFromDistance` (4)는 포인터가 수신기에 얼마나 가까운지에 따라 값을 정합니다. `SetFromPointer` (5)는 포인터의 값을 씁니다. |
+
+:::note
+`Add`와 `Subtract` 체류 작업에서는 게임이 `minValue`에 `Time.deltaTime`을 곱합니다. 이 계산에는 `maxValue`를 쓰지 않으므로 초당 변화량은 `minValue`에 넣으세요.
+:::
+
+## 관련 문서
+
+[CVR Pointer](cvr-pointer), [CVR Toggle State Trigger](cvr-toggle-state-trigger), [CVR Spawnable Trigger](cvr-spawnable-trigger)를 참고하세요.
+
+## 소스
+
+`ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger`, `ABI.CCK.Components.CVRTrigger`, `ABI.CCK.Components.CVRTriggerTask`, `ABI.CCK.Components.CVRTriggerTaskStay`, `NAK.Contacts.TriggerToContact`는 모두 `Assembly-CSharp.dll`에 있습니다.

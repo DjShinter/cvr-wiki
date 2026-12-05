@@ -1,0 +1,20 @@
+---
+title: "提示词生成器"
+description: "为 AI 助手编写 CVR WASM 代码的单次任务生成提示词。选择目标、要求遵循的行为规则和所用工具，然后复制结果。"
+tags: [wasm, ai, prompt, tool]
+sourceHash: "e3b1b8230297"
+---
+
+填写下方表单，再把生成的提示词粘贴到 Claude、Gemini、ChatGPT 或你的本地模型里。生成结果始终包含文档网址，方便 AI 查阅最新的 API 信息。
+
+<Aside type="tip">
+每个项目、Gem 或自定义指令只需设置一次系统提示词，具体内容见 [AI 辅助编写脚本](/wasm/ai-assisted-authoring/)。设置好后，用本页为每项任务生成一条用户消息。
+</Aside>
+
+<PromptBuilder />
+
+## 配合其他文档使用
+
+按照 [AI 辅助编写脚本](/wasm/ai-assisted-authoring/#what-the-ai-must-understand-before-it-writes-a-line)中的说明，为你的工具设置一次系统提示词。你可以把它放在项目指令、自定义指令或 Modelfile 的 `SYSTEM` 中。之后，每写一个脚本，就用上面的表单生成要发送的用户消息。
+
+AI 拿不准某个成员时，会查阅[绑定列表](/wasm/api/bindings-surface/)中的参考资料。绑定列表按版本维护，目前对应 CCK 4.0.3-Preview.2-WASM。遇到标准 Unity API 以外的接口时，AI 会查阅编写指南中的 [CVR 专用绑定范围](/wasm/ai-assisted-authoring/#cvr-specific-binding-surface-snapshot)一节。

@@ -1,0 +1,44 @@
+---
+title: "CVR Audio Driver（音频驱动器）"
+description: "让同一个 AudioSource 在多个音频片段之间切换，并可在切换时立即播放新片段。"
+source: "ABI.CCK.Components.CVRAudioDriver (Assembly-CSharp.dll)"
+sourceHash: "f4a45163300c"
+---
+
+CVR Audio Driver 让同一个 [AudioSource](https://docs.unity3d.com/ScriptReference/AudioSource.html) 在列表中的多个音频片段之间切换。需要在同一位置用相同的音频设置播放不同片段时，可以用这个组件。你可以用动画改变索引来选择片段，也可以通过动画事件、可交互对象或 Lua 调用组件的方法。
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## 字段
+
+| 名称 | 类型 | 默认值 | 说明 |
+|------|------|---------|-------------|
+| `audioSource` | `AudioSource` | | 播放片段的音源。选中的片段会赋给 `audioSource.clip`。 |
+| `audioClips` | `List<AudioClip>` | 空 | 可供切换的音频片段。 |
+| `selectedAudioClip` | `int` | `0` | 当前选中的片段索引。动画改变索引时，组件会在 `OnDidApplyAnimationProperties` 中检测变化并切换片段，编辑器中也会在 `OnValidate` 中处理。 |
+| `playOnSwitch` | `bool` | `true` | 选中的片段一变，就立即播放新片段。 |
+
+## 方法
+
+Lua 可以通过 `CVR.CCK` 模块调用 `PlaySound`、`PlayNext`、`PlayPrev` 和 `SelectRandomSound`。
+
+| 方法 | 说明 |
+|--------|-------------|
+| `PlaySound(int index)` | 选择索引为 `index` 的片段。如果启用了 `playOnSwitch`，就立即播放。 |
+| `PlaySound()` | 如果 AudioSource 已激活且启用，就播放当前片段。 |
+| `PlayNext()` | 选择下一个片段，到达列表末尾后回到 `0`。如果启用了 `playOnSwitch`，就立即播放。 |
+| `PlayPrev()` | 选择上一个片段，从列表开头向前会跳到最后一个。如果启用了 `playOnSwitch`，就立即播放。 |
+| `SelectRandomSound()` | 随机选择一个片段。如果启用了 `playOnSwitch`，就立即播放。 |
+| `SetAudioClip(int index)` | 选择片段，不触发播放。索引超出范围，或缺少片段或音源时，返回 `false`。Lua 无法调用此方法。 |
+
+## 动画事件
+
+为 [AnimationEvent](https://docs.unity3d.com/ScriptReference/AnimationEvent.html) 选择目标方法时，使用 `AnimEventPlaySound`、`AnimEventPlayNext`、`AnimEventPlayPrev` 或 `AnimEventSelectRandomSound`。游戏仍保留 `AnimEventSetAudioClip`，但它已标记为 `[Obsolete]`，CCK 已不再公开此方法，仅供旧内容继续使用。
+
+## 相关组件
+
+参见 [CVR Audio Material Parser](cvr-audio-material-parser) 和 [CVR Particle Sound](cvr-particle-sound)。
+
+## 源码
+
+`Assembly-CSharp.dll` 中的 `ABI.CCK.Components.CVRAudioDriver`。

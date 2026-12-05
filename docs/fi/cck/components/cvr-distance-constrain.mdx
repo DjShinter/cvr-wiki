@@ -1,0 +1,47 @@
+---
+title: "CVR Distance Constrain"
+description: "Pitää objektin etäisyyden kohteen Transform-komponentista asetetun vähimmäis- ja enimmäisetäisyyden välillä."
+tags: [cck, components, constraints]
+source: "ABI.CCK.Components.CVRDistanceConstrain (Assembly-CSharp.dll)"
+sourceHash: "b3a8ada9efd8"
+---
+
+CVR Distance Constrain estää GameObjectia siirtymästä liian lähelle kohteen Transform-komponenttia tai liian kauas siitä. Voit poistaa kumman tahansa rajan asettamalla sen arvoksi `0`.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+Inspectorin valikossa komponentti näkyy nimellä **ChilloutVR/CVR Distance Constraint**. Luokan nimessä on edelleen vanha kirjoitusasu `Constrain`.
+
+## Kentät
+
+| Kenttä | Tyyppi | Oletus | Kuvaus |
+|---------------|-------------|---------|------------------------------------------------------------|
+| `target` | `Transform` | ei asetettu | Transform, josta etäisyys mitataan. |
+| `minDistance` | `float` | `0` | Pienin sallittu etäisyys kohteesta. Arvo `0` poistaa alarajan. |
+| `maxDistance` | `float` | `0` | Suurin sallittu etäisyys kohteesta. Arvo `0` poistaa ylärajan. |
+
+CCK:n versio serialisoi myös yksityisen kentän `currentDistance`. Komponentti toimii muokkaustilassa ja päivittää kentän joka ruudulla, joten voit seurata etäisyyttä Inspectorissa. Peli ei käytä kenttää.
+
+## Toiminta
+
+Pelissä `OnEnable` rekisteröi objektin pelin rajoitejärjestelmään ja asettaa etäisyysrajoitteen tämän Transform-komponentin ja kohteen `target` välille. `OnDisable` poistaa rajoitteen.
+
+Voit animoida etäisyysrajoja. Kun animaatio muuttaa arvoa `minDistance` tai `maxDistance`, `OnDidApplyAnimationProperties` päivittää uudet arvot rajoitteeseen. Jos peli karsii toisen pelaajan, se karsii samalla tämän avatarin rajoitteen.
+
+Rajoite luodaan, kun komponentti otetaan käyttöön. Aseta siksi `target` ennen objektin aktivoitumista. Jos vaihdat kohdetta `target` pelin aikana, muutos tulee voimaan vasta, kun poistat komponentin käytöstä ja otat sen uudelleen käyttöön.
+
+:::caution[Käyttö fysiikan kanssa]
+Rajoite siirtää Transform-komponenttia suoraan ja toimii huonosti Rigidbody-komponenttien tai muiden fysiikan ohjaamien objektien kanssa. Käytä sitä objekteissa, joita liikuttaa animaatio tai niiden yläobjekti.
+:::
+
+## Gizmot
+
+Kun objekti on valittuna, komponentti piirtää kohteesta objektia kohti viivan. Viiva on punainen arvoon `minDistance` asti ja sen jälkeen vihreä sallitulla alueella arvoon `maxDistance` asti. Jos ylärajaa ei ole, vihreä osuus näkyy pitkänä säteenä. Viivaa ei piirretä, jos `maxDistance` poikkeaa nollasta ja on pienempi kuin `minDistance`.
+
+## Katso myös
+
+[CVR Distance LOD](cvr-distance-lod) ja [CVR Movement Parent](cvr-movement-parent).
+
+## Lähdekoodi
+
+`ABI.CCK.Components.CVRDistanceConstrain` tiedostossa `Assembly-CSharp.dll`.

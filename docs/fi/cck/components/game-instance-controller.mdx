@@ -1,0 +1,95 @@
+---
+title: "Game Instance Controller"
+description: "Mahdollistaa joukkuepelit, joissa on aloitusajastin, kierrokset, päättymisehdot ja joukkuetapahtumat."
+tags: [cck, components, gameplay, world]
+source: "ABI.CCK.Components.GameInstanceController (Assembly-CSharp.dll)"
+sourceHash: "68f4211e4bd2"
+---
+
+Game Instance Controller ohjaa joukkuepeliä, jonka tilaa palvelin seuraa. Lisää komponentti maailman objektiin ja määritä joukkueet. Komponentti huolehtii valmiusvaiheesta, kierroksista ja päättymisehdosta sekä laukaisee UnityEvent-tapahtumat, kun peli tai kierros alkaa tai päättyy. Voit näyttää pelin tilan pelaajille [Score Board Controller](score-board-controller) -komponentilla. Eliminointitiloissa voit käyttää lisäksi [Combat System](combat-system) -järjestelmää.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Koko pelin kentät
+
+| Nimi | Tyyppi | Oletus | Kuvaus |
+| --- | --- | --- | --- |
+| `referenceID` | `string` | uusi GUID-tunniste | Luodaan metodissa `Reset()`. Palvelin tunnistaa ohjaimen tästä tunnisteesta. Älä muokkaa sitä käsin. |
+| `teams` | `List<Team>` | tyhjä | Joukkueet. Katso kentät alta. |
+| `balanceTeamJoin` | `bool` | `false` | Uudet pelaajat liittyvät joukkueeseen, jossa on vähiten pelaajia. |
+| `autoBalanceTeams` | `bool` | `false` | Pelaajia voidaan siirtää toiseen joukkueeseen uusien pelaajien liittyessä. |
+| `readyPercentage` | `float` | `0.5` | Kuinka suuren osuuden pelaajista pitää olla valmiina, jotta aloitusajastin käynnistyy. |
+| `readyTimer` | `int` | `60` | Sekunnit valmiusrajan saavuttamisesta pelin alkuun. |
+| `gameControllerType` | `GameControllerType` | `Default` | `Default` (0) pistepeleille, `CombatSystemController` (128) [Combat System](combat-system) -peleille. |
+| `gameType` | `GameType` | `Single` | Tilassa `Single` (0) pelataan yksi kierros. Tilassa `Rounds` (1) pelataan, kunnes yksi joukkue on voittanut `roundsToWin` kierrosta. |
+| `roundsToWin` | `int` | `1` | Kuinka monta kierrosta joukkueen on voitettava voittaakseen pelin. |
+| `endCondition` | `EndCondition` | `Score` | Katso ehdot alta. |
+| `endScore` | `int` | `0` | Pistemäärä, johon kierros päättyy. |
+| `endTime` | `int` | `0` | Kierroksen aikaraja sekunteina. |
+
+### Päättymisehdot
+
+| Arvo | Merkitys |
+| --- | --- |
+| `Score` (0) | Kierros päättyy, kun joukkue saavuttaa pistemäärän `endScore`. |
+| `Time` (1) | Kierros päättyy `endTime` sekunnin kuluttua. |
+| `TimeOrScore` (2) | Kierros päättyy, kun aika tai pistemäärä täyttyy ensin. |
+| `Elimination` (3) | Vain Combat Systemissä. Kierros päättyy, kun jäljellä on yksi joukkue. |
+| `TimeOrElimination` (4) | Vain Combat Systemissä. Kierros päättyy, kun aika loppuu tai jäljellä on yksi joukkue, sen mukaan, kumpi tapahtuu ensin. |
+
+## Joukkueen kentät
+
+| Nimi | Tyyppi | Kuvaus |
+| --- | --- | --- |
+| `index` | `int` | Palvelimelle lähetettävä joukkuetunniste. |
+| `name` | `string` | Näyttönimi. |
+| `color` | `Color` | Joukkueen väri. |
+| `playerLimit` | `int` | Joukkueen suurin sallittu pelaajamäärä. |
+| `startingScore` | `int` | Joukkueen pistemäärä alussa. |
+| `teamJoinedEvent`, `teamLeaveEvent` | `UnityEvent` | Pelaaja liittyy joukkueeseen tai poistuu siitä. |
+| `teamWinRoundEvent`, `teamWinGameEvent` | `UnityEvent` | Laukeaa voittajajoukkueella, kun kierros tai peli päättyy. |
+
+:::note
+CCK:n `Team`-luokka serialisoi myös kentät `teamMemberReadyEvent` ja `teamMemberUnReadyEvent`. Pelin `Team`-luokassa näitä kenttiä ei ole, joten tapahtumat eivät laukea.
+:::
+
+## Koko pelin tapahtumat
+
+| Nimi | Milloin |
+| --- | --- |
+| `gameStarted` | Palvelin aloittaa pelin. |
+| `roundStarted` | Kierros alkaa. Ensin kaikkien joukkueiden pisteet nollataan arvoon `0` ja Combat System palauttaa tarvittaessa pelaajat henkiin. |
+| `roundEnded` | Kierros päättyy, minkä jälkeen voittajajoukkueen `teamWinRoundEvent` laukeaa. |
+| `gameEnded` | Peli päättyy, minkä jälkeen voittajajoukkueen `teamWinGameEvent` laukeaa. |
+
+Nämä serialisoidut tapahtumat kulkevat saman sisältösuodattimen läpi kuin muutkin pelin UnityEvent-tapahtumat.
+
+## Metodit
+
+Metodit ovat julkisia, joten voit kytkeä ne [CVR Interactable](cvr-interactable) -komponentin mukautettuun tapahtumaan tai UnityEventiin. Voit esimerkiksi tehdä kullekin joukkueelle oman liittymispainikkeen.
+
+| Metodi | Kuvaus |
+| --- | --- |
+| `TryJoinTeam(int)` | Liittää pelaajan luettelon annetussa kohdassa olevaan joukkueeseen, jos se on olemassa. |
+| `JoinTeamAutoBalance()` | Antaa palvelimen valita joukkueen. |
+| `LeaveTeam()` | Poistaa pelaajan nykyisestä joukkueesta. |
+| `StartGame()` | Pyytää palvelinta aloittamaan pelin odottamatta pelaajien valmiutta. |
+| `ToggleReady()` | Vaihtaa paikallisen pelaajan valmiustilan. Myös F4-näppäin kutsuu tätä metodia. |
+| `OwnScore(int)` | Lisää annetun arvon paikallisen pelaajan joukkueen pisteisiin. |
+| `EnemyScore(int)` | Lisää annetun arvon kaikkien muiden joukkueiden pisteisiin. |
+
+Pistemuutokset lähetetään pelipalvelimelle pisteiden muutosarvoina. Ne toimivat vain, kun olet yhteydessä instanssiin, joten testaa pisteytystä liittymällä instanssiin.
+
+## Käyttö Animatorin kanssa
+
+Jos samassa GameObjectissa on `Animator`, jolle on asetettu Animator-ohjain, peli kirjoittaa siihen seuraavat parametrit. Voit käyttää niitä pistemäärän tai jäljellä olevan ajan näyttämiseen animaatioilla ilman skriptausta.
+
+| Parametri | Arvo |
+| --- | --- |
+| `teamScore0`, `teamScore1`, ... | Kunkin joukkueen nykyiset pisteet kentän `teams` järjestyksessä. |
+| `status` | Pelin nykyinen tila. Arvolla `0` odotetaan pelaajia, arvolla `5` odotetaan valmiutta, arvolla `7` kierros alkaa ja arvolla `10` peli on käynnissä. |
+| `timer` | Kierrosajastimen aika sekunteina. |
+
+## Katso myös
+
+[Control Point](control-point) sisältää tähän ohjaimeen kuuluvan valtauspisteen asetukset. Luokat ovat `ABI.CCK.Components.GameInstanceController` ja `ABI.CCK.Components.Team` tiedostossa `Assembly-CSharp.dll`.

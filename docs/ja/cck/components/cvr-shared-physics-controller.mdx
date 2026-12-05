@@ -1,0 +1,62 @@
+---
+title: "CVR Shared Physics Controller"
+description: "つかむ操作、取り付け、ネットワーク同期、物理領域の影響を受ける CCK オブジェクトの Rigidbody の状態を調整します。"
+source: "ABI.CCK.Components.CVRSharedPhysicsController (Assembly-CSharp.dll)"
+sourceHash: "0025472c5cf1"
+---
+
+つかむ操作や取り付け、ネットワーク同期、Physics Influencer は、いずれも Rigidbody の重力、キネマティック状態、プレイヤーとの衝突設定を一時的に変えてから元に戻します。CVR Shared Physics Controller が本来の既定値を保持するため、これらの上書き処理が互いに干渉しません。ゲームが自動で追加するので、手動で追加する機会はほとんどありません。
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## フィールド
+
+フィールドはありません。CCK 側のコンポーネントは、ゲームオブジェクトごとに 1 つ追加して参照できるようにするためのものです。Inspector には、同じゲームオブジェクト上で見つかった対応コンポーネント（`CVRAttachment`、`CVRPickupObject`、`PhysicsInfluencer`、`CVRObjectSync`、`CVRSpawnable`）が表示されます。どれもなければ警告が出ます。
+
+:::tip[Change defaults here, not on the Rigidbody]
+CCK の Inspector の案内どおり、重力やキネマティック状態はこのコンポーネントを通して変更してください。上書きが終わるたびに、コントローラーが保持している既定値に戻るため、Rigidbody を直接変更しても元に戻ります。
+:::
+
+よくある構成では手動での追加は不要です。[CVR Pickup Object](cvr-pickup-object) と [CVR Object Sync](cvr-object-sync) はどちらも、コントローラーがなければ実行時に追加します。
+
+## 動作
+
+`Awake` で、コントローラーは Rigidbody の `useGravity`、`isKinematic`、`interpolation` を既定値として保存し、ゲームのオブジェクト同期システムに登録されます。以降は各システムから変更の通知を受けるたびに、次の表を上から見て、最初に当てはまる行の設定を使います。
+
+| 状態 | 重力 | キネマティック | プレイヤーとの衝突 |
+|---|---|---|---|
+| 取り付けられている（[CVR Attachment](cvr-attachment)） | 無効 | 有効 | モードが `DontDisable` でなければ無効 |
+| つかまれている | 無効 | 既定値 | モードが `DontDisable` でなければ無効 |
+| リモートプレイヤーが同期していて、そのプレイヤーが持っているか、ローカルで押されていない | 無効 | 有効（補間は無効） | 既定値 |
+| [Physics Influencer](physics-influencer) が重力を適用している | 無効 | 既定値 | 既定値 |
+| いずれにも該当しない | 既定値 | 既定値 | 既定値 |
+
+リモートで同期されるオブジェクトには例外があります。ローカルプレイヤーやそのプレイヤーが動かしているオブジェクトに押されている間と、その後 0.3 秒間は非キネマティックのままです。ローカルプレイヤーのパーティクルが当たった後も、0.5 秒間は非キネマティックのままです。こうすることで、ローカルの衝突にもすぐ反応します。キネマティック状態が無効になるたびに、並進速度と角速度はゼロになります。
+
+プレイヤーとの衝突を戻すタイミングは、`CollisionWithPlayer` のモードで決まります。
+
+| モード | 動作 |
+|------|-----------|
+| `DisableWhileHeld` | すぐに衝突を有効に戻します。 |
+| `DontDisable` | 衝突は常に有効です。 |
+| `DisableWhileHeldAndColliding` | コライダーがプレイヤーやトリガー、またはプレイヤーのレイヤーを無視するレイヤー上のコライダーと重ならなくなるまで待ちます。重なりが 0.5 秒続くと、プレイヤーを押し出します。 |
+
+つかむ操作と取り付けが同時に有効なときは、より制限の厳しい方の衝突モードが優先されます。
+
+## ランタイム API
+
+| メンバー | 説明 |
+|---|---|
+| `CurrentUseGravity` | 現在、重力が働いているかどうかです。Physics Influencer が独自に加える力も考慮します。 |
+| `DefaultUseGravity` | 重力の既定値です。設定できます。同じゲームオブジェクトに Physics Influencer がある場合は、代わりにその `enableInfluence` が切り替わります。 |
+| `CurrentIsKinematic` | 現在のキネマティック状態です。 |
+| `DefaultIsKinematic` | キネマティック状態の既定値です。設定できます。 |
+| `DefaultPlayerCollisionMode` | `CollisionWithPlayer` の既定モードです。設定できます。ゲームの初期値は `DisableWhileHeld` です。 |
+| `IsBeingPushed`、`IsPushedByPlayer`、`WasStruck` | 直近にローカルで押されたか、何かが当たったかを示します。 |
+| `ResetToInitialState()` | 取り付け、保持、物理の影響、同期を表すフラグをクリアします。Physics Influencer を再度有効にし、既定値を適用し直します。 |
+
+CCK のスタブとゲーム側のクラスには、`SetDefaultUseGravity`、`SetDefaultIsKinematic`、`SetDefaultPlayerCollisionMode` もあります。ゲームでは、これらに加えてほかの `Get*`／`Is*` メソッドにも `[Obsolete("Fix When Wasm")]` が付いているため、プロパティを使ってください。
+
+## 関連項目
+
+対応するコードは `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRSharedPhysicsController` と `ABI.CCK.Components.CollisionWithPlayer` です。[CVR Object Sync](cvr-object-sync)、[CVR Pickup Object](cvr-pickup-object)、[Physics Influencer](physics-influencer) も参照してください。

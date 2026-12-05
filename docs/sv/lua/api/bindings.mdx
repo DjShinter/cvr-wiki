@@ -1,0 +1,115 @@
+---
+title: "Bindningskatalog"
+description: "Så omsluter ChilloutVR .NET-typer för Lua. Här finns typerna i _CVRSpecial, System, CVR och TextMeshPro samt de gemensamma hjälpfunktionerna för komponenter."
+tags: [lua, api, bindings, reference]
+source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
+sourceHash: "11b2091a008b"
+---
+
+Lua kan använda en .NET-typ först när typen har en genererad omslagsklass och en modul registrerar den. `_CVRSpecial` registreras för alla skript. Modulerna `System`, `UnityEngine`, `UnityEngine.AI`, `UnityEngine.UI`, `CVR`, `CVR.CCK`, `TextMeshPro` och `RCC` registreras när du laddar dem med `require()`. Lua kan bara använda typer som finns med i någon av modulerna.
+
+Modulerna är fördelade på tre sidor. Här ser du hur omslagsklasserna fungerar och vad som finns i `_CVRSpecial`, `System`, `CVR` och `TextMeshPro`. Här beskrivs också de gemensamma hjälpfunktionerna för komponenter och den borttagna modulen `CVR.Network`. Modulerna `UnityEngine`, `UnityEngine.AI` och `UnityEngine.UI` finns under [UnityEngine-bindningar](./bindings-unityengine). Modulerna `CVR.CCK` och `RCC` finns under [CCK- och RCC-bindningar](./bindings-cck).
+
+## Så fungerar omslagsklasserna
+
+Varje modulklass, till exempel `ABI.Scripting.CVRSTL.Common.Modules.UnityEngineLuaModule` i `Assembly-CSharp.dll`, har en mängd som heter `RegisteredTypes`. Varje registrerad typ har upp till tre omslagsklasser.
+
+| Omslagsklass | Användning |
+| --- | --- |
+| `_LUAINSTANCE_Scripted<Name>` | Omslag för en enskild instans, som du anropar instansmetoder på. |
+| `_LUASTATIC_Scripted<Name>` | Statiskt omslag. Du når medlemmarna som `Module.Name.StaticMember` efter `require`. |
+| `_LUASTRUCT_Scripted<Name>` | Omslag för Unitys värdetyper, till exempel strukturerna `Vector3` och `Bounds`. De skickas som värden. |
+
+När du läser eller sätter en egenskap, eller anropar en metod på ett omslag, körs `CheckIfCanAccessProperty` eller `CheckIfCanAccessMethod` först. Under [Kontext och behörigheter](./context-and-permissions) ser du hur de kontrollerna begränsar åtkomsten. Titta i omslagsklassen för att se vilka medlemmar Lua kan använda. En medlem som bara finns i Unity är otillgänglig från Lua.
+
+Medlemslistorna på de här sidorna tar upp de medlemmar som de flesta skript behöver. En medlem kan ha fler överlagringar än de som visas här.
+
+## `_CVRSpecial` (laddas alltid)
+
+`LuaScriptFactory.ForLuaBehaviour` registrerar modulen för varje skript. API-objekten finns som [globala variabler](./globals), så du behöver aldrig ladda modulen med `require`.
+
+| Typ med omslag | Användning | Sida |
+| --- | --- | --- |
+| `ABI_RC.API.PlayerAPI` | `LocalPlayer`, `AllPlayers`, `RemotePlayers`, `PlayerCount`, `FindPlayerByUserId`, `FindPlayerByUsername`, `GetClosestPlayer`, `IsFriendsWith`. | [PlayerAPI](./player-api) |
+| `ABI_RC.API.Player` | En lokal spelare eller fjärrspelare. Identitet, kärnparametrar, positioner, rörelse, teleportering, flygning, IK-vikter och profilbild. | [PlayerAPI](./player-api#player) |
+| `ABI_RC.API.Player.CoreParameters` | Skrivskyddade värden för Animator-kärnparametrar (`Player.Core`). | [PlayerAPI](./player-api#core-parameters) |
+| `ABI_RC.API.AvatarAPI` | `LocalAvatar`, `CurrentAvatar`. | [AvatarAPI](./avatar-api) |
+| `ABI_RC.API.Avatar` | En avatars ID, bärare, höjd, skelettben, Animator-parametrar och bild. | [AvatarAPI](./avatar-api#avatar) |
+| `ABI_RC.API.InstancesAPI` | `InstanceID`, `InstanceName`, `InstancePrivacy`, `IsConnected`, `IsHomeInstance`, `Ping`. | [InstancesAPI](./instances-api) |
+| `ABI_RC.API.SpawnableAPI` | `AllSpawnables`, `MySpawnables`, `OthersSpawnables`. | [SpawnableAPI](./spawnable-api) |
+| `ABI_RC.API.Spawnable` | En props ID:n, spelaren som spawnade den, dess rotobjekt och bild. | [SpawnableAPI](./spawnable-api#spawnable) |
+| `ABI_RC.API.WorldAPI` | `CurrentWorld`. | [WorldAPI](./world-api) |
+| `ABI_RC.API.World` | `WorldID` och världsbild. | [WorldAPI](./world-api#world) |
+| `ABI_RC.API.DebugAPI` | `RuntimeGizmos`. | [DebugAPI](./debug-api) |
+| `ABI_RC.API.RuntimeGizmosAPI` | Gizmos för linjer, pilar, former, colliders, meshar och text. | [DebugAPI](./debug-api#runtimegizmos) |
+| `ABI_RC.Scripting.Persistence.PersistenceCollection` | Den globala variabeln `Storage` med `Public`, `Private` och `GetPublicStorage`. | [Lagring](./storage) |
+| `ABI_RC.Scripting.Persistence.BasePersistentStorage` | Gemensam basklass för lagringsutrymmena. | [Lagring](./storage#bin-members) |
+| `ABI_RC.Scripting.Persistence.PublicPersistentStorage` | Offentligt lagringsutrymme. JSON i klartext som annat innehåll kan läsa. | [Lagring](./storage#public-bin) |
+| `ABI_RC.Scripting.Persistence.PrivatePersistentStorage` | Privat lagringsutrymme. Krypterat och bara tillgängligt för ägaren. | [Lagring](./storage#private-bin) |
+| `ABI_RC.Scripting.Persistence.PublicPersistentStorageReadonly` | Skrivskyddad åtkomst till en annan resurs offentliga lagringsutrymme. | [Lagring](./storage#read-only-public-bin) |
+
+## `System`
+
+```lua
+System = require("System")
+```
+
+| Typ med omslag | Översikt |
+| --- | --- |
+| `System.ValueType` | Bastyp för .NET:s värdetyper. Registreras så att Unity-strukturer kan skickas till Lua och tillbaka. Har inga egna medlemmar. |
+
+## `CVR`
+
+```lua
+CVR = require("CVR")
+```
+
+| Typ med omslag | Översikt |
+| --- | --- |
+| `ABI_RC.Core.InteractionSystem.ControllerRay` | Interaktionsstråle för en handkontroll eller skrivbordsläget. Ger åtkomst till strålens transformkomponent och riktning, den andra handens stråle och vanliga komponentmedlemmar. |
+| `ABI_RC.Core.CVRLayers` | Statiska lagerindex som CVR använder, till exempel `CVR.CVRLayers.PlayerNetwork`, `PlayerLocal`, `MirrorReflection`, `UI` och lagren `CVRContent1` till `CVRContent16`. Använd `bit32.lshift` för att kombinera dem till lagermasker. |
+
+Modulen ger också direkt åtkomst till två uppräkningstyper.
+
+| Uppräkningstyp | Värden |
+| --- | --- |
+| `CVR.CVRContentType` | `Avatar`, `World`, `Spawnable`. Används av `Storage.GetPublicStorage`. |
+| `CVR.CVRHand` | Handen som en interaktion hör till. |
+
+## `TextMeshPro`
+
+```lua
+TMP = require("TextMeshPro")
+```
+
+| Typ med omslag | Översikt |
+| --- | --- |
+| `TMP_Text` | Basklass för text. `text`, `fontSize`, `fontStyle`, `color`, `alignment`, egenskaper för avstånd, `richText`, `maxVisibleCharacters`, `maxVisibleWords`, `maxVisibleLines`, `pageToDisplay`, `margin`, `textInfo`, önskad och renderad storlek, `ForceMeshUpdate` och `SetText`. |
+| `TMPro.TextMeshPro` | Textkomponent i världskoordinater. Ärver alla medlemmar ovan. |
+| `TextMeshProUGUI` | Textkomponent för uGUI. Ärver alla medlemmar ovan. |
+
+`SetText(string)` tar inte längre flaggan `syncTextInputBox`. De övriga överlagringarna formaterar upp till åtta tal i texten eller tar emot en `StringBuilder` eller en teckenarray.
+
+## Hjälpfunktioner för komponenter [#component-helpers]
+
+Alla omslag för `Component` och `GameObject` får funktioner för att slå upp komponenter med typnamnet som sträng. Funktionerna kommer från `ABI.Scripting.CVRSTL.StaticOverrides.ComponentHelpers` i `Assembly-CSharp.dll`. Ange det fullständiga typnamnet, till exempel `"UnityEngine.Transform"` eller `"TMPro.TextMeshPro"`.
+
+| Metod | Returvärde |
+| --- | --- |
+| `GetComponent(typeName)` | Den första komponenten av den typen, eller `nil`. |
+| `GetComponentInChildren(typeName, includeInactive)` | Den första träffen på objektet eller dess barnobjekt. |
+| `GetComponentInParent(typeName, includeInactive)` | Den första träffen på objektet eller dess föräldraobjekt. |
+| `GetComponents(typeName)` | En array med omslag för komponenterna. |
+| `GetComponentsInChildren(typeName, includeInactive)` | En array med träffar på objektet och dess barnobjekt. |
+| `GetComponentsInParent(typeName, includeInactive)` | En array med träffar på objektet och dess föräldraobjekt. |
+| `TryGetComponent(typeName)` | `true` och komponenten, eller `false` och `nil`. |
+
+`includeInactive` är valfri och har standardvärdet `false`. Om typnamnet inte kan slås upp skriver funktionen en varning i skriptloggen och returnerar `nil` eller en tom array. Under [Hämta komponenter](../recipes/getting-components) finns exempel.
+
+## `CVR.Network` (borttagen) [#cvrnetwork-removed]
+
+I tidigare spelbyggen fanns modulen `CVR.Network` med `IncomingScriptNetworkMessage`, `OutgoingScriptNetworkMessage` och `SubscribeToScriptMessages`. I det aktuella bygget registrerar modulen inga typer och `require("CVR.Network")` returnerar `nil`. Lua saknar därför nätverks-API.
+
+## Se även
+
+Under [Globala variabler och funktioner](./globals) ser du vad som finns tillgängligt utan `require`. [Kontext och behörigheter](./context-and-permissions) beskriver hur åtkomst till varje medlem kontrolleras. [Händelser](./events) listar de Unity- och CVR-händelser som skickas vidare till ditt skript.

@@ -1,0 +1,61 @@
+---
+title: "CVR Spawnable Trigger"
+description: "面向道具的触发器，作用类似 Advanced Avatar Trigger，在指针进入、停留或离开时修改道具的同步值。"
+source: "ABI.CCK.Components.CVRSpawnableTrigger (Assembly-CSharp.dll)"
+sourceHash: "5f4c63654b60"
+---
+
+CVR Spawnable Trigger 定义一个触发区域，用来修改 [CVR Spawnable](cvr-spawnable) 的同步值。[CVR Pointer](cvr-pointer) 进入、停留或离开该区域时就能触发更新。如果你做过角色触发器，可以把它看成道具版的 [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger)，两者的用法基本相同。
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+触发器所在的 GameObject 或其父对象必须有 CVR Spawnable。触发器按该组件的 `syncValues` 列表索引选取同步值。
+
+## 字段
+
+| 名称 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | 没有碰撞体时，盒形触发区域的尺寸。 |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | 盒形触发区域的偏移。 |
+| `settingIndex` | `int` | `-1` | 简单模式下，指针进入时要设置的同步值索引。 |
+| `settingValue` | `float` | `0` | 简单模式下要写入的数值。 |
+| `useAdvancedTrigger` | `bool` | `false` | 启用下文的任务列表和指针类型筛选。 |
+| `allowedTypes` | `string[]` | 空 | 高级模式下可激活触发器的指针类型。只读取前 16 项，留空时接受任意指针。 |
+| `allowParticleInteraction` | `bool` | `false` | 允许带指针的粒子激活触发器。 |
+| `enterTasks` | `List<CVRSpawnableTriggerTask>` | 空 | 高级模式下，指针进入时执行的任务。 |
+| `exitTasks` | `List<CVRSpawnableTriggerTask>` | 空 | 高级模式下，指针离开时执行的任务。 |
+| `stayTasks` | `List<CVRSpawnableTriggerTaskStay>` | 空 | 高级模式下，指针停留时每帧执行的任务。 |
+| `sampleDirection` | `SampleDirection` | `XPositive` | `SetFromPosition` 停留任务的采样轴向，可选 `XPositive`、`XNegative`、`YPositive`、`YNegative`、`ZPositive`、`ZNegative`。 |
+
+### 进入和离开任务
+
+| 名称 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `settingIndex` | `int` | `-1` | 要更改的同步值索引。 |
+| `settingValue` | `float` | `0` | 更新方式所用的数值。 |
+| `delay` | `float` | `0` | 执行任务前等待的秒数。 |
+| `holdTime` | `float` | `0` | 执行任务前指针必须停留的秒数。 |
+| `updateMethod` | `UpdateMethod` | `Override` | `Override`（1）直接设置数值。`Add`（2）和 `Subtract`（3）加上或减去 `settingValue`。`Toggle`（4）在 `0` 和 `settingValue` 间切换。`SetFromPointer`（5）复制指针的 `value`。 |
+
+### 停留任务
+
+| 名称 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `settingIndex` | `int` | `-1` | 要更改的同步值索引。 |
+| `minValue` | `float` | `0` | `SetFromPosition` 使用的下限，或 `Add` 和 `Subtract` 每秒改变的量。 |
+| `maxValue` | `float` | `1` | `SetFromPosition` 使用的上限。 |
+| `updateMethod` | `UpdateMethod` | `SetFromPosition` | `SetFromPosition`（1）按指针沿 `sampleDirection` 的位置在上下限之间做线性插值。`Add`（2）和 `Subtract`（3）每秒加上或减去 `minValue`。`SetFromDistance`（4）按指针的接近程度取值。`SetFromPointer`（5）复制指针的 `value`。 |
+
+## 运行方式
+
+游戏在 `Start` 时禁用组件，换成接触接收器（`TriggerToContact.Create`）。如果 GameObject 上有碰撞体，接收器就沿用它的形状。除非还有其他组件可能要用这个碰撞体，否则游戏会将其禁用。没有碰撞体时，使用由 `areaOffset` 和 `areaSize` 定义的盒形区域。游戏端的类与 `CVRTrigger` 共用字段。
+
+简单模式下（关闭 `useAdvancedTrigger`），指针进入区域时只会把索引为 `settingIndex` 的同步值覆盖为 `settingValue`。高级模式按上表执行进入、离开和停留任务，并通过 `allowedTypes` 筛选指针。
+
+只有你的客户端可能是道具的权威端时，同步值才会改变。符合条件的情况包括你正握持或同步该指针所属的道具，指针在你自己的角色上，或世界里的指针碰到了你正在同步的道具。如果测试时触发器没有反应，先检查这些条件。
+
+在编辑器中选中触发器，会看到青色的盒形辅助标记和指示采样方向的箭头。如果停留任务只有 `SetFromDistance`，辅助标记会改画成球形。
+
+## 相关组件
+
+相关类型包括 `ABI.CCK.Components.CVRSpawnableTrigger`、`ABI.CCK.Components.CVRTrigger` 和 `NAK.Contacts.TriggerToContact`，均位于 `Assembly-CSharp.dll`。另见 [CVR Spawnable](cvr-spawnable)、[CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) 和 [CVR Pointer](cvr-pointer)。

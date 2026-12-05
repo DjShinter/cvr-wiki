@@ -1,0 +1,93 @@
+---
+title: "CVR Spawnable"
+description: "Esineen juurikomponentti, joka määrittää tuontikorkeuden, käyttöoikeudet, synkronointiarvot ja synkronoitavat lapsiobjektien Transformit."
+source: "ABI.CCK.Components.CVRSpawnable (Assembly-CSharp.dll)"
+sourceHash: "60014696e11b"
+---
+
+Jokaisen maailmaan tuotavan esineen juuriobjektissa on CVR Spawnable. Se määrää, mille korkeudelle esine ilmestyy ja kuka voi käyttää sitä. Siihen määritetään myös verkossa synkronoitavat liukuluvut ja lapsiobjektien Transformit.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+Yllä oleva merkintä voi näyttää oudolta esineen komponentille. Esineen juuressa komponentti toimii sisällön kuvaajana, joten se säilytetään aina. Sisältösuodattimen sääntö koskee vain ylimääräisiä `CVRSpawnable`-komponentteja. Ne sallitaan maailmoissa niihin sisällytettyinä esineinä ja poistetaan muualta. Kun lisäät komponentin, samalla lisätään tyypin `Spawnable` [CVR Asset Info](cvr-asset-info), jos sitä ei vielä ole.
+
+## Kentät
+
+| Nimi | Tyyppi | Oletus | Kuvaus |
+|---|---|---|---|
+| `spawnHeight` | `float` | `0` | Korkeus lattiasta, jolle esine asetetaan. Valitun objektin gizmo piirtää viivan alas lattialla näkyvään renkaaseen. |
+| `useAdditionalValues` | `bool` | `false` | Ottaa Inspectorissa käyttöön synkronointiarvojen ja lapsisynkronointien osion. |
+| `syncValues` | `List<CVRSpawnableValue>` | tyhjä | Synkronoitavat liukuluvut. Katso alempaa. |
+| `propPrivacy` | `PropPrivacy` | `everyone` | `everyone` (`1`) tai `owner` (`2`). |
+| `subSyncs` | `List<CVRSpawnableSubSync>` | tyhjä | Lapsiobjektien Transformit, joiden sijainti ja kierto synkronoidaan. |
+| `spawnableType` | `SpawnableType` | `StandaloneSpawnable` | Piilotettu. `StandaloneSpawnable` (`0`) tai maailmaan valmiiksi sisällytetyn esineen `WorldSpawnable` (`1`). |
+| `preGeneratedInstanceId` | `string` | tyhjä | Piilotettu. Maailmaan valmiiksi sisällytetyn esineen kiinteä instanssitunniste. |
+
+## Synkronointibudjetti
+
+CCK:n Inspector sallii yhteensä 40 synkronoitavaa arvoa (`CVRCommon.SPAWNABLE_BIT_LIMIT`). Synkronointiarvo kuluttaa yhden yksikön, ja lapsisynkronoinnin kukin synkronoitava akseli kuluttaa `precision / 4` yksikköä. Tarkkuudella `Full` se on 1, tarkkuudella `Half` 0,5 ja tarkkuudella `Quarter` 0,25. Lapsisynkronointien summa pyöristetään ylöspäin, ja lisäyspainikkeet katoavat, kun kokonaismäärä ylittää 39. Kun pienennät lapsisynkronoinnin tarkkuutta, samaan budjettiin mahtuu enemmän akseleita.
+
+Peli hyväksyy enintään 160 synkronointiarvoa ja 160 lapsisynkronointia. Rajan ylittävän luettelon kaikki merkinnät ohitetaan. Lapsisynkronointi, jonka tarkkuus on virheellinen, jätetään synkronoimatta.
+
+## Synkronointiarvot
+
+Jokainen luettelon `syncValues` merkintä on tyyppiä `CVRSpawnableValue`.
+
+| Nimi | Tyyppi | Oletus | Kuvaus |
+|---|---|---|---|
+| `name` | `string` | | Tunniste. Myös [CVR Parameter Stream](cvr-parameter-stream) ja muut komponentit etsivät arvon tämän perusteella. |
+| `startValue` | `float` | `0` | Arvo, kun esine tuodaan maailmaan. |
+| `updatedBy` | `UpdatedBy` | `None` | Valinnainen automaattinen arvon lähde. Katso alempaa. |
+| `updateMethod` | `UpdateMethod` | `Override` | Miten lähteen arvoa käytetään. Vaihtoehdot ovat `Override` (`1`), `AddToDefault` (`2`), `AddToCurrent` (`3`), `SubtractFromDefault` (`4`), `SubtractFromCurrent` (`5`), `MultiplyWithDefault` (`6`) ja `DefaultDividedByCurrent` (`7`). |
+| `animator` | `Animator` | | Animator, johon arvo kirjoitetaan. |
+| `animatorParameterName` | `string` | | Parametri, johon arvo kirjoitetaan. Tyhjä kenttä tai `-none-` estää kirjoittamisen. Peli tunnistaa parametrin tyypin (Float, Int, Bool tai Trigger) metodissa `Start`. |
+
+Kenttään `updatedBy` voit valita jonkin seuraavista lähteistä.
+
+| Ryhmä | Arvot |
+|---|---|
+| Aika | `SystemTime` (1), `WorldTime` (2) |
+| Esineen tuoneen pelaajan sijainti | `SpawnerPositionX` (3), `SpawnerPositionY` (4), `SpawnerPositionZ` (5), `SpawnerDistance` (6) |
+| Esineen tuoneen pelaajan suunnat | `SpawnerLookDirectionX/Y/Z` (7-9), `SpawnerLeftHandDirectionX/Y/Z` (10-12), `SpawnerRightHandDirectionX/Y/Z` (13-15) |
+| Esineen tuoneen pelaajan syötteet | `SpawnerLeftGrip` (16), `SpawnerRightGrip` (17), `SpawnerLeftTrigger` (18), `SpawnerRightTrigger` (19) |
+| Esinettä pitelevän pelaajan syötteet | `OwnerLeftGrip` (20), `OwnerRightGrip` (21), `OwnerLeftTrigger` (22), `OwnerRightTrigger` (23), `OwnerCurrentGrip` (24), `OwnerCurrentTrigger` (25), `OwnerOppositeGrip` (26), `OwnerOppositeTrigger` (27) |
+
+Aikalähteet ja `Spawner*`-lähteet lasketaan vain esineen maailmaan tuoneen pelaajan peliasiakkaassa. `Owner*`-lähteet tarvitsevat [CVR Pickup Object](cvr-pickup-object) -komponentin esineen juuressa. Peliasiakkaasi laskee niiden arvot niin kauan kuin kukaan muu ei pidä esinettä kädessään. Kun pudotat esineen, `Override`-päivitystapaa käyttävät `OwnerCurrentGrip`-arvot palautuvat arvoon `0`.
+
+## Lapsisynkronoinnit
+
+Jokainen luettelon `subSyncs` merkintä on tyyppiä `CVRSpawnableSubSync`.
+
+| Nimi | Tyyppi | Oletus | Kuvaus |
+|---|---|---|---|
+| `transform` | `Transform` | | Synkronoitavan lapsiobjektin Transform. |
+| `syncedValues` | `SyncFlags` | kaikki kuusi akselia | Liput ovat `TransformX` (2), `TransformY` (4), `TransformZ` (8), `RotationX` (16), `RotationY` (32) ja `RotationZ` (64). |
+| `precision` | `SyncPrecision` | `Full` | Akselikohtainen tarkkuus. `Quarter` (1 tavu), `Half` (2 tavua) tai `Full` (4 tavua). |
+| `syncBoundary` | `float` | `0.5` | Tarkkuuksilla `Half` ja `Quarter` paikallinen sijainti rajataan välille, jonka rajat ovat tämän arvon negatiivinen ja positiivinen vastine. |
+
+Kun esine on valittu, gizmo näyttää kunkin pienempää tarkkuutta käyttävän lapsisynkronoinnin rajat kuutiona ylemmän objektin ympärillä. Kuutio on sininen, kun Transform on sen sisällä, ja muuttuu punaiseksi, kun Transform on ulkopuolella.
+
+## Toiminta ajon aikana
+
+Metodissa `Start` peli lisää tarvittaessa [CVR Shared Physics Controller](cvr-shared-physics-controller) -komponentin ja rekisteröi esineen. Sen jälkeen peli palauttaa jokaisen synkronointiarvon arvoon `startValue`, etsii juuriobjektista tarttumiskomponentin ja lapsiobjekteista kiinnitykset sekä ottaa käyttöön verkosta synkronoitavan alkutilan.
+
+Komponentilla on ajon aikana käytettävissä myös `ownerId`, `guid`, `instanceId`, `customData`, `SpawnedByMe`, `SpawnedByFriend` ja `ContentType` (aina `Spawnable`) sekä seuraavat metodit.
+
+| Metodi | Kuvaus |
+|---|---|
+| `SetValue(int index, float value)` | Asettaa synkronointiarvon paikallisesti. |
+| `GetValue(int index)` | Palauttaa nykyisen arvon tai `0`, jos indeksi on virheellinen. |
+| `UpdateValueIfNecessary(string name, float value)` | Asettaa kaikki synkronointiarvot, joiden `animatorParameterName` täsmää. Toimii vain esineen maailmaan tuoneelle pelaajalle. |
+| `IsMine()` | Tosi, jos toit esineen maailmaan. |
+| `IsSyncedByMe()` | Tosi, jos pidät esinettä kädessäsi tai jokin sen kiinnityksistä kuuluu synkronoida sinun peliasiakkaastasi. |
+| `CheckTransformInSync(Transform t)` | Tosi, jos `t` on lapsisynkronoinnin Transform. |
+| `Delete()` | Pyytää poistamaan esineen. |
+| `AnimEventDestroyProp`, `AnimEventDestroyThis` | Animaatiotapahtumat, jotka poistavat esineen. |
+
+## Katso myös
+
+Katso [CVR Asset Info](cvr-asset-info), [CVR Spawnable Trigger](cvr-spawnable-trigger), [CVR Pickup Object](cvr-pickup-object) ja [Spawnable Pickup Marker](spawnable-pickup-marker).
+
+## Lähde
+
+Tyypit `ABI.CCK.Components.CVRSpawnable`, `ABI.CCK.Components.CVRSpawnableValue` ja `ABI.CCK.Components.CVRSpawnableSubSync` ovat tiedostossa `Assembly-CSharp.dll`. Inspectorin toteutus on `ABI.CCK.Components.CCK_CVRSpawnableEditor` tiedostossa `Assembly-CSharp-Editor.dll`.

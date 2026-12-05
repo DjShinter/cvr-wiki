@@ -1,0 +1,20 @@
+---
+title: "Prompt-Generator"
+description: "Erstelle für deinen KI-Assistenten einen Prompt zum Schreiben von CVR-WASM-Code. Wähle das Ziel, die Vorgaben für das Skriptverhalten und dein Tool aus und kopiere den fertigen Prompt."
+tags: [wasm, ai, prompt, tool]
+sourceHash: "e3b1b8230297"
+---
+
+Füll das Formular aus und füge den erzeugten Prompt in Claude, Gemini, ChatGPT oder dein lokales Modell ein. Der Prompt enthält immer die URL der Doku, damit die KI weiß, wo sie aktuelle Informationen zur API findet.
+
+<Aside type="tip">
+Den Systemprompt findest du unter [Skripte mit KI-Unterstützung schreiben](/wasm/ai-assisted-authoring/). Hinterlege ihn einmal pro Projekt oder Gem oder in deinen benutzerdefinierten Anweisungen. Hier erstellst du die Benutzernachricht für eine einzelne Aufgabe, sobald der Systemprompt eingerichtet ist.
+</Aside>
+
+<PromptBuilder />
+
+## Wie das Formular zur restlichen Doku passt
+
+Richte den Systemprompt einmal für dein Tool ein, etwa als Projektanweisungen, benutzerdefinierte Anweisungen oder über `SYSTEM` in einem Modelfile. Folge dazu der Anleitung unter [Skripte mit KI-Unterstützung schreiben](/wasm/ai-assisted-authoring/#what-the-ai-must-understand-before-it-writes-a-line). Danach erzeugst du mit dem Formular für jedes Skript die Benutzernachricht, die du an die KI schickst.
+
+Wenn die KI bei einem Member unsicher ist, ruft sie die [Bindungsübersicht](/wasm/api/bindings-surface/) ab. Die Referenz ist versioniert und entspricht derzeit CCK 4.0.3-Preview.2-WASM. Für alles außerhalb der Standard-APIs von Unity verwendet sie den Abschnitt [Übersicht der CVR-spezifischen Bindungen](/wasm/ai-assisted-authoring/#cvr-specific-binding-surface-snapshot) aus der Anleitung.

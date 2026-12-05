@@ -1,0 +1,53 @@
+---
+title: "CVR Material Driver"
+description: "Задаёт свойства материалов одного или нескольких Renderer из анимируемых слотов. Один компонент поддерживает до 16 материалов."
+tags: [cck, components, rendering, materials, animation]
+source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
+sourceHash: "9410722ae6a9"
+---
+
+CVR Material Driver даёт вам 16 анимируемых слотов по четыре числа с плавающей точкой. Каждый слот можно привязать к одному свойству одного материала Renderer. Так анимация может управлять отдельным материалом на меше, даже если несколько его материалов используют один шейдер.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Поля
+
+| Поле | Тип | Описание |
+|------|-----|----------|
+| `material01X` ... `material16W` | `float` | 64 анимируемых значения. У каждого слота от `01` до `16` есть каналы `X`, `Y`, `Z` и `W`. |
+| `tasks` | `List<CVRMaterialDriverTask>` | Привязки, которые настраиваются в Inspector компонента. Первая читает слот `01`, вторая читает слот `02` и так далее. Начиная с семнадцатой привязки запись не выполняется. |
+
+### CVRMaterialDriverTask
+
+| Поле | Тип | По умолчанию | Описание |
+|------|-----|--------------|----------|
+| `Renderer` | `Renderer` | нет | Целевой Renderer. |
+| `Index` | `int` | `0` | Номер слота материала у Renderer. |
+| `PropertyName` | `string` | пусто | Свойство шейдера, в которое записывается значение. |
+| `PropertyType` | `Type` | `Float` | `Float` (0), `Vector4` (1) или `Color` (2). |
+| `RendererType` | `string` | пусто | Только для CCK. Имя типа Renderer, которое запоминает Inspector. |
+| `values` | `Vector4` | | Только для CCK. Состояние Inspector. Игра хранит последнее записанное значение отдельно. |
+
+### Типы свойств
+
+| Тип | Запись |
+|-----|--------|
+| `Float` | Только канал X через `SetFloat`. |
+| `Vector4` | Все четыре канала через `SetVector`. |
+| `Color` | Все четыре канала как RGBA через `SetColor`. |
+
+## Поведение
+
+При вызове `Start` игра один раз определяет материал для каждой привязки. Она берёт общий материал Renderer по индексу `Index`. Если у привязки не задан Renderer, игра удаляет её и переносит последнюю привязку на её место. Из-за этого привязки могут получить другие номера слотов. Чтобы сохранить заданные номера, укажите Renderer у каждой привязки.
+
+При каждом вызове `Update` оставшиеся привязки получают значения своих слотов. Игра записывает значение только при изменении. Для `Float` учитывается только изменение канала X.
+
+Игра записывает значения в общий материал Renderer напрямую, без вызова `Renderer.materials`, поэтому отдельная копия для каждого управляемого Renderer не создаётся. Изменения видны и на других Renderer того же контента, которые используют этот материал.
+
+## См. также
+
+См. [CVR Material Updater](cvr-material-updater), [CVR Global Material Property Updater](cvr-global-material-property-updater) и [CVR Global Shader Updater](cvr-global-shader-updater).
+
+## Исходный код
+
+`ABI.CCK.Components.CVRMaterialDriver` и `ABI.CCK.Components.CVRMaterialDriverTask` в `Assembly-CSharp.dll`.

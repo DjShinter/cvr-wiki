@@ -1,0 +1,48 @@
+---
+title: "Score Board Controller"
+description: "Visar rundtid, matchläge, lagpoäng och spelarlistor från Game Instance Controller i Unitys UI Text-etiketter."
+tags: [cck, components, gameplay, ui, world]
+source: "ABI.CCK.Components.ScoreBoardController (Assembly-CSharp.dll)"
+sourceHash: "96ee2794f355"
+---
+
+Med Score Board Controller kopplar du etiketter av den äldre UI-typen `Text` till en [Game Instance Controller](game-instance-controller). Spelet fyller då i rundtid, matchläge, lagpoäng och spelarlistor i etiketterna.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Fält
+
+| Namn | Typ | Beskrivning |
+|------|-----|-------------|
+| `gameInstanceController` | `GameInstanceController` | Komponenten som styr resultattavlan. |
+| `roundTimers` | `List<Text>` | Etiketter som visar rundans tid som `mm:ss`. |
+| `roundStatus` | `List<Text>` | Etiketter som visar texten för det aktuella matchläget. |
+| `teamElements` | `List<ScoreBoardDisplayElementsTeam>` | En post per lag, i samma ordning som i kontrollerns lista `teams`. |
+
+Varje post av typen `ScoreBoardDisplayElementsTeam` har följande fält.
+
+| Namn | Typ | Beskrivning |
+|------|-----|-------------|
+| `playerLists` | `List<Text>` | Lagets spelarlista, med ett namn per rad. Spelare som har markerat sig som redo får prefixet `[R] `, övriga får `[_] `. |
+| `teamScore` | `List<Text>` | Lagets aktuella poäng. |
+
+## Beteende
+
+Resultattavlan sköter inga egna uppdateringar. I `Start` lägger den till sig själv i listan `ScoreBoardControllers` hos Game Instance Controller. Därefter uppdaterar Game Instance Controller etiketterna när laglistan, poängen eller matchläget ändras.
+
+Statustexten hämtas från `GameInstanceController.GameStates`.
+
+| Tillstånd | Text |
+|-----------|------|
+| `0` | `waiting for players` |
+| `5` | `ready up` |
+| `7` | `Round starting` |
+| `10` | `game in progress` |
+
+:::note
+Fälten kräver den äldre UI-typen `UnityEngine.UI.Text`. Du kan därför inte tilldela TextMeshPro-etiketter.
+:::
+
+## Se även
+
+Se [Combat System](combat-system) och [Control Point](control-point) för resten av matchens inställningar. Koden finns i `ABI.CCK.Components.ScoreBoardController`, `ABI.CCK.Components.ScoreBoardDisplayElementsTeam` och `ABI.CCK.Components.GameInstanceController` i `Assembly-CSharp.dll`.

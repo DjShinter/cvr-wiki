@@ -1,0 +1,38 @@
+---
+title: "CVR Nav Controller"
+description: "Styrer en NavMeshAgent i Unity mod et valgt mål eller langs en patruljerute."
+source: "ABI.CCK.Components.CVRNavController (Assembly-CSharp.dll)"
+sourceHash: "ad071e3e4495"
+---
+
+CVR Nav Controller sætter destinationen for en [NavMeshAgent](https://docs.unity3d.com/ScriptReference/AI.NavMeshAgent.html) pr. billede. Du kan sende agenten mod et mål, du vælger, eller lade den gentage en rute af patruljepunkter.
+
+<Badge text="Tilladt på props og i verdener" variant="success" />
+
+## Felter
+
+| Navn | Type | Standardværdi | Beskrivelse |
+|---|---|---|---|
+| `navMeshAgent` | `NavMeshAgent` | | Den agent, komponenten styrer. Komponenten gør først noget, når du har valgt en agent. |
+| `navTargetList` | `Transform[]` | | Mål, som agenten kan navigere til. |
+| `navTargetIndex` | `int` | `0` | Det aktuelle måls indeks i `navTargetList`. |
+| `patrolPoints` | `Transform[]` | | Patruljepunkter, som agenten besøger i rækkefølge. |
+| `patrolPointIndex` | `int` | `0` | Det aktuelle patruljepunkts indeks. Under patruljering skifter det automatisk, og du kan også sætte det selv. |
+| `patrolPointCheckDistance` | `float` | `0.5` | Afstand i meter, der afgør, hvornår et patruljepunkt regnes for nået. |
+| `patrolEnabled` | `bool` | `false` | Slår patruljering til. Så længe den er slået til, bruges `navTargetList` ikke. |
+
+## Sådan virker komponenten
+
+Når Patrol Enabled er slået til, sætter hvert `Update` destinationen til `patrolPoints[patrolPointIndex]`. Så snart afstanden fra controllerens egen Transform til punktet er højst `patrolPointCheckDistance`, skifter indekset til næste punkt. Efter sidste punkt går det tilbage til `0`. Sæt komponenten på agentens GameObject, da afstanden måles fra controllerens Transform.
+
+Når patruljering er slået fra, er destinationen `navTargetList[navTargetIndex]`. Indekset skifter kun, når du styrer det med en animation, en [CVR Interactable](cvr-interactable) eller et script.
+
+Hvis det aktuelle indeks ligger uden for listen eller peger på en tom post, opdateres destinationen ikke i det pågældende billede. Under patruljering holder indekset også op med at skifte. Undgå tomme poster i begge lister.
+
+## Relaterede sider
+
+Se [CVR Movement Driver](cvr-movement-driver) og [CVR Parameter Stream](cvr-parameter-stream).
+
+## Kilde
+
+`ABI.CCK.Components.CVRNavController` i `Assembly-CSharp.dll`.

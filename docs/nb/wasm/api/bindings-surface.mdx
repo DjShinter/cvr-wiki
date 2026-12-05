@@ -1,0 +1,76 @@
+---
+title: "Bindingsoversikt"
+description: "Alle bundne typer og medlemmer fra Unity, TMPro og CVR i det gjeldende spillbygget, med tilgjengelighet i verdener, rekvisitter og avatarer, tilgangskontroller og tillatelseslister for komponenter."
+tags: [wasm, bindings, reference, explorer]
+sourceHash: "cb9e34e6ba30"
+---
+
+Det gjeldende spillbygget har WASM-bindinger for 333 typer og 4 276 medlemmer. Her kan du søke i alle bindingene eller lime inn et skript for å se hvilke bundne API-er det bruker. For hver type og hvert medlem ser du om de fungerer i verdener, rekvisitter og avatarer, hvilken tilgangskontroll som kjøres, og om spillet beholder komponenten på innhold som lastes inn. Et skript kan bare kalle typene og medlemmene som er oppført her.
+
+Dataene kommer fra det gjeldende spillbygget, som kjører Unity 6000.3.26f1, og fra CCK 4.0.3-Preview.2-WASM (WASM-modul 0.0.86). De er kontrollert mot spillbygget public-scripting 2026-11-28 (bygg 27001621). Når du bygger innhold, bruker du fortsatt CCKs støttede Unity-versjoner, fra 2021.3.19f1 til 2022.3.61f1. Dokumentasjonslenkene går til skriptreferansen for Unity 6000.3 og pakkereferansene for uGUI, TextMeshPro og AI Navigation. CVR-typene lenker til [Vertsfunksjoner i CVR](cvr-bindings.md).
+
+Søkeverktøyet nedenfor krever JavaScript. Uten JavaScript kan du bruke sidene i [Typereferansen](/wasm/api/types/), som har én side per type (for eksempel [Physics](/wasm/api/types/unityengine/physics/) med alle overlastinger av `Raycast`, `SphereCast` og `OverlapSphere`), eller JSON-filen på `/assets/wasm-api.json`. Hvis du bare jobber med rekvisitter, finner du en kortere oversikt i [Veiledning for rekvisittskript](../prop-scripting.md).
+
+## Slik leser du merkene
+
+Verdensskript bruker verdenslenkeren. Rekvisittskript og avatarskript bruker begge rekvisittlenkeren, så alt som mangler der, fungerer bare i verdener. I det gjeldende spillbygget mangler avatarskript dessuten eierkontekst. Derfor kaster alle medlemmer med tilgangskontroll et unntak i avatarer.
+
+| Merke | Betydning |
+| --- | --- |
+| Fungerer | Medlemmet har en binding for denne innholdstypen. Kallet fungerer hvis målet består den oppgitte tilgangskontrollen. |
+| Begrenset | Bare deler fungerer her. Enkelte overlastinger finnes bare i verdener, så du kan for eksempel ikke bruke `new Texture2D(...)` i en rekvisitt. Du kan også møte medlemmer som bare kan leses eller skrives, eller komponenter som bare beholdes på din egen avatar. |
+| Gjør ingenting | Bare for verdener. I en rekvisitt eller avatar kompileres og lastes kallet inn, men spillet bruker en tom implementasjon. Den returnerer tallet 0, false, en tom verdi eller et plassholderobjekt med håndtak `0`. Selve plassholderobjektet har en annen verdi enn null. Kallet gir ingen feil. |
+| Kaster unntak | Kallet kaster et unntak. I avatarer gjelder dette alle medlemmer med tilgangskontroll. Noen medlemmer kaster unntak overalt der de har en binding (`World.Name`, `Player.SetOriginPosition`). `UnityEngine.PhysicsMaterial` har dette merket fordi CCK-modulen mangler klassen, slik at kode som bruker typen, ikke kompilerer. |
+| Fjernet | Komponenten står utenfor tillatelseslisten for denne innholdstypen. Spillet fjerner den når innholdet lastes inn, så `GetComponent` finner den ikke. |
+| Står ikke på tillatelseslisten | Komponenttypen mangler helt en regel i tillatelseslisten. Spillet fjerner den fra alle innholdstyper. |
+| Basisklasse | En abstrakt basisklasse for komponenter. Bruk den med `GetComponent` for å finne en hvilken som helst tillatt underklasse. |
+
+Tilgangskontrollen vises som `Owner|Scope`. Eierdelen sier hvilken kopi av skriptet som kan kalle medlemmet. `Any` betyr alle verdensskript og alle kopier av et rekvisittskript. `Self` betyr alle verdensskript, men for rekvisitter gjelder det bare kopien som kjører hos spilleren som satte ut rekvisitten. Ingen av delene passer for avatarskript. Tilgangsområdet sier hvilke mål som slipper gjennom. `Self` betyr objekter i skriptets eget innhold (andre mål gir unntak). `Self+ExternalContent` betyr eget innhold eller annet innhold i scenen. `Any` godtar alle mål og brukes som regel for statiske medlemmer og verdityper. I avatarer fungerer bare medlemmer helt uten tilgangskontroll. Lesing og skriving av samme egenskap har ofte ulike kontroller, så begge vises.
+
+Tillatelseslisten for komponenter angir hvilke innholdstyper (avatar, rekvisitt, verden) spillet beholder en komponent på. Merket viser også om komponenten bare beholdes på din egen avatar.
+
+<BindingsExplorer />
+
+## Antall per modul
+
+| Modul | Typer | Medlemmer | Medlemmer bare for verdener |
+| --- | --- | --- | --- |
+| `UnityEngine` | 220 | 2 913 | 131 |
+| `UnityEngine.UI` | 36 | 357 | 0 |
+| `TMPro` | 28 | 392 | 0 |
+| `UnityEngine.AI` | 14 | 142 | 9 |
+| `UnityEngine.Rendering` | 9 | 103 | 0 |
+| `UnityEngine.Animations` | 7 | 89 | 0 |
+| `Unity.AI.Navigation` | 4 | 40 | 4 |
+| `UnityEngine.EventSystems` | 2 | 6 | 0 |
+| `UnityEngine.Playables` | 1 | 12 | 0 |
+| CVR | 12 | 222 | 14 |
+
+Enum-typer overføres mellom verten og modulen som heltall. Derfor fungerer alle enum-typer som et bundet medlem bruker, selv om oversikten utelater dem. Verdityper som kan kopieres direkte (`Vector2`, `Vector3`, `Vector4`, `Quaternion`, `Color`, `Matrix4x4`, `Rect`, `Bounds` og lignende), er også utelatt. Skriptet kopierer dem via lineært minne, og kjøremiljøet i modulen står for beregningene.
+
+Nøstede typer skrives med punktum, som i C# (`Camera.GateFitParameters`, `ParticleSystem.MainModule`). Hver bundne type har en generert bindingsklasse `WasmScripting.Bindings.<Namespace>.<Type>Links` i `Assembly-CSharp.dll`. I den klassen skrives navnet på en nøstet type med understrek (`ParticleSystem_MainModule`).
+
+## Typer som bare fungerer i verdener
+
+Alle medlemmene av disse typene er bare bundet i verdenslenkeren. I rekvisitter og avatarer gjør derfor kall til dem ingenting.
+
+| Type | Hva den gjør |
+| --- | --- |
+| `UnityEngine.Input` | Leser inndata fra tastatur og mus. Verdiene nullstilles mens CVR blokkerer inndata. |
+| `UnityEngine.ComputeBuffer` | GPU-buffere. |
+| `UnityEngine.ComputeShader` | Starter beregninger på GPU-en. |
+| `UnityEngine.GraphicsBuffer` | GPU-buffere med blant annet `SetData` og `GetData`. |
+| `UnityEngine.AvatarBuilder` | `BuildHumanAvatar` og `BuildGenericAvatar`, som oppretter `Avatar`-ressurser mens skriptet kjører. |
+| `CVR.World` | Navnet og innholds-ID-en til den gjeldende verdenen. I det gjeldende spillbygget kaster alle medlemmene `NotImplementedException` i verdener. |
+| `CVR.WorldSettings` | Synlighet for rekvisitter og spillere i instansen. |
+| `CVR.FileStorage` | Fillagring per bruker i verdener. Se [Fillagring](../file-storage.md). |
+
+`WasmScripting.WorldPermissions` fungerer også bare i verdener. Flere typer som er tilgjengelige for alle innholdstyper, har enkeltmedlemmer som bare virker i verdener. Det gjelder objektkonstruktører (`new GameObject`, `new Material`, `new Mesh`, `new RenderTexture` og alle overlastinger av `new Texture2D`), global skrivetilgang som til `Physics.gravity` og via setterne i `RenderSettings`, direkte gjengivelse (`Camera.Render`, kommandobuffermetodene og konstruktørene i `RenderParams`) og baking av NavMesh. Verdikonstruktører som `new MaterialPropertyBlock()`, `new Keyframe(...)` og `new Gradient()` har også bindinger for rekvisitter. Velg «World-only members only» i søkeverktøyet for å se alle medlemmene som bare fungerer i verdener.
+
+## CVR-typer
+
+Radene for CVR viser vertsfunksjonene i importmodulen `CVR`. Skriptene når dem gjennom CCK-stubbene `CVR.Player`, `CVR.LocalPlayer`, `CVR.Avatar`, `CVR.Prop`, `CVR.Portal`, `CVR.World`, `CVR.WorldSettings`, `WasmScripting.Networking`, `WasmScripting.FileStorage` og de andre klassene i `Assembly-CSharp.dll`. Noen hjelpefunksjoner i CCK bygger på disse kallene og vises derfor ikke her. Se [Vertsfunksjoner i CVR](cvr-bindings.md) for hele CVR-API-et.
+
+## Se også
+
+[Bindingsoversikt for UnityEngine](unity-surface.md) forklarer hvordan bindingsklassene genereres, hvor de er tilgjengelige, og hvilke kontroller de gjør. [API-er som ikke er tilgjengelige](not-exposed.md) viser hva som mangler, og hva du kan bruke i stedet. Med [Skriptvalidatoren](../validator.mdx) kan du sjekke et helt skript mot bindingene.

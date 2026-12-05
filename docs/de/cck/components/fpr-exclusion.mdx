@@ -1,0 +1,45 @@
+---
+title: "FPR Exclusion"
+description: "Legt bei Humanoid- und Generic-Avataren fest, welche Knochenketten in deiner eigenen Ego-Perspektive sichtbar sind."
+tags: [cck, components, avatar]
+source: "ABI.CCK.Components.FPRExclusion (Assembly-CSharp.dll)"
+sourceHash: "503201d1023f"
+---
+
+ChilloutVR blendet den Kopf deines Avatars in der Ego-Perspektive aus. Mit FPR Exclusion legst du für jede Knochenkette selbst fest, ob sie sichtbar bleibt. So kannst du etwa einen Helm oder Haare sichtbar lassen oder weitere Teile ausblenden.
+
+<Badge text="Whitelisted: Local avatar" variant="success" />
+
+Die Einstellung betrifft nur den Avatar, den du gerade trägst, und nur deine eigene Sicht darauf. Andere Spieler sehen deinen Avatar weiterhin vollständig.
+
+## Felder
+
+| Name | Typ | Standardwert | Beschreibung |
+|------|-----|--------------|--------------|
+| `isShown` | `bool` | `true` | Blendet die Kette in der Ego-Perspektive ein (`true`) oder aus (`false`). Animierbar. |
+| `target` | `Transform` | keiner | Wurzel der Knochenkette. Erfasst alle untergeordneten Objekte bis zur nächsten FPR Exclusion. |
+| `shrinkToZero` | `bool` | `true` | Modus zum Ausblenden. Im Inspector stehen Shrink (`true`, skaliert die Transforms auf null) und Cut (`false`, blendet die Vertices des Meshs aus) zur Wahl. |
+
+Pro Spielobjekt ist eine FPR Exclusion möglich (`DisallowMultipleComponent`). Der Inspector listet die betroffenen Transforms auf und zeichnet Gizmos für sie.
+
+## Kopf automatisch ausblenden
+
+Das Spiel blendet den Kopf standardmäßig über eine FPR Exclusion aus. Fehlt auf dem Kopfknochen eines gültigen Humanoid-Avatars eine solche Komponente, fügt das Spiel beim Laden eine hinzu. Dabei setzt es `target` auf den Kopf und `isShown = false`. Füge dem Kopfknochen eine eigene FPR Exclusion hinzu, wenn du dieses Verhalten ändern willst.
+
+## Verhalten
+
+Beim Laden hängt das Spiel eine Komponente an, die die ausgewählten Teile tatsächlich schrumpfen lässt oder ausblendet. Der Anfangszustand wird einmal angewendet, und zwar nur, wenn `isShown` auf `false` steht.
+
+Du kannst die Sichtbarkeit über deinen Animator umschalten. Ändert eine Animation den Wert von `isShown`, erkennt das Spiel die Änderung über `OnDidApplyAnimationProperties` und aktualisiert die Sichtbarkeit. `UpdateExclusions()` wendet den aktuellen Zustand erneut an.
+
+## Ältere Namensmarkierung `[FPR]`
+
+Die ältere Methode funktioniert weiterhin. Ein Renderer auf einem Spielobjekt, dessen Name `[FPR]` enthält, wird beim Sammeln der Renderer für die Ego-Perspektive übersprungen. Er bleibt deshalb vom Ausblenden des Kopfs unberührt.
+
+## Debugging im Spiel
+
+In den Einstellungen der Portable Camera findest du im Abschnitt First Person Render Debug die Option Display FPR Exclusions. Schalte sie ein und richte die Kamera auf dich. So siehst du, wie dein Avatar in der Ego-Perspektive gerendert wird.
+
+## Siehe auch
+
+Füge FPR Exclusion an Knochen unterhalb eines [CVR Avatar](cvr-avatar) hinzu. Der Code steht in `ABI.CCK.Components.FPRExclusion`, `ABI.CCK.Components.IExclusionBehaviour` und `ABI_RC.Core.Player.AvatarClone` in `Assembly-CSharp.dll`.

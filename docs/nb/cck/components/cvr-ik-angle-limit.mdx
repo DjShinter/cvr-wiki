@@ -1,0 +1,33 @@
+---
+title: "CVR IK Angle Limit"
+description: "Begrenser hvor langt et bein i en IK-rigg kan vippes og vris."
+tags: [cck, components, ik]
+source: "ABI.CCK.Components.CVRIKAngleLimit (Assembly-CSharp.dll)"
+sourceHash: "4e1c83a0811a"
+---
+
+CVR IK Angle Limit holder rotasjonen til et bein innenfor en kjegle rundt en akse. Du kan også sette en grense for vridning rundt aksen. I spillet oppretter komponenten en Final IK `RotationLimitAngle` på samme GameObject.
+
+<Badge text="Whitelisted: Props" variant="success" />
+
+## Felt
+
+| Navn | Type | Standardverdi | Område | Beskrivelse |
+| --- | --- | --- | --- | --- |
+| `axis` | `Vector3` | `Vector3.down` | | Lokal akse som kjeglen åpner seg rundt. |
+| `limit` | `float` | `45` | 0 til 180 | Hvor mange grader beinet kan vippes bort fra `axis`. |
+| `twistLimit` | `float` | `180` | 0 til 180 | Grense for vridning rundt `axis`, i grader. Med `180` kan beinet vris fritt. |
+
+## Virkemåte
+
+Ved `Awake` legger spillet til en Final IK `RotationLimitAngle` på samme GameObject og kopierer de tre verdiene til den. Verdiene kopieres på nytt ved hver `LateUpdate`, så du kan animere dem.
+
+Når objektet er valgt, tegner editoren aksen og en cyanfarget kjegle som viser hvor langt beinet kan vippes.
+
+## Se også
+
+Se [CVR IK Hinge Limit](cvr-ik-hinge-limit) og [CVR Leg](cvr-leg).
+
+## Kilde
+
+`ABI.CCK.Components.CVRIKAngleLimit` i `Assembly-CSharp.dll`.

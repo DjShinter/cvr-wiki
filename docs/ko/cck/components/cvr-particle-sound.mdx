@@ -1,0 +1,42 @@
+---
+title: "CVR Particle Sound"
+description: "파티클이 생성되거나 사라질 때 그 위치에서 무작위로 고른 오디오 클립을 재생합니다."
+source: "ABI.CCK.Components.CVRParticleSound (Assembly-CSharp.dll)"
+sourceHash: "616a68c44156"
+---
+
+CVR Particle Sound는 Particle System을 감시하다가 파티클이 생성되거나 사라질 때마다 그 위치에서 [Audio Clip](https://docs.unity3d.com/ScriptReference/AudioClip.html)을 무작위로 골라 재생합니다. 불꽃이나 충돌 효과처럼 이미터가 아니라 파티클 자체에서 소리가 나야 할 때 사용하세요.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+이 컴포넌트는 콘텐츠 필터에서 제거할 수 있는 `Audio` 범주에 속합니다. 콘텐츠 필터로 오디오를 제거한 플레이어에게는 소리가 들리지 않습니다.
+
+## 필드
+
+| 이름 | 타입 | 기본값 | 설명 |
+|---|---|---|---|
+| `particleSystem` | `ParticleSystem` | | 감시할 파티클 시스템입니다. 반드시 지정하세요. |
+| `spawnSound` | `AudioClip[]` | | 파티클이 생성될 때마다 목록에서 클립 하나를 무작위로 고릅니다. 생성음을 재생하지 않으려면 비워 두세요. |
+| `spawnPlaybackVolume` | `float` | `1` | 생성음의 볼륨입니다. |
+| `spawnAudioSourceReference` | `AudioSource` | | 생성음에 적용할 설정(Rolloff, Spatial Blend, 3D 설정)을 가져올 AudioSource입니다. 필요할 때만 지정하세요. |
+| `minSpawnAudioPitch` | `float` | `1` | 생성음에 무작위로 적용할 피치의 최솟값입니다. |
+| `maxSpawnAudioPitch` | `float` | `1` | 생성음에 무작위로 적용할 피치의 최댓값입니다. |
+| `dieSound` | `AudioClip[]` | | 파티클이 사라질 때마다 목록에서 클립 하나를 무작위로 고릅니다. 소멸음을 재생하지 않으려면 비워 두세요. |
+| `diePlaybackVolume` | `float` | `1` | 소멸음의 볼륨입니다. |
+| `dieAudioSourceReference` | `AudioSource` | | 소멸음에 적용할 설정을 가져올 AudioSource입니다. 필요할 때만 지정하세요. |
+| `minDieAudioPitch` | `float` | `1` | 소멸음에 무작위로 적용할 피치의 최솟값입니다. |
+| `maxDieAudioPitch` | `float` | `1` | 소멸음에 무작위로 적용할 피치의 최댓값입니다. |
+
+게임 쪽 클래스에는 거리에 따라 재생을 늦추는 불리언 필드 `simulateSpeedOfSound`도 있습니다. CCK는 이 필드를 직렬화하지 않으므로 업로드한 콘텐츠에서는 `false`로 유지됩니다.
+
+## 동작
+
+게임은 `Start`에서 오디오를 어느 경로로 보낼지 결정합니다. [CVR Avatar](cvr-avatar) 아래에서는 `Avatar`, [CVR Spawnable](cvr-spawnable) 아래에서는 `Spawnable`을 사용합니다. 둘 다 있으면 소환 가능 오브젝트가 우선하며, 어느 쪽도 없으면 `World`를 사용합니다. 이 경로에 따라 적용되는 볼륨 범주와 오디오 필터가 달라집니다. 이후 `particleSystem`이 지정되지 않았거나 파티클 시스템의 시뮬레이션 공간이 `Custom`인데 해당 공간의 Transform이 지정되지 않았으면 컴포넌트가 스스로 제거됩니다.
+
+매 `Update`마다 무작위 시드를 기준으로 현재 프레임의 파티클을 이전 프레임과 비교합니다. 새 파티클에는 생성음을, 사라진 파티클에는 소멸음을 재생합니다. 게임의 일회성 오디오 관리자가 최솟값과 최댓값 사이에서 피치를 무작위로 골라 재생합니다. 파티클 시스템의 시뮬레이션 공간이 `Local` 또는 `Custom`이면 소리가 해당 Transform에 속해 파티클을 따라갑니다. `World`에서는 월드의 고정된 위치에서 재생합니다.
+
+CCK 에디터의 `Update`는 `AudioSource.PlayClipAtPoint`를 사용하므로 플레이 모드에서 소리를 미리 들어볼 수 있습니다. 피치와 참조 AudioSource의 설정은 게임에서만 적용되므로 업로드한 뒤에는 소리가 다르게 들릴 수 있습니다.
+
+## 관련 문서
+
+`ABI.CCK.Components.CVRParticleSound` 컴포넌트는 `Assembly-CSharp.dll`에 있습니다. 콘텐츠에서 오디오를 제어하는 다른 방법은 [CVR Audio Driver](cvr-audio-driver)와 [CVR Audio Material Parser](cvr-audio-material-parser)를 참고하세요.

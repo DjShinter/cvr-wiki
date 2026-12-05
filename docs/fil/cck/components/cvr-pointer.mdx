@@ -1,0 +1,44 @@
+---
+title: "CVR Pointer"
+description: "Ginagawang interaction pointer ang isang transform para mag-activate ng mga trigger ng Advanced Avatar Settings, mga toggle trigger, interactable at contact."
+source: "ABI.CCK.Components.CVRPointer (Assembly-CSharp.dll)"
+sourceHash: "9796a4c8069d"
+---
+
+Ginagawang pang-activate ng trigger ang isang GameObject gamit ang CVR Pointer. Bigyan ito ng `type` na string at ng `value`. Tutugon ang anumang trigger o interactable na tumatanggap sa type na iyon kapag pumasok, nanatili sa loob o lumabas ang pointer.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+Isa lang ang puwedeng CVR Pointer sa bawat GameObject (`DisallowMultipleComponent`). Sa editor, makikita mo ito bilang maliit na asul na sphere.
+
+## Mga field
+
+| Pangalan | Type | Default | Paglalarawan |
+|---|---|---|---|
+| `type` | `string` | | Label na ikaw ang pipili. May listahan ang mga trigger ng mga type ng pointer na tinatanggap nila. Tutugon lang sila sa mga pointer na may katugmang type. |
+| `value` | `float` | `0` | Value na dala ng pointer. Nababasa ito ng mga trigger at contact receiver. Puwede mo itong i-animate at susundan ng laro ang mga pagbabago. |
+
+## Paano ito gumagana
+
+Sa `Start`, kino-convert ng laro ang pointer sa isa o higit pang contact sender (`PointerToContact.Create`). Bawat sender ay may tag na katumbas ng `type` ng pointer at dala ang `value` nito.
+
+Depende ang hugis ng sender sa iba pang nakalagay sa GameObject. Kung may collider, gagamitin ng sender ang hugis nito. Idi-disable ang collider maliban kung may ibang component na baka mangailangan pa nito. Kung walang collider, maliit na point sender ang ginagamit. Kung may Particle System, nagsisilbing pointer ang mga particle gamit ang pool ng dalawang sphere sender (radius na `0.5`). Kung nasa ilalim ng [CVR Spawnable](cvr-spawnable) ang pointer, iniuugnay ang may-ari ng pointer sa spawnable na iyon.
+
+Tuwing nagbabago ang `value` ng pointer, halimbawa dahil sa animation, ipinapasa ang bagong value sa mga sender nito. Ang laro ang nagtatakda sa mga runtime property na `OwnerId` at `SourceContentType` sa paggawa ng pointer, kaya hayaan mo lang ang mga iyon.
+
+:::caution[MagicaCloth]
+Nagpapakita ng error ang Inspector ng CCK kapag may component na MagicaCloth sa GameObject ng pointer o sa parent nito. Sa ganitong setup, may pagkakataong hindi gagana nang maayos ang mga pointer.
+:::
+
+## Mga component na gumagamit ng pointer
+
+| Component | Paano nito ginagamit ang pointer |
+|---|---|
+| [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) | Sinasala ang mga pointer ayon sa mga type na tinatanggap nito. |
+| [CVR Toggle State Trigger](cvr-toggle-state-trigger) | Ganoon din ang pagsala para sa mga interaction na gumagamit ng toggle. |
+| [CVR Spawnable Trigger](cvr-spawnable-trigger) | Ganoon din ang pagsala para sa mga sync value ng spawnable. |
+| [CVR Interactable](cvr-interactable) | Puwedeng limitahan ang mga pointer na tatanggapin ng trigger gamit ang listahang `allowedPointer`. |
+
+## Kaugnay na mga page
+
+Ang code ay `ABI.CCK.Components.CVRPointer` at `NAK.Contacts.PointerToContact` sa `Assembly-CSharp.dll`. Tingnan din ang [CVR Interactable](cvr-interactable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) at [CVR Toggle State Trigger](cvr-toggle-state-trigger).

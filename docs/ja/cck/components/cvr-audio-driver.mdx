@@ -1,0 +1,44 @@
+---
+title: "CVR Audio Driver"
+description: "1 つの AudioSource で複数のオーディオクリップを切り替え、切り替えたクリップをその場で再生できます。"
+source: "ABI.CCK.Components.CVRAudioDriver (Assembly-CSharp.dll)"
+sourceHash: "f4a45163300c"
+---
+
+CVR Audio Driver は、1 つの [AudioSource](https://docs.unity3d.com/ScriptReference/AudioSource.html) で再生するクリップをリストから切り替えるコンポーネントです。同じ場所から同じオーディオ設定で複数のクリップを再生したいときに使います。インデックスをアニメーションで変えるか、アニメーションイベント、インタラクション用のコンポーネント、Lua からメソッドを呼び出してクリップを選びます。
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## フィールド
+
+| 名前 | 型 | 既定値 | 説明 |
+|------|------|---------|-------------|
+| `audioSource` | `AudioSource` | | クリップの再生に使う AudioSource です。選択されたクリップは `audioSource.clip` に設定されます。 |
+| `audioClips` | `List<AudioClip>` | 空 | 切り替え対象のクリップです。 |
+| `selectedAudioClip` | `int` | `0` | 選択中のクリップのインデックスです。アニメーションで値が変わると、`OnDidApplyAnimationProperties`（エディターでは `OnValidate` でも）で変更を検出し、クリップを切り替えます。 |
+| `playOnSwitch` | `bool` | `true` | 選択が変わったら、新しいクリップをすぐに再生します。 |
+
+## メソッド
+
+Lua からは `CVR.CCK` モジュールを通じて `PlaySound`、`PlayNext`、`PlayPrev`、`SelectRandomSound` を呼び出せます。
+
+| メソッド | 説明 |
+|--------|-------------|
+| `PlaySound(int index)` | インデックス `index` のクリップを選択します。`playOnSwitch` がオンなら再生します。 |
+| `PlaySound()` | AudioSource がアクティブかつ有効な場合に、選択中のクリップを再生します。 |
+| `PlayNext()` | 次のクリップを選択します。末尾の次は `0` に戻ります。`playOnSwitch` がオンなら再生します。 |
+| `PlayPrev()` | 前のクリップを選択します。先頭の前は末尾に戻ります。`playOnSwitch` がオンなら再生します。 |
+| `SelectRandomSound()` | クリップをランダムに選択します。`playOnSwitch` がオンなら再生します。 |
+| `SetAudioClip(int index)` | クリップの選択だけを行います。インデックスが範囲外の場合や、クリップまたは AudioSource が未設定の場合は `false` を返します。Lua からは呼び出せません。 |
+
+## アニメーションイベント
+
+[AnimationEvent](https://docs.unity3d.com/ScriptReference/AnimationEvent.html) の呼び出し先には、`AnimEventPlaySound`、`AnimEventPlayNext`、`AnimEventPlayPrev`、`AnimEventSelectRandomSound` を使ってください。ゲーム側には `AnimEventSetAudioClip` も残っていますが、`[Obsolete]` が付いており、CCK では公開されていません。従来のコンテンツとの互換性を保つためのメソッドです。
+
+## 関連項目
+
+[CVR Audio Material Parser](cvr-audio-material-parser) と [CVR Particle Sound](cvr-particle-sound) を参照してください。
+
+## ソース
+
+`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRAudioDriver` です。

@@ -1,0 +1,76 @@
+---
+title: "绑定列表"
+description: "查阅当前游戏版本中已绑定的所有 Unity、TMPro 和 CVR 类型及成员，了解它们在世界、道具和角色中的可用性，以及访问检查和组件白名单。"
+tags: [wasm, bindings, reference, explorer]
+sourceHash: "cb9e34e6ba30"
+---
+
+当前游戏版本为 WASM 脚本绑定了 333 种类型，共 4,276 个成员。你可以在本页搜索这些绑定，也可以粘贴脚本，查看它调用了哪些已绑定的 API。每种类型和每个成员都会注明它在世界、道具和角色中的可用性、执行的访问检查，以及游戏加载内容时是否会保留相应组件。脚本只能调用本页列出的类型和成员。
+
+数据取自运行 Unity 6000.3.26f1 的当前游戏版本和 CCK 4.0.3-Preview.2-WASM（WASM 模块 0.0.86），并在游戏的 public-scripting 2026-11-28 版本（构建 ID 27001621）上核对过。构建内容时，你仍需使用 CCK 支持的 Unity 2021.3.19f1 至 2022.3.61f1。文档链接指向 Unity 6000.3 脚本参考、uGUI 和 TextMeshPro 软件包参考，以及 AI Navigation 软件包参考。CVR 类型链接到 [CVR 宿主函数](cvr-bindings.md)。
+
+下方的绑定浏览器需要 JavaScript。如果无法运行 JavaScript，可以查阅[类型参考](/wasm/api/types/)中各类型的独立页面，例如 [Physics](/wasm/api/types/unityengine/physics/) 页列出了 `Raycast`、`SphereCast` 和 `OverlapSphere` 的所有重载。你也可以查看 `/assets/wasm-api.json` 中的 JSON 数据。如果你只写道具脚本，可以先读较短的[道具脚本指南](../prop-scripting.md)。
+
+## 如何阅读标记
+
+世界脚本使用世界链接器，道具和角色脚本共用道具链接器。道具链接器缺少的绑定只能在世界里使用。当前游戏版本也没有为角色脚本提供所有者上下文，因此在角色中调用任何执行访问检查的成员都会抛出异常。
+
+| 标记 | 含义 |
+| --- | --- |
+| 可用（Works） | 已针对这种内容类型绑定。目标通过标明的访问检查后，调用即可执行。 |
+| 部分可用（Limited） | 只有部分功能可用。某些重载可能仅限世界脚本，例如道具脚本无法使用 `new Texture2D(...)`。也可能只支持读取或只支持写入，或组件只在你自己的角色上保留。 |
+| 无效果（Does nothing） | 仅限世界脚本。道具或角色中的调用可以通过编译并加载，但游戏只提供占位实现。它会返回零、false、空值，或一个看似非空但实际无效的句柄为 `0` 的对象，并且不会报错。 |
+| 抛出异常（Throws） | 调用会抛出异常。在角色中，所有执行访问检查的成员都会如此。少数成员在所有已绑定的内容类型中都会抛出异常，例如 `World.Name`、`Player.SetOriginPosition`。`UnityEngine.PhysicsMaterial` 也使用此标记，因为 CCK 模块没有这个类，引用它的代码无法编译。 |
+| 已移除（Stripped） | 组件不在此内容类型的白名单中，游戏加载内容时会将其移除，`GetComponent` 因此找不到它。 |
+| 未列入白名单（Not whitelisted） | 这种组件没有任何白名单规则，游戏会从所有内容类型中移除它。 |
+| 基类（Base class） | 抽象组件基类。将它传给 `GetComponent` 时，可以找到白名单内的任意子类组件。 |
+
+访问检查用 `Owner|Scope` 表示。所有者部分决定哪些脚本副本可以调用该成员。`Any` 允许任意世界脚本和道具脚本的所有副本调用，`Self` 则允许世界脚本调用，道具脚本只有生成者那一端的副本可以调用。角色脚本不符合这两种条件。作用域部分决定哪些目标能通过检查。`Self` 只允许访问脚本所属内容的对象，访问其他对象会抛出异常。`Self+ExternalContent` 允许访问脚本所属内容和场景中的其他内容。`Any` 允许任意目标，静态成员和值类型通常使用这一条件。角色只能调用完全没有访问检查的成员。同一属性的读写操作经常采用不同的检查条件，因此两者都会列出。
+
+组件白名单就是游戏的内容白名单，规定各个组件可以在哪些内容类型（角色、道具、世界）上保留。如果组件只在你自己的角色上保留，标记会注明这一点。
+
+<BindingsExplorer />
+
+## 各模块的绑定数量
+
+| 模块 | 类型 | 成员 | 仅限世界的成员 |
+| --- | --- | --- | --- |
+| `UnityEngine` | 220 | 2,913 | 131 |
+| `UnityEngine.UI` | 36 | 357 | 0 |
+| `TMPro` | 28 | 392 | 0 |
+| `UnityEngine.AI` | 14 | 142 | 9 |
+| `UnityEngine.Rendering` | 9 | 103 | 0 |
+| `UnityEngine.Animations` | 7 | 89 | 0 |
+| `Unity.AI.Navigation` | 4 | 40 | 4 |
+| `UnityEngine.EventSystems` | 2 | 6 | 0 |
+| `UnityEngine.Playables` | 1 | 12 | 0 |
+| CVR | 12 | 222 | 14 |
+
+枚举以整数形式跨过宿主与模块之间的边界，所以已绑定成员用到的枚举都能用，表中省略了这些类型。可直接复制的值类型（如 `Vector2`、`Vector3`、`Vector4`、`Quaternion`、`Color`、`Matrix4x4`、`Rect` 和 `Bounds`）也不在表中。脚本通过线性内存复制这些值，模块运行时负责实现这些类型的数学运算。
+
+嵌套类型和 C# 中一样，用点号表示，例如 `Camera.GateFitParameters`、`ParticleSystem.MainModule`。每种已绑定类型都有一个生成的绑定类 `WasmScripting.Bindings.<Namespace>.<Type>Links`，位于 `Assembly-CSharp.dll` 中。绑定类的名称使用下划线表示嵌套类型，例如 `ParticleSystem_MainModule`。
+
+## 仅限世界的类型
+
+这些类型的所有成员都只绑定到世界链接器，在道具和角色中调用都不会生效。
+
+| 类型 | 用途 |
+| --- | --- |
+| `UnityEngine.Input` | 读取键盘和鼠标输入。CVR 屏蔽输入时，读取结果会被清空。 |
+| `UnityEngine.ComputeBuffer` | GPU 缓冲区。 |
+| `UnityEngine.ComputeShader` | 调度计算着色器。 |
+| `UnityEngine.GraphicsBuffer` | GPU 缓冲区，包括 `SetData` 和 `GetData`。 |
+| `UnityEngine.AvatarBuilder` | 通过 `BuildHumanAvatar` 和 `BuildGenericAvatar` 在运行时创建 `Avatar` 资源。 |
+| `CVR.World` | 提供当前世界的名称和内容 ID。当前游戏版本中，即使在世界里调用，每个成员也都会抛出 `NotImplementedException`。 |
+| `CVR.WorldSettings` | 设置实例中道具和玩家的可见性。 |
+| `CVR.FileStorage` | 为世界提供按用户划分的文件存储。参见[文件存储](../file-storage.md)。 |
+
+`WasmScripting.WorldPermissions` 也仅限世界脚本。许多共享类型也有仅限世界的成员，包括对象构造函数（`new GameObject`、`new Material`、`new Mesh`、`new RenderTexture` 和 `new Texture2D` 的所有重载）、全局设置操作（如为 `Physics.gravity` 赋值和调用 `RenderSettings` 的 setter）、直接渲染（`Camera.Render`、命令缓冲区方法和 `RenderParams` 的构造函数），以及导航网格烘焙。道具可以使用 `new MaterialPropertyBlock()`、`new Keyframe(...)` 和 `new Gradient()` 等用于创建值的构造函数。要列出所有仅限世界的成员，请在绑定浏览器中选择「World-only members only」。
+
+## CVR 类型
+
+表中的 CVR 条目是 `CVR` 导入模块中的宿主函数。脚本通过 CCK 存根类访问它们，例如 `CVR.Player`、`CVR.LocalPlayer`、`CVR.Avatar`、`CVR.Prop`、`CVR.Portal`、`CVR.World`、`CVR.WorldSettings`、`WasmScripting.Networking` 和 `WasmScripting.FileStorage`。这些类都位于 `Assembly-CSharp.dll` 中。部分 CCK 辅助功能基于这些调用实现，因此没有单独列在这里。完整的 CVR 接口见 [CVR 宿主函数](cvr-bindings.md)。
+
+## 相关页面
+
+[UnityEngine 绑定范围](unity-surface.md)介绍绑定类的生成方式、可用范围和访问检查。[未开放的 API](not-exposed.md)列出了无法调用的功能和可用的替代方案。[脚本验证器](../validator.mdx)可以按这份绑定列表检查整个脚本。

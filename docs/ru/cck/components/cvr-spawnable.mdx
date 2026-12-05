@@ -1,0 +1,93 @@
+---
+title: "CVR Spawnable"
+description: "Корневой компонент предмета, который задаёт высоту размещения, доступ к предмету и синхронизацию значений и дочерних Transform."
+source: "ABI.CCK.Components.CVRSpawnable (Assembly-CSharp.dll)"
+sourceHash: "60014696e11b"
+---
+
+У каждого предмета на корневом объекте есть CVR Spawnable. Он задаёт высоту размещения предмета и определяет, кто может с ним взаимодействовать. В нём же настраиваются вещественные значения и дочерние Transform, которые синхронизируются по сети.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+На корневом объекте предмета CVR Spawnable служит дескриптором контента, и игра всегда сохраняет его. Правило фильтра контента, указанное выше, распространяется только на дополнительные компоненты `CVRSpawnable`. Они разрешены в мирах для размещаемых объектов, встроенных в мир. В остальном контенте фильтр их удаляет. При добавлении компонента также добавляется [CVR Asset Info](cvr-asset-info) типа `Spawnable`, если его ещё нет.
+
+## Поля
+
+| Имя | Тип | По умолчанию | Описание |
+|--------------------------|-----------------------------|-----------------------|-------------|
+| `spawnHeight` | `float` | `0` | Высота над полом, на которой размещается предмет. Когда предмет выбран, гизмо рисует линию вниз до кольца на полу. |
+| `useAdditionalValues` | `bool` | `false` | Включает в Inspector раздел синхронизируемых значений и синхронизации дочерних Transform. |
+| `syncValues` | `List<CVRSpawnableValue>` | пустой список | Синхронизируемые вещественные значения, описанные ниже. |
+| `propPrivacy` | `PropPrivacy` | `everyone` | `everyone` (`1`) или `owner` (`2`). |
+| `subSyncs` | `List<CVRSpawnableSubSync>` | пустой список | Дочерние Transform, положение и поворот которых синхронизируются. |
+| `spawnableType` | `SpawnableType` | `StandaloneSpawnable` | Скрытое поле. `StandaloneSpawnable` (`0`) или `WorldSpawnable` (`1`) для предмета, встроенного в мир. |
+| `preGeneratedInstanceId` | `string` | пустая строка | Скрытое поле. Фиксированный идентификатор экземпляра для размещаемого объекта, встроенного в мир. |
+
+## Лимит синхронизации
+
+Inspector CCK допускает до 40 единиц синхронизации (`CVRCommon.SPAWNABLE_BIT_LIMIT`). Синхронизируемое значение занимает одну единицу. Каждая синхронизируемая ось дочернего Transform занимает `precision / 4` единицы. Для `Full` это 1, для `Half` 0,5, а для `Quarter` 0,25. Сумма по дочерним Transform округляется вверх. Кнопки добавления исчезают, когда общий итог превышает 39. Уменьшив точность синхронизации дочерних Transform, вы сможете уложить больше осей в тот же лимит.
+
+Игра допускает не более 160 синхронизируемых значений и не более 160 записей синхронизации дочерних Transform. Если список длиннее, игра отбрасывает его целиком. Записи с недопустимой точностью не синхронизируются.
+
+## Синхронизируемые значения
+
+Каждая запись в `syncValues` имеет тип `CVRSpawnableValue`.
+
+| Имя | Тип | По умолчанию | Описание |
+|-------------------------|----------------|------------|-------------|
+| `name` | `string` | | Имя значения. По нему [CVR Parameter Stream](cvr-parameter-stream) и другие компоненты находят значение. |
+| `startValue` | `float` | `0` | Значение при размещении. |
+| `updatedBy` | `UpdatedBy` | `None` | Необязательный источник автоматического обновления, описан ниже. |
+| `updateMethod` | `UpdateMethod` | `Override` | Способ применения значения из источника. Варианты `Override` (`1`), `AddToDefault` (`2`), `AddToCurrent` (`3`), `SubtractFromDefault` (`4`), `SubtractFromCurrent` (`5`), `MultiplyWithDefault` (`6`) и `DefaultDividedByCurrent` (`7`). |
+| `animator` | `Animator` | | Animator, в который записывается значение. |
+| `animatorParameterName` | `string` | | Имя параметра Animator, в который записывается значение. Пустая строка или `-none-` отключает запись. Игра определяет тип параметра (Float, Int, Bool или Trigger) в `Start`. |
+
+В `updatedBy` можно выбрать один из источников в таблице.
+
+| Группа | Значения |
+|---|---|
+| Время | `SystemTime` (1), `WorldTime` (2) |
+| Положение игрока, разместившего предмет | `SpawnerPositionX` (3), `SpawnerPositionY` (4), `SpawnerPositionZ` (5), `SpawnerDistance` (6) |
+| Направления взгляда и рук игрока, разместившего предмет | `SpawnerLookDirectionX/Y/Z` (7-9), `SpawnerLeftHandDirectionX/Y/Z` (10-12), `SpawnerRightHandDirectionX/Y/Z` (13-15) |
+| Ввод игрока, разместившего предмет | `SpawnerLeftGrip` (16), `SpawnerRightGrip` (17), `SpawnerLeftTrigger` (18), `SpawnerRightTrigger` (19) |
+| Ввод игрока, который держит предмет | `OwnerLeftGrip` (20), `OwnerRightGrip` (21), `OwnerLeftTrigger` (22), `OwnerRightTrigger` (23), `OwnerCurrentGrip` (24), `OwnerCurrentTrigger` (25), `OwnerOppositeGrip` (26), `OwnerOppositeTrigger` (27) |
+
+Источники времени и `Spawner*` вычисляются только на клиенте игрока, который разместил предмет. Для источников `Owner*` на корневом объекте предмета нужен [CVR Pickup Object](cvr-pickup-object). Ваш клиент вычисляет их, пока предмет не держит кто-то другой. Когда вы отпускаете предмет, значения от `OwnerCurrentGrip` с методом `Override` сбрасываются до `0`.
+
+## Синхронизация дочерних Transform
+
+Каждая запись в `subSyncs` имеет тип `CVRSpawnableSubSync`.
+
+| Имя | Тип | По умолчанию | Описание |
+|----------------|-----------------|-----------------|-------------|
+| `transform` | `Transform` | | Дочерний Transform, который нужно синхронизировать. |
+| `syncedValues` | `SyncFlags` | все шесть осей | Флаги `TransformX` (2), `TransformY` (4), `TransformZ` (8), `RotationX` (16), `RotationY` (32) и `RotationZ` (64). |
+| `precision` | `SyncPrecision` | `Full` | `Quarter` (1 байт), `Half` (2 байта) или `Full` (4 байта) на ось. |
+| `syncBoundary` | `float` | `0.5` | При `Half` и `Quarter` это значение ограничивает локальные координаты в обе стороны от нуля. |
+
+Когда предмет выбран, для каждого дочернего Transform с пониженной точностью гизмо рисует куб вокруг родительского объекта. Куб показывает границу синхронизации. Пока Transform внутри, куб синий. За границей он краснеет.
+
+## Поведение во время выполнения
+
+В `Start` игра добавляет [CVR Shared Physics Controller](cvr-shared-physics-controller), если его ещё нет, и регистрирует предмет. Затем она сбрасывает все синхронизируемые значения до `startValue`, ищет компонент захвата на корневом объекте и крепления на дочерних объектах, после чего применяет начальное сетевое состояние.
+
+Во время выполнения доступны `ownerId`, `guid`, `instanceId`, `customData`, `SpawnedByMe`, `SpawnedByFriend` и `ContentType` (всегда `Spawnable`), а также методы из таблицы.
+
+| Метод | Описание |
+|---|---|
+| `SetValue(int index, float value)` | Задаёт синхронизируемое значение локально. |
+| `GetValue(int index)` | Возвращает текущее значение или `0`, если индекс недопустим. |
+| `UpdateValueIfNecessary(string name, float value)` | Задаёт все синхронизируемые значения с совпадающим `animatorParameterName`. Работает только у игрока, разместившего предмет. |
+| `IsMine()` | Возвращает истину, если предмет разместили вы. |
+| `IsSyncedByMe()` | Возвращает истину, если вы держите предмет или одно из его креплений должно синхронизироваться с вашего клиента. |
+| `CheckTransformInSync(Transform t)` | Возвращает истину, если `t` указан в списке синхронизируемых дочерних Transform. |
+| `Delete()` | Запрашивает удаление предмета. |
+| `AnimEventDestroyProp`, `AnimEventDestroyThis` | События анимации, которые удаляют предмет. |
+
+## См. также
+
+См. [CVR Asset Info](cvr-asset-info), [CVR Spawnable Trigger](cvr-spawnable-trigger), [CVR Pickup Object](cvr-pickup-object) и [Spawnable Pickup Marker](spawnable-pickup-marker).
+
+## Исходный код
+
+Реализация находится в `ABI.CCK.Components.CVRSpawnable`, `ABI.CCK.Components.CVRSpawnableValue` и `ABI.CCK.Components.CVRSpawnableSubSync` из `Assembly-CSharp.dll`, а Inspector реализован в `ABI.CCK.Components.CCK_CVRSpawnableEditor` из `Assembly-CSharp-Editor.dll`.

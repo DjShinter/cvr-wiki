@@ -1,0 +1,80 @@
+---
+title: "CVR Leg"
+description: "Final IK로 절차적 보행을 구현합니다. 레이캐스트로 발을 디딜 곳을 찾고, 발을 지면에 맞추며, 연결된 Rigidbody를 받쳐 줍니다."
+tags: [cck, components, ik, locomotion]
+source: "ABI.CCK.Components.CVRLeg (Assembly-CSharp.dll)"
+sourceHash: "1f3e1aeccb43"
+---
+
+CVR Leg는 크리처나 보행 기체의 다리를 절차적으로 움직이는 컴포넌트입니다. Final IK로 본 체인을 풀고 레이캐스트로 발을 디딜 곳을 찾습니다. 몸체가 디딘 위치에서 너무 멀어지면 발을 내딛고, [CVR Movement Driver](cvr-movement-driver)를 통해 Rigidbody를 받칠 수도 있습니다.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## 설정 필드
+
+| 이름 | 타입 | 기본값 | 설명 |
+|------|------|--------|------|
+| `Segments` | `List<Transform>` | 비어 있음 | 엉덩이에서 발까지 순서대로 나열한 IK 체인입니다. `Awake`에서 `CCDIK` 솔버에 추가합니다. |
+| `HasFoot` | `bool` | `false` | 마지막 세그먼트를 발로 취급하고 IK 계산 후 지면에 맞춰 회전시킵니다. |
+| `FootThickness` | `float` | `0` | 레이캐스트가 맞은 지점에서 발의 위쪽 축을 따라 IK 타깃을 들어 올립니다. |
+| `layerMask` | `LayerMask` | 없음 | 발 디딤과 지지력 계산에 쓰는 레이캐스트가 검사할 레이어입니다. 트리거 콜라이더는 무시합니다. |
+| `LinkedRigidBody` | `Rigidbody` | 없음 | 다음에 발을 디딜 위치를 앞쪽으로 보정할 때 속도를 참조할 몸체입니다. |
+
+## 발 디딤 필드
+
+| 이름 | 타입 | 기본값 | 설명 |
+|------|------|--------|------|
+| `LegForce` | `float` | `10000` | 발이 지면에 고정되어 있고 발걸음이 진행 중이지 않을 때, 구동하는 Rigidbody에 가하는 최대 위쪽 힘입니다. |
+| `StepAreaOffset` | `Vector3` | `Vector3.down` | 다리 루트에서 발의 기준 위치까지의 로컬 오프셋입니다. 레이캐스트 방향으로도 쓰이며, 길이에 따라 몸체의 지상고가 정해집니다. |
+| `StepAreaRadius` | `float` | `0.5` | 다음 발걸음을 시작하기 전까지 발이 기준 위치에서 벗어날 수 있는 거리입니다. |
+| `StepSpeed` | `float` | `5` | 초당 발걸음 진행량입니다. 값이 클수록 빨리 내딛습니다. |
+| `StepHeight` | `float` | `0.25` | 발을 내딛을 때 들어 올리는 최대 높이입니다. 단위는 미터입니다. |
+| `YOffset` | `AnimationCurve` | 아래 참고 | 발걸음의 높이 곡선입니다. `Awake`에서 `(0,0) (0.5,1) (1,0)`으로 덮어쓰므로 직렬화된 커브는 적용되지 않습니다. |
+| `minDelay` | `float` | `0.2` | 같은 다리로 다시 내딛기까지의 최소 간격입니다. 단위는 초입니다. |
+| `footRotationSpeed` | `float` | `10` | 발이 지면 법선에 맞춰 돌아가는 속도입니다. |
+| `SpeedCompensationFactor` | `float` | `0.1` | 다음에 발을 디딜 위치를 구할 때 `LinkedRigidBody`의 속도에 곱하는 값입니다. |
+| `BipedalMode` | `bool` | `false` | 발이 새 지면 지점에서 `StepAreaRadius`의 25%보다 멀어져도 발을 내딛습니다. 두 다리로 걸을 때 보폭을 좁힐 수 있습니다. |
+
+## 다리 간 조율 필드
+
+| 이름 | 타입 | 설명 |
+|------|------|------|
+| `OppositSide` | `CVRLeg` | 지정한 반대편 다리가 발을 내딛는 동안 이 다리는 새 발걸음을 시작하지 않습니다. |
+| `NeighbourA` | `CVRLeg` | 첫 번째 이웃 다리에 같은 규칙을 적용합니다. |
+| `NeighbourB` | `CVRLeg` | 두 번째 이웃 다리에 같은 규칙을 적용합니다. |
+
+## 외부 타깃 필드
+
+| 이름 | 타입 | 설명 |
+|------|------|------|
+| `useTargetLocation` | `bool` | 자동으로 발을 내딛는 동작을 끄고 `inputTargetLocation`을 따라갑니다. |
+| `inputTargetLocation` | `Transform` | `useTargetLocation`이 켜져 있을 때 사용할 IK 타깃입니다. 애니메이션으로 움직이는 Transform을 지정할 수 있습니다. |
+| `outputTargetLocation` | `Transform` | 자동 모드에서는 물리 틱마다 현재 IK 타깃 위치로 이동합니다. 여기에 이펙트를 붙이면 발을 따라갑니다. |
+
+## 동작
+
+매 `FixedUpdate`마다 다리 루트에서 `StepAreaOffset`에 보정한 속도 벡터를 더한 방향으로 레이를 쏩니다. 레이는 오프셋 길이의 최대 네 배까지 닿습니다. 현재 발 타깃이 기준 위치에서 `StepAreaRadius`보다 멀어지면 레이캐스트가 맞은 지점으로 발을 내딛습니다. 이미 발걸음이 진행 중이거나, 이전 발걸음에서 `minDelay`만큼 시간이 지나지 않았거나, 연결된 다리가 발을 내딛는 중이면 기다립니다.
+
+발을 내딛는 동안 기존 위치와 새 위치 사이를 선형 보간하고 높이에 `YOffset`과 `StepHeight`를 곱한 값을 더합니다. `HasFoot`가 켜져 있으면 IK 계산 후 발을 부드럽게 보정한 지면 법선에 맞춰 회전시킵니다.
+
+[CVR Movement Driver](cvr-movement-driver)는 각 다리의 `ApplyForce`를 호출합니다. 발이 지면에 고정되어 있고 발걸음이 진행 중이지 않으면 다리가 최대 `LegForce`의 힘으로 몸체를 위로 밀어 올립니다. PID 컨트롤러는 레이캐스트가 맞은 지점까지의 거리를 `StepAreaOffset`의 길이에 맞춥니다.
+
+[CVR Parameter Stream](cvr-parameter-stream)은 부모 계층에 있는 다리에서 `LegIsOnGround`를 읽을 수 있습니다.
+
+## 메서드
+
+| 멤버 | 설명 |
+|------|------|
+| `isStepping` | 발을 내딛는 중이면 참입니다. |
+| `IsFootOnGround()` | 발걸음을 마치고 발이 지면에 고정되면 참입니다. |
+| `SetUseTargetLocation(bool)` | `useTargetLocation`을 켜거나 끕니다. UnityEvent 등에서 호출할 수 있습니다. |
+| `ApplyForce(Rigidbody)` | 지지력을 가합니다. CVR Movement Driver에서 호출합니다. |
+| `UpdateIK(Vector3)` | 발을 내딛는 로직입니다. 매 `FixedUpdate`에서 호출됩니다. |
+
+## 관련 문서
+
+[CVR Movement Driver](cvr-movement-driver), [CVR Parameter Stream](cvr-parameter-stream), [CVR IK Angle Limit](cvr-ik-angle-limit), [CVR IK Hinge Limit](cvr-ik-hinge-limit)도 참고하세요.
+
+## 소스
+
+`Assembly-CSharp.dll`의 `ABI.CCK.Components.CVRLeg`입니다.

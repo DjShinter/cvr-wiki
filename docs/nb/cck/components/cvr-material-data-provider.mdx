@@ -1,0 +1,67 @@
+---
+title: "CVR Material Data Provider"
+description: "Overfører transformasjonsmatriser, meshbuffere, deformerte verteksbuffere eller renderteksturer til materialegenskaper eller UAV-plasser for hvert bilde."
+tags: [cck, components, rendering, shaders]
+source: "ABI.CCK.Components.CVRMaterialDataProvider (Assembly-CSharp.dll)"
+sourceHash: "f052645b63ef"
+---
+
+`CVRMaterialDataProvider` gir en shader tilgang til data den vanligvis ikke kan lese, for eksempel transformasjonsmatriser, rå verteks- eller indeksbuffere eller en rendertekstur. Dataene gjøres tilgjengelige via en materialegenskap eller en UAV-plass med vilkårlig skrivetilgang. Legg komponenten til i listen på en [CVR Render Controller](cvr-render-controller), som kjører den for hvert bilde.
+
+<Badge text="Whitelisted: Avatars, Props" variant="success" />
+
+## Felt
+
+| Navn | Type | Standardverdi | Beskrivelse |
+| --- | --- | --- | --- |
+| `dataMode` | `DataMode` | `TransformWorldToLocal` | Hvilke data som skal leveres. Feltet heter Data Source Type i Inspector. |
+| `dataType` | `DataType` | `ReadOnly` | Velger mellom en skrivebeskyttet materialbinding og en UAV-binding med lese- og skrivetilgang. Feltet heter Type of Access i Inspector. |
+| `uavSlot` | `UAVslot` | `U2` | UAV-registeret som brukes når `dataType` er `ReadWrite`. Feltet heter UAV Register i Inspector. |
+| `shaderPropertyName` | `string` | `_ShaderData` | Materialegenskapen som mottar dataene. |
+| `materials` | `Material[]` | tom | Materialer som skal få dataene. Tomme oppføringer fjernes. |
+| `transforms` | `Transform[]` | tom | Transform-komponenter som brukes i matrisemodusene. |
+| `Renderer` | `Renderer` | ingen | Kilden til meshen i modusene for meshbuffere (`MeshRenderer` med en `MeshFilter`, eller `SkinnedMeshRenderer`). |
+| `smr` | `SkinnedMeshRenderer` | ingen | Kilden til data i modusene for deformerte verteksbuffere. |
+| `rt` | `RenderTexture` | ingen | Kilden til `RenderTextureData`. |
+| `BufferSize`, `StrideSize` | `int` | `0` | Bare til feilsøking. |
+
+`dataMode`, `dataType` og `uavSlot` kan ikke animeres med nøkkelbilder.
+
+### DataMode
+
+| Verdi | Heltall | Data |
+| --- | --- | --- |
+| `TransformWorldToLocal` | 0 | `worldToLocalMatrix` fra hver Transform, samlet i en tabell med matriser. |
+| `TransformLocalToWorld` | 1 | `localToWorldMatrix` fra hver Transform, samlet i en tabell med matriser. |
+| `MeshVertexBuffer` | 2 | Meshens første verteksbuffer, som råbuffer. |
+| `MeshIndexBuffer` | 3 | Meshens indeksbuffer, som råbuffer. |
+| `SkinnedMeshRendererVertexBuffer` | 4 | Den deformerte verteksbufferen til `smr`, oppdatert for hvert bilde. |
+| `SkinnedMeshRendererPreviousVertexBuffer` | 5 | Den deformerte verteksbufferen til `smr` fra forrige bilde. |
+| `RenderTextureData` | 6 | `rt` som tekstur (skrivebeskyttet) eller mål for vilkårlig skriving (lese- og skrivetilgang). |
+| `LastFrameTransformWorldToLocal` | 7 | Som modus 0, med matrisene fra forrige bilde. |
+| `LastFrameTransformLocalToWorld` | 8 | Som modus 1, med matrisene fra forrige bilde. |
+
+### DataType
+
+| Verdi | Virkning |
+| --- | --- |
+| `ReadOnly` | Binder bufferen eller teksturen til `shaderPropertyName` på hvert materiale. |
+| `ReadWrite` | Binder bufferen eller teksturen som mål for vilkårlig skriving på `uavSlot` (`U2` til `U7`). |
+
+Matrisemodusene og `SkinnedMeshRendererPreviousVertexBuffer` hopper over `dataType` og skriver alltid til materialegenskapen.
+
+## Virkemåte
+
+I spillet er det `CVRRenderController` som setter opp og kjører dataleverandørene i listen sin. Når dataleverandøren settes opp, sjekker den kilden for modusen du har valgt. Hvis kilden mangler, fjernes komponenten. Det skjer for eksempel hvis det mangler en Renderer eller en mesh, eller hvis `smr` eller `rt` mangler.
+
+Modusene for meshbuffere og deformerte verteksbuffere setter et råbufferflagg på meshen eller Renderer-komponenten, slik at bufferen kan bindes. Legg Renderer-komponenten til i `renderersToInstantiate` på kontrolleren hvis du vil la en delt meshressurs være urørt. `RenderTextureData` aktiverer vilkårlig skrivetilgang for `rt` hvis tilgangen er slått av. Det oppretter teksturen på nytt.
+
+Når den lokale spilleren bruker avataren, slår modusene for deformerte verteksbuffere på `updateWhenOffscreen` på `smr`. Dermed oppdateres bufferen også når meshen er ute av syne. Modusen som leverer den deformerte bufferen fra forrige bilde, kopierer verteksbufferen for hvert bilde og veksler mellom to buffere.
+
+## Relatert
+
+Se [CVR Render Controller](cvr-render-controller), [CVR Blitter](cvr-blitter) og [CVR Material Driver](cvr-material-driver).
+
+## Kilde
+
+`ABI.CCK.Components.CVRMaterialDataProvider` i `Assembly-CSharp.dll` og `ABI.CCK.Components.CCK_CVRMaterialDataProviderEditor` i `Assembly-CSharp-Editor.dll`.

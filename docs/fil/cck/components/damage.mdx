@@ -1,0 +1,55 @@
+---
+title: "Damage"
+description: "Nagdaragdag ng damage sa collider o particle system para sa Combat System, kasama ang mga multiplier, falloff at damage over time."
+tags: [cck, components, gameplay, combat]
+source: "ABI.CCK.Components.Damage (Assembly-CSharp.dll)"
+sourceHash: "635423b43261"
+---
+
+Gamitin ang `Damage` para makabawas ng health ang isang object. Ilagay ito sa trigger collider, sa particle system na may collision, o sa tabi ng [CVR Damage Raycaster](cvr-damage-raycaster) na nangangailangan nito. Makakakuha ng damage ang anumang may health na tamaan nito, gaya ng manlalaro sa [Combat System](combat-system) o object na may [Object Health](object-health).
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Mga field
+
+| Pangalan | Type | Default | Paglalarawan |
+| --- | --- | --- | --- |
+| `damageType` | `DamageType` | `Stack` | Kung saan ibabawas ang damage. Tingnan ang mga type sa ibaba. |
+| `damageAmount` | `float` | `10` | Damage na isang beses lang ibinibigay sa contact. Kapag negatibo ang value, nakaka-heal ito. |
+| `damageOverTimeAmount` | `float` | `0` | Damage kada segundo. |
+| `damageOverTimeDuration` | `float` | `0` | Ilang segundo tatagal ang damage over time pagkatapos ng contact. |
+| `damageOverTimeContact` | `bool` | `false` | Mag-apply din ng damage over time kada frame habang nakadikit pa ang trigger sa receiver. |
+| `healthMultiplier` | `float` | `1` | Multiplier ng damage sa health. |
+| `armorMultiplier` | `float` | `1` | Multiplier ng damage sa armor. |
+| `shieldMultiplier` | `float` | `1` | Multiplier ng damage sa shield. |
+| `enableFalloff` | `bool` | `false` | Bumababa ang damage habang lumalaki ang distansya. |
+| `falloffDistance` | `float` | `5` | Distansya kung saan nagtatapos ang falloff curve. |
+| `falloffCurve` | `AnimationCurve` | linear mula 1 hanggang 0 | Multiplier na kinukuha sa `distance / falloffDistance` ng curve. |
+| `falloffEffectDamageOverTime` | `bool` | `false` | I-apply din ang falloff sa damage over time. |
+
+### Mga type ng damage
+
+| Value | Epekto |
+| --- | --- |
+| `Stack` (0) | Una sa shield, sunod sa armor, at huli sa health. Bawat isa ay may sariling multiplier. |
+| `Shield` (1) | Sa shield lang. |
+| `Armor` (2) | Sa armor lang. |
+| `Health` (3) | Sa health lang. |
+
+## Paano ito gumagana
+
+Taglay ng `Damage` ang mga value, pero ang tumatanggap na `Health` component (ang Combat System o isang Object Health) ang nag-a-apply ng damage. Hinahanap nito ang `Damage` sa kabilang collider o particle system gamit ang `GetComponentInParent` bago nito ilapat ang damage.
+
+| Event | Epekto |
+| --- | --- |
+| Pagpasok sa trigger | Nagbibigay ng `damageAmount` nang isang beses. Nag-a-apply rin ng damage over time sa loob ng `damageOverTimeDuration` segundo kung hindi zero ang `damageOverTimeAmount`. |
+| Pananatili sa trigger | Kapag naka-on ang `damageOverTimeContact`, nagbibigay ng `damageOverTimeAmount * deltaTime` kada frame. |
+| Collision ng particle | Nagbibigay ng damage ang mga particle na tumama sa receiver, sa mismong punto ng collision. |
+
+Para sa falloff, sinusukat ang distansya mula sa pinagmulan ng damage hanggang sa receiver at nililimitahan ito sa `falloffDistance`. Kung Combat System ang receiver, ginagamit ang posisyon ng lokal na manlalaro.
+
+Walang damage na natatanggap ang nakabagsak nang receiver. Sa Combat System, walang epekto ang damage mula sa mga kakampi mo maliban kung naka-on ang friendly fire.
+
+## Kaugnay na mga page
+
+Karaniwang ginagamit ang [Gun Controller](gun-controller) para magpaputok ng mga projectile na may ganitong component. Ang code ay `ABI.CCK.Components.Damage` at `ABI.CCK.Scripts.Health` sa `Assembly-CSharp.dll`.

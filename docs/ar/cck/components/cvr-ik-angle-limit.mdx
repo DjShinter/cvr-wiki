@@ -1,0 +1,33 @@
+---
+title: "CVR IK Angle Limit"
+description: "قيد زاوي لعظمة في منظومة الحركة العكسية (IK) يحدّد مدى ميلها والتفافها."
+tags: [cck, components, ik]
+source: "ABI.CCK.Components.CVRIKAngleLimit (Assembly-CSharp.dll)"
+sourceHash: "4e1c83a0811a"
+---
+
+يحصر CVR IK Angle Limit دوران العظمة داخل مخروط حول محور، ويمكنك أيضًا تحديد أقصى زاوية لالتفافها حوله. يهيّئ المكوّن داخل اللعبة `RotationLimitAngle` من Final IK على كائن GameObject نفسه.
+
+<Badge text="Whitelisted: Props" variant="success" />
+
+## الحقول
+
+| الحقل | النوع | القيمة الافتراضية | النطاق | الوصف |
+|---|---|---|---|---|
+| `axis` | `Vector3` | `Vector3.down` | | المحور المحلي الذي ينفتح المخروط حوله. |
+| `limit` | `float` | `45` | من 0 إلى 180 | أقصى زاوية بالدرجات يمكن أن تميل بها العظمة بعيدًا عن `axis`. |
+| `twistLimit` | `float` | `180` | من 0 إلى 180 | حدّ الالتفاف حول `axis` بالدرجات. تتيح القيمة `180` الالتفاف بحرّية. |
+
+## السلوك
+
+عند `Awake`، تضيف اللعبة `RotationLimitAngle` من Final IK إلى كائن GameObject نفسه وتنسخ القيم الثلاث إليه. تُنسخ القيم مجددًا عند كل `LateUpdate`، لذا يمكنك تغييرها عبر حركة.
+
+عندما تحدّد الكائن، يرسم المحرر المحور ومخروطًا سماوي اللون يبيّن حدّ الميل.
+
+## صفحات ذات صلة
+
+راجع [CVR IK Hinge Limit](cvr-ik-hinge-limit) و[CVR Leg](cvr-leg).
+
+## المصدر
+
+النوع `ABI.CCK.Components.CVRIKAngleLimit` في `Assembly-CSharp.dll`.

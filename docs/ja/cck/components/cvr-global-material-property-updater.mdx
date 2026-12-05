@@ -1,0 +1,54 @@
+---
+title: "CVR Global Material Property Updater"
+description: "共有マテリアルアセットのシェーダープロパティを書き換え、そのマテリアルを使うすべての Renderer に変更を反映します。"
+tags: [cck, components, rendering, materials]
+source: "ABI.CCK.Components.CVRGlobalMaterialPropertyUpdater (Assembly-CSharp.dll)"
+sourceHash: "aed41ab65de7"
+---
+
+CVR Global Material Property Updater は、マテリアルアセット自体のシェーダープロパティを 1 つ書き換えます。そのマテリアルを共有するすべての Renderer に、新しい値が反映されます。アニメーションや [CVR Interactable](cvr-interactable) の Set Property アクションから操作できます。
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## フィールド
+
+| 名前 | 型 | 既定値 | 説明 |
+|-----------------|----------------|--------------|-------------|
+| `material` | `Material` | なし | 書き換えるマテリアルです。実行時に未設定の場合、コンポーネントは `Start` で自身を破棄します。アニメーションのキーは設定できません。 |
+| `propertyName` | `string` | 空 | `_EmissionStrength` などのシェーダープロパティ名です。アニメーションのキーは設定できません。 |
+| `propertyType` | `PropertyType` | `paramFloat` | 使用するセッターを指定します。アニメーションのキーは設定できません。 |
+| `intValueAnimatable` | `int` | | `paramInt` 用のアニメーションで変更できる値です。 |
+| `floatValueAnimatable` | `float` | | `paramFloat` 用のアニメーションで変更できる値です。 |
+| `vector4ValueAnimatable` | `Vector4` | | `paramVector4` 用のアニメーションで変更できる値です。 |
+| `integerValueAnimatable` | `int` | | `paramInteger` 用のアニメーションで変更できる値です。 |
+
+エディターでアニメーションを記録していないときは、`OnValidate` がマテリアルの現在のプロパティ値を対応するフィールドにコピーします。そのため、Inspector には最初にマテリアルの現在値が表示されます。
+
+:::tip[Finding the property name]
+シェーダーのソースを開くか、Unity でシェーダーアセットを選択してください。多くのシェーダーでは、先頭付近にある `Properties` ブロックにプロパティが宣言されています。
+:::
+
+### PropertyType
+
+| 値 | セッター | 補足 |
+|----------------|------------------------|-------|
+| `paramInt` | `Material.SetInt` | 古いコンテンツとの互換性のために残っています。Unity の `Int` シェーダープロパティは内部的には浮動小数点型なので、新しいコンテンツでは `paramFloat` を使います。 |
+| `paramFloat` | `Material.SetFloat` | 既定値です。 |
+| `paramVector4` | `Material.SetVector` | 色にも使います。 |
+| `paramInteger` | `Material.SetInteger` | 整数型のプロパティ用です（シェーダーでは `Integer`）。 |
+
+## 動作
+
+`Start` でプロパティ ID を取得し、マテリアルの現在値を一度書き込みます。その後は、アニメーションがコンポーネントを更新するたびに（`OnDidApplyAnimationProperties`）、`propertyType` に対応するフィールドの値をマテリアルに書き込みます。
+
+[CVR Interactable](cvr-interactable) の Set Property アクションは、シリアライズされない `intValue`、`floatValue`、`vector4Value`、`integerValue` のセッターを使います。このうち、`propertyType` に対応するものだけが反映されます。`*Animatable` フィールドは、このアクションの設定画面には表示されません。
+
+書き込むのは前回書き込んだ値から変わったときだけです。浮動小数点値の比較には `Mathf.Approximately` を使います。書き込み先は `material` アセット自体です。たとえば `Renderer.material` にアクセスしたことで独自のマテリアルインスタンスを持つ Renderer には、変更が反映されません。
+
+## 関連項目
+
+[CVR Global Shader Updater](cvr-global-shader-updater)、[CVR Material Driver](cvr-material-driver)、[CVR Texture Property Parser](cvr-texture-property-parser) を参照してください。
+
+## ソース
+
+`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRGlobalMaterialPropertyUpdater` です。

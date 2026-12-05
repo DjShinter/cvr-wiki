@@ -1,0 +1,47 @@
+---
+title: "CVR Distance Constrain"
+description: "Pinapanatili ang object sa pagitan ng minimum at maximum na distansya mula sa target na transform."
+tags: [cck, components, constraints]
+source: "ABI.CCK.Components.CVRDistanceConstrain (Assembly-CSharp.dll)"
+sourceHash: "b3a8ada9efd8"
+---
+
+Pinapanatili ng Distance Constrain ang GameObject sa pagitan ng minimum at maximum na distansya mula sa target na transform. Itakda sa `0` ang alinmang limit na gusto mong alisin.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+Makikita ito sa menu ng Inspector bilang **ChilloutVR/CVR Distance Constraint**. Nananatili ang lumang baybay na `Constrain` sa pangalan ng class.
+
+## Mga field
+
+| Field         | Uri         | Default | Paglalarawan |
+|---------------|-------------|---------|------------------------------------------------------------|
+| `target`      | `Transform` | wala    | Transform na pagbabasehan ng distansya. |
+| `minDistance` | `float`     | `0`     | Pinakamalapit na puwedeng maging distansya ng object sa target. Kapag `0`, walang minimum. |
+| `maxDistance` | `float`     | `0`     | Pinakamalayong puwedeng maging distansya ng object sa target. Kapag `0`, walang maximum. |
+
+Sine-serialize rin sa kopya ng CCK ang private na `currentDistance`. Tumatakbo ang component sa edit mode at ina-update ito kada frame para makita mo ang kasalukuyang distansya sa Inspector. Hindi ito ginagamit ng laro.
+
+## Paano ito gumagana
+
+Sa laro, nirerehistro ng `OnEnable` ang object sa constraint system para mapanatili ang distansya sa pagitan ng transform nito at ng `target`. Inaalis ng `OnDisable` ang pagkakarehistro nito.
+
+Puwede mong i-animate ang range. Kapag binago ng animation ang `minDistance` o `maxDistance`, ipinapasa ng `OnDidApplyAnimationProperties` ang mga bagong value sa constraint. Sa avatar ng remote na manlalaro, naka-cull din ang constraint kapag naka-cull ang manlalaro.
+
+Binu-build ang constraint kapag ine-enable ang component, kaya i-assign ang `target` bago maging active ang object. Kung papalitan mo ang `target` sa runtime, magkakabisa lang ang pagbabago pagkaraang i-disable at i-enable ulit ang component.
+
+:::caution[Usage with physics]
+Direktang ginagalaw ng constraint ang transform, kaya puwede itong sumalungat sa galaw ng mga Rigidbody o ibang object na kontrolado ng physics. Gamitin ito sa mga object na ginagalaw ng animation o gumagalaw kasabay ng parent nila.
+:::
+
+## Mga gizmo
+
+Kapag nakapili ang object, gumuguhit ang component ng linya mula sa target papunta sa object. Pula ang linya hanggang sa `minDistance`, tapos berde sa pinapahintulutang range hanggang sa `maxDistance`. Kung walang maximum, mahabang berdeng ray ang makikita. Kapag hindi zero ang `maxDistance` at mas maliit ito sa `minDistance`, walang iguguhit.
+
+## Mga kaugnay na page
+
+Tingnan ang [CVR Distance LOD](cvr-distance-lod) at [CVR Movement Parent](cvr-movement-parent).
+
+## Pinagmulan
+
+`ABI.CCK.Components.CVRDistanceConstrain` sa `Assembly-CSharp.dll`.

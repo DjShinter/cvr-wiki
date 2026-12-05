@@ -1,0 +1,38 @@
+---
+title: "CVR Nav Controller"
+description: "Unity の NavMeshAgent を指定した目的地へ向かわせたり、巡回ルートに沿って移動させたりします。"
+source: "ABI.CCK.Components.CVRNavController (Assembly-CSharp.dll)"
+sourceHash: "ad071e3e4495"
+---
+
+CVR Nav Controller は、[NavMeshAgent](https://docs.unity3d.com/ScriptReference/AI.NavMeshAgent.html) の目的地を毎フレーム設定します。選んだ目的地にエージェントを向かわせたり、指定した巡回地点を順番に回らせたりできます。
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## フィールド
+
+| 名前 | 型 | 既定値 | 説明 |
+|------|----|--------|------|
+| `navMeshAgent` | `NavMeshAgent` | | このコンポーネントが制御するエージェントです。未指定の間は何もしません。 |
+| `navTargetList` | `Transform[]` | | エージェントが向かえる目的地の一覧です。 |
+| `navTargetIndex` | `int` | `0` | 現在の目的地を示す `navTargetList` のインデックスです。 |
+| `patrolPoints` | `Transform[]` | | 巡回地点の一覧です。先頭から順番に回ります。 |
+| `patrolPointIndex` | `int` | `0` | 現在向かっている巡回地点のインデックスです。巡回中は自動で進みます。値を直接設定することもできます。 |
+| `patrolPointCheckDistance` | `float` | `0.5` | 巡回地点に到着したと判定する距離です。単位はメートルです。 |
+| `patrolEnabled` | `bool` | `false` | 巡回モードを有効にします。オンの間は `navTargetList` を使いません。 |
+
+## 動作
+
+Patrol Enabled がオンの場合、`Update` ごとに `patrolPoints[patrolPointIndex]` を目的地に設定します。CVR Nav Controller の Transform がその地点から `patrolPointCheckDistance` 以内に入ると、インデックスが進みます。最後の地点の次は `0` に戻ります。距離はコントローラー自身の Transform から測るため、エージェントと同じゲームオブジェクトに追加してください。
+
+巡回モードがオフの場合、目的地は `navTargetList[navTargetIndex]` です。インデックスは自動で進まないので、アニメーション、[CVR Interactable](cvr-interactable)、スクリプトで切り替えてください。
+
+現在のインデックスが範囲外にあるか、空の要素を指していると、そのフレームでは目的地を更新しません。巡回モードではインデックスも進まなくなります。どちらのリストにも空の要素を残さないでください。
+
+## 関連項目
+
+[CVR Movement Driver](cvr-movement-driver) と [CVR Parameter Stream](cvr-parameter-stream) を参照してください。
+
+## ソース
+
+`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRNavController` です。

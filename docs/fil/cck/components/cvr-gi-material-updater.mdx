@@ -1,0 +1,29 @@
+---
+title: "CVR GI Material Updater"
+description: "Tinatawag ang UpdateGIMaterials sa nakakabit na Renderer para sumabay ang realtime global illumination sa pagbabago ng mga emissive material sa runtime."
+tags: [cck, components, rendering, lighting]
+source: "ABI.CCK.Components.CVRGIMaterialUpdater (Assembly-CSharp.dll)"
+sourceHash: "be8137ec343f"
+---
+
+Nire-refresh ng GI Material Updater ang realtime global illumination ng Renderer na nasa parehong GameObject kada frame. Sa ganitong paraan, makikita sa Enlighten GI ang mga pagbabago mo sa emission habang tumatakbo ang laro.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+Kailangan nito ng [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) sa parehong GameObject (`[RequireComponent(typeof(Renderer))]`). Kung wala ang component na ito, walang epekto sa realtime GI ng Unity ang pagbabago sa emission ng material sa runtime, gaya ng pagbabago mula sa animation o [CVR Material Driver](cvr-material-driver).
+
+## Mga field
+
+| Field | Uri | Default | Paglalarawan |
+|--------------------|--------|---------|-------------|
+| `updateEveryFrame` | `bool` | `false` | Kapag naka-on, tinatawag ang [`Renderer.UpdateGIMaterials`](https://docs.unity3d.com/ScriptReference/RendererExtensions.UpdateGIMaterials.html) sa bawat `Update`. Kapag naka-off, walang ginagawa ang component. |
+
+Private at sine-serialize ang field, kaya sa Inspector mo ito itakda. May dagdag na trabaho kada frame ang tawag na ito, kaya hayaan itong naka-off kung hindi nagbabago ang emission.
+
+## Mga kaugnay na page
+
+Tingnan ang [CVR Material Driver](cvr-material-driver) at [CVR Global Shader Updater](cvr-global-shader-updater).
+
+## Pinagmulan
+
+`ABI.CCK.Components.CVRGIMaterialUpdater` sa `Assembly-CSharp.dll`.

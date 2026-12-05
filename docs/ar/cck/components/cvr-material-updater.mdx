@@ -1,0 +1,36 @@
+---
+title: "CVR Material Updater"
+description: "يكتب خصائص المظلّل الخاصة بالسرعة الخطية والزاوية في خامة مكوّن التصيير المرفق."
+tags: [cck, components, rendering, materials]
+source: "ABI.CCK.Components.CVRMaterialUpdater (Assembly-CSharp.dll)"
+sourceHash: "fd5c19284b86"
+---
+
+يكتب CVR Material Updater حركة الكائن في متّجهين للمظلّل، هما `_CVR_Velocity` و`_CVR_Angular_Velocity`، على مكوّن Renderer في GameObject نفسه. استخدمه عندما تريد أن يستجيب المظلّل للحركة.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+عند `Start`، يبحث المكوّن عن [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) على GameObject نفسه. إذا لم يجده، فلن يكتب أي قيمة.
+
+## الحقول
+
+| الاسم | النوع | القيمة الافتراضية | الوصف |
+|--------------|--------------|----------|-------------|
+| `updateType` | `UpdateType` | `Update` | يعمل `Update` (0) في كل إطار ويقسم فرق الموضع على `Time.deltaTime`. يعمل `FixedUpdate` (1) عند كل خطوة محاكاة فيزيائية ويقسم على `Time.fixedDeltaTime`. |
+
+## خصائص المظلّل
+
+| الخاصية | القيمة |
+|-------------------------|-------|
+| `_CVR_Velocity` | `(lastPosition - position) / deltaTime`، بوحدات العالم في الثانية. انتبه إلى الإشارة، فالمتّجه يشير من الموضع الحالي إلى الموضع السابق. |
+| `_CVR_Angular_Velocity` | الفرق بين قيم `rotation.eulerAngles` منذ آخر تحديث، بالدرجات ومن دون قسمة على الزمن. عندما تلتفّ زوايا أويلر، مثلًا من 359 إلى 0، يظهر الفرق على شكل قفزة كبيرة. |
+
+يكتب المكوّن المتّجهين باستخدام `Renderer.material.SetVector`، فيحصل مكوّن التصيير على مثيل خامة خاص به. عرّف المتّجهين في المظلّل على أنهما خاصيتان من نوع `float4`. عند أول تحديث، يكون الموضع السابق هو نقطة الأصل، لذا توقّع قيمة كبيرة مرة واحدة فور ظهور الكائن.
+
+## صفحات ذات صلة
+
+راجع [CVR Material Driver](cvr-material-driver) و[CVR Global Shader Updater](cvr-global-shader-updater).
+
+## المصدر
+
+النوع `ABI.CCK.Components.CVRMaterialUpdater` في `Assembly-CSharp.dll`.

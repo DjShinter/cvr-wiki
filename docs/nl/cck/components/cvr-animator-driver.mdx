@@ -1,0 +1,33 @@
+---
+title: "CVR Animator Driver"
+description: "Schrijft vanuit geanimeerde floatslots naar maximaal 16 Animator-parameters, zodat je met je hoofdanimator andere Animators kunt aansturen."
+source: "ABI.CCK.Components.CVRAnimatorDriver (Assembly-CSharp.dll)"
+sourceHash: "ce556e963f80"
+---
+
+De Animator Driver kopieert waarden uit 16 floatslots naar parameters van andere [Animators](https://docs.unity3d.com/ScriptReference/Animator.html). Je animeert de slots vanuit je hoofdanimator en de component geeft de waarden door. Zo stuur je doorgaans onderliggende Animators aan.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Velden
+
+| Naam | Type | Beschrijving |
+|------|------|--------------|
+| `animatorParameter01` ... `animatorParameter16` | `float` | Geanimeerde slots, één per item in `animators`. |
+| `animators` | `List<Animator>` | Animator die door het slot wordt aangestuurd. De CCK beperkt de lijst in `OnValidate` tot 16 items. |
+| `animatorParameters` | `List<string>` | Parameternaam per slot. Bij `-none-` of een lege naam wordt het slot overgeslagen. De lijst blijft even lang als `animators`. |
+| `animatorParameterType` | `List<int>` | Parametertype per slot. De editor vult het in op basis van de controller van de aangestuurde Animator. `0` is Float, `1` is Int (afgerond met `Mathf.RoundToInt`), `2` is Bool (`value > 0.5`) en `3` is Trigger (vuurt als `value > 0.5`). `-1` geeft aan dat het slot ongeldig is. |
+
+## Gedrag
+
+Het spel controleert alle slots in zowel `Update` als `OnDidApplyAnimationProperties`. Het schrijft een waarde alleen als die verschilt van de laatst toegepaste waarde voor dat slot. Het spel slaat een slot over als de Animator ontbreekt, uitstaat of geen controller heeft, of als de parameternaam leeg is of op `-none-` staat.
+
+Als het doel de Animator van de lokale avatar is, gaat de waarde via `PlayerSetup.Instance.AnimatorManager.SetParameter` en behandelt het spel die zoals elke andere avatarparameter. Voor elke andere Animator schrijft het spel rechtstreeks met `SetFloat`, `SetInteger`, `SetBool` of `SetTrigger`. Bij die andere Animators slaat het spel Float en Int over als een animatiecurve de parameter aanstuurt (`IsParameterControlledByCurve`).
+
+## Zie ook
+
+Zie [CVR Parameter Stream](cvr-parameter-stream) en [CVR Texture Property Parser](cvr-texture-property-parser).
+
+## Bron
+
+`ABI.CCK.Components.CVRAnimatorDriver` in `Assembly-CSharp.dll`.

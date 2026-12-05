@@ -1,0 +1,59 @@
+---
+title: "CVR Mirror"
+description: "Spiegelkomponente mit Einstellungen für Auflösung, gespiegelte Layer, übersprungene Frames, Occlusion Culling und das Abschalten von Lichtquellen pro Pixel."
+tags: [cck, components, rendering, worlds]
+source: "CVRMirror (Assembly-CSharp.dll)"
+sourceHash: "0735d6245a67"
+---
+
+CVR Mirror rendert eine ebene Spiegelung auf das Mesh, auf dem die Komponente sitzt. Verwende eines der Spiegel-Prefabs aus dem CCK oder klicke im Inspector auf **Setup Mirror**. Wähle dann, welche Layer der Spiegel zeigt.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Einrichtung
+
+Der Spiegel braucht einen `MeshRenderer` und einen `MeshFilter` am selben Spielobjekt. Fehlt eine der beiden Komponenten, deaktiviert der Inspector den Spiegel und bietet dir zwei Schaltflächen an.
+
+| Schaltfläche | Ergebnis |
+|-------------------------|--------|
+| **Setup Mirror** | Fügt ein Quad mit dem Material `Mirror` hinzu und skaliert ein Objekt mit Einheitsgröße auf 3 mal 2. Der Spiegel zeigt Spieler und Welt (Layermaske `3841`) und verwendet die Skybox als Hintergrund. |
+| **Setup Cutout Mirror** | Richtet den Spiegel genauso ein, verwendet aber das Material `Mirror_Cutout`. Der Spiegel rendert nur Spieler (`3840`) vor einem transparenten Hintergrund. |
+
+Die weiße Seite des Quads spiegelt. Im Editor wird bei jedem Material, das den Shader `FX/MirrorReflection` oder `Alpha Blend Interactive/MirrorReflection` nutzt, der integrierte Spiegel-Shader eingesetzt.
+
+## Felder
+
+| Name | Typ | Standardwert | Beschreibung |
+|--------------------------|--------------------|-----------------|-------------|
+| `m_DisablePixelLights` | `bool` | `true` | Schaltet Echtzeitlichtquellen mit Beleuchtung pro Pixel aus, während die Spiegelung gerendert wird. |
+| `m_TextureSize` | `int` | `4096` | Maximale Größe der Spiegeltextur. Die Bildschirmgröße und die Einstellung **max mirror resolution** des Betrachters begrenzen sie zusätzlich. |
+| `m_ReflectLayers` | `LayerMask` | Everything | Layer, die die Spiegelkamera rendert. **Reflect Players** setzt `PlayerLocal`, `PlayerClone`, `PlayerNetwork` und `MirrorReflection`. **Reflect Players & World** setzt zusätzlich `Default`. |
+| `m_UseOcclusionCulling` | `bool` | `false` (CCK) | Aktiviert Unitys Occlusion Culling für die Spiegelkamera. Bei älteren Spiegeln bleibt es immer aus. |
+| `m_ClearFlags` | `MirrorClearFlags` | `Skybox` | `Skybox` (1) oder `Color` (2). |
+| `m_CustomSkybox` | `Material` | keine | Skybox für den Modus `Skybox`. Ist das Feld leer, bleibt die eigene Skybox-Komponente der Spiegelkamera deaktiviert. |
+| `m_CustomColor` | `Color` | `(19, 30, 47)` | Hintergrund im Modus `Color`. Verwende für Cutout-Spiegel eine vollständig transparente Farbe. |
+| `m_ClipPlaneOffset` | `float` | `0.001` | Verschiebt die Clipping-Ebene der Spiegelung von der Oberfläche weg. |
+| `m_framesNeededToUpdate` | `int` | `0` | Abstand in Frames zwischen zwei Aktualisierungen. Bei `0` oder `1` rendert der Spiegel jeden Frame, bei `2` jeden zweiten und so weiter. |
+| `m_ignoreLegacyBehaviour` | `bool` | `true` bei neuen Komponenten | Ist die Option aus, gilt der Spiegel als älterer Spiegel (siehe unten). Bei neu hinzugefügten Spiegeln ist sie an. |
+
+## Ältere Spiegel
+
+Bei Spiegeln aus älteren Inhalten ist `m_ignoreLegacyBehaviour` aus. Bei `Start` schaltet das Spiel für diese Spiegel Occlusion Culling aus und setzt den Abstand der Clipping-Ebene auf `0.001` zurück. Es entfernt die Layer `UI` (5) und `CVRReserved3` (15) aus der Layermaske und schaltet `PlayerLocal` (8), `PlayerClone` (9) und `PlayerNetwork` (10) ein.
+
+Der Inspector zeigt bei diesen Spiegeln den Hinweis **Legacy** und die Schaltfläche **Upgrade**. Das Upgrade wendet dieselben Layer-Änderungen einmalig an und aktiviert `m_ignoreLegacyBehaviour`. Anschließend kannst du die Layer frei einstellen.
+
+## Verhalten zur Laufzeit
+
+Spiegel in Welten landen auf Layer `14` (`CVRReserved2`). Das Spiel entfernt diesen Layer aus ihrer Layermaske, damit sich Spiegel nicht gegenseitig spiegeln. Der Spiegel für die Ganzkörperkalibrierung verwendet Layer `15`. Ein Spiegel rendert nur für Kameras, die seinen Layer sehen, und nur solange sein Renderer und Material aktiv sind.
+
+Die Spiegelung wird pro Auge in eine temporäre `ARGBHalf`-Textur gerendert. Die Texturen sind als `_ReflectionTexLeft` und `_ReflectionTexRight` gebunden. Ohne Stereodarstellung entfällt das rechte Auge. MSAA richtet sich nach der Einstellung **mirror MSAA** des Betrachters. Bei `0` gelten die Einstellungen der Zieltextur der Kamera oder die Qualitätseinstellungen des Projekts. Ändert sich die Spiegelauflösung oder die MSAA-Einstellung, werden die Texturen neu angelegt.
+
+Der Spiegel meldet sich auch beim System für Augenbewegungen an. Dadurch können Avatare Spieler ansehen, die sie im Spiegel sehen. Der CCK-Inspector warnt dich, wenn ein Spiegel mit aktuellem Verhalten den Layer `Camera Only` (12) spiegelt.
+
+## Siehe auch
+
+Siehe [CVR Camera Helper](cvr-camera-helper) und [CVR Skybox Manipulator](cvr-skybox-manipulator).
+
+## Quelle
+
+`CVRMirror` in `Assembly-CSharp.dll` und `ABI.CCK.Components.CCK_CVRMirrorEditor` in `Assembly-CSharp-Editor.dll`.

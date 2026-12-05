@@ -1,0 +1,58 @@
+---
+title: "CVR Haptic Zone"
+description: "Volumen de activación cuyos eventos de entrada, permanencia y salida controlan un CVR Haptic Area Chest."
+tags: [cck, components, haptics, worlds]
+source: "ABI.CCK.Components.CVRHapticZone (Assembly-CSharp.dll)"
+sourceHash: "b269a88031cb"
+---
+
+CVR Haptic Zone crea un volumen de activación en forma de caja o esfera en tu mundo. Cuando el [CVR Haptic Area Chest](cvr-haptic-area-chest) de un jugador entra, permanece dentro o sale de la zona, el chaleco vibra.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Campos
+
+### Forma
+
+| Campo | Tipo | Valor predeterminado | Descripción |
+|-------|------|----------------------|-------------|
+| `triggerForm` | `TriggerForm` | `Box` | `Box` (1) o `Sphere` (2). |
+| `center` | `Vector3` | `(0, 0, 0)` | Centro del activador en el espacio local. |
+| `bounds` | `Vector3` | `(1, 1, 1)` | Tamaño de la caja. En una esfera, `bounds.x` es el radio. |
+
+### Eventos
+
+| Campo | Tipo | Valor predeterminado | Descripción |
+|-------|------|----------------------|-------------|
+| `enableOnEnter` | `bool` | `false` | Dispara el evento cuando el torso entra en la zona. |
+| `onEnterIntensity` | `float` | `0.2` | Valor que reciben los 40 puntos del torso al entrar. |
+| `enableOnStay` | `bool` | `false` | Dispara el evento mientras el torso permanece en la zona. |
+| `onStayIntensity` | `float` | `0.2` | Valor que reciben los puntos del torso que están dentro de la zona. |
+| `onStayTiming` | `TriggerTiming` | `continuous` | `once` (1), `continuous` (2) o `random` (3). |
+| `onStayChance` | `float` | `0.1` | En modo `random`, probabilidad de que se aplique el evento de permanencia en cada paso de física (de 0 a 1). |
+| `enableOnExit` | `bool` | `false` | Dispara el evento cuando el torso sale de la zona. |
+| `onExitIntensity` | `float` | `0.2` | Valor que reciben los 40 puntos del torso al salir. |
+
+### TriggerTiming
+
+| Valor | Comportamiento |
+|-------|----------------|
+| `once` | Aplica la intensidad de permanencia a todos los puntos una sola vez, cuando el torso entra en la zona. |
+| `continuous` | Aplica la intensidad de permanencia en cada paso de física mientras el torso está dentro. |
+| `random` | Solo aplica la intensidad en los pasos en que el valor obtenido al azar es menor que `onStayChance`. |
+
+Por defecto, la simulación física avanza 50 pasos por segundo y el valor de cada punto del torso disminuye en `0.05` por paso. Una zona continua mantiene una vibración constante. Si el evento solo se dispara una vez, la vibración se desvanece.
+
+## Comportamiento
+
+En `Start`, si el GameObject todavía no tiene colisionador, el juego añade un `BoxCollider` o `SphereCollider` como activador a partir de `center` y `bounds`. Guarda el resultado en `collider`, un campo que solo se usa durante la ejecución. El componente del torso usa ese colisionador para comprobar qué puntos permanecen en la zona. Deja que la zona cree su propio colisionador.
+
+En el editor, la zona dibuja un gizmo amarillo con el contorno de la caja o la esfera.
+
+## Véase también
+
+Consulta [CVR Haptic Area Chest](cvr-haptic-area-chest) y [CVR Pointer](cvr-pointer).
+
+## Código fuente
+
+`ABI.CCK.Components.CVRHapticZone` en `Assembly-CSharp.dll`.

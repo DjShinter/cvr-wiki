@@ -1,0 +1,33 @@
+---
+title: "CVR Animator Driver"
+description: "Escreve até 16 parâmetros do Animator a partir de slots animados do tipo float, permitindo que o Animator principal controle um ou mais Animators."
+source: "ABI.CCK.Components.CVRAnimatorDriver (Assembly-CSharp.dll)"
+sourceHash: "ce556e963f80"
+---
+
+O CVR Animator Driver copia valores de 16 slots do tipo float para parâmetros de outros [Animators](https://docs.unity3d.com/ScriptReference/Animator.html). Você anima os slots no Animator principal e o componente repassa os valores. Essa é a forma mais comum de controlar Animators secundários.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Campos
+
+| Nome | Tipo | Descrição |
+|-------------------------|------------------|-------------|
+| `animatorParameter01` ... `animatorParameter16` | `float` | Slots animados, um por entrada em `animators`. |
+| `animators` | `List<Animator>` | Animator de destino de cada slot. O CCK limita a lista a 16 entradas em `OnValidate`. |
+| `animatorParameters` | `List<string>` | Nome do parâmetro de cada slot. Se estiver vazio ou for `-none-`, o componente ignora o slot. A lista tem o mesmo tamanho que `animators`. |
+| `animatorParameterType` | `List<int>` | Tipo de parâmetro de cada slot, preenchido pelo editor com base no controlador do Animator de destino. `0` Float, `1` Int (arredondado com `Mathf.RoundToInt`), `2` Bool (`value > 0.5`) e `3` Trigger (disparado quando `value > 0.5`). `-1` indica um slot inválido. |
+
+## Comportamento
+
+O jogo verifica cada slot em `Update` e em `OnDidApplyAnimationProperties`. Só escreve um valor quando ele é diferente do último aplicado ao slot. O jogo ignora o slot se o Animator estiver ausente, desativado ou sem controlador, ou se o nome do parâmetro estiver vazio ou for `-none-`.
+
+Se o destino for o Animator do avatar do jogador local, o valor passa por `PlayerSetup.Instance.AnimatorManager.SetParameter` e segue as mesmas regras dos outros parâmetros do avatar. Nos demais Animators, o jogo escreve diretamente com `SetFloat`, `SetInteger`, `SetBool` ou `SetTrigger`. Neles, se uma curva de animação controlar um parâmetro Float ou Int, o jogo ignora a escrita nesse parâmetro (`IsParameterControlledByCurve`).
+
+## Veja também
+
+Veja [CVR Parameter Stream](cvr-parameter-stream) e [CVR Texture Property Parser](cvr-texture-property-parser).
+
+## Código-fonte
+
+`ABI.CCK.Components.CVRAnimatorDriver` em `Assembly-CSharp.dll`.

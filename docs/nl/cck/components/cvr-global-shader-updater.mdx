@@ -1,0 +1,56 @@
+---
+title: "CVR Global Shader Updater"
+description: "Stelt globale shadereigenschappen in die elke shader in je wereld kan uitlezen, met vier vectoren en één rendertextuur."
+tags: [cck, components, rendering, shaders]
+source: "ABI.CCK.Components.CVRGlobalShaderUpdater (Assembly-CSharp.dll)"
+sourceHash: "47c12b68a13a"
+---
+
+Global Shader Updater maakt vier animeerbare globale `Vector4`-waarden beschikbaar (`CVR_CCK_Global_1` tot en met `_4`). Je kunt ook één globale rendertextuur opgeven onder een naam die je zelf kiest. Elke shader kan die waarden uitlezen.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Velden
+
+| Naam | Type | Standaard | Beschrijving |
+|------|------|-----------|--------------|
+| `updateValues` | `bool` | `true` | Als dit aanstaat, probeert de component gewijzigde vectoren als globale waarden te schrijven zodra een animatie de component bijwerkt. De huidige build van het spel weigert die schrijfacties. Zie [Toegestane namen voor globale eigenschappen](#allowed-global-names). |
+| `CVR_CCK_Global_1` | `Vector4` | `(0, 0, 0, 0)` | Globale vector `CVR_CCK_Global_1`. |
+| `CVR_CCK_Global_2` | `Vector4` | `(0, 0, 0, 0)` | Globale vector `CVR_CCK_Global_2`. |
+| `CVR_CCK_Global_3` | `Vector4` | `(0, 0, 0, 0)` | Globale vector `CVR_CCK_Global_3`. |
+| `CVR_CCK_Global_4` | `Vector4` | `(0, 0, 0, 0)` | Globale vector `CVR_CCK_Global_4`. |
+| `updateTexture` | `bool` | `false` | Als dit aanstaat, wordt `renderTexture` elk frame als globale textuur gebonden. |
+| `renderTexture` | `RenderTexture` | geen | Textuur die je globaal beschikbaar wilt maken. |
+| `propertyName` | `string` | leeg | Naam waaronder shaders de globale textuur uitlezen. Laat dit veld leeg om de textuur over te slaan. |
+
+## Gedrag
+
+De vectoren worden alleen vanuit `OnDidApplyAnimationProperties` doorgegeven. Stuur ze dus aan met een animatie of met een script dat een animatie-update uitvoert. De component schrijft een vector alleen als de waarde sinds de vorige schrijfactie is veranderd.
+
+De textuur wordt beheerd door de texture-parsermanager van het spel. De component meldt zich bij `Start` aan en meldt zich bij verwijdering weer af. Elk frame bindt de manager `renderTexture` aan de globale eigenschap van elke actieve updater met `updateTexture` aan en een geldige naam. Gebruiken meerdere updaters dezelfde naam, dan krijgt de eerste elk frame voorrang. Bij verwijdering van de component laat het spel de laatst gebonden textuur staan totdat iets anders die overschrijft.
+
+## Toegestane namen voor globale eigenschappen [#allowed-global-names]
+
+Het spel controleert schrijfacties naar globale shadereigenschappen en laat alleen namen door die vooraf zijn geregistreerd. Welke namen zijn toegestaan, hangt af van de branch. Op de public-branch is elke naam toegestaan zolang die niet leeg is. Daar werkt de textuur dus met elke naam die je in `propertyName` invult. Op de branches public-scripting en public-nightly moet de naam met een van de onderstaande voorvoegsels beginnen. Bij elke andere naam weigert het spel de schrijfactie en verschijnt de waarschuwing `[ShaderGlobals] Rejected set` in het logbestand.
+
+```text
+_CVR_CCK  _AudioTexture  _VideoTexture  _Udon  _IsAVProInput
+```
+
+Kies voor de textuur bijvoorbeeld `_CVR_CCK_MyTexture`. Die naam werkt op elke branch.
+
+:::caution[The vector globals are never written]
+De component zoekt zijn vier globale vectoren `CVR_CCK_Global_1` tot en met `_4` rechtstreeks op via Unity. Omdat de namen niet worden geregistreerd, weigert het spel op alle huidige branches elke schrijfactie naar die vectoren, ongeacht de naam. Daardoor zie je in je shader tijdens het spelen geen wijzigingen aan deze vectoren. De globale textuur wordt wel geregistreerd en blijft werken.
+:::
+
+## Lua
+
+Lua krijgt via een scriptwrapper (`ScriptedCVRGlobalShaderUpdater`) toegang tot de vectoren en velden. Een script mag alleen naar de eigen content schrijven.
+
+## Zie ook
+
+Zie [CVR Global Material Property Updater](cvr-global-material-property-updater), [CVR Texture Property Parser](cvr-texture-property-parser) en [CVR Material Driver](cvr-material-driver).
+
+## Bron
+
+`ABI.CCK.Components.CVRGlobalShaderUpdater`, `ABI_RC.Core.InteractionSystem.CVRTexturePropertyParserManager` en `ABI_RC.Core.CVRShaderGlobals` in `Assembly-CSharp.dll`.

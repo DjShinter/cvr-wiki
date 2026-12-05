@@ -1,0 +1,38 @@
+---
+title: "CVR Nav Controller"
+description: "Conduz um NavMeshAgent do Unity até um alvo escolhido ou ao longo de uma rota de patrulha."
+source: "ABI.CCK.Components.CVRNavController (Assembly-CSharp.dll)"
+sourceHash: "ad071e3e4495"
+---
+
+O CVR Nav Controller define o destino de um [NavMeshAgent](https://docs.unity3d.com/ScriptReference/AI.NavMeshAgent.html) a cada quadro. Você pode enviar o agente a um alvo específico ou fazê-lo percorrer uma sequência de pontos de patrulha em loop.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Campos
+
+| Nome | Tipo | Padrão | Descrição |
+|---|---|---|---|
+| `navMeshAgent` | `NavMeshAgent` | | Agente que o componente controla. Enquanto o campo estiver vazio, o componente fica inativo. |
+| `navTargetList` | `Transform[]` | | Alvos até os quais o agente pode navegar. |
+| `navTargetIndex` | `int` | `0` | Índice do alvo atual em `navTargetList`. |
+| `patrolPoints` | `Transform[]` | | Pontos de patrulha que o agente visita em ordem. |
+| `patrolPointIndex` | `int` | `0` | Índice do ponto de patrulha atual. Avança sozinho durante a patrulha e você também pode defini-lo. |
+| `patrolPointCheckDistance` | `float` | `0.5` | Distância máxima em metros para o ponto de patrulha contar como alcançado. |
+| `patrolEnabled` | `bool` | `false` | Ativa o modo de patrulha. Nesse modo, o componente ignora `navTargetList`. |
+
+## Comportamento
+
+Com Patrol Enabled ativado, cada `Update` define o destino como `patrolPoints[patrolPointIndex]`. Quando o próprio transform do CVR Nav Controller fica a uma distância de até `patrolPointCheckDistance` desse ponto, o índice avança. Depois do último ponto, volta a `0`. Como a distância é medida a partir do transform do controlador, coloque o componente no GameObject do agente.
+
+Com a patrulha desativada, o destino é `navTargetList[navTargetIndex]`. Esse índice só muda quando você o altera por meio de uma animação, de um [CVR Interactable](cvr-interactable) ou de um script.
+
+Se o índice atual estiver fora dos limites da lista ou apontar para uma entrada vazia, o destino fica como está naquele quadro. No modo de patrulha, o índice também para de avançar. Preencha todos os slots das duas listas.
+
+## Veja também
+
+Veja [CVR Movement Driver](cvr-movement-driver) e [CVR Parameter Stream](cvr-parameter-stream).
+
+## Código-fonte
+
+`ABI.CCK.Components.CVRNavController` em `Assembly-CSharp.dll`.

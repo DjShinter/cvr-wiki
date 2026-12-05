@@ -1,0 +1,157 @@
+---
+title: "コンポーネントリファレンス"
+description: "CCK 4.0.3 の全 CVR コンポーネントを用途別にまとめ、使用できるコンテンツの種類と非推奨かどうかを示します。"
+tags: [cck, components, reference]
+sourceHash: "fa88a4dfb204"
+---
+
+Content Creation Kit（CCK 4.0.3）の全コンポーネントを用途別にまとめています。名前から各コンポーネントの詳細ページを開けます。「使用可能な範囲」列は、ゲームのコンテンツフィルターに基づいています。その種類のコンテンツで許可されていないコンポーネントは読み込み時に取り除かれるため、エディターでは動いてもゲーム内では動作しません。
+
+<Aside type="tip" title="最初に追加するコンポーネント">
+アバター、ワールド、プロップを初めて設定する場合は、まず対応する基本コンポーネントの `CVRAvatar`、`CVRWorld`、`CVRSpawnable` を追加してください。それぞれのコンテンツに必須で、ほかに必要なものも取り込みます。
+</Aside>
+
+「使用可能な範囲」には、アバター、ローカルアバター（自分が着用しているアバターのみ）、プロップ、ワールドが表示されます。「使用不可」のコンポーネントはゲームが読み込み時に取り除き、「エディター専用」のコンポーネントは CCK がビルド時に取り除きます。
+
+## 基本
+
+| コンポーネント | 使用可能な範囲 | 用途 |
+|-----------|------------|---------|
+| [CVR Avatar](cvr-avatar) | アバターのルート | アバターのルートです。視点と音声の位置、ビジーム、まばたき、Advanced Avatar Settings を設定します。 |
+| [CVR World](cvr-world) | ワールド | ワールドのルートです。スポーン地点、リスポーン高度、参照カメラ、ワールドのルールを設定します。 |
+| [CVR Spawnable](cvr-spawnable) | プロップのルート、ワールド | プロップのルートです。同期値、子の同期に使う Transform、ネットワークの設定を管理します。 |
+| [CVR Asset Info](cvr-asset-info) | アバター、プロップ、ワールド | アップロードしたコンテンツと登録情報を結び付ける GUID を持ちます。CCK では非推奨と表示されますが、引き続き必須です。 |
+| [CVR Data Store](data-store) | アバター、プロップ、ワールド | 型のあるキーと値の組を Inspector で設定し、実行時に読み取れます。 |
+| [CVR Builder Spawnable](cvr-builder-spawnable) | 使用不可 | ビルダーモード向けの非推奨のスポーン可能なアイテムです。 |
+| [CVR World Modifiers](cvr-world-modifiers) | 使用不可 | 旧式のコンポーネントです。メニューには表示されず、ゲームも読み込みません。 |
+
+## インタラクション
+
+| コンポーネント | 使用可能な範囲 | 用途 |
+|-----------|------------|---------|
+| [CVR Pointer](cvr-pointer) | アバター、プロップ、ワールド | トリガーや CVR Interactable、コンタクトに使う操作用ポインターです。 |
+| [CVR Interactable](cvr-interactable) | プロップ、ワールド | つかむ、ぶつかる、ポインターを合わせる、入力する、タイマーが切れるといった操作や条件をトリガーにして、アクションを実行します。 |
+| [CVR Pickup Object](cvr-pickup-object) | プロップ、ワールド | オブジェクトをつかめるようにします。グリップの種類や横取り防止、スナップを設定できます。 |
+| [CVR Attachment](cvr-attachment) | プロップ、ワールド | オブジェクトをボーン、トラッカー、スナップポイントに取り付けます。 |
+| [CVR Snapping Point](cvr-snapping-point) | ローカルアバター、プロップ、ワールド | つかめるオブジェクトや取り付けたオブジェクトをスナップさせる位置です。 |
+| [CVR Content Placard](cvr-content-placard) | ワールド | ワールド内にアバター、プロップ、ワールド、グループ、プロフィールのカードを表示します。4.0.2 で追加されました。 |
+| [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) | ワールド | 非推奨です。CVR Content Placard を使ってください。 |
+| [Spawnable Pickup Marker](spawnable-pickup-marker) | ワールド | 非推奨です。CVR Content Placard を使ってください。 |
+| [CVR Portal Marker](cvr-portal-marker) | ワールド | GUID で指定した別のワールドへのポータルをスポーンします。 |
+| [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) | プロップ、ワールド | 入力欄に対して CVR のキーボードを開くかどうかを制御します。 |
+| [CVR Canvas Wrapper](cvr-canvas-wrapper) | プロップ、ワールド | ワールド空間の UI キャンバスに、操作できる距離とコライダーを設定します。 |
+
+## アニメーションと状態
+
+| コンポーネント | 使用可能な範囲 | 用途 |
+|-----------|------------|---------|
+| [CVR Animator Driver](cvr-animator-driver) | アバター、プロップ、ワールド | アニメーションで値が変わるスロットから、最大 16 個の Animator パラメーターに値を書き込みます。 |
+| [CVR Parameter Stream](cvr-parameter-stream) | ローカルアバター、プロップ、ワールド | ゲームの状態を Animator パラメーター、カスタムの浮動小数点値、変数バッファーに連続して書き込みます。 |
+| [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) | ローカルアバター | ポインターの進入時、滞在時、退出時にアバターのパラメーターを変更します。 |
+| [CVR Spawnable Trigger](cvr-spawnable-trigger) | プロップ、ワールド | トリガーイベントに応じてプロップの同期値を変更します。 |
+| [CVR Toggle State Trigger](cvr-toggle-state-trigger) | ローカルアバター | ポインターの進入時にアバターのトグル状態を切り替えます。 |
+| [CVR Advanced Avatar Settings Pointer](cvr-advanced-avatar-settings-pointer) | アバター、プロップ、ワールド | CVR Pointer の旧式の派生クラスです。メニューには表示されません。 |
+| [CVR Toggle State Pointer](cvr-toggle-state-pointer) | アバター、プロップ、ワールド | CVR Pointer の旧式の派生クラスです。メニューには表示されません。 |
+| [CVR Advanced Avatar Settings Trigger Helper](cvr-advanced-avatar-settings-trigger-helper) | 使用不可 | 非推奨の補助コンポーネントです。処理はありません。 |
+| [CVR Action](cvr-action) | 使用不可 | 非推奨で、機能は実装されていません。 |
+| [CVR Translatable](cvr-translatable) | 使用不可 | 言語に応じてテキスト、音声、オブジェクトを切り替えるためのコンポーネントです。ゲームでは読み込み時に取り除かれます。 |
+| [CVR Timeline Sync](cvr-timeline-sync) | 使用不可 | 処理を持たない旧式のコンポーネントです。 |
+
+## スクリプティング
+
+| コンポーネント | 使用可能な範囲 | 用途 |
+|-----------|------------|---------|
+| [CVR Lua Client Behaviour](cvr-lua-client-behaviour) | アバター、プロップ、ワールド | クライアント上で Lua スクリプトを実行します。 |
+| [CVR Variable Buffer](cvr-variable-buffer) | ワールド | CVR Interactable、パラメーターストリーム、スクリプト間で浮動小数点値を 1 つ共有します。 |
+
+## 音声
+
+| コンポーネント | 使用可能な範囲 | 用途 |
+|-----------|------------|---------|
+| [CVR Audio Driver](cvr-audio-driver) | アバター、プロップ、ワールド | 1 つの AudioSource で再生するオーディオクリップを切り替えます。 |
+| [CVR Audio Material Parser](cvr-audio-material-parser) | ワールド | 音声のスペクトルや出力データをシェーダーのパラメーターに書き込みます。 |
+| [CVR Particle Sound](cvr-particle-sound) | アバター、プロップ、ワールド | パーティクルの発生時や消滅時にオーディオクリップを再生します。 |
+
+## レンダリングとマテリアル
+
+| コンポーネント | 使用可能な範囲 | 用途 |
+|-----------|------------|---------|
+| [CVR Render Controller](cvr-render-controller) | アバター、プロップ | ブリット処理とマテリアルへのデータ供給を毎フレーム順番に実行します。 |
+| [CVR Material Data Provider](cvr-material-data-provider) | アバター、プロップ | 行列、メッシュバッファー、レンダーテクスチャをシェーダーに渡します。 |
+| [CVR Blitter](cvr-blitter) | アバター、プロップ、ワールド | マテリアルを通して毎フレームブリットします。複数のターゲットに出力できるモードもあります。 |
+| [CVR Blitter Controller](cvr-blitter-controller) | アバター、プロップ、ワールド | 複数のブリット処理を決まった順序で実行します。 |
+| [CVR Material Driver](cvr-material-driver) | アバター、プロップ、ワールド | アニメーションで制御できるスロットからマテリアルのプロパティに値を設定します。 |
+| [CVR Material Updater](cvr-material-updater) | アバター、プロップ、ワールド | 速度と角速度をレンダラーのマテリアルに書き込みます。 |
+| [CVR Global Material Property Updater](cvr-global-material-property-updater) | プロップ、ワールド | 共有マテリアルアセットのプロパティに値を書き込みます。 |
+| [CVR Global Shader Updater](cvr-global-shader-updater) | ワールド | グローバルなシェーダーのベクトルとレンダーテクスチャを設定します。 |
+| [CVR Texture Property Parser](cvr-texture-property-parser) | アバター、プロップ、ワールド | ピクセルのチャンネル値を読み取り、コンポーネントのプロパティに書き込みます。 |
+| [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) | アバター、プロップ、ワールド | CustomRenderTexture を毎フレーム更新します。 |
+| [CVR GI Material Updater](cvr-gi-material-updater) | ワールド | 発光するレンダラーのリアルタイム GI を更新します。 |
+| [CVR Skybox Manipulator](cvr-skybox-manipulator) | アバター、プロップ、ワールド | カメラごとにスカイボックスのマテリアル、メッシュ、原点を指定できます。 |
+| [CVR Mirror](cvr-mirror) | ワールド | 解像度、レイヤー、カリングを設定できる鏡です。 |
+| [CVR LTCGI Adapter](cvr-ltcgi-adapter) | ワールド | ワールドで LTCGI を使えるようにします。 |
+| [CVR Line Renderer Helper](cvr-line-renderer-helper) | アバター、プロップ、ワールド | Transform の位置から LineRenderer の各点を更新します。 |
+| [CVR Distance LOD](cvr-distance-lod) | ワールド | ローカルプレイヤーからの距離に応じてオブジェクトの有効と無効を切り替えます。 |
+| [CVR Camera Helper](cvr-camera-helper) | アバター、プロップ、ワールド | 置換シェーダーを使ってカメラのスクリーンショットを撮ります。 |
+| [Player Material Parser](player-material-parser) | アバター、プロップ、ワールド | 非推奨です。現在はプレイヤーの位置をグローバルなシェーダー配列から取得できます。 |
+
+## 物理と領域
+
+| コンポーネント | 使用可能な範囲 | 用途 |
+|-----------|------------|---------|
+| [Physics Influencer](physics-influencer) | プロップ、ワールド | Rigidbody が重力領域や流体領域の影響を受けるようにします。 |
+| [Gravity Zone](gravity-zone) | プロップ、ワールド | 指定した形状の範囲内で、プレイヤーや物理オブジェクトに独自の重力を適用します。 |
+| [Fluid Volume](fluid-volume) | プロップ、ワールド | 密度と流れを指定して、浮力が働く場所や泳げる場所を作ります。 |
+| [Force Applicator](force-applicator) | プロップ、ワールド | Rigidbody に一定の力を加えます。流体に沈んでいる間だけ力を加える設定もできます。 |
+| [CVR Shared Physics Controller](cvr-shared-physics-controller) | プロップ、ワールド | つかんでいる、取り付けている、または同期しているオブジェクトの Rigidbody の状態を調整します。 |
+| [CVR Distance Constrain](cvr-distance-constrain) | アバター、プロップ、ワールド | オブジェクトと対象との距離を指定の範囲内に保ちます。 |
+| [CVR Haptic Zone](cvr-haptic-zone) | ワールド | 胸部を振動させるトリガー領域です。 |
+| [CVR Haptic Area Chest](cvr-haptic-area-chest) | ローカルアバター、ワールド | bHaptics TactSuit X40 用の、40 点の振動ポイントを持つ胸部ハプティック領域です。 |
+| [FPR Exclusion](fpr-exclusion) | ローカルアバター | 一人称視点でボーンチェーンを表示するかどうかを切り替えます。 |
+
+## IK、移動、車両
+
+| コンポーネント | 使用可能な範囲 | 用途 |
+|-----------|------------|---------|
+| [CVR IK Angle Limit](cvr-ik-angle-limit) | プロップ | IK のボーンの傾きとねじれを制限します。 |
+| [CVR IK Hinge Limit](cvr-ik-hinge-limit) | プロップ | IK のボーンの動きを単一軸に制限します。 |
+| [CVR Leg](cvr-leg) | アバター、プロップ、ワールド | レイキャストで足の置き場所を求め、歩行を手続き的に生成します。 |
+| [CVR Movement Driver](cvr-movement-driver) | プロップ | Rigidbody を脚で歩くキャラクターや車両として動かします。 |
+| [CVR Movement Parent](cvr-movement-parent) | アバター、プロップ、ワールド | プレイヤーが乗ったまま移動できる足場です。 |
+| [CVR Nav Controller](cvr-nav-controller) | プロップ、ワールド | NavMeshAgent を目標地点に向かわせたり、巡回ルートをたどらせたりします。 |
+| [CVR Wheel Controller](cvr-wheel-controller) | プロップ、ワールド | 1 つの WheelCollider と車輪の見た目を制御します。 |
+| [CVR Wheel Hub Controller](cvr-wheel-hub-controller) | プロップ、ワールド | 車両への操作入力を、車輪のトルク、ブレーキ、操舵に変換します。 |
+
+## ネットワークとメディア
+
+| コンポーネント | 使用可能な範囲 | 用途 |
+|-----------|------------|---------|
+| [CVR Object Sync](cvr-object-sync) | ワールド | ワールド内のオブジェクトの Transform と保持状態を同期します。 |
+| [CVR Video Player](cvr-video-player) | プロップ、ワールド | プレイリストとイベントに対応した、ネットワークで同期する動画プレイヤーです。 |
+| [CVR Face Tracking](cvr-face-tracking) | アバター、プロップ、ワールド | フェイストラッキング機器の入力でブレンドシェイプを動かします。 |
+
+## ゲームプレイ
+
+| コンポーネント | 使用可能な範囲 | 用途 |
+|-----------|------------|---------|
+| [Game Instance Controller](game-instance-controller) | ワールド | チーム制のゲームモードを管理します。準備タイマー、ラウンド、終了条件を設定できます。 |
+| [Score Board Controller](score-board-controller) | ワールド | ゲームの状態を UI のテキストラベルに表示します。 |
+| [Combat System](combat-system) | ワールド | プレイヤーの体力、アーマー、シールド、リスポーン、ダメージ数値を管理します。 |
+| [Object Health](object-health) | プロップ、ワールド | オブジェクトに体力、アーマー、シールドを持たせます。 |
+| [Damage](damage) | プロップ、ワールド | コライダーやパーティクルを通じてダメージを与えます。 |
+| [CVR Damage Raycaster](cvr-damage-raycaster) | プロップ、ワールド | 生成したパーティクル 1 個につき、ダメージ判定用のレイを 1 本飛ばします。 |
+| [Gun Controller](gun-controller) | ワールド | 弾倉と射撃モードを備えた遠距離武器を作れます。 |
+| [Control Point](control-point) | ワールド | 占領地点の設定を持ちます。現在のゲームロジックではまだ使われていません。 |
+
+## 旧式とエディター専用
+
+| コンポーネント | 使用可能な範囲 | 用途 |
+|-----------|------------|---------|
+| [CCK Build Action](build-action) | エディター専用 | プラットフォームごとに、ビルド時にシーンを編集します。 |
+| [CVR Description](cvr-description) | エディター専用 | Inspector にアイコンとリンクを添えたメモを表示します。 |
+| [CVR Object Library](cvr-object-library) | 使用不可 | 旧式のオブジェクトカタログです。メニューには表示されません。 |
+| [CVR Warp Point](cvr-warp-point) | 使用不可 | 旧式のワープ地点です。メニューには表示されません。 |
+
+## ソース
+
+許可リストは `Assembly-CSharp.dll` の `ABI_RC.Core.Util.ContentFiltering.ContentProfiles` に基づいています。非推奨かどうかは、`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRComponentAttribute` にある `CVRComponent` 属性に基づいています。

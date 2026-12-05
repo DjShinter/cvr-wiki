@@ -1,0 +1,32 @@
+---
+title: "CVR Line Renderer Helper"
+description: "Sätter vertexpositionerna i en LineRenderer från en lista med transformkomponenter vid varje LateUpdate."
+tags: [cck, components, rendering]
+source: "ABI.CCK.Components.CVRLineRendererHelper (Assembly-CSharp.dll)"
+sourceHash: "f1c1b856c261"
+---
+
+CVR Line Renderer Helper kopierar positionerna från en lista med transformkomponenter till en [LineRenderer](https://docs.unity3d.com/ScriptReference/LineRenderer.html) varje bildruta. Använd den för att dra en linje mellan skelettben eller objekt som rör sig, utan att behöva skriva ett skript.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Fält
+
+| Namn | Typ | Beskrivning |
+|------|-----|-------------|
+| `lineRenderer` | `LineRenderer` | Linjen som ska uppdateras. Om fältet är tomt händer inget. |
+| `points` | `List<Transform>` | Transformkomponenter som blir linjens vertexar i listans ordning. |
+
+## Beteende
+
+Vid `Start` sätts linjens `positionCount` till antalet poster i `points`. Vid varje `LateUpdate` skrivs sedan varje ifylld post som nästa vertex. Om linjen använder lokala koordinater räknas positionen först om till renderarens lokala koordinater.
+
+Tomma poster hoppas över men räknas ändå in i `positionCount`. Därför ligger linjens sista vertexar kvar på sina tidigare positioner. Fyll i varje post eller ta bort luckorna i listan.
+
+## Se även
+
+Se [CVR Material Updater](cvr-material-updater).
+
+## Källa
+
+`ABI.CCK.Components.CVRLineRendererHelper` i `Assembly-CSharp.dll`.

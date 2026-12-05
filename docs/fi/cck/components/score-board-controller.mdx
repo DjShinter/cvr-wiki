@@ -1,0 +1,48 @@
+---
+title: "Score Board Controller"
+description: "Näyttää Game Instance Controllerin ajastimet, tilat, joukkueiden pisteet ja pelaajaluettelot Unityn käyttöliittymän Text-kentissä."
+tags: [cck, components, gameplay, ui, world]
+source: "ABI.CCK.Components.ScoreBoardController (Assembly-CSharp.dll)"
+sourceHash: "96ee2794f355"
+---
+
+Score Board Controller kytkee vanhan käyttöliittymän `Text`-kentät [Game Instance Controller](game-instance-controller) -komponenttiin. Peli kirjoittaa kenttiin kierrosajastimen, pelin tilan, joukkueiden pisteet ja pelaajaluettelot.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Kentät
+
+| Kenttä | Tyyppi | Kuvaus |
+|--------|--------|--------|
+| `gameInstanceController` | `GameInstanceController` | Tulostaulua ohjaava komponentti. |
+| `roundTimers` | `List<Text>` | Tekstikentät, jotka näyttävät kierrosajastimen muodossa `mm:ss`. |
+| `roundStatus` | `List<Text>` | Tekstikentät, jotka näyttävät pelin tilatekstin. |
+| `teamElements` | `List<ScoreBoardDisplayElementsTeam>` | Yksi merkintä joukkuetta kohden samassa järjestyksessä kuin ohjaimen `teams`-luettelossa. |
+
+Kussakin `ScoreBoardDisplayElementsTeam`-merkinnässä on seuraavat kentät.
+
+| Kenttä | Tyyppi | Kuvaus |
+|--------|--------|--------|
+| `playerLists` | `List<Text>` | Joukkueen pelaajaluettelo, jossa on yksi nimi rivillä. Valmiin pelaajan nimen edessä on `[R] `, muun pelaajan edessä `[_] `. |
+| `teamScore` | `List<Text>` | Joukkueen tämänhetkiset pisteet. |
+
+## Toiminta
+
+Tulostaulun päivityksistä vastaa ohjain. Tulostaulu lisää itsensä metodissa `Start` ohjaimen luetteloon `ScoreBoardControllers`. Sen jälkeen ohjain päivittää tekstikentät aina, kun joukkueluettelo, pisteet tai pelin tila muuttuvat.
+
+Tilateksti määräytyy arvosta `GameInstanceController.GameStates`.
+
+| Tila | Teksti |
+|------|--------|
+| `0` | `waiting for players` |
+| `5` | `ready up` |
+| `7` | `Round starting` |
+| `10` | `game in progress` |
+
+:::note
+Käytä kentissä vanhan käyttöliittymän `UnityEngine.UI.Text`-komponentteja. TextMeshPro-tekstikenttiä ei voi liittää niihin.
+:::
+
+## Katso myös
+
+Katso muut pelin asetukset sivuilta [Combat System](combat-system) ja [Control Point](control-point). Luokat ovat `ABI.CCK.Components.ScoreBoardController`, `ABI.CCK.Components.ScoreBoardDisplayElementsTeam` ja `ABI.CCK.Components.GameInstanceController` tiedostossa `Assembly-CSharp.dll`.

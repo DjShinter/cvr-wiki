@@ -1,0 +1,42 @@
+---
+title: "CVR Particle Sound"
+description: "Joue un clip audio choisi au hasard à la position d’une particule lorsqu’elle apparaît ou disparaît."
+source: "ABI.CCK.Components.CVRParticleSound (Assembly-CSharp.dll)"
+sourceHash: "616a68c44156"
+---
+
+CVR Particle Sound surveille un Particle System et joue un [Audio Clip](https://docs.unity3d.com/ScriptReference/AudioClip.html) choisi au hasard à la position de chaque particule qui apparaît ou disparaît. Utilisez-le pour faire venir le son des particules elles-mêmes, par exemple des étincelles ou des impacts.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+Le composant appartient à la catégorie de contenu filtrable `Audio`. Si le filtre de contenu d’un joueur retire l’audio, ce joueur ne l’entend pas.
+
+## Champs
+
+| Nom | Type | Valeur par défaut | Description |
+| --- | --- | --- | --- |
+| `particleSystem` | `ParticleSystem` | | Système de particules à surveiller. Obligatoire. |
+| `spawnSound` | `AudioClip[]` | | Clips parmi lesquels le composant tire au hasard pour chaque nouvelle particule. Laissez ce champ vide pour que les particules apparaissent sans son. |
+| `spawnPlaybackVolume` | `float` | `1` | Volume des sons d’apparition. |
+| `spawnAudioSourceReference` | `AudioSource` | | AudioSource facultative dont les réglages (atténuation avec la distance, mélange spatial et paramètres 3D) s’appliquent aux sons d’apparition. |
+| `minSpawnAudioPitch` | `float` | `1` | Borne inférieure du tirage aléatoire de la hauteur des sons d’apparition. |
+| `maxSpawnAudioPitch` | `float` | `1` | Borne supérieure du tirage aléatoire de la hauteur des sons d’apparition. |
+| `dieSound` | `AudioClip[]` | | Clips parmi lesquels le composant tire au hasard lorsqu’une particule disparaît. Laissez ce champ vide pour que les particules disparaissent sans son. |
+| `diePlaybackVolume` | `float` | `1` | Volume des sons de disparition. |
+| `dieAudioSourceReference` | `AudioSource` | | AudioSource de référence facultative pour les sons de disparition. |
+| `minDieAudioPitch` | `float` | `1` | Borne inférieure du tirage aléatoire de la hauteur des sons de disparition. |
+| `maxDieAudioPitch` | `float` | `1` | Borne supérieure du tirage aléatoire de la hauteur des sons de disparition. |
+
+La classe du jeu contient aussi le booléen `simulateSpeedOfSound`, qui retarde la lecture en fonction de la distance. Comme le CCK ne le sérialise pas, il reste à `false` dans tout contenu que vous envoyez.
+
+## Fonctionnement
+
+Dans `Start`, le jeu choisit le routage audio. Sous un [CVR Avatar](cvr-avatar), il utilise `Avatar`. Sous un [CVR Spawnable](cvr-spawnable), il utilise `Spawnable`, qui a la priorité si les deux composants sont présents. Dans les autres cas, il utilise `World`. Ce choix détermine la catégorie de volume et les filtres audio appliqués. Le composant se détruit ensuite si `particleSystem` n’est pas renseigné ou si le système de particules utilise le repère de simulation `Custom` sans Transform associé.
+
+À chaque `Update`, le composant compare les particules présentes à celles de l’image précédente à partir de leur graine aléatoire. Le gestionnaire des sons ponctuels du jeu joue un son d’apparition pour chaque nouvelle particule et un son de disparition pour chaque particule manquante, avec une hauteur tirée au hasard entre les bornes minimale et maximale. En repère `Local` ou `Custom`, le son est rattaché au Transform de simulation et suit les particules. En repère `World`, il est joué à une position fixe dans le monde.
+
+Vous pouvez écouter les sons en mode Play, car la méthode `Update` du CCK utilise `AudioSource.PlayClipAtPoint` dans l’éditeur. La hauteur et les sources audio de référence prennent effet uniquement en jeu. Le son peut donc différer entre l’aperçu et le contenu envoyé.
+
+## Voir aussi
+
+Le composant est `ABI.CCK.Components.CVRParticleSound` dans `Assembly-CSharp.dll`. Pour d’autres façons de piloter le son depuis votre contenu, consultez [CVR Audio Driver](cvr-audio-driver) et [CVR Audio Material Parser](cvr-audio-material-parser).

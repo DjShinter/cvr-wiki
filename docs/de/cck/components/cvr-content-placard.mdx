@@ -1,0 +1,64 @@
+---
+title: "CVR Content Placard"
+description: "Erzeugt in einer Welt eine Karte, die anhand einer GUID einen Avatar, ein Prop, eine Welt, eine Gruppe oder ein Profil anzeigt."
+tags: [cck, components, world, ui]
+source: "ABI.CCK.Components.CVRContentPlacard (Assembly-CSharp.dll)"
+sourceHash: "4b273a74650d"
+---
+
+Mit einem Content Placard platzierst du in deiner Welt eine Karte, die einen Avatar, ein Prop, eine Welt, eine Gruppe oder ein Profil anzeigt und Spielern passende Aktionen anbietet. Füge ein `CVRContentPlacard` hinzu, wähle den Inhaltstyp und füge eine GUID ein. Zur Laufzeit erzeugt das Spiel die Karte als Kind dieses Spielobjekts.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+Seit CCK 4.0.2 ersetzt die Komponente die inzwischen veralteten [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) und [Spawnable Pickup Marker](spawnable-pickup-marker). Beide Marker haben im Inspector eine Schaltfläche, mit der du sie in ein Placard umwandelst. Die Karte selbst ist ein Prefab aus dem Spiel. Dein Spielobjekt legt fest, wo sie erscheint und was sie anzeigt. Das Gizmo in der Szene zeigt, wie viel Platz die Karte einnimmt. Es ist ein magentafarbener Rahmen von 1 × 1,5 Einheiten mit dem Pivot unten in der Mitte.
+
+## Felder
+
+| Name          | Typ                  | Standardwert  | Beschreibung                                                          |
+|---------------|-----------------------|----------|----------------------------------------------------------------------|
+| `contentType` | `PlacardContentType`  | `Avatar` | Inhaltstyp, auf den sich `guid` bezieht. Das Feld heißt im Inspector Content Type. |
+| `guid`        | `string`              | leer    | GUID des Inhalts, den die Karte anzeigen soll. Bei einer ungültigen GUID zeigt der Inspector einen Fehler an. |
+
+### PlacardContentType
+
+| Wert     | Bedeutung              |
+|-----------|----------------------|
+| `Avatar`  | Ein Avatar            |
+| `Prop`    | Ein Prop (Spawnable)   |
+| `World`   | Eine Welt              |
+| `Group`   | Eine Gruppe              |
+| `Profile` | Ein Benutzerprofil       |
+
+## Öffentliche Methoden
+
+Diese Methoden sind öffentlich. Du kannst sie aus UnityEvents und Skripten aufrufen.
+
+| Methode                                                | Beschreibung                                                               |
+|-------------------------------------------------------|---------------------------------------------------------------------------|
+| `SetAvatar(string guid)`                              | Zeigt einen Avatar an. |
+| `SetProp(string guid)`                                | Zeigt ein Prop an. |
+| `SetWorld(string guid)`                               | Zeigt eine Welt an. |
+| `SetGroup(string guid)`                               | Zeigt eine Gruppe an. |
+| `SetProfile(string guid)`                             | Zeigt ein Benutzerprofil an. |
+| `TrySetContent(PlacardContentType type, string guid)` | Setzt Typ und GUID gemeinsam. Gibt `false` zurück, wenn die Änderung nicht übernommen werden kann. |
+| `Clear()`                                             | Löscht die GUID und leert die Karte. |
+| `PrimaryAction()`                                     | Führt die Hauptaktion der Karte aus, als hätte der Spieler ihre Hauptschaltfläche gedrückt. |
+| `OpenDetails()`                                       | Öffnet die Detailansicht für den angezeigten Inhalt. |
+
+## Verhalten
+
+In `Start` erzeugt das Spiel eine Instanz seines Content-Placard-Prefabs als Kind deines Spielobjekts und übernimmt anschließend `contentType` und `guid`.
+
+Solange die Karte noch den vorherigen Inhalt abruft, gibt `TrySetContent` den Wert `false` zurück und schreibt eine Warnung ins Log. Lass deshalb etwas Zeit zwischen Änderungen. Eine gültige GUID wird vor dem Speichern in Kleinbuchstaben und mit Bindestrichen geschrieben.
+
+Bleibt das Spielobjekt etwa 67 Sekunden deaktiviert, leert das Spiel die Karte, um ihre Daten freizugeben. Beim erneuten Aktivieren lädt es den Inhalt anhand des gespeicherten Typs und der GUID wieder.
+
+Im CCK sind die Methoden Editor-Stubs. Sie haben erst im Spiel eine Wirkung.
+
+## Siehe auch
+
+Siehe [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), [Spawnable Pickup Marker](spawnable-pickup-marker) und [CVR Portal Marker](cvr-portal-marker).
+
+## Quelle
+
+`ABI.CCK.Components.CVRContentPlacard` in `Assembly-CSharp.dll` und `ABI.CCK.Components.CCK_CVRContentPlacardEditor` in `Assembly-CSharp-Editor.dll`.

@@ -1,0 +1,80 @@
+---
+title: "CVR Pickup Object"
+description: "Ginagawang puwedeng hawakan ng mga manlalaro ang isang GameObject, na may settings para sa grip, pag-agaw, layo ng pag-abot, pag-snap at paghagis."
+source: "ABI.CCK.Components.CVRPickupObject (Assembly-CSharp.dll)"
+sourceHash: "754e36a74568"
+---
+
+Idagdag ang CVR Pickup Object sa anumang bagay na gusto mong mahawakan ng mga manlalaro gamit ang kamay o ang cursor sa desktop. Sa mga field nito, itinatakda mo kung sino ang puwedeng kumuha nito habang hawak ng iba, gaano ito kalayo puwedeng abutin, paano ito nakapuwesto sa kamay, saan ito nag-snap, paano ito gumagalaw habang hawak, at gaano ito kalakas maihagis.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+Kailangan ng collider sa parehong GameObject para mahawakan ang object. Sa laro, nagmamana ang component sa `Pickupable`. Sa `Awake`, nagdadagdag ito ng kinematic na `Rigidbody` na walang gravity kung wala pa nito, at ng [CVR Shared Physics Controller](cvr-shared-physics-controller) kung wala pa rin iyon.
+
+## Mga field
+
+Sa Inspector, nakapangkat ang mga field sa Rules, Grip and Snap, at Physics.
+
+### Rules
+
+| Pangalan | Type | Default | Paglalarawan |
+|---|---|---|---|
+| `autoHold` | `bool` | `false` | Mananatili sa kamay mo ang pickup kahit bitawan mo ang grab input. Kailangan mo itong sadyang bitawan. |
+| `disallowTheft` | `bool` | `false` | Hindi ito maaagaw ng ibang manlalaro habang may nakahawak dito. |
+| `disableObjectPushPull` | `bool` | `false` | Hindi mo maitutulak o mahihila ang object habang hawak mo ito. Para lang sa `Free` na grip. |
+| `maximumGrabDistance` | `float` | `5` | Pinakamalayong distansya ng pag-abot sa metro, limitado sa range na `0`-`100`. Kapag `0`, mahahawakan mo lang ito kapag malapit ka. Sa desktop, nagdadagdag ang laro ng `1.5 * playSpaceScale`. |
+
+### Grip and Snap
+
+| Pangalan | Type | Default | Paglalarawan |
+|---|---|---|---|
+| `gripType` | `GripType` | `Free` | Sa `Free` (`1`), mananatili ang object sa puwesto kung saan mo ito hinawakan at puwede mo itong paikutin, itulak o hilahin. Sa `Origin` (`2`), nag-snap ang object para pumantay ang `gripOrigin` sa kamay mo. |
+| `gripOrigin` | `Transform` | | Pose ng kamay para sa `Origin` na grip (doon lang lumalabas ang field). Sa desktop, child na may pangalang `[Desktop]` sa ilalim nito ang ginagamit para makagawa ka ng hiwalay na pose. |
+| `snappingReferences` | `List<SnappingReference>` | walang laman | Mga point sa pickup na puwedeng mag-snap sa [CVR Snapping Point](cvr-snapping-point). Bawat isa ay may `referencePoint` (`Transform`) at `allowedType` (`string`, na itinutugma sa type ng snapping point). |
+| `ikReference` | `Transform` | | Opsyonal na IK target para sa pose ng kamay habang hawak mo ang pickup. |
+
+### Physics
+
+| Pangalan | Type | Default | Paglalarawan |
+|---|---|---|---|
+| `moveMode` | `MoveMode` | `Rigidbody` | Sa `Rigidbody (Physics)`, itinatakda sa bandang dulo ng `FixedUpdate` ang velocity ng non-kinematic na body, o ang posisyon at rotation ng kinematic na body. May epekto pa rin ang ilang collision. Sa `Transform (Update)`, direktang isinusulat ang transform sa bandang dulo ng `Update` at binabalewala ang mga collision. |
+| `collisionWithPlayer` | `CollisionWithPlayer` | `DisableWhileHeldAndColliding` | `DisableWhileHeldAndColliding` (`0`), `DisableWhileHeld` (`1`) o `DontDisable` (`2`). Kinokontrol ang collision sa pagitan ng hawak na object at ng manlalaro. |
+| `throwForceMultiplier` | `float` | `1.5` | Multiplier ng lakas ng hagis pagbitaw mo sa pickup. |
+| `throwForceMinVelocity` | `float` | `1` | Minimum na velocity para gamitin ang multiplier. |
+| `updateWithPhysics` | `bool` | `true` | Lumang field na pinalitan ng `moveMode`. Binabasa lang kapag ina-upgrade ang mga lumang pickup. |
+| `version` | `int` | `1` sa mga bagong component | Bersyon ng data (`LATEST_VERSION = 1`). |
+
+### Pag-upgrade ng mga lumang pickup
+
+Parehong ina-upgrade ng CCK (sa `OnValidate`) at ng laro (sa `Start`) sa bersyon `1` ang pickup na may `version` na `0`. Kung naka-off ang `updateWithPhysics` o `Origin` ang `gripType`, nagiging `Transform` ang `moveMode`. Kung `0` ang `maximumGrabDistance`, na dati ay ibig sabihing walang limitasyon, nagiging `100` ito.
+
+### Mga field na nasa laro lang
+
+May `disableTelepathicGrab` din sa class sa laro. Hindi ito sine-serialize ng CCK kaya laging puwedeng gumamit ng telepathic grab sa mga in-upload na pickup. May `target`, `distance` (default na `9999`) at naka-cache na `point` din ang `SnappingReference` sa laro. Hindi sinusulat ng CCK ang mga field na iyon.
+
+## Paano ito gumagana
+
+True ang `CanPickup` kapag puwedeng hawakan ang pickup, active at enabled ito, at may naka-enable itong collider. Kung naka-on ang `disallowTheft`, kailangan ding walang ibang may hawak nito.
+
+Sa `Start`, sine-save ang kasalukuyang pose bilang pose sa pag-respawn. Ginagamit ang respawn height ng world (o `-100`) bilang respawn height ng pickup. Nire-reset ang pickup kapag nahulog ito sa ibaba ng taas na iyon.
+
+Sa runtime gizmo view ng laro, makikita ang grip origin bilang wireframe na hugis kamay, gaya ng gizmo sa editor.
+
+## Runtime API
+
+| Miyembro | Paglalarawan |
+|---|---|
+| `IsPickupable` | Puwede mong itakda. Kapag false, hindi na puwedeng pulutin ang object pero mananatili ito sa kamay kung may nakahawak na. |
+| `SetAutoHold(bool)` | Binabago ang `autoHold`. |
+| `ForceRelease()` | Binibitawan ang object kung hawak mo ito. |
+| `ForcePickup()` | Inilalagay ang object sa kamay mo. |
+| `SetRespawnLocation(Vector3, Quaternion)` | Pinapalitan ang pose sa pag-respawn. |
+| `SetRespawnHeight(float)` | Pinapalitan ang taas na nagsisilbing limitasyon sa pagbagsak. Kapag nahulog ang pickup sa ibaba nito, nire-reset ito. |
+| `ResetLocation()` | Ibinabalik ang pickup sa pose nito sa pag-respawn, binibitawan ito kung hawak mo, at ginagawang zero ang velocity ng non-kinematic na body. |
+| `GetTimeSinceGrabStart()` | Mga segundong lumipas mula nang magsimula ang kasalukuyang paghawak (`GrabStartTime`). |
+| `IsTelepathicGrabbed` | True habang lumilipad ang object papunta sa kamay mo. |
+| `Initialized` | True kapag tumakbo na ang `Start`. |
+
+## Kaugnay na mga page
+
+Ang code ay `ABI.CCK.Components.CVRPickupObject`, `CollisionWithPlayer` at `ABI.CCK.Components.SnappingReference` sa `Assembly-CSharp.dll`. Tingnan din ang [CVR Interactable](cvr-interactable), [CVR Spawnable](cvr-spawnable), [CVR Snapping Point](cvr-snapping-point) at [CVR Object Sync](cvr-object-sync).

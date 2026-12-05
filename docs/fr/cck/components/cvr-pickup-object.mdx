@@ -1,0 +1,80 @@
+---
+title: "CVR Pickup Object"
+description: "Rend un GameObject saisissable et permet de régler la prise en main, le vol, la portée de saisie, l’accrochage et le lancer."
+source: "ABI.CCK.Components.CVRPickupObject (Assembly-CSharp.dll)"
+sourceHash: "754e36a74568"
+---
+
+Ajoutez CVR Pickup Object aux objets que les joueurs doivent pouvoir saisir à la main ou avec le curseur en mode bureau. Ses champs déterminent qui peut prendre un objet déjà tenu, à quelle distance on peut le saisir, comment il se place dans la main, où il s’accroche, comment il se déplace lorsqu’il est tenu et avec quelle force il est lancé.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+Pour que l’objet soit saisissable, il lui faut un collider sur le même GameObject. En jeu, le composant hérite de `Pickupable`. Dans `Awake`, il ajoute un `Rigidbody` cinématique sans gravité et un [CVR Shared Physics Controller](cvr-shared-physics-controller) si ces composants sont absents.
+
+## Champs
+
+L’Inspector répartit les champs entre les sections Rules, Grip and Snap et Physics.
+
+### Rules
+
+| Nom | Type | Valeur par défaut | Description |
+| --- | --- | --- | --- |
+| `autoHold` | `bool` | `false` | Garde l’objet en main lorsque vous relâchez la commande de saisie, jusqu’à ce que vous le lâchiez explicitement. |
+| `disallowTheft` | `bool` | `false` | Empêche les autres joueurs de saisir l’objet tant que quelqu’un le tient. |
+| `disableObjectPushPull` | `bool` | `false` | Empêche de pousser ou de tirer l’objet tenu. S’applique uniquement au mode de prise `Free`. |
+| `maximumGrabDistance` | `float` | `5` | Distance maximale de saisie en mètres, bornée de `0` à `100`. Avec `0`, l’objet ne peut être saisi qu’à proximité immédiate. En mode bureau, le jeu ajoute `1.5 * playSpaceScale`. |
+
+### Grip and Snap
+
+| Nom | Type | Valeur par défaut | Description |
+| --- | --- | --- | --- |
+| `gripType` | `GripType` | `Free` | En mode `Free` (`1`), l’objet reste là où vous l’avez saisi. Vous pouvez le faire pivoter, le pousser ou le tirer. En mode `Origin` (`2`), l’objet se cale de façon à aligner `gripOrigin` sur la main. |
+| `gripOrigin` | `Transform` | | Position et orientation de la main pour la prise `Origin`. Le champ s’affiche uniquement dans ce mode. En mode bureau, le jeu utilise un enfant nommé `[Desktop]` sous ce Transform, ce qui vous permet de définir une pose propre à ce mode. |
+| `snappingReferences` | `List<SnappingReference>` | vide | Points de l’objet saisissable qui peuvent s’accrocher à un [CVR Snapping Point](cvr-snapping-point). Chacun a un `referencePoint` (`Transform`) et un `allowedType` (`string`, comparé au type du point d’accrochage). |
+| `ikReference` | `Transform` | | Cible d’IK facultative qui définit la pose de la main lorsque vous tenez l’objet. |
+
+### Physics
+
+| Nom | Type | Valeur par défaut | Description |
+| --- | --- | --- | --- |
+| `moveMode` | `MoveMode` | `Rigidbody` | `Rigidbody (Physics)` règle la vitesse d’un corps non cinématique ou la position et la rotation d’un corps cinématique vers la fin de `FixedUpdate`. Ce mode tient partiellement compte des collisions. `Transform (Update)` modifie le Transform vers la fin de `Update` et ignore les collisions. |
+| `collisionWithPlayer` | `CollisionWithPlayer` | `DisableWhileHeldAndColliding` | `DisableWhileHeldAndColliding` (`0`), `DisableWhileHeld` (`1`) ou `DontDisable` (`2`). Règle les collisions entre l’objet tenu et le joueur. |
+| `throwForceMultiplier` | `float` | `1.5` | Multiplicateur de la force du lancer au moment où vous lâchez l’objet. |
+| `throwForceMinVelocity` | `float` | `1` | Vitesse minimale à partir de laquelle le multiplicateur s’applique. |
+| `updateWithPhysics` | `bool` | `true` | Ancien champ remplacé par `moveMode`. Utilisé uniquement lors de la migration d’anciens objets saisissables. |
+| `version` | `int` | `1` sur les nouveaux composants | Version des données (`LATEST_VERSION = 1`). |
+
+### Migration des anciens objets saisissables
+
+Le CCK (dans `OnValidate`) et le jeu (dans `Start`) font passer les objets dont la `version` vaut `0` à la version `1`. Si `updateWithPhysics` était désactivé ou si `gripType` vaut `Origin`, `moveMode` passe à `Transform`. Une valeur de `maximumGrabDistance` de `0`, qui signifiait auparavant une portée illimitée, devient `100`.
+
+### Champs propres au jeu
+
+La classe du jeu contient aussi `disableTelepathicGrab`. Le CCK omet ce champ lors de la sérialisation, ce qui laisse la saisie télépathique toujours autorisée sur les objets envoyés. De même, le `SnappingReference` du jeu contient `target`, `distance` (par défaut `9999`) et un `point` conservé en cache. Le CCK n’écrit aucun de ces champs.
+
+## Fonctionnement
+
+`CanPickup` vaut vrai si l’objet est saisissable, actif et activé, et qu’il possède un collider activé. Si `disallowTheft` est activé, il faut aussi que personne d’autre ne tienne l’objet.
+
+Dans `Start`, le jeu mémorise la position et l’orientation actuelles pour la réapparition. Il utilise la hauteur de réapparition du monde (ou `-100`). Si l’objet tombe sous cette hauteur, le jeu le remet à sa position de réapparition.
+
+La vue des gizmos en jeu représente l’origine de la prise avec le même gizmo filaire en forme de main que dans l’éditeur.
+
+## API en jeu
+
+| Membre | Description |
+| --- | --- |
+| `IsPickupable` | Modifiable. Si la valeur est fausse, vous ne pouvez pas saisir l’objet. Si vous le tenez déjà, vous le gardez en main. |
+| `SetAutoHold(bool)` | Modifie `autoHold`. |
+| `ForceRelease()` | Lâche l’objet si vous le tenez. |
+| `ForcePickup()` | Place l’objet dans votre main. |
+| `SetRespawnLocation(Vector3, Quaternion)` | Remplace la position et l’orientation de réapparition. |
+| `SetRespawnHeight(float)` | Remplace la hauteur sous laquelle l’objet réapparaît. |
+| `ResetLocation()` | Replace l’objet dans sa position et son orientation de réapparition, vous le fait lâcher si vous le tenez et remet sa vitesse à zéro si le corps est non cinématique. |
+| `GetTimeSinceGrabStart()` | Nombre de secondes écoulées depuis le début de la saisie en cours (`GrabStartTime`). |
+| `IsTelepathicGrabbed` | Vaut vrai pendant que l’objet est projeté vers votre main. |
+| `Initialized` | Vaut vrai une fois `Start` exécuté. |
+
+## Voir aussi
+
+Le code se trouve dans `ABI.CCK.Components.CVRPickupObject`, `CollisionWithPlayer` et `ABI.CCK.Components.SnappingReference` dans `Assembly-CSharp.dll`. Consultez aussi [CVR Interactable](cvr-interactable), [CVR Spawnable](cvr-spawnable), [CVR Snapping Point](cvr-snapping-point) et [CVR Object Sync](cvr-object-sync).

@@ -1,0 +1,63 @@
+---
+title: "CVR Attachment"
+description: "Прикрепляет GameObject к кости аватара, трекеру или точке крепления в пределах заданного расстояния."
+source: "ABI.CCK.Components.CVRAttachment (Assembly-CSharp.dll)"
+sourceHash: "2351bf5a1b25"
+---
+
+CVR Attachment прикрепляет GameObject к кости аватара, трекеру или [CVR Snapping Point](cvr-snapping-point) в пределах заданного расстояния. Используйте этот компонент для шляп, очков и других предметов, которые должны держаться на определённой части аватара или на другом предмете. Вызывайте `Attach()` и `DeAttach()` из интерактивных объектов, событий анимации или скриптов.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+У компонента задан высокий порядок выполнения `DefaultExecutionOrder (16000)`, поэтому он обновляется после большинства операций IK и анимации.
+
+## Поля
+
+| Поле | Тип | Описание |
+|------|-----|----------|
+| Attachment Type | флаги `AttachmentType` | К чему можно прикрепить объект. Выберите любое сочетание флагов из таблицы ниже. По умолчанию ни один не выбран. |
+| Bone Type | флаги `BoneType` | Кости, доступные для крепления. Можно выбрать несколько, и тогда компонент возьмёт ближайшую. |
+| Tracker Type | флаги `TrackerType` | `MainCamera`, `RightHand`, `LeftHand`, `AdditionalTracker`. Компонент выбирает ближайший подходящий Transform. |
+| Snapping Point Types | `List<string>` | Допустимые значения `CVRSnappingPoint.type` для крепления. |
+| Max Attachment Distance | `float` | Максимальное расстояние до Transform, на котором возможно крепление. Значение `0` снимает ограничение по расстоянию. |
+| Normalize Bone Attachment | `bool` | При креплении к кости гуманоидного аватара использует `BoneCalibrationData` системы IK. Смещения позиции и поворота из Inspector переводятся в локальные координаты кости с учётом масштаба игрового пространства. Так предмет располагается одинаково на аватарах с разными пропорциями. |
+| Use Fixed Position Offset | `bool` | Задаёт смещение от точки крепления напрямую из `positionOffset`. При выключенном поле берётся текущее смещение объекта. |
+| Use Fixed Rotation Offset | `bool` | Задаёт поворот как произведение поворота точки крепления на `Quaternion.Euler(rotationOffset)`. При выключенном поле сохраняется текущий поворот объекта. |
+| Position Offset / Rotation Offset | `Vector3` | Смещения относительно кости, трекера или точки крепления. |
+| Collision With Player | `CollisionWithPlayer` | По умолчанию `DisableWhileHeld`. Значения те же, что у [CVR Pickup Object](cvr-pickup-object), а именно `DisableWhileHeldAndColliding`, `DisableWhileHeld` и `DontDisable`. |
+| On Attach / On DeAttach | `UnityEvent` | Срабатывают при прикреплении или откреплении объекта. В `Start` метод `UnityEventsHelper.DisableCallsToSelf` отключает вызовы, направленные обратно в этот же компонент. |
+
+Значения `AttachmentType` приведены в таблице.
+
+| Значение | К чему крепится объект |
+|----------|------------------------|
+| `Bone` | К кости гуманоидного аватара. |
+| `Tracker` | К камере, контроллеру или дополнительному трекеру. |
+| `SnappingPoint` | К `CVRSnappingPoint`. |
+
+При выборе цели компонент сначала проверяет `SnappingPoint`, затем `Tracker` и в последнюю очередь `Bone`.
+
+Допустимые значения `BoneType`: `Hips`, `Spine`, `Chest`, `UpperChest`, `Neck`, `Head`, `LeftUpperLeg`, `LeftLowerLeg`, `LeftFoot`, `RightUpperLeg`, `RightLowerLeg`, `RightFoot`, `LeftShoulder`, `LeftArm`, `LeftForearm`, `LeftHand`, `RightShoulder`, `RightArm`, `RightForearm`, `RightHand` и `Root` (корневой Transform аватара).
+
+## API во время выполнения
+
+| Член типа | Описание |
+|-----------|----------|
+| `Attach()` | Запрашивает крепление. Запрос обрабатывается при следующем позднем обновлении. |
+| `Attach(InteractionContext)` | Вариант для действий взаимодействия. Возвращает `bool`. |
+| `DeAttach()` | Открепляет объект, сбрасывает ссылку на Transform точки крепления и вызывает `onDeattach`. |
+| `IsAttached()` | Возвращает true, пока объект прикреплён. Для крепления к `SnappingPoint` цель также должна быть активна и включена. |
+| `ShouldSync(int depth = 0)` | `CVRSpawnable` использует этот метод, чтобы определить, отвечает ли текущий клиент за синхронизацию предмета, к которому прикреплён объект. Метод проходит по цепочке `SnappingPoint` до глубины 10. |
+| `AnimEventAttach(AnimationEvent)` / `AnimEventDeAttach(AnimationEvent)` | Методы для вызова из событий анимации. Возможность выполнения проверяет `InteractionContext.ShouldExecuteAttachment`. |
+
+Есть также четыре свойства только для чтения. Это `AttachedTransform`, `AttachedSnappingPoint`, `AttachedBone` (`HumanBodyBones?`) и `IsOnTracker`.
+
+При загрузке контента `onAttach` и `onDeattach` также проходят через игровой фильтр сериализованных событий.
+
+## См. также
+
+См. [CVR Pickup Object](cvr-pickup-object), [CVR Avatar](cvr-avatar) и [CVR Snapping Point](cvr-snapping-point).
+
+## Исходный код
+
+`ABI.CCK.Components.CVRAttachment` в `Assembly-CSharp.dll`.

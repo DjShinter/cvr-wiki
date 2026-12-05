@@ -1,0 +1,36 @@
+---
+title: "CVR Material Updater"
+description: "Skriver CVR-shaderegenskaber for hastighed og vinkelhastighed til materialet på den tilknyttede Renderer."
+tags: [cck, components, rendering, materials]
+source: "ABI.CCK.Components.CVRMaterialUpdater (Assembly-CSharp.dll)"
+sourceHash: "fd5c19284b86"
+---
+
+CVR Material Updater skriver objektets bevægelse til to shadervektorer, `_CVR_Velocity` og `_CVR_Angular_Velocity`, på Renderer-komponenten på samme GameObject. Brug komponenten, når en shader skal reagere på bevægelse.
+
+<Badge text="Tilladt på avatarer, props og i verdener" variant="success" />
+
+I `Start` leder komponenten efter en [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) på sit eget GameObject. Komponenten gør kun noget, hvis den finder en.
+
+## Felter
+
+| Navn | Type | Standardværdi | Beskrivelse |
+|---|---|---|---|
+| `updateType` | `UpdateType` | `Update` | `Update` (0) kører pr. billede og dividerer med `Time.deltaTime`. `FixedUpdate` (1) kører pr. fysiktrin og dividerer med `Time.fixedDeltaTime`. |
+
+## Shaderegenskaber
+
+| Egenskab | Værdi |
+|---|---|
+| `_CVR_Velocity` | `(lastPosition - position) / deltaTime` i verdensenheder pr. sekund. Læg mærke til fortegnet. Vektoren peger fra den aktuelle position tilbage mod den forrige. |
+| `_CVR_Angular_Velocity` | Ændringen i `rotation.eulerAngles` siden sidste opdatering, målt i grader uden at dividere med tiden. Når en Euler-vinkel går hele vejen rundt, f.eks. fra 359 til 0, ses det som et stort spring. |
+
+Komponenten skriver begge værdier med `Renderer.material.SetVector`, så Renderer-komponenten får sin egen materialeinstans. Deklarér dem som `float4`-egenskaber i din shader. Ved første opdatering bruges koordinatsystemets nulpunkt som forrige position, så du kan få en stor værdi, lige efter at objektet er spawnet.
+
+## Relaterede sider
+
+Se [CVR Material Driver](cvr-material-driver) og [CVR Global Shader Updater](cvr-global-shader-updater).
+
+## Kilde
+
+`ABI.CCK.Components.CVRMaterialUpdater` i `Assembly-CSharp.dll`.

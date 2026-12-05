@@ -1,0 +1,107 @@
+---
+title: "ChilloutVR en Linux"
+description: "Soluciones a los problemas más comunes al jugar y crear contenido de ChilloutVR con Proton en Linux. Incluye los reproductores de video, los videos que dejan de funcionar tras actualizar yt-dlp, la realidad virtual y la compilación con el CCK."
+tags: [linux, proton, troubleshooting]
+source: "ABI_RC.Core.Savior.CheckVR (Assembly-CSharp.dll)"
+sourceHash: "b2c6b3f2ea00"
+---
+
+ChilloutVR no tiene una versión para Linux, pero la de Windows funciona bien con Proton. El juego incluso detecta Wine y adapta algunas funciones. El equipo de ChilloutVR no ofrece soporte oficial para Linux, así que las soluciones suelen venir de la comunidad. Aquí encontrarás las de los problemas más frecuentes.
+
+Si estas soluciones no te sirven, revisa primero el registro del juego. En [Registros del juego](/logs/) puedes ver dónde lo guarda Proton.
+
+## Primeros pasos
+
+Instala ChilloutVR desde Steam y elige una versión de Proton en la sección Compatibilidad de las propiedades del juego. Tanto Proton Experimental como las versiones recientes de GE-Proton funcionan. Si el juego se cierra al entrar en un mundo con una versión de Proton, prueba la otra primero. Eso basta para resolver muchos de estos fallos.
+
+En las propiedades del juego, abre General y busca Parámetros de inicio para añadir las opciones de lanzamiento. `%command%` representa el comando que inicia el juego. Estas son las opciones que te pueden servir en Linux.
+
+| Opción de lanzamiento | Qué hace |
+| --- | --- |
+| `--force-libvlc` | Usa siempre el backend de video VLC, sea cual sea el ajuste del juego. |
+| `--force-avpro` | Usa siempre el backend de video AVPro. |
+| `--disable-videoplayers` | Desactiva todos los reproductores de video. Úsala como último recurso si los videos hacen que el juego se cierre. |
+| `--disable-vphd` | Desactiva la decodificación de video por hardware. |
+| `--xrloader=openxr` | Inicia el juego en VR mediante OpenXR en lugar de OpenVR de SteamVR. |
+| `-vr` | Inicia el juego en VR. |
+
+## Los videos no se reproducen, se oyen demasiado alto o no responden a los controles
+
+Cambia los reproductores de video a VLC. El backend predeterminado, AVPro, suele fallar con Proton. La pantalla se queda en negro, el sonido se reproduce al máximo aunque bajes el volumen en el juego y los controles para reproducir, pausar o saltar a otro punto dejan de responder. Abre los ajustes del juego, busca la opción del decodificador del reproductor de video y elige VLC. También puedes añadir `--force-libvlc` a las opciones de lanzamiento para que el juego no vuelva a cambiar de backend. Con Proton, el juego desactiva por su cuenta la decodificación por hardware de VLC.
+
+Las transmisiones en directo pueden fallar incluso con VLC. Si una no se reproduce, una versión de GE-Proton con soporte para RTSP (las versiones `-rtsp`) suele resolverlo. Si el reproductor se queda bloqueado después de una transmisión, vuelve a entrar en el mundo para restablecerlo.
+
+Si los videos siguen haciendo que el juego se cierre, añade `--disable-videoplayers` hasta que haya una solución. El resto del juego seguirá funcionando con los reproductores de video desactivados.
+
+## Los videos dejaron de funcionar tras actualizar yt-dlp
+
+ChilloutVR usa yt-dlp para resolver los enlaces de video. Lo guarda como `youtube-dl.exe` en la carpeta `ChilloutVR_Data` del juego y lo sustituye por la versión más reciente cada vez que se inicia. A veces sale una versión de yt-dlp que no funciona en Wine y el juego deja de resolver todos los enlaces de video de golpe. Es lo que ocurre con la versión de noviembre de 2026. Su ejecutable para Windows se cierra nada más iniciarse en Wine y deja el mensaje `[PYI-252:ERROR] Security validation failure` en el registro.
+
+Para solucionarlo, fija una versión anterior que funcione e impide que el juego la sustituya.
+
+1. Descarga `yt-dlp.exe` de la última versión que funcionaba, por ejemplo [yt-dlp 2026.10.26](https://github.com/yt-dlp/yt-dlp/releases/tag/2026.10.26). Abre Assets en la página de la versión y elige el archivo que se llama exactamente `yt-dlp.exe`. Es la versión para Windows y ocupa unos 22,5 MB. Con Proton, el juego necesita ese ejecutable en lugar de `yt-dlp_linux`.
+
+   <img className="guide-shot light-only" src="/images/linux/es/ytdlp-step1-light.webp" alt="Lista de Assets de la versión 2026.10.26 de yt-dlp en GitHub, con la fila de yt-dlp.exe resaltada y ampliada. El archivo ocupa unos 22,5 MB." width="1200" height="619" loading="lazy" />
+   <img className="guide-shot dark-only" src="/images/linux/es/ytdlp-step1-dark.webp" alt="Lista de Assets de la versión 2026.10.26 de yt-dlp en GitHub, con la fila de yt-dlp.exe resaltada y ampliada. El archivo ocupa unos 22,5 MB." width="1200" height="619" loading="lazy" />
+
+2. Abre la carpeta del juego. En la biblioteca de Steam, haz clic derecho en ChilloutVR, selecciona Administrar y luego Ver archivos locales.
+
+   <img className="guide-shot light-only" src="/images/linux/es/ytdlp-step2-light.webp" alt="Biblioteca de Steam con el menú contextual de ChilloutVR abierto en Administrar, con la opción Ver archivos locales." width="1200" height="662" loading="lazy" />
+   <img className="guide-shot dark-only" src="/images/linux/es/ytdlp-step2-dark.webp" alt="Biblioteca de Steam con el menú contextual de ChilloutVR abierto en Administrar, con la opción Ver archivos locales." width="1200" height="662" loading="lazy" />
+
+3. Cambia el nombre del archivo descargado a `youtube-dl.exe` y muévelo a la carpeta `ChilloutVR_Data` para sustituir el archivo que ya está ahí.
+
+   <img className="guide-shot light-only" src="/images/linux/es/ytdlp-step3-light.webp" alt="Gestor de archivos abierto en ChilloutVR_Data, con youtube-dl.exe resaltado en la lista." width="1200" height="675" loading="lazy" />
+   <img className="guide-shot dark-only" src="/images/linux/es/ytdlp-step3-dark.webp" alt="Gestor de archivos abierto en ChilloutVR_Data, con youtube-dl.exe resaltado en la lista." width="1200" height="675" loading="lazy" />
+
+4. Deja el archivo en solo lectura. Ejecuta `chmod a-w youtube-dl.exe` en una terminal o abre las Propiedades del archivo y, en la pestaña Permisos, elige «Solo puede ver el contenido» en Propietario. Wine le indica al juego que el archivo es de solo lectura y el juego se salta la actualización de `youtube-dl.exe`.
+
+   <img className="guide-shot light-only" src="/images/linux/es/ytdlp-step4-light.webp" alt="Una terminal que ejecuta chmod a-w youtube-dl.exe y una ventana de Propiedades con Solo puede ver el contenido seleccionado en Propietario." width="1200" height="498" loading="lazy" />
+   <img className="guide-shot dark-only" src="/images/linux/es/ytdlp-step4-dark.webp" alt="Una terminal que ejecuta chmod a-w youtube-dl.exe y una ventana de Propiedades con Solo puede ver el contenido seleccionado en Propietario." width="1200" height="498" loading="lazy" />
+
+Cuando salga una versión de yt-dlp que vuelva a funcionar, deshaz el cambio con `chmod u+w youtube-dl.exe` o vuelve a elegir «Puede ver y modificar el contenido» en Propietario. Si te quedas con una versión antigua, con el tiempo también dejará de resolver los enlaces de YouTube. El juego hace lo mismo con `js-runtime.zip`, el paquete del entorno de ejecución de JavaScript que está en la misma carpeta. Si está en solo lectura, tampoco lo sustituye.
+
+## VR con SteamVR, WiVRn o Monado
+
+Con SteamVR, la VR funciona igual que en Windows. Abre SteamVR y luego inicia el juego en modo VR.
+
+Con un entorno de ejecución de OpenXR como WiVRn o Monado, tienes que indicarle al juego que use OpenXR y permitir que el contenedor de Steam acceda al entorno de ejecución. Configura las opciones de lanzamiento así.
+
+```text
+PRESSURE_VESSEL_IMPORT_OPENXR_1_RUNTIMES=1 %command% --xrloader=openxr
+```
+
+Inicia primero el entorno de ejecución y luego el juego. En la versión actual, el juego siempre pasa por SteamVR si cambias del modo de escritorio al modo VR desde dentro del juego. Si usas WiVRn o Monado, inicia el juego directamente en VR. Con otros entornos de ejecución, el juego puede configurar la entrada para los mandos de SteamVR, de modo que el visor funciona pero los mandos no responden. Si te pasa, reinicia el juego directamente en VR. Si el fallo se repite, la solución más fiable es usar un mod de la comunidad que configure la entrada correctamente.
+
+## La caché previa de shaders descarga varios gigabytes
+
+La caché previa de shaders de ChilloutVR en Steam puede ocupar varias veces lo que ocupa el juego. Steam también incluye en ella archivos de video que descargó el juego de otros jugadores. Para detener la descarga, ve a Descargas en los parámetros de Steam y desmarca Activar precarga en caché de sombreadores. El juego sigue funcionando aunque la desactives. Solo notarás más tirones al entrar por primera vez en un mundo mientras se compilan los shaders.
+
+## No se pueden subir imágenes al arrastrarlas y soltarlas
+
+Si no pasa nada al arrastrar una imagen sobre el icono de un grupo o la foto de perfil, cambia la extensión de `.jpeg` a `.jpg` e inténtalo de nuevo. El juego solo acepta `.jpg`, también en Windows.
+
+## Steam Deck
+
+Los campos de texto no abren por sí solos el teclado de Steam Deck. Pulsa Steam y X a la vez para mostrarlo. Los reproductores de video se comportan igual que en cualquier otra instalación de Linux. Cámbialos a VLC como se indica arriba.
+
+## El texto a voz no está disponible
+
+El juego desactiva el texto a voz cuando detecta Wine porque depende de las voces de Windows. Aún no hay una solución para Proton.
+
+## Compilar contenido con el CCK en Linux
+
+El CCK funciona en el editor nativo de Unity para Linux. Usa la versión de Unity que pide el CCK (Unity 2022.3.58f1 para CCK 4), importa el CCK e inicia sesión como de costumbre.
+
+Lo más fácil de pasar por alto en Linux es la plataforma de destino. ChilloutVR ejecuta la versión de Windows incluso con Proton, así que tienes que compilar tus avatares, objetos y mundos para Windows. Al crear un proyecto en Unity para Linux, la plataforma de destino inicial es Linux. El CCK solo compila para Windows o Android y no puede compilar mientras el proyecto tenga Linux como destino. Cambia la plataforma así.
+
+1. En Unity Hub, abre Installs, pulsa el icono de engranaje junto a Unity 2022.3.58f1, elige Add modules e instala Windows Build Support (Mono). Este módulo permite que Unity cambie la plataforma a Windows.
+2. Vuelve al proyecto y cambia la plataforma de destino a Windows. La forma más rápida es abrir el menú ChilloutVR CCK y elegir Utilities, Switch Target Platform y PC Windows. También puedes seleccionar Windows con el botón de plataforma de destino en la sección de compilación del panel de control del CCK, o desde File, Build Settings en Unity.
+
+Al cambiar de plataforma, Unity vuelve a importar el proyecto una vez. Si el proyecto es grande, puede tardar un rato. Después podrás subir contenido desde Linux igual que en Windows.
+
+La subida de contenido en Linux funciona a partir del CCK 3.11 Preview 146, que corrigió un fallo de conexión con la API. Si usas una versión anterior y no pasa nada al subir contenido, actualiza el CCK. Si tienes problemas al compilar, consulta el registro del editor de Unity que se describe en [Registros del juego](/logs/#the-unity-editor-log-cck-builds).
+
+## Páginas relacionadas
+
+En [Registros del juego](/logs/) se explica dónde guarda Proton el registro del juego y qué buscar en él.

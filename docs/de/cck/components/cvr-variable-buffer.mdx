@@ -1,0 +1,38 @@
+---
+title: "CVR Variable Buffer"
+description: "Speichert einen einzelnen Float-Wert, den Interactables, Parameter-Streams und Skripte lesen, schreiben und vergleichen können."
+source: "ABI.CCK.Components.CVRVariableBuffer (Assembly-CSharp.dll)"
+sourceHash: "e3a57097e014"
+---
+
+CVR Variable Buffer ist ein Variablenpuffer für einen einzelnen Float-Wert auf einem GameObject in einer Welt. Aktionen und Operationen in [CVR Interactable](cvr-interactable), Einträge in [CVR Parameter Stream](cvr-parameter-stream) und Lua-Skripte können den Wert lesen und schreiben. Wenn sich der Wert ändert, benachrichtigt der Puffer alle Interactables, die auf ihn verweisen.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Felder
+
+| Name | Typ | Standardwert | Beschreibung |
+| --- | --- | --- | --- |
+| `defaultValue` | `float` | `0` | Wert, mit dem der Puffer startet. |
+
+Das CCK serialisiert nur `defaultValue`. Die Klasse im Spiel hat zusätzlich das Feld `value` für den aktuellen Wert und übernimmt dafür `defaultValue`, sobald `Start` aufgerufen wird.
+
+## Verhalten
+
+Jedes `CVRInteractable` registriert sich über `AddInteracteable` bei jedem Variablenpuffer, der in einem Pufferslot seiner Aktionen oder Operationen eingetragen ist. Bei der Registrierung entfernt der Puffer auch Interactables aus seiner Liste, die nicht mehr auf ihn verweisen.
+
+`SetValue(float)` speichert den neuen Wert und ruft `OnVariableBufferChange()` auf allen registrierten Interactables auf. Nach einer solchen Benachrichtigung speichern weitere Aufrufe von `SetValue` nur den Wert, bis eine geplante Aufgabe das Flag zurücksetzt. Das passiert alle 0,1 Sekunden. Änderungen in dieser Zeit werden auch später nicht gemeldet. Soll der nächste Aufruf von `SetValue` vor dem Zurücksetzen keine Benachrichtigung auslösen, rufe `SuppressNextUpdate()` auf. Dadurch bleiben Benachrichtigungen bis zum nächsten Zurücksetzen aus.
+
+Einträge in [CVR Parameter Stream](cvr-parameter-stream), die auf einen Puffer verweisen, schreiben bei jedem langsamen Tick des Streams in den Puffer, also ungefähr zweimal pro Sekunde.
+
+## Skripting
+
+Lua-Clientskripte im Weltkontext können über `CVR.CCK` auf die Klasse zugreifen, einschließlich `defaultValue`, `value` und `SetValue`.
+
+## Siehe auch
+
+Siehe [CVR Interactable](cvr-interactable), [CVR Parameter Stream](cvr-parameter-stream) und [CVR Object Sync](cvr-object-sync).
+
+## Quelle
+
+Die Komponente ist `ABI.CCK.Components.CVRVariableBuffer` in `Assembly-CSharp.dll`.

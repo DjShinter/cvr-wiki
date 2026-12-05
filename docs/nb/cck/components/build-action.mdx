@@ -1,0 +1,59 @@
+---
+title: "CCK Build Action"
+description: "Komponent som bare kjører i Unity-editoren. Den slår objekter av og på, endrer, ødelegger eller instansierer dem når CCK bygger innholdet ditt, med eget oppsett for hver målplattform."
+tags: [cck, components, editor, build]
+source: "CCK.CE.Runtime.BuildActions.CCKBuildAction (Assembly-CSharp.dll)"
+sourceHash: "11a950828c6d"
+---
+
+`CCKBuildAction` gjør en rekke endringer i scenen eller prefaben når CCK bygger innholdet ditt. Bruk den når du vil ha ulike oppsett for Windows og Android i samme prosjekt. Selve komponenten fjernes før opplasting.
+
+<Badge text="Editor only" variant="note" />
+
+Legg den til via **Add Component > ChilloutVR Editor > CCK Build Action**. Alle endringene gjøres i kopien som brukes til bygget, så scenen du jobber i, forblir som før.
+
+## Felt
+
+| Navn | Type | Standardverdi | Beskrivelse |
+| --- | --- | --- | --- |
+| `platformType` | `PlatformType` | `Windows, Android` | Flagg for byggemålene der handlingene skal kjøres. |
+| `buildActions` | `BuildAction[]` | tom | Handlingene i den rekkefølgen de skal kjøres. |
+
+### PlatformType (flagg)
+
+| Verdi | Byggemål |
+| --- | --- |
+| `Windows` | `StandaloneWindows64` |
+| `Android` | `Android` |
+
+## BuildAction
+
+Hver oppføring har en `actionType` og et `targetObject`. De øvrige feltene gjelder bare for enkelte handlingstyper. Inspector viser de feltene som trengs for typen du valgte.
+
+| Handlingstype | Mål | Bruker | Virkning |
+| --- | --- | --- | --- |
+| `SetGameObjectOrBehaviourState` | `GameObject` eller `Behaviour` | `boolValue` (Enabled) | Kaller `SetActive` på et GameObject eller setter `enabled` på en Behaviour. |
+| `SetPropertyValue` | et hvilket som helst objekt | `propertyName` og ett verdifelt | Setter en offentlig, skrivbar egenskap eller et offentlig felt ut fra navnet. |
+| `DestroyObject` | `GameObject` eller `Component` i scenen | ingen | Ødelegger målet. Ressurser utenfor scenen avvises. |
+| `InstantiateObject` | `GameObject` fra en prefab | ingen | Instansierer prefaben og kjører deretter byggehandlingene på rotobjektet i den nye kopien. |
+| `SetGameObjectLayer` | `GameObject` | `layerValue` (Layer), `boolValue` (Include Children) | Setter laget. Når Include Children er på, settes laget også på de direkte underobjektene. |
+
+`SetPropertyValue` leser verdien fra feltet som svarer til typen til egenskapen. Feltene er `intValue`, `floatValue`, `stringValue`, `boolPropertyValue`, `vector3Value` og `colorValue`. Inspector gir beskjed hvis typen ikke støttes.
+
+## Virkemåte
+
+Når CCK forbehandler avatarer, objekter som kan settes ut, og verdener, kjører den alle `CCKBuildAction`-komponentene i innholdet. Handlingene kjøres bare når det aktive byggemålet samsvarer med `platformType`. Fjerner du haken ved komponenten i Inspector, hoppes den over. Feltene vises da i grått.
+
+`InstantiateObject` kan utløse flere slike handlinger i kjede, men kjeden stopper med en feil ved dybde 10. Bare handlingene på det nye rotobjektet kjøres.
+
+Et unntak logges og avbryter resten av handlingslisten for komponenten.
+
+Komponenten implementerer markørgrensesnittet `ICCKEditorOnly`, så CCK fjerner den fra bygget før opplasting.
+
+## Se også
+
+Se [CVR Description](cvr-description).
+
+## Kilde
+
+`CCK.CE.Runtime.BuildActions.CCKBuildAction` i `Assembly-CSharp.dll` og `CVR.CCKEditor.ContentBuilder.Processors.CCKBuildActionProcessor` i `Assembly-CSharp-Editor.dll`.

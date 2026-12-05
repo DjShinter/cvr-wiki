@@ -1,0 +1,95 @@
+---
+title: "Game Instance Controller"
+description: "Permite crear modos de juego por equipos con una cuenta regresiva de inicio, rondas, condiciones de fin y eventos de equipo."
+tags: [cck, components, gameplay, world]
+source: "ABI.CCK.Components.GameInstanceController (Assembly-CSharp.dll)"
+sourceHash: "68f4211e4bd2"
+---
+
+Game Instance Controller organiza partidas por equipos cuyo estado registra el servidor. Añádelo a un objeto de tu mundo y define los equipos. El componente gestiona la fase en que los jugadores se marcan como listos, las rondas y la condición de fin. También dispara UnityEvents al inicio y al final de cada partida y de cada ronda. Para mostrar el estado de la partida a los jugadores, combínalo con un [Score Board Controller](score-board-controller). Para los modos de eliminación, úsalo con [Combat System](combat-system).
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Campos globales
+
+| Nombre | Tipo | Valor predeterminado | Descripción |
+|--------|------|----------------------|-------------|
+| `referenceID` | `string` | GUID nuevo | Se genera en `Reset()`. El servidor usa este ID para identificar el controlador. Déjalo tal como está. |
+| `teams` | `List<Team>` | vacío | Lista de equipos. Consulta sus campos más abajo. |
+| `balanceTeamJoin` | `bool` | `false` | Los jugadores nuevos se unen al equipo con menos jugadores. |
+| `autoBalanceTeams` | `bool` | `false` | Los jugadores pueden pasar a otro equipo a medida que se incorporan nuevos jugadores. |
+| `readyPercentage` | `float` | `0.5` | Proporción de jugadores que deben marcarse como listos para que empiece la cuenta regresiva de inicio. |
+| `readyTimer` | `int` | `60` | Segundos entre el momento en que se alcanza la proporción requerida de jugadores listos y el inicio de la partida. |
+| `gameControllerType` | `GameControllerType` | `Default` | Usa `Default` (0) para partidas por puntos y `CombatSystemController` (128) para partidas con [Combat System](combat-system). |
+| `gameType` | `GameType` | `Single` | Con `Single` (0) se juega una ronda por partida. Con `Rounds` (1) se juega hasta que un equipo gane `roundsToWin` rondas. |
+| `roundsToWin` | `int` | `1` | Rondas que debe ganar un equipo para ganar la partida. |
+| `endCondition` | `EndCondition` | `Score` | Consulta las condiciones de fin más abajo. |
+| `endScore` | `int` | `0` | Puntuación que pone fin a la ronda. |
+| `endTime` | `int` | `0` | Segundos hasta que termina la ronda. |
+
+### Condiciones de fin
+
+| Valor | Significado |
+|-------|-------------|
+| `Score` (0) | La ronda termina cuando un equipo alcanza `endScore`. |
+| `Time` (1) | La ronda termina después de `endTime` segundos. |
+| `TimeOrScore` (2) | La ronda termina al cumplirse la primera de esas dos condiciones. |
+| `Elimination` (3) | Solo para Combat System. La ronda termina cuando queda un solo equipo. |
+| `TimeOrElimination` (4) | Solo para Combat System. La ronda termina al agotarse el tiempo o al quedar un solo equipo, lo que ocurra primero. |
+
+## Campos de equipo
+
+| Nombre | Tipo | Descripción |
+|--------|------|-------------|
+| `index` | `int` | ID de equipo que se envía al servidor. |
+| `name` | `string` | Nombre visible del equipo. |
+| `color` | `Color` | Color del equipo. |
+| `playerLimit` | `int` | Número máximo de jugadores del equipo. |
+| `startingScore` | `int` | Puntuación con la que empieza el equipo. |
+| `teamJoinedEvent`, `teamLeaveEvent` | `UnityEvent` | Se disparan cuando un jugador entra en el equipo o sale de él, respectivamente. |
+| `teamWinRoundEvent`, `teamWinGameEvent` | `UnityEvent` | Se disparan en el equipo ganador al terminar una ronda o una partida, respectivamente. |
+
+:::note
+La clase `Team` del CCK también serializa `teamMemberReadyEvent` y `teamMemberUnReadyEvent`. La clase `Team` del juego carece de esos campos, así que esos eventos nunca se disparan.
+:::
+
+## Eventos globales
+
+| Nombre | Cuándo se dispara |
+|--------|-------------------|
+| `gameStarted` | Cuando el servidor inicia la partida. |
+| `roundStarted` | Cuando empieza una ronda. Antes se ponen en `0` las puntuaciones de todos los equipos y, si hace falta, Combat System hace reaparecer a los jugadores. |
+| `roundEnded` | Cuando termina una ronda. Después se dispara `teamWinRoundEvent` en el equipo ganador. |
+| `gameEnded` | Cuando termina la partida. Después se dispara `teamWinGameEvent` en el equipo ganador. |
+
+Estos eventos serializados pasan por el mismo filtro de contenido que los demás UnityEvents del juego.
+
+## Métodos
+
+Los métodos son públicos. Puedes vincularlos a un evento personalizado de un [CVR Interactable](cvr-interactable) o a un UnityEvent, por ejemplo, para crear un botón para unirse a cada equipo.
+
+| Método | Descripción |
+|--------|-------------|
+| `TryJoinTeam(int)` | Une al jugador al equipo que ocupa esa posición en la lista, si existe. |
+| `JoinTeamAutoBalance()` | Deja que el servidor elija un equipo. |
+| `LeaveTeam()` | Hace que el jugador salga de su equipo actual. |
+| `StartGame()` | Pide al servidor que inicie la partida de inmediato, sin esperar a que los jugadores se marquen como listos. |
+| `ToggleReady()` | Alterna el estado del jugador local entre listo y no listo. La tecla F4 también llama a este método. |
+| `OwnScore(int)` | Suma el valor a la puntuación del equipo del jugador local. |
+| `EnemyScore(int)` | Suma el valor a la puntuación de cada equipo al que no pertenece el jugador local. |
+
+Los cambios de puntuación se envían al servidor del juego como modificadores de puntuación. Solo funcionan mientras estás conectado a una instancia, así que prueba la puntuación en una instancia.
+
+## Integración con Animator
+
+Si el mismo GameObject tiene un `Animator` con un controlador asignado, el juego escribe en él los siguientes parámetros. Así puedes usar animaciones para mostrar puntuaciones o una cuenta regresiva sin escribir scripts.
+
+| Parámetro | Valor |
+|-----------|-------|
+| `teamScore0`, `teamScore1`, ... | Puntuación actual de cada equipo según su posición en `teams`. |
+| `status` | Estado actual de la partida. `0` indica que se esperan jugadores, `5` que pueden marcarse como listos, `7` que está empezando la ronda y `10` que la partida está en curso. |
+| `timer` | Temporizador de la ronda en segundos. |
+
+## Componentes relacionados
+
+Un [Control Point](control-point) guarda los ajustes de un punto de captura que pertenece a este controlador. El código está en `ABI.CCK.Components.GameInstanceController` y `ABI.CCK.Components.Team`, en `Assembly-CSharp.dll`.

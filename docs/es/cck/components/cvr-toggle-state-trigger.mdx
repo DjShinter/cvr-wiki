@@ -1,0 +1,32 @@
+---
+title: "CVR Toggle State Trigger"
+description: "Volumen de activación diseñado para cambiar el estado de tu avatar cuando entra un CVR Pointer."
+source: "ABI.CCK.Components.CVRToggleStateTrigger (Assembly-CSharp.dll)"
+sourceHash: "cbb6454bd9ca"
+---
+
+CVR Toggle State Trigger define un volumen de activación rectangular en tu avatar con un ID de estado asociado. Según el CCK, el avatar pasa a ese estado cuando entra un [CVR Pointer](cvr-pointer). En la versión actual del juego, el componente no tiene efecto.
+
+<Badge text="Whitelisted: Local avatar" variant="success" />
+
+## Campos
+
+| Nombre | Tipo | Valor predeterminado | Descripción |
+|--------|------|----------------------|-------------|
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Tamaño del volumen de activación. |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | Desplazamiento del volumen respecto al GameObject. |
+| `toggleStateID` | `int` | `0` | Estado que se activa. `0` es el estado predeterminado, `1` es el primer estado alternativo y así sucesivamente. |
+
+En el editor, el volumen aparece como un cubo verde sólido.
+
+## Estado
+
+Aún puedes añadirlo desde el menú Add Component. No está marcado como `Deprecated` y el juego lo conserva en tu propio avatar. La clase del juego solo contiene los tres campos. Los enlaces de la API de Lua exponen `toggleStateID`, pero el resto del código del juego no usa ninguno de los campos. Para configurar interacciones de avatar que funcionen en la versión actual, usa [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
+
+## Componentes relacionados
+
+Consulta [CVR Pointer](cvr-pointer), [CVR Toggle State Pointer](cvr-toggle-state-pointer) y [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
+
+## Código fuente
+
+El componente es `ABI.CCK.Components.CVRToggleStateTrigger` en `Assembly-CSharp.dll`.

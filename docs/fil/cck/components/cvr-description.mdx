@@ -1,0 +1,38 @@
+---
+title: "CVR Description"
+description: "Component para sa note na sa editor lang ginagamit at nagpapakita ng rich text na paglalarawan, icon at opsyonal na link sa Inspector."
+tags: [cck, components, editor]
+source: "ABI.CCK.Components.CVRDescription (Assembly-CSharp.dll)"
+sourceHash: "cdc9b67631e6"
+---
+
+Gamitin ang `CVRDescription` para mag-iwan ng note sa GameObject para sa sarili mo o sa gagamit ng prefab mo. Sa editor lang ito makikita at inaalis ito ng build bago mag-upload.
+
+<Badge text="Editor only" variant="note" />
+
+## Mga field
+
+| Field         | Uri      | Paglalarawan |
+|---------------|----------|-------------------------------------------------------------------------------------|
+| `description` | `string` | Text ng note. Sinusunod ang formatting ng mga rich text tag. |
+| `url`         | `string` | Opsyonal na link. Makikita ito sa Inspector bilang Documentation Url. |
+| `type`        | `int`    | Icon na ipinapakita sa tabi ng note. Ang mga opsyon ay `0` None, `1` Info, `2` Warning at `3` Error. Makikita ito sa Inspector bilang Icon Type. |
+| `locked`      | `bool`   | Kapag `true`, ang tapos na note ang ipinapakita sa Inspector at nakatago ang mga field para sa pag-edit. |
+
+## Paano ito gumagana
+
+Habang naka-unlock, ipinapakita sa Inspector ang text area para sa paglalarawan, ang field para sa URL, ang popup para sa icon at ang button na **Lock info**. Kapag ni-lock mo ito, makikita ang paglalarawan sa help box kasama ang pinili mong icon. Kung may value ang `url`, lalabas din ang button na **Read more about this topic** para buksan ang link. Walang button para mag-unlock, kaya ilipat ang Inspector sa Debug mode para ma-edit ulit ang `locked`.
+
+Gumagamit ang component ng editor-only marker interface ng CCK na `ICCKEditorOnly`. Dahil dito, inaalis ito ng build bago mag-upload at nilalaktawan ito ng validation. Hindi ito nakakarating sa laro.
+
+## Kaugnay na page
+
+Tingnan ang [CCK Build Action](build-action).
+
+## Pinagmulan
+
+| Uri | Assembly |
+|------|----------|
+| `ABI.CCK.Components.CVRDescription` | `Assembly-CSharp.dll` |
+| `ABI.CCK.Scripts.Editor.CCK_CVRDescriptionEditor` | `Assembly-CSharp-Editor.dll` |
+| `ICCKEditorOnly` | `Assembly-CSharp.dll` |

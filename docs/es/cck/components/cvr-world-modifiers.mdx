@@ -1,0 +1,39 @@
+---
+title: "CVR World Modifiers"
+description: "Componente antiguo de ajustes de mundo que el CCK conserva para las escenas antiguas. Está oculto en el menú Add Component y el juego no lo carga."
+tags: [cck, components, world, legacy]
+source: "ABI.CCK.Components.CVRWorldModifiers (Assembly-CSharp.dll)"
+sourceHash: "9e7b6331c854"
+---
+
+CVR World Modifiers era un componente que permitía cambiar el alcance de la voz, el movimiento y los permisos de un mundo. El CCK conserva la clase para que las escenas antiguas puedan deserializarse. El componente está oculto en el menú Add Component y no existe una clase equivalente en el juego. Configura las opciones equivalentes en [CVR World](cvr-world).
+
+<Badge text="Not whitelisted" variant="caution" />
+
+## Campos
+
+| Nombre | Tipo | Valor predeterminado | Descripción |
+|--------|------|----------------------|-------------|
+| `voiceCommsMinDistance` | `float` | `1.5` | Distancia a la que empieza la atenuación de la voz. Admite valores de 1 a 5. |
+| `voiceCommsMaxDistance` | `float` | `10` | Distancia a la que termina la atenuación de la voz. Admite valores de 3 a 50. |
+| `baseMovementSpeed` | `float` | `2` | Velocidad base al caminar. |
+| `jumpHeight` | `float` | `1` | Altura de salto. |
+| `disableJumping` | `bool` | `false` | Impide saltar. |
+| `disableFlight` | `bool` | `false` | Impide volar. |
+| `disableTeleportRequests` | `bool` | `false` | Desactiva las solicitudes de teletransporte. |
+| `disableProps` | `bool` | `false` | Desactiva los objetos generables. |
+| `newtonEnabled` | `bool` | `false` | Bajo el encabezado "Newton Runtime". |
+| `autoRegisterFlavors` | `bool` | `false` | Bajo el encabezado "Newton Runtime". |
+| `useGameObjectRegistry` | `bool` | `false` | Bajo el encabezado "Newton Runtime". |
+
+## Comportamiento
+
+La clase lleva `[AddComponentMenu("")]`, así que las versiones actuales del CCK no permiten añadirla desde el menú. Los archivos del juego no contienen `CVRWorldModifiers` y el filtro de contenido carece de una regla para este componente. Por eso, ninguno de estos valores se aplica en el juego.
+
+## Componentes relacionados
+
+Consulta [CVR World](cvr-world), [Gravity Zone](gravity-zone) y [Fluid Volume](fluid-volume).
+
+## Código fuente
+
+El componente es `ABI.CCK.Components.CVRWorldModifiers` en `Assembly-CSharp.dll`.

@@ -1,0 +1,42 @@
+---
+title: "CVR Particle Sound"
+description: "Speelt een willekeurige audioclip af op de positie van een deeltje zodra het ontstaat of verdwijnt."
+source: "ABI.CCK.Components.CVRParticleSound (Assembly-CSharp.dll)"
+sourceHash: "616a68c44156"
+---
+
+CVR Particle Sound volgt een Particle System en speelt een willekeurige [audioclip](https://docs.unity3d.com/ScriptReference/AudioClip.html) af op de positie van elk deeltje dat ontstaat of verdwijnt. Gebruik deze component als het geluid van de deeltjes zelf moet komen, bijvoorbeeld bij vonken of inslagen.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+De component valt onder de verwijderbare categorie `Audio`. Als het contentfilter van een speler audio verwijdert, hoort die speler niets van deze component.
+
+## Velden
+
+| Naam                         | Type             | Standaard | Beschrijving |
+|------------------------------|------------------|---------|-------------|
+| `particleSystem`             | `ParticleSystem` |         | Het te volgen deeltjessysteem. Verplicht. |
+| `spawnSound`                 | `AudioClip[]`    |         | Clips waaruit de component voor elk nieuw deeltje willekeurig kiest. Laat dit veld leeg als nieuwe deeltjes geen geluid moeten maken. |
+| `spawnPlaybackVolume`        | `float`          | `1`     | Volume van het geluid bij het ontstaan van een deeltje. |
+| `spawnAudioSourceReference`  | `AudioSource`    |         | Optionele AudioSource waarvan de component de afstandsdemping, Spatial Blend en de 3D-instellingen overneemt voor het geluid van nieuwe deeltjes. |
+| `minSpawnAudioPitch`         | `float`          | `1`     | Ondergrens voor de willekeurige toonhoogte bij het ontstaan van een deeltje. |
+| `maxSpawnAudioPitch`         | `float`          | `1`     | Bovengrens voor de willekeurige toonhoogte bij het ontstaan van een deeltje. |
+| `dieSound`                   | `AudioClip[]`    |         | Clips waaruit de component willekeurig kiest wanneer een deeltje verdwijnt. Laat dit veld leeg als verdwijnende deeltjes geen geluid moeten maken. |
+| `diePlaybackVolume`          | `float`          | `1`     | Volume van het geluid wanneer een deeltje verdwijnt. |
+| `dieAudioSourceReference`    | `AudioSource`    |         | Optionele AudioSource waarvan de component de instellingen overneemt voor het geluid van verdwijnende deeltjes. |
+| `minDieAudioPitch`           | `float`          | `1`     | Ondergrens voor de willekeurige toonhoogte wanneer een deeltje verdwijnt. |
+| `maxDieAudioPitch`           | `float`          | `1`     | Bovengrens voor de willekeurige toonhoogte wanneer een deeltje verdwijnt. |
+
+De klasse in het spel heeft ook een bool `simulateSpeedOfSound`, waarmee het geluid afhankelijk van de afstand later afspeelt. De CCK serialiseert dit veld niet, waardoor het bij uploads op `false` blijft staan.
+
+## Gedrag
+
+Bij `Start` bepaalt het spel hoe het de audio doorstuurt. Onder een [CVR Avatar](cvr-avatar) gebruikt het `Avatar`, onder een [CVR Spawnable](cvr-spawnable) gebruikt het `Spawnable` (die krijgt voorrang als beide aanwezig zijn) en overal elders gebruikt het `World`. Die keuze bepaalt welke volumecategorie en audiofilters gelden. De component verwijdert zichzelf vervolgens als `particleSystem` niet is ingesteld, of als het deeltjessysteem simuleert in `Custom` zonder een Transform voor die simulatieruimte.
+
+Bij elke `Update` vergelijkt de component de seeds van de huidige deeltjes met die van het vorige frame. Voor een nieuw of verdwenen deeltje speelt het spel via zijn beheerder voor eenmalige geluiden de bijbehorende clip af, met een willekeurige toonhoogte tussen de ingestelde onder- en bovengrens. Als het deeltjessysteem in `Local` of `Custom` simuleert, hangt het geluid onder de bijbehorende Transform en beweegt het mee met de deeltjes. In `World` speelt het af op een vaste positie in de wereldruimte.
+
+Je kunt de geluiden beluisteren in Play Mode, omdat de CCK in de editor bij `Update` de methode `AudioSource.PlayClipAtPoint` gebruikt. De toonhoogte en de instellingen van de opgegeven AudioSources gelden alleen in het spel. Het geluid in de editor kan dus afwijken van wat je na het uploaden hoort.
+
+## Zie ook
+
+De component is `ABI.CCK.Components.CVRParticleSound` in `Assembly-CSharp.dll`. Zie ook [CVR Audio Driver](cvr-audio-driver) en [CVR Audio Material Parser](cvr-audio-material-parser) voor andere manieren om vanuit je content geluid aan te sturen.

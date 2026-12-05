@@ -1,0 +1,44 @@
+---
+title: "CVR Audio Material Parser"
+description: "Kopiert Spektral- oder Ausgabedaten einer AudioSource in Shader-Parameter, damit visuelle Effekte in der Welt auf Audio reagieren können."
+source: "ABI.CCK.Components.CVRAudioMaterialParser (Assembly-CSharp.dll)"
+sourceHash: "4ac45ad5f268"
+---
+
+Mit dem Audio Material Parser können visuelle Effekte in deiner Welt auf Musik oder einen Videoplayer reagieren. Die Komponente kopiert pro Frame die Ausgabe- oder Spektralwerte einer AudioSource in Float-Arrays auf einem Material. Lautstärke, Entfernung, Tonhöhe, Doppler-Stärke und Spatial Blend übergibt sie als einzelne Float-Werte.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Felder
+
+| Name | Typ | Standardwert | Beschreibung |
+|------|------|---------|-------------|
+| `useSeparateAudioSources` | `bool` | `false` | Ist das Feld deaktiviert, liest die Komponente beide Kanäle aus `sourceAudio`. Ist es aktiviert, liest sie jeweils Kanal 0 aus `sourceAudioL` und `sourceAudioR`. |
+| `sourceAudio` | `AudioSource` | | Quelle, wenn `useSeparateAudioSources` deaktiviert ist. |
+| `sourceAudioL` / `sourceAudioR` | `AudioSource` | | Linke und rechte Quelle, wenn `useSeparateAudioSources` aktiviert ist. |
+| `audioDataType` | `AudioDataType` | `OutputData` | `OutputData` (0) verwendet `GetOutputData`. `SpectrumData` (1) verwendet `GetSpectrumData` mit einem rechteckigen FFT-Fenster. |
+| `processingMaterial` | `Material` | | Material, das die Werte erhält. |
+| `fragmentSize` | `int` | `1024` | Länge jedes Float-Arrays, das an den Shader geht. |
+| `fragmentParameterNameL1`..`L4` | `string` | `_leftSamples1`..`4` | Array-Namen für den linken Kanal. |
+| `fragmentParameterNameR1`..`R4` | `string` | `_rightSamples1`..`4` | Array-Namen für den rechten Kanal. |
+| `volumeParameterName` | `string` | `_volume` | Lautstärke der Quelle. |
+| `distanceParameterName` | `string` | `_distance` | Abstand vom Drehpunkt des lokalen Spielers zur Quelle. |
+| `pitchParameterName` | `string` | `_pitch` | Tonhöhe der Quelle. |
+| `dopplerParameterName` | `string` | `_doppler` | Stärke des Doppler-Effekts der Quelle. |
+| `spatialParameterName` | `string` | `_spatial` | Spatial Blend der Quelle. |
+
+Im CCK beginnen die Standardnamen für den linken Kanal mit einem Kleinbuchstaben (`_leftSamples1`). In der Spielklasse lautet der Standardwert `_LeftSamples1`. Beim Laden gilt der Wert, den das CCK serialisiert hat. Lässt du einen Parameternamen leer, wird der Parameter übersprungen.
+
+## Verhalten
+
+Das Spiel liest pro Frame 4096 Werte je Kanal und teilt sie der Reihe nach auf vier Arrays mit je `fragmentSize` Float-Werten auf (`L1`..`L4`, `R1`..`R4`). Halte `fragmentSize * 4` bei höchstens 4096. Der Standardwert `1024` nutzt den gesamten Puffer.
+
+Bei getrennten Quellen nimmt das Spiel für die einzelnen Float-Parameter den Mittelwert beider Quellen und misst den Abstand bis zur Mitte zwischen ihnen. Solange eine erforderliche Quelle fehlt, werden keine Werte aktualisiert.
+
+## Siehe auch
+
+Siehe [CVR Audio Driver](cvr-audio-driver), [CVR Material Driver](cvr-material-driver) und [CVR Video Player](cvr-video-player).
+
+## Quelle
+
+`ABI.CCK.Components.CVRAudioMaterialParser` in `Assembly-CSharp.dll`.

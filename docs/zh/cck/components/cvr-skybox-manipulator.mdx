@@ -1,0 +1,55 @@
+---
+title: "CVR Skybox Manipulator"
+description: "为目标摄像机自定义天空盒的材质、网格、原点和局部变换。"
+source: "ABI.CCK.Components.CVRSkyboxManipulator (Assembly-CSharp.dll)"
+sourceHash: "2674d0865092"
+---
+
+CVR Skybox Manipulator 通过命令缓冲区为一台摄像机重新绘制天空盒。你可以单独指定材质或网格，也可以设置视差原点，以及局部位置、旋转和缩放。叠加多台摄像机时，如果需要重绘天空盒又要保留深度缓冲区，就可以用这个组件。它在编辑模式下也会运行，你可以直接在编辑器里预览。
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+:::note
+这个组件不会影响场景照明或全局光照（GI）。如果你只想更换天空盒材质，用 Unity 的 [Skybox](https://docs.unity3d.com/ScriptReference/Skybox.html) 组件即可。
+:::
+
+## 字段
+
+| 名称 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `targetCamera` | `Camera` | 添加组件时使用同一 GameObject 上的 Camera | 要调整天空盒的摄像机。要影响玩家的摄像机，请设为 [CVR World](cvr-world) 的参考摄像机。此项必填，留空时组件会自行禁用。 |
+| `useCustomSkyboxMaterial` | `bool` | `false` | 用 `skyboxMaterial` 替换摄像机当前使用的天空盒材质。 |
+| `skyboxMaterial` | `Material` | | 自定义天空盒材质。 |
+| `useCustomSkyboxMesh` | `bool` | `false` | 用 `skyboxMesh` 替换内置球体或立方体网格。 |
+| `skyboxMesh` | `Mesh` | | 自定义天空盒网格。 |
+| `centerOnEye` | `float` | `1` | `0` 表示将天空盒居中于原点，`1` 表示居中于摄像机的视点，中间值在两者之间插值。范围为 `0` 到 `1`。 |
+| `originTransform` | `Transform` | | 视差效果的原点。留空时用世界原点。 |
+| `alignToWorldSpace` | `bool` | `true` | 让天空盒按世界空间对齐，关闭时则随摄像机旋转。 |
+| `localPosition` | `Vector3` | `(0, 0, 0)` | 相对于摄像机和原点的位置偏移。 |
+| `localRotation` | `Vector3` | `(0, 0, 0)` | 相对于摄像机和原点的旋转，以欧拉角表示。 |
+| `localScale` | `Vector3` | `(0.5, 0.5, 0.5)` | 天空盒的缩放。 |
+
+## 渲染模式
+
+使用哪个网格、怎么绘制，取决于字段的设置。
+
+| 模式 | 适用条件 | 绘制方式 |
+|---|---|---|
+| 六面（自定义网格） | 启用了自定义网格，且网格正好有六个子网格。 | 用第 `i` 个着色器渲染通道绘制第 `i` 个子网格，最多绘制到材质的渲染通道数量。 |
+| 自定义 | 启用了自定义网格，且子网格数量不是六个。 | 用第一个渲染通道绘制第一个子网格。 |
+| 六面（立方体） | 未启用自定义网格，材质的着色器名称含有 `6 Sided` 或 `6Sided`，并且至少有六个渲染通道。 | 使用内置立方体网格，每个面用一个渲染通道。 |
+| 球体 | 其余情况。 | 用第一个渲染通道绘制内置天空盒球体。 |
+
+## 运行方式
+
+如果 `targetCamera` 是 [CVR World](cvr-world) 的参考摄像机，游戏会在组件启用时将其换成玩家当前使用的摄像机。
+
+天空盒通过命令缓冲区在 `CameraEvent.BeforeForwardOpaque` 阶段绘制。组件启用时将目标摄像机的 `clearFlags` 设为 `Nothing`，禁用时恢复原值。VR 使用单通道实例化渲染时，天空盒会按每只眼睛各自的偏移分别绘制一次，看起来仍然在无限远处。
+
+## 脚本属性
+
+`SkyboxMaterial`、`UseCustomSkyboxMaterial`、`SkyboxMesh`、`UseCustomSkyboxMesh`、`CenterOnEye`（限制在 `0` 到 `1`）、`OriginTransform`、`AlignToWorldSpace`、`LocalPosition`、`LocalRotation` 和 `LocalScale` 对应上面的字段。设置任一属性都会将命令缓冲区标记为待重建。设置材质或网格属性时，还会清除对应的缓存。如果你只需要重建，调用 `ForceUpdate()` 即可清除两项缓存，并在下次渲染时重建命令缓冲区。
+
+## 相关组件
+
+该组件对应 `ABI.CCK.Components.CVRSkyboxManipulator`，位于 `Assembly-CSharp.dll`。另见 [CVR Mirror](cvr-mirror)、[CVR Camera Helper](cvr-camera-helper) 和 [CVR World](cvr-world)。

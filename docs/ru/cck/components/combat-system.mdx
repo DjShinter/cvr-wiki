@@ -1,0 +1,101 @@
+---
+title: "Combat System"
+description: "Компонент мира для режимов PvP и PvE. Управляет здоровьем, бронёй и щитом локального игрока, регенерацией, возрождением, числами урона и боевыми событиями."
+source: "ABI.CCK.Components.CombatSystem (Assembly-CSharp.dll)"
+sourceHash: "272184f40bf7"
+---
+
+Добавьте в мир один компонент Combat System, чтобы у игроков появились здоровье, броня и щит. Компонент отвечает за регенерацию, возрождение, отображение чисел урона и боевые события. Он работает вместе с [Damage](damage) и [Game Instance Controller](game-instance-controller).
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Здоровье, броня и щит
+
+`CombatSystem` наследует `Health` (`ABI.CCK.Scripts.Health` в `Assembly-CSharp.dll`), общий базовый класс с [Object Health](object-health). Все поля в этой таблице определены в базовом классе.
+
+| Поле | По умолчанию | Описание |
+|------|--------------|----------|
+| `referenceID` | GUID при `Reset()` | Идентификатор только для чтения. Оставьте его как есть. Во время выполнения игра подставляет идентификатор локального игрока. |
+| `healthBaseAmount` / `healthMaxAmount` | `100` / `100` | Здоровье в начале игры или раунда и его максимальное значение. |
+| `healthRegenerationDelay` / `Rate` / `Cap` | `0` | Задержка до начала регенерации в секундах, количество здоровья за секунду и значение, при котором регенерация прекращается. |
+| `armorBaseAmount` / `armorMaxAmount` | `0` | Начальное и максимальное значение брони. |
+| `armorRegenerationDelay` / `Rate` / `Cap` | `0` | Те же настройки регенерации, что и у здоровья, для брони. |
+| `shieldBaseAmount` / `shieldMaxAmount` | `0` | Начальное и максимальное значение щита. |
+| `shieldRegenerationDelay` / `Rate` / `Cap` | `0` | Те же настройки регенерации, что и у здоровья, для щита. |
+
+Регенерация начинается через `delay` секунд после последнего получения урона. Она работает, пока игрок жив и скорость регенерации отлична от нуля.
+
+## Числа урона
+
+Эти поля находятся в разделе `UI`, который появился в `Health` в CCK 4.0.2.
+
+| Поле | Тип | По умолчанию | Описание |
+|------|-----|--------------|----------|
+| `enableDamageNumbers` | `bool` | `false` | При нанесении урона показывает всплывающее число в точке попадания. |
+| `customDamageNumbers` | `bool` | `false` | Создаёт для компонента отдельную систему частиц, чтобы числа урона могли использовать собственную текстуру и цвета. |
+| `damageNumberSheet` | `Texture2D` | нет | Атлас цифр, который передаётся в материал частиц как `_DamageNumberSheet`. Примеры атласов входят в CCK и лежат в `Assets/CVR.CCK/Assets/Textures/` (`numbers.png`, `numbers_alternative.png`). |
+| `damageColor` | `Color` | красный | Передаётся как `_DamageColor`. |
+| `healingColor` | `Color` | зелёный | Передаётся как `_HealingColor`. |
+
+Атлас и оба цвета используются только при включённом `customDamageNumbers`.
+
+## Общие настройки и возрождение
+
+| Поле | Тип | По умолчанию | Описание |
+|------|-----|--------------|----------|
+| `friendlyFire` | `bool` | `false` | Позволяет игрокам наносить урон союзникам по команде. |
+| `respawnBehavior` | `RespawnBehavior` | `RespawnOnWorld` | Определяет, что происходит после гибели игрока. Возможные значения приведены ниже. |
+| `respawnPoint` | `Transform` | нет | Точка, которую использует `RespawnOnPoint`. |
+| `respawnTime` | `float` | `10` | Задержка между гибелью и возрождением игрока в секундах. Отрицательное значение отключает автоматическое возрождение. |
+
+У `RespawnBehavior` четыре значения.
+
+| Значение | Что происходит |
+|----------|----------------|
+| `RespawnOnWorld` (0) | Игрок возрождается в точке появления [CVR World](cvr-world). |
+| `RespawnOnPoint` (1) | Игрок перемещается к `respawnPoint`. |
+| `RespawnInPlace` (2) | Игрок возрождается там, где погиб. |
+| `None` (3) | Игрок возрождается по вашему вызову `RespawnIfNecessary()`. |
+
+При гибели игрок роняет всё, что держал. До возрождения он не может двигаться и взаимодействовать с объектами.
+
+## События
+
+| Событие | Когда срабатывает |
+|---------|-------------------|
+| `playerDownEvent` | Здоровье локального игрока падает до 0. |
+| `playerHitEvent` | Локальный игрок получает попадание от компонента [Damage](damage). |
+| `playerRespawnEvent` | Игрок возрождается после гибели. |
+| `playerRevitalizeEvent` | Игрок восстанавливает здоровье вне регенерации. |
+| `playerDownedEvent` (PVP) | Удалённый игрок снижает здоровье локального игрока до 0. |
+| `downedAnotherPlayerEvent` (PVP) | Локальный игрок снижает здоровье удалённого игрока до 0. |
+| `playerGotHitEvent` (PVP) | Локальный игрок получает попадание от компонента Damage удалённого игрока. |
+| `hitAnotherPlayerEvent` (PVP) | Локальный игрок попадает по удалённому игроку с помощью компонента Damage. |
+
+В базовом классе также есть `damageReceivedEvent`. Оно скрыто в Inspector, но игра всё равно его проверяет. При загрузке мира все эти события проходят через фильтр игры, как и любой другой сериализованный UnityEvent.
+
+## Глобальные переменные шейдеров
+
+Игра задаёт эти значения каждый кадр.
+
+| Переменная | Значение |
+|------------|----------|
+| `_CVRCombatSystemHealth` | `(currentHealth, healthMaxAmount, healthRegenerationDelay, Time.time - healthRegenerationTimer)` |
+| `_CVRCombatSystemArmor` | `(currentArmor, armorMaxAmount, armorRegenerationDelay, Time.time - armorRegenerationTimer)` |
+| `_CVRCombatSystemShield` | `(currentShield, shieldMaxAmount, shieldRegenerationDelay, Time.time - shieldRegenerationTimer)` |
+
+## Примечания
+
+Одновременно работает только один экземпляр Combat System, поскольку игра задаёт статическое поле `CombatSystem.Instance` в `Start`.
+
+В игре у класса `Health` также есть поле `controlMode` со значениями `Local` и `Server`. Регенерация и периодический урон работают только в режиме `Local`. CCK не сериализует это поле.
+
+Метод `RespawnIfNecessary()` общедоступен. Вызовите его, чтобы сразу возродить погибшего игрока.
+
+## См. также
+
+См. [Damage](damage), [Object Health](object-health) и [Game Instance Controller](game-instance-controller).
+
+## Исходный код
+
+`ABI.CCK.Components.CombatSystem` и `ABI.CCK.Scripts.Health` в `Assembly-CSharp.dll`.

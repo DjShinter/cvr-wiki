@@ -1,0 +1,44 @@
+---
+title: "CVR Audio Material Parser"
+description: "Copia datos del espectro o de la salida de un AudioSource a los parámetros de un shader para que los elementos visuales del mundo reaccionen al audio."
+source: "ABI.CCK.Components.CVRAudioMaterialParser (Assembly-CSharp.dll)"
+sourceHash: "4ac45ad5f268"
+---
+
+Usa CVR Audio Material Parser para que los elementos visuales de tu mundo reaccionen a la música o a un reproductor de video. En cada fotograma, copia las muestras de salida o del espectro de un AudioSource a arreglos de valores de coma flotante en un material. También escribe el volumen, la distancia, el tono, el nivel del efecto Doppler y la mezcla espacial de la fuente como valores individuales de coma flotante.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Campos
+
+| Campo | Tipo | Valor predeterminado | Descripción |
+|------|------|---------|-------------|
+| `useSeparateAudioSources` | `bool` | `false` | Si está desactivado, lee ambos canales de `sourceAudio`. Si está activado, lee el canal 0 de `sourceAudioL` y de `sourceAudioR`. |
+| `sourceAudio` | `AudioSource` | | Fuente que se usa cuando `useSeparateAudioSources` está desactivado. |
+| `sourceAudioL` / `sourceAudioR` | `AudioSource` | | Fuentes izquierda y derecha que se usan cuando `useSeparateAudioSources` está activado. |
+| `audioDataType` | `AudioDataType` | `OutputData` | `OutputData` (0) usa `GetOutputData`. `SpectrumData` (1) usa `GetSpectrumData` con una ventana FFT rectangular. |
+| `processingMaterial` | `Material` | | Material que recibe los valores. |
+| `fragmentSize` | `int` | `1024` | Longitud de cada arreglo de valores de coma flotante que se envía al shader. |
+| `fragmentParameterNameL1`..`L4` | `string` | `_leftSamples1`..`4` | Nombres de los arreglos del canal izquierdo. |
+| `fragmentParameterNameR1`..`R4` | `string` | `_rightSamples1`..`4` | Nombres de los arreglos del canal derecho. |
+| `volumeParameterName` | `string` | `_volume` | Volumen de la fuente. |
+| `distanceParameterName` | `string` | `_distance` | Distancia del pivote de rotación del jugador local a la fuente. |
+| `pitchParameterName` | `string` | `_pitch` | Tono de la fuente. |
+| `dopplerParameterName` | `string` | `_doppler` | Nivel del efecto Doppler de la fuente. |
+| `spatialParameterName` | `string` | `_spatial` | Mezcla espacial de la fuente. |
+
+Los nombres predeterminados del canal izquierdo en el CCK empiezan con minúscula (`_leftSamples1`). El valor predeterminado de la clase del juego es `_LeftSamples1`, pero el juego carga el valor que serializó el CCK. Si dejas vacío el nombre de un parámetro, el componente lo omite.
+
+## Comportamiento
+
+En cada fotograma, el juego toma 4096 muestras por canal y las reparte en cuatro arreglos consecutivos de `fragmentSize` valores de coma flotante (`L1`..`L4`, `R1`..`R4`). Procura que `fragmentSize * 4` no supere 4096. El valor predeterminado de `1024` ocupa todo el búfer.
+
+Con fuentes separadas, los parámetros escalares son el promedio de ambas fuentes y la distancia se mide hasta el punto medio entre ellas. Si falta alguna fuente obligatoria, los valores dejan de actualizarse.
+
+## Véase también
+
+Consulta [CVR Audio Driver](cvr-audio-driver), [CVR Material Driver](cvr-material-driver) y [CVR Video Player](cvr-video-player).
+
+## Código fuente
+
+`ABI.CCK.Components.CVRAudioMaterialParser` en `Assembly-CSharp.dll`.

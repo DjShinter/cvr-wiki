@@ -1,0 +1,35 @@
+---
+title: "CVR IK Hinge Limit（IK 铰链限制）"
+description: "将 IK 骨骼的旋转限制在单一轴上的铰链约束。"
+tags: [cck, components, ik]
+source: "ABI.CCK.Components.CVRIKHingeLimit (Assembly-CSharp.dll)"
+sourceHash: "e23214941849"
+---
+
+CVR IK Hinge Limit 让骨骼只能绕一条轴旋转。你也可以设置最小和最大旋转角度。游戏会在同一个 GameObject 上配置 Final IK 的 `RotationLimitHinge`。
+
+<Badge text="Whitelisted: Props" variant="success" />
+
+## 字段
+
+| 名称 | 类型 | 默认值 | 说明 |
+|-------------------|-----------|-------------------|-------------|
+| `axis` | `Vector3` | `Vector3.forward` | 铰链轴在局部空间中的方向。 |
+| `useLimits` | `bool` | `true` | 将铰链的旋转角度限制在 `minAngle` 和 `maxAngle` 之间。关闭时，骨骼仍然只能绕该轴旋转。 |
+| `minAngle` | `float` | `-45` | 角度下限，以度为单位。 |
+| `maxAngle` | `float` | `45` | 角度上限，以度为单位。 |
+| `displayRotation` | `float` | `0` | 仅供 CCK 使用。旋转编辑器中的辅助标记，不影响约束。 |
+
+## 运行方式
+
+在 `Awake` 时，游戏会在同一个 GameObject 上添加 Final IK 的 `RotationLimitHinge`，并将 `axis`、`useLimits`、`minAngle` 和 `maxAngle` 复制过去。每次 `LateUpdate` 都会重新复制这些值，因此你可以用动画修改它们。
+
+选中对象后，编辑器会画出轴线，用青色扇形显示允许的旋转范围，并用白线标出 `displayRotation`。
+
+## 相关组件
+
+参见 [CVR IK Angle Limit](cvr-ik-angle-limit) 和 [CVR Leg](cvr-leg)。
+
+## 源码
+
+`ABI.CCK.Components.CVRIKHingeLimit` 位于 `Assembly-CSharp.dll`。

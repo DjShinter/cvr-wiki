@@ -1,0 +1,16 @@
+{
+  "title": "Référence de l’API",
+  "pages": [
+    "bindings-surface",
+    "types",
+    "cvr-bindings",
+    "character-controller",
+    "unity-surface",
+    "not-exposed",
+    "available-attributes",
+    "buffer-reader-writer",
+    "cvr-input",
+    "cvr-camera",
+    "world-settings"
+  ]
+}

@@ -1,0 +1,185 @@
+---
+title: "CVR Interactable"
+description: "Yleiskäyttöinen komponentti, joka suorittaa toimintoja esimerkiksi tarttumisen, törmäyksen, osoituksen, syötteen, ajastimen, cron-ajastuksen, käyttöliittymän osoittimen, tilakoneen, APF:n tai muuttujapuskurin perusteella."
+tags: [cck, components, interaction, worlds, props]
+source: "ABI.CCK.Components.CVRInteractable (Assembly-CSharp.dll)"
+sourceHash: "18ca522b30ff"
+---
+
+CVR Interactablella voit toteuttaa esineiden ja maailmojen toimintoja ilman skriptiä. Komponentissa on lista laukaisimia, joilla kullakin on yksi tai useampi toiminto. Kun laukaisin aktivoituu esimerkiksi napsautuksesta, tarttumisesta, törmäyksestä, ajastimesta, syötteestä tai muuttujan arvon muutoksesta, sen toiminnot suoritetaan. Voit esimerkiksi vaihtaa objektien aktiivisuutta, asettaa Animator-parametreja, siirtää pelaajan toiseen paikkaan tai istumaan, kutsua metodeja ja muuttaa muuttujapuskurien arvoja.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+Komponentti toteuttaa rajapinnan `IStateMachineCallbackReceiver`, joten Animatorin tilat voivat aktivoida sen `StateMachineCallbackSender`-toiminnon kautta.
+
+## Ylimmän tason kentät
+
+| Nimi | Tyyppi | Kuvaus |
+|------|--------|--------|
+| `tooltip` | `string` | Teksti, joka näkyy, kun pelaaja osoittaa objektia. |
+| `version` | `int` | Datan versio. Uuden komponentin versio on `LATEST_VERSION` (`1`). |
+| `actions` | `List<CVRInteractableAction>` | Laukaisimet. Jokainen merkintä sisältää yhden laukaisimen ja sen toiminnot. |
+| `onEnterSeat` | `UnityEvent` | Tapahtuma laukeaa, kun pelaaja istuutuu **Sit At Position** -toiminnolla. |
+| `onExitSeat` | `UnityEvent` | Tapahtuma laukeaa, kun pelaaja nousee istuimelta. |
+
+### Version päivitys
+
+Version `0` komponentti päivittyy latauksen yhteydessä, jos se on käyttöliittymäelementissä, jossa on `RectTransform` mutta ei `Collider`-komponenttia. On Interact Down/Up vaihtuu muotoon On Unity UI Pointer Down/Up ja On Pointer Enter/Exit muotoon On Unity UI Pointer Enter/Exit. Inspector näyttää vanhasta käyttöliittymätoteutuksesta varoituksen ja **Auto Fix** -painikkeen.
+
+## Metodit
+
+| Metodi | Kuvaus |
+|--------|--------|
+| `CustomTrigger()` | Aktivoi kaikki **On Custom Trigger** -laukaisimet. |
+| `CustomTriggerAtIndex(int)` | Aktivoi yhden laukaisimen sen indeksin perusteella listasta `actions`. |
+| `CancelAllDelays()` / `CancelDelayAtIndex(int)` | Peruu viiveen vuoksi vielä odottavia suorituksia. |
+| `AnimEventCustomTrigger(AnimationEvent)` | Animaatiotapahtuman kutsuma metodi, joka ohjaa kutsun metodiin `CustomTrigger`. |
+
+Voit lukea arvot `IsLookedAt`, `IsHeld`, `IsAttached` ja `IsSitting` ajon aikana. Pelaaja voi käyttää objektia ja näkee vuorovaikutuskehotteen, jos objektilla on vähintään yksi On Interact Down/Up- tai On Input Down/Up -laukaisin.
+
+## Laukaisimien asetukset
+
+Alla olevat asetukset koskevat kaikkia laukaisimia paitsi APF-laukaisimia, joille annetaan Key.
+
+| Asetus | Kenttä | Kuvaus |
+|--------|--------|--------|
+| Trigger Type | `actionType` | Tapahtuma, joka aktivoi laukaisimen. Oletus on **On Interact Down**. |
+| Broadcast Type | `execType` | Suorituksen jakaminen verkossa (vain maailmoissa). Oletus on **Local Not Networked**. |
+| Network ID | `guid` | Näkyy verkossa jaettaville laukaisimille. Yksilöi laukaisimen verkossa. |
+| Delay (Seconds) | `delay` | Odotusaika ennen toimintojen suorittamista. |
+
+### Verkkosuorituksen tyypit
+
+| Tyyppi | Arvo | Toiminta |
+|--------|------|----------|
+| `LocalNotNetworked` | 1 | Suoritetaan vain laukaisimen aktivoineelle pelaajalle. |
+| `GlobalNetworked` | 2 | Suoritetaan kaikille instanssissa. |
+| `GlobalInstanceOwnerOnly` | 3 | Kuten Global Networked, mutta vain instanssin omistaja voi aktivoida laukaisimen. |
+| `GlobalNetworkedAllInstanceModerators` | 6 | Kuten Global Networked, mutta vain instanssin moderaattorit voivat aktivoida laukaisimen. |
+| `GlobalNetworkedBuffered` | 4 | Tyypin `GlobalNetworked` puskuroitu versio. |
+| `GlobalInstanceOwnerOnlyBuffered` | 5 | Tyypin `GlobalInstanceOwnerOnly` puskuroitu versio. |
+| `GlobalNetworkedAllInstanceModeratorsBuffered` | 7 | Moderaattoreille tarkoitetun tyypin puskuroitu versio. |
+
+Puskuroitujen tyyppien suoritukset synkronoituvat myös myöhemmin liittyville pelaajille. Palvelin pitää kirjaa suoritusten määrästä.
+
+Kun tyyppi rajaa aktivoinnin instanssin omistajalle, käytössä on pelipalvelimen tiedossa oleva omistaja. Nykyisessä koontiversiossa WASM-skripti ei voi selvittää omistajaa, sillä `Networking.GetInstanceOwner()` ei palauta oikeaa pelaajaa. Jos komponenttia käyttävä skripti tarvitsee oman tavan valita määräävä peliasiakas, käytä [verkkotoimintojen ohjeessa](/wasm/networking#authority-patterns) kuvattua pienimmän verkkotunnisteen mallia.
+
+## Laukaisimet
+
+| Laukaisin | Aktivoituu, kun | Lisäasetukset |
+|-----------|-----------------|---------------|
+| On Interact Down / Up | Pelaaja osoittaa objektia ja painaa tai vapauttaa vuorovaikutuspainikkeen. | Distance |
+| On Hover Enter / Exit | Pelaaja alkaa tai lakkaa osoittamasta objektia. Aiempi nimi oli On Gaze Enter / Exit. | Distance |
+| On Pickup Grab / Drop | Tartuttavaan esineeseen tartutaan tai se pudotetaan. | |
+| On Pickup Use Down / Up | Käyttöpainiketta painetaan tai se vapautetaan, kun esine on kädessä. | |
+| On Trigger Enter / Exit | Laukaisutörmäytin saapuu tämän törmäyttimen alueelle tai poistuu siltä. | Layer Mask |
+| On Collider Enter / Exit | Muu kuin laukaisutörmäytin saapuu tämän törmäyttimen alueelle tai poistuu siltä. | Layer Mask |
+| On Player Trigger Enter / Exit | Pelaaja saapuu tämän laukaisutörmäyttimen alueelle tai poistuu siltä. | Local Player, Remote Player (vähintään toinen) |
+| On Player Collider Enter / Exit | Pelaaja koskettaa tätä törmäytintä tai kosketus päättyy. | Local Player, Remote Player |
+| On Enable / On Disable | GameObject otetaan käyttöön tai poistetaan käytöstä. | |
+| On Timer | Ajastimen aika täyttyy. | Invoke Rate (Seconds), Timer Mode (Single, Repeat, Deactivate Self) |
+| On Particle Hit | Hiukkanen osuu tähän törmäyttimeen. Ota hiukkasjärjestelmän törmäykset käyttöön ja valitse tyypiksi World. | Specific Particle Systems (tyhjä sallii kaikki) |
+| On Variable Buffer Update | [CVR Variable Buffer](cvr-variable-buffer) muuttuu. | Value (muuttujapuskuri) |
+| On Variable Buffer Comparison | Puskuri muuttuu ja vertailuehto täyttyy. | Type, Value 1, Comparator, Value 2 |
+| On Cron | Ajankohta vastaa cron-ajastusta. Katso [cron-lausekkeiden syntaksi](https://en.wikipedia.org/wiki/Cron). | Cron Expression |
+| On Pointer Enter / Exit | [CVR Pointer](cvr-pointer) saapuu laukaisualueelle tai poistuu siltä. Toimii sekä itse lisätyillä että avatarille automaattisesti luoduilla osoittimilla. | Allowed Pointers, Allowed Types |
+| On World Trigger | Laukaisinta ei ole toteutettu. Inspector näyttää siitä varoituksen. | Trigger Index |
+| On Custom Trigger | Metodia `CustomTrigger` kutsutaan esimerkiksi UnityEventillä, animaatiotapahtumasta tai skriptistä. | |
+| On Input Down / Up | Pelaaja painaa määritettyä näppäintä tai muuta syötettä vastaavaa painiketta tai vapauttaa sen. | Interaction Filter, Interaction Input, Interaction Input Modifier |
+| On APF Trigger / Bool / Int / Float / String Change | Muualla oleva **Update APF** -toiminto lähettää saman avaimen. | Key |
+| On Became Visible / Invisible | Tämän GameObjectin Renderer tulee jonkin kameran näkyviin tai katoaa sen näkyvistä. Edellyttää Renderer-komponenttia. | |
+| On State Machine Enter / Exit | Objektin yläpuolella hierarkiassa olevan Animatorin tilan `StateMachineCallbackSender` ilmoittaa tilaan siirtymisestä tai siitä poistumisesta. | State Tag (tyhjä vastaa mitä tahansa tilaa) |
+| On Unity UI Pointer Down / Up / Enter / Exit | Tässä käyttöliittymäelementissä tapahtuu Unity UI:n osoitintapahtuma. | |
+
+### Muuttujapuskurin vertailu
+
+Valitse Type-kenttään joko `Buffer -> Static`, jolloin Value 2 on liukuluku, tai `Buffer -> Buffer`, jolloin Value 2 on toinen puskuri. Comparator voi olla `==`, `>=`, `>`, `<`, `<=` tai `!=`. Vertailu tehdään aina, kun Value 1 muuttuu.
+
+### Syötelaukaisimet
+
+| Asetus | Arvot |
+|--------|-------|
+| Interaction Filter | `Global` (aina), `Hovering` (vain objektia osoitettaessa, pelin luettelotyypissä `Looking`), `Attached`, `Held`, `Sitting` (pelaaja istuu tämän komponentin istuimella). |
+| Interaction Input | Näppäimet `A` ... `Z`, `Alpha0` ... `Alpha9` (oletus `Alpha0`), `LeftShift`, `RightShift`, `LeftControl`, `RightControl`, `Space` sekä yksittäisestä näppäimestä riippumattomat syötteet `InputHorizontalNegative/Positive`, `InputVerticalNegative/Positive`, `InputJump`, `InputAccelerate`, `InputBrake`, `InputLeftClick` ja `InputRightClick`. |
+| Interaction Input Modifier | Liput ovat `LeftCtrl`, `LeftShift`, `LeftAlt`, `RightCtrl`, `RightShift` ja `RightAlt`. |
+
+## Toiminnot
+
+Jokainen laukaisin suorittaa listan toimintoja. Useimmat niistä kohdistuvat Targets-listaan määritettyihin GameObjecteihin.
+
+### Objektit ja komponentit
+
+| Toiminto | Asetukset | Vaikutus |
+|----------|-----------|----------|
+| Set Game Object Active | Set GameObject State (Enable, Disable, Toggle) | Asettaa kohdeobjektien aktiivisuuden. |
+| Set Component Active | Component Type, Set Component State | Ottaa tietyn tyyppisen komponentin käyttöön, poistaa sen käytöstä tai vaihtaa sen tilan kohdeobjekteissa. |
+| Spawn Object | Objects, Target Parent Object, Auto Pickup, Auto Attach | Luo skenen objekteista tai prefabeista instansseja määritetyn ylätason objektin lapsiksi. Jos ylätason objektia ei ole annettu, ne luodaan skenen origoon. Käytettävissä vain maailmoissa. |
+| Teleport Object | Target Location | Siirtää kohdeobjektit annettuun sijaintiin ja kiertoon. |
+| Delete Game Object | Target, To Destroy (Target tai Children) | Tuhoaa kohdeobjektin tai sen lapsiobjektit. |
+
+### Pelaaja
+
+| Toiminto | Asetukset | Vaikutus |
+|----------|-----------|----------|
+| Teleport Player | Player Up Alignment (World Up, Target Up, Gravity, None), Target Location, Relative Teleport, Preserve Velocity | Siirtää pelaajan annettuun sijaintiin ja kiertoon. |
+| Sit At Position | Sitting Location, Exit Location, Overwrite Sit Animation, Lock Controls, On Enter Seat, On Exit Seat | Asettaa pelaajan istumaan. Sitting Location määrää istuma-animaation origon ja Exit Location paikan, johon pelaaja siirtyy noustessaan. Lock Controls ohjaa pelaajan ajosyötteet istuimen yläpuolella hierarkiassa olevalle [CVR Movement Driver](cvr-movement-driver) -komponentille tai pyörännavan ohjaimelle. |
+
+:::note[Coming in public-nightly]
+Koontiversiosta 27075534 (2026-12-02) alkaen jokainen Sit At Position -toiminto käyttää itse luomaansa istuinta. Aiemmin samaa Sitting Location -objektia käyttävät toiminnot asettivat pelaajan aina objektin ensimmäiselle istuimelle. Silloin kaikissa toiminnoissa käytettiin tämän istuimen Exit Location -asetusta ja istuma-animaatiota sekä eri CVR Interactable -komponenttien välillä myös sen istumatapahtumia.
+:::
+
+:::note[Coming in public-nightly]
+Koontiversiosta 27075534 (2026-12-02) alkaen muut pelaajat näkevät Overwrite Sit Animation -asetuksella määrittämäsi animaation. Heidän peliasiakkaansa asettaa istuimen animaatioleikkeen avatarisi `LocSitting`-paikkaan ja tekee sen uudelleen, jos avatarisi latautuu tai vaihtuu istuessasi. Jos toistat eleanimaatiota istuessasi ja istuin puuttuu heidän peliasiakkaaltaan, on virheellinen tai on poistettu käytöstä, avatarisi noudattaa lähettämääsi asentoa sen sijaan, että se jäisi pelkän animaation ohjattavaksi.
+:::
+
+### Animator
+
+Jokainen Animator-toiminto käyttää kohdeobjektin ensimmäistä Animator-komponenttia ja Parameter Name -kentässä annettua parametria.
+
+| Toiminto | Asetukset | Vaikutus |
+|----------|-----------|----------|
+| Set Animator Float / Bool / Int Value | Value | Asettaa parametrin arvon. |
+| Set Animator Trigger | | Asettaa laukaisinparametrin. Voit nollata sen Set Animator Bool Value -toiminnolla. |
+| Toggle Animator Bool Value | | Vaihtaa totuusarvon vastakkaiseksi. |
+| Set Animator Float / Int Random | Min Value, Max Value | Arpoo arvon annetulta väliltä. |
+| Set Animator Bool Random | True Chance (0.0 ... 1.0) | Arpoo totuusarvon. |
+| Set Animator Float / Int By Var | Variable Buffer Value | Kopioi arvon muuttujapuskurista. |
+| Set Animator Bool / Int / Float By APF | | Asettaa parametrin laukaisimen aktivoineen APF-arvon perusteella. |
+
+### Muuttujat, APF ja ominaisuudet
+
+| Toiminto | Asetukset | Vaikutus |
+|----------|-----------|----------|
+| Variable Buffer Arithmetic | Type (Buffer -> Static, Buffer -> Buffer, Buffer -> Random), Value 1, Operator, Value 2 tai Min/Max, Result | Laskee lausekkeen `Value 1 op Value 2` ja tallentaa tuloksen Result-puskuriin. Käytettävissä ovat `+`, `-`, `*`, `÷`, `mod`, `pow` ja `log`. |
+| Set Variable Buffer By APF | Variable Buffer | Tallentaa vastaanotetun APF-arvon muuttujapuskuriin. |
+| Update APF Trigger | Key | Aktivoi kaikki kyseistä avainta kuuntelevat On APF Trigger -laukaisimet. |
+| Update APF Bool / Int / Float | Key, Set via (Static tai Variable Buffer), Value | Lähettää arvon vastaaville On APF ... Change -laukaisimille. |
+| Update APF String | Key, Set via (Static tai Property), Value tai Target + Component + Property | Lähettää kiinteän tai komponentin ominaisuudesta luetun merkkijonon. |
+| Set Property By APF | Target, Component, Property | Kirjoittaa vastaanotetun APF-arvon komponentin ominaisuuteen. |
+| Set Property By Value | Variable Buffer, Target, Component, Property | Kirjoittaa puskurin arvon komponentin julkiseen ominaisuuteen tai kenttään. Tässä toiminnossa piilotetuiksi merkittyjä kenttiä, kuten [CVR Global Material Property Updater](cvr-global-material-property-updater) -komponentin animoitavia kenttiä, ei näytetä listassa. |
+| Set Spawnable Sync Value | Parameter, Value, Update Method (Override, Add, Subtract, Toggle) | Muuttaa hierarkiassa ylempänä olevan [CVR Spawnable](cvr-spawnable) -komponentin synkronoitavaa arvoa. |
+
+### Ääni, kutsut ja sivut
+
+| Toiminto | Asetukset | Vaikutus |
+|----------|-----------|----------|
+| Play Audio / Stop Audio | Audio Source | Käynnistää tai pysäyttää äänilähteen toiston. |
+| Method Call | Custom Event | Kutsuu UnityEvent-tapahtumaa. Vain sallittujen luettelossa olevat kohteet suoritetaan, ja prefabien sisäiset kohteet ohitetaan. |
+| Lua Function Call | Lua Behaviour, Global Function Name | Kutsuu [CVR Lua Client Behaviour](cvr-lua-client-behaviour) -komponentin skriptissä määriteltyä globaalia funktiota. |
+| Display World / Avatar / Spawnable / Group Detail Page | ID | Avaa annetun tunnisteen tietosivun. Näillä toiminnoilla on yhteinen kolmen sekunnin käyttöväli. |
+
+Pelissä on yhä Display Instance Detail Page -toiminto, mutta CCK:ssa sitä ei voi enää valita.
+
+## Käyttö esineissä ja maailmoissa
+
+CCK määrittää jokaiselle laukaisimelle ja toiminnolle, onko se sallittu maailmoissa, esineissä vai molemmissa. Inspector varoittaa valinnoista, jotka eivät sovi sisältötyyppiin. Peli suodattaa esineen laukaisimet ja toiminnot myös latauksen yhteydessä.
+
+Esineessä säilyvät vain On Interact Down/Up, On Pickup Grab/Drop, On Pickup Use Down/Up, On Custom Trigger, On Input Down/Up, viisi APF-laukaisinta sekä On State Machine Enter/Exit. Peli poistaa muut laukaisimet, myös törmäys- ja ajastinlaukaisimet sekä On Hover-, On Pointer- ja Unity UI:n osoitinlaukaisimet. Peli myös asettaa kunkin laukaisimen Broadcast Type -arvoksi Local Not Networked ja poistaa Spawn Object -toiminnot.
+
+## Katso myös
+
+Katso [CVR Pointer](cvr-pointer), [CVR Variable Buffer](cvr-variable-buffer), [CVR Spawnable Trigger](cvr-spawnable-trigger) ja [CVR Pickup Object](cvr-pickup-object).
+
+## Lähde
+
+`ABI.CCK.Components.CVRInteractable`, `ABI.CCK.Components.CVRInteractableAction`, `ABI.CCK.Components.CVRInteractableActionOperation` ja `ABI_RC.Core.Util.ContentFiltering.ComponentHandlers` ovat kirjastossa `Assembly-CSharp.dll`. Inspectorin `ABI.CCK.Components.CCK_CVRInteractableEditor` on kirjastossa `Assembly-CSharp-Editor.dll`.

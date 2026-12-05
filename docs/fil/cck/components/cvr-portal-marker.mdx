@@ -1,0 +1,26 @@
+---
+title: "CVR Portal Marker"
+description: "Naglalagay ng permanenteng portal papunta sa ibang world na pinili mo sa pamamagitan ng GUID kapag nag-load ang world mo."
+source: "ABI.CCK.Components.CVRPortalMarker (Assembly-CSharp.dll)"
+sourceHash: "09df69ef6297"
+---
+
+Maglagay ng CVR Portal Marker sa world mo at ilagay rito ang GUID ng ibang world. Kapag nag-load ang world mo, magbubukas ang laro ng permanenteng portal sa kinalalagyan ng marker papunta sa world na iyon.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Mga field
+
+| Pangalan | Type | Paglalarawan |
+|---|---|---|
+| `worldGUID` | `string` | GUID ng pupuntahang world. Makikita mo ang GUID ng world sa [CVR Asset Info](cvr-asset-info) nito. |
+
+## Paano ito gumagana
+
+Sa `Start`, tinatawag ng laro ang `CVRPortalManager.CreateWorldPortal` gamit ang transform at `worldGUID` ng marker, pati ang default na type at bersyon ng portal. Lalabas ang portal sa posisyon at rotation ng marker.
+
+Para madali mo itong maipuwesto, nagpapakita ang editor ng magentang wireframe na cube sa base ng marker at wireframe na sphere na isang metro sa itaas nito. Pareho silang sumusunod sa scale ng transform.
+
+## Kaugnay na mga page
+
+Ang component ay `ABI.CCK.Components.CVRPortalMarker` sa `Assembly-CSharp.dll`. Tingnan din ang [CVR Asset Info](cvr-asset-info), [CVR World](cvr-world) at [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), ang mas lumang marker para sa mga pedestal ng avatar.

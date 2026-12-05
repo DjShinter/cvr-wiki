@@ -1,0 +1,38 @@
+---
+title: "CVR Description"
+description: "مكوّن للملاحظات يعمل في المحرر فقط ويعرض في Inspector وصفًا منسّقًا وأيقونة ورابطًا اختياريًا."
+tags: [cck, components, editor]
+source: "ABI.CCK.Components.CVRDescription (Assembly-CSharp.dll)"
+sourceHash: "cdc9b67631e6"
+---
+
+استخدم `CVRDescription` لترك ملاحظة على كائن GameObject لك أو لمن يستخدم أصل Prefab الذي أعددته. يظهر المكوّن في المحرر فقط وتزيله عملية البناء من المحتوى قبل رفعه.
+
+<Badge text="Editor only" variant="note" />
+
+## الحقول
+
+| الحقل | النوع | الوصف |
+|---|---|---|
+| `description` | `string` | نص الملاحظة. يظهر بالتنسيق الذي تحدّده وسوم النص المنسّق. |
+| `url` | `string` | رابط اختياري. يظهر في Inspector باسم Documentation Url. |
+| `type` | `int` | الأيقونة التي تظهر بجوار الملاحظة. الخيارات هي `0` None و`1` Info و`2` Warning و`3` Error. يظهر الحقل في Inspector باسم Icon Type. |
+| `locked` | `bool` | عندما تكون قيمته `true`، يعرض Inspector الملاحظة بصيغتها النهائية بدلًا من حقول التحرير. |
+
+## السلوك
+
+قبل قفل الملاحظة، يعرض Inspector مساحةً لكتابة الوصف وحقل الرابط وقائمة لاختيار الأيقونة وزر **Lock info**. بعد القفل، يعرض الوصف في مربع مساعدة مع الأيقونة التي اخترتها. إذا ضبطت `url`، يظهر أيضًا زر **Read more about this topic** لفتح الرابط. لا يوجد زر لإلغاء القفل، لذا بدّل Inspector إلى وضع Debug لتعديل `locked` مجددًا.
+
+ينفّذ المكوّن واجهة الوسم `ICCKEditorOnly` التي يستخدمها CCK للمكوّنات الخاصة بالمحرر. لذلك تتخطّاه عملية التحقّق، وتزيله عملية البناء قبل الرفع، فلا يصل إلى اللعبة.
+
+## صفحات ذات صلة
+
+راجع [CCK Build Action](build-action).
+
+## المصدر
+
+| النوع | التجميعة |
+|---|---|
+| `ABI.CCK.Components.CVRDescription` | `Assembly-CSharp.dll` |
+| `ABI.CCK.Scripts.Editor.CCK_CVRDescriptionEditor` | `Assembly-CSharp-Editor.dll` |
+| `ICCKEditorOnly` | `Assembly-CSharp.dll` |

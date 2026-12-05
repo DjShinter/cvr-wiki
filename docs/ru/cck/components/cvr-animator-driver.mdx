@@ -1,0 +1,33 @@
+---
+title: "CVR Animator Driver"
+description: "Записывает до 16 параметров Animator из анимируемых полей с плавающей точкой. С его помощью основной Animator может управлять одним или несколькими другими Animator."
+source: "ABI.CCK.Components.CVRAnimatorDriver (Assembly-CSharp.dll)"
+sourceHash: "ce556e963f80"
+---
+
+CVR Animator Driver передаёт значения из 16 полей с плавающей точкой в параметры других компонентов [Animator](https://docs.unity3d.com/ScriptReference/Animator.html). Анимируйте эти поля в основном Animator, и компонент передаст значения остальным Animator. Так обычно настраивают управление вспомогательными Animator.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Поля
+
+| Имя | Тип | Описание |
+|-----|-----|----------|
+| `animatorParameter01` ... `animatorParameter16` | `float` | Анимируемые поля, по одному на запись в `animators`. |
+| `animators` | `List<Animator>` | Целевой Animator для каждого поля. CCK ограничивает список 16 записями в `OnValidate`. |
+| `animatorParameters` | `List<string>` | Имя параметра для каждого поля. Если стоит `-none-` или имя пустое, поле пропускается. В списке столько же записей, сколько в `animators`. |
+| `animatorParameterType` | `List<int>` | Тип параметра для каждого поля. Редактор берёт его из контроллера целевого Animator. `0` соответствует Float, `1` соответствует Int (округление через `Mathf.RoundToInt`), `2` соответствует Bool (`value > 0.5`), `3` соответствует Trigger (срабатывает при `value > 0.5`). `-1` обозначает недопустимую запись. |
+
+## Как работает компонент
+
+Игра проверяет каждое поле в `Update` и `OnDidApplyAnimationProperties`. Она записывает значение только тогда, когда оно отличается от последнего применённого для этого поля. Игра пропускает поле, если Animator отсутствует, выключен или у него нет контроллера, а также если имя параметра пустое или равно `-none-`.
+
+Если целью служит Animator аватара локального игрока, значение передаётся через `PlayerSetup.Instance.AnimatorManager.SetParameter` и обрабатывается так же, как другие параметры аватара. В любой другой Animator игра записывает значение напрямую через `SetFloat`, `SetInteger`, `SetBool` или `SetTrigger`. Для таких Animator запись Float и Int пропускается, если параметром управляет кривая анимации (`IsParameterControlledByCurve`).
+
+## См. также
+
+См. [CVR Parameter Stream](cvr-parameter-stream) и [CVR Texture Property Parser](cvr-texture-property-parser).
+
+## Исходный код
+
+`ABI.CCK.Components.CVRAnimatorDriver` в `Assembly-CSharp.dll`.

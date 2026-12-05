@@ -1,0 +1,36 @@
+---
+title: "Force Applicator"
+description: "Aplica uma força constante na direção de um vetor local a um corpo rígido alvo, com a opção de atuar apenas quando estiver submerso em um Fluid Volume."
+tags: [cck, components, physics]
+source: "ABI.CCK.Components.ForceApplicator (Assembly-CSharp.dll)"
+sourceHash: "610e3d2947d0"
+---
+
+O Force Applicator empurra um corpo rígido em uma direção local a cada passo da física. Use o componente em propulsores, jatos e hélices. Se você marcar Only While Submerged, ele só aplica a força enquanto estiver dentro de um [Fluid Volume](fluid-volume).
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Campos
+
+| Nome | Tipo | Descrição |
+| --- | --- | --- |
+| `target` | `Rigidbody` | Corpo rígido que recebe a força. |
+| `forceVector` | `Vector3` | Direção da força no espaço local deste GameObject. |
+| `strength` | `float` | Multiplicador de `forceVector`. Um valor negativo empurra na direção oposta. |
+| `onlyWhenSubmerged` | `bool` | Aplica força apenas enquanto este GameObject estiver dentro de um Fluid Volume. |
+
+## Comportamento
+
+A cada `FixedUpdate`, se `target` estiver definido e o objeto estiver submerso (ou se `onlyWhenSubmerged` estiver desativado), o componente chama `target.AddForceAtPosition(transform.TransformDirection(forceVector) * strength, transform.position)`. O ponto de aplicação da força é a posição deste GameObject. Se a linha de ação da força passar fora do centro de massa, o alvo também gira. Para apenas empurrar em linha reta, alinhe o componente com o centro de massa na direção da força.
+
+Os eventos de entrada e de saída do gatilho registram em quais volumes de fluido o objeto está. Só o gatilho principal de cada volume conta (`FluidVolume.IsMainTrigger`), e os volumes destruídos são removidos do registro a cada passo da física. Se `onlyWhenSubmerged` estiver ativo e o GameObject estiver sem Collider, `Start` adiciona um `SphereCollider` de raio `0.0125` configurado como gatilho para que esses eventos disparem.
+
+A força do componente serve apenas para propulsão. Para simular o empuxo e fazer o objeto flutuar, use [Physics Influencer](physics-influencer).
+
+## Gizmos
+
+No editor, uma linha amarela mostra `forceVector` escalado por `max(strength * 0.001, 0.25)`. No jogo, uma seta amarela aponta na direção da força e vira para o lado oposto quando `strength` é negativo.
+
+## Veja também
+
+Para mudar a gravidade de tudo dentro de uma área, veja [Gravity Zone](gravity-zone). O código fica em `ABI.CCK.Components.ForceApplicator`, em `Assembly-CSharp.dll`.

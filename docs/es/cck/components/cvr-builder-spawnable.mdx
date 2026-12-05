@@ -1,0 +1,36 @@
+---
+title: "CVR Builder Spawnable"
+description: "Objeto generable obsoleto de un modo de construcción que solo tiñe sus renderizadores. El cliente nunca llegó a implementarlo y el filtro de contenido lo excluye."
+source: "ABI.CCK.Components.CVRBuilderSpawnable (Assembly-CSharp.dll)"
+sourceHash: "fe7b888283e4"
+---
+
+CVR Builder Spawnable es un componente obsoleto de un modo de construcción que nunca se publicó. Para crear objetos generables, usa [CVR Spawnable](cvr-spawnable).
+
+<Badge text="Not whitelisted" variant="caution" /> <Badge text="Deprecated" variant="caution" />
+
+## Estado
+
+El CCK marca la clase con `[CVRComponent(ComponentStatus.Deprecated)]` y la oculta del menú Add Component con el comentario «Not implemented». No tiene campos serializados y su única lógica está en `Reset()`, donde el componente se destruye si el GameObject ya contiene un `CVRSpawnable`. El filtro de contenido del juego lo excluye de su lista de elementos permitidos.
+
+## Campos en el juego
+
+La clase del juego todavía declara los campos de la tabla. La versión del CCK no los serializa, así que no puedes configurarlos desde el CCK.
+
+| Campo | Tipo | Valor predeterminado | Descripción |
+|------------------------|----------|------------|-------------|
+| `allowGenerateTrigger` | `bool`   | `true`     | Indicador del modo de construcción. Ninguna otra parte de la clase lo lee. |
+| `PrimaryColour`        | `string` | `#E100FF`  | Color HTML que se escribe en `_PrimaryColor` y `_Color`. |
+| `SecondaryColour`      | `string` | `#E100FF`  | Color HTML que se escribe en `_SecondaryColor` y `_EmissionColor`. |
+| `guid`                 | `string` | `""`       | ID del recurso. Ninguna otra parte de la clase lo lee. |
+| `instanceId`           | `string` | `""`       | ID de la instancia. Ninguna otra parte de la clase lo lee. |
+
+`SetColours(string primary, string secondary)` interpreta ambas cadenas con `ColorUtility.TryParseHtmlString`, lanza una excepción si alguna no es válida y aplica un `MaterialPropertyBlock` a cada renderizador hijo. `Start()` llama al método con los colores guardados. La clase del juego ya no contiene lógica de red ni de sincronización.
+
+## Véase también
+
+Consulta [CVR Spawnable](cvr-spawnable).
+
+## Código fuente
+
+`ABI.CCK.Components.CVRBuilderSpawnable` en `Assembly-CSharp.dll`.

@@ -1,0 +1,71 @@
+---
+title: "CVR Movement Driver"
+description: "CVR Leg と PID による速度制御を使って、Rigidbody を脚のある生き物や乗り物として動かします。"
+tags: [cck, components, locomotion, physics]
+source: "ABI.CCK.Components.CVRMovementDriver (Assembly-CSharp.dll)"
+sourceHash: "b6ef8e32b8e9"
+---
+
+CVR Movement Driver は、加速、横移動、ステアリングの入力で Rigidbody を動かします。PID コントローラーで速度を徐々に変え、複数の [CVR Leg](cvr-leg) で本体を支えます。操作をロックする設定の座席が子階層にあれば、その座席に座ったプレイヤーが自分の入力で操縦できます。
+
+<Badge text="Whitelisted: Props" variant="success" />
+
+同じゲームオブジェクトに [Rigidbody](https://docs.unity3d.com/ScriptReference/Rigidbody.html) が必要です（`[RequireComponent(typeof(Rigidbody))]`）。**Add Component** メニューに項目がないため、名前で検索して追加してください。
+
+## フィールド
+
+### 設定
+
+| 名前 | 型 | 既定値 | 説明 |
+|------|----|--------|------|
+| `Legs` | `List<CVRLeg>` | 空 | 物理ティックごとに、この Rigidbody を支える力を加える脚です。 |
+
+### 速度
+
+| 名前 | 型 | 既定値 | 説明 |
+|------|----|--------|------|
+| `MaxForwardSpeed` | `float` | `10` | 前進の最高速度です。単位は m/s です。 |
+| `MaxBackwardSpeed` | `float` | `10` | 後退の最高速度です。単位は m/s です。 |
+| `MaxSidewaysSpeed` | `float` | `10` | 横移動（ローカル X 軸）の最高速度です。単位は m/s です。 |
+| `timeToTopSpeed` | `float` | `2` | 目標速度をゼロから最高速度まで上げるのにかかる秒数です。 |
+| `timeToZeroSpeed` | `float` | `1` | 入力が止まってから目標速度をゼロに戻すまでの秒数です。 |
+| `steerForce` | `float` | `100` | ステアリング入力 1 単位あたりに、ローカルの上方向を軸として加えるトルクです。 |
+
+### 入力
+
+| 名前 | 型 | 既定値 | 説明 |
+|------|----|--------|------|
+| `inputAccelerate` | `float` | `0` | `-1` から `1` までの値です。正なら前進し、負なら後退します。 |
+| `inputSteering` | `float` | `0` | `-1` から `1` までの値です。トルクに直接反映されます。 |
+| `inputStrafe` | `float` | `0` | `-1` から `1` までの横移動入力です。 |
+| `useDefaultCarControls` | `bool` | `false` | 座席に座ったローカルプレイヤーから入力を読み取ります。詳しくは次の節を参照してください。 |
+
+入力はアニメーション、[CVR Interactable](cvr-interactable)、スクリプトから設定できます。
+
+## 座席からの操作
+
+操作をロックする設定の座席を同じゲームオブジェクトか子階層に置くと、その座席が操縦席として登録されます。該当する座席が複数あれば、最初の座席が使われます。`useDefaultCarControls` がオンで、ローカルプレイヤーが操縦席に座っている間は、次の入力が毎フレーム設定されます。
+
+| 入力 | 入力元 |
+|------|--------|
+| `inputAccelerate` | 加速入力からブレーキ入力を引いた値です。 |
+| `inputSteering` | ステアリング入力です。 |
+| `inputStrafe` | VR では視点操作スティックの X 軸、デスクトップでは `Q`（左）と `E`（右）です。 |
+
+## 動作
+
+`FixedUpdate` ごとに、次の順で処理します。
+
+1. Rigidbody の速度をローカル座標系に変換します。
+2. `Legs` の各脚で、この Rigidbody を引数に `ApplyForce` を呼び出します。
+3. 前後と左右のそれぞれで、`timeToTopSpeed` を基準に目標速度を `input * max speed` に近づけます。該当する入力が `0` なら、`timeToZeroSpeed` を基準に目標速度をゼロへ戻します。
+4. 目標速度と現在の速度の差から、PID コントローラーで力を求めます。軸ごとに加速用とブレーキ用があり、出力を `-10..10` の範囲に収めてから Rigidbody の質量を掛けます。
+5. 求めた力をワールド座標系で加え、`transform.up` を軸に `inputSteering * steerForce` のトルクも加えます。
+
+## 関連項目
+
+[CVR Leg](cvr-leg)、[CVR Movement Parent](cvr-movement-parent)、[CVR Nav Controller](cvr-nav-controller)、[CVR Wheel Hub Controller](cvr-wheel-hub-controller) を参照してください。
+
+## ソース
+
+`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRMovementDriver` と `ABI_RC.Core.InteractionSystem.CVRSeat` です。

@@ -1,0 +1,33 @@
+---
+title: "Control Point"
+description: "Mga setting ng capture point na nilalayong magbigay ng score sa Game Instance Controller, pero walang logic sa kasalukuyang build ng laro na gumagamit ng mga ito."
+source: "ABI.CCK.Components.ControlPoint (Assembly-CSharp.dll)"
+sourceHash: "354892348e24"
+---
+
+Nasa Control Point ang settings ng isang capture point na kabilang sa [Game Instance Controller](game-instance-controller). Sa kasalukuyang build ng laro, iniimbak lang nito ang mga value. Walang nagbabasa sa mga ito para isagawa ang capture.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+:::caution
+Sa CCK at sa laro, ang laman lang ng class ay mga field para sa configuration at ang `Reset()` na gumagawa ng `referenceID`. Sa iba pang file ng laro, nasa allow list lang ito ng content filter at sa listahan ng mga Lua type, kaya walang capture o scoring sa kasalukuyang build.
+:::
+
+## Mga field
+
+| Pangalan | Uri | Default | Paglalarawan |
+|------|------|---------|-------------|
+| `gameInstanceController` | `GameInstanceController` | wala | Controller na dapat makatanggap ng mga event para sa capture at score. |
+| `referenceID` | `string` | GUID sa `Reset()` | Identifier na ginagamit para masubaybayan ang point sa iba't ibang peer. Huwag mo itong i-edit. |
+| `captureTime` | `float` | `10` | Bilang ng segundong kailangang manatili sa loob ng volume ang isang manlalaro para ma-capture ang point. |
+| `captureBonusForMultiplePeople` | `bool` | `false` | Nilalayong paikliin ang oras ng capture kapag maraming manlalaro sa loob. |
+| `recaptureDelay` | `float` | `30` | Mga segundo mula sa capture bago puwedeng ma-capture ulit ang point. |
+| `scorePerSecond` | `int` | `1` | Score kada segundo para sa team na may hawak ng point. |
+
+## Mga kaugnay na page
+
+Tingnan ang [Game Instance Controller](game-instance-controller), [Combat System](combat-system) at [Score Board Controller](score-board-controller).
+
+## Pinagmulan
+
+`ABI.CCK.Components.ControlPoint` sa `Assembly-CSharp.dll`.

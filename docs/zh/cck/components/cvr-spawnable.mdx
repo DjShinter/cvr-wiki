@@ -1,0 +1,93 @@
+---
+title: "CVR Spawnable"
+description: "道具的根组件，用于设置生成高度、交互权限、同步值和要同步的子对象变换。"
+source: "ABI.CCK.Components.CVRSpawnable (Assembly-CSharp.dll)"
+sourceHash: "60014696e11b"
+---
+
+每个道具的根对象上都有 CVR Spawnable。它决定道具生成时离地多高、哪些玩家可以与它交互，也保存要通过网络同步的浮点值和子对象变换。
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+上面的白名单标记针对额外添加的 `CVRSpawnable` 组件。这些组件只允许出现在世界中，用于世界内置的可生成道具，在其他类型的内容中会被内容过滤器移除。道具根对象上的组件负责描述内容本身，始终会保留。添加组件时，如果还没有类型为 `Spawnable` 的 [CVR Asset Info](cvr-asset-info)，也会一并添加。
+
+## 字段
+
+| 名称 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `spawnHeight` | `float` | `0` | 放置道具时离地面的高度。选中道具时，辅助标记会画一条向下延伸的线，连到地面上的圆环。 |
+| `useAdditionalValues` | `bool` | `false` | 在 Inspector 中启用同步值和子对象同步区域。 |
+| `syncValues` | `List<CVRSpawnableValue>` | 空 | 要同步的浮点值，见下文。 |
+| `propPrivacy` | `PropPrivacy` | `everyone` | 可选 `everyone`（`1`）或 `owner`（`2`）。 |
+| `subSyncs` | `List<CVRSpawnableSubSync>` | 空 | 要同步位置和旋转的子对象变换。 |
+| `spawnableType` | `SpawnableType` | `StandaloneSpawnable` | 隐藏字段。独立道具用 `StandaloneSpawnable`（`0`），烘焙到世界里的道具用 `WorldSpawnable`（`1`）。 |
+| `preGeneratedInstanceId` | `string` | 空 | 隐藏字段。世界内置道具使用的固定实例 ID。 |
+
+## 同步预算
+
+CCK 的 Inspector 提供总计 40 个同步值的额度（`CVRCommon.SPAWNABLE_BIT_LIMIT`）。每个同步值占 1 个额度，子对象同步的每个轴占 `precision / 4`，即 `Full` 占 1，`Half` 占 0.5，`Quarter` 占 0.25。子对象同步的用量相加后向上取整。总用量超过 39 后，添加按钮就会消失。降低子对象同步的精度，就能在相同的预算内同步更多轴。
+
+游戏最多接受 160 个同步值和 160 个子对象同步条目。任一列表超出上限时，游戏会丢弃该列表的全部条目。精度无效的子对象同步条目会被跳过。
+
+## 同步值
+
+`syncValues` 中的每个条目都是一个 `CVRSpawnableValue`。
+
+| 名称 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `name` | `string` | | 标签。[CVR Parameter Stream](cvr-parameter-stream) 等组件也用这个名称查找同步值。 |
+| `startValue` | `float` | `0` | 道具生成时的值。 |
+| `updatedBy` | `UpdatedBy` | `None` | 可选的自动更新数据源，见下文。 |
+| `updateMethod` | `UpdateMethod` | `Override` | 数据源的应用方式，可选 `Override`（`1`）、`AddToDefault`（`2`）、`AddToCurrent`（`3`）、`SubtractFromDefault`（`4`）、`SubtractFromCurrent`（`5`）、`MultiplyWithDefault`（`6`）、`DefaultDividedByCurrent`（`7`）。 |
+| `animator` | `Animator` | | 要写入数值的 Animator。 |
+| `animatorParameterName` | `string` | | 要写入的参数。留空或设为 `-none-` 时不写入。游戏会识别参数类型（Float、Int、Bool 或 Trigger），识别过程在 `Start` 时进行。 |
+
+`updatedBy` 可使用下表中的数据源。
+
+| 类别 | 可选值 |
+|---|---|
+| 时间 | `SystemTime`（1）、`WorldTime`（2） |
+| 生成者的位置 | `SpawnerPositionX`（3）、`SpawnerPositionY`（4）、`SpawnerPositionZ`（5）、`SpawnerDistance`（6） |
+| 生成者的方向 | `SpawnerLookDirectionX/Y/Z`（7 至 9）、`SpawnerLeftHandDirectionX/Y/Z`（10 至 12）、`SpawnerRightHandDirectionX/Y/Z`（13 至 15） |
+| 生成者的输入 | `SpawnerLeftGrip`（16）、`SpawnerRightGrip`（17）、`SpawnerLeftTrigger`（18）、`SpawnerRightTrigger`（19） |
+| 握持者的输入 | `OwnerLeftGrip`（20）、`OwnerRightGrip`（21）、`OwnerLeftTrigger`（22）、`OwnerRightTrigger`（23）、`OwnerCurrentGrip`（24）、`OwnerCurrentTrigger`（25）、`OwnerOppositeGrip`（26）、`OwnerOppositeTrigger`（27） |
+
+时间和 `Spawner*` 数据源只在道具生成者的客户端上计算。`Owner*` 数据源要求道具根对象上有 [CVR Pickup Object](cvr-pickup-object)。只要没有其他玩家握持该道具，你的客户端就会计算这些值。你放下道具时，取自 `OwnerCurrentGrip` 且使用 `Override` 的同步值会重置为 `0`。
+
+## 子对象同步
+
+`subSyncs` 中的每个条目都是一个 `CVRSpawnableSubSync`。
+
+| 名称 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `transform` | `Transform` | | 要同步的子对象 Transform。 |
+| `syncedValues` | `SyncFlags` | 全部六个轴 | 标志位包括 `TransformX`（2）、`TransformY`（4）、`TransformZ`（8）、`RotationX`（16）、`RotationY`（32）、`RotationZ`（64）。 |
+| `precision` | `SyncPrecision` | `Full` | 每轴可选 `Quarter`（1 字节）、`Half`（2 字节）或 `Full`（4 字节）。 |
+| `syncBoundary` | `float` | `0.5` | 精度为 `Half` 或 `Quarter` 时，将各轴的局部位置限制在此值的正负范围内。 |
+
+选中道具时，每个低精度子对象同步条目的范围会以父对象为中心画成立方体。子对象的 Transform 在范围内时，立方体为蓝色，超出范围时会变红。
+
+## 运行时行为
+
+游戏在 `Start` 时检查是否已有 [CVR Shared Physics Controller](cvr-shared-physics-controller)，没有就添加一个，然后注册道具。接着将所有同步值重置为 `startValue`，在根对象上查找可拾取组件，在子对象中查找附着组件，最后应用网络同步的初始状态。
+
+运行时，组件还提供 `ownerId`、`guid`、`instanceId`、`customData`、`SpawnedByMe`、`SpawnedByFriend` 和 `ContentType`（始终为 `Spawnable`），以及下表中的方法。
+
+| 方法 | 说明 |
+|---|---|
+| `SetValue(int index, float value)` | 在本地设置一个同步值。 |
+| `GetValue(int index)` | 返回当前值，索引无效时返回 `0`。 |
+| `UpdateValueIfNecessary(string name, float value)` | 设置所有 `animatorParameterName` 匹配的同步值。只有生成者调用时才生效。 |
+| `IsMine()` | 道具由你生成时为真。 |
+| `IsSyncedByMe()` | 你握持该道具，或它的任一附着组件应由你同步时为真。 |
+| `CheckTransformInSync(Transform t)` | `t` 是要同步的子对象 Transform 时为真。 |
+| `Delete()` | 请求移除道具。 |
+| `AnimEventDestroyProp`、`AnimEventDestroyThis` | 删除道具的动画事件。 |
+
+## 相关组件
+
+参见 [CVR Asset Info](cvr-asset-info)、[CVR Spawnable Trigger](cvr-spawnable-trigger)、[CVR Pickup Object](cvr-pickup-object) 和 [Spawnable Pickup Marker](spawnable-pickup-marker)。
+
+## 源代码
+
+运行时类型 `ABI.CCK.Components.CVRSpawnable`、`ABI.CCK.Components.CVRSpawnableValue` 和 `ABI.CCK.Components.CVRSpawnableSubSync` 位于 `Assembly-CSharp.dll`。Inspector 对应的 `ABI.CCK.Components.CCK_CVRSpawnableEditor` 位于 `Assembly-CSharp-Editor.dll`。

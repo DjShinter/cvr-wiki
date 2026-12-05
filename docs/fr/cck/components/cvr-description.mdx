@@ -1,0 +1,38 @@
+---
+title: "CVR Description"
+description: "Affiche dans l’inspecteur une note en texte enrichi, une icône et un lien facultatif. Ce composant est réservé à l’éditeur."
+tags: [cck, components, editor]
+source: "ABI.CCK.Components.CVRDescription (Assembly-CSharp.dll)"
+sourceHash: "cdc9b67631e6"
+---
+
+`CVRDescription` vous permet de laisser une note sur un GameObject pour vous-même ou pour les personnes qui utiliseront votre prefab. Le composant existe uniquement dans l’éditeur et la compilation le retire du contenu à envoyer.
+
+<Badge text="Editor only" variant="note" />
+
+## Champs
+
+| Nom           | Type     | Description |
+|---------------|----------|-------------------------------------------------------------------------------------|
+| `description` | `string` | Texte de la note. Les balises de texte enrichi sont interprétées. |
+| `url`         | `string` | Lien facultatif. Ce champ s’affiche sous le nom Documentation Url dans l’inspecteur. |
+| `type`        | `int`    | Icône affichée à côté de la note (`0` None, `1` Info, `2` Warning, `3` Error). Ce champ s’affiche sous le nom Icon Type dans l’inspecteur. |
+| `locked`      | `bool`   | Quand la valeur est `true`, l’inspecteur remplace les champs de saisie par la note mise en forme. |
+
+## Comportement
+
+Tant que la note est déverrouillée, l’inspecteur affiche une zone de texte pour la description, le champ d’URL, le menu de choix de l’icône et un bouton **Lock info**. Une fois la note verrouillée, l’inspecteur affiche la description et l’icône choisie dans un encadré d’aide. Si `url` est renseigné, le bouton **Read more about this topic** ouvre le lien. Pour modifier à nouveau `locked`, passez l’inspecteur en mode Debug. L’inspecteur ne propose aucun bouton de déverrouillage.
+
+Comme le composant implémente l’interface de marquage du CCK réservée à l’éditeur (`ICCKEditorOnly`), la compilation le retire avant l’envoi et la validation l’ignore. Il reste donc limité à l’éditeur.
+
+## Voir aussi
+
+Consultez [CCK Build Action](build-action).
+
+## Source
+
+| Type | Assemblage |
+|------|----------|
+| `ABI.CCK.Components.CVRDescription` | `Assembly-CSharp.dll` |
+| `ABI.CCK.Scripts.Editor.CCK_CVRDescriptionEditor` | `Assembly-CSharp-Editor.dll` |
+| `ICCKEditorOnly` | `Assembly-CSharp.dll` |

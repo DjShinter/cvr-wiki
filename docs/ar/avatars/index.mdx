@@ -1,0 +1,54 @@
+---
+title: "الشخصيات الافتراضية"
+description: "كيف تتحكّم بنية ChilloutVR في Animator للشخصية الافتراضية، بما في ذلك المعاملات الأساسية وإيماءات اليد وخانات الاستبدال وتتبع الوجه عبر OSC وتدفّقات المعاملات وطرق ضبطها والمزامنة عبر Advanced Avatar Settings."
+tags: [avatars, runtime, animator, overview]
+sourceHash: "343d6b6561af"
+---
+
+توضّح هذه الصفحات ما يحدث للشخصية الافتراضية بعد تشغيلها في اللعبة. ستعرف أي معاملات تكتبها اللعبة في `Animator` لشخصيتك، وكيف تصل قيمها إلى اللاعبين الآخرين، وما الذي تعنيه كل قيمة للإيماءات، وأي خانات وطبقات تستخدمها اللعبة، وما المسارات التي يمكن أن تغيّر قيمة المعامل.
+
+تذكر معظم الأدلة المعاملات الأساسية الشائعة (`MovementX` و`MovementY` و`Emote` و`Grounded` و`GestureLeft` و`GestureRight` وغيرها). وتشمل المجموعة أيضًا `Swimming` و`AFK` و`IsLocal` و`IsFriend` و`DistanceTo` و`VelocityX/Y/Z` و`IsAnimatorEnabled` وغيرها. تتحكّم اللعبة في هذه المعاملات متى عرّفتها بالاسم والنوع المطابقين.
+
+## المرجع
+
+<CardGrid>
+  <LinkCard
+    title="معاملات Animator"
+    description="المعاملات الأساسية الـ25، وكيف يصل كل منها إلى اللاعبين الآخرين، وكيف تخصّص معاملًا محليًا بالبادئة # وتقرأ المعاملات من Lua."
+    href="/avatars/animator-parameters/"
+  />
+  <LinkCard
+    title="إيماءات اليد"
+    description="قيم الإيماءات من -1 إلى 6 وكيف ينتجها كل نوع من أدوات التحكّم وتستخدمها الشخصيات المحظورة."
+    href="/avatars/hand-gestures/"
+  />
+  <LinkCard
+    title="خانات الاستبدال والطبقات"
+    description="خانات استبدال الحركات التعبيرية وحالات التبديل، واستبدال حركات الجلوس والموت، وأسماء الطبقات، وتعطيل طبقتَي اليدين أثناء الحركات التعبيرية القديمة."
+    href="/avatars/override-slots-and-layers/"
+  />
+  <LinkCard
+    title="تتبّع الوجه عبر OSC"
+    description="كيف تصل القيم العشرية عبر OSC إلى Animator وتتبّع الوجه، مع أسماء معاملات العينين وUnified Expressions."
+    href="/avatars/osc-face-tracking/"
+  />
+  <LinkCard
+    title="تدفّقات المعاملات"
+    description="كل مصدر في CVRParameterStreamEntry يمكنك ربطه بمعامل في Animator."
+    href="/avatars/parameter-streams/"
+  />
+  <LinkCard
+    title="طرق ضبط المعاملات"
+    description="مسارات الكتابة إلى معاملات الشخصية الافتراضية عبر OSC والقوائم وتدفّقات المعاملات وبرامج التشغيل والتلامس والمستشعرات وLua وWASM، وأيّها يزامن القيم."
+    href="/avatars/parameter-setters/"
+  />
+  <LinkCard
+    title="إدارة المزامنة في AAS"
+    description="ميزانية المزامنة البالغة 3200 بت وتخطيط المزامنة ولواحق أسماء المعاملات في قائمة AAS وقواعد حفظ ملفات الإعدادات."
+    href="/avatars/aas-bookkeeping/"
+  />
+</CardGrid>
+
+<Aside type="note" title="المصدر">
+ترد أسماء المعاملات في `ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions` ضمن `Assembly-CSharp.dll`. وتذكر كل صفحة في حقل `source:` صنف اللعبة الذي توثّقه.
+</Aside>

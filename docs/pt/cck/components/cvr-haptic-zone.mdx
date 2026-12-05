@@ -1,0 +1,58 @@
+---
+title: "CVR Haptic Zone"
+description: "Volume de gatilho com eventos de entrada, permanência e saída que acionam o CVR Haptic Area Chest."
+tags: [cck, components, haptics, worlds]
+source: "ABI.CCK.Components.CVRHapticZone (Assembly-CSharp.dll)"
+sourceHash: "b269a88031cb"
+---
+
+O CVR Haptic Zone é um gatilho em forma de caixa ou esfera que você coloca no mundo. Quando o [CVR Haptic Area Chest](cvr-haptic-area-chest) de um jogador entra na zona, permanece nela ou sai dela, a zona faz o colete vibrar.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Campos
+
+### Forma
+
+| Nome | Tipo | Padrão | Descrição |
+|---------------|---------------|-------------|-------------|
+| `triggerForm` | `TriggerForm` | `Box` | `Box` (1) ou `Sphere` (2). |
+| `center` | `Vector3` | `(0, 0, 0)` | Centro do gatilho em coordenadas locais. |
+| `bounds` | `Vector3` | `(1, 1, 1)` | Dimensões da caixa. Para uma esfera, `bounds.x` é o raio. |
+
+### Eventos
+
+| Nome | Tipo | Padrão | Descrição |
+|--------------------|-----------------|--------------|-------------|
+| `enableOnEnter` | `bool` | `false` | Dispara quando o tórax entra na zona. |
+| `onEnterIntensity` | `float` | `0.2` | Valor aplicado aos 40 pontos do tórax na entrada. |
+| `enableOnStay` | `bool` | `false` | Dispara enquanto o tórax permanece na zona. |
+| `onStayIntensity` | `float` | `0.2` | Valor aplicado aos pontos do tórax dentro da zona. |
+| `onStayTiming` | `TriggerTiming` | `continuous` | `once` (1), `continuous` (2) ou `random` (3). |
+| `onStayChance` | `float` | `0.1` | No modo `random`, é a probabilidade (de 0 a 1) de aplicar o evento de permanência a cada passo da física. |
+| `enableOnExit` | `bool` | `false` | Dispara quando o tórax sai da zona. |
+| `onExitIntensity` | `float` | `0.2` | Valor aplicado aos 40 pontos do tórax na saída. |
+
+### TriggerTiming
+
+| Valor | Comportamento |
+|--------------|-----------|
+| `once` | Aplica a intensidade de permanência a todos os pontos uma vez, quando o tórax entra. |
+| `continuous` | Aplica a intensidade de permanência a cada passo da física enquanto o tórax estiver na zona. |
+| `random` | Aplica a intensidade no passo em que o valor sorteado for menor que `onStayChance`. |
+
+Por padrão, a física roda a 50 passos por segundo, e o valor de cada ponto do tórax diminui em `0.05` a cada passo. Uma zona contínua mantém a vibração constante. A vibração de eventos que disparam uma única vez diminui até parar.
+
+## Comportamento
+
+Em `Start`, se o GameObject ainda estiver sem collider, o jogo adiciona um `BoxCollider` ou `SphereCollider` como gatilho com base em `center` e `bounds`. O jogo guarda esse collider no campo `collider`, disponível apenas em tempo de execução. A verificação de permanência do tórax usa o collider guardado nesse campo. Deixe a zona criar o próprio collider.
+
+No editor, a zona desenha um gizmo amarelo com o contorno de uma caixa ou esfera.
+
+## Veja também
+
+Veja [CVR Haptic Area Chest](cvr-haptic-area-chest) e [CVR Pointer](cvr-pointer).
+
+## Código-fonte
+
+`ABI.CCK.Components.CVRHapticZone` em `Assembly-CSharp.dll`.

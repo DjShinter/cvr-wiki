@@ -1,0 +1,54 @@
+---
+title: "CVR Global Material Property Updater"
+description: "Escribe una propiedad del shader en un material compartido para que el cambio se aplique a todos los Renderer que lo usan."
+tags: [cck, components, rendering, materials]
+source: "ABI.CCK.Components.CVRGlobalMaterialPropertyUpdater (Assembly-CSharp.dll)"
+sourceHash: "aed41ab65de7"
+---
+
+CVR Global Material Property Updater modifica una propiedad del shader directamente en el recurso de material. Así, todos los Renderer que comparten el material reciben el nuevo valor. Puedes controlarlo con una animación o con la acción Set Property de un [CVR Interactable](cvr-interactable).
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Campos
+
+| Campo | Tipo | Valor predeterminado | Descripción |
+|-------|------|----------------------|-------------|
+| `material` | `Material` | ninguno | Material que se va a modificar. Si queda vacío durante la ejecución, el componente se destruye en `Start`. No se puede animar. |
+| `propertyName` | `string` | vacío | Nombre de la propiedad del shader, por ejemplo, `_EmissionStrength`. No se puede animar. |
+| `propertyType` | `PropertyType` | `paramFloat` | Determina el método de escritura. No se puede animar. |
+| `intValueAnimatable` | `int` | | Valor animado de `paramInt`. |
+| `floatValueAnimatable` | `float` | | Valor animado de `paramFloat`. |
+| `vector4ValueAnimatable` | `Vector4` | | Valor animado de `paramVector4`. |
+| `integerValueAnimatable` | `int` | | Valor animado de `paramInteger`. |
+
+Fuera del modo de grabación de animaciones, `OnValidate` copia en el editor el valor actual de la propiedad del material al campo animable correspondiente. Así, el Inspector muestra inicialmente el valor que ya tiene el material.
+
+:::tip[Finding the property name]
+Abre el código fuente del shader o selecciona su recurso en Unity. En la mayoría de los shaders, las propiedades se declaran al principio, en el bloque `Properties`.
+:::
+
+### PropertyType
+
+| Valor | Método de escritura | Notas |
+|-------|---------------------|-------|
+| `paramInt` | `Material.SetInt` | Se conserva por compatibilidad con contenido antiguo. Las propiedades de shader de tipo `Int` en Unity se representan como valores de coma flotante. Para contenido nuevo, usa `paramFloat` con estas propiedades. |
+| `paramFloat` | `Material.SetFloat` | Valor predeterminado. |
+| `paramVector4` | `Material.SetVector` | También sirve para colores. |
+| `paramInteger` | `Material.SetInteger` | Propiedades de tipo entero (`Integer` en el shader). |
+
+## Comportamiento
+
+En `Start` se obtiene el ID de la propiedad y se escribe una vez el valor actual del material. Después, cada vez que una animación actualiza el componente (`OnDidApplyAnimationProperties`), se escribe en el material el valor del campo animable que corresponde a `propertyType`.
+
+La acción Set Property de un [CVR Interactable](cvr-interactable) escribe mediante las propiedades sin serializar `intValue`, `floatValue`, `vector4Value` o `integerValue`. Solo surte efecto la que corresponde a `propertyType`. Los campos `*Animatable` están ocultos para esa acción.
+
+El componente solo escribe si el valor difiere del último que escribió. Para comparar valores de coma flotante usa `Mathf.Approximately`. La escritura se hace en el propio recurso `material`. Si un Renderer tiene su propia instancia del material, por ejemplo, porque algo accedió a `Renderer.material`, ese Renderer queda fuera del cambio.
+
+## Véase también
+
+Consulta [CVR Global Shader Updater](cvr-global-shader-updater), [CVR Material Driver](cvr-material-driver) y [CVR Texture Property Parser](cvr-texture-property-parser).
+
+## Código fuente
+
+`ABI.CCK.Components.CVRGlobalMaterialPropertyUpdater` en `Assembly-CSharp.dll`.

@@ -1,0 +1,45 @@
+---
+title: "CVR Haptic Area Chest"
+description: "Definieert een haptisch borstgebied met veertig punten dat op aanrakingen en haptische zones reageert en een bHaptics TactSuit X40 aanstuurt."
+tags: [cck, components, haptics, avatars]
+source: "ABI.CCK.Components.CVRHapticAreaChest (Assembly-CSharp.dll)"
+sourceHash: "ad129d46a8f0"
+---
+
+Haptic Area Chest is een blok op de borst van je avatar met 40 haptische punten, 20 aan de voorkant en 20 aan de achterkant. De punten komen overeen met de indeling van een bHaptics TactSuit X40. Wanneer colliders of [CVR Haptic Zones](cvr-haptic-zone) het blok raken, trillen de bijbehorende motoren.
+
+<Badge text="Whitelisted: Local avatar, Worlds" variant="success" />
+
+Elk van de 40 punten komt overeen met een van de 40 motoren van de [bHaptics TactSuit X40](https://www.bhaptics.com/tactsuit/tactsuit-x40). Het vest trilt alleen als de speler bHaptics heeft ingeschakeld. Daarvoor zijn er aparte instellingen voor VR en desktop. Begin bijvoorbeeld met een intensiteit van ongeveer 20% in de bHaptics-software.
+
+## Velden
+
+| Naam | Type | Standaard | Beschrijving |
+|------|------|-----------|--------------|
+| `chestAreaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Afmetingen van het borstblok in lokale eenheden. Als de afmeting langs een as `0` of kleiner is, doet de component niets in het spel. |
+| `HapticPoints40` | `Vector3[]` | vaste indeling | Verborgen. De genormaliseerde posities van de 40 punten vormen een raster van 4 bij 5 op de voorkant (`z = 1`) en op de achterkant (`z = -1`). De posities worden geschaald met de helft van `chestAreaSize`. |
+| `selectedPoint` | `int` | `-1` | Verborgen. Houdt alleen in de editor bij welk punt geselecteerd is. |
+
+:::note[Component location]
+Plaats deze component op een eigen GameObject onder de borstbone. Zo kun je het blok verplaatsen, draaien en schalen totdat het om de romp past.
+:::
+
+## Gedrag
+
+Als de afmetingen geldig zijn, voegt de component bij `Start` een `BoxCollider` als trigger toe. Die is langs de drie assen respectievelijk 110%, 110% en 120% van `chestAreaSize`. De component voegt ook een kinematische `Rigidbody` zonder zwaartekracht toe om triggergebeurtenissen te ontvangen.
+
+Zolang een collider in het blok blijft (`OnTriggerStay`), negeert de component colliders op de lagen `PlayerLocal` (8) en `PlayerClone` (9). Alleen colliders in de vorm van een blok, bol, capsule of convexe mesh tellen mee. De component negeert ook objecten met een `PuppetMaster`, een [CVR Interactable](cvr-interactable) of een [CVR Pointer](cvr-pointer) van het type `mouth`.
+
+Bij een gewone collider vergelijkt de component voor elk borstpunt de afstand tot het dichtstbijzijnde punt op de collider. Punten dicht bij het contact krijgen een waarde op basis van die afstand, vermenigvuldigd met de lokale intensiteit van `0.2`. Bij een [CVR Haptic Zone](cvr-haptic-zone) waarvan de verblijfsgebeurtenis aanstaat, krijgt elk borstpunt binnen de collider de verblijfsintensiteit van de zone. Dat gebeurt doorlopend of, in de willekeurige modus, met een bepaalde kans per simulatiestap.
+
+Als het borstgebied de haptische zone binnengaat of verlaat en de bijbehorende gebeurtenis aanstaat, krijgen alle 40 punten de intensiteit die voor het binnenkomen of verlaten is ingesteld. Een verblijfsgebeurtenis met timing `once` gaat ook af bij het binnenkomen.
+
+Bij elke `FixedUpdate` neemt de waarde van elk punt met `0.05` af tot nul. Een coroutine stuurt de huidige waarden elke 50 ms in twee patronen naar de bHaptics SDK, één voor de voorkant van het vest en één voor de achterkant.
+
+## Zie ook
+
+Zie [CVR Haptic Zone](cvr-haptic-zone) en [CVR Avatar](cvr-avatar).
+
+## Bron
+
+`ABI.CCK.Components.CVRHapticAreaChest` in `Assembly-CSharp.dll`.

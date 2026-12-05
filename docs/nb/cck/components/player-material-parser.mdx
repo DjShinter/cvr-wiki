@@ -1,0 +1,54 @@
+---
+title: "Player Material Parser"
+description: "Utfaset komponent som skrev spillerposisjoner til et materiale. Spillet gjør nå posisjonene tilgjengelige i globale shadertabeller."
+tags: [cck, components, rendering, deprecated]
+source: "ABI.CCK.Components.PlayerMaterialParser (Assembly-CSharp.dll)"
+sourceHash: "fe4aaff44643"
+---
+
+Player Material Parser er utfaset og har ingen virkning i spillet. Klassen i CCK har fortsatt felt for målmaterialet og egenskapsnavnene. Spillets `PlayerMaterialParser` er en tom klasse, og shadere får nå spillerposisjonene gjennom globale shaderegenskaper.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+
+## Felt (CCK)
+
+| Navn | Type | Standardverdi |
+| --- | --- | --- |
+| `targetMaterial` | `Material` | |
+| `playerRootPositions` | `string` | `_PlayerRootPositions` |
+| `playerHipPositions` | `string` | `_PlayerHipPositions` |
+| `playerHeadPositions` | `string` | `_PlayerHeadPositions` |
+| `playerLeftHandPositions` | `string` | `_PlayerLeftHandPositions` |
+| `playerRightHandPositions` | `string` | `_PlayerRightHandPositions` |
+| `playerChestPositions` | `string` | `_PlayerChestPositions` |
+| `playerLeftFootPositions` | `string` | `_PlayerLeftFootPositions` |
+| `playerRightFootPositions` | `string` | `_PlayerRightFootPositions` |
+
+## Virkemåte
+
+CCK merker klassen med `[CVRComponent(ComponentStatus.Deprecated)]` og skjuler den fra menyen med `[AddComponentMenu("/")]`. Klassen i spillet har verken felt eller logikk. Den står fortsatt på tillatelseslisten for at eldre innhold skal kunne lastes inn.
+
+## Erstatning
+
+Spillet setter nå globale tabeller av typen `Vector4` med 255 oppføringer hver. Alle shadere kan lese dem.
+
+```hlsl
+float4 _CVR_PlayerRootPositions[255];
+float4 _CVR_PlayerHipPositions[255];
+float4 _CVR_PlayerHeadPositions[255];
+float4 _CVR_PlayerLeftHandPositions[255];
+float4 _CVR_PlayerRightHandPositions[255];
+float4 _CVR_PlayerChestPositions[255];
+float4 _CVR_PlayerLeftFootPositions[255];
+float4 _CVR_PlayerRightFootPositions[255];
+```
+
+Når du tilpasser en eldre shader, må du huske prefikset `_CVR_`. De gamle standardnavnene på egenskapene hadde ikke dette prefikset.
+
+:::note[Coming in public-nightly]
+Fra og med bygg 27075534 (2026-12-02) mottar du ikke lenger de faktiske posisjonene til beinene hos andre spillere. Oppføringene for bryst, hender og føtter har null i XYZ, mens håndoppføringene beholder verdien for håndbevegelsen i `w`. For en synlig avatar som tilhører en annen spiller, beregnes hodeposisjonen ved å flytte rotposisjonen opp langs rotens egen akse med øyehøyden fra nettverket. Hofteposisjonen hentes fra posituren som er mottatt over nettverket, uavhengig av hoftebeinets posisjon i den gjengitte avataren. Hvis spillet har deaktivert avataren, beholder den bare rotoppføringen og får null for hode og hofte. En shader som leser posisjoner for armer og bein hos andre spillere, får dermed origo.
+:::
+
+## Kilde
+
+Koden ligger i `ABI.CCK.Components.PlayerMaterialParser` og `ABI_RC.Systems.PlayerParser.BetterPlayerShaderPositionsProvider` i `Assembly-CSharp.dll`.

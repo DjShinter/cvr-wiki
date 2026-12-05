@@ -1,0 +1,38 @@
+---
+title: "CVR Variable Buffer"
+description: "Guarda un valor de coma flotante que los objetos interactivos, los flujos de parámetros y los scripts pueden leer, escribir y comparar."
+source: "ABI.CCK.Components.CVRVariableBuffer (Assembly-CSharp.dll)"
+sourceHash: "e3a57097e014"
+---
+
+CVR Variable Buffer guarda un valor de coma flotante en un GameObject del mundo. Las acciones y operaciones de [CVR Interactable](cvr-interactable), las entradas de [CVR Parameter Stream](cvr-parameter-stream) y los scripts de Lua pueden leer y escribir el valor. Cuando cambia, el búfer avisa a los objetos interactivos que lo referencian.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Campos
+
+| Nombre | Tipo | Valor predeterminado | Descripción |
+|--------|------|----------------------|-------------|
+| `defaultValue` | `float` | `0` | Valor inicial del búfer. |
+
+`defaultValue` es el único campo que serializa el CCK. La clase del juego añade el campo `value` para guardar el valor actual. El valor de `defaultValue` se asigna en `Start`.
+
+## Comportamiento
+
+Cada `CVRInteractable` se registra mediante `AddInteracteable` en todos los búferes que tenga asignados en las ranuras de búfer de variables de sus acciones u operaciones. Al procesar un registro, el búfer también da de baja a los objetos interactivos que ya no lo referencian.
+
+`SetValue(float)` guarda el valor nuevo y llama a `OnVariableBufferChange()` en cada objeto interactivo registrado. El búfer limita la frecuencia de esos avisos. Después de enviar un aviso a todos los objetos registrados, las siguientes llamadas a `SetValue` solo guardan el valor hasta que una tarea programada restablezca el indicador. Esto sucede cada 0,1 segundos. Las escrituras de ese intervalo tampoco se notifican después. Si quieres que la siguiente llamada a `SetValue` anterior al restablecimiento no genere avisos, llama a `SuppressNextUpdate()`. Esto desactiva los avisos hasta que la tarea programada los vuelva a activar.
+
+Las entradas de [CVR Parameter Stream](cvr-parameter-stream) que tienen un búfer como destino escriben en él en el ciclo lento del flujo, unas dos veces por segundo.
+
+## Scripts
+
+Los scripts de cliente de Lua que se ejecutan en el contexto de un mundo pueden acceder a la clase en `CVR.CCK`, incluidos `defaultValue`, `value` y `SetValue`.
+
+## Componentes relacionados
+
+Consulta [CVR Interactable](cvr-interactable), [CVR Parameter Stream](cvr-parameter-stream) y [CVR Object Sync](cvr-object-sync).
+
+## Código fuente
+
+El componente es `ABI.CCK.Components.CVRVariableBuffer` en `Assembly-CSharp.dll`.

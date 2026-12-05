@@ -1,0 +1,58 @@
+---
+title: "CVR Haptic Zone"
+description: "Trigger volume na may mga on-enter, on-stay at on-exit event na kumokontrol sa CVR Haptic Area Chest."
+tags: [cck, components, haptics, worlds]
+source: "ABI.CCK.Components.CVRHapticZone (Assembly-CSharp.dll)"
+sourceHash: "b269a88031cb"
+---
+
+Ang Haptic Zone ay box o sphere na trigger sa world mo. Kapag pumasok, nanatili sa loob o lumabas dito ang [CVR Haptic Area Chest](cvr-haptic-area-chest) ng manlalaro, pinanginginig ng zone ang vest niya.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Mga field
+
+### Hugis
+
+| Field | Uri | Default | Paglalarawan |
+|---------------|---------------|-------------|-------------|
+| `triggerForm` | `TriggerForm` | `Box` | `Box` (1) o `Sphere` (2). |
+| `center` | `Vector3` | `(0, 0, 0)` | Lokal na sentro ng trigger. |
+| `bounds` | `Vector3` | `(1, 1, 1)` | Sukat ng box. Para sa sphere, `bounds.x` ang radius. |
+
+### Mga event
+
+| Field | Uri | Default | Paglalarawan |
+|--------------------|-----------------|--------------|-------------|
+| `enableOnEnter` | `bool` | `false` | I-trigger ang event sa pagpasok ng chest area sa zone. |
+| `onEnterIntensity` | `float` | `0.2` | Value na inilalapat sa lahat ng 40 point sa dibdib sa pagpasok. |
+| `enableOnStay` | `bool` | `false` | I-trigger ang event habang nasa loob ng zone ang chest area. |
+| `onStayIntensity` | `float` | `0.2` | Value na inilalapat sa mga point sa dibdib na nasa loob ng zone. |
+| `onStayTiming` | `TriggerTiming` | `continuous` | `once` (1), `continuous` (2) o `random` (3). |
+| `onStayChance` | `float` | `0.1` | Sa `random`, ito ang tsansa kada physics tick (0 hanggang 1) na mailapat ang on-stay event. |
+| `enableOnExit` | `bool` | `false` | I-trigger ang event sa paglabas ng chest area sa zone. |
+| `onExitIntensity` | `float` | `0.2` | Value na inilalapat sa lahat ng 40 point sa dibdib sa paglabas. |
+
+### TriggerTiming
+
+| Value | Paano ito gumagana |
+|--------------|-----------|
+| `once` | Isang beses na inilalapat ang on-stay intensity sa lahat ng point, sa pagpasok ng chest area. |
+| `continuous` | Inilalapat ang on-stay intensity kada physics tick habang nasa loob ang chest area. |
+| `random` | Inilalapat ang intensity sa tick kapag mas mababa sa `onStayChance` ang random na value. |
+
+Sa default, tumatakbo ang physics sa 50 tick kada segundo at bumababa nang `0.05` kada tick ang value ng bawat point. Kaya tuloy-tuloy ang vibration sa continuous na zone at unti-unting humihina ang vibration mula sa event na isang beses lang nangyayari.
+
+## Paano ito gumagana
+
+Sa `Start`, kung wala pang collider ang GameObject, nagdadagdag ang laro ng trigger na `BoxCollider` o `SphereCollider` batay sa `center` at `bounds`. Iniimbak ito sa field na `collider`, na sa runtime lang ginagamit. Ang nakaimbak na collider ang ginagamit sa on-stay check ng chest area, kaya hayaan mong gumawa ang zone ng sarili nitong collider.
+
+Sa editor, gumuguhit ang zone ng dilaw na wireframe gizmo na box o sphere.
+
+## Mga kaugnay na page
+
+Tingnan ang [CVR Haptic Area Chest](cvr-haptic-area-chest) at [CVR Pointer](cvr-pointer).
+
+## Pinagmulan
+
+`ABI.CCK.Components.CVRHapticZone` sa `Assembly-CSharp.dll`.

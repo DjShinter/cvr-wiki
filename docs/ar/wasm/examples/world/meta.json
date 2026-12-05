@@ -1,0 +1,11 @@
+{
+  "title": "العوالم",
+  "pages": [
+    "clicker",
+    "idle",
+    "visual-novel",
+    "turn-based",
+    "rpg",
+    "networked-rpg"
+  ]
+}

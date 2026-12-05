@@ -1,0 +1,47 @@
+---
+title: "CVR Asset Info"
+description: "Knytter et GUID til en avatar, verden eller spawnable, så backenden ved, hvilken post en upload skal opdatere."
+source: "ABI.CCK.Components.CVRAssetInfo (Assembly-CSharp.dll)"
+sourceHash: "eca4433a7cc7"
+---
+
+CVR Asset Info gemmer det GUID (`objectId`), som en avatar, verden eller spawnable bruger ved upload. Den gemmer også de versioner af Unity og CCK, som indholdet blev bygget med. CCK tilføjer komponenten for dig. Du behøver kun at bruge den, når du vil tilknytte, fjerne eller kopiere et GUID.
+
+<Badge text="Tilladt på avatarer, props og i verdener" variant="success" /> <Badge text="Udfaset" variant="caution" />
+
+CCK markerer klassen med `[CVRComponent(ComponentStatus.Deprecated)]` og skjuler den i menuen Add Component. `CVRAvatar`, `CVRWorld` og `CVRSpawnable` bruger den stadig. De føjer den til deres GameObject og sætter `type`. Et GameObject kan kun have én af disse komponenter (`[DisallowMultipleComponent]`). Kildekoden nævner ingen erstatning.
+
+## Felter
+
+| Navn | Type | Beskrivelse |
+|------|------|-------------|
+| `type` | `AssetType` | `Avatar` (1), `World` (2) eller `Spawnable` (3). I editoren læser `Reset` og `OnValidate` typen fra indholdsbeskrivelsen på samme GameObject. |
+| `objectId` | `string` | Det GUID, der er knyttet til assetet. Backenden bruger det til at afgøre, hvilken post en upload opdaterer. Spillet beholder `FormerlySerializedAs("guid")` af hensyn til gamle assets. |
+| `unityVersion` | `string` | Skjult. Editoren sætter feltet til `Application.unityVersion`. |
+| `cckVersion` | `string` | Skjult. Editoren sætter feltet til CCK's Asset Info-version. |
+| `randomNum` | `string` | Skjult. Bruges kun af CCK. |
+| `localEditorIdentifier` | `string` | Kun i editoren. Et lokalt genereret id, som buildpanelet bruger til at genkende indhold, når scener indlæses. |
+
+I spillet omsætter `GetVersion()` værdien i `cckVersion` til en `CCKVersion`. `GetUnityVersion()` returnerer `unityVersion` eller falder tilbage på `2019.4` eller `2021.3`, hvis feltet er tomt. Lua-scripts kan læse `type`, `objectId`, `unityVersion` og `cckVersion`.
+
+## Inspector
+
+Når komponenten ikke har et tilknyttet GUID, kan du skrive eller indsætte et id i feltet og tilknytte det. En advarsel forklarer, hvad tilknytningen gør, og CCK accepterer kun id'et, hvis det kan læses som et GUID.
+
+Når et GUID er tilknyttet, viser Inspector det sammen med knapperne **Detach** og **Copy**. **Detach** beder dig om at bekræfte, rydder derefter `objectId` og lader den gamle værdi stå i tekstfeltet, så du kan redigere den. **Copy** kopierer GUID'et til udklipsholderen, så du kan uploade det samme asset igen fra et andet projekt.
+
+## Når buildpanelet afviser GUID'et
+
+Hvis indholds-API'et svarer, at det tilknyttede GUID ikke kan bruges, viser buildpanelet en fejl og en knap til at fjerne tilknytningen, hvor du ellers ville se indholdsoplysningerne. Fra CCK 4.0.3-Preview.2-WASM skelner fejlbeskeden mellem to tilfælde. Hvis indholdet bag GUID'et er slettet, siger beskeden, at GUID'et er slettet, og at du skal fjerne tilknytningen for at uploade som nyt indhold. Ellers siger den, at GUID'et tilhører en anden konto end den, du er logget ind på. Skift til ejerens konto, eller fjern tilknytningen.
+
+## Sådan finder du dit assets GUID
+
+Åbn **My Content** på Hub, og vælg at administrere den relevante type asset. Her kan du se GUID'erne for alt, du har uploadet.
+
+## Se også
+
+Se [CVR Avatar](cvr-avatar), [CVR World](cvr-world) og [CVR Spawnable](cvr-spawnable).
+
+## Kilde
+
+`ABI.CCK.Components.CVRAssetInfo` i `Assembly-CSharp.dll` og `ABI.CCK.Scripts.Editor.CCK_CVRAssetInfoEditor` i `Assembly-CSharp-Editor.dll`.

@@ -1,0 +1,59 @@
+---
+title: "CVR Mirror"
+description: "Speilkomponent med innstillinger for oppløsning, reflekterte lag, bildeintervall, okklusjonskulling og utelating av piksellys."
+tags: [cck, components, rendering, worlds]
+source: "CVRMirror (Assembly-CSharp.dll)"
+sourceHash: "0735d6245a67"
+---
+
+CVR Mirror gjengir et plant speilbilde på meshen den sitter på. Bruk en av speilprefabene i CCK eller knappen **Setup Mirror** i Inspector. Velg deretter hvilke lag speilet skal gjengi.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Oppsett
+
+Speilet trenger en `MeshRenderer` og en `MeshFilter` på samme GameObject. Hvis de mangler, deaktiverer Inspector komponenten og viser to knapper.
+
+| Knapp | Resultat |
+|---|---|
+| **Setup Mirror** | Legger til en firkant med materialet `Mirror` og skalerer et objekt med enhetsstørrelse til 3 ganger 2. Speilet viser spillerne og verdenen (lagmaske `3841`) med skyboxen som bakgrunn. |
+| **Setup Cutout Mirror** | Samme oppsett med materialet `Mirror_Cutout`. Speilet gjengir bare spillerne (`3840`) og bruker en gjennomsiktig bakgrunn, slik at bare spillerne vises. |
+
+Det er den hvite siden av firkanten som speiler. I editoren får alle materialer som bruker shaderen `FX/MirrorReflection` eller `Alpha Blend Interactive/MirrorReflection`, den innebygde speilshaderen.
+
+## Felt
+
+| Navn | Type | Standardverdi | Beskrivelse |
+|---|---|---|---|
+| `m_DisablePixelLights` | `bool` | `true` | Slår av sanntidslys per piksel mens speilbildet gjengis. |
+| `m_TextureSize` | `int` | `4096` | Maksimal størrelse på speilteksturen. Både skjermstørrelsen og **max mirror resolution**-innstillingen til spilleren som ser speilet, setter en øvre grense. |
+| `m_ReflectLayers` | `LayerMask` | Everything | Lagene speilkameraet gjengir. **Reflect Players** velger `PlayerLocal`, `PlayerClone`, `PlayerNetwork` og `MirrorReflection`. **Reflect Players & World** legger til `Default`. |
+| `m_UseOcclusionCulling` | `bool` | `false` (CCK) | Bruker okklusjonskulling i Unity for speilkameraet, slik at skjulte objekter ikke gjengis. Alltid av for eldre speil. |
+| `m_ClearFlags` | `MirrorClearFlags` | `Skybox` | `Skybox` (1) eller `Color` (2). |
+| `m_CustomSkybox` | `Material` | ingen | Skybox i `Skybox`-modus. Hvis feltet er tomt, deaktiveres speilkameraets egen skyboxkomponent. |
+| `m_CustomColor` | `Color` | `(19, 30, 47)` | Bakgrunn i `Color`-modus. Bruk en helt gjennomsiktig farge for speil som bare viser spillerne. |
+| `m_ClipPlaneOffset` | `float` | `0.001` | Forskyver speilbildets klippeplan vekk fra speilflaten. |
+| `m_framesNeededToUpdate` | `int` | `0` | Antall bilder per gjengivelse. `0` og `1` gjengir hvert bilde, `2` annethvert bilde og så videre. |
+| `m_ignoreLegacyBehaviour` | `bool` | `true` på nye komponenter | Når feltet er slått av, behandles speilet som et eldre speil (se nedenfor). Feltet er slått på for nye speil. |
+
+## Eldre speil
+
+På speil fra eldre innhold er `m_ignoreLegacyBehaviour` slått av. Ved `Start` deaktiverer spillet okklusjonskulling, setter forskyvningen til klippeplanet tilbake til `0.001`, fjerner lagene `UI` (5) og `CVRReserved3` (15) fra lagmasken og sørger for at `PlayerLocal` (8), `PlayerClone` (9) og `PlayerNetwork` (10) er med.
+
+For disse speilene viser Inspector advarselen **Legacy** med knappen **Upgrade**. Når du oppgraderer, gjøres de samme lagendringene én gang, og `m_ignoreLegacyBehaviour` slås på. Deretter kan du endre lagene fritt.
+
+## Virkemåte i kjøremiljøet
+
+Speil i verdener flyttes til lag `14` (`CVRReserved2`). Spillet tar laget ut av speilenes lagmaske, slik at speilene ikke viser hverandre. Speilet som vises ved helkroppskalibrering, bruker lag `15`. Speilet gjengis bare for kameraer som kan se laget, og bare mens speilets Renderer og materiale er aktivert.
+
+Speilbildet gjengis i midlertidige `ARGBHalf`-teksturer for hvert øye, bundet som `_ReflectionTexLeft` og `_ReflectionTexRight`. Uten stereogjengivelse hoppes høyre øye over. MSAA styres av spillerens **mirror MSAA**-innstilling. Ved `0` følger MSAA kameraets måltekstur eller prosjektets kvalitetsinnstillinger. Speilet tildeler nye teksturer når du endrer en av de to speilinnstillingene.
+
+Speilet registrerer seg også hos systemet for øyebevegelser, slik at avatarer kan se på spillere de ser i speilet. Inspector i CCK advarer deg hvis et oppgradert eller nytt speil gjengir laget `Camera Only` (12).
+
+## Relatert
+
+Se [CVR Camera Helper](cvr-camera-helper) og [CVR Skybox Manipulator](cvr-skybox-manipulator).
+
+## Kilde
+
+`CVRMirror` i `Assembly-CSharp.dll` og `ABI.CCK.Components.CCK_CVRMirrorEditor` i `Assembly-CSharp-Editor.dll`.

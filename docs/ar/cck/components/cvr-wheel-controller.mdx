@@ -1,0 +1,70 @@
+---
+title: "CVR Wheel Controller"
+description: "يتحكّم في WheelCollider واحد ويزامن معه بيانات موضع ودوران نموذج العجلة ومحورها ونقطة تلامسها."
+tags: [cck, components, vehicles, physics]
+source: "ABI.CCK.Components.CVRWheelController (Assembly-CSharp.dll)"
+sourceHash: "b8e044bab300"
+---
+
+ضع CVR Wheel Controller إلى جانب مكوّن `WheelCollider` الذي يعتمد عليه. يمرّر المكوّن عزم المحرّك وعزم الكبح وزاوية التوجيه إلى Collider، ثم يحرّك نموذج العجلة ومحورها ونقطة تلامسها لتطابق وضعها. عادةً ما يتولّى [CVR Wheel Hub Controller](cvr-wheel-hub-controller) ضبط قيم القيادة لكل عجلة يديرها.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## التحكّم
+
+عند تعيين CVR Wheel Hub Controller، يتولّى ضبط هذه القيم.
+
+| الاسم | النوع | القيمة الافتراضية | الوصف |
+| --- | --- | --- | --- |
+| `motorTorque` | `float` | `0` | يُكتب في `WheelCollider.motorTorque`. |
+| `brakeTorque` | `float` | `0` | يُكتب في `WheelCollider.brakeTorque`. |
+| `steerAngle` | `float` | `0` | زاوية بالدرجات تُكتب في `WheelCollider.steerAngle`. |
+| `applyMinimalHoldingTorque` | `bool` | `false` | عندما يقترب عزم المحرّك من الصفر، يرفع عزم الكبح إلى `1` على الأقل لتثبيت العجلة. |
+| `stopTorqueInMidAir` | `bool` | `false` | يوقف عزم المحرّك عندما لا تلامس العجلة الأرض، وذلك في معاينة CCK داخل المحرّر فقط. الحقل غير موجود في بنية اللعبة، لذا لا أثر له فيها. |
+
+## مكوّنات Transform المرتبطة بالعرض
+
+| الاسم | النوع | الوصف |
+| --- | --- | --- |
+| `viewModel` | `Transform` | نموذج العجلة المرئي. يأخذ موضع العجلة ودورانها في إحداثيات العالم. |
+| `viewModelRotationOffset` | `Vector3` | إزاحة إضافية بزوايا أويلر لتصحيح اتجاه النموذج. |
+| `axle` | `Transform` | محور العجلة. يأخذ موضع العجلة فقط. |
+| `contactPoint` | `Transform` | يوضع عند نقطة ملامسة الأرض، أو عند موضع العجلة إذا كانت في الهواء. |
+
+## إعدادات CVR Wheel Hub Controller
+
+يقرأ CVR Wheel Hub Controller هذه الإعدادات. تغييرها وحده لا يغيّر سلوك العجلة.
+
+| الاسم | النوع | القيمة الافتراضية | الوصف |
+| --- | --- | --- | --- |
+| `isSteerable` | `bool` | `false` | يسمح لوحدة التحكّم بتوجيه هذه العجلة. |
+| `steerMultiplier` | `float` | `1` | معامل ضرب لزاوية التوجيه الصادرة عن وحدة التحكّم. تعكس القيم السالبة اتجاه التوجيه، كما قد تحتاج في المحور الخلفي مثلًا. |
+| `isMotorized` | `bool` | `false` | ترسل وحدة التحكّم عزم المحرّك إلى هذه العجلة. |
+| `isBraking` | `bool` | `false` | ترسل وحدة التحكّم عزم الكبح إلى هذه العجلة. |
+| `isOnLeftSide` | `bool` | `false` | يحدّد أن العجلة في الجانب الأيسر عند استخدام التوجيه بالانزلاق. |
+| `sidewaysFriction` | `float` | `1` | معامل صلابة الاحتكاك الجانبي أثناء القيادة العادية. |
+| `skidSteerSidewaysFriction` | `float` | `0.2` | معامل صلابة الاحتكاك الجانبي دون عتبة السرعة المنخفضة للتوجيه بالانزلاق في وحدة التحكّم. |
+
+تحتفظ اللعبة أيضًا وقت التشغيل بالمرجع `managingHub`، وتعيّنه وحدة التحكّم.
+
+## السلوك
+
+تنسخ اللعبة قيم القيادة إلى `WheelCollider` في كل خطوة محاكاة فيزيائية. يتبع عدد الخطوات الفرعية للمركبة معدّل المحاكاة، بنحو 250 خطوة فرعية في الثانية، مع تقييد العدد من 1 إلى 20 في كل خطوة محاكاة.
+
+في كل إطار، تتبع مكوّنات Transform المرتبطة بالعرض موضع العجلة ودورانها، إلا عندما يكون Rigidbody الخاص بوحدة التحكّم في الوضع الحركي. بذلك تبقى القيم التي يضبطها مقطع حركة المركبة كما هي. عند تفعيل العلامات المرئية وقت التشغيل، ترسم اللعبة العجلة وتعرض عزم المحرّك وعزم الكبح وزاوية التوجيه ومعدّل دوران العجلة بالدورات في الدقيقة وحالة تلامسها مع الأرض.
+
+## الدوال والخصائص
+
+| العضو | الوصف |
+| --- | --- |
+| `IsGrounded()` | يعيد `true` ما دامت العجلة تلامس سطحًا. |
+| `GetRPM()` | يعيد معدّل دوران العجلة الحالي بالدورات في الدقيقة. |
+| `sidewaysFrictionStiffness` | خاصية تقرأ معامل صلابة الاحتكاك الجانبي في WheelCollider أو تضبطه. |
+
+## صفحات ذات صلة
+
+راجع [CVR Wheel Hub Controller](cvr-wheel-hub-controller) و[CVR Parameter Stream](cvr-parameter-stream).
+
+## المصدر
+
+المكوّن هو `ABI.CCK.Components.CVRWheelController` في `Assembly-CSharp.dll`.

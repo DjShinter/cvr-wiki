@@ -1,0 +1,35 @@
+---
+title: "CVR Custom Render Texture Updater"
+description: "Chama Update() na CustomRenderTexture atribuída uma vez por quadro."
+source: "ABI.CCK.Components.CVRCustomRenderTextureUpdater (Assembly-CSharp.dll)"
+sourceHash: "361ed4560a79"
+---
+
+Este componente chama [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html) na [Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html) que você atribuir, uma vez por quadro.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Campos
+
+| Nome | Tipo | Descrição |
+|-----------------------|-----------------------|-------------|
+| `customRenderTexture` | `CustomRenderTexture` | Textura a atualizar a cada quadro. O jogo pula a atualização enquanto ela estiver sem atribuição. |
+| `updatePeriod` | `float` | (previsto para public-nightly) Intervalo em segundos entre atualizações, com padrão `0`. Com valor igual a `0` ou menor, a textura continua sendo atualizada a cada quadro. |
+
+:::note[Coming in public-nightly]
+Desde a build 27128313 (2026-12-03), o componente tem um campo `updatePeriod`. Com um valor positivo, a textura é atualizada no máximo uma vez por intervalo, medido pelo tempo do jogo (`Time.time`). Scripts Lua, exceto scripts de evento, podem ler `updatePeriod` em qualquer componente desse tipo e defini-lo em componentes do próprio conteúdo.
+:::
+
+Quando o filtro de conteúdo de quem está vendo bloqueia câmeras para aquele conteúdo, o filtro remove este componente (regra `Removable.Cameras`).
+
+:::note[Coming in public-nightly]
+Desde a build 27128313 (2026-12-03), quando um avatar ou prop é carregado e o jogo cria para ele uma cópia própria de uma Custom Render Texture, o jogo também copia os materiais de atualização e inicialização da textura quando eles fazem referência a uma textura de renderização. Esses materiais passam a apontar para as cópias das texturas de renderização daquele conteúdo. Se o recurso original da textura estiver configurado como Realtime, a cópia passa para OnDemand. O jogo atualiza a cópia a partir do objeto raiz do conteúdo, seguindo o `updatePeriod` da textura, e pausa as atualizações enquanto a raiz estiver inativa. Se você alterar `updateMode` ou `updatePeriod` na cópia por script depois disso, as atualizações continuam no mesmo intervalo.
+:::
+
+## Veja também
+
+Veja [CVR Blitter](cvr-blitter) e [CVR Global Shader Updater](cvr-global-shader-updater).
+
+## Código-fonte
+
+`ABI.CCK.Components.CVRCustomRenderTextureUpdater` em `Assembly-CSharp.dll`.

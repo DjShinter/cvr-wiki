@@ -1,0 +1,38 @@
+---
+title: "CVR Variable Buffer"
+description: "Säilyttää yhden liukuluvun, jota vuorovaikutustoiminnot, parametrivirrat ja skriptit voivat lukea, kirjoittaa ja verrata."
+source: "ABI.CCK.Components.CVRVariableBuffer (Assembly-CSharp.dll)"
+sourceHash: "e3a57097e014"
+---
+
+CVR Variable Buffer säilyttää yhden liukuluvun maailmassa olevassa GameObjectissa. [CVR Interactable](cvr-interactable) -komponentin toiminnot ja operaatiot, [CVR Parameter Stream](cvr-parameter-stream) -komponentin merkinnät sekä Lua-skriptit voivat lukea ja kirjoittaa arvoa. Kun arvo muuttuu, puskuri ilmoittaa siitä kaikille siihen viittaaville CVR Interactable -komponenteille.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Kentät
+
+| Nimi | Tyyppi | Oletus | Kuvaus |
+|------|--------|--------|--------|
+| `defaultValue` | `float` | `0` | Puskurin alkuarvo. |
+
+CCK serialisoi ainoastaan kentän `defaultValue`. Pelin luokassa on lisäksi nykyisen arvon kenttä `value`. Se saa kentän `defaultValue` arvon metodissa `Start`.
+
+## Toiminta
+
+Jokainen `CVRInteractable` rekisteröityy metodilla `AddInteracteable` kaikkiin puskureihin, joihin sen toimintojen tai operaatioiden muuttujapuskuripaikat viittaavat. Rekisteröinnin yhteydessä puskuri poistaa rekisteristä komponentit, jotka eivät enää viittaa siihen.
+
+`SetValue(float)` tallentaa uuden arvon ja kutsuu metodia `OnVariableBufferChange()` jokaisessa rekisteröidyssä komponentissa. Ilmoitusten tiheyttä rajoitetaan. Ilmoituskierroksen jälkeen `SetValue` vain tallentaa arvon, kunnes ajastettu tehtävä nollaa ilmoituslipun. Nollaus tapahtuu 0,1 sekunnin välein. Tänä aikana kirjoitetuista arvoista ei ilmoiteta jälkikäteen. Jos haluat seuraavan `SetValue`-kutsun jäävän ilman ilmoitusta ennen nollausta, kutsu metodia `SuppressNextUpdate()`. Se estää ilmoitukset seuraavaan ajastettuun nollaukseen asti.
+
+Puskuriin kohdistetut [CVR Parameter Stream](cvr-parameter-stream) -merkinnät kirjoittavat arvon virran hitaalla päivitysvälillä eli noin kaksi kertaa sekunnissa.
+
+## Skriptaus
+
+Maailman Lua-asiakasskriptit voivat käyttää luokkaa `CVR.CCK`-nimiavaruuden kautta. Käytettävissä ovat muun muassa `defaultValue`, `value` ja `SetValue`.
+
+## Katso myös
+
+Katso [CVR Interactable](cvr-interactable), [CVR Parameter Stream](cvr-parameter-stream) ja [CVR Object Sync](cvr-object-sync).
+
+## Lähde
+
+`ABI.CCK.Components.CVRVariableBuffer` tiedostossa `Assembly-CSharp.dll`.

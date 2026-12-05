@@ -1,0 +1,54 @@
+---
+title: "Avatarer"
+description: "Så styr ChilloutVR avatarens Animator i spelet, från kärnparametrar och handgester till platser för åsidosättning, ansiktsspårning via OSC, parameterströmmar, parameterskrivning och synkronisering via Advanced Avatar Settings."
+tags: [avatars, runtime, animator, overview]
+sourceHash: "343d6b6561af"
+---
+
+Här kan du läsa om vad som händer med din avatar när den körs i spelet. Du får veta vilka parametrar spelet skriver till i din `Animator`, hur värdena når andra spelare, vad varje gestvärde betyder, vilka platser för åsidosättning och lager spelet använder och på vilka sätt en parameter kan ändras.
+
+De flesta guider tar upp samma handfull kärnparametrar (`MovementX`, `MovementY`, `Emote`, `Grounded`, `GestureLeft`, `GestureRight` och så vidare). Spelet styr också `Swimming`, `AFK`, `IsLocal`, `IsFriend`, `DistanceTo`, `VelocityX/Y/Z`, `IsAnimatorEnabled` och fler, så länge du deklarerar dem med rätt namn och typ.
+
+## Referens
+
+<CardGrid>
+  <LinkCard
+    title="Animator-parametrar"
+    description="De 25 kärnparametrarna, hur deras värden når andra spelare, prefixet # för lokala parametrar och vilka värden Lua kan läsa."
+    href="/avatars/animator-parameters/"
+  />
+  <LinkCard
+    title="Handgester"
+    description="Gestvärdena -1 till 6, hur de bestäms för olika typer av handkontroller och hur de används på blockerade avatarer."
+    href="/avatars/hand-gestures/"
+  />
+  <LinkCard
+    title="Platser för åsidosättning och lager"
+    description="Platser för emotes och växlingslägen, anpassade sitt- och dödsanimationer, lagernamn och hur äldre emotes påverkar handlagren."
+    href="/avatars/override-slots-and-layers/"
+  />
+  <LinkCard
+    title="Ansiktsspårning via OSC"
+    description="Så används flyttal från OSC i både Animator och ansiktsspårningen, med parameternamn för ögon och Unified Expressions."
+    href="/avatars/osc-face-tracking/"
+  />
+  <LinkCard
+    title="Parameterströmmar"
+    description="Alla källor i CVRParameterStreamEntry som du kan koppla till en Animator-parameter."
+    href="/avatars/parameter-streams/"
+  />
+  <LinkCard
+    title="Skrivning till parametrar"
+    description="Alla sätt att skriva avatarparametrar (OSC, menyer, strömmar, drivare, kontakter, sensorer, Lua och WASM) och vilka som synkroniseras."
+    href="/avatars/parameter-setters/"
+  />
+  <LinkCard
+    title="Synkronisering och profiler i AAS"
+    description="Synkbudgeten på 3200 bitar, synklayouten, namnsuffix i AAS-menyn och reglerna för profiler."
+    href="/avatars/aas-bookkeeping/"
+  />
+</CardGrid>
+
+<Aside type="note" title="Källa">
+Parameternamnen kommer från `ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions` i `Assembly-CSharp.dll`. Varje sida anger vilken klass i spelet den dokumenterar i fältet `source:`.
+</Aside>

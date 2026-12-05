@@ -1,0 +1,289 @@
+---
+title: "CVR Parameter Stream"
+description: "Skriver spelvärden som tid, insignaler, ögonspårning, hastighet från en Rigidbody och skada till Animator-parametrar, anpassade flyttal eller variabelbuffertar."
+source: "ABI.CCK.Components.CVRParameterStream (Assembly-CSharp.dll)"
+sourceHash: "6f73da23f48b"
+---
+
+Med CVR Parameter Stream kan du använda aktuella spelvärden i ditt innehåll utan att skriva skript. Varje post läser ett värde, till exempel tid, en insignal, ögonspårning, hastighet från en Rigidbody eller hälsa. Du kan kombinera värdet med en konstant och skriva resultatet till en Animator-parameter, en CVR Variable Buffer, den lokala avatarens Animator eller ett synkvärde på en spawnable.
+
+<Badge text="Whitelisted: Local avatar, Props, Worlds" variant="success" />
+
+Placeringen spelar roll eftersom vissa strömtyper läser från en komponent på samma GameObject eller ett föräldraobjekt. Under varje kategori nedan står det vad som behövs.
+
+## Fält
+
+| Namn | Typ | Standardvärde | Beskrivning |
+|---|---|---|---|
+| `referenceType` | `ReferenceType` | `World` | `World`, `Avatar` eller `Spawnable`. Anger vilket överordnat innehåll strömmen tillhör. Du kan inte sätta nyckelbilder för fältet i en animation. |
+| `entries` | `List<CVRParameterStreamEntry>` | tom | Varje post kopplar en källa till ett mål. |
+| `onlyUpdateWhenHeld` | `bool` | `false` | Uppdatera bara medan du håller i en överordnad [CVR Pickup Object](cvr-pickup-object). |
+| `onlyUpdateWhenAttached` | `bool` | `false` | Uppdatera bara medan en överordnad [CVR Attachment](cvr-attachment) är fäst. |
+| `onlyUpdateWhenControlled` | `bool` | `false` | Uppdatera bara medan du sitter i ett underordnat säte. Spelet letar efter en `CVRSeat` med `lockControls` först under strömmen och sedan under den överordnade spawnable-komponenten. |
+| `onlyUpdateWhenOwner` | `bool` | `false` | Tillåt uppdatering även när du äger den överordnade [CVR Spawnable](cvr-spawnable). |
+
+### Fält för varje post
+
+| Namn | Typ | Standardvärde | Beskrivning |
+|---|---|---|---|
+| `type` | `Type` | `TimeSeconds` | Värdet som ska läsas (se kategorierna nedan). |
+| `targetType` | `TargetType` | `Animator` | `Animator` (en Animator på `target`), `VariableBuffer` (en [CVR Variable Buffer](cvr-variable-buffer) på `target`), `AvatarAnimator` (den lokala spelarens Animator för avataren) eller `CustomFloat` (ett namngivet synkvärde på en spawnable). |
+| `applicationType` | `ApplicationType` | `Override` | Hur värdet kombineras innan det skrivs (se [Operationer på värden](#value-application)). |
+| `staticValue` | `float` | `0` | Konstant som används i operationer med statiska värden och i jämförelser. |
+| `target` | `GameObject` | | GameObject med Animator eller CVR Variable Buffer. |
+| `parameterName` | `string` | | Namnet på Animator-parametern eller synkvärdet. Skiljer på stora och små bokstäver. |
+
+## Uppdateringsregler
+
+Uppdateringsvillkoren gäller bara referenser till `Spawnable` och `World`, och då bara om du har kryssat i minst ett villkor för att hålla objektet, ha det fäst eller styra det. Strömmen uppdateras så fort något av de valda villkoren är uppfyllt. `onlyUpdateWhenOwner` räknas som ett extra villkor som kan uppfyllas, men aktiverar inte villkorsstyrningen på egen hand.
+
+Spelet hoppar över poster med målet `CustomFloat` om inget uppdateringsvillkor är valt. Det hindrar alla klienter från att skriva till samma synkvärde. Poster med målet `VariableBuffer` skrivs bara vid det långsamma uppdateringssteget (ungefär två gånger per sekund). Övriga mål uppdateras varje bildruta.
+
+En ström inställd på `Avatar` fungerar bara om den ligger under en `CVRAvatar`, och en ström inställd på `Spawnable` bara om den ligger under en `CVRSpawnable`. Spelet skriver bara till `AvatarAnimator` på din egen avatar.
+
+För mål av typen `Animator` sätts parametrarna Float och Int direkt, medan Bool sätts till `value >= 0.5`. Spelet hoppar över Trigger-parametrar och parametrar som styrs av en animationskurva.
+
+Strömmen skriver över manuella ändringar vid varje uppdatering. Undvik därför att styra samma parameter från flera håll.
+
+## Strömtyper
+
+### Allmänt
+
+Du behöver ingen annan komponent för de här värdena.
+
+| Strömtyp | Parameter | Beskrivning |
+|---|---|---|
+| Time Seconds | Float | Lokal systemtid i sekunder sedan midnatt, med millisekunder som decimaldel. |
+| Time Seconds Utc | Float | UTC-tid i sekunder sedan midnatt. |
+| Device Mode | Bool | `1` i VR, `0` i skrivbordsläge. |
+| Headset On Head | Bool | Om du har headsetet på dig. |
+| Game Focused | Bool | Om spelfönstret har fokus. |
+| Zoom Factor | Float | Insignal för zoom i skrivbordsläge (`0` ingen zoom, `1` max). |
+| Zoom Factor Curve | Float | Zoomnivå i skrivbordsläge. Det aktuella spelbygget ger samma värde som Zoom Factor. |
+| Time Since Headset Removed | Float | Sekunder sedan du tog av headsetet. |
+| Time Since Game Unfocused | Float | Sekunder sedan spelfönstret tappade fokus. |
+| Time Since AFK | Float | Sekunder sedan du gick AFK. Värdet är `0` när du inte är AFK. |
+| Time Since Local Avatar Loaded | Float | Sekunder sedan din avatar lästes in färdigt. |
+| Local World Download Percentage | Float | Hur mycket av nästa värld som har laddats ned (`0` till `1`). |
+| Local FPS | Float | Din aktuella bildfrekvens. |
+| Local Ping | Int | Ditt ping till spelservern. |
+| Local Player Count | Int | Antal spelare i den aktuella onlineinstansen. |
+| Local Time Since First World Join | Float | Sekunder sedan du gick in i din första värld efter spelstart. |
+| Local Time Since World Join | Float | Sekunder sedan du senast gick in i en värld. |
+| Local Player Muted | Bool | Om din mikrofon är avstängd i spelet. |
+| Local Player Hud Enabled | Bool | Om din HUD visas. |
+| Local Player Nameplates Enabled | Bool | Om du kan se namnskyltar. |
+| Local Player Height | Float | Din inställda spelarlängd i centimeter. Du ändrar den i menyn. |
+| Local Player Left Controller Type | Int | Typ av vänster handkontroll. Se [Typer av handkontroller](#controller-types). |
+| Local Player Right Controller Type | Int | Typ av höger handkontroll. |
+| Local Player Full Body Enabled | Bool | Om helkroppsspårning är aktiverad och du har tillräckligt många spårare. |
+| ChatBox Is Typing | Bool | Om du skriver i ChatBox. |
+
+#### Typer av handkontroller [#controller-types]
+
+`0` None, `1` Other, `2` Vive, `3` MixedReality, `4` HpMotion, `5` Index, `6` Oculus, `7` Pico, `8` XRHand, `9` ViveCosmos.
+
+### Instans
+
+Du behöver ingen annan komponent för de här värdena.
+
+| Strömtyp | Parameter | Beskrivning |
+|---|---|---|
+| Current Instance Type | Int | `0` Public, `1` Friends of Friends, `2` Friends, `3` Group Members Only, `4` Everyone Can Invite, `5` Owner Must Invite, `6` Group Friends Of Members, `7` Group Public. |
+| Is Private Instance | Bool | Om instansen är privat. |
+| Is Public Instance | Bool | Motsatsen till Is Private Instance. |
+| Is Group Instance | Bool | Om instansen är en gruppinstans. |
+
+### Ögonspårning och läppsynk
+
+Du behöver ingen annan komponent för de här värdena.
+
+| Strömtyp | Parameter | Beskrivning |
+|---|---|---|
+| Eye Movement Left X / Left Y | Float | Rörelse för vänster öga, `-1` till `1`, med `0` i mitten. |
+| Eye Movement Right X / Right Y | Float | Rörelse för höger öga, `-1` till `1`. |
+| Eye Blinking Left / Right | Float | Hur slutet ögat är, från `0` för öppet till `1` för slutet. |
+| Viseme Level | Float | Röstens ljudstyrka när läppsynken styr en enda blendshape eller käkbenet. Annars är det indexet för aktuellt visem, omskalat till intervallet `0` till `1` (sil `0.000`, PP `0.071`, FF `0.143`, TH `0.214`, DD `0.286`, kk `0.357`, CH `0.429`, SS `0.500`, nn `0.571`, RR `0.643`, aa `0.714`, E `0.786`, ih `0.857`, oh `0.929`, ou `1.000`). |
+
+### Insignaler
+
+Du behöver ingen annan komponent för de här värdena.
+
+| Strömtyp | Parameter | Beskrivning |
+|---|---|---|
+| Trigger Left Value | Float | Vänster avtryckare, `0` till `1`. |
+| Trigger Right Value | Float | Höger avtryckare, vänster musknapp eller höger avtryckare på en spelkontroll. |
+| Grip Left Value | Float | Vänster greppknapp, `0` till `1`. |
+| Grip Right Value | Float | Höger greppknapp, höger musknapp eller vänster avtryckare på en spelkontroll. |
+| Gripped Object Left | Bool | Om du håller ett objekt i vänster hand. |
+| Gripped Object Right | Bool | Om du håller ett objekt i höger hand eller håller ett objekt i skrivbordsläge. |
+| Input Movement X / Y | Float | Insignal för rörelse, `-1` till `1`. |
+| Input Look X / Y | Float | Insignal för blickriktning, `-1` till `1`. |
+| Input Jump | Bool | Insignal för hopp. |
+
+### Insignaler för fordon
+
+Du behöver ingen annan komponent för de här värdena. De sätts även när du inte sitter i ett fordon.
+
+| Strömtyp | Parameter | Beskrivning |
+|---|---|---|
+| Input Car Steering | Float | `-1` till `1`. Vänster spak i VR och på spelkontroll, A/D på tangentbord. |
+| Input Car Accelerate | Float | I VR och på spelkontroll ger höger avtryckare `0` till `1` och vänster avtryckare `0` till `-1`. På tangentbord ger W `1` och S `-1`. |
+| Input Car Brake | Float | `0` till `1`. Vänster avtryckare i VR och på spelkontroll, S på tangentbord. |
+| Input Car Handbrake | Float | `0` till `1`. Höger spak nedåt i VR, mellanslag på tangentbord och den nedersta av de fyra främre knapparna på spelkontrollen. |
+| Input Car Boost | Float | `0` till `1`. Höger spak uppåt i VR, F på tangentbord och den högra av de fyra främre knapparna på spelkontrollen. |
+
+### Avatar och meny
+
+Du behöver ingen annan komponent för de här värdena.
+
+| Strömtyp | Parameter | Beskrivning |
+|---|---|---|
+| Avatar Height | Float | Höjden på din nuvarande avatars utsiktspunkt, i meter. |
+| Avatar Upright | Float | `0` när du ligger på golvet, `1` när du är helt upprätt. |
+| Is Any Menu Open | Bool | Om någon meny är öppen. |
+| Is Main Menu Open | Bool | Om huvudmenyn är öppen. |
+| Is Quick Menu Open | Bool | Om snabbmenyn är öppen. |
+
+### Frövärden och användare
+
+De här värdena fungerar bara på avatarer och props.
+
+| Strömtyp | Parameter | Beskrivning |
+|---|---|---|
+| Seed Owner | Int | Ett CRC32-värde av användar-ID:t för den som bär avataren eller spawnade propen. |
+| Seed Instance | Int | Ett tal som härleds från propens instans-ID. |
+| Is Owner | Bool | `1` om du spawnade propen eller om avataren är din egen. |
+
+:::note[Coming in public-nightly]
+Sedan bygge 27128313 (2026-12-03) skickar spelet även ägarens spelarfärger på avatarer och props. Owner Primary Color, Owner Secondary Color och Owner Emission Color har var sitt flyttal för R, G och B från `0` till `1`. Ägaren är den som bär avataren eller spawnade propen. Emissionsfärgen är ägarens primärfärg om ägaren valt att använda den till emission, annars sekundärfärgen. Deras ID:n finns på sidan om [parameterströmmar](/avatars/parameter-streams/).
+:::
+
+### Transform
+
+De här värdena läses från transformkomponenten på samma GameObject som CVR Parameter Stream.
+
+| Strömtyp | Parameter | Beskrivning |
+|---|---|---|
+| Transform Global Position X / Y / Z | Float | Position i världskoordinater. |
+| Transform Global Rotation X / Y / Z | Float | Eulervinklar i världskoordinater, `0` till `360`. |
+| Transform Local Position X / Y / Z | Float | Position i lokala koordinater. |
+| Transform Local Rotation X / Y / Z | Float | Eulervinklar i lokala koordinater, `0` till `360`. |
+
+### Vätskevolym
+
+Med `Avatar` beskriver värdena din spelare. Med andra referenser hämtas de från en [Physics Influencer](physics-influencer) på samma GameObject eller på ett föräldraobjekt.
+
+| Strömtyp | Parameter | Beskrivning |
+|---|---|---|
+| Fluid Volume Submerged | Bool | Om spelarens axlar eller Physics Influencer är under vätskeytan. |
+| Fluid Volume Depth | Float | Hur långt under ytan objektet eller spelaren befinner sig, `0` till `1`. |
+| Fluid Volume Time Since Entered | Float | Sekunder sedan spelaren eller objektet kom in i en vätskevolym. |
+| Fluid Volume Time Since Exit | Float | Sekunder sedan spelaren eller objektet lämnade en vätskevolym. |
+
+### Rigidbody
+
+De här värdena läses från den första Rigidbody-komponenten på samma GameObject eller ett föräldraobjekt. Accelerationen beräknas vid `FixedUpdate`.
+
+| Strömtyp | Parameter | Beskrivning |
+|---|---|---|
+| Speed | Float | Fart i m/s. |
+| Velocity X / Y / Z | Float | Hastighet i världskoordinater, i m/s. |
+| Local Velocity X / Y / Z | Float | Hastighet i lokala koordinater, i m/s. |
+| Acceleration | Float | Accelerationens belopp i m/s². |
+| Acceleration X / Y / Z | Float | Acceleration i världskoordinater. |
+| Local Acceleration X / Y / Z | Float | Acceleration i lokala koordinater. |
+
+### Hjul
+
+De här värdena läses från en [CVR Wheel Hub Controller](cvr-wheel-hub-controller) eller [CVR Wheel Controller](cvr-wheel-controller) på samma GameObject eller på ett föräldraobjekt.
+
+| Strömtyp | Parameter | Beskrivning |
+|---|---|---|
+| WheelHubController Current Speed | Float | Fart framåt i m/s. Värdet är negativt vid backning. |
+| WheelHubController Speed Factor | Float | `0` till `1`, där `1` är den inställda maxfarten. |
+| WheelHubController Is Grounded | Bool | Om minst ett hjul har markkontakt. |
+| WheelController Is Grounded | Bool | Om det här hjulet har markkontakt. |
+| WheelController RPM | Float | Hjulets varvtal i varv per minut. Multiplicera med `0.016667` för att få varv per sekund. |
+
+### Skadesystem
+
+De här värdena fungerar på avatarer och props. Med `Avatar` hämtas din spelares värden från [Combat System](combat-system). Med `Spawnable` hämtas de från [Object Health](object-health) på samma GameObject eller på ett föräldraobjekt. Combat System eller Object Health anger maxvärdena.
+
+| Strömtyp | Parameter | Beskrivning |
+|---|---|---|
+| Current Health | Float | Hälsa. |
+| Current Armor | Float | Rustning. |
+| Current Shield | Float | Sköld. |
+
+### NavMeshAgent
+
+De här värdena läses från en NavMeshAgent på samma GameObject eller på ett föräldraobjekt.
+
+| Strömtyp | Parameter | Beskrivning |
+|---|---|---|
+| Speed | Float | Aktuell fart. |
+| Remaining Distance | Float | Återstående avstånd till målet. |
+| Has Path | Bool | Om agenten har en väg. |
+| On OffMeshLink | Bool | Om agenten befinner sig på en OffMeshLink. |
+| OffMeshLink Type | Int | `0` Manual, `1` DropDown, `2` JumpAcross. |
+
+### Ben
+
+Värdet läses från en [CVR Leg](cvr-leg) på samma GameObject eller på ett föräldraobjekt.
+
+| Strömtyp | Parameter | Beskrivning |
+|---|---|---|
+| Is on ground | Bool | Om benet har markkontakt. |
+
+## Operationer på värden [#value-application]
+
+I tabellen är `value` värdet från strömmen, `current` målets aktuella värde och `static` postens `staticValue`.
+
+| Operation | Resultat |
+|---|---|
+| Override | `value` |
+| Add To Current | `current + value` |
+| Add To Static | `static + value` |
+| Subtract From Current | `current - value` |
+| Subtract From Static | `static - value` |
+| Subtract With Current | `value - current` |
+| Subtract With Static | `value - static` |
+| Multiply With Current | `value * current` |
+| Multiply With Static | `value * static` |
+| Compare Less Than / Less Than Equals / Equals / More Than Equals / More Than | `1` om jämförelsen mellan `value` och `static` stämmer, annars `0` |
+| Mod | `value % abs(static)` (heltalsmodulo för frövärden) |
+| Pow | `value ^ static` |
+
+:::caution[Current value on Animator targets]
+För mål av typen `Animator` läser spelet parametern men kastar bort resultatet. Därför behandlar alla operationer med "Current" värdet `current` som `0`. Med målen Variable Buffer, Avatar Animator och Custom Float fungerar operationerna som de ska.
+:::
+
+Postens motsvarighet i spelet har även strömtypen `DateTimeSecondsUtc`, operationerna `Clamp`, `Remap` och `ClampRemap` samt de extra fälten `staticValue2` till `staticValue4`. CCK 4.0.3-Preview.2-WASM varken serialiserar eller visar dem, så du kan ännu inte använda dem från CCK.
+
+## Typer som spelet ännu inte läser [#types-the-game-does-not-read-yet]
+
+CCK 4.0.3-Preview.2-WASM lägger till strömtyperna nedan i Inspector. Spelbygget som sidan utgår från (public-scripting, bygge 27001621) hanterar ingen av dem. En post med en sådan typ skickar därför `0` och behandlar sedan det värdet som vanligt. Förlita dig på typerna först när ett spelbygge har stöd för dem. Beskrivningarna kommer från hjälptexterna i CCK.
+
+| Strömtyp | Grupp i Inspector | Värde (hjälptext i CCK) |
+|---|---|---|
+| Local Player Eye Tracking | General | `1` om du får ögonspårningsdata, även från strålpekaren i skrivbordsläge eller Tobii. Annars `0`. |
+| Local Player Mouth Tracking | General | `1` om du får munspårningsdata, annars `0`. |
+| Input Gesture Left / Right | Input | Handens gest. `-1` Open Hand, `0` Neutral, `1` Fist, `2` Thumbs Up, `3` Gun, `4` Point, `5` Peace, `6` Rock n Roll. |
+| Transform Global Scale X / Y / Z | Transform | Transformkomponentens skala i världskoordinater. |
+| Transform Local Scale X / Y / Z | Transform | Transformkomponentens skala i lokala koordinater. |
+| Owner Primary Color R / G / B | User | En färgkanal i primärfärgen för spelaren som spawnade propen. |
+| Owner Secondary Color R / G / B | User | En färgkanal i sekundärfärgen för spelaren som spawnade propen. |
+| Owner Emission Color R / G / B | User | En färgkanal i emissionsfärgen för spelaren som spawnade propen. |
+
+:::note[Coming in public-nightly]
+Sedan bygge 27075534 (2026-12-02) läser spelet Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left och Right samt de sex skaltyperna för Transform. Sedan bygge 27128313 (2026-12-03) läser spelet även de nio färgtyperna för ägaren (se anmärkningen om ägarfärger högre upp på sidan).
+:::
+
+## Relaterat
+
+Se [CVR Animator Driver](cvr-animator-driver), [CVR Variable Buffer](cvr-variable-buffer) och [CVR Leg](cvr-leg).
+
+## Källa
+
+`ABI.CCK.Components.CVRParameterStream` och `ABI.CCK.Components.CVRParameterStreamEntry` i `Assembly-CSharp.dll` samt `ABI.CCK.Components.CCK_CVRParameterStreamEditor` i `Assembly-CSharp-Editor.dll`.

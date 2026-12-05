@@ -1,0 +1,67 @@
+---
+title: "CVR Material Data Provider"
+description: "Siirtää Transform-matriisit, verkon puskurit, muotoaan muuttavan verkon kärkipistepuskurit tai renderöintitekstuurit materiaalin ominaisuuksiin tai UAV-paikkoihin joka ruudulla."
+tags: [cck, components, rendering, shaders]
+source: "ABI.CCK.Components.CVRMaterialDataProvider (Assembly-CSharp.dll)"
+sourceHash: "f052645b63ef"
+---
+
+`CVRMaterialDataProvider` välittää varjostimelle dataa, jota varjostin ei muuten näe, esimerkiksi Transform-matriiseja, raakoja kärkipiste- tai indeksipuskureita tai renderöintitekstuurin. Data välitetään materiaalin ominaisuuteen tai UAV-paikkaan, joka sallii kirjoittamisen mielivaltaiseen kohtaan. Lisää komponentti [CVR Render Controller](cvr-render-controller) -komponentin listaan, jotta se suoritetaan joka ruudulla.
+
+<Badge text="Whitelisted: Avatars, Props" variant="success" />
+
+## Kentät
+
+| Nimi | Tyyppi | Oletus | Kuvaus |
+|------|--------|--------|--------|
+| `dataMode` | `DataMode` | `TransformWorldToLocal` | Välitettävä data. Inspectorissa Data Source Type. |
+| `dataType` | `DataType` | `ReadOnly` | Materiaalisidonta vain lukua varten tai UAV-sidonta lukua ja kirjoitusta varten. Inspectorissa Type of Access. |
+| `uavSlot` | `UAVslot` | `U2` | Käytettävä UAV-rekisteri, kun `dataType` on `ReadWrite`. Inspectorissa UAV Register. |
+| `shaderPropertyName` | `string` | `_ShaderData` | Materiaalin ominaisuus, johon data välitetään. |
+| `materials` | `Material[]` | tyhjä | Materiaalit, joihin data välitetään. Tyhjät kohdat poistetaan. |
+| `transforms` | `Transform[]` | tyhjä | Transform-komponentit matriisitiloja varten. |
+| `Renderer` | `Renderer` | ei asetettu | Verkon lähde verkon puskuritiloissa (`MeshRenderer` ja `MeshFilter` tai `SkinnedMeshRenderer`). |
+| `smr` | `SkinnedMeshRenderer` | ei asetettu | Lähde muotoaan muuttavan verkon kärkipistepuskuritiloissa. |
+| `rt` | `RenderTexture` | ei asetettu | Tilan `RenderTextureData` lähde. |
+| `BufferSize`, `StrideSize` | `int` | `0` | Tiedot ovat vain virheenkorjausta varten. |
+
+Kenttiä `dataMode`, `dataType` ja `uavSlot` ei voi animoida.
+
+### DataMode
+
+| Arvo | Kokonaisluku | Välitettävä data |
+|------|-------------|-----------------|
+| `TransformWorldToLocal` | 0 | Kunkin Transform-komponentin `worldToLocalMatrix` matriisitaulukkona. |
+| `TransformLocalToWorld` | 1 | Kunkin Transform-komponentin `localToWorldMatrix` matriisitaulukkona. |
+| `MeshVertexBuffer` | 2 | Verkon ensimmäinen kärkipistepuskuri raakana puskurina. |
+| `MeshIndexBuffer` | 3 | Verkon indeksipuskuri raakana puskurina. |
+| `SkinnedMeshRendererVertexBuffer` | 4 | Komponentin `smr` muotoaan muuttavan verkon kärkipistepuskuri, joka päivittyy joka ruudulla. |
+| `SkinnedMeshRendererPreviousVertexBuffer` | 5 | Komponentin `smr` muotoaan muuttavan verkon kärkipistepuskuri edelliseltä ruudulta. |
+| `RenderTextureData` | 6 | `rt` tekstuurina (vain luku) tai mielivaltaiseen kohtaan kirjoitettavana kohteena (luku ja kirjoitus). |
+| `LastFrameTransformWorldToLocal` | 7 | Kuten tila 0, mutta matriisit ovat edelliseltä ruudulta. |
+| `LastFrameTransformLocalToWorld` | 8 | Kuten tila 1, mutta matriisit ovat edelliseltä ruudulta. |
+
+### DataType
+
+| Arvo | Vaikutus |
+|------|----------|
+| `ReadOnly` | Sitoo puskurin tai tekstuurin jokaisen materiaalin ominaisuuteen, jonka nimi on `shaderPropertyName`. |
+| `ReadWrite` | Sitoo puskurin tai tekstuurin kirjoituskohteeksi kentän `uavSlot` määrittämään UAV-paikkaan (`U2` ... `U7`). |
+
+Matriisitilat ja `SkinnedMeshRendererPreviousVertexBuffer` ohittavat asetuksen `dataType` ja kirjoittavat aina materiaalin ominaisuuteen.
+
+## Toiminta
+
+Pelissä komponentilla ei ole omaa päivityssilmukkaa. `CVRRenderController` alustaa ja suorittaa komponentin vain, jos se on lisätty ohjaimen listaan. Alustuksessa komponentti tarkistaa lähteensä. Jos valittu tila tarvitsee Renderer-komponentin, verkon, kentän `smr` tai kentän `rt` ja tarvittava lähde puuttuu, komponentti poistetaan.
+
+Verkkopuskureita käyttävissä tiloissa komponentti lisää verkkoon tai Renderer-komponenttiin raakapuskurilipun, jotta puskurin voi sitoa. Jos haluat säilyttää jaetun verkkoresurssin ennallaan, lisää Renderer-komponentti ohjaimen listaan `renderersToInstantiate`. `RenderTextureData` ottaa UAV-kirjoituksen käyttöön, jos se on pois päältä tekstuurissa `rt`. Tällöin tekstuuri luodaan uudelleen.
+
+Paikallisen pelaajan avatarissa muotoaan muuttavan verkon tilat ottavat asetuksen `updateWhenOffscreen` käyttöön komponentissa `smr`, jotta puskuri päivittyy myös verkon ollessa poissa näkyvistä. Edellisen ruudun kärkipistepuskuria käyttävä tila kopioi puskurin joka ruudulla vuorotellen toiseen kahdesta puskurista.
+
+## Katso myös
+
+Katso [CVR Render Controller](cvr-render-controller), [CVR Blitter](cvr-blitter) ja [CVR Material Driver](cvr-material-driver).
+
+## Lähde
+
+`ABI.CCK.Components.CVRMaterialDataProvider` on kirjastossa `Assembly-CSharp.dll` ja `ABI.CCK.Components.CCK_CVRMaterialDataProviderEditor` kirjastossa `Assembly-CSharp-Editor.dll`.

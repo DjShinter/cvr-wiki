@@ -1,0 +1,56 @@
+---
+title: "CVR Global Shader Updater"
+description: "ワールド内のどのシェーダーからでも読み取れるグローバルなシェーダープロパティとして、4 つのベクトルと 1 つのレンダーテクスチャを設定します。"
+tags: [cck, components, rendering, shaders]
+source: "ABI.CCK.Components.CVRGlobalShaderUpdater (Assembly-CSharp.dll)"
+sourceHash: "47c12b68a13a"
+---
+
+CVR Global Shader Updater は、アニメーションで変更できる 4 つの `Vector4` をグローバルプロパティとして公開します（`CVR_CCK_Global_1` から `_4` まで）。必要に応じて、任意の名前でグローバルなレンダーテクスチャも 1 つ公開できます。公開した値はどのシェーダーからでも読み取れます。
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## フィールド
+
+| 名前 | 型 | 既定値 | 説明 |
+|--------------------|-----------------|----------------|-------------|
+| `updateValues` | `bool` | `true` | オンにすると、アニメーションがコンポーネントを更新するたびに、変更されたベクトルをグローバルプロパティに書き込もうとします。現在のゲームビルドでは書き込みが拒否されます。[使用できるグローバルプロパティ名](#allowed-global-names)を参照してください。 |
+| `CVR_CCK_Global_1` | `Vector4` | `(0, 0, 0, 0)` | グローバルベクトル `CVR_CCK_Global_1` です。 |
+| `CVR_CCK_Global_2` | `Vector4` | `(0, 0, 0, 0)` | グローバルベクトル `CVR_CCK_Global_2` です。 |
+| `CVR_CCK_Global_3` | `Vector4` | `(0, 0, 0, 0)` | グローバルベクトル `CVR_CCK_Global_3` です。 |
+| `CVR_CCK_Global_4` | `Vector4` | `(0, 0, 0, 0)` | グローバルベクトル `CVR_CCK_Global_4` です。 |
+| `updateTexture` | `bool` | `false` | オンにすると、毎フレーム `renderTexture` をグローバルテクスチャとしてバインドします。 |
+| `renderTexture` | `RenderTexture` | なし | 公開するテクスチャです。 |
+| `propertyName` | `string` | 空 | シェーダーがサンプリングするときに使うグローバルテクスチャ名です。テクスチャを公開しない場合は空欄にしてください。 |
+
+## 動作
+
+ベクトルの書き込みは `OnDidApplyAnimationProperties` からのみ行われます。値を操作するには、アニメーションか、アニメーションの更新を発生させるスクリプトを使ってください。各ベクトルは、前回の書き込みから値が変わったときだけ書き込まれます。
+
+テクスチャはゲームのテクスチャパーサーのマネージャーが管理します。コンポーネントは `Start` で登録され、破棄時に登録が解除されます。マネージャーは毎フレーム、アクティブなコンポーネントのうち、`updateTexture` がオンで有効な名前が設定されたものについて、`renderTexture` を対応するグローバルプロパティにバインドします。同じ名前を複数のコンポーネントが使う場合は、毎フレーム最初に処理されたものが優先されます。現在のゲームではコンポーネントを破棄してもグローバルテクスチャが消去されないため、別のテクスチャで上書きされるまで最後にバインドしたものが残ります。
+
+## 使用できるグローバルプロパティ名 [#allowed-global-names]
+
+ゲームでは、グローバルなシェーダープロパティへの書き込みをチェックし、事前に登録された名前だけを許可します。登録できる名前はブランチによって異なります。public ブランチでは空でない名前なら受け付けるため、`propertyName` に任意の名前を指定できます。public-scripting と public-nightly ブランチでは、次に示すいずれかの接頭辞が必要です。該当しない名前への書き込みは破棄され、ログに `[ShaderGlobals] Rejected set` という警告が出ます。
+
+```text
+_CVR_CCK  _AudioTexture  _VideoTexture  _Udon  _IsAVProInput
+```
+
+`_CVR_CCK_MyTexture` のような名前なら、どのブランチでも使えます。
+
+:::caution[The vector globals are never written]
+コンポーネントは 4 つのグローバルベクトルを事前登録せず、`CVR_CCK_Global_1` から `_4` までの名前で Unity に直接問い合わせます。このため、現在のすべてのブランチで、名前にかかわらずベクトルへの書き込みが拒否されます。シェーダーからこれらのベクトルを読み取っても、ゲーム内で値が変わらないのはこのためです。グローバルテクスチャは正しく登録されるので、この制限の影響を受けません。
+:::
+
+## Lua
+
+Lua からは、スクリプト向けのラッパー（`ScriptedCVRGlobalShaderUpdater`）を通じてベクトルやフィールドにアクセスできます。スクリプトが書き込めるのは、そのスクリプト自身のコンテンツだけです。
+
+## 関連項目
+
+[CVR Global Material Property Updater](cvr-global-material-property-updater)、[CVR Texture Property Parser](cvr-texture-property-parser)、[CVR Material Driver](cvr-material-driver) を参照してください。
+
+## ソース
+
+`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRGlobalShaderUpdater`、`ABI_RC.Core.InteractionSystem.CVRTexturePropertyParserManager`、`ABI_RC.Core.CVRShaderGlobals` です。

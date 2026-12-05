@@ -1,0 +1,53 @@
+---
+title: "CVR Material Driver"
+description: "Styr materialegenskaper på en eller flera Renderer-komponenter från animerbara platser, med upp till sexton material per komponent."
+tags: [cck, components, rendering, materials, animation]
+source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
+sourceHash: "9410722ae6a9"
+---
+
+CVR Material Driver har 16 animerbara platser med fyra flyttal vardera. Du binder varje plats till en egenskap på ett av en renderares material. Då kan en animation styra ett enskilt material på en mesh även om flera material använder samma shader.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Fält
+
+| Namn | Typ | Beskrivning |
+|------|-----|-------------|
+| `material01X` ... `material16W` | `float` | 64 värden fördelade på platserna `01` till `16`, med kanalerna `X`, `Y`, `Z` och `W`. Det är de här värdena du animerar. |
+| `tasks` | `List<CVRMaterialDriverTask>` | Bindningar som du redigerar i komponentens anpassade Inspector. Den första posten läser plats `01`, den andra läser plats `02` och så vidare. Efter den sextonde posten skrivs inga värden. |
+
+### CVRMaterialDriverTask
+
+| Namn | Typ | Standardvärde | Beskrivning |
+|------|-----|---------------|-------------|
+| `Renderer` | `Renderer` | ingen | Renderaren vars material ska ändras. |
+| `Index` | `int` | `0` | Materialets plats på renderaren. |
+| `PropertyName` | `string` | tomt | Shaderegenskapen som ska sättas. |
+| `PropertyType` | `Type` | `Float` | `Float` (0), `Vector4` (1) eller `Color` (2). |
+| `RendererType` | `string` | tomt | Används bara av CCK. Inspector sparar renderarens typnamn här. |
+| `values` | `Vector4` | | Används bara av CCK för tillståndet i Inspector. Spelet håller reda på det senast skrivna värdet separat. |
+
+### Egenskapstyper
+
+| Typ | Kanaler som skrivs |
+|-----|--------------------|
+| `Float` | Bara kanal X, via `SetFloat`. |
+| `Vector4` | Alla fyra kanaler, via `SetVector`. |
+| `Color` | Alla fyra kanaler som RGBA, via `SetColor`. |
+
+## Beteende
+
+Vid `Start` hämtar spelet materialet för varje post en gång. Det använder renderarens delade material på `Index`. Om en post saknar renderare ersätter spelet den med den sista posten i listan. Då flyttas en senare post till en annan plats. Tilldela en renderare till varje post om du vill behålla kopplingen till de platser du har valt.
+
+Vid varje `Update` får de återstående posterna värdena från sina respektive platser. Spelet skriver bara till materialet om ett värde har ändrats. För `Float` räknas bara ändringar i X.
+
+Spelet skriver direkt till renderarens delade material utan att hämta det via `Renderer.materials`. Därför skapas ingen materialkopia per renderare som komponenten styr. Ändringen syns även på andra renderare i samma innehåll som använder materialet.
+
+## Se även
+
+Se [CVR Material Updater](cvr-material-updater), [CVR Global Material Property Updater](cvr-global-material-property-updater) och [CVR Global Shader Updater](cvr-global-shader-updater).
+
+## Källa
+
+`ABI.CCK.Components.CVRMaterialDriver` och `ABI.CCK.Components.CVRMaterialDriverTask` i `Assembly-CSharp.dll`.

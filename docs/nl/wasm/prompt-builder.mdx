@@ -1,0 +1,20 @@
+---
+title: "Promptbouwer"
+description: "Maak een prompt per taak voor een AI-assistent die CVR WASM-code schrijft. Kies een doel, het gedrag dat de code moet volgen en je hulpmiddel. Kopieer daarna de prompt."
+tags: [wasm, ai, prompt, tool]
+sourceHash: "e3b1b8230297"
+---
+
+Vul het formulier hieronder in en plak de gegenereerde prompt in Claude, Gemini, ChatGPT of je lokale model. De prompt bevat altijd de URL van de documentatie, zodat de AI de actuele API-informatie kan opzoeken.
+
+<Aside type="tip">
+De systeemprompt stel je eenmalig in per project, Gem of set aangepaste instructies. Je vindt hem op de pagina [Scripts schrijven met AI](/wasm/ai-assisted-authoring/). Op deze pagina maak je het gebruikersbericht dat je per taak stuurt zodra de systeemprompt is ingesteld.
+</Aside>
+
+<PromptBuilder />
+
+## Hoe de promptbouwer aansluit op de documentatie
+
+Stel de systeemprompt eenmalig in voor je hulpmiddel, bijvoorbeeld als projectinstructies, als aangepaste instructies of als `SYSTEM` in een Modelfile. Volg daarvoor [Scripts schrijven met AI](/wasm/ai-assisted-authoring/#what-the-ai-must-understand-before-it-writes-a-line). Gebruik daarna het formulier hierboven voor het gebruikersbericht dat je per script stuurt.
+
+Als de AI twijfelt over een lid, haalt die het overzicht met bindings op bij [Beschikbare bindings](/wasm/api/bindings-surface/). Dat overzicht is versiegebonden en beschrijft op dit moment CCK 4.0.3-Preview.2-WASM. Voor alles buiten de standaard-API van Unity gebruikt de AI het onderdeel [CVR-specifieke bindings](/wasm/ai-assisted-authoring/#cvr-specific-binding-surface-snapshot) op de pagina over scripts schrijven met AI.

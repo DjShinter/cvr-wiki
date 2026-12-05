@@ -1,0 +1,47 @@
+---
+title: "CVR Distance Constrain"
+description: "يبقي الكائن ضمن حدّ أدنى وحدّ أقصى للمسافة من مكوّن Transform مستهدف."
+tags: [cck, components, constraints]
+source: "ABI.CCK.Components.CVRDistanceConstrain (Assembly-CSharp.dll)"
+sourceHash: "b3a8ada9efd8"
+---
+
+يبقي CVR Distance Constrain كائن GameObject على مسافة من مكوّن Transform مستهدف ضمن حدّين تختارهما. اضبط أيًّا من الحدّين على `0` لإلغائه.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+يظهر المكوّن في قائمة Inspector باسم **ChilloutVR/CVR Distance Constraint**، بينما يحتفظ اسم الصنف بالتهجئة الأقدم `Constrain`.
+
+## الحقول
+
+| الحقل | النوع | القيمة الافتراضية | الوصف |
+|---|---|---|---|
+| `target` | `Transform` | بلا هدف | مكوّن Transform الذي تُقاس المسافة منه. |
+| `minDistance` | `float` | `0` | أقصر مسافة مسموحة بين الكائن والهدف. تلغي القيمة `0` الحدّ الأدنى. |
+| `maxDistance` | `float` | `0` | أبعد مسافة يمكن للكائن أن يبتعدها عن الهدف. تلغي القيمة `0` الحدّ الأقصى. |
+
+تحفظ نسخة CCK أيضًا الحقل الخاص `currentDistance` بالتسلسل. يعمل المكوّن في وضع التحرير ويحدّث الحقل في كل إطار لتتمكّن من متابعة المسافة الحالية في Inspector. لا تستخدم اللعبة هذا الحقل.
+
+## السلوك
+
+داخل اللعبة، تسجّل `OnEnable` الكائن في نظام القيود بوصفه قيدًا للمسافة بين Transform الخاص به و`target`، وتزيله `OnDisable`.
+
+يمكنك تغيير النطاق باستخدام حركة. عندما تغيّر حركة قيمة `minDistance` أو `maxDistance`، تمرّر `OnDidApplyAnimationProperties` القيم الجديدة إلى القيد. إذا كان القيد على شخصية افتراضية للاعب بعيد، يُستبعد القيد مع اللاعب.
+
+يُنشأ القيد عند تفعيل المكوّن، فعيّن `target` قبل أن يصبح الكائن نشطًا. إذا غيّرت `target` أثناء التشغيل، فلن يسري التغيير حتى تعطّل المكوّن وتعيد تفعيله.
+
+:::caution[Usage with physics]
+يغيّر القيد موضع Transform مباشرةً، وقد يتعارض مع Rigidbody أو مع الكائنات الأخرى التي يحرّكها نظام الفيزياء. استخدمه للكائنات التي تحرّكها مقاطع الحركة أو التي تتحرّك تبعًا للكائن الأب.
+:::
+
+## العلامات المرئية في المحرر
+
+عندما تحدّد الكائن، يرسم المكوّن خطًا من الهدف باتجاه الكائن، بالأحمر حتى `minDistance` ثم بالأخضر عبر النطاق المسموح حتى `maxDistance`. إذا لم تعيّن حدًّا أقصى، يرسم شعاعًا أخضر طويلًا. إذا كانت `maxDistance` غير صفرية وأقلّ من `minDistance`، فلا يظهر أي خط.
+
+## صفحات ذات صلة
+
+راجع [CVR Distance LOD](cvr-distance-lod) و[CVR Movement Parent](cvr-movement-parent).
+
+## المصدر
+
+النوع `ABI.CCK.Components.CVRDistanceConstrain` في `Assembly-CSharp.dll`.

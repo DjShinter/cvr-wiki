@@ -1,0 +1,90 @@
+---
+title: "Object Health"
+description: "Antaa GameObjectille terveyden, panssarin ja suojakilven. Se voi kärsiä vahinkoa Damage-komponenteista, näyttää vahinkolukuja, palautua vahingoista ja palata käyttöön kaaduttuaan."
+tags: [cck, components, gameplay, combat]
+source: "ABI.CCK.Components.ObjectHealth (Assembly-CSharp.dll)"
+sourceHash: "178e2a1dfd68"
+---
+
+Object Health antaa esimerkiksi maalitaululle, laatikolle tai rikottavalle esineelle terveyden. Objekti voi kärsiä vahinkoa [Damage](damage)-komponenteista ja palautua siitä. Kun terveys laskee nollaan, objekti kaatuu. Down Behavior määrittää, tuhoutuuko objekti vai palaako se käyttöön esimerkiksi viiveen jälkeen tai kierroksen vaihtuessa.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+`ObjectHealth` perii CCK:n kantaluokan `Health` (`ABI.CCK.Scripts.Health`). [Combat System](combat-system) käyttää samaa luokkaa pelaajille. Alla olevat määrä-, palautumis- ja käyttöliittymäkentät tulevat kaikki luokasta `Health`.
+
+## Terveys, panssari ja suojakilpi
+
+| Kenttä | Oletus | Kuvaus |
+|--------|--------|--------|
+| `referenceID` | uusi GUID-tunniste | Luodaan metodissa `Reset()`. Ladatessa peli korvaa sen omalla instanssikohtaisella tunnisteellaan. |
+| `healthBaseAmount` | `100` | Terveys alussa ja objektin palattua käyttöön. |
+| `healthMaxAmount` | `100` | Terveyden enimmäismäärä. |
+| `healthRegenerationDelay` | `0` | Aika sekunteina viimeisimmästä vahingosta palautumisen alkuun. |
+| `healthRegenerationRate` | `0` | Sekunnissa palautuva terveys. `0` poistaa palautumisen käytöstä. |
+| `healthRegenerationCap` | `0` | Palautuminen päättyy tähän arvoon. |
+| `armorBaseAmount`, `armorMaxAmount` | `0` | Panssarin perus- ja enimmäismäärä. |
+| `armorRegenerationDelay`, `armorRegenerationRate`, `armorRegenerationCap` | `0` | Panssarin palautuminen. |
+| `shieldBaseAmount`, `shieldMaxAmount` | `0` | Suojakilven perus- ja enimmäismäärä. |
+| `shieldRegenerationDelay`, `shieldRegenerationRate`, `shieldRegenerationCap` | `0` | Suojakilven palautuminen. |
+
+Kaikki arvot ovat tyyppiä `float`. Palautumista tapahtuu vain, kun objekti on pystyssä.
+
+## Vahinkoluvut (käyttöliittymä)
+
+Lisätty CCK:n versiossa 4.0.2.
+
+| Kenttä | Tyyppi | Oletus | Kuvaus |
+|--------|--------|--------|--------|
+| `enableDamageNumbers` | `bool` | `false` | Näyttää leijuvan luvun osumakohdassa aina, kun kohde kärsii vahinkoa. |
+| `customDamageNumbers` | `bool` | `false` | Luo objektille oman hiukkasjärjestelmän vahinkolukuja varten. Se käyttää alla olevaa numerotekstuuria ja värejä. |
+| `damageNumberSheet` | `Texture2D` | ei asetettu | Numeroiden sprite-arkki. CCK:n mukana tulevat esimerkit `numbers.png` ja `numbers_alternative.png` kansiossa `Assets/CVR.CCK/Assets/Textures/`. |
+| `damageColor` | `Color` | punainen | Vahingon väri. |
+| `healingColor` | `Color` | vihreä | Parantumisen väri (negatiivinen vahinko). |
+
+## Toiminta kaaduttaessa
+
+| Kenttä | Tyyppi | Oletus | Kuvaus |
+|--------|--------|--------|--------|
+| `downBehavior` | `DownBehavior` | `Destroy` | Mitä tapahtuu, kun terveys laskee nollaan. |
+| `respawnTime` | `float` | `10` | Aika sekunteina objektin paluuseen, kun käytössä on `RespawnAfterTime`. |
+| `respawnPoint` | `Transform` | ei asetettu | Paikka, johon objekti siirtyy palatessaan käyttöön. Jos kenttä on tyhjä, objekti pysyy paikallaan. |
+| `connectedGameInstance` | `GameInstanceController` | ei asetettu | Tarvitaan, jos objektin paluu riippuu kierroksesta tai pelistä. |
+
+| `DownBehavior` | Vaikutus |
+|----------------|----------|
+| `Destroy` (0) | Tuhoaa GameObjectin, kun `Respawn()` suoritetaan. Tässä tilassa sinun pitää kutsua metodia `Respawn()` itse, esimerkiksi tapahtumasta `downEvent`. |
+| `RespawnAfterTime` (1) | Objekti palaa käyttöön `respawnTime` sekuntia kaatumisen jälkeen. |
+| `RespawnOnRoundStart` (2) | Objekti palaa käyttöön, kun kytketty ohjain aloittaa kierroksen. |
+| `RespawnOnRoundEnd` (3) | Objekti palaa käyttöön kierroksen päättyessä. |
+| `RespawnOnGameStart` (4) | Objekti palaa käyttöön pelin alkaessa. |
+| `RespawnOnGameEnd` (5) | Objekti palaa käyttöön pelin päättyessä. |
+| `Manual` (6) | Objekti palaa käyttöön vain, kun kutsut metodia `Respawn()`. |
+
+:::note
+Kaatuminen asettaa objektin kaatuneeksi ja käynnistää tapahtuman `downEvent`. Muut toimet hoitaa `Respawn()`. Se palauttaa terveyden, panssarin ja suojakilven perusarvoihinsa. Valinnalla `Destroy` se tuhoaa GameObjectin. Ajastetulla ja kierrokseen tai peliin sidotulla valinnalla se siirtää objektin kohtaan `respawnPoint`. Valinnalla `Manual` objekti jää paikalleen. Lopuksi metodi käynnistää tapahtuman `respawnEvent`.
+:::
+
+## Tapahtumat
+
+| Tapahtuma | Milloin tapahtuma käynnistyy |
+|-----------|-----------------------------|
+| `downEvent` | Terveys laskee nollaan. |
+| `respawnEvent` | Objekti palaa käyttöön. |
+
+Tapahtuma `damageReceivedEvent` kuuluu luokkaan `Health` ja on Inspectorissa piilossa. Peli käynnistää sen aina, kun objekti kärsii nollaa suuremman määrän vahinkoa. Kaikki kolme tapahtumaa käyvät läpi sisältösuodattimen UnityEvent-tarkistukset.
+
+## Metodit
+
+| Metodi | Kuvaus |
+|--------|--------|
+| `Respawn()` | Käsittelee objektin paluun edellä kuvatulla tavalla. Kutsu metodia [CVR Interactable](cvr-interactable) -komponentista tai UnityEvent-tapahtumasta. |
+
+## Huomioita
+
+Lisää objektille törmäytin, jotta `Damage` voi osua siihen laukaisutörmäyttimen kontaktissa tai hiukkasen törmäyksessä. Peli lisää myös objektin oman `Collider`-komponentin hakemistoonsa, jotta [CVR Damage Raycaster](cvr-damage-raycaster) löytää sen sädetestillä.
+
+Kukin peliasiakas käsittelee vahingon paikallisesti.
+
+## Katso myös
+
+Kierrokseen ja peliin sidotut paluutavat tarvitsevat [Game Instance Controller](game-instance-controller) -komponentin. Luokat ovat `ABI.CCK.Components.ObjectHealth` ja `ABI.CCK.Scripts.Health` tiedostossa `Assembly-CSharp.dll`.

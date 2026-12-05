@@ -1,0 +1,59 @@
+---
+title: "CVR Mirror"
+description: "在网格上渲染镜面反射，可设置分辨率、反射层、跳帧、遮挡剔除和逐像素光源剔除。"
+tags: [cck, components, rendering, worlds]
+source: "CVRMirror (Assembly-CSharp.dll)"
+sourceHash: "0735d6245a67"
+---
+
+CVR Mirror 在组件所在的网格上渲染平面反射。你可以从 CCK 的镜子预制件入手，也可以使用 Inspector 里的 **Setup Mirror** 按钮，再选择要反射的层。
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## 设置
+
+镜子需要同一 GameObject 上的 `MeshRenderer` 和 `MeshFilter`。缺少组件时，Inspector 会禁用镜子，并显示两个按钮。
+
+| 按钮 | 结果 |
+| --- | --- |
+| **Setup Mirror** | 添加一个使用 `Mirror` 材质的四边形，把单位尺寸的物体缩放到 3 × 2，反射玩家和世界（层遮罩为 `3841`），并用天空盒清除背景。 |
+| **Setup Cutout Mirror** | 同样添加四边形，但使用 `Mirror_Cutout` 材质，只反射玩家（`3840`），并用透明颜色清除背景，因此镜中只显示玩家。 |
+
+四边形的白色一面是反射面。在编辑器中，使用 `FX/MirrorReflection` 或 `Alpha Blend Interactive/MirrorReflection` 着色器的材质都会切换到内置的镜面着色器。
+
+## 字段
+
+| 名称 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `m_DisablePixelLights` | `bool` | `true` | 渲染反射时关闭实时逐像素光源。 |
+| `m_TextureSize` | `int` | `4096` | 反射纹理的最大尺寸，同时受观看者的屏幕尺寸和 **max mirror resolution** 设置限制。 |
+| `m_ReflectLayers` | `LayerMask` | Everything | 反射摄像机渲染的层。**Reflect Players** 选中 `PlayerLocal`、`PlayerClone`、`PlayerNetwork` 和 `MirrorReflection`。**Reflect Players & World** 还会加上 `Default`。 |
+| `m_UseOcclusionCulling` | `bool` | `false`（CCK） | 对反射摄像机启用 Unity 的遮挡剔除。旧版镜子会强制关闭此项。 |
+| `m_ClearFlags` | `MirrorClearFlags` | `Skybox` | `Skybox`（1）或 `Color`（2）。 |
+| `m_CustomSkybox` | `Material` | 无 | `Skybox` 模式使用的天空盒。留空时会禁用反射摄像机自身的 Skybox 组件。 |
+| `m_CustomColor` | `Color` | `(19, 30, 47)` | `Color` 模式的背景色。要让镜中只显示玩家，请使用完全透明的颜色。 |
+| `m_ClipPlaneOffset` | `float` | `0.001` | 让反射裁剪平面偏离镜面。 |
+| `m_framesNeededToUpdate` | `int` | `0` | 重新渲染的帧间隔。`0` 或 `1` 表示每帧渲染一次，`2` 表示每两帧渲染一次，依此类推。 |
+| `m_ignoreLegacyBehaviour` | `bool` | 新组件为 `true` | 关闭时按旧版镜子处理，见下文。新添加的镜子会开启此项。 |
+
+## 旧版镜子
+
+旧内容中的镜子关闭了 `m_ignoreLegacyBehaviour`。游戏在 `Start` 时会关闭这类镜子的遮挡剔除，把裁剪平面偏移重置为 `0.001`，从层遮罩中移除 `UI`（5）和 `CVRReserved3`（15），并强制启用 `PlayerLocal`（8）、`PlayerClone`（9）和 `PlayerNetwork`（10）。
+
+对于这类镜子，Inspector 会显示 **Legacy** 警告和 **Upgrade** 按钮。升级时会一次性应用相同的层设置，并开启 `m_ignoreLegacyBehaviour`。之后你就可以自由调整反射层。
+
+## 运行时行为
+
+游戏会把世界里的镜子移到第 `14` 层（`CVRReserved2`），并从反射层遮罩中移除这一层，避免镜子互相反射。全身追踪校准时显示的镜子使用第 `15` 层。镜子的 Renderer 和材质都启用时，只有能看到该层的摄像机才会渲染镜面反射。
+
+反射分别渲染到两只眼睛各自的临时 `ARGBHalf` 纹理，并绑定到 `_ReflectionTexLeft` 和 `_ReflectionTexRight`。未使用立体渲染时会跳过右眼。MSAA 由观看者的 **mirror MSAA** 设置决定。设为 `0` 时，沿用摄像机的目标纹理或项目的质量设置。更改其中任一设置都会重新分配纹理。
+
+镜子也会向眼球运动系统注册，让角色可以看向镜中的玩家。如果新版镜子反射了 `Camera Only`（12）层，CCK Inspector 会显示警告。
+
+## 相关组件
+
+参见 [CVR Camera Helper](cvr-camera-helper) 和 [CVR Skybox Manipulator](cvr-skybox-manipulator)。
+
+## 源码
+
+`CVRMirror` 位于 `Assembly-CSharp.dll`，`ABI.CCK.Components.CCK_CVRMirrorEditor` 位于 `Assembly-CSharp-Editor.dll`。

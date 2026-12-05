@@ -1,0 +1,48 @@
+---
+title: "CVR Object Sync"
+description: "Synchronise la position et la rotation d’un objet du monde entre les clients de l’instance, ainsi que le joueur qui le tient ou le porte."
+source: "ABI.CCK.Components.CVRObjectSync (Assembly-CSharp.dll)"
+sourceHash: "72949239d5ef"
+---
+
+Ajoutez CVR Object Sync à un objet du monde dépourvu de [CVR Spawnable](cvr-spawnable) pour synchroniser son Transform sur le réseau. Si l’objet peut aussi être saisi ou fixé à un avatar, le composant synchronise également l’identité du joueur qui le tient ou le porte.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Champs
+
+| Nom | Type | Description |
+| --- | --- | --- |
+| `guid` | `string` | Identifiant réseau de l’objet, généré dans `Reset` à l’ajout du composant. L’inspecteur l’affiche dans le champ de l’identifiant réseau. Il doit être unique dans le monde. |
+| `syncOwner` | `string` | Champ masqué dans l’inspecteur. La classe utilisée par le jeu ne s’en sert pas actuellement. |
+
+L’inspecteur affiche simplement l’identifiant réseau et indique que la position et la rotation de l’objet sont synchronisées.
+
+## Comportement
+
+Dans `Start`, le jeu effectue deux opérations.
+
+1. Il ajoute un [CVR Shared Physics Controller](cvr-shared-physics-controller) au GameObject si celui-ci n’en possède pas déjà un.
+2. Il inscrit l’objet auprès du `SyncedObjectManager` du jeu si `guid` est renseigné.
+
+La structure de synchronisation de CVR Object Sync se limite au Transform du GameObject qui porte le composant. Si ce même GameObject possède un [CVR Pickup Object](cvr-pickup-object) ou un [CVR Attachment](cvr-attachment), un emplacement supplémentaire synchronise l’identité du joueur qui le saisit ou le porte. Si le jeu ne peut pas créer cette structure, il écrit `<name> cannot be synced: <reason>` dans le journal et l’objet reste local.
+
+L’objet se désinscrit quand il est détruit.
+
+## Membres disponibles en jeu
+
+| Nom | Type | Description |
+| --- | --- | --- |
+| `SyncedByMe` | `bool` | Vaut vrai quand le client local contrôle cet objet. |
+| `SyncedBy` | `string` | Identifiant de l’utilisateur qui contrôle l’objet, ou chaîne vide. Le jeu renseigne cette valeur. |
+| `tasks` | `List<CVRObjectSyncTask>` | Liste de tâches de synchronisation supplémentaires côté jeu. Le composant du CCK ne la sérialise pas. Elle reste donc vide dans les contenus envoyés. |
+
+Les valeurs de `CVRObjectSyncTask.TaskType` sont `Position` (1), `Rotation` (2), `ActivityState` (3), `PickupOwner` (4), `AnimatorParameter` (5), `AnimatorAnimationProgress` (6) et `VariableBufferValue` (7).
+
+## Voir aussi
+
+Consultez [CVR Pickup Object](cvr-pickup-object), [CVR Shared Physics Controller](cvr-shared-physics-controller), [CVR Variable Buffer](cvr-variable-buffer) et [CVR Movement Parent](cvr-movement-parent).
+
+## Source
+
+`ABI.CCK.Components.CVRObjectSync`, `ABI.CCK.Components.CVRObjectSyncTask` et `ABI_RC.Systems.SyncedObjects.SyncLayoutBuilder` dans `Assembly-CSharp.dll`.

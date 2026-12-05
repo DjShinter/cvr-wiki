@@ -1,0 +1,33 @@
+---
+title: "CVR IK Angle Limit"
+description: "Restricción angular para un hueso de cinemática inversa que limita cuánto puede inclinarse y girar."
+tags: [cck, components, ik]
+source: "ABI.CCK.Components.CVRIKAngleLimit (Assembly-CSharp.dll)"
+sourceHash: "4e1c83a0811a"
+---
+
+CVR IK Angle Limit mantiene la rotación de un hueso dentro de un cono alrededor de un eje. También puedes limitar el giro sobre ese eje. En el juego, el componente configura un `RotationLimitAngle` de Final IK en el mismo GameObject.
+
+<Badge text="Whitelisted: Props" variant="success" />
+
+## Campos
+
+| Campo | Tipo | Valor predeterminado | Intervalo | Descripción |
+|-------|------|----------------------|-----------|-------------|
+| `axis` | `Vector3` | `Vector3.down` | | Eje local alrededor del que se abre el cono. |
+| `limit` | `float` | `45` | De 0 a 180 | Inclinación máxima del hueso con respecto a `axis`, en grados. |
+| `twistLimit` | `float` | `180` | De 0 a 180 | Límite de giro alrededor de `axis`, en grados. Con `180`, el giro es libre. |
+
+## Comportamiento
+
+En `Awake`, el juego añade un `RotationLimitAngle` de Final IK al mismo GameObject y le copia los tres valores. Puedes animarlos porque el juego vuelve a copiarlos en cada `LateUpdate`.
+
+Al seleccionar el objeto, el editor dibuja el eje y un cono cian que muestra el límite de inclinación.
+
+## Véase también
+
+Consulta [CVR IK Hinge Limit](cvr-ik-hinge-limit) y [CVR Leg](cvr-leg).
+
+## Código fuente
+
+`ABI.CCK.Components.CVRIKAngleLimit` en `Assembly-CSharp.dll`.

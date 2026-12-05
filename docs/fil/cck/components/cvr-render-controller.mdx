@@ -1,0 +1,38 @@
+---
+title: "CVR Render Controller"
+description: "Pinapatakbo ang isang listahan ng mga component na CVR Blitter at CVR Material Data Provider sa takdang pagkakasunod-sunod kada frame, at puwedeng magbigay ng sariling kopya ng mesh sa mga renderer."
+tags: [cck, components, rendering, shaders]
+source: "ABI.CCK.Components.CVRRenderController (Assembly-CSharp.dll)"
+sourceHash: "892853bd7e4a"
+---
+
+Pinapatakbo ng `CVRRenderController` ang mga render component mo (`CVRBlitter` at `CVRMaterialDataProvider`) mula sa iisang lugar, isang beses kada frame at ayon sa pagkakasunod-sunod sa listahan mo. Gamitin ito kapag sunod-sunod ang mga blit ng avatar o prop mo, o kapag nagpapasa ito ng mga buffer sa shader. Mahalaga ang order sa mga ganitong setup.
+
+<Badge text="Whitelisted: Avatars, Props" variant="success" />
+
+## Mga field
+
+| Pangalan | Type | Paglalarawan |
+|---|---|---|
+| `cvrRenderComponents` | `List<CVRRenderComponent>` | Mga render component na patatakbuhin ayon sa pagkakasunod-sunod sa listahan. Tumatanggap ng `CVRBlitter` at `CVRMaterialDataProvider`. |
+| `renderersToInstantiate` | `List<Renderer>` | Mga mesh renderer at skinned mesh renderer na gagamit ng sariling kopya ng shared mesh nila sa pagsisimula. |
+
+## Paano ito gumagana
+
+Sa pagsisimula at tuwing ine-enable ulit ang controller, kinokopya nito ang shared mesh ng bawat renderer sa `renderersToInstantiate`. Sa ganitong paraan, walang epekto ang mga pagbabago sa buffer sa iba pang gumagamit ng parehong mesh asset. Iisang kopya lang ang ginagamit ng mga renderer na may parehong mesh. Tinatanggal ang mga kopya kapag tinanggal ang controller.
+
+Sa setup ding iyon, inililipat sa kontrol ng controller ang bawat `CVRBlitter` na nasa listahan. Titigil itong tumakbo sa sarili nitong camera pre-render hook at tatakbo lang kapag tinawag ito ng controller. Sa laro, dito rin vina-validate ang bawat `CVRMaterialDataProvider` na nasa listahan at inaalis ang mga null na entry sa `cvrRenderComponents`.
+
+Kada frame, pinapatakbo ng laro ang lahat ng active na controller. Tinatawag ng bawat controller ang `Execute` sa bawat component ayon sa pagkakasunod-sunod sa listahan. Pagkatapos, kini-clear nito ang mga random write target (UAV) at dini-dispose ang anumang pansamantalang graphics buffer na ni-release ng mga component. Hihinto ang loop na ito kapag na-disable ang controller. Uulitin ang setup kapag in-enable mo ito ulit.
+
+## Pagsuri sa UAV slot
+
+Sinusuri rin ng Inspector kung may conflict sa binding. Kung mas marami ang render target na sinusulatan ng isang `CVRBlitter` sa multi-target mode kaysa sa pinakamababang UAV slot na ginagamit ng isang read-write na `CVRMaterialDataProvider`, magpapakita ito ng error. Kailangang mas mataas sa bilang ng mga render target ang pinakamababang index ng UAV binding. Para ayusin ito, pumili ng mas mataas na UAV Register sa data provider o bawasan ang mga destination texture.
+
+## Kaugnay na mga page
+
+Gumagana ang controller kasama ng [CVR Blitter](cvr-blitter), [CVR Blitter Controller](cvr-blitter-controller) at [CVR Material Data Provider](cvr-material-data-provider).
+
+## Source
+
+Ang code ay `ABI.CCK.Components.CVRRenderController` at `ABI.CCK.Components.CVRRenderComponent` sa `Assembly-CSharp.dll`. Ang code ng Inspector ay `ABI.CCK.Components.CCK_CVRRenderController` sa `Assembly-CSharp-Editor.dll`.

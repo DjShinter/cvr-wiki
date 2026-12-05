@@ -1,0 +1,80 @@
+---
+title: "CVR Pickup Object"
+description: "Tekee GameObjectista tartuttavan esineen, jonka otetta, toiselta pelaajalta ottamista, tarttumisetäisyyttä, kiinnittymistä ja heittämistä voit säätää."
+source: "ABI.CCK.Components.CVRPickupObject (Assembly-CSharp.dll)"
+sourceHash: "754e36a74568"
+---
+
+Lisää CVR Pickup Object esineeseen, johon pelaajien on tarkoitus tarttua kädellä tai työpöytätilan osoittimella. Kentillä määrität, saako esineen ottaa toisen kädestä, miten kaukaa siihen voi tarttua, miten se asettuu käteen, mihin se kiinnittyy, miten se liikkuu kädessä ja millä voimalla se lentää heitettäessä.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+Tarttuminen edellyttää, että samalla GameObjectilla on törmäytin. Pelissä komponentti periytyy luokasta `Pickupable`. Metodissa `Awake` se lisää tarvittaessa kinemaattisen `Rigidbody`-komponentin ilman painovoimaa sekä [CVR Shared Physics Controller](cvr-shared-physics-controller) -komponentin, jos sekin puuttuu.
+
+## Kentät
+
+Inspector ryhmittelee kentät osioihin Rules, Grip and Snap ja Physics.
+
+### Rules
+
+| Nimi | Tyyppi | Oletus | Kuvaus |
+|---|---|---|---|
+| `autoHold` | `bool` | `false` | Ote säilyy tarttumissyötteen vapauttamisen jälkeen, kunnes pudotat esineen erikseen. |
+| `disallowTheft` | `bool` | `false` | Toinen pelaaja ei voi ottaa esinettä senhetkisen pitäjän kädestä. |
+| `disableObjectPushPull` | `bool` | `false` | Estää kädessä olevan esineen työntämisen ja vetämisen. Vaikuttaa vain `Free`-otteella. |
+| `maximumGrabDistance` | `float` | `5` | Suurin tarttumisetäisyys metreinä, rajattuna välille `0`-`100`. Arvolla `0` esineeseen voi tarttua vain lähietäisyydeltä. Työpöytätilassa peli lisää arvoon `1.5 * playSpaceScale`. |
+
+### Grip and Snap
+
+| Nimi | Tyyppi | Oletus | Kuvaus |
+|---|---|---|---|
+| `gripType` | `GripType` | `Free` | Otetyypillä `Free` (`1`) esine pysyy siinä, mistä siihen tartut. Voit kiertää sitä sekä työntää tai vetää sitä. Tyypillä `Origin` (`2`) esine asettuu niin, että `gripOrigin` kohdistuu käteen. |
+| `gripOrigin` | `Transform` | | Käden asento `Origin`-otteella. Kenttä näkyy vain tällä otetyypillä. Työpöytätilassa käytetään sen `[Desktop]`-nimistä lapsiobjektia, joten voit määrittää sille oman asennon. |
+| `snappingReferences` | `List<SnappingReference>` | tyhjä | Esineen kohdat, jotka voivat kiinnittyä [CVR Snapping Point](cvr-snapping-point) -komponenttiin. Kullakin on `referencePoint` (`Transform`) ja `allowedType` (`string`, jota verrataan kiinnityspisteen tyyppiin). |
+| `ikReference` | `Transform` | | Valinnainen IK-kohde, joka määrää käden asennon, kun pidät esinettä. |
+
+### Physics
+
+| Nimi | Tyyppi | Oletus | Kuvaus |
+|---|---|---|---|
+| `moveMode` | `MoveMode` | `Rigidbody` | Tilassa `Rigidbody (Physics)` asetetaan dynaamisen kappaleen nopeus tai kinemaattisen kappaleen sijainti ja kierto `FixedUpdate`-kutsun loppupuolella. Törmäykset huomioidaan osittain. Tila `Transform (Update)` päivittää Transformin `Update`-kutsun loppupuolella ja sivuuttaa törmäykset. |
+| `collisionWithPlayer` | `CollisionWithPlayer` | `DisableWhileHeldAndColliding` | `DisableWhileHeldAndColliding` (`0`), `DisableWhileHeld` (`1`) tai `DontDisable` (`2`). Määrää, miten kädessä oleva esine törmää pelaajaan. |
+| `throwForceMultiplier` | `float` | `1.5` | Heittovoiman kerroin irrotettaessa. |
+| `throwForceMinVelocity` | `float` | `1` | Vähimmäisnopeus, jolla kerrointa käytetään. |
+| `updateWithPhysics` | `bool` | `true` | Vanhentunut. Kentän korvaa `moveMode`. Luetaan vain, kun vanhoja tartuttavia esineitä päivitetään. |
+| `version` | `int` | `1` uusissa komponenteissa | Tietojen versio (`LATEST_VERSION = 1`). |
+
+### Vanhojen tartuttavien esineiden päivitys
+
+Sekä CCK (metodissa `OnValidate`) että peli (metodissa `Start`) päivittävät esineen versiosta `0` versioon `1` kentän `version` perusteella. Jos `updateWithPhysics` oli pois käytöstä tai `gripType` on `Origin`, kentän `moveMode` arvoksi tulee `Transform`. Jos `maximumGrabDistance` oli `0` eli vanhassa versiossa rajoittamaton, uudeksi arvoksi tulee `100`.
+
+### Vain pelissä käytettävät kentät
+
+Pelin luokassa on myös `disableTelepathicGrab`, jota CCK ei serialisoi. Lähettämäsi esineet sallivat siis aina etätarttumisen. Pelin `SnappingReference` sisältää myös kentät `target` ja `distance` (oletus `9999`) sekä välimuistiin tallennetun `point`-kentän. CCK ei kirjoita niistä mitään.
+
+## Toiminta
+
+`CanPickup` on tosi, kun esineeseen saa tarttua, se on aktiivinen, komponentti ja törmäytin ovat käytössä ja esine täyttää myös mahdollisen varkaudeneston ehdon. Jos `disallowTheft` on käytössä, kukaan muu ei saa pitää esinettä kädessään.
+
+Metodissa `Start` senhetkinen sijainti ja kierto tallennetaan palautusta varten. Palautuskorkeudeksi otetaan maailman palautuskorkeus tai `-100`. Jos esine putoaa sen alle, esine palautetaan.
+
+Pelin ajonaikainen gizmonäkymä näyttää otteen kohdistuspisteen samalla kädenmuotoisella rautalankagizmolla kuin editori.
+
+## Ajonaikainen rajapinta
+
+| Jäsen | Kuvaus |
+|---|---|
+| `IsPickupable` | Asetettavissa. Kun arvo on epätosi, esineeseen ei voi tarttua, mutta kädessä oleva esine pysyy otteessa. |
+| `SetAutoHold(bool)` | Muuttaa kentän `autoHold` arvoa. |
+| `ForceRelease()` | Pudottaa esineen, jos pidät sitä kädessäsi. |
+| `ForcePickup()` | Nostaa esineen käteesi. |
+| `SetRespawnLocation(Vector3, Quaternion)` | Vaihtaa palautussijainnin ja -kierron. |
+| `SetRespawnHeight(float)` | Vaihtaa korkeuden, jonka alapuolella esine palautetaan. |
+| `ResetLocation()` | Palauttaa esineen palautussijaintiin ja -kiertoon, irrottaa sen kädestäsi, jos pidät sitä, ja nollaa dynaamisen kappaleen nopeuden. |
+| `GetTimeSinceGrabStart()` | Sekunnit nykyisen otteen alusta (`GrabStartTime`). |
+| `IsTelepathicGrabbed` | Tosi, kun esine on lentämässä käteesi. |
+| `Initialized` | Tosi, kun `Start` on suoritettu. |
+
+## Katso myös
+
+Sivulla kuvatut tyypit ovat `ABI.CCK.Components.CVRPickupObject`, `CollisionWithPlayer` ja `ABI.CCK.Components.SnappingReference` tiedostossa `Assembly-CSharp.dll`. Katso myös [CVR Interactable](cvr-interactable), [CVR Spawnable](cvr-spawnable), [CVR Snapping Point](cvr-snapping-point) ja [CVR Object Sync](cvr-object-sync).

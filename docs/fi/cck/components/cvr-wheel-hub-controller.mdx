@@ -1,0 +1,112 @@
+---
+title: "CVR Wheel Hub Controller"
+description: "Muuntaa ajoneuvon kaasu-, jarru- ja ohjaussyötteet CVR Wheel Controller -komponenttien vääntömomenteiksi, jarrutusmomenteiksi ja ohjauskulmiksi."
+tags: [cck, components, vehicles, physics]
+source: "ABI.CCK.Components.CVRWheelHubController (Assembly-CSharp.dll)"
+sourceHash: "59521a06318b"
+---
+
+CVR Wheel Hub Controller ohjaa ajoneuvon pyöriä ajosyötteiden perusteella. Lisää se ajoneuvon juuriobjektiin Rigidbody-komponentin rinnalle ja lisää luetteloon ajoneuvon [CVR Wheel Controller](cvr-wheel-controller) -komponentit. Se lukee syötteet omista kentistään tai auton oletusohjaimista, kun joku istuu ohjausistuimella. Se välittää pyörille moottorin vääntömomentin, jarrutusmomentin ja ohjauskulman. Voit ottaa käyttöön myös panssarivaunuille sopivan luisto-ohjauksen.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Käyttöönotto
+
+| Nimi | Tyyppi | Kuvaus |
+|------|--------|--------|
+| `rigidBody` | `Rigidbody` | Ajoneuvon runko. Etenemisnopeus on rungon nopeus ohjaimen etusuunnassa. |
+| `wheels` | `List<CVRWheelController>` | Ohjaimen hallitsemat pyörät. Ohjain rekisteröityy jokaiseen pyörään metodissa `Start`. |
+
+## Asetukset
+
+| Nimi | Tyyppi | Oletus | Kuvaus |
+|------|--------|--------|--------|
+| `motorTorque` | `float` | `200` | Moottorin suurin vääntömomentti pyörää kohti. Käyrä `torqueCurve` skaalaa arvoa. |
+| `brakeTorque` | `float` | `200` | Jarrutusmomentti täydellä jarrusyötteellä. |
+| `maxSpeedForward` | `float` | `20` | Teoreettinen huippunopeus eteenpäin (m/s). Määrittää nopeuskertoimen. |
+| `maxSpeedReverse` | `float` | `20` | Teoreettinen huippunopeus peruutettaessa (m/s). |
+| `steeringRange` | `float` | `30` | Ohjauskulma asteina ajoneuvon seistessä paikallaan. |
+| `steeringRangeAtMaxSpeed` | `float` | `10` | Ohjauskulma huippunopeudessa. Ohjain interpoloi paikallaanolon ja huippunopeuden ohjauskulmien välillä nopeuskertoimen mukaan. |
+| `reverseForward` | `bool` | `false` | Käyttää paikallista -Z-suuntaa (valkoisen gizmonuolen suuntaa) etusuuntana ohjauksessa ja nopeuden laskennassa. |
+| `torqueCurve` | `AnimationCurve` | katso alta | Vääntömomentin kerroin, joka luetaan käyrältä nopeuskertoimen (välillä 0 ja 1) perusteella. |
+
+CCK:n oletuskäyrän avainpisteet ovat (0, 0.25), (0.75, 1) ja (1, 0). Lähdössä vääntömomentti on neljäsosa täydestä arvosta. Täysi vääntömomentti saavutetaan, kun nopeus on kolme neljäsosaa huippunopeudesta. Huippunopeudessa vääntömomentti on nolla. Käyrän nopeuskerroin saadaan jakamalla `|forwardSpeed|` arvolla `maxSpeedForward` tai `maxSpeedReverse` ja rajaamalla tulos välille 0 ja 1.
+
+### Vaihteisto (vain CCK)
+
+CCK 4.0.2:n komponentti serialisoi myös kentät `enableGearbox`, `gears` (jokaisella `CVRWheelHubControllerGear`-merkinnällä on `maxSpeed`, `torque`, `shiftUpRatio` = `0.8`, `shiftDownRatio` = `0.2`), `shiftTime` (`0.1`), `mirrorGearsToReverse`, `automaticShifting` (`true`) ja `desiredGear`. Nykyisen peliversion luokassa `CVRWheelHubController` ei ole vaihteistokenttiä, joten näillä asetuksilla ei vielä ole vaikutusta pelissä.
+
+## Syötteet
+
+| Nimi | Tyyppi | Kuvaus |
+|------|--------|--------|
+| `inputAccelerate` | `float` | Välillä -1 ja 1. Negatiivinen arvo peruuttaa. |
+| `inputBrake` | `float` | Välillä 0 ja 1. |
+| `inputSteering` | `float` | Välillä -1 (vasen) ja 1 (oikea). |
+| `useDefaultCarControls` | `bool` | Kun paikallinen pelaaja istuu ajoneuvon ensimmäisellä ohjausistuimella, komponentti lukee auton oletusohjaimet. Kenttä `inputAccelerate` saa kaasun ja jarrun erotuksen, `inputSteering` ohjauksen ja `inputBrake` käsijarrun. |
+
+Voit ohjata syötteitä myös ilman istuinta käyttämällä animaatiota, [CVR Interactable](cvr-interactable) -komponenttia tai Animatorin kautta toimivaa WASM-skriptiä (katso [Ohjaus WASM-skriptistä](#from-a-wasm-script)).
+
+## Luisto-ohjaus
+
+| Nimi | Tyyppi | Oletus | Kuvaus |
+|------|--------|--------|--------|
+| `useSkidSteering` | `bool` | `false` | Kääntää ajoneuvoa käyttämällä vasemman ja oikean puolen pyöriä eri tavoin. Ohjattavat pyörät pysyvät suorassa. |
+| `lowSkidSteeringSpeed` | `float` | `5` | Tämän nopeuden alapuolella kääntyminen loivenee ja kunkin pyörän sivuttaiskitka lähestyy sen `skidSteerSidewaysFriction`-arvoa. |
+| `useBrakeTurning` | `bool` | `false` | Kun asetus on käytössä, ohjain jarruttaa sisäkaarteen pyöriä ajonaikaisissa käännöksissä. Kun asetus on pois käytöstä, ohjain vaihtaa niiden pyörimissuunnan. |
+
+Ohjain jakaa pyörät vasempaan ja oikeaan puoleen lipun `isOnLeftSide` perusteella. Mikä tahansa jarrusyöte katkaisee moottorin vääntömomentin ja käyttää täyttä `brakeTorque`-arvoa kaikilla pyörillä.
+
+## Lisäasetukset
+
+| Nimi | Tyyppi | Oletus | Kuvaus |
+|------|--------|--------|--------|
+| `counterInputBrake` | `bool` | `false` | Ajonsuunnan vastainen kaasusyöte jarruttaa, kun nopeus ylittää 0,1 m/s. |
+| `usePassiveBraking` | `bool` | `false` | Kun syötettä ei ole, jarruttavien pyörien momentiksi asetetaan `passiveBrakingTorque * (1 - speedFactor)` (vähintään 1 %). |
+| `passiveBrakingTorque` | `float` | `200` | Passiivisen jarrutuksen jarrutusmomentti. |
+| `debugWASDSteering` | `bool` | `false` | Aja W-, A-, S- ja D-näppäimillä sekä välilyönnillä editorin toistotilassa. Asetus ei vaikuta pelissä. |
+
+## Tavallinen ohjaus
+
+Kun luisto-ohjaus on pois käytöstä, ohjain asettaa seuraavat arvot jokaisella fysiikka-askeleella.
+
+| Pyörä | Arvo |
+|-------|------|
+| Ohjattava | `inputSteering * currentSteerRange * steerMultiplier` |
+| Vetävä | `acceleration * torqueCurve(speedFactor) * motorTorque` kiihdytyksen aikana |
+| Jarruttava | `inputBrake * brakeTorque` jarrutuksen aikana |
+
+Ilman syötettä moottorin vääntömomentti ja jarrutusmomentti ovat nollassa, ellei passiivinen jarrutus ole käytössä. Pyörät välittävät arvot heti törmäyttimilleen.
+
+## Metodit
+
+| Jäsen | Kuvaus |
+|-------|--------|
+| `GetForwardSpeed()` | Viimeisin etenemisnopeus metreinä sekunnissa (negatiivinen peruutettaessa). |
+| `GetSpeedFactor()` | Nykyinen nopeuskerroin välillä 0 ja 1. |
+| `GetGrounded()` | `true`, jos vähintään yksi pyörä koskettaa maata. |
+| `TrySetControlSeat(seat)` | Istuin yrittää rekisteröityä ohjausistuimeksi. Ensimmäisenä rekisteröityvä istuin valitaan. |
+| `RemoveControlSeat(seat)` | Poistaa istuimen ohjausistuimen paikalta, jos se on nykyinen ohjausistuin. |
+
+Voit välittää ohjaimen nopeustiedot Animator-parametreihin [CVR Parameter Stream](cvr-parameter-stream) -komponentilla.
+
+## Ohjaus WASM-skriptistä [#from-a-wasm-script]
+
+Pelissä ei ole WASM-sidontoja tyypeille `CVRWheelHubController` ja `CVRWheelController`, eikä CCK:n WASM-moduulissa ole niille luokkia. Skripti, joka viittaa kumpaan tahansa tyyppiin, ei käänny, joten et voi asettaa kenttää `inputAccelerate` tai lukea arvoa metodilla `GetForwardSpeed()` suoraan. Samassa esineessä tai maailmassa oleva skripti voi kuitenkin käyttää ajoneuvoa alla kuvatuilla tavoilla. Ne on tarkistettu nykyisessä peliversiossa.
+
+| Tavoite | Toteutus |
+|---------|----------|
+| Aseta ajosyötteet | Animoi kenttiä `inputAccelerate`, `inputSteering` ja `inputBrake` Animator-parametreilla. Aseta sitten skriptistä parametrien arvot metodilla `Animator.SetFloat`. Animatorin on kuuluttava skriptin omaan sisältöön. |
+| Lue nopeus ja tieto maakosketuksesta | Lisää [CVR Parameter Stream](cvr-parameter-stream) -merkintä, joka kirjoittaa Animator-parametriin. Voit käyttää esimerkiksi merkintää WheelHubController Current Speed, WheelHubController Speed Factor tai WheelHubController Is Grounded. Lue arvo metodilla `Animator.GetFloat`. |
+| Ota ohjain käyttöön tai poista se käytöstä | Hae ohjain tavallisena komponenttina metodilla `GetComponent<MonoBehaviour>()` tai `GetComponents<MonoBehaviour>()` ja aseta `enabled`. Peli välittää ohjaimen skriptille lähimpänä sidottuna kantatyyppinä `MonoBehaviour`. Voit erottaa ohjaimen muista skripteistä metodilla `ToString()`, joka palauttaa objektin nimen ja sen perässä tyypin koko nimen. |
+| Ohjaa pyöriä itse | `WheelCollider` on kokonaan sidottu (`motorTorque`, `brakeTorque`, `steerAngle`, `rpm`, `isGrounded`, `GetGroundHit`, `GetWorldPose`). Kun CVR Wheel Hub Controller on käytössä, se kirjoittaa pyörien vääntömomentin, jarrutusmomentin ja ohjauskulman joka fysiikka-askeleella. Poista siksi ohjain ensin käytöstä. |
+
+Skriptit eivät pääse käsiksi auton oletusohjaimiin. Ohjain lukee ne pelin syötteiden hallinnasta. `CVR.CVRInput` ei tarjoa ajoneuvon kaasu-, jarru- tai ohjausarvoja eikä tapaa kirjoittaa niitä. Peli sallii komponentin vain esineissä ja maailmoissa, joten sitä ei voi käyttää avatarissa.
+
+## Katso myös
+
+Katso [CVR Wheel Controller](cvr-wheel-controller) ja [CVR Parameter Stream](cvr-parameter-stream).
+
+## Lähde
+
+`ABI.CCK.Components.CVRWheelHubController` tiedostossa `Assembly-CSharp.dll`.

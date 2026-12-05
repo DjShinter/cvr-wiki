@@ -1,0 +1,53 @@
+---
+title: "Fluid Volume"
+description: "Definerer en kasse eller kugle med væske med en bestemt densitet og valgfri strøm. Brug den til opdrift med Physics Influencer og til at lade spillere svømme."
+tags: [cck, components, physics]
+source: "ABI.CCK.Components.FluidVolume (Assembly-CSharp.dll)"
+sourceHash: "72edf24a98e4"
+---
+
+Med Fluid Volume fylder du en kasse eller kugle med vand eller en anden væske, som du angiver densiteten for. Objekter med en Rigidbody og en [Physics Influencer](physics-influencer) flyder i væsken og føres med strømmen. Spillere svømmer, når de bevæger sig ind i væsken.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+På props kan spillere fjerne Fluid Volume-komponenter med deres indholdsfilter for props.
+
+## Felter
+
+| Navn | Type | Standardværdi | Beskrivelse |
+| --- | --- | --- | --- |
+| `volumeType` | `VolumeType` | `Box` | `Box` (1) eller `Sphere` (2). |
+| `extend` | `Vector2` | `(10, 10)` | Kun for kasser. Bredde langs den lokale X-akse og længde langs den lokale Z-akse. |
+| `depth` | `float` | `5` | For en kasse er det højden langs den lokale Y-akse. For en kugle er det radius. |
+| `placeFromCenter` | `bool` | `false` | Kun for kasser. Med `false` ligger oversiden i samme højde som GameObject, så væsken strækker sig nedad. Med `true` centreres kassen om objektets position. |
+| `density` | `float` | `1` | Væskens densitet i kg/L (`1` svarer til vand). Ganges med 1000 ved beregning af opdrift. |
+| `streamType` | `StreamType` | `Directional` | Med `Directional` (1) har hele væskevolumenet samme strømretning. Med `Outwards` (2) løber strømmen væk fra GameObjectets position. |
+| `streamAngle` | `float` | `0` | Kun for ensrettet strøm. Vinkel i grader om den lokale Y-akse. `0` svarer til lokal +Z. |
+| `streamStrength` | `float` | `0` | Strømmens kraft. For Physics Influencer ganges den med rumfanget af den del af objektet, der er under væsken. Negative værdier vender strømmen. |
+| `splashParticleSystem` | `ParticleSystem` | ingen | Udsender én partikel ved objektets position, når objektet kommer ind i væsken. `startSize` sættes ud fra objektets afgrænsning. |
+
+## Virkemåde
+
+Ved `Start` opretter komponenten selv et underordnet GameObject med navnet `FluidTrigger` på lag 4 (Water) og tilføjer en trigger-collider. En kasse får en `BoxCollider` med målene `(extend.x, depth, extend.y)`. Den centreres eller forskydes en halv dybde nedad afhængigt af `placeFromCenter`. En kugle får en `SphereCollider` med radius `depth`, og underobjektet skaleres ens i alle retninger efter den største skalaværdi på det overordnede objekt, så kuglen forbliver rund.
+
+Den collider, som komponenten opretter, er den eneste, der tæller som væskevolumenets trigger (`IsMainTrigger`). Andre collidere på samme GameObject ignoreres. Væskevolumenet påvirker kun objekter, hvis lag og collidere er sat til at kollidere med det.
+
+`IsInside(point)` afgør, om et punkt ligger inden for formen. Hvis formen er en kasse, og `placeFromCenter` er slået fra, tæller ethvert punkt under oversiden og inden for kassens grænser langs X og Z som værende inde, uanset dybden. Ved ensrettet strøm returnerer `GetStreamForce(position)` strømretningen ganget med `streamStrength`. Ved udadgående strøm returnerer metoden den normaliserede forskydning fra væskevolumenets position ganget med `streamStrength`.
+
+Hvis du deaktiverer væskevolumenet, svarer det til, at spilleren forlader det. Med en [Force Applicator](force-applicator) kan du få en fremdriftsdyse eller propel til kun at virke, når den er inde i et Fluid Volume.
+
+## Shaderegenskaber
+
+Hvis GameObject har en Renderer, skriver spillet disse egenskaber til komponenten pr. billede via en `MaterialPropertyBlock`, så en vandshader kan følge strømmen.
+
+| Egenskab | Type | Værdi |
+| --- | --- | --- |
+| `_StreamDirection` | `Vector` | Strømretning i verdensrummet ved ensrettet strøm. |
+| `_StreamStrength` | `Float` | `streamStrength`. |
+| `_StreamTime` | `Float` | Lægger løbende `streamStrength * deltaTime` til værdien, så teksturerne kan rulle. |
+
+Når editoren tegner gizmoen, skriver den de samme værdier til Renderer-komponentens delte materiale. Du kan dermed se strømmen uden at starte Play Mode. Gizmoen viser væskevolumenet som en halvgennemsigtig kasse eller kugle. Når `streamStrength` er forskellig fra nul, viser en pil strømretningen.
+
+## Relaterede komponenter
+
+Brug [Gravity Zone](gravity-zone) til at ændre tyngdekraften i et område. Koden findes i `ABI.CCK.Components.FluidVolume` i `Assembly-CSharp.dll`.

@@ -1,0 +1,67 @@
+---
+title: "CVR Material Data Provider"
+description: "Envía matrices de transformación, búferes de malla, búferes de vértices deformados o texturas de renderizado a propiedades de materiales o ranuras UAV en cada fotograma."
+tags: [cck, components, rendering, shaders]
+source: "ABI.CCK.Components.CVRMaterialDataProvider (Assembly-CSharp.dll)"
+sourceHash: "f052645b63ef"
+---
+
+`CVRMaterialDataProvider` da al shader acceso a datos que normalmente no tiene disponibles, como matrices de transformación, búferes sin procesar de vértices o índices y texturas de renderizado. Los pasa mediante una propiedad del material o una ranura de escritura aleatoria (UAV). Añádelo a la lista de un [CVR Render Controller](cvr-render-controller) para que lo ejecute en cada fotograma.
+
+<Badge text="Whitelisted: Avatars, Props" variant="success" />
+
+## Campos
+
+| Campo | Tipo | Valor predeterminado | Descripción |
+|-------|------|----------------------|-------------|
+| `dataMode` | `DataMode` | `TransformWorldToLocal` | Datos que se proporcionan. En el Inspector aparece como Data Source Type. |
+| `dataType` | `DataType` | `ReadOnly` | Enlace de solo lectura a un material o enlace de lectura y escritura a una UAV. En el Inspector aparece como Type of Access. |
+| `uavSlot` | `UAVslot` | `U2` | Registro UAV que se usa cuando `dataType` es `ReadWrite`. En el Inspector aparece como UAV Register. |
+| `shaderPropertyName` | `string` | `_ShaderData` | Propiedad del material que recibe los datos. |
+| `materials` | `Material[]` | vacío | Materiales que reciben los datos. Se eliminan las entradas nulas. |
+| `transforms` | `Transform[]` | vacío | Transformaciones para los modos que entregan matrices. |
+| `Renderer` | `Renderer` | ninguno | Fuente de la malla para los modos de búfer de malla (`MeshRenderer` con `MeshFilter`, o `SkinnedMeshRenderer`). |
+| `smr` | `SkinnedMeshRenderer` | ninguno | Fuente para los modos de búfer de vértices deformados. |
+| `rt` | `RenderTexture` | ninguno | Fuente para `RenderTextureData`. |
+| `BufferSize`, `StrideSize` | `int` | `0` | Información de depuración. |
+
+Los campos `dataMode`, `dataType` y `uavSlot` no se pueden animar.
+
+### DataMode
+
+| Valor | Entero | Datos |
+|-------|--------|-------|
+| `TransformWorldToLocal` | 0 | `worldToLocalMatrix` de cada transformación, en un arreglo de matrices. |
+| `TransformLocalToWorld` | 1 | `localToWorldMatrix` de cada transformación, en un arreglo de matrices. |
+| `MeshVertexBuffer` | 2 | Primer búfer de vértices de la malla, como búfer sin procesar. |
+| `MeshIndexBuffer` | 3 | Búfer de índices de la malla, como búfer sin procesar. |
+| `SkinnedMeshRendererVertexBuffer` | 4 | Búfer de vértices deformados de `smr`, actualizado en cada fotograma. |
+| `SkinnedMeshRendererPreviousVertexBuffer` | 5 | Búfer de vértices deformados de `smr` del fotograma anterior. |
+| `RenderTextureData` | 6 | `rt` como textura de solo lectura o como destino de escritura aleatoria (lectura y escritura). |
+| `LastFrameTransformWorldToLocal` | 7 | Como el modo 0, con las matrices del fotograma anterior. |
+| `LastFrameTransformLocalToWorld` | 8 | Como el modo 1, con las matrices del fotograma anterior. |
+
+### DataType
+
+| Valor | Efecto |
+|-------|--------|
+| `ReadOnly` | Enlaza el búfer o la textura a `shaderPropertyName` en cada material. |
+| `ReadWrite` | Enlaza el búfer o la textura como destino de escritura aleatoria en `uavSlot` (de `U2` a `U7`). |
+
+Los modos que entregan matrices y `SkinnedMeshRendererPreviousVertexBuffer` ignoran `dataType` y siempre escriben en la propiedad del material.
+
+## Comportamiento
+
+En el juego, el proveedor depende del `CVRRenderController` que lo incluye en su lista para inicializarse y ejecutarse. Durante la configuración, el proveedor comprueba que exista la fuente que requiere el modo elegido, ya sea un renderizador con malla, `smr` o `rt`. Si falta, el juego elimina el componente.
+
+Los modos de malla y de vértices deformados añaden a la malla o al renderizador el indicador de búfer sin procesar para poder enlazar el búfer. Si quieres evitar cambios en una malla compartida, añade el renderizador a `renderersToInstantiate` del controlador. En el modo `RenderTextureData`, si la escritura aleatoria de `rt` está desactivada, el componente la activa y vuelve a crear la textura.
+
+Si el jugador local lleva el avatar, los modos de vértices deformados activan `updateWhenOffscreen` en `smr` para que el búfer siga actualizándose cuando la malla quede fuera de la vista. El modo de vértices deformados del fotograma anterior copia el búfer de vértices en cada fotograma, alternando entre dos búferes.
+
+## Véase también
+
+Consulta [CVR Render Controller](cvr-render-controller), [CVR Blitter](cvr-blitter) y [CVR Material Driver](cvr-material-driver).
+
+## Código fuente
+
+`ABI.CCK.Components.CVRMaterialDataProvider` en `Assembly-CSharp.dll` y `ABI.CCK.Components.CCK_CVRMaterialDataProviderEditor` en `Assembly-CSharp-Editor.dll`.

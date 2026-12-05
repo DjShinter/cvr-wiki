@@ -1,0 +1,93 @@
+---
+title: "CVR Spawnable"
+description: "Rotkomponenten för en prop. Den anger spawnhöjd, vilka som får interagera med propen och vilka värden och transformkomponenter som synkroniseras."
+source: "ABI.CCK.Components.CVRSpawnable (Assembly-CSharp.dll)"
+sourceHash: "60014696e11b"
+---
+
+Varje prop har en CVR Spawnable på sitt rotobjekt. Komponenten bestämmer hur högt propen spawnar och vem som får interagera med den. Här anger du också vilka flyttal och vilka av barnobjektens transformkomponenter som synkroniseras över nätverket.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+På propens rotobjekt fungerar komponenten som innehållsbeskrivare och behålls alltid. Regeln i innehållsfiltret gäller bara ytterligare `CVRSpawnable`-komponenter. De är tillåtna i världar (som spawnables i världen) och tas bort i annat innehåll. När du lägger till komponenten läggs även en [CVR Asset Info](cvr-asset-info) av typen `Spawnable` till om en sådan saknas.
+
+## Fält
+
+| Namn | Typ | Standardvärde | Beskrivning |
+|-----|-----|--------------|-------------|
+| `spawnHeight` | `float` | `0` | Höjd över golvet där propen placeras. När du markerar propen visas en gizmo med en linje ner till en ring på golvet. |
+| `useAdditionalValues` | `bool` | `false` | Aktiverar avsnittet för synkvärden och delsynkningar i Inspector. |
+| `syncValues` | `List<CVRSpawnableValue>` | tom lista | Synkroniserade flyttal, se nedan. |
+| `propPrivacy` | `PropPrivacy` | `everyone` | `everyone` (`1`) eller `owner` (`2`). |
+| `subSyncs` | `List<CVRSpawnableSubSync>` | tom lista | Transformkomponenter på barnobjekt vars position och rotation synkroniseras. |
+| `spawnableType` | `SpawnableType` | `StandaloneSpawnable` | Dolt fält. `StandaloneSpawnable` (`0`) eller `WorldSpawnable` (`1`) för en prop som byggs in i en värld. |
+| `preGeneratedInstanceId` | `string` | tom sträng | Dolt fält. Fast instans-ID för spawnables som är inbyggda i en värld. |
+
+## Synkbudget
+
+I Inspector i CCK får du plats med totalt 40 synkroniserade värden (`CVRCommon.SPAWNABLE_BIT_LIMIT`). Ett synkvärde kostar 1 och varje synkroniserad axel i en delsynkning kostar `precision / 4`. Det blir 1 för `Full`, 0,5 för `Half` och 0,25 för `Quarter`. Kostnaden för alla delsynkningar avrundas uppåt. Knapparna för att lägga till poster försvinner när totalsumman överstiger 39. Med lägre precision kan du därför synkronisera fler axlar inom samma budget.
+
+Spelet godtar högst 160 synkvärden och högst 160 delsynkningar. Om en lista är längre ignorerar spelet alla poster i den listan. Delsynkningar med ogiltig precision synkroniseras aldrig.
+
+## Synkvärden
+
+Varje post i `syncValues` är en `CVRSpawnableValue`.
+
+| Namn | Typ | Standardvärde | Beskrivning |
+|-----|-----|--------------|-------------|
+| `name` | `string` | | Etikett. Även [CVR Parameter Stream](cvr-parameter-stream) och andra komponenter använder den för att hitta värdet. |
+| `startValue` | `float` | `0` | Värde när propen spawnar. |
+| `updatedBy` | `UpdatedBy` | `None` | Valfri källa för automatisk uppdatering, se nedan. |
+| `updateMethod` | `UpdateMethod` | `Override` | Hur källvärdet används. Välj `Override` (`1`), `AddToDefault` (`2`), `AddToCurrent` (`3`), `SubtractFromDefault` (`4`), `SubtractFromCurrent` (`5`), `MultiplyWithDefault` (`6`) eller `DefaultDividedByCurrent` (`7`). |
+| `animator` | `Animator` | | Animator som värdet skrivs till. |
+| `animatorParameterName` | `string` | | Parametern som värdet skrivs till. Lämna fältet tomt eller ange `-none-` för att stänga av skrivningen. Vid `Start` läser spelet av parametertypen (Float, Int, Bool eller Trigger). |
+
+I `updatedBy` kan du välja någon av följande källor.
+
+| Grupp | Värden |
+|---|---|
+| Tid | `SystemTime` (1), `WorldTime` (2) |
+| Position för spelaren som spawnade propen | `SpawnerPositionX` (3), `SpawnerPositionY` (4), `SpawnerPositionZ` (5), `SpawnerDistance` (6) |
+| Riktningar för spelaren som spawnade propen | `SpawnerLookDirectionX/Y/Z` (7-9), `SpawnerLeftHandDirectionX/Y/Z` (10-12), `SpawnerRightHandDirectionX/Y/Z` (13-15) |
+| Insignaler från spelaren som spawnade propen | `SpawnerLeftGrip` (16), `SpawnerRightGrip` (17), `SpawnerLeftTrigger` (18), `SpawnerRightTrigger` (19) |
+| Insignaler från spelaren som håller propen | `OwnerLeftGrip` (20), `OwnerRightGrip` (21), `OwnerLeftTrigger` (22), `OwnerRightTrigger` (23), `OwnerCurrentGrip` (24), `OwnerCurrentTrigger` (25), `OwnerOppositeGrip` (26), `OwnerOppositeTrigger` (27) |
+
+Tidskällor och `Spawner*` läses bara av hos spelaren som spawnade propen. Källor av typen `Owner*` kräver en [CVR Pickup Object](cvr-pickup-object) på propens rotobjekt. De läses av hos dig så länge ingen annan håller propen. När du släpper den återställs `OwnerCurrentGrip`-värden som använder `Override` till `0`.
+
+## Delsynkningar
+
+Varje post i `subSyncs` är en `CVRSpawnableSubSync`.
+
+| Namn | Typ | Standardvärde | Beskrivning |
+|-----|-----|--------------|-------------|
+| `transform` | `Transform` | | Barnobjektets transformkomponent som ska synkroniseras. |
+| `syncedValues` | `SyncFlags` | alla sex axlar | Flaggorna är `TransformX` (2), `TransformY` (4), `TransformZ` (8), `RotationX` (16), `RotationY` (32) och `RotationZ` (64). |
+| `precision` | `SyncPrecision` | `Full` | `Quarter` (1 byte), `Half` (2 byte) eller `Full` (4 byte) per axel. |
+| `syncBoundary` | `float` | `0.5` | Med `Half` och `Quarter` begränsas positionerna i lokala koordinater till plus eller minus det här värdet. |
+
+När du markerar propen visar en gizmo gränsen för varje delsynkning med sänkt precision som en kub runt föräldraobjektet. Kuben är blå när transformkomponenten är innanför gränsen och blir röd när den är utanför.
+
+## Beteende vid körtid
+
+Vid `Start` lägger spelet till en [CVR Shared Physics Controller](cvr-shared-physics-controller) om den saknas och registrerar propen. Sedan återställs varje synkvärde till `startValue`. Spelet letar efter ett gripbart objekt på roten och fästen på barnobjekten och tillämpar det första nätverkssynkroniserade tillståndet.
+
+Vid körtid kan du också komma åt `ownerId`, `guid`, `instanceId`, `customData`, `SpawnedByMe`, `SpawnedByFriend` och `ContentType` (alltid `Spawnable`), samt följande metoder.
+
+| Metod | Beskrivning |
+|---|---|
+| `SetValue(int index, float value)` | Sätter ett synkvärde lokalt. |
+| `GetValue(int index)` | Returnerar aktuellt värde eller `0` om indexet är ogiltigt. |
+| `UpdateValueIfNecessary(string name, float value)` | Sätter alla synkvärden där `animatorParameterName` matchar. Fungerar bara för spelaren som spawnade propen. |
+| `IsMine()` | Sant om du spawnade propen. |
+| `IsSyncedByMe()` | Sant om du håller propens gripbara objekt eller om ett av propens fästen ska synkroniseras från din klient. |
+| `CheckTransformInSync(Transform t)` | Sant om `t` ingår i en delsynkning. |
+| `Delete()` | Begär att propen tas bort. |
+| `AnimEventDestroyProp`, `AnimEventDestroyThis` | Animationshändelser som tar bort propen. |
+
+## Relaterat
+
+Se [CVR Asset Info](cvr-asset-info), [CVR Spawnable Trigger](cvr-spawnable-trigger), [CVR Pickup Object](cvr-pickup-object) och [Spawnable Pickup Marker](spawnable-pickup-marker).
+
+## Källkod
+
+Koden finns i `ABI.CCK.Components.CVRSpawnable`, `ABI.CCK.Components.CVRSpawnableValue` och `ABI.CCK.Components.CVRSpawnableSubSync` i `Assembly-CSharp.dll`. Inspector-koden finns i `ABI.CCK.Components.CCK_CVRSpawnableEditor` i `Assembly-CSharp-Editor.dll`.

@@ -1,0 +1,36 @@
+---
+title: "CVR Material Updater"
+description: "Записывает линейную и угловую скорость объекта в свойства шейдера материала его Renderer."
+tags: [cck, components, rendering, materials]
+source: "ABI.CCK.Components.CVRMaterialUpdater (Assembly-CSharp.dll)"
+sourceHash: "fd5c19284b86"
+---
+
+CVR Material Updater передаёт данные о движении объекта в два векторных свойства шейдера, `_CVR_Velocity` и `_CVR_Angular_Velocity`, в материале Renderer на том же GameObject. Используйте этот компонент, если шейдер должен реагировать на движение объекта.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+В `Start` компонент ищет [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) на своём GameObject. Если Renderer нет, компонент ничего не делает.
+
+## Поля
+
+| Поле | Тип | По умолчанию | Описание |
+|------|-----|--------------|----------|
+| `updateType` | `UpdateType` | `Update` | В режиме `Update` (0) компонент обновляет значения каждый кадр и делит разность позиций на `Time.deltaTime`. В режиме `FixedUpdate` (1) он делает это на каждом шаге физики и делит разность на `Time.fixedDeltaTime`. |
+
+## Свойства шейдера
+
+| Свойство | Значение |
+|----------|----------|
+| `_CVR_Velocity` | `(lastPosition - position) / deltaTime` в мировых единицах в секунду. Обратите внимание на знак. Вектор направлен от текущей позиции к предыдущей. |
+| `_CVR_Angular_Velocity` | Разность значений `rotation.eulerAngles` с прошлого обновления в градусах, без деления на время. При переходе через границу диапазона углов Эйлера, например с 359 на 0, значение резко меняется. |
+
+Оба значения записываются через `Renderer.material.SetVector`, поэтому у Renderer появляется собственный экземпляр материала. Объявите в шейдере оба свойства как `float4`. При первом обновлении за предыдущую позицию берётся начало координат, поэтому сразу после появления объекта значение может оказаться большим.
+
+## Связанные компоненты
+
+См. [CVR Material Driver](cvr-material-driver) и [CVR Global Shader Updater](cvr-global-shader-updater).
+
+## Исходный код
+
+`ABI.CCK.Components.CVRMaterialUpdater` в `Assembly-CSharp.dll`.

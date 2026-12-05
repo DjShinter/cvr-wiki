@@ -1,0 +1,36 @@
+---
+title: "CVR Builder Spawnable"
+description: "ビルダーモード用の非推奨コンポーネントで、レンダラーの色を変える機能だけが残っています。クライアントでは未実装で、許可リストにも含まれていません。"
+source: "ABI.CCK.Components.CVRBuilderSpawnable (Assembly-CSharp.dll)"
+sourceHash: "fe7b888283e4"
+---
+
+CVR Builder Spawnable は、リリースされなかったビルダーモードの名残で、現在は非推奨です。プロップには [CVR Spawnable](cvr-spawnable) を使ってください。
+
+<Badge text="Not whitelisted" variant="caution" /> <Badge text="Deprecated" variant="caution" />
+
+## 提供状況
+
+CCK ではクラスに `[CVRComponent(ComponentStatus.Deprecated)]` が付いており、「Not implemented」というコメントとともに Add Component メニューから非表示になっています。シリアライズされるフィールドはありません。処理があるのは `Reset()` だけで、同じゲームオブジェクトに `CVRSpawnable` がすでにあれば、このコンポーネントは自分自身を削除します。ゲームのコンテンツフィルターの許可リストには含まれていません。
+
+## ゲーム側のフィールド
+
+ゲーム側のクラスには次のフィールドが残っています。CCK 版はこれらをシリアライズしないため、CCK からは設定できません。
+
+| 名前                   | 型     | 既定値    | 説明 |
+|------------------------|----------|------------|-------------|
+| `allowGenerateTrigger` | `bool`   | `true`     | ビルダー用のフラグです。クラス内で参照される箇所はありません。 |
+| `PrimaryColour`        | `string` | `#E100FF`  | `_PrimaryColor` と `_Color` に書き込む HTML 形式の色です。 |
+| `SecondaryColour`      | `string` | `#E100FF`  | `_SecondaryColor` と `_EmissionColor` に書き込む HTML 形式の色です。 |
+| `guid`                 | `string` | `""`       | アセット ID です。クラス内で参照される箇所はありません。 |
+| `instanceId`           | `string` | `""`       | インスタンス ID です。クラス内で参照される箇所はありません。 |
+
+`SetColours(string primary, string secondary)` は、`ColorUtility.TryParseHtmlString` で 2 つの文字列を解析し、どちらかが無効なら例外を送出します。両方が有効なら、すべての子レンダラーに `MaterialPropertyBlock` を適用します。`Start()` は保存済みの色を渡してこのメソッドを呼び出します。ゲーム側のクラスにネットワーク通信や同期の処理は残っていません。
+
+## 関連項目
+
+[CVR Spawnable](cvr-spawnable) を参照してください。
+
+## ソース
+
+`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRBuilderSpawnable` です。

@@ -1,0 +1,71 @@
+---
+title: "CVR Lua Client Behaviour"
+description: "아바타, 프롭 또는 월드에 클라이언트에서 실행되는 Lua 스크립트를 붙입니다. 스크립트는 Unity 생명 주기, 입력 및 CVR API 이벤트를 받을 수 있습니다."
+tags: [cck, components, lua, scripting]
+source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
+sourceHash: "d3df66cb1742"
+---
+
+CVR Lua Client Behaviour는 아바타, 프롭 또는 월드의 Lua 스크립트 에셋을 클라이언트에서 실행합니다. 게임은 `Start`, `Update`, `OnPlayerJoined`처럼 스크립트에 정의된 Unity 및 ChilloutVR 이벤트 함수를 호출합니다.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+컴포넌트 메뉴에는 **ChilloutVR/CVR Lua ClientBehaviour**로 표시됩니다. `CVRBaseLuaBehaviour`를 상속하고 `IStateMachineCallbackReceiver`를 구현하므로 Animator의 상태 머신 콜백도 스크립트에 전달됩니다.
+
+:::note
+이 페이지에서는 컴포넌트의 필드와 스크립트에서 구현할 수 있는 이벤트를 다룹니다. 스크립트 작성법은 [Lua 문서](/lua)의 [Hello World](/lua/hello-world)부터 읽어 보세요.
+:::
+
+## 필드
+
+| 이름 | 타입 | 기본값 | 설명 |
+|------|------|--------|------|
+| `asset` | `CVRLuaScript` | 없음 | 실행할 스크립트 에셋입니다. 반드시 지정하세요. `CVRLuaScript`는 스크립트 본문(`m_ScriptText`)과 소스 경로(`m_ScriptPath`)를 담는 ScriptableObject입니다. |
+| `localOnly` | `bool` | `true` | 기본 클래스에 선언되며 애니메이션 키를 지정할 수 없습니다. 이 옵션을 켜면 아바타는 착용한 플레이어의 클라이언트에서, 프롭은 소환한 플레이어의 클라이언트에서만 스크립트를 실행합니다. 현재 월드에서는 이 값을 무시합니다. |
+| `boundObjects` | `BoundObject[]` | 비어 있음 | 기본 클래스에 선언됩니다. 스크립트가 시작될 때 넘겨줄 이름과 오브젝트의 쌍입니다. |
+
+### BoundObject
+
+| 이름 | 타입 | 설명 |
+|------|------|------|
+| `name` | `string` | 스크립트에서 오브젝트를 찾을 때 쓰는 키입니다. |
+| `boundThing` | `UnityEngine.Object` | GameObject, 컴포넌트, Animator, Audio Source 등 모든 Unity 오브젝트를 지정할 수 있습니다. |
+
+## 지원하는 이벤트 함수
+
+스크립트에서 다음 Lua 함수를 구현할 수 있습니다. Unity 메시지 이름을 따르는 함수와 CVR 전용 함수가 있습니다.
+
+| 분류 | 함수 |
+|-------|-----------|
+| 생명 주기 | `Awake`, `Start`, `OnDestroy`, `Update`, `FixedUpdate`, `LateUpdate`, `OnEnable`, `OnDisable`, `OnApplicationQuit`, `OnApplicationPause`, `OnApplicationFocus` |
+| 충돌 | `OnCollisionEnter`, `OnCollisionExit`, `OnCollisionStay`, `OnCollisionEnter2D`, `OnCollisionExit2D`, `OnCollisionStay2D` |
+| 트리거 | `OnTriggerEnter`, `OnTriggerExit`, `OnTriggerStay`, `OnTriggerEnter2D`, `OnTriggerExit2D`, `OnTriggerStay2D` |
+| 컨트롤러와 조인트 | `OnControllerColliderHit`, `OnJointBreak`, `OnJointBreak2D` |
+| UI와 Transform | `OnCanvasGroupChanged`, `OnRectTransformRemoved`, `OnRectTransformDimensionsChange`, `OnTransformChildrenChanged`, `OnTransformParentChanged`, `OnBeforeTransformParentChanged` |
+| 마우스 | `OnMouseDown`, `OnMouseEnter`, `OnMouseDrag`, `OnMouseExit`, `OnMouseOver`, `OnMouseUp`, `OnMouseUpAsButton` |
+| Animator | `OnAnimatorMove`, `OnAnimatorIK` |
+| 렌더링 | `OnRenderImage`, `OnPostRender`, `OnPreCull`, `OnPreRender`, `OnRenderObject`, `OnWillRenderObject`, `OnBecameVisible`, `OnBecameInvisible` |
+| 파티클 | `OnParticleCollision`, `OnParticleSystemStopped`, `OnParticleTrigger`, `OnParticleUpdateJobScheduled` |
+| CVR API | `OnPlayerJoined`, `OnPlayerLeft`, `OnInstanceConnected`, `OnInstanceDisconnected`, `OnInstanceConnectionLost`, `OnInstanceConnectionRecovered`, `OnLocalPlayerAvatarLoaded`, `OnLocalPlayerAvatarClear`, `OnRemotePlayerAvatarLoaded`, `OnRemotePlayerAvatarClear`, `OnSpawnableCreated`, `OnSpawnableDestroyed` |
+| VR 모드 | `OnPreVRModeSwitch`, `OnPostVRModeSwitch`, `OnFailedVRModeSwitch` |
+| 후처리 이벤트 | `OnPostFixedUpdate`, `OnPostUpdate`, `OnPostLateUpdate` |
+| 상태 머신 | `OnStateMachineEnter`, `OnStateMachineExit` |
+| 런타임 기즈모 | `OnDrawRuntimeGizmos`. 이 함수를 정의하면 컴포넌트가 `RuntimeGizmo`를 붙입니다. 이 기즈모는 `LateUpdate`의 기즈모 그리기 컨텍스트에서 함수를 호출합니다. |
+
+CVR API와 충돌 이벤트에서는 Unity 타입을 그대로 넘기지 않고 래핑한 `_LUAINSTANCE_*` 오브젝트를 전달합니다. `_LUAINSTANCE_ScriptedPlayer`, `_LUAINSTANCE_ScriptedCollision`, `_LUAINSTANCE_ScriptedRenderTexture` 등이 있습니다. 각 오브젝트에서 사용할 수 있는 기능은 Lua API 문서를 참고하세요.
+
+## 실행 시 참고 사항
+
+리스너는 `Start`에서 등록하고 `OnDestroy`에서 해제합니다. 스크립트에 해당 함수가 정의되어 있을 때만 리스너를 등록합니다.
+
+이벤트 호출마다 제한 시간은 1000 ms입니다. 스크립트를 로드해 처음 실행할 때는 5000 ms가 주어집니다. 어느 쪽이든 제한 시간을 넘기면 스크립트가 비정상 종료된 것으로 처리됩니다.
+
+Unity 이벤트 함수는 직접 호출할 수 없습니다. 예를 들어 Lua에서 `Update()`를 호출하면 "Game Event function, and can't be manually called!" 오류가 발생합니다.
+
+## 관련 문서
+
+[CVR Spawnable](cvr-spawnable), [CVR World](cvr-world), [CVR Avatar](cvr-avatar)도 참고하세요.
+
+## 소스
+
+`Assembly-CSharp.dll`의 `ABI.CCK.Components.CVRLuaClientBehaviour`, `ABI.CCK.Components.CVRBaseLuaBehaviour`, `ABI.CCK.Components.ScriptableObjects.CVRLuaScript`입니다.

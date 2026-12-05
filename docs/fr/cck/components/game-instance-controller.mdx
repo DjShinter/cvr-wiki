@@ -1,0 +1,95 @@
+---
+title: "Game Instance Controller"
+description: "Gère les parties en équipe, le compte à rebours de lancement, les manches, les conditions de fin et les événements d’équipe."
+tags: [cck, components, gameplay, world]
+source: "ABI.CCK.Components.GameInstanceController (Assembly-CSharp.dll)"
+sourceHash: "68f4211e4bd2"
+---
+
+Game Instance Controller gère une partie en équipe dont le serveur suit l’état. Ajoutez le composant à un objet de votre monde et définissez les équipes. Il gère la phase où les joueurs se déclarent prêts, les manches et la condition de fin. Il déclenche des UnityEvents au début et à la fin de chaque partie et de chaque manche. Associez-le à un [Score Board Controller](score-board-controller) pour afficher l’état de la partie aux joueurs. Pour un mode à élimination, utilisez-le avec [Combat System](combat-system).
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Champs globaux
+
+| Nom | Type | Valeur par défaut | Description |
+| --- | --- | --- | --- |
+| `referenceID` | `string` | nouveau GUID | Généré dans `Reset()`. Le serveur identifie le contrôleur grâce à cet identifiant. Évitez de le modifier à la main. |
+| `teams` | `List<Team>` | vide | Liste des équipes. Voir ci-dessous. |
+| `balanceTeamJoin` | `bool` | `false` | Les nouveaux joueurs rejoignent l’équipe la moins nombreuse. |
+| `autoBalanceTeams` | `bool` | `false` | Les joueurs peuvent changer d’équipe pour rééquilibrer les effectifs à l’arrivée de nouveaux joueurs. |
+| `readyPercentage` | `float` | `0.5` | Proportion de joueurs qui doivent se déclarer prêts pour lancer le compte à rebours. |
+| `readyTimer` | `int` | `60` | Délai en secondes entre le moment où la proportion requise de joueurs prêts est atteinte et le début de la partie. |
+| `gameControllerType` | `GameControllerType` | `Default` | `Default` (0) pour les parties au score ou `CombatSystemController` (128) pour les parties avec [Combat System](combat-system). |
+| `gameType` | `GameType` | `Single` | Avec `Single` (0), la partie se joue en une seule manche. Avec `Rounds` (1), elle se poursuit jusqu’à ce qu’une équipe remporte `roundsToWin` manches. |
+| `roundsToWin` | `int` | `1` | Nombre de manches qu’une équipe doit remporter pour gagner la partie. |
+| `endCondition` | `EndCondition` | `Score` | Voir ci-dessous. |
+| `endScore` | `int` | `0` | Score à atteindre pour terminer une manche. |
+| `endTime` | `int` | `0` | Durée en secondes avant la fin de la manche. |
+
+### Conditions de fin
+
+| Valeur | Signification |
+| --- | --- |
+| `Score` (0) | La manche se termine lorsqu’une équipe atteint `endScore`. |
+| `Time` (1) | La manche se termine après `endTime` secondes. |
+| `TimeOrScore` (2) | La manche se termine dès que la durée est écoulée ou que le score est atteint. |
+| `Elimination` (3) | Combat System uniquement. La manche se termine lorsqu’il ne reste qu’une équipe. |
+| `TimeOrElimination` (4) | Combat System uniquement. La manche se termine dès que la durée est écoulée ou qu’il ne reste qu’une équipe. |
+
+## Champs d’équipe
+
+| Nom | Type | Description |
+| --- | --- | --- |
+| `index` | `int` | Identifiant de l’équipe envoyé au serveur. |
+| `name` | `string` | Nom affiché. |
+| `color` | `Color` | Couleur de l’équipe. |
+| `playerLimit` | `int` | Nombre maximal de joueurs dans l’équipe. |
+| `startingScore` | `int` | Score de départ de l’équipe. |
+| `teamJoinedEvent`, `teamLeaveEvent` | `UnityEvent` | Un joueur rejoint ou quitte l’équipe. |
+| `teamWinRoundEvent`, `teamWinGameEvent` | `UnityEvent` | Événements déclenchés sur l’équipe gagnante à la fin d’une manche ou d’une partie. |
+
+:::note
+La classe `Team` du CCK sérialise aussi `teamMemberReadyEvent` et `teamMemberUnReadyEvent`. Ces champs sont absents de la classe `Team` du jeu, donc ces événements ne se déclenchent jamais.
+:::
+
+## Événements globaux
+
+| Nom | Moment du déclenchement |
+| --- | --- |
+| `gameStarted` | Le serveur lance la partie. |
+| `roundStarted` | Une manche commence. Le jeu remet d’abord les scores des équipes à `0` et Combat System fait réapparaître les joueurs si nécessaire. |
+| `roundEnded` | Une manche se termine, puis `teamWinRoundEvent` se déclenche sur l’équipe gagnante. |
+| `gameEnded` | La partie se termine, puis `teamWinGameEvent` se déclenche sur l’équipe gagnante. |
+
+Le jeu soumet ces événements sérialisés au même filtre de contenu que les autres UnityEvents.
+
+## Méthodes
+
+Ces méthodes sont publiques. Vous pouvez donc les associer à un événement personnalisé d’un [CVR Interactable](cvr-interactable) ou à un UnityEvent pour, par exemple, créer un bouton par équipe permettant de la rejoindre.
+
+| Méthode | Description |
+| --- | --- |
+| `TryJoinTeam(int)` | Rejoint l’équipe à la position indiquée dans la liste, si elle existe. |
+| `JoinTeamAutoBalance()` | Laisse le serveur choisir une équipe. |
+| `LeaveTeam()` | Quitte l’équipe actuelle. |
+| `StartGame()` | Demande au serveur de lancer la partie sans attendre que les joueurs soient prêts. |
+| `ToggleReady()` | Change l’état prêt ou non prêt du joueur local. La touche F4 appelle aussi cette méthode. |
+| `OwnScore(int)` | Ajoute la valeur au score de l’équipe du joueur local. |
+| `EnemyScore(int)` | Ajoute la valeur au score de chaque équipe dont le joueur local ne fait pas partie. |
+
+Les changements de score sont envoyés au serveur de jeu sous forme de modificateurs de score. Ils s’appliquent uniquement lorsque vous êtes connecté à une instance. Testez donc le calcul du score dans une instance du jeu.
+
+## Intégration à l’Animator
+
+Si le même GameObject possède un `Animator` avec un contrôleur assigné, le jeu y écrit les paramètres suivants. Vous pouvez ainsi animer l’affichage du score ou d’un compte à rebours sans écrire de script.
+
+| Paramètre | Valeur |
+| --- | --- |
+| `teamScore0`, `teamScore1`, ... | Score actuel de chaque équipe selon sa position dans `teams`. |
+| `status` | État de la partie. `0` indique l’attente des joueurs, `5` la phase où ils se déclarent prêts, `7` le début d’une manche et `10` une partie en cours. |
+| `timer` | Temps de la manche en secondes. |
+
+## Voir aussi
+
+Un [Control Point](control-point) contient les paramètres d’un point de capture associé à ce contrôleur. Le code se trouve dans les types `ABI.CCK.Components.GameInstanceController` et `ABI.CCK.Components.Team` dans `Assembly-CSharp.dll`.

@@ -1,0 +1,58 @@
+---
+title: "CVR Haptic Zone"
+description: "Laukaisualue, jonka saapumis-, oleskelu- ja poistumistapahtumat ohjaavat CVR Haptic Area Chest -komponenttia."
+tags: [cck, components, haptics, worlds]
+source: "ABI.CCK.Components.CVRHapticZone (Assembly-CSharp.dll)"
+sourceHash: "b269a88031cb"
+---
+
+CVR Haptic Zone on laatikon tai pallon muotoinen laukaisualue maailmassasi. Alue saa liivin värisemään, kun pelaajan [CVR Haptic Area Chest](cvr-haptic-area-chest) saapuu alueelle, pysyy siellä tai poistuu sieltä.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Kentät
+
+### Muoto
+
+| Kenttä | Tyyppi | Oletus | Kuvaus |
+|---------------|---------------|-------------|-------------|
+| `triggerForm` | `TriggerForm` | `Box` | `Box` (1) tai `Sphere` (2). |
+| `center` | `Vector3` | `(0, 0, 0)` | Laukaisualueen keskipiste paikallisissa koordinaateissa. |
+| `bounds` | `Vector3` | `(1, 1, 1)` | Laatikon koko. Pallon säde on `bounds.x`. |
+
+### Tapahtumat
+
+| Kenttä | Tyyppi | Oletus | Kuvaus |
+|--------------------|-----------------|--------------|-------------|
+| `enableOnEnter` | `bool` | `false` | Laukaisee tapahtuman, kun rintakehä saapuu alueelle. |
+| `onEnterIntensity` | `float` | `0.2` | Voimakkuus, joka asetetaan saavuttaessa kaikkiin 40 haptiikkapisteeseen. |
+| `enableOnStay` | `bool` | `false` | Laukaisee tapahtuman rintakehän ollessa alueella. |
+| `onStayIntensity` | `float` | `0.2` | Voimakkuus, joka asetetaan alueen sisällä oleviin haptiikkapisteisiin. |
+| `onStayTiming` | `TriggerTiming` | `continuous` | `once` (1), `continuous` (2) tai `random` (3). |
+| `onStayChance` | `float` | `0.1` | Tilassa `random` todennäköisyys (0:sta 1:een), jolla oleskelutapahtuma laukeaa kullakin fysiikka-askeleella. |
+| `enableOnExit` | `bool` | `false` | Laukaisee tapahtuman, kun rintakehä poistuu alueelta. |
+| `onExitIntensity` | `float` | `0.2` | Voimakkuus, joka asetetaan poistuttaessa kaikkiin 40 haptiikkapisteeseen. |
+
+### TriggerTiming
+
+| Arvo | Toiminta |
+|--------------|-----------|
+| `once` | Asettaa oleskeluvoimakkuuden kaikkiin pisteisiin kerran, kun rintakehä saapuu alueelle. |
+| `continuous` | Asettaa oleskeluvoimakkuuden joka fysiikka-askeleella rintakehän ollessa alueella. |
+| `random` | Asettaa oleskeluvoimakkuuden fysiikka-askeleella vain, jos arvottu luku on pienempi kuin `onStayChance`. |
+
+Oletuksena fysiikka etenee 50 askelta sekunnissa, ja rintakehä pienentää kunkin pisteen arvoa `0.05` verran joka askeleella. Jatkuva alue pitää värinän tasaisena, kun taas kertaluonteisten tapahtumien värinä vaimenee vähitellen.
+
+## Toiminta
+
+Jos GameObjectilla ei vielä ole törmäytintä, peli lisää `Start`-metodissa laukaisutörmäyttimen `BoxCollider` tai `SphereCollider` kenttien `center` ja `bounds` perusteella. Peli tallentaa törmäyttimen ajonaikaiseen kenttään `collider`. Rintakehä käyttää tätä kenttää oleskelutapahtuman tarkistuksessa, joten anna alueen luoda oma törmäyttimensä.
+
+Editorissa alue näkyy keltaisena laatikon tai pallon muotoisena rautalankagizmona.
+
+## Katso myös
+
+[CVR Haptic Area Chest](cvr-haptic-area-chest) ja [CVR Pointer](cvr-pointer).
+
+## Lähdekoodi
+
+`ABI.CCK.Components.CVRHapticZone` tiedostossa `Assembly-CSharp.dll`.

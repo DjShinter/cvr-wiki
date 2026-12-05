@@ -1,0 +1,47 @@
+---
+title: "CVR Asset Info"
+description: "アバター、ワールド、スポーン可能なアイテムに GUID を付け、アップロード時にバックエンドが更新するレコードを特定できるようにするコンポーネントです。"
+source: "ABI.CCK.Components.CVRAssetInfo (Assembly-CSharp.dll)"
+sourceHash: "eca4433a7cc7"
+---
+
+CVR Asset Info は、アバター、ワールド、スポーン可能なアイテムのアップロード用 GUID（`objectId`）と、ビルドに使った Unity と CCK のバージョンを保持します。CCK が自動で追加するため、手動で操作するのは GUID の関連付け、解除、コピーを行うときだけです。
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+
+CCK はこのクラスに `[CVRComponent(ComponentStatus.Deprecated)]` を付け、Add Component メニューから隠していますが、現在も使われています。`CVRAvatar`、`CVRWorld`、`CVRSpawnable` が自身の GameObject に追加し、`type` を設定します。1 つの GameObject につき 1 つだけ追加できます（`[DisallowMultipleComponent]`）。ソースコードには後継のコンポーネントは記載されていません。
+
+## フィールド
+
+| 名前 | 型 | 説明 |
+|------|------|-------------|
+| `type` | `AssetType` | `Avatar`（1）、`World`（2）、`Spawnable`（3）のいずれかです。エディターでは、`Reset` と `OnValidate` が同じ GameObject 上の記述コンポーネントに基づいて設定します。 |
+| `objectId` | `string` | アセットの GUID です。バックエンドはこの値で、アップロード時にどのレコードを更新するかを判断します。ゲーム側には、古いアセットとの互換性のために `FormerlySerializedAs("guid")` が残っています。 |
+| `unityVersion` | `string` | 非表示です。エディターで `Application.unityVersion` の値が設定されます。 |
+| `cckVersion` | `string` | 非表示です。エディターで CCK のアセット情報用バージョンが設定されます。 |
+| `randomNum` | `string` | 非表示です。CCK 専用です。 |
+| `localEditorIdentifier` | `string` | エディター専用です。ローカルで生成される ID で、シーンの読み込みをまたいでビルドパネルが同じコンテンツを識別するために使います。 |
+
+ゲーム内では `GetVersion()` が `cckVersion` を解析して `CCKVersion` に変換します。`GetUnityVersion()` は `unityVersion` を返し、空の場合は `2019.4` または `2021.3` を返します。Lua スクリプトからは `type`、`objectId`、`unityVersion`、`cckVersion` を読み取れます。
+
+## Inspector
+
+GUID が関連付けられていない状態では、フィールドに ID を入力または貼り付けて関連付けます。関連付けによる影響は警告に表示されます。GUID として解析できる ID だけが受け付けられます。
+
+関連付けると、Inspector に現在の GUID と **Detach** ボタン（確認あり）、**Copy** ボタンが表示されます。関連付けを解除すると `objectId` がクリアされますが、テキスト欄には以前の値が残るため、そのまま編集できます。**Copy** で GUID をクリップボードにコピーできます。別のプロジェクトから同じアセットを再アップロードするときに便利です。
+
+## ビルドパネルで GUID のエラーが出る場合
+
+コンテンツ API が、関連付けられた GUID は使えないと応答すると、ビルドパネルにはコンテンツの詳細に代わって、エラーと関連付けを解除するボタンが表示されます。CCK 4.0.3-Preview.2-WASM 以降は、理由に応じてメッセージが変わります。GUID に対応するコンテンツが削除されている場合は、GUID が削除済みであることと、新しいコンテンツとしてアップロードするには関連付けを解除する必要があることが表示されます。それ以外の場合は、GUID が現在ログインしているアカウントのものでないことと、オーナーのアカウントに切り替えるか関連付けを解除する必要があることが表示されます。
+
+## アセットの GUID を確認する
+
+Hub で **My Content** を開き、該当するアセットの種類の管理画面に進むと、アップロード済みの各アセットの GUID を確認できます。
+
+## 関連項目
+
+[CVR Avatar](cvr-avatar)、[CVR World](cvr-world)、[CVR Spawnable](cvr-spawnable) を参照してください。
+
+## ソース
+
+`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRAssetInfo` と、`Assembly-CSharp-Editor.dll` の `ABI.CCK.Scripts.Editor.CCK_CVRAssetInfoEditor` です。

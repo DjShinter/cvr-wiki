@@ -1,0 +1,76 @@
+---
+title: "バインディング一覧"
+description: "現在のゲームビルドでバインドされている Unity、TMPro、CVR の全型とメンバーを、ワールド、プロップ、アバターでの利用可否、アクセスチェック、コンポーネントの許可リストとともに確認できます。"
+tags: [wasm, bindings, reference, explorer]
+sourceHash: "cb9e34e6ba30"
+---
+
+現在のゲームビルドでは、WASM スクリプト向けに 333 の型と 4,276 のメンバーがバインドされています。このページではそのすべてを検索でき、スクリプトを貼り付けると使用しているバインド済み API を確認できます。型やメンバーごとに、ワールド、プロップ、アバターで使えるか、どのアクセスチェックが行われるか、コンテンツの読み込み時にゲームがそのコンポーネントを残すかを確認できます。ここに掲載されていない型やメンバーはスクリプトから呼び出せません。
+
+データは Unity 6000.3.26f1 で動作する現在のゲームビルドと CCK 4.0.3-Preview.2-WASM（WASM モジュール 0.0.86）に基づき、public-scripting の 2026-11-28 版（ビルド 27001621）で確認しています。制作時のビルドには、引き続き CCK が対応する Unity 2021.3.19f1 から 2022.3.61f1 までを使います。ドキュメントへのリンクは Unity 6000.3 のスクリプトリファレンス、uGUI、TextMeshPro、AI Navigation の各パッケージのリファレンスを参照しています。CVR の型は [CVR のホスト関数](cvr-bindings.md)にリンクしています。
+
+下の検索ツールには JavaScript が必要です。JavaScript を使えない場合は、[型リファレンス](/wasm/api/types/)から型ごとのページを開いてください。たとえば [Physics](/wasm/api/types/unityengine/physics/) では、`Raycast`、`SphereCast`、`OverlapSphere` の全オーバーロードを確認できます。`/assets/wasm-api.json` の JSON も参照できます。プロップだけを扱う場合は、[プロップのスクリプティングガイド](../prop-scripting.md)で概要を確認できます。
+
+## バッジの見方
+
+ワールドのスクリプトはワールド用リンカーに、プロップとアバターのスクリプトはどちらもプロップ用リンカーにリンクされます。プロップ用リンカーに含まれないものはワールド専用です。また、現在のゲームビルドではアバターのスクリプトにオーナーコンテキストがないため、アクセスチェックを行うメンバーはアバターで例外をスローします。
+
+| バッジ | 意味 |
+| --- | --- |
+| Works | このコンテンツ種別でバインドされています。対象が併記されたアクセスチェックを通過すれば動作します。 |
+| Limited | 一部の機能だけが使えます。一部のオーバーロードがワールド専用（プロップでの `new Texture2D(...)` など）、読み取りか書き込みの一方だけが可能、あるいは自分のアバターに限ってコンポーネントが残るといった制限があります。 |
+| Does nothing | ワールド専用です。プロップやアバターでも呼び出しはコンパイルされ、読み込まれますが、ゲーム側ではスタブとして処理されます。戻り値はゼロ、false、空の値、または null ではないものの実体を持たないハンドル `0` のオブジェクトのいずれかで、エラーは発生しません。 |
+| Throws | 呼び出すと例外が発生します。アバターではアクセスチェックのあるすべてのメンバーが該当します。`World.Name` や `Player.SetOriginPosition` など、バインドされているどのコンテンツ種別でも例外をスローするメンバーもあります。`UnityEngine.PhysicsMaterial` は CCK のモジュールにクラスがなく、型名を使ったコードがコンパイルできないため、このバッジが付きます。 |
+| Stripped | このコンテンツ種別の許可リストにないコンポーネントです。ゲームは読み込み時に取り除くため、`GetComponent` では見つかりません。 |
+| Not whitelisted | 許可リストにルールがないコンポーネント型です。すべてのコンテンツ種別で取り除かれます。 |
+| Base class | コンポーネントの抽象基底クラスです。`GetComponent` に指定すると、許可リストにある派生クラスを検索できます。 |
+
+アクセスチェックは `Owner|Scope` の形式で表示されます。オーナーは、誰のスクリプトからメンバーを呼び出せるかを示します。`Any` はどのワールドスクリプトでも、プロップスクリプトのどのコピーでも呼び出せることを示します。`Self` はワールドスクリプト、またはプロップをスポーンしたプレイヤー側のコピーに限ります。アバタースクリプトはどちらの条件も満たしません。スコープは、どの対象がチェックを通過するかを示します。`Self` はスクリプト自身のコンテンツ内のオブジェクトに限り、それ以外では例外が発生します。`Self+ExternalContent` は自身のコンテンツか、シーン内の別のコンテンツです。`Any` は対象を問わず、静的メンバーや値型でよく使われます。アバターで動作するのはアクセスチェックのないメンバーだけです。同じプロパティでも読み取りと書き込みでチェックが異なることが多いため、両方を表示しています。
+
+コンポーネントの許可リストは、ゲームがそのコンポーネントを残すコンテンツ種別（アバター、プロップ、ワールド）を指定します。自分のアバターに限ってコンポーネントが残る場合は、バッジにその旨が表示されます。
+
+<BindingsExplorer />
+
+## モジュールごとの件数
+
+| モジュール | 型 | メンバー | ワールド専用のメンバー |
+| --- | --- | --- | --- |
+| `UnityEngine` | 220 | 2,913 | 131 |
+| `UnityEngine.UI` | 36 | 357 | 0 |
+| `TMPro` | 28 | 392 | 0 |
+| `UnityEngine.AI` | 14 | 142 | 9 |
+| `UnityEngine.Rendering` | 9 | 103 | 0 |
+| `UnityEngine.Animations` | 7 | 89 | 0 |
+| `Unity.AI.Navigation` | 4 | 40 | 4 |
+| `UnityEngine.EventSystems` | 2 | 6 | 0 |
+| `UnityEngine.Playables` | 1 | 12 | 0 |
+| CVR | 12 | 222 | 14 |
+
+列挙型はホストとゲストの間で整数として受け渡すため、一覧に掲載していません。バインド済みのメンバーが使う列挙型はすべて利用できます。ブリッタブルな値型（`Vector2`、`Vector3`、`Vector4`、`Quaternion`、`Color`、`Matrix4x4`、`Rect`、`Bounds` など）も一覧には載りません。スクリプトはリニアメモリを介して値をコピーし、演算はゲストランタイムが実装しています。
+
+入れ子の型は C# と同じくドットで区切ります（`Camera.GateFitParameters`、`ParticleSystem.MainModule`）。バインド済みの型ごとに、バインダークラス `WasmScripting.Bindings.<Namespace>.<Type>Links` が `Assembly-CSharp.dll` に生成されます。このクラス名では、入れ子の型をアンダースコアで区切ります（`ParticleSystem_MainModule`）。
+
+## ワールド専用の型
+
+次の型は全メンバーがワールド用リンカーにのみバインドされているため、プロップやアバターで呼び出しても何も起きません。
+
+| 型 | 用途 |
+| --- | --- |
+| `UnityEngine.Input` | キーボードとマウスの入力を読み取ります。CVR が入力をブロックしている間は値が空になります。 |
+| `UnityEngine.ComputeBuffer` | GPU バッファーを扱います。 |
+| `UnityEngine.ComputeShader` | コンピュートシェーダーをディスパッチします。 |
+| `UnityEngine.GraphicsBuffer` | GPU バッファーを扱い、`SetData` や `GetData` が使えます。 |
+| `UnityEngine.AvatarBuilder` | `BuildHumanAvatar` と `BuildGenericAvatar` で、実行時に `Avatar` アセットを作成します。 |
+| `CVR.World` | 現在のワールドの名前とコンテンツ ID を扱います。現在のゲームビルドでは、ワールド内ですべてのメンバーが `NotImplementedException` をスローします。 |
+| `CVR.WorldSettings` | インスタンス内のプロップとプレイヤーの表示を切り替えます。 |
+| `CVR.FileStorage` | ワールドでユーザーごとにファイルを保存します。詳しくは[ファイルストレージ](../file-storage.md)を参照してください。 |
+
+`WasmScripting.WorldPermissions` もワールド専用です。複数のコンテンツ種別で使える型にも、ワールド専用のメンバーが数多くあります。該当するのは、オブジェクトのコンストラクター（`new GameObject`、`new Material`、`new Mesh`、`new RenderTexture`、`new Texture2D` の全オーバーロード）、`Physics.gravity` や `RenderSettings` のセッターといったグローバルな設定の書き込み、直接描画（`Camera.Render`、コマンドバッファーのメソッド、`RenderParams` のコンストラクター）、NavMesh のベイクです。`new MaterialPropertyBlock()`、`new Keyframe(...)`、`new Gradient()` など、値を生成するコンストラクターはプロップでもバインドされています。ワールド専用のメンバーをすべて表示するには、検索ツールのフィルターを「World-only members only」に設定してください。
+
+## CVR の型
+
+CVR の行には、`CVR` インポートモジュールに含まれるホスト関数が表示されます。スクリプトからは CCK のスタブクラスを介して呼び出します。該当するのは `CVR.Player`、`CVR.LocalPlayer`、`CVR.Avatar`、`CVR.Prop`、`CVR.Portal`、`CVR.World`、`CVR.WorldSettings`、`WasmScripting.Networking`、`WasmScripting.FileStorage` など、`Assembly-CSharp.dll` にあるクラスです。これらの呼び出しを組み合わせた CCK のヘルパーは、ここには表示されません。CVR の API 全体は [CVR のホスト関数](cvr-bindings.md)を参照してください。
+
+## 関連ページ
+
+[UnityEngine の公開 API](unity-surface.md)では、バインダーの生成方法と、呼び出しに適用される利用制限やチェックを説明します。[公開されていない API](not-exposed.md)では、使えない API と代わりに使える機能を案内します。[スクリプトバリデーター](../validator.mdx)では、スクリプト全体がこの一覧の API に沿っているかを検証できます。

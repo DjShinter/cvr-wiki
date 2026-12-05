@@ -1,0 +1,48 @@
+---
+title: "CVR Object Sync"
+description: "ワールド内のオブジェクトの位置、回転、誰がつかんでいるか、誰が取り付けているかを、インスタンス内のクライアント間で同期します。"
+source: "ABI.CCK.Components.CVRObjectSync (Assembly-CSharp.dll)"
+sourceHash: "72949239d5ef"
+---
+
+[CVR Spawnable](cvr-spawnable) ではないワールド内のオブジェクトの Transform をネットワークで同期するには、CVR Object Sync を追加してください。つかんだり取り付けたりできるオブジェクトなら、誰が保持しているかも同期します。
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## フィールド
+
+| 名前 | 型 | 説明 |
+|------|----|------|
+| `guid` | `string` | このオブジェクトのネットワーク ID です。コンポーネントを追加したときに `Reset` で生成され、Inspector ではネットワーク ID の欄に表示されます。ワールド内で重複しない値にしてください。 |
+| `syncOwner` | `string` | Inspector には表示されません。現在のゲーム側のクラスでは使われていません。 |
+
+Inspector に表示されるのは、ネットワーク ID と、オブジェクトの位置と回転が同期されることを示す説明だけです。
+
+## 動作
+
+ゲームは `Start` で次の 2 つの処理を行います。
+
+1. ゲームオブジェクトに [CVR Shared Physics Controller](cvr-shared-physics-controller) がなければ追加します。
+2. ゲームの `SyncedObjectManager` にオブジェクトを登録します。`guid` が空の場合は登録しません。
+
+CVR Object Sync の同期レイアウトには、コンポーネントが付いているオブジェクト自身の Transform だけが含まれ、子オブジェクトは対象外です。同じゲームオブジェクトに [CVR Pickup Object](cvr-pickup-object) または [CVR Attachment](cvr-attachment) があれば、保持用のスロットが追加され、誰がつかんでいるか、誰が身に付けているかも同期されます。同期レイアウトを作成できない場合、ゲームは `<name> cannot be synced: <reason>` をログに出力し、そのオブジェクトはローカルのままになります。
+
+オブジェクトが破棄されると、登録が解除されます。
+
+## 実行時のメンバー
+
+| 名前 | 型 | 説明 |
+|------|----|------|
+| `SyncedByMe` | `bool` | ローカルクライアントが現在このオブジェクトを制御していれば真になります。 |
+| `SyncedBy` | `string` | 現在このオブジェクトを制御しているユーザーの ID です。該当するユーザーがいなければ空になります。値はゲームが設定します。 |
+| `tasks` | `List<CVRObjectSyncTask>` | ゲーム側で使う追加の同期タスクのリストです。CCK のコンポーネントはシリアライズしないため、アップロードしたコンテンツでは空です。 |
+
+`CVRObjectSyncTask.TaskType` の値は、`Position`（1）、`Rotation`（2）、`ActivityState`（3）、`PickupOwner`（4）、`AnimatorParameter`（5）、`AnimatorAnimationProgress`（6）、`VariableBufferValue`（7）です。
+
+## 関連項目
+
+[CVR Pickup Object](cvr-pickup-object)、[CVR Shared Physics Controller](cvr-shared-physics-controller)、[CVR Variable Buffer](cvr-variable-buffer)、[CVR Movement Parent](cvr-movement-parent) を参照してください。
+
+## ソース
+
+`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRObjectSync`、`ABI.CCK.Components.CVRObjectSyncTask`、`ABI_RC.Systems.SyncedObjects.SyncLayoutBuilder` です。

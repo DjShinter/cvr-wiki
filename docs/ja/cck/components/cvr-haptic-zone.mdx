@@ -1,0 +1,58 @@
+---
+title: "CVR Haptic Zone"
+description: "進入時、滞在時、退出時のイベントで CVR Haptic Area Chest を振動させるトリガー領域です。"
+tags: [cck, components, haptics, worlds]
+source: "ABI.CCK.Components.CVRHapticZone (Assembly-CSharp.dll)"
+sourceHash: "b269a88031cb"
+---
+
+CVR Haptic Zone は、ワールドに置くボックス形または球形のトリガーです。プレイヤーの [CVR Haptic Area Chest](cvr-haptic-area-chest) が領域に入ったとき、中にいる間、領域から出たときに、ベストを振動させます。
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## フィールド
+
+### 形状
+
+| 名前 | 型 | 既定値 | 説明 |
+|---------------|---------------|-------------|-------------|
+| `triggerForm` | `TriggerForm` | `Box` | `Box`（1）または `Sphere`（2）です。 |
+| `center` | `Vector3` | `(0, 0, 0)` | トリガーの中心のローカル座標です。 |
+| `bounds` | `Vector3` | `(1, 1, 1)` | ボックスの大きさです。球の場合は `bounds.x` が半径になります。 |
+
+### イベント
+
+| 名前 | 型 | 既定値 | 説明 |
+|--------------------|-----------------|--------------|-------------|
+| `enableOnEnter` | `bool` | `false` | 胸部がゾーンに入ったときにイベントを発生させます。 |
+| `onEnterIntensity` | `float` | `0.2` | 進入時に胸部の振動ポイント 40 点すべてに適用する値です。 |
+| `enableOnStay` | `bool` | `false` | 胸部がゾーン内にいる間、イベントを発生させます。 |
+| `onStayIntensity` | `float` | `0.2` | ゾーン内にある胸部の振動ポイントに適用する値です。 |
+| `onStayTiming` | `TriggerTiming` | `continuous` | `once`（1）、`continuous`（2）、`random`（3）のいずれかです。 |
+| `onStayChance` | `float` | `0.1` | `random` の場合に、物理ティックごとに滞在時イベントが適用される確率です（0 から 1）。 |
+| `enableOnExit` | `bool` | `false` | 胸部がゾーンから出たときにイベントを発生させます。 |
+| `onExitIntensity` | `float` | `0.2` | 退出時に胸部の振動ポイント 40 点すべてに適用する値です。 |
+
+### TriggerTiming
+
+| 値 | 動作 |
+|--------------|-----------|
+| `once` | 胸部が入ったときに一度だけ、すべての振動ポイントに滞在時の強さを適用します。 |
+| `continuous` | ゾーン内にいる間、物理ティックごとに滞在時の強さを適用します。 |
+| `random` | 物理ティックごとに判定し、乱数が `onStayChance` 未満のときだけ滞在時の強さを適用します。 |
+
+既定では物理演算が毎秒 50 ティック進み、胸部の各振動ポイントの値は 1 ティックにつき `0.05` ずつ減衰します。そのため、継続モードのゾーンでは振動が一定に保たれ、単発のイベントでは徐々に弱まります。
+
+## 動作
+
+`Start` の時点でゲームオブジェクトにコライダーがなければ、ゲームは `BoxCollider` または `SphereCollider` をトリガーとして追加します。形状は `center` と `bounds` から決まり、コライダーは実行時専用の `collider` フィールドに保存されます。胸部がゾーン内にいるかどうかの判定にはこのフィールドが使われるため、コライダーは手動で追加せず、ゾーンに作成させてください。
+
+エディターでは、ゾーンのギズモが黄色のワイヤーフレームのボックスまたは球で表示されます。
+
+## 関連項目
+
+[CVR Haptic Area Chest](cvr-haptic-area-chest) と [CVR Pointer](cvr-pointer) を参照してください。
+
+## ソース
+
+`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRHapticZone` です。

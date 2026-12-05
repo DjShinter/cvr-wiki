@@ -1,0 +1,47 @@
+---
+title: "CVR Distance Constrain"
+description: "오브젝트가 대상 Transform에서 지정한 최소 거리와 최대 거리 사이에 머물도록 합니다."
+tags: [cck, components, constraints]
+source: "ABI.CCK.Components.CVRDistanceConstrain (Assembly-CSharp.dll)"
+sourceHash: "b3a8ada9efd8"
+---
+
+CVR Distance Constrain은 GameObject가 대상 Transform에서 지정한 최소 거리와 최대 거리 사이에 머물도록 합니다. 한쪽 제한을 해제하려면 해당 값을 `0`으로 설정하세요.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+Inspector 메뉴에는 **ChilloutVR/CVR Distance Constraint**로 표시되며, 클래스 이름에는 예전 철자인 `Constrain`이 남아 있습니다.
+
+## 필드
+
+| 이름 | 타입 | 기본값 | 설명 |
+|---------------|-------------|---------|------------------------------------------------------------|
+| `target` | `Transform` | 없음 | 거리 측정의 기준이 되는 Transform입니다. |
+| `minDistance` | `float` | `0` | 오브젝트가 대상에 접근할 수 있는 최소 거리입니다. `0`은 하한을 해제합니다. |
+| `maxDistance` | `float` | `0` | 오브젝트가 대상에서 멀어질 수 있는 최대 거리입니다. `0`은 상한을 해제합니다. |
+
+CCK 버전은 비공개 필드인 `currentDistance`도 직렬화합니다. 편집 모드에서 컴포넌트가 이 값을 매 프레임 갱신하므로 Inspector에서 현재 거리를 바로 확인할 수 있습니다. 게임에서는 이 값을 사용하지 않습니다.
+
+## 동작
+
+게임에서 `OnEnable`은 이 오브젝트의 Transform과 `target` 사이에 거리를 유지하는 제약을 게임의 제약 시스템에 등록합니다. `OnDisable`은 이 제약을 제거합니다.
+
+애니메이션으로 거리 범위를 바꿀 수 있습니다. 애니메이션이 `minDistance`나 `maxDistance`를 바꾸면 `OnDidApplyAnimationProperties`가 새 값을 제약에 반영합니다. 원격 플레이어의 아바타에 있는 제약은 해당 플레이어와 함께 컬링됩니다.
+
+컴포넌트가 활성화될 때 제약을 생성하므로 오브젝트를 활성화하기 전에 `target`을 지정하세요. 런타임에 `target`을 바꿨다면 컴포넌트를 껐다가 다시 켜야 적용됩니다.
+
+:::caution[Usage with physics]
+이 제약은 Transform을 직접 움직이므로 Rigidbody나 그 밖에 물리로 움직이는 오브젝트와 함께 쓰면 제대로 동작하지 않을 수 있습니다. 애니메이션으로 움직이거나 부모 오브젝트를 따라 움직이는 오브젝트에 사용하세요.
+:::
+
+## 기즈모
+
+오브젝트를 선택하면 대상에서 오브젝트 쪽으로 선을 그립니다. `minDistance`까지는 빨간색으로, 그 뒤 허용 범위인 `maxDistance`까지는 초록색으로 표시합니다. 상한이 없으면 초록색 레이가 길게 이어집니다. `maxDistance`가 0이 아니면서 `minDistance`보다 작으면 선을 그리지 않습니다.
+
+## 관련 문서
+
+[CVR Distance LOD](cvr-distance-lod)와 [CVR Movement Parent](cvr-movement-parent)를 참고하세요.
+
+## 소스
+
+`ABI.CCK.Components.CVRDistanceConstrain`은 `Assembly-CSharp.dll`에 있습니다.

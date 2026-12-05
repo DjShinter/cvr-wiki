@@ -1,0 +1,53 @@
+---
+title: "CVR Material Driver"
+description: "Itinatakda ang mga value ng material property sa isa o higit pang Renderer gamit ang mga slot na puwedeng i-animate, hanggang 16 na material bawat component."
+tags: [cck, components, rendering, materials, animation]
+source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
+sourceHash: "9410722ae6a9"
+---
+
+May 16 na slot ang CVR Material Driver na puwede mong i-animate, na may apat na float bawat isa. Ikabit ang bawat slot sa isang property ng isang material sa Renderer. Sa ganitong paraan, puwedeng kontrolin ng animation ang isang material sa mesh kahit pare-pareho ang shader ng ilan sa mga material nito.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Mga field
+
+| Pangalan | Type | Paglalarawan |
+|------|------|-------------|
+| `material01X` ... `material16W` | `float` | 64 na value sa mga slot na `01` hanggang `16`, sa mga channel na `X`, `Y`, `Z` at `W`. Ito ang mga value na i-a-animate mo. |
+| `tasks` | `List<CVRMaterialDriverTask>` | Mga binding na ine-edit mo sa custom na Inspector. Binabasa ng unang task ang slot na `01`, ng pangalawa ang `02`, at ganoon din sa mga kasunod. Hanggang ika-16 na task lang ang nagsusulat ng mga value. |
+
+### CVRMaterialDriverTask
+
+| Pangalan       | Type       | Default | Paglalarawan |
+|----------------|------------|---------|-------------|
+| `Renderer`     | `Renderer` | wala    | Target na renderer. |
+| `Index`        | `int`      | `0`     | Slot ng material sa renderer. |
+| `PropertyName` | `string`   | blangko | Shader property na susulatan. |
+| `PropertyType` | `Type`     | `Float` | `Float` (0), `Vector4` (1) o `Color` (2). |
+| `RendererType` | `string`   | blangko | Para lang sa CCK. Pangalan ng type ng renderer na naka-cache sa Inspector. |
+| `values`       | `Vector4`  |         | Para lang sa CCK. State ng Inspector. Hiwalay na itinatago ng laro ang huling value na isinulat nito. |
+
+### Mga type ng property
+
+| Type      | Isinusulat |
+|-----------|-------|
+| `Float`   | Channel X lang, gamit ang `SetFloat`. |
+| `Vector4` | Lahat ng apat na channel, gamit ang `SetVector`. |
+| `Color`   | Lahat ng apat na channel bilang RGBA, gamit ang `SetColor`. |
+
+## Paano ito gumagana
+
+Sa `Start`, minsang kinukuha ng laro ang material ng bawat task mula sa shared material ng renderer sa `Index`. Kapag may task na walang renderer, inaalis ito ng laro at inililipat sa puwesto nito ang huling task. Nagbabago tuloy ang mga slot ng mga sumunod na task. Mag-assign ng renderer sa bawat task kung gusto mong manatili ang mga ito sa mga slot na pinili mo.
+
+Sa bawat `Update`, natatanggap ng bawat natitirang task ang mga value ng slot nito. Kapag may nagbagong value saka lang ito nagsusulat. Para sa `Float`, pagbabago lang sa X ang binibilang.
+
+Direktang nagsusulat ang laro sa shared material ng renderer, kaya walang tawag sa `Renderer.materials` at walang ginagawang hiwalay na kopya para sa bawat renderer na kinokontrol. Kung may iba pang renderer sa parehong content na gumagamit ng material na iyon, makikita rin sa mga iyon ang pagbabago.
+
+## Mga kaugnay na component
+
+Tingnan ang [CVR Material Updater](cvr-material-updater), [CVR Global Material Property Updater](cvr-global-material-property-updater) at [CVR Global Shader Updater](cvr-global-shader-updater).
+
+## Source
+
+`ABI.CCK.Components.CVRMaterialDriver` at `ABI.CCK.Components.CVRMaterialDriverTask` sa `Assembly-CSharp.dll`.

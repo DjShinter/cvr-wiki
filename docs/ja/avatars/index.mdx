@@ -1,0 +1,54 @@
+---
+title: "アバター"
+description: "ChilloutVR がアバターの Animator をどう制御するかを解説します。コアパラメーター、ハンドジェスチャー、オーバーライドスロット、OSC フェイストラッキング、パラメーターストリーム、パラメーターの書き込み、Advanced Avatar Settings の同期を扱います。"
+tags: [avatars, runtime, animator, overview]
+sourceHash: "343d6b6561af"
+---
+
+アバターがゲーム内で動き始めてから、どの `Animator` パラメーターにゲームが値を書き込み、その値がどのようにほかのプレイヤーに届くかを解説します。ジェスチャー値の意味、ゲームが使うオーバーライドスロットとレイヤー、パラメーターを書き換えるすべての経路も確認できます。
+
+多くのガイドで紹介されるコアパラメーターは、`MovementX`、`MovementY`、`Emote`、`Grounded`、`GestureLeft`、`GestureRight` など、ごく一部です。名前と型を合わせて宣言すれば、ゲームは `Swimming`、`AFK`、`IsLocal`、`IsFriend`、`DistanceTo`、`VelocityX/Y/Z`、`IsAnimatorEnabled` などにも値を書き込みます。
+
+## リファレンス
+
+<CardGrid>
+  <LinkCard
+    title="Animator パラメーター"
+    description="25 個のコアパラメーターがリモートのプレイヤーに届く仕組み、ローカル専用の接頭辞 #、Lua からの読み取り方を解説します。"
+    href="/avatars/animator-parameters/"
+  />
+  <LinkCard
+    title="ハンドジェスチャー"
+    description="ジェスチャー値の範囲は -1 から 6 です。コントローラーごとの値の決まり方と、ブロック済みアバターでの対応関係を解説します。"
+    href="/avatars/hand-gestures/"
+  />
+  <LinkCard
+    title="オーバーライドスロットとレイヤー"
+    description="エモート、トグル、着席、死亡のオーバーライドと、レイヤー名、従来のエモートによる手のレイヤーの制御を解説します。"
+    href="/avatars/override-slots-and-layers/"
+  />
+  <LinkCard
+    title="OSC フェイストラッキング"
+    description="OSC の浮動小数点値が Animator とフェイストラッキングに届く仕組みと、目および Unified Expressions のパラメーター名を解説します。"
+    href="/avatars/osc-face-tracking/"
+  />
+  <LinkCard
+    title="パラメーターストリーム"
+    description="Animator パラメーターに値を渡せる CVRParameterStreamEntry の入力元をすべて紹介します。"
+    href="/avatars/parameter-streams/"
+  />
+  <LinkCard
+    title="パラメーターの書き込み"
+    description="OSC、メニュー、ストリーム、ドライバー、コンタクト、センサー、Lua、WASM からの書き込み経路と、どの経路で値が同期されるかを解説します。"
+    href="/avatars/parameter-setters/"
+  />
+  <LinkCard
+    title="AAS の同期と保存"
+    description="3200 ビットの同期上限、同期レイアウト、AAS メニューで使う名前の接尾辞、プロファイルへの保存条件を解説します。"
+    href="/avatars/aas-bookkeeping/"
+  />
+</CardGrid>
+
+<Aside type="note" title="出典">
+パラメーター名の出典は `ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions`（`Assembly-CSharp.dll`）です。各ページの `source:` フィールドには、そのページが扱うゲーム内のクラス名を記載しています。
+</Aside>

@@ -1,0 +1,32 @@
+---
+title: "CVR Object Library"
+description: "مكوّن قديم لفهرسة الكائنات، مخفي من قائمة Add Component وتزيله اللعبة عند التحميل."
+source: "ABI.CCK.Components.CVRObjectLibrary (Assembly-CSharp.dll)"
+sourceHash: "2eb2e66d2a07"
+---
+
+يخزّن المكوّن القديم CVR Object Library فئات فهرس الكائنات وإدخالاته. لا يمكنك إضافته من القائمة، وتزيله اللعبة عند تحميل المحتوى، لذا استبعده من أي محتوى جديد.
+
+<Badge text="Not whitelisted" variant="caution" />
+
+## الحقول
+
+| الاسم | النوع | الوصف |
+|---------------------------|----------------------------------|-------------|
+| `objectCatalogCategories` | `List<CVRObjectCatalogCategory>` | الفئات، ولكل فئة `id` (`string`) و`name` (`string`) و`image` (`Texture2D`). |
+| `objectCatalogEntries` | `List<CVRObjectCatalogEntry>` | الإدخالات، ولكل إدخال `name` (`string`) و`prefab` (`GameObject`) و`preview` (`Texture2D`) و`categoryId` (`string`) و`guid` (`string`). |
+
+لا يزال بإمكانك تعديل القائمتين من لوحة Inspector في CCK. تحصل كل فئة جديدة على معرّف بالصيغة `b~<guid>`، ولا يمكنك إضافة إدخالات حتى تنشئ فئة واحدة على الأقل.
+
+## الحالة
+
+يسجَّل الصنف باستخدام `[AddComponentMenu("")]` لإخفائه من قائمة Add Component. لا يضع CCK عليه وسم `Deprecated`، لكن مرشّح المحتوى في اللعبة لا يتضمّن قاعدة له، فتزيله اللعبة عند تحميل أي نوع من المحتوى.
+
+## المصدر
+
+| النوع | التجميعة |
+|------|----------|
+| `ABI.CCK.Components.CVRObjectLibrary` | `Assembly-CSharp.dll` |
+| `ABI.CCK.Scripts.Editor.CCK_CVRObjectLibraryEditor` | `Assembly-CSharp-Editor.dll` |
+| `ABI.CCK.Components.CVRObjectCatalogCategory` | `Assembly-CSharp.dll` |
+| `ABI.CCK.Components.CVRObjectCatalogEntry` | `Assembly-CSharp.dll` |

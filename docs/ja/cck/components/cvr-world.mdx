@@ -1,0 +1,110 @@
+---
+title: "CVR World"
+description: "ワールドのアップロードに必要なコンポーネントです。スポーン地点、リスポーン高度、参照カメラのほか、ワールドのルール、移動、重力、衝突を設定できます。"
+tags: [cck, components, world]
+source: "ABI.CCK.Components.CVRWorld (Assembly-CSharp.dll)"
+sourceHash: "6731adc1e799"
+---
+
+各ワールドに `CVRWorld` が 1 つ必要です。プレイヤーがスポーン、リスポーンする位置と、プレイヤーのカメラに適用する設定を指定します。Use Advanced Settings をオンにすると、ワールドのルールや移動、重力、レイヤー間の衝突マトリクスも設定できます。
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+このコンポーネントを編集すると、同じ GameObject に、ゲーム側でも必須の World タイプの [CVR Asset Info](cvr-asset-info) が追加されます。`CVRWorld` の実行順序は `int.MinValue` なので、ほかのスクリプトより先に初期化されます。シーンに 2 つ目がある場合、ゲームは余分な方を破棄します。
+
+## 一般設定
+
+| 名前 | 型 | 既定値（CCK） | 説明 |
+| --- | --- | --- | --- |
+| `referenceCamera` | `GameObject` | なし | 設定のコピー元となるカメラです。設定と Steam Audio のリスナーコンポーネントが、プレイヤーのカメラにコピーされます。未指定の場合は既定のカメラ設定が使われます。 |
+| `spawns` | `GameObject[]` | 空 | スポーン地点の位置と向きです。読み込み時に空のエントリーが除かれます。地点がない場合は `CVRWorld` の Transform が使われます。 |
+| `spawnRule` | `SpawnRule` | `Random` | `Sequential`（1）または `Random`（2）です。 |
+| `spawnRadius` | `float` | `0.5` | スポーン位置を地点の周囲でランダムにずらす範囲です。コンポーネントの追加時に `0.5` が設定され、0 未満にはできません。 |
+| `respawnHeightY` | `int` | `-25` | ワールド座標系の Y 座標がこの値を下回ったプレイヤーはリスポーンします。実際の判定については後述します。 |
+| `objectRespawnBehaviour` | `RespawnBehaviour` | `Respawn` | リスポーン高度を下回ったオブジェクトに対する設定で、`Respawn`（1）と `Destroy`（2）があります。現在のゲームビルドではこの値は読み込まれません。 |
+
+エディターには、ポータルのプレビューに使うエディター専用の `portalReferenceTransform` もあります。未指定の場合は最初のスポーン地点が使われ、それもなければワールドのオブジェクトが使われます。
+
+:::note
+ゲーム側のクラスには別の初期値（`-100` と `Destroy`）があります。これらが使われるのは、該当するフィールドが一度もシリアライズされていないコンテンツだけです。現在の CCK でビルドしたコンテンツには、表の既定値が使われます。
+:::
+
+プレイヤーコントローラーは、`respawnHeightY` と最も低いスポーン地点の 1 メートル下のうち、低い方をリスポーン高度に使います。スポーン地点がない場合は `y = 0` の 1 メートル下と比較します。スポーン地点は地面より少し上に配置してください。
+
+## 詳細設定（ワールドのルール）
+
+以下のルールは `useAdvancedSettings` をオンにした場合に適用されます。オフの場合、ゲームの既定のルールに従って飛行、プロップのスポーン、ポータルの設置、ネームプレートの表示が許可され、既定のハイライト用プロファイルと衝突マトリクスが使われます。
+
+| 名前 | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `useAdvancedSettings` | `bool` | `false` | 詳細設定全体を切り替えるトグルです。 |
+| `allowSpawnables` | `bool` | `true` | プレイヤーがプロップをスポーンできます。 |
+| `allowPortals` | `bool` | `true` | プレイヤーがポータルを設置できます。 |
+| `allowFlying` | `bool` | `true` | プレイヤーが飛行できます。オフにすると飛行中のプレイヤーは地上に戻されます。 |
+| `showNamePlates` | `bool` | `true` | プレイヤーのネームプレートを表示します。 |
+| `enableZoom` | `bool` | `true` | デスクトップモードのズームです。詳細設定がオフでも適用されます。 |
+| `enableDepthNormals` | `bool` | `false` | シェーダー用の深度と法線をレンダリングするための設定です。現在のゲームビルドではこの値は読み込まれません。 |
+| `allowExtremeFarClippingPlane` | `bool` | `false` | 参照カメラの遠方クリップ平面を、通常の上限を適用せずにコピーします。以前の名前は `allowCustomFarClippingPlane` でした。 |
+| `highlightProfile` | `HighlightProfile` | なし | 操作できるオブジェクトの輪郭に使用する Highlight Plus のプロファイルです。Highlight Plus のアドインがある場合にだけ表示されます。未指定の場合は既定のプロファイルが使われます。 |
+
+有効なルールはゲーム内メニューに表示されます。飛行、プロップ、ポータル、ネームプレート、ズームの制限や、物理設定の変更をプレイヤーが確認できます。
+
+`enableBuilder` は引き続きシリアライズされますが、非表示で使われていません。視野角はプレイヤー側のアクセシビリティ設定に移ったため、従来の `fov` フィールドは削除されています。
+
+## 詳細設定（移動と重力）
+
+| 名前 | 既定値 | 説明 |
+| --- | --- | --- |
+| `baseMovementSpeed` | `2` | 歩行速度です。 |
+| `sprintMultiplier` | `2` | ダッシュ速度の倍率です。 |
+| `strafeMultiplier` | `1` | 横移動速度の倍率です。 |
+| `crouchMultiplier` | `0.5` | しゃがみ移動速度の倍率です。 |
+| `proneMultiplier` | `0.3` | ほふく移動速度の倍率です。 |
+| `flyMultiplier` | `5` | 飛行速度の倍率です。 |
+| `inAirMovementMultiplier` | `1` | 空中での移動操作にかかる倍率です。 |
+| `jumpHeight` | `1` | ジャンプ時に加える力積です。 |
+| `airFriction` | `0.3` | 空中にいるとき、落下中、または無重力で浮いているときの摩擦です。 |
+| `gravity` | `18` | プレイヤーにかかる重力です。 |
+| `objectGravity` | `9.81` | 物理オブジェクトにかかる重力です。`Physics.gravity` にも設定されます。 |
+| `playerGravityAlignmentMode` | `Auto` | 重力方向にプレイヤーの向きを合わせる方法の既定値です。[Gravity Zone](gravity-zone) と同じ選択肢があります。 |
+| `playerGravityCustomAlignmentValue` | `0` | `Custom` での回転速度です。単位は度毎秒で、0 から 3600 に制限されます。 |
+
+いずれかの値が NaN または無限大の場合、ゲームは警告をログに記録し、すべてに既定値を使います。値が 1 つでも既定値と異なると、ワールドに物理設定が変更されていることを示すフラグが付きます。
+
+## 詳細設定（衝突マトリクス）
+
+| 名前 | 型 | 説明 |
+| --- | --- | --- |
+| `useCustomCollisionMatrix` | `bool` | 既定の設定の代わりに `collisionMatrix` を適用します。 |
+| `collisionMatrix` | `List<CVRCollisionListWrapper>` | コンテンツ用レイヤー 16 から 31 に対して、どのレイヤーが衝突するかを指定する三角形の表です。既定ではすべて `true` です。 |
+
+`CaptureCollisionMatrix()` は現在のプロジェクトの物理設定を表に取り込みます。レイヤー 8（ローカルプレイヤー）との衝突設定は、プレイヤーコントローラーの衝突レイヤーにも反映されます。カスタムの衝突マトリクスを使わない場合、レイヤー 5 と 15 はレイヤー 16 から 31 と衝突しません。
+
+## オブジェクトカタログ
+
+`objectCatalogCategories`（`List<CVRObjectCatalogCategory>`）と `objectCatalogEntries`（`List<CVRObjectCatalogEntry>`）はビルダー用のカタログデータを保持します。現在はビルダーが無効になっており、`enableBuilder` は使われません。
+
+## メソッド
+
+以下のセッターは値を変更した後に `ApplyMovementSettings()` を呼び出します。UnityEvent、[CVR Interactable](cvr-interactable)、スクリプトから実行時に移動設定を調整できます。
+
+`SetBaseMovementSpeed`、`SetSprintMultiplier`、`SetStrafeMultiplier`、`SetCrouchMultiplier`、`SetProneMultiplier`、`SetFlyMultiplier`、`SetInAirMovementMultiplier`、`SetJumpHeight`、`SetAirFriction`、`SetGravity`、`SetObjectGravity`、`SetPlayerGravityAlignmentMode(int)`、`SetPlayerGravityCustomAlignmentValue`。
+
+ゲームビルドには、以下のメソッドもあります。
+
+| メソッド | 説明 |
+| --- | --- |
+| `ApplyMovementSettings()` | 移動と重力の設定値を再適用します。 |
+| `SetPlayerRemotePlayerVisibility(bool)` | リモートプレイヤーの表示と非表示を切り替えます。 |
+| `SetPlayerPropVisibility(bool)` | プロップの表示と非表示を切り替えます。 |
+| `GetVideoPlayer(...)`、`RegisterVideoPlayer`、`UnregisterVideoPlayer`、`ClearRegisteredVideoPlayers`、`ReannounceVideoPlayers` | [CVR Video Player](cvr-video-player) のインスタンスを管理します。 |
+| `GetRespawnHeight()`、`GetSafeRespawnHeight()` | 設定から求めたリスポーンのしきい値を返します。 |
+| `GetReferenceCamera()` | `referenceCamera` に `Camera` があれば返します（CCK）。 |
+
+## 関連項目
+
+[CVR Asset Info](cvr-asset-info)、[CVR Portal Marker](cvr-portal-marker)、[Gravity Zone](gravity-zone)、[CVR Warp Point](cvr-warp-point) も参照してください。
+
+## ソース
+
+コンポーネントの型は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRWorld` です。

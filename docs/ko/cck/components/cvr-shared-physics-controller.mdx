@@ -1,0 +1,62 @@
+---
+title: "CVR Shared Physics Controller"
+description: "집거나 부착하거나 네트워크로 동기화하는 CCK 오브젝트와 물리 영역의 영향을 받는 CCK 오브젝트의 Rigidbody 상태를 조정합니다."
+source: "ABI.CCK.Components.CVRSharedPhysicsController (Assembly-CSharp.dll)"
+sourceHash: "0025472c5cf1"
+---
+
+픽업, 부착, 네트워크 동기화, Physics Influencer는 모두 Rigidbody의 중력, 키네마틱 상태, 플레이어와의 충돌 설정을 잠시 바꾼 뒤 되돌립니다. CVR Shared Physics Controller는 실제 기본값을 따로 저장해 임시 설정이 서로 충돌하지 않도록 관리합니다. 게임이 자동으로 추가하므로 직접 붙일 일은 드뭅니다.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## 필드
+
+설정할 필드는 없습니다. CCK에서는 GameObject당 이 컴포넌트를 하나씩 추가하고 참조할 수 있습니다. Inspector에는 GameObject에서 찾은 지원 컴포넌트(`CVRAttachment`, `CVRPickupObject`, `PhysicsInfluencer`, `CVRObjectSync`, `CVRSpawnable`)가 표시됩니다. 해당 컴포넌트가 하나도 없으면 경고가 표시됩니다.
+
+:::tip[기본값은 이 컴포넌트에서 변경하세요]
+CCK Inspector의 안내대로 중력과 키네마틱 상태는 이 컴포넌트를 통해 변경하세요. 컨트롤러는 임시 설정이 끝날 때마다 저장해 둔 기본값을 복원하므로 Rigidbody에서 직접 바꾼 설정은 되돌아갑니다.
+:::
+
+[CVR Pickup Object](cvr-pickup-object)와 [CVR Object Sync](cvr-object-sync)는 둘 다 런타임에 컨트롤러가 없으면 추가하므로 일반적으로 직접 추가할 필요가 없습니다.
+
+## 동작
+
+`Awake`에서 컨트롤러는 Rigidbody의 `useGravity`, `isKinematic`, `interpolation`을 기본값으로 저장하고 게임의 오브젝트 동기화 시스템에 등록합니다. 이후 다른 시스템이 변경을 알릴 때마다 아래 표에서 처음으로 해당하는 행에 따라 상태를 다시 계산합니다.
+
+| 상태 | 중력 | 키네마틱 | 플레이어와의 충돌 |
+|---|---|---|---|
+| 부착됨([CVR Attachment](cvr-attachment)) | 꺼짐 | 켜짐 | `DontDisable` 모드에서만 유지 |
+| 집어 든 상태 | 꺼짐 | 기본값 | `DontDisable` 모드에서만 유지 |
+| 원격 플레이어가 동기화 중이며, 그 플레이어가 들고 있거나 로컬에서 오브젝트를 미는 것이 없는 경우 | 꺼짐 | 켜짐(보간 꺼짐) | 기본값 |
+| [Physics Influencer](physics-influencer)가 중력을 적용 중 | 꺼짐 | 기본값 | 기본값 |
+| 해당 없음 | 기본값 | 기본값 | 기본값 |
+
+원격 플레이어가 동기화하는 오브젝트에는 예외가 있습니다. 로컬 플레이어나 자신이 제어하는 오브젝트가 밀고 있는 동안(유예 시간 0.3초), 또는 자신이 발생시킨 파티클에 맞은 뒤(유예 시간 0.5초)에는 키네마틱을 끈 상태로 유지합니다. 이렇게 하면 로컬 충돌에도 즉시 반응합니다. 키네마틱을 끌 때마다 선속도와 각속도를 0으로 만듭니다.
+
+플레이어와의 충돌을 복원하는 방식은 `CollisionWithPlayer` 모드에 따라 달라집니다.
+
+| 모드 | 동작 |
+|---|---|
+| `DisableWhileHeld` | 충돌을 즉시 복원합니다. |
+| `DontDisable` | 충돌을 계속 유지합니다. |
+| `DisableWhileHeldAndColliding` | 콜라이더가 플레이어, 트리거, 또는 플레이어 레이어를 무시하는 레이어의 콜라이더와 겹치지 않을 때까지 기다립니다. 겹침이 0.5초간 계속되면 플레이어를 밀어냅니다. |
+
+픽업과 부착이 모두 활성 상태이면 둘 중 더 제한적인 충돌 모드를 사용합니다.
+
+## 런타임 API
+
+| 멤버 | 설명 |
+|---|---|
+| `CurrentUseGravity` | 현재 중력이 적용되는지 나타냅니다. Physics Influencer가 자체적으로 힘을 가하는 경우도 포함합니다. |
+| `DefaultUseGravity` | 기본 중력 상태입니다. 값을 설정할 수 있습니다. 같은 GameObject에 Physics Influencer가 있으면 이 값을 설정할 때 해당 컴포넌트의 `enableInfluence`가 바뀝니다. |
+| `CurrentIsKinematic` | 현재 키네마틱 상태입니다. |
+| `DefaultIsKinematic` | 기본 키네마틱 상태입니다. 값을 설정할 수 있습니다. |
+| `DefaultPlayerCollisionMode` | 기본 `CollisionWithPlayer` 모드입니다. 값을 설정할 수 있으며 게임의 초기 기본값은 `DisableWhileHeld`입니다. |
+| `IsBeingPushed`, `IsPushedByPlayer`, `WasStruck` | 최근 로컬에서 오브젝트가 밀렸거나 충격을 받았는지 나타냅니다. |
+| `ResetToInitialState()` | 부착, 집기, 물리 영향, 동기화 플래그를 지우고 Physics Influencer를 다시 활성화한 뒤 기본값을 적용합니다. |
+
+CCK 스텁과 게임 클래스에는 `SetDefaultUseGravity`, `SetDefaultIsKinematic`, `SetDefaultPlayerCollisionMode`도 있습니다. 게임은 이 메서드들과 그 밖의 `Get*` 및 `Is*` 메서드에 `[Obsolete("Fix When Wasm")]` 특성을 붙이므로 위 속성을 사용하세요.
+
+## 관련 문서
+
+관련 코드는 `Assembly-CSharp.dll`의 `ABI.CCK.Components.CVRSharedPhysicsController`와 `ABI.CCK.Components.CollisionWithPlayer`입니다. [CVR Object Sync](cvr-object-sync), [CVR Pickup Object](cvr-pickup-object), [Physics Influencer](physics-influencer)도 참고하세요.

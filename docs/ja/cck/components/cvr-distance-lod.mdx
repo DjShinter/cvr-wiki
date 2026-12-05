@@ -1,0 +1,44 @@
+---
+title: "CVR Distance LOD"
+description: "ローカルプレイヤーからの距離に応じて、ゲームオブジェクトの有効と無効を切り替えます。"
+tags: [cck, components, rendering, optimization]
+source: "ABI.CCK.Components.CVRDistanceLod (Assembly-CSharp.dll)"
+sourceHash: "77cfac7be2b6"
+---
+
+CVR Distance LOD は、ローカルプレイヤーが指定の距離範囲にいる間はゲームオブジェクトを有効にし、範囲外では無効にします。ゲームオブジェクトごとにグループを作り、それぞれに最小距離と最大距離を設定します。
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## フィールド
+
+| 名前 | 型 | 既定値 | 説明 |
+|--------------|-----------------------------|---------|-------------|
+| `distance3D` | `bool` | `false` | オンにすると、3 次元空間での距離を測ります。オフにすると、両方の位置をローカルプレイヤーの上方向ベクトルに垂直な平面へ投影して距離を測るため、高さの差は無視されます。 |
+| `Groups` | `List<CVRDistanceLodGroup>` | 空 | 距離範囲の一覧です。 |
+
+### CVRDistanceLodGroup
+
+| 名前 | 型 | 説明 |
+|---------------|--------------|-------------|
+| `GameObject` | `GameObject` | 有効と無効を切り替えるオブジェクトです。未設定のグループはスキップされます。 |
+| `MinDistance` | `float` | 距離範囲の下限です。 |
+| `MaxDistance` | `float` | 距離範囲の上限です。 |
+
+測定した距離が `>= MinDistance` かつ `<= MaxDistance` のとき、グループのゲームオブジェクトが有効になり、それ以外では無効になります。グループは個別に判定されるため、範囲が重なっていても、範囲と範囲の間が空いていてもかまいません。
+
+## 更新間隔
+
+距離は `Start` で一度確認されます。その後はコンポーネントが有効な間、ゲームのスケジューラーが 1 秒ごとに確認します。ローカルプレイヤーがテレポートしたときにも確認します。歩いて範囲の境界を越えた場合、切り替わるまでに最大 1 秒かかります。
+
+## ギズモ
+
+オブジェクトを選択すると、グループごとに `MaxDistance` を半径とするワイヤーフレームの球が表示されます。最初の 3 グループは順に緑、黄、赤で、4 番目以降は白です。`distance3D` がオフの場合は、球の代わりに円が表示されます。
+
+## 関連項目
+
+[CVR Distance Constrain](cvr-distance-constrain) と [CVR Movement Parent](cvr-movement-parent) を参照してください。
+
+## ソース
+
+`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRDistanceLod` です。グループの型 `ABI.CCK.Components.CVRDistanceLodGroup` も同じアセンブリにあります。

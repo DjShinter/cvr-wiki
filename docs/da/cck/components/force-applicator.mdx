@@ -1,0 +1,36 @@
+---
+title: "Force Applicator"
+description: "Påfører en Rigidbody en konstant kraft langs en lokal vektor. Du kan begrænse kraften til det tidsrum, hvor komponenten er nedsænket i et Fluid Volume."
+tags: [cck, components, physics]
+source: "ABI.CCK.Components.ForceApplicator (Assembly-CSharp.dll)"
+sourceHash: "610e3d2947d0"
+---
+
+En Force Applicator skubber en Rigidbody i en lokal retning ved hvert fysiktrin. Brug den til fremdriftsdyser, jetstråler og propeller. Hvis du markerer Only While Submerged, skubber den kun, mens den er inde i et [Fluid Volume](fluid-volume).
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Felter
+
+| Navn | Type | Beskrivelse |
+| --- | --- | --- |
+| `target` | `Rigidbody` | Den Rigidbody, som kraften påføres. |
+| `forceVector` | `Vector3` | Kraftens retning i GameObjectets lokale koordinater. |
+| `strength` | `float` | Faktor, som `forceVector` ganges med. En negativ værdi vender kraftens retning. |
+| `onlyWhenSubmerged` | `bool` | Påfører kun kraft, mens dette GameObject er inde i et Fluid Volume. |
+
+## Virkemåde
+
+Ved hvert `FixedUpdate` tjekker komponenten, om `target` er angivet, og om objektet er nedsænket eller har `onlyWhenSubmerged` slået fra. Hvis betingelserne er opfyldt, kalder den `target.AddForceAtPosition(transform.TransformDirection(forceVector) * strength, transform.position)`. Kraften påføres ved selve GameObjectets position. Hvis du placerer komponenten forskudt fra målobjektets massemidtpunkt, får den derfor også målobjektet til at rotere. Placér komponenten på midterlinjen, hvis du kun vil have et lige skub.
+
+Hændelser ved indgang i og udgang fra triggere holder styr på, hvilke væskevolumener objektet befinder sig i. Kun væskevolumenets primære trigger tæller (`FluidVolume.IsMainTrigger`), og ødelagte væskevolumener fjernes fra registreringen ved hvert fysiktrin. Hvis `onlyWhenSubmerged` er slået til, og GameObject mangler en Collider, tilføjer `Start` en `SphereCollider` med radius `0.0125` som trigger, så hændelserne kan udløses.
+
+Force Applicator giver et skub. Brug [Physics Influencer](physics-influencer) til at give objektet opdrift.
+
+## Gizmoer
+
+I editoren viser en gul linje `forceVector` skaleret med `max(strength * 0.001, 0.25)`. I spillet viser en gul gizmo-pil kraftens retning. Pilen vender om, når `strength` er negativ.
+
+## Relaterede komponenter
+
+Brug [Gravity Zone](gravity-zone) til at ændre tyngdekraften for alt i et område. Koden findes i `ABI.CCK.Components.ForceApplicator` i `Assembly-CSharp.dll`.

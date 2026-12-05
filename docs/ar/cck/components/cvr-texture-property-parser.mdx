@@ -1,0 +1,69 @@
+---
+title: "CVR Texture Property Parser"
+description: "يقرأ قناة لونية لبكسل واحد من نسيج تصيير، ويحوّل القيمة إلى النطاق المطلوب ثم يكتبها في خاصية على مكوّن آخر."
+source: "ABI.CCK.Components.CVRTexturePropertyParser (Assembly-CSharp.dll)"
+sourceHash: "b05cec57e3b2"
+---
+
+استخدم CVR Texture Property Parser للتحكّم في قيم المكوّنات انطلاقًا من نسيج تصيير. يقرأ المكوّن قناة لونية واحدة من بكسل، ويحوّل قيمتها من النطاق بين `0` و`1` إلى نطاق تحدّد حدّيه، ثم يكتب النتيجة في حقل عام أو خاصية عامة في أي مكوّن. تخصّص كل مهمة في القائمة لبكسل واحد وهدف واحد.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+تجده في قائمة Add Component ضمن ChilloutVR/Texture Property Parser. في الشخصيات الافتراضية والعناصر القابلة للاستدعاء، يندرج ضمن فئة `Cameras`. إذا اختار اللاعب إزالة الكاميرات عبر مرشّح المحتوى، يزيل المرشّح هذا المكوّن معها.
+
+## الحقول
+
+| الاسم | النوع | القيمة الافتراضية | الوصف |
+| --- | --- | --- | --- |
+| `textureType` | `TextureType` | `LocalTexture` | يقرأ `LocalTexture` (`0`) من `texture`، ويقرأ `GlobalTexture` (`1`) من النسيج العمومي الذي يحدّد اسمه `globalTextureName`. |
+| `texture` | `RenderTexture` | | النسيج الذي تقرأ منه في وضع `LocalTexture`. |
+| `globalTextureName` | `string` | فارغ | اسم نسيج عمومي، مثل نسيج تضبطه باستخدام [CVR Global Shader Updater](cvr-global-shader-updater). يجب أن يشير الاسم إلى نسيج تصيير. |
+| `tasks` | `List<CVRTexturePropertyParserTask>` | فارغ | عمليات القراءة والكتابة المطلوب تنفيذها. |
+
+### حقول المهمة
+
+| الاسم | النوع | القيمة الافتراضية | الوصف |
+| --- | --- | --- | --- |
+| `x`، `y` | `int` | `0` | إحداثيات البكسل. يشير `(0, 0)` إلى البكسل في الزاوية السفلية اليسرى. |
+| `channel` | `Channel` | `r` | `r` أو `g` أو `b` أو `a`. |
+| `minValue` | `float` | `0` | القيمة التي تُكتب عندما تكون قيمة القناة `0`. |
+| `maxValue` | `float` | `1` | القيمة التي تُكتب عندما تكون قيمة القناة `1`. |
+| `target` | `GameObject` | | كائن GameObject الذي يحمل المكوّن. |
+| `component` | `Component` | | المكوّن الذي تكتب فيه. تعرض لوحة Inspector كل المكوّنات في `target`. |
+| `propertyName` | `string` | فارغ | الحقل العام أو الخاصية العامة القابلة للكتابة التي تريد ضبطها. |
+| `typeIndex` | `int` | `0` | نوع الخاصية الذي تحدّده اللعبة عند `Start`. |
+| `targetIndex` | `int` | `0` | يحدّد المركّبة التي تُكتب في المتّجه أو اللون. |
+
+## أنواع الخصائص المدعومة
+
+قبل الكتابة، يقيّد المكوّن قيمة القناة ضمن النطاق بين `0` و`1`، ثم يحوّلها إلى قيمة بين `minValue` و`maxValue`. لا يفرض التحويل قيدًا إضافيًا على النتيجة، لذا يمكنك جعل `minValue` أكبر من `maxValue` لعكس اتجاه التحويل.
+
+| النوع | `targetIndex` | سلوك الكتابة |
+| --- | --- | --- |
+| `float` | | يكتب القيمة. |
+| `int` | | يكتب القيمة بعد تحويلها إلى `int`. |
+| `bool` | | يكتب `true` إذا بلغت القيمة `0.5` أو أكثر. |
+| `Vector2` | من `0` إلى `1` | يكتب في X أو Y، وتظل قيم المركّبات الأخرى كما هي. |
+| `Vector3` | من `0` إلى `2` | يكتب في X أو Y أو Z. |
+| `Vector4` | من `0` إلى `3` | يكتب في X أو Y أو Z أو W. |
+| `Color` | من `0` إلى `3` | يكتب في R أو G أو B أو A. |
+
+:::tip[Animator parameters]
+للتحكّم في معاملات Animator، وجّه المهمة إلى معامل في [CVR Animator Driver](cvr-animator-driver).
+:::
+
+## السلوك
+
+عند `Start`، تبحث كل مهمة عن `propertyName` في المكوّن المحدّد لها. تبحث أولًا في حقول المثيل العامة، ثم في الخصائص العامة القابلة للكتابة. تتخطّى اللعبة المهمة إذا كان المكوّن مفقودًا أو إذا كان الهدف أو المكوّن تابعًا لأصل من نوع Prefab لم يُنشأ منه مثيل.
+
+يتولّى مدير قراءة الأنسجة في اللعبة استرجاع البيانات من معالج الرسوميات بصورة غير متزامنة باستخدام `AsyncGPUReadback`. تشترك جميع المحلّلات التي تقرأ من نسيج واحد في عملية استرجاع واحدة، لذا تصل القيم بعد إطار واحد أو أكثر من تغيّر النسيج. على الأنظمة التي لا تدعم الاسترجاع غير المتزامن، ينسخ المدير البيانات بصورة متزامنة باستخدام `ReadPixels`.
+
+في وضع `GlobalTexture`، يعيد المدير البحث عن النسيج العمومي كلما تغيّر. لتبديل النسيج وقت التشغيل، استدعِ `SwapTexture(RenderTexture)`.
+
+## صفحات ذات صلة
+
+عادةً ما تستخدم هذا المكوّن مع [CVR Global Shader Updater](cvr-global-shader-updater) أو [CVR Animator Driver](cvr-animator-driver). راجع أيضًا [CVR Global Material Property Updater](cvr-global-material-property-updater).
+
+## المصدر
+
+الأنواع التي تستند إليها هذه الصفحة هي `ABI.CCK.Components.CVRTexturePropertyParser` و`ABI.CCK.Components.CVRTexturePropertyParserTask` و`ABI_RC.Core.InteractionSystem.CVRTexturePropertyParserManager` في `Assembly-CSharp.dll`.

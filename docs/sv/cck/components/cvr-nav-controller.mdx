@@ -1,0 +1,38 @@
+---
+title: "CVR Nav Controller"
+description: "Styr en NavMeshAgent i Unity mot ett valt mål eller längs en patrullrutt."
+source: "ABI.CCK.Components.CVRNavController (Assembly-CSharp.dll)"
+sourceHash: "ad071e3e4495"
+---
+
+CVR Nav Controller anger ett mål för en [NavMeshAgent](https://docs.unity3d.com/ScriptReference/AI.NavMeshAgent.html) varje bildruta. Du kan skicka agenten till ett valt mål eller låta den patrullera en följd av punkter som upprepas.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Fält
+
+| Namn | Typ | Standardvärde | Beskrivning |
+|---|---|---|---|
+| `navMeshAgent` | `NavMeshAgent` | | Agenten som komponenten styr. Om fältet är tomt gör komponenten ingenting. |
+| `navTargetList` | `Transform[]` | | Mål som agenten kan navigera till. |
+| `navTargetIndex` | `int` | `0` | Index för det aktuella målet i `navTargetList`. |
+| `patrolPoints` | `Transform[]` | | Patrullpunkter som agenten besöker i ordning. |
+| `patrolPointIndex` | `int` | `0` | Index för den aktuella patrullpunkten. Det ändras automatiskt under patrullen, men du kan också sätta det själv. |
+| `patrolPointCheckDistance` | `float` | `0.5` | Avstånd i meter då en patrullpunkt räknas som nådd. |
+| `patrolEnabled` | `bool` | `false` | Aktiverar patrulläget. I det läget används inte `navTargetList`. |
+
+## Beteende
+
+När Patrol Enabled är på sätter varje `Update` agentens mål till `patrolPoints[patrolPointIndex]`. När kontrollerns egen transformkomponent kommer inom `patrolPointCheckDistance` från den punkten går indexet vidare till nästa punkt, och efter den sista börjar det om på `0`. Lägg komponenten på agentens GameObject eftersom avståndet mäts från kontrollerns transformkomponent.
+
+När patrulläget är av används `navTargetList[navTargetIndex]` som mål. Det indexet ändras bara när du styr det med en animation, en [CVR Interactable](cvr-interactable) eller ett skript.
+
+Om indexet ligger utanför listan eller pekar på en tom post uppdateras inte målet den bildrutan. I patrulläget går indexet då heller inte vidare. Se till att båda listorna saknar tomma poster.
+
+## Relaterat
+
+Se [CVR Movement Driver](cvr-movement-driver) och [CVR Parameter Stream](cvr-parameter-stream).
+
+## Källa
+
+`ABI.CCK.Components.CVRNavController` i `Assembly-CSharp.dll`.

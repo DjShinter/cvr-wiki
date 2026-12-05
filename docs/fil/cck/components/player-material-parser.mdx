@@ -1,0 +1,54 @@
+---
+title: "Player Material Parser"
+description: "Deprecated na component na dating nagsusulat ng mga posisyon ng manlalaro sa isang material. Makukuha na ngayon ang mga posisyon sa global shader arrays."
+tags: [cck, components, rendering, deprecated]
+source: "ABI.CCK.Components.PlayerMaterialParser (Assembly-CSharp.dll)"
+sourceHash: "fe4aaff44643"
+---
+
+Deprecated na ang Player Material Parser at wala na itong ginagawa sa laro. May target material at mga pangalan pa rin ng property sa class ng CCK. Sa laro, walang laman ang `PlayerMaterialParser` at makukuha na ng mga shader ang mga posisyon ng manlalaro sa mga global shader property.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+
+## Mga field (CCK)
+
+| Pangalan | Type | Default |
+| --- | --- | --- |
+| `targetMaterial` | `Material` | |
+| `playerRootPositions` | `string` | `_PlayerRootPositions` |
+| `playerHipPositions` | `string` | `_PlayerHipPositions` |
+| `playerHeadPositions` | `string` | `_PlayerHeadPositions` |
+| `playerLeftHandPositions` | `string` | `_PlayerLeftHandPositions` |
+| `playerRightHandPositions` | `string` | `_PlayerRightHandPositions` |
+| `playerChestPositions` | `string` | `_PlayerChestPositions` |
+| `playerLeftFootPositions` | `string` | `_PlayerLeftFootPositions` |
+| `playerRightFootPositions` | `string` | `_PlayerRightFootPositions` |
+
+## Paano ito gumagana
+
+Minamarkahan ng CCK ang class gamit ang `[CVRComponent(ComponentStatus.Deprecated)]` at itinatago ito sa menu gamit ang `[AddComponentMenu("/")]`. Sa laro, walang field o logic ang class. Nasa allowlist pa rin ito para ma-load ang lumang content.
+
+## Kapalit
+
+Nagse-set na ngayon ang laro ng mga global na `Vector4` array na may tig-255 entry. Puwede itong basahin ng kahit anong shader.
+
+```hlsl
+float4 _CVR_PlayerRootPositions[255];
+float4 _CVR_PlayerHipPositions[255];
+float4 _CVR_PlayerHeadPositions[255];
+float4 _CVR_PlayerLeftHandPositions[255];
+float4 _CVR_PlayerRightHandPositions[255];
+float4 _CVR_PlayerChestPositions[255];
+float4 _CVR_PlayerLeftFootPositions[255];
+float4 _CVR_PlayerRightFootPositions[255];
+```
+
+Kung nagpo-port ka ng lumang shader, tandaan ang prefix na `_CVR_`. Wala ito sa mga dating default na pangalan ng property.
+
+:::note[Coming in public-nightly]
+Simula sa build 27075534 (2026-12-02), zero ang XYZ ng mga entry para sa dibdib, kamay at paa ng mga remote na manlalaro. Nasa `w` pa rin ang value ng galaw ng kamay sa mga entry ng kamay. Kung nakikita ang remote na avatar, kinukuha ang entry ng ulo sa pamamagitan ng pag-angat ng posisyon ng root sa sarili nitong axis nang katumbas ng taas ng mata mula sa network. Ang entry ng balakang ay galing naman sa pose mula sa network sa halip na sa bone ng balakang na nire-render. Kapag na-disable ng laro ang isang remote na avatar, ang entry lang ng root ang may posisyon at zero ang sa ulo at balakang. Origin ang mababasa ng shader para sa mga kamay at paa ng remote na avatar.
+:::
+
+## Source
+
+Ang code ay nasa `ABI.CCK.Components.PlayerMaterialParser` at `ABI_RC.Systems.PlayerParser.BetterPlayerShaderPositionsProvider` sa `Assembly-CSharp.dll`.

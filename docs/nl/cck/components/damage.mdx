@@ -1,0 +1,55 @@
+---
+title: "Damage"
+description: "Laat een collider of deeltjessysteem schade toebrengen voor het Combat System, met schadefactoren, afname op afstand en schade over tijd."
+tags: [cck, components, gameplay, combat]
+source: "ABI.CCK.Components.Damage (Assembly-CSharp.dll)"
+sourceHash: "635423b43261"
+---
+
+Met `Damage` laat je een triggercollider, een deeltjessysteem met botsingen of een [CVR Damage Raycaster](cvr-damage-raycaster) schade toebrengen. Die laatste heeft de component nodig. Daarmee kun je spelers in het [Combat System](combat-system) en objecten met [Object Health](object-health) schade toebrengen als je ze raakt.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Velden
+
+| Naam | Type | Standaard | Beschrijving |
+|------|------|-----------|--------------|
+| `damageType` | `DamageType` | `Stack` | Bepaalt waar de schade terechtkomt. Zie de tabel hieronder. |
+| `damageAmount` | `float` | `10` | Schade die eenmaal bij contact wordt toegebracht. Een negatieve waarde geneest. |
+| `damageOverTimeAmount` | `float` | `0` | Schade per seconde. |
+| `damageOverTimeDuration` | `float` | `0` | Aantal seconden dat de schade over tijd na contact doorloopt. |
+| `damageOverTimeContact` | `bool` | `false` | Past ook elk frame schade over tijd toe zolang de trigger contact houdt. |
+| `healthMultiplier` | `float` | `1` | Factor voor schade aan gezondheid. |
+| `armorMultiplier` | `float` | `1` | Factor voor schade aan pantser. |
+| `shieldMultiplier` | `float` | `1` | Factor voor schade aan het schild. |
+| `enableFalloff` | `bool` | `false` | Vermindert de schade naarmate de afstand toeneemt. |
+| `falloffDistance` | `float` | `5` | Afstand waarop de afnamecurve haar eindpunt bereikt. |
+| `falloffCurve` | `AnimationCurve` | lineair van 1 naar 0 | Schadefactor die de curve geeft bij `distance / falloffDistance`. |
+| `falloffEffectDamageOverTime` | `bool` | `false` | Past de afname op afstand ook toe op schade over tijd. |
+
+### Schadetypen
+
+| Waarde | Effect |
+|--------|--------|
+| `Stack` (0) | Treft eerst het schild, dan het pantser en daarna de gezondheid, elk met een eigen schadefactor. |
+| `Shield` (1) | Alleen het schild. |
+| `Armor` (2) | Alleen het pantser. |
+| `Health` (3) | Alleen de gezondheid. |
+
+## Gedrag
+
+De component `Damage` levert de gegevens voor de schade. De ontvangende `Health`-component (van het Combat System of een Object Health) zoekt met `GetComponentInParent` vanaf de andere collider of het andere deeltjessysteem naar `Damage` en past de schade toe.
+
+| Gebeurtenis | Effect |
+|-------------|--------|
+| Begin van triggercontact | Brengt eenmaal `damageAmount` toe en start schade over tijd gedurende `damageOverTimeDuration` seconden als `damageOverTimeAmount` ongelijk is aan nul. |
+| Aanhoudend triggercontact | Als `damageOverTimeContact` aanstaat, brengt het spel elk frame `damageOverTimeAmount * deltaTime` toe. |
+| Botsing met een deeltje | Deeltjes die de ontvanger raken, brengen schade toe op het botsingspunt. |
+
+Om de afname op afstand te berekenen meet het spel de afstand tussen de schadebron en de ontvanger, met `falloffDistance` als bovengrens. Als het Combat System de ontvanger is, gebruikt het spel de positie van de lokale speler.
+
+Spelers en objecten die al zijn uitgeschakeld, krijgen geen schade. In het Combat System telt schade van spelers uit je eigen team alleen mee als schade aan teamgenoten aanstaat.
+
+## Zie ook
+
+Met een [Gun Controller](gun-controller) schiet je doorgaans projectielen af die deze component dragen. De code staat in `ABI.CCK.Components.Damage` en `ABI.CCK.Scripts.Health` in `Assembly-CSharp.dll`.

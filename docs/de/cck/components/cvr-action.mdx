@@ -1,0 +1,29 @@
+---
+title: "CVR Action"
+description: "Veraltete Komponente mit einem Namen und einer Liste von Zielobjekten. Sie wurde im Client nie implementiert."
+source: "ABI.CCK.Components.CVRAction (Assembly-CSharp.dll)"
+sourceHash: "28b86a933df7"
+---
+
+`CVRAction` ist ein veralteter Platzhalter für einen Namen und eine Liste von GameObjects. Die Komponente hatte im Client nie eine Funktion. Wenn Spieler eine Aktion auslösen sollen, verwende [CVR Interactable](cvr-interactable).
+
+<Badge text="Not whitelisted" variant="caution" /> <Badge text="Deprecated" variant="caution" />
+
+## Status
+
+Das CCK markiert die Klasse mit `[CVRComponent(ComponentStatus.Deprecated)]` als veraltet und blendet sie mit `[AddComponentMenu("/")]` im Menü Add Component aus. Ein Kommentar zu diesem Attribut hält fest, dass die Komponente nie in den Client aufgenommen wurde. Sie fehlt auch in der Positivliste des Inhaltsfilters und bleibt deshalb zur Laufzeit ohne Wirkung. Das CCK enthält sie weiterhin, damit sich alte Prefabs laden lassen.
+
+## Felder
+
+| Name | Typ | Beschreibung |
+|------|-----|--------------|
+| `actionName` | `string` | Frei wählbarer Name (unter Meta). |
+| `actionObjects` | `GameObject[]` | GameObjects, auf die die Aktion zielt (unter Objects). |
+
+## Siehe auch
+
+Siehe [CVR Interactable](cvr-interactable).
+
+## Quelle
+
+`ABI.CCK.Components.CVRAction` in `Assembly-CSharp.dll`.

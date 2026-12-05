@@ -1,0 +1,70 @@
+---
+title: "CVR Wheel Controller"
+description: "Kinokontrol ang isang WheelCollider at itinutugma rito ang mga transform ng modelo ng gulong, axle at contact point."
+tags: [cck, components, vehicles, physics]
+source: "ABI.CCK.Components.CVRWheelController (Assembly-CSharp.dll)"
+sourceHash: "b8e044bab300"
+---
+
+Ilagay ang Wheel Controller sa parehong GameObject ng `WheelCollider` na kailangan nito. Ipinapasa nito sa collider ang motor torque, brake torque at anggulo ng pagliko. Pagkatapos, itinutugma nito ang modelo ng gulong, axle at contact point sa collider. Karaniwan, [CVR Wheel Hub Controller](cvr-wheel-hub-controller) ang nagtatakda ng mga value na ito para sa lahat ng gulong na hawak nito.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Kontrol
+
+Kapag nag-assign ka ng Wheel Hub Controller, ito ang namamahala sa mga value na ito.
+
+| Pangalan | Type | Default | Paglalarawan |
+| --- | --- | --- | --- |
+| `motorTorque` | `float` | `0` | Isinusulat sa `WheelCollider.motorTorque`. |
+| `brakeTorque` | `float` | `0` | Isinusulat sa `WheelCollider.brakeTorque`. |
+| `steerAngle` | `float` | `0` | Anggulo sa degrees na isinusulat sa `WheelCollider.steerAngle`. |
+| `applyMinimalHoldingTorque` | `bool` | `false` | Kapag halos zero ang motor torque, itaas ang brake torque sa hindi bababa sa `1` para hindi gumalaw ang gulong. |
+| `stopTorqueInMidAir` | `bool` | `false` | Sa preview lang ng CCK editor. Walang motor torque habang nakaangat ang gulong. Walang ganitong field sa build ng laro, kaya wala itong epekto sa laro. |
+
+## Mga nakakabit na transform para sa display
+
+| Pangalan | Type | Paglalarawan |
+| --- | --- | --- |
+| `viewModel` | `Transform` | Modelo ng gulong. Kinukuha nito ang posisyon at rotation ng gulong sa world space. |
+| `viewModelRotationOffset` | `Vector3` | Dagdag na Euler offset para maitama ang orientation ng modelo. |
+| `axle` | `Transform` | Posisyon lang ng gulong ang kinukuha nito. |
+| `contactPoint` | `Transform` | Inilalagay kung saan sumasayad sa lupa ang gulong, o sa posisyon ng gulong kapag nasa ere ito. |
+
+## Mga setting para sa wheel hub
+
+Binabasa ng hub ang mga setting na ito. Wala silang direktang epekto sa gulong.
+
+| Pangalan | Type | Default | Paglalarawan |
+| --- | --- | --- | --- |
+| `isSteerable` | `bool` | `false` | Puwedeng iliko ng hub ang gulong na ito. |
+| `steerMultiplier` | `float` | `1` | Multiplier ng anggulo ng pagliko mula sa hub. Gumamit ng negatibong value para lumiko sa kabaligtarang direksiyon, gaya ng sa axle sa likod. |
+| `isMotorized` | `bool` | `false` | Nagpapadala ang hub ng motor torque sa gulong na ito. |
+| `isBraking` | `bool` | `false` | Nagpapadala ang hub ng brake torque sa gulong na ito. |
+| `isOnLeftSide` | `bool` | `false` | Minamarkahang nasa kaliwang bahagi ang gulong para sa skid steering. |
+| `sidewaysFriction` | `float` | `1` | Stiffness ng sideways friction sa normal na pagmamaneho. |
+| `skidSteerSidewaysFriction` | `float` | `0.2` | Stiffness ng sideways friction kapag mas mababa ang bilis sa threshold ng hub para sa mabagal na skid steering. |
+
+Sa runtime, pinapanatili rin ng laro ang reference na `managingHub`. Ang hub ang nagtatakda nito.
+
+## Paano ito gumagana
+
+Sa bawat physics step, kinokopya ang mga value sa `WheelCollider`. Sumusunod sa physics rate ang bilang ng substep ng sasakyan. Humigit-kumulang 250 substep kada segundo ito, na nililimitahan sa 1 hanggang 20 kada step.
+
+Sa bawat frame, sumusunod ang mga transform para sa display sa pose ng gulong maliban kung kinematic ang Rigidbody ng hub na namamahala rito. Sa ganoong paraan, napapanatili ang animation ng sasakyan. Kapag naka-on ang mga runtime gizmo, iginuguhit din ng laro ang gulong na may mga label para sa motor, preno, anggulo, RPM at kung nakasayad ito sa surface.
+
+## Mga method at property
+
+| Miyembro | Paglalarawan |
+| --- | --- |
+| `IsGrounded()` | `true` habang nakasayad ang gulong sa isang surface. |
+| `GetRPM()` | Kasalukuyang RPM ng gulong. |
+| `sidewaysFrictionStiffness` | Property na nagbabasa o nagtatakda ng stiffness ng sideways friction ng WheelCollider. |
+
+## Kaugnay na mga page
+
+Tingnan ang [CVR Wheel Hub Controller](cvr-wheel-hub-controller) at [CVR Parameter Stream](cvr-parameter-stream).
+
+## Pinagmulan
+
+Ang component ay `ABI.CCK.Components.CVRWheelController` sa `Assembly-CSharp.dll`.

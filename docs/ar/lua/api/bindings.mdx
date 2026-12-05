@@ -1,0 +1,115 @@
+---
+title: "دليل الربط"
+description: "كيف تغلّف ChilloutVR أنواع .NET لاستخدامها من Lua، وما الأنواع المتاحة في وحدات _CVRSpecial وSystem وCVR وTextMeshPro، وكيف تبحث عن المكوّنات بالدوال المشتركة."
+tags: [lua, api, bindings, reference]
+source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
+sourceHash: "11b2091a008b"
+---
+
+لا تستطيع Lua استخدام نوع من .NET إلا إذا كان له صنف مغلّف مولّد وسجّلته إحدى الوحدات. تسجّل اللعبة `_CVRSpecial` لكل نص برمجي، وتسجّل `System` و`UnityEngine` و`UnityEngine.AI` و`UnityEngine.UI` و`CVR` و`CVR.CCK` و`TextMeshPro` و`RCC` عند تحميلها باستدعاء `require()`. إذا لم تجد نوعًا في أي وحدة، فلن تستطيع استخدامه من Lua.
+
+تتوزّع قوائم الوحدات على ثلاث صفحات. تجد هنا طريقة عمل الأصناف المغلّفة، ووحدات `_CVRSpecial` و`System` و`CVR` و`TextMeshPro`، والدوال المساعدة للمكوّنات، ووحدة `CVR.Network` التي أُزيلت. تجد `UnityEngine` و`UnityEngine.AI` و`UnityEngine.UI` في [ربط UnityEngine](./bindings-unityengine)، و`CVR.CCK` و`RCC` في [ربط CCK وRCC](./bindings-cck).
+
+## كيف تعمل الأصناف المغلّفة
+
+يحتوي صنف كل وحدة، مثل `ABI.Scripting.CVRSTL.Common.Modules.UnityEngineLuaModule` في `Assembly-CSharp.dll`، على مجموعة `RegisteredTypes`. ولكل نوع مسجّل ما يصل إلى ثلاثة أصناف مغلّفة.
+
+| الصنف المغلّف | الغرض |
+| --- | --- |
+| `_LUAINSTANCE_Scripted<Name>` | صنف مغلّف لكل مثيل. تستخدمه مع القيم التي تستدعي دوال عليها. |
+| `_LUASTATIC_Scripted<Name>` | واجهة الأعضاء على مستوى النوع. تصل إليها بصيغة `Module.Name.StaticMember` بعد استدعاء `require`. |
+| `_LUASTRUCT_Scripted<Name>` | أصناف مغلّفة لأنواع القيم في Unity، مثل بنيتَي `Vector3` و`Bounds`. تُمرّر بالقيمة. |
+
+عند قراءة خاصية أو ضبطها أو استدعاء دالة على صنف مغلّف، تستدعي اللعبة `CheckIfCanAccessProperty` أو `CheckIfCanAccessMethod` أولًا. توضّح صفحة [السياق والأذونات](./context-and-permissions) كيف تقيّد هذه الفحوص صلاحية الوصول. إذا أردت معرفة ما إذا كان بإمكانك استدعاء عضو على نوع معيّن من Lua، فارجع إلى الصنف المغلّف. إذا لم يوفّر الصنف العضو، فلن تصل إليه من Lua، حتى لو كان موجودًا في Unity.
+
+تلخّص القوائم في هذه الصفحات الأعضاء التي تحتاجها معظم النصوص البرمجية. وللاطّلاع على جميع صيغ التحميل الزائد، ارجع إلى الصنف المغلّف.
+
+## `_CVRSpecial` (تُحمّل دائمًا)
+
+يسجّل `LuaScriptFactory.ForLuaBehaviour` هذه الوحدة لكل نص برمجي ويتيح كائنات الواجهة البرمجية على هيئة [متغيّرات عمومية](./globals)، لذا لا تحتاج إلى استدعاء `require` لتحميلها.
+
+| النوع المغلّف | الغرض | الصفحة |
+| --- | --- | --- |
+| `ABI_RC.API.PlayerAPI` | `LocalPlayer`, `AllPlayers`, `RemotePlayers`, `PlayerCount`, `FindPlayerByUserId`, `FindPlayerByUsername`, `GetClosestPlayer`, `IsFriendsWith`. | [PlayerAPI](./player-api) |
+| `ABI_RC.API.Player` | لاعب واحد، محلي أو بعيد. يشمل هويته ومعاملاته الأساسية ومواضعه وحركته وانتقاله الآني وطيرانه وأوزان الحركة العكسية (IK) وصورة ملفه الشخصي. | [PlayerAPI](./player-api#player) |
+| `ABI_RC.API.Player.CoreParameters` | قيم Animator الأساسية للقراءة فقط (`Player.Core`). | [PlayerAPI](./player-api#core-parameters) |
+| `ABI_RC.API.AvatarAPI` | `LocalAvatar`, `CurrentAvatar`. | [AvatarAPI](./avatar-api) |
+| `ABI_RC.API.Avatar` | شخصية افتراضية واحدة. يشمل معرّفها واللاعب الذي يرتديها وطولها وعظامها ومعاملات Animator وصورتها. | [AvatarAPI](./avatar-api#avatar) |
+| `ABI_RC.API.InstancesAPI` | `InstanceID`, `InstanceName`, `InstancePrivacy`, `IsConnected`, `IsHomeInstance`, `Ping`. | [InstancesAPI](./instances-api) |
+| `ABI_RC.API.SpawnableAPI` | `AllSpawnables`, `MySpawnables`, `OthersSpawnables`. | [SpawnableAPI](./spawnable-api) |
+| `ABI_RC.API.Spawnable` | عنصر واحد قابل للاستدعاء. يشمل معرّفاته واللاعب الذي استدعاه وكائنه الجذري وصورته. | [SpawnableAPI](./spawnable-api#spawnable) |
+| `ABI_RC.API.WorldAPI` | `CurrentWorld`. | [WorldAPI](./world-api) |
+| `ABI_RC.API.World` | `WorldID` وصورة العالم. | [WorldAPI](./world-api#world) |
+| `ABI_RC.API.DebugAPI` | `RuntimeGizmos`. | [DebugAPI](./debug-api) |
+| `ABI_RC.API.RuntimeGizmosAPI` | علامات مرئية على هيئة خطوط وأسهم وأشكال وCollider ومجسّمات شبكية ونصوص. | [DebugAPI](./debug-api#runtimegizmos) |
+| `ABI_RC.Scripting.Persistence.PersistenceCollection` | المتغيّر العمومي `Storage`. يوفّر `Public` و`Private` و`GetPublicStorage`. | [Storage](./storage) |
+| `ABI_RC.Scripting.Persistence.BasePersistentStorage` | الصنف الأساسي المشترك لمخازن البيانات. | [Storage](./storage#bin-members) |
+| `ABI_RC.Scripting.Persistence.PublicPersistentStorage` | مخزن عام بصيغة JSON غير مشفّرة، يستطيع المحتوى الآخر قراءته. | [Storage](./storage#public-bin) |
+| `ABI_RC.Scripting.Persistence.PrivatePersistentStorage` | مخزن خاص مشفّر، يقتصر الوصول إليه على المالك. | [Storage](./storage#private-bin) |
+| `ABI_RC.Scripting.Persistence.PublicPersistentStorageReadonly` | واجهة للقراءة فقط للمخزن العام التابع لأصل آخر. | [Storage](./storage#read-only-public-bin) |
+
+## `System`
+
+```lua
+System = require("System")
+```
+
+| النوع المغلّف | الوصف |
+| --- | --- |
+| `System.ValueType` | الصنف الأساسي لأنواع القيم في .NET. يتيح تسجيله تمرير بُنى Unity إلى Lua وإعادتها منها. لا يوفّر أعضاء خاصة به. |
+
+## `CVR`
+
+```lua
+CVR = require("CVR")
+```
+
+| النوع المغلّف | الوصف |
+| --- | --- |
+| `ABI_RC.Core.InteractionSystem.ControllerRay` | شعاع تفاعل من أداة تحكّم أو من وضع سطح المكتب. يتيح بيانات موضعه ودورانه ومقياسه واتجاهه وشعاع اليد الأخرى وأعضاء المكوّن المعتادة. |
+| `ABI_RC.Core.CVRLayers` | فهارس الطبقات على مستوى النوع التي تستخدمها CVR، ومنها `CVR.CVRLayers.PlayerNetwork` و`PlayerLocal` و`MirrorReflection` و`UI` والطبقات من `CVRContent1` إلى `CVRContent16`. ادمجها باستخدام `bit32.lshift` لتكوين أقنعة طبقات. |
+
+تتيح الوحدة أيضًا تعدادين مباشرةً.
+
+| التعداد | القيم |
+| --- | --- |
+| `CVR.CVRContentType` | `Avatar` و`World` و`Spawnable`. يستخدمها `Storage.GetPublicStorage`. |
+| `CVR.CVRHand` | اليد التي صدر منها التفاعل. |
+
+## `TextMeshPro`
+
+```lua
+TMP = require("TextMeshPro")
+```
+
+| النوع المغلّف | الوصف |
+| --- | --- |
+| `TMP_Text` | الصنف الأساسي للنص. يوفّر `text` و`fontSize` و`fontStyle` و`color` و`alignment` وخصائص التباعد و`richText` و`maxVisibleCharacters` و`maxVisibleWords` و`maxVisibleLines` و`pageToDisplay` و`margin` و`textInfo` والمقاسات المفضّلة والمقاسات بعد التصيير و`ForceMeshUpdate` و`SetText`. |
+| `TMPro.TextMeshPro` | مكوّن نص يعمل بإحداثيات العالم. يرث الأعضاء المذكورين أعلاه. |
+| `TextMeshProUGUI` | مكوّن نص في uGUI. يرث الأعضاء المذكورين أعلاه. |
+
+لم تعد `SetText(string)` تقبل العلم `syncTextInputBox`. تتيح لك صيغ التحميل الزائد الأخرى تنسيق ما يصل إلى ثمانية أعداد ضمن النص، أو تمرير `StringBuilder` أو مصفوفة محارف.
+
+## الدوال المساعدة للمكوّنات
+
+يحصل كل صنف مغلّف لـ `Component` أو `GameObject` على دوال للبحث عن المكوّنات بحسب أسمائها النصية من `ABI.Scripting.CVRSTL.StaticOverrides.ComponentHelpers` في `Assembly-CSharp.dll`. مرّر اسم النوع الكامل، مثل `"UnityEngine.Transform"` أو `"TMPro.TextMeshPro"`.
+
+| الدالة | القيمة المُرجعة |
+| --- | --- |
+| `GetComponent(typeName)` | أول مكوّن من ذلك النوع، أو `nil`. |
+| `GetComponentInChildren(typeName, includeInactive)` | أول مكوّن مطابق على الكائن أو كائناته الفرعية. |
+| `GetComponentInParent(typeName, includeInactive)` | أول مكوّن مطابق على الكائن أو أحد كائناته الأصل. |
+| `GetComponents(typeName)` | مصفوفة من المكوّنات المغلّفة. |
+| `GetComponentsInChildren(typeName, includeInactive)` | مصفوفة بالمكوّنات المطابقة على الكائن وكائناته الفرعية. |
+| `GetComponentsInParent(typeName, includeInactive)` | مصفوفة بالمكوّنات المطابقة على الكائن وكائناته الأصل. |
+| `TryGetComponent(typeName)` | `true` والمكوّن عند العثور عليه، أو `false` و`nil` عند غيابه. |
+
+المعامل `includeInactive` اختياري وقيمته الافتراضية `false`. إذا تعذّر التعرّف على اسم النوع، تسجّل الدالة تحذيرًا في سجل النص البرمجي وتُرجع `nil` أو مصفوفة فارغة. تجد أمثلة في [الوصول إلى المكوّنات](../recipes/getting-components).
+
+## `CVR.Network` (أُزيلت)
+
+كانت البنى السابقة من اللعبة تتضمّن وحدة `CVR.Network` التي توفّر `IncomingScriptNetworkMessage` و`OutgoingScriptNetworkMessage` و`SubscribeToScriptMessages`. في البنية الحالية لا تسجّل الوحدة أي نوع، ويُرجع `require("CVR.Network")` القيمة `nil`، لذا لا تتوفّر أي واجهة للشبكة من Lua.
+
+## صفحات ذات صلة
+
+تسرد صفحة [الأسماء العمومية](./globals) ما يتوفّر دون استدعاء `require`، وتوضّح صفحة [السياق والأذونات](./context-and-permissions) كيف تتحقّق اللعبة من صلاحية الوصول إلى كل عضو، وتسرد صفحة [الأحداث](./events) أحداث Unity وCVR التي تصل إلى نصك البرمجي.

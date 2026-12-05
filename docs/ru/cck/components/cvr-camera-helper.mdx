@@ -1,0 +1,46 @@
+---
+title: "CVR Camera Helper"
+description: "Добавляет камере переключение шейдеров замены и сохранение снимков экрана не чаще одного раза в секунду."
+source: "ABI.CCK.Components.CVRCameraHelper (Assembly-CSharp.dll)"
+sourceHash: "a0519e30fce9"
+---
+
+CVR Camera Helper позволяет камере рисовать с шейдером замены и сохранять снимки экрана из её текстуры рендеринга в галерею. Компонент рассчитан на ручные камеры. Сохранение работает, только пока локальный игрок держит предмет, на котором установлена камера.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Поля
+
+| Поле | Тип | По умолчанию | Описание |
+|------------------------|----------------|---------|-------------|
+| `cam` | `Camera` | | Камера для отрисовки и снимков экрана. Обязательное поле. |
+| `setAsMirroringCamera` | `bool` | `false` | Помечает камеру как камеру для зеркала. Код класса не читает это поле. |
+| `replacementShaders` | `List<Shader>` | пустой список | Шейдеры замены, которые можно выбирать через `selectedShader`. |
+| `selectedShader` | `int` | `-1` | Индекс в списке `replacementShaders`. Значение `-1` возвращает камере её собственные шейдеры. |
+
+## Методы
+
+| Метод | Описание |
+|-------------------------------------------|-------------|
+| `TakeScreenshot()` | Сохраняет `cam.targetTexture` через `CVRPlatformGalleryHelper.TakePicture` и показывает сообщение «Taking screenshot» на HUD. Метод доступен из скриптов (`AvailableToScripting`, на клиенте, область доступа self). |
+| `AnimEventTakeScreenshot(AnimationEvent)` | Метод для вызова из события анимации. Возможность выполнения проверяет `AnimationEventsHelper.CanExecute`. |
+
+## Поведение
+
+`TakeScreenshot()` делает снимок, только если выполнены все три условия.
+
+1. Поле `cam` назначено и у камеры есть `targetTexture`.
+2. С последнего снимка прошла хотя бы одна секунда. Таймер растёт в `Update` и сбрасывается при съёмке.
+3. На этом GameObject или одном из родительских объектов есть `CVRPickupObject` (компонент ищет его один раз в `Start`), и локальный игрок держит этот предмет.
+
+При каждом `Update` компонент применяет `replacementShaders[selectedShader]` через `SetReplacementShader`, если индекс допустим, или вызывает `ResetReplacementShader`, если `selectedShader` равен `-1`.
+
+Эта логика работает в игре. В версии класса из CCK есть только поля и пустой метод `TakeScreenshot()`.
+
+## См. также
+
+См. [CVR Mirror](cvr-mirror), [CVR Skybox Manipulator](cvr-skybox-manipulator) и [CVR Pickup Object](cvr-pickup-object).
+
+## Исходный код
+
+`ABI.CCK.Components.CVRCameraHelper` в `Assembly-CSharp.dll`.

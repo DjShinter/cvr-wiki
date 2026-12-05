@@ -1,0 +1,45 @@
+---
+title: "CVR Haptic Area Chest"
+description: "Nagtatakda ng 40 haptic point sa dibdib para paganahin ang bHaptics TactSuit X40 kapag may contact o haptic zone."
+tags: [cck, components, haptics, avatars]
+source: "ABI.CCK.Components.CVRHapticAreaChest (Assembly-CSharp.dll)"
+sourceHash: "ad129d46a8f0"
+---
+
+Ang Haptic Area Chest ay box sa dibdib ng avatar mo na may 40 haptic point, 20 sa harap at 20 sa likod, na nakaayos ayon sa bHaptics TactSuit X40. Kapag dumampi ang mga collider o [CVR Haptic Zones](cvr-haptic-zone) sa box, manginginig ang mga katumbas na motor.
+
+<Badge text="Whitelisted: Local avatar, Worlds" variant="success" />
+
+Katumbas ng bawat isa sa 40 point ang isang motor ng [bHaptics TactSuit X40](https://www.bhaptics.com/tactsuit/tactsuit-x40). Gagana lang ang haptics kapag naka-enable ang bHaptics sa settings ng manlalaro, na may magkahiwalay na toggle para sa VR at desktop. Puwede kang magsimula sa mga 20% na intensity sa bHaptics software.
+
+## Mga field
+
+| Field | Uri | Default | Paglalarawan |
+|------------------|-------------|----------------------|-------------|
+| `chestAreaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Sukat ng box sa dibdib sa mga lokal na unit. Kapag may axis na `0` o mas mababa, walang ginagawa ang component sa laro. |
+| `HapticPoints40` | `Vector3[]` | nakapirming layout | Nakatago. Mga normalized na posisyon ng 40 point na nakaayos sa 4 × 5 na grid sa harap (`z = 1`) at isa pa sa likod (`z = -1`). Isini-scale ang mga ito ayon sa kalahati ng `chestAreaSize`. |
+| `selectedPoint` | `int` | `-1` | Nakatago. Tinatandaan kung aling point ang nakapili sa editor. |
+
+:::note[Component location]
+Ilagay ang component na ito sa sarili nitong GameObject sa ilalim ng chest bone. Sa ganitong paraan, maipupuwesto, maiikot at mai-scale mo ang box para magkasya sa katawan ng avatar.
+:::
+
+## Paano ito gumagana
+
+Sa `Start`, kung valid ang sukat, nagdadagdag ang component ng trigger na `BoxCollider` na may sukat na 110% × 110% × 120% ng `chestAreaSize`. Nagdadagdag din ito ng kinematic na `Rigidbody` na walang gravity para makatanggap ng mga trigger event.
+
+Habang nasa loob ng box ang isang collider (`OnTriggerStay`), nilalaktawan ang mga collider sa layer na `PlayerLocal` (8) at `PlayerClone` (9). Sa mga uri ng collider, box, sphere, capsule at convex mesh lang ang kasama. Nilalaktawan din ang mga object na may `PuppetMaster`, [CVR Interactable](cvr-interactable) o [CVR Pointer](cvr-pointer) na type na `mouth`.
+
+Para sa ordinaryong collider, inihahambing ang pinakamalapit na point sa collider sa bawat point sa dibdib. Ang mga point na malapit sa contact ay binibigyan ng value batay sa distansya, na minumultiply sa lokal na intensity na `0.2`. Kapag naka-enable ang on-stay event ng [CVR Haptic Zone](cvr-haptic-zone), itinatakda sa on-stay intensity ng zone ang bawat point sa dibdib na nasa loob ng collider nito. Puwede itong mangyari nang tuloy-tuloy o depende sa tsansa sa bawat tick sa random mode.
+
+Kung naka-enable ang on-enter o on-exit event ng haptic zone, itinatakda ng zone ang lahat ng 40 point sa katumbas na intensity sa pagpasok o paglabas. Nagti-trigger din sa pagpasok ang on-stay event na may timing na `once`.
+
+Sa bawat `FixedUpdate`, bumababa nang `0.05` ang value ng bawat point hanggang umabot sa zero. Ipinapadala ng coroutine ang mga kasalukuyang value sa bHaptics SDK kada 50 ms bilang dalawang pattern, isa para sa harap ng vest at isa para sa likod.
+
+## Mga kaugnay na page
+
+Tingnan ang [CVR Haptic Zone](cvr-haptic-zone) at [CVR Avatar](cvr-avatar).
+
+## Pinagmulan
+
+`ABI.CCK.Components.CVRHapticAreaChest` sa `Assembly-CSharp.dll`.

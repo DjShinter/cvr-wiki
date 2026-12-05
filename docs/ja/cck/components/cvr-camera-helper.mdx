@@ -1,0 +1,46 @@
+---
+title: "CVR Camera Helper"
+description: "置換シェーダーを切り替えたり、スクリーンショットを 1 秒に 1 枚まで保存したりできるカメラ用コンポーネントです。"
+source: "ABI.CCK.Components.CVRCameraHelper (Assembly-CSharp.dll)"
+sourceHash: "a0519e30fce9"
+---
+
+CVR Camera Helper は、カメラに置換シェーダーを適用し、そのレンダーテクスチャをスクリーンショットとしてギャラリーに保存できるコンポーネントです。手持ちカメラ向けの機能で、保存できるのはローカルプレイヤーが親のピックアップを持っている間だけです。
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## フィールド
+
+| 名前                   | 型           | 既定値 | 説明 |
+|------------------------|----------------|---------|-------------|
+| `cam`                  | `Camera`       |         | 描画とスクリーンショットに使う Camera です。設定は必須です。 |
+| `setAsMirroringCamera` | `bool`         | `false` | ミラー用カメラであることを示すフラグです。クラス内で参照される箇所はありません。 |
+| `replacementShaders`   | `List<Shader>` | 空   | `selectedShader` を介して切り替えられるシェーダーです。 |
+| `selectedShader`       | `int`          | `-1`    | `replacementShaders` のインデックスです。`-1` にすると、カメラは本来のシェーダーに戻ります。 |
+
+## メソッド
+
+| 名前                                      | 説明 |
+|-------------------------------------------|-------------|
+| `TakeScreenshot()`                        | `cam.targetTexture` を `CVRPlatformGalleryHelper.TakePicture` で保存し、HUD に「Taking screenshot」と表示します。スクリプトから呼び出せます（`AvailableToScripting`、クライアント側、self スコープ）。 |
+| `AnimEventTakeScreenshot(AnimationEvent)` | アニメーションイベントからの呼び出し口です。`AnimationEventsHelper.CanExecute` で実行可否を確認します。 |
+
+## 動作
+
+`TakeScreenshot()` が動作するには、次の 3 条件をすべて満たす必要があります。
+
+1. `cam` が割り当てられ、そこに `targetTexture` が設定されています。
+2. 前回の撮影から 1 秒以上経過しています。撮影間隔を測るタイマーは `Update` で加算され、撮影時にリセットされます。
+3. 同じゲームオブジェクトか親に `CVRPickupObject` があり（`Start` で一度だけ検索します）、ローカルプレイヤーがそれを持っています。
+
+毎回の `Update` で、インデックスが有効なら `SetReplacementShader` で `replacementShaders[selectedShader]` を適用します。`selectedShader` が `-1` の場合は `ResetReplacementShader` を呼び出します。
+
+これらの処理はすべてゲーム側で実装されています。CCK 版のクラスにはフィールドと空の `TakeScreenshot()` だけがあります。
+
+## 関連項目
+
+[CVR Mirror](cvr-mirror)、[CVR Skybox Manipulator](cvr-skybox-manipulator)、[CVR Pickup Object](cvr-pickup-object) を参照してください。
+
+## ソース
+
+`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRCameraHelper` です。

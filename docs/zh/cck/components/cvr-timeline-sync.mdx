@@ -1,0 +1,20 @@
+---
+title: "CVR Timeline Sync（时间轴同步）"
+description: "旧版时间轴同步组件，目前实现为空。CCK 隐藏了它，游戏加载内容时会将它移除。"
+source: "ABI.CCK.Components.CVRTimelineSync (Assembly-CSharp.dll)"
+sourceHash: "30a79c9e44f9"
+---
+
+CVR Timeline Sync 是 CCK 为了让旧场景仍能加载而保留的组件。它没有实际功能，游戏加载内容时会将它移除。
+
+<Badge text="Not whitelisted" variant="caution" />
+
+## 当前状态
+
+CCK 中的类没有字段，也没有标记为 `Deprecated`。它使用 `[AddComponentMenu("")]` 注册，因此不会出现在 Add Component 菜单中。游戏中的类只有一个空的 `Start` 方法。内容过滤器没有这个组件的规则，因此加载内容时会将它销毁。
+
+要同步状态，请使用 [CVR Object Sync](cvr-object-sync) 或编写脚本。
+
+## 源代码
+
+`Assembly-CSharp.dll` 中的 `ABI.CCK.Components.CVRTimelineSync`。

@@ -1,0 +1,35 @@
+---
+title: "CVR IK Hinge Limit"
+description: "Restrição de dobradiça para um osso de IK que limita a rotação a um único eixo."
+tags: [cck, components, ik]
+source: "ABI.CCK.Components.CVRIKHingeLimit (Assembly-CSharp.dll)"
+sourceHash: "e23214941849"
+---
+
+O CVR IK Hinge Limit permite que um osso gire em torno de um único eixo. Você também pode limitar essa rotação a um ângulo mínimo e um máximo. No jogo, o componente configura um `RotationLimitHinge` do Final IK no mesmo GameObject.
+
+<Badge text="Whitelisted: Props" variant="success" />
+
+## Campos
+
+| Nome | Tipo | Padrão | Descrição |
+|-------------------|-----------|-------------------|-------------|
+| `axis` | `Vector3` | `Vector3.forward` | Eixo local da dobradiça. |
+| `useLimits` | `bool` | `true` | Restringe a rotação da dobradiça ao intervalo entre `minAngle` e `maxAngle`. Quando desativado, a rotação continua restrita a um único eixo, com ângulo livre. |
+| `minAngle` | `float` | `-45` | Limite inferior em graus. |
+| `maxAngle` | `float` | `45` | Limite superior em graus. |
+| `displayRotation` | `float` | `0` | Usado apenas no CCK. Gira o gizmo do editor sem afetar a restrição. |
+
+## Comportamento
+
+Em `Awake`, o jogo adiciona um `RotationLimitHinge` do Final IK ao mesmo GameObject e copia `axis`, `useLimits`, `minAngle` e `maxAngle` para ele. O jogo volta a copiá-los a cada `LateUpdate`, então você pode animá-los.
+
+Com o objeto selecionado, o editor desenha o eixo, um setor circular ciano que indica a faixa permitida e uma linha branca para `displayRotation`.
+
+## Veja também
+
+Veja [CVR IK Angle Limit](cvr-ik-angle-limit) e [CVR Leg](cvr-leg).
+
+## Código-fonte
+
+`ABI.CCK.Components.CVRIKHingeLimit` em `Assembly-CSharp.dll`.

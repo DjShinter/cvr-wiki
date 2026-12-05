@@ -1,0 +1,115 @@
+---
+title: "Каталог привязок"
+description: "Как ChilloutVR создаёт обёртки типов .NET для Lua, какие типы есть в модулях _CVRSpecial, System, CVR и TextMeshPro и как искать компоненты."
+tags: [lua, api, bindings, reference]
+source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
+sourceHash: "11b2091a008b"
+---
+
+Тип .NET доступен из Lua, только если для него сгенерирована обёртка и её регистрирует один из модулей. `_CVRSpecial` регистрируется для каждого скрипта. Модули `System`, `UnityEngine`, `UnityEngine.AI`, `UnityEngine.UI`, `CVR`, `CVR.CCK`, `TextMeshPro` и `RCC` регистрируются при вызове `require()`. Если типа нет ни в одном модуле, использовать его из Lua нельзя.
+
+Каталог разбит на три страницы. Здесь описано, как работают обёртки, что есть в модулях `_CVRSpecial`, `System`, `CVR` и `TextMeshPro`, как искать компоненты и что стало с модулем `CVR.Network`. Модули `UnityEngine`, `UnityEngine.AI` и `UnityEngine.UI` описаны на странице [«Привязки UnityEngine»](./bindings-unityengine), а `CVR.CCK` и `RCC` на странице [«Привязки CCK и RCC»](./bindings-cck).
+
+## Как работают обёртки
+
+У каждого класса модуля, например `ABI.Scripting.CVRSTL.Common.Modules.UnityEngineLuaModule` в `Assembly-CSharp.dll`, есть набор `RegisteredTypes`. Для каждого зарегистрированного типа может быть до трёх классов-обёрток.
+
+| Обёртка | Назначение |
+| --- | --- |
+| `_LUAINSTANCE_Scripted<Name>` | Обёртка экземпляра. Через неё доступны методы, которые вы вызываете у конкретного объекта. |
+| `_LUASTATIC_Scripted<Name>` | Обёртка статических членов. Обращайтесь к ним через `Module.Name.StaticMember` после вызова `require`. |
+| `_LUASTRUCT_Scripted<Name>` | Обёртки типов значений для структур Unity, таких как `Vector3` и `Bounds`. Они передаются по значению. |
+
+При чтении или записи свойства и при вызове метода обёртка сначала вызывает `CheckIfCanAccessProperty` или `CheckIfCanAccessMethod`. Как эти проверки ограничивают доступ, объясняется на странице [«Контекст и разрешения»](./context-and-permissions). Чтобы выяснить, доступен ли конкретный член типа из Lua, сверяйтесь с классом-обёрткой. Из Lua доступны только те члены Unity, которые есть в обёртке.
+
+В таблицах перечислены члены типов, нужные большинству скриптов. Полный набор перегрузок смотрите в обёртках.
+
+## `_CVRSpecial` (загружается всегда)
+
+`LuaScriptFactory.ForLuaBehaviour` регистрирует этот модуль для каждого скрипта. Объекты API доступны как [глобальные имена](./globals), поэтому вызывать `require` для этого модуля не нужно.
+
+| Тип с обёрткой | Назначение | Страница |
+| --- | --- | --- |
+| `ABI_RC.API.PlayerAPI` | `LocalPlayer`, `AllPlayers`, `RemotePlayers`, `PlayerCount`, `FindPlayerByUserId`, `FindPlayerByUsername`, `GetClosestPlayer`, `IsFriendsWith`. | [PlayerAPI](./player-api) |
+| `ABI_RC.API.Player` | Локальный или удалённый игрок. Доступны сведения об игроке, основные параметры, положения, перемещение, телепортация, полёт, веса IK и изображение профиля. | [PlayerAPI](./player-api#player) |
+| `ABI_RC.API.Player.CoreParameters` | Основные параметры Animator (`Player.Core`), доступные только для чтения. | [PlayerAPI](./player-api#core-parameters) |
+| `ABI_RC.API.AvatarAPI` | `LocalAvatar`, `CurrentAvatar`. | [AvatarAPI](./avatar-api) |
+| `ABI_RC.API.Avatar` | Аватар. Доступны идентификатор, игрок, который его использует, рост, кости, параметры Animator и изображение. | [AvatarAPI](./avatar-api#avatar) |
+| `ABI_RC.API.InstancesAPI` | `InstanceID`, `InstanceName`, `InstancePrivacy`, `IsConnected`, `IsHomeInstance`, `Ping`. | [InstancesAPI](./instances-api) |
+| `ABI_RC.API.SpawnableAPI` | `AllSpawnables`, `MySpawnables`, `OthersSpawnables`. | [SpawnableAPI](./spawnable-api) |
+| `ABI_RC.API.Spawnable` | Предмет. Доступны идентификаторы, игрок, разместивший предмет, корневой объект и изображение. | [SpawnableAPI](./spawnable-api#spawnable) |
+| `ABI_RC.API.WorldAPI` | `CurrentWorld`. | [WorldAPI](./world-api) |
+| `ABI_RC.API.World` | `WorldID` и изображение мира. | [WorldAPI](./world-api#world) |
+| `ABI_RC.API.DebugAPI` | `RuntimeGizmos`. | [DebugAPI](./debug-api) |
+| `ABI_RC.API.RuntimeGizmosAPI` | Гизмо в виде линий, стрелок, фигур, коллайдеров, мешей и текста. | [DebugAPI](./debug-api#runtimegizmos) |
+| `ABI_RC.Scripting.Persistence.PersistenceCollection` | Глобальный объект `Storage` с членами `Public`, `Private` и `GetPublicStorage`. | [Хранилище](./storage) |
+| `ABI_RC.Scripting.Persistence.BasePersistentStorage` | Общий базовый класс хранилищ. | [Хранилище](./storage#bin-members) |
+| `ABI_RC.Scripting.Persistence.PublicPersistentStorage` | Открытое хранилище. Другой контент может читать данные в виде незашифрованного JSON. | [Хранилище](./storage#public-bin) |
+| `ABI_RC.Scripting.Persistence.PrivatePersistentStorage` | Закрытое хранилище. Данные зашифрованы и доступны только владельцу. | [Хранилище](./storage#private-bin) |
+| `ABI_RC.Scripting.Persistence.PublicPersistentStorageReadonly` | Доступ к открытому хранилищу другого ресурса только для чтения. | [Хранилище](./storage#read-only-public-bin) |
+
+## `System`
+
+```lua
+System = require("System")
+```
+
+| Тип с обёрткой | Краткое описание |
+| --- | --- |
+| `System.ValueType` | Базовый тип для типов значений .NET. Его регистрируют, чтобы структуры Unity можно было передать в Lua и вернуть обратно. Своих членов у этой обёртки нет. |
+
+## `CVR`
+
+```lua
+CVR = require("CVR")
+```
+
+| Тип с обёрткой | Краткое описание |
+| --- | --- |
+| `ABI_RC.Core.InteractionSystem.ControllerRay` | Луч взаимодействия для контроллера или режима без VR. Доступны его Transform, направление, луч другой руки и обычные члены компонента. |
+| `ABI_RC.Core.CVRLayers` | Статические индексы слоёв ChilloutVR, например `CVR.CVRLayers.PlayerNetwork`, `PlayerLocal`, `MirrorReflection`, `UI` и слоёв от `CVRContent1` до `CVRContent16`. Собирайте из них маски слоёв с помощью `bit32.lshift`. |
+
+Модуль также напрямую предоставляет два перечисления.
+
+| Перечисление | Значения |
+| --- | --- |
+| `CVR.CVRContentType` | `Avatar`, `World`, `Spawnable`. Используется в `Storage.GetPublicStorage`. |
+| `CVR.CVRHand` | Рука, которой игрок взаимодействует с объектом. |
+
+## `TextMeshPro`
+
+```lua
+TMP = require("TextMeshPro")
+```
+
+| Тип с обёрткой | Краткое описание |
+| --- | --- |
+| `TMP_Text` | Базовый класс текста. Доступны `text`, `fontSize`, `fontStyle`, `color`, `alignment`, свойства интервалов, `richText`, `maxVisibleCharacters`, `maxVisibleWords`, `maxVisibleLines`, `pageToDisplay`, `margin`, `textInfo`, предпочтительные и фактические размеры текста, `ForceMeshUpdate` и `SetText`. |
+| `TMPro.TextMeshPro` | Компонент текста в мировых координатах. Наследует все члены из строки выше. |
+| `TextMeshProUGUI` | Компонент текста для uGUI. Наследует все те же члены. |
+
+`SetText(string)` больше не принимает флаг `syncTextInputBox`. Остальные перегрузки позволяют вставить в текст до восьми чисел с форматированием либо передать `StringBuilder` или массив символов.
+
+## Поиск компонентов
+
+У каждой обёртки `Component` или `GameObject` есть методы поиска компонента по имени типа из `ABI.Scripting.CVRSTL.StaticOverrides.ComponentHelpers` в `Assembly-CSharp.dll`. Передайте полное имя типа, например `"UnityEngine.Transform"` или `"TMPro.TextMeshPro"`.
+
+| Метод | Что возвращает |
+| --- | --- |
+| `GetComponent(typeName)` | Первый компонент указанного типа или `nil`. |
+| `GetComponentInChildren(typeName, includeInactive)` | Первый подходящий компонент на самом объекте или в его дочерних объектах. |
+| `GetComponentInParent(typeName, includeInactive)` | Первый подходящий компонент на самом объекте или в его родительских объектах. |
+| `GetComponents(typeName)` | Массив обёрток компонентов. |
+| `GetComponentsInChildren(typeName, includeInactive)` | Массив подходящих компонентов на самом объекте и в его дочерних объектах. |
+| `GetComponentsInParent(typeName, includeInactive)` | Массив подходящих компонентов на самом объекте и в его родительских объектах. |
+| `TryGetComponent(typeName)` | `true` и компонент либо `false` и `nil`. |
+
+Аргумент `includeInactive` необязателен. Его значение по умолчанию равно `false`. Если по имени не удаётся найти тип, метод пишет предупреждение в журнал скрипта и возвращает `nil` или пустой массив. Примеры есть на странице [«Получение компонентов»](../recipes/getting-components).
+
+## `CVR.Network` (удалён)
+
+В прежних сборках игры был модуль `CVR.Network` с `IncomingScriptNetworkMessage`, `OutgoingScriptNetworkMessage` и `SubscribeToScriptMessages`. В текущей сборке модуль не регистрирует типы, а `require("CVR.Network")` возвращает `nil`. Сетевого API у Lua в ChilloutVR нет.
+
+## См. также
+
+На странице [«Глобальные имена»](./globals) перечислено, что доступно без `require`. На странице [«Контекст и разрешения»](./context-and-permissions) описаны проверки доступа к членам типов, а на странице [«События»](./events) перечислены события Unity и CVR, которые получает ваш скрипт.

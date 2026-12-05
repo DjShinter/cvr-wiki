@@ -1,0 +1,157 @@
+---
+title: "组件参考"
+description: "按用途查阅 CCK 4.0.3 中的所有 CVR 组件，了解每个组件可用于哪些内容，以及是否已弃用。"
+tags: [cck, components, reference]
+sourceHash: "fa88a4dfb204"
+---
+
+下表按用途列出 Content Creation Kit（CCK 4.0.3）中的所有组件，并链接到各组件的详细文档。「可用于」一栏依据游戏的内容过滤规则。如果某种内容不允许使用一个组件，游戏会在加载时移除它。因此，组件即使在编辑器中能正常工作，进游戏后也可能不起作用。
+
+<Aside type="tip" title="第一次配置内容？">
+如果你是第一次配置角色、世界或道具，请从对应的核心组件入手：`CVRAvatar`、`CVRWorld` 或 `CVRSpawnable`。对应的核心组件是必需的，并会引入其他所需的组件。
+</Aside>
+
+「可用于」一栏包括「角色」「本地角色」（仅限你当前使用的角色）、「道具」和「世界」。「不允许」表示游戏在加载时移除该组件，「仅限编辑器」表示 CCK 在构建时移除它。
+
+## 核心组件
+
+| 组件 | 可用于 | 用途 |
+| --- | --- | --- |
+| [CVR Avatar](cvr-avatar) | 角色根对象 | 在角色根对象上设置视点、语音位置、音素口型、眨眼和 Advanced Avatar Settings（AAS，高级角色设置）。 |
+| [CVR World](cvr-world) | 世界 | 在世界根对象上设置出生点、重生高度、参考摄像机和世界规则。 |
+| [CVR Spawnable](cvr-spawnable) | 道具根对象、世界 | 在道具根对象上设置同步值、需要同步变换的子对象和联网行为。 |
+| [CVR Asset Info](cvr-asset-info) | 角色、道具、世界 | 通过 GUID 将上传的内容与其记录关联。CCK 已将此组件标为弃用，但仍需要它。 |
+| [CVR Data Store](data-store) | 角色、道具、世界 | 在 Inspector 中配置带类型的键值数据，供运行时读取。 |
+| [CVR Builder Spawnable](cvr-builder-spawnable) | 不允许 | 已弃用的建造模式道具组件。 |
+| [CVR World Modifiers](cvr-world-modifiers) | 不允许 | 已隐藏的旧版组件，游戏不会加载它。 |
+
+## 交互
+
+| 组件 | 可用于 | 用途 |
+| --- | --- | --- |
+| [CVR Pointer](cvr-pointer) | 角色、道具、世界 | 用指针与触发器或可交互对象交互，也可用于接触检测。 |
+| [CVR Interactable](cvr-interactable) | 道具、世界 | 在抓取、碰撞、悬停、输入或计时等事件发生时执行指定动作。 |
+| [CVR Pickup Object](cvr-pickup-object) | 道具、世界 | 让对象可以被抓取，支持握持方式、防抢和吸附设置。 |
+| [CVR Attachment](cvr-attachment) | 道具、世界 | 将对象附着到骨骼、追踪器或吸附点。 |
+| [CVR Snapping Point](cvr-snapping-point) | 本地角色、道具、世界 | 供可拾取对象和附着物吸附的位置。 |
+| [CVR Content Placard](cvr-content-placard) | 世界 | 在世界内展示角色、道具、世界、群组或个人资料。此组件在 4.0.2 中加入。 |
+| [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) | 世界 | 已弃用，请使用 CVR Content Placard。 |
+| [Spawnable Pickup Marker](spawnable-pickup-marker) | 世界 | 已弃用，请使用 CVR Content Placard。 |
+| [CVR Portal Marker](cvr-portal-marker) | 世界 | 根据 GUID 生成通往另一个世界的传送门。 |
+| [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) | 道具、世界 | 控制输入框是否打开 CVR 键盘。 |
+| [CVR Canvas Wrapper](cvr-canvas-wrapper) | 道具、世界 | 为世界空间中的 UI 画布设置交互距离和碰撞体。 |
+
+## 动画与状态
+
+| 组件 | 可用于 | 用途 |
+| --- | --- | --- |
+| [CVR Animator Driver](cvr-animator-driver) | 角色、道具、世界 | 通过受动画控制的槽位写入最多 16 个 Animator 参数。 |
+| [CVR Parameter Stream](cvr-parameter-stream) | 本地角色、道具、世界 | 将游戏状态写入 Animator 参数、自定义浮点值或变量缓冲区。 |
+| [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) | 本地角色 | 在指针进入、停留或离开时更改角色参数。 |
+| [CVR Spawnable Trigger](cvr-spawnable-trigger) | 道具、世界 | 在触发器事件发生时更改道具的同步值。 |
+| [CVR Toggle State Trigger](cvr-toggle-state-trigger) | 本地角色 | 指针进入时，切换角色上相应开关的状态。 |
+| [CVR Advanced Avatar Settings Pointer](cvr-advanced-avatar-settings-pointer) | 角色、道具、世界 | CVR Pointer 的旧版子类，现已隐藏。 |
+| [CVR Toggle State Pointer](cvr-toggle-state-pointer) | 角色、道具、世界 | CVR Pointer 的旧版子类，现已隐藏。 |
+| [CVR Advanced Avatar Settings Trigger Helper](cvr-advanced-avatar-settings-trigger-helper) | 不允许 | 已弃用的辅助组件，内部为空。 |
+| [CVR Action](cvr-action) | 不允许 | 已弃用，从未实现。 |
+| [CVR Translatable](cvr-translatable) | 不允许 | 按语言替换文本、音频或对象。游戏会移除此组件。 |
+| [CVR Timeline Sync](cvr-timeline-sync) | 不允许 | 内部为空的旧版组件。 |
+
+## 脚本
+
+| 组件 | 可用于 | 用途 |
+| --- | --- | --- |
+| [CVR Lua Client Behaviour](cvr-lua-client-behaviour) | 角色、道具、世界 | 在客户端运行 Lua 脚本。 |
+| [CVR Variable Buffer](cvr-variable-buffer) | 世界 | 存放一个浮点值，供可交互对象、参数流和脚本共用。 |
+
+## 音频
+
+| 组件 | 可用于 | 用途 |
+| --- | --- | --- |
+| [CVR Audio Driver](cvr-audio-driver) | 角色、道具、世界 | 切换同一个 AudioSource 上的音频片段。 |
+| [CVR Audio Material Parser](cvr-audio-material-parser) | 世界 | 将音频频谱或输出数据写入着色器参数。 |
+| [CVR Particle Sound](cvr-particle-sound) | 角色、道具、世界 | 在粒子生成或消失时播放音频片段。 |
+
+## 渲染与材质
+
+| 组件 | 可用于 | 用途 |
+| --- | --- | --- |
+| [CVR Render Controller](cvr-render-controller) | 角色、道具 | 每帧按顺序执行纹理拷贝和材质数据提供组件。 |
+| [CVR Material Data Provider](cvr-material-data-provider) | 角色、道具 | 将矩阵、网格缓冲区或渲染纹理传给着色器。 |
+| [CVR Blitter](cvr-blitter) | 角色、道具、世界 | 每帧通过材质拷贝纹理，支持多目标模式。 |
+| [CVR Blitter Controller](cvr-blitter-controller) | 角色、道具、世界 | 为一组 CVR Blitter 指定固定的执行顺序。 |
+| [CVR Material Driver](cvr-material-driver) | 角色、道具、世界 | 从可设置动画的槽位读取值并写入材质属性。 |
+| [CVR Material Updater](cvr-material-updater) | 角色、道具、世界 | 将速度和角速度写入渲染器的材质。 |
+| [CVR Global Material Property Updater](cvr-global-material-property-updater) | 道具、世界 | 写入共享材质资源上的一个属性。 |
+| [CVR Global Shader Updater](cvr-global-shader-updater) | 世界 | 设置全局着色器向量和一张渲染纹理。 |
+| [CVR Texture Property Parser](cvr-texture-property-parser) | 角色、道具、世界 | 读取像素的一个颜色通道，并将其写入组件属性。 |
+| [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) | 角色、道具、世界 | 每帧更新一张 CustomRenderTexture。 |
+| [CVR GI Material Updater](cvr-gi-material-updater) | 世界 | 为带有自发光的渲染器更新实时全局光照。 |
+| [CVR Skybox Manipulator](cvr-skybox-manipulator) | 角色、道具、世界 | 为摄像机自定义天空盒的材质、网格和原点。 |
+| [CVR Mirror](cvr-mirror) | 世界 | 镜面反射，可配置分辨率、渲染层和剔除。 |
+| [CVR LTCGI Adapter](cvr-ltcgi-adapter) | 世界 | 在世界中接入 LTCGI。 |
+| [CVR Line Renderer Helper](cvr-line-renderer-helper) | 角色、道具、世界 | 根据 Transform 的位置设置 LineRenderer 的各个点。 |
+| [CVR Distance LOD](cvr-distance-lod) | 世界 | 根据与本地玩家的距离启用或停用对象。 |
+| [CVR Camera Helper](cvr-camera-helper) | 角色、道具、世界 | 使用替换着色器拍摄摄像机画面。 |
+| [Player Material Parser](player-material-parser) | 角色、道具、世界 | 已弃用。玩家位置现在通过全局着色器数组提供。 |
+
+## 物理与区域
+
+| 组件 | 可用于 | 用途 |
+| --- | --- | --- |
+| [Physics Influencer](physics-influencer) | 道具、世界 | 让刚体受重力区域和流体区域影响。 |
+| [Gravity Zone](gravity-zone) | 道具、世界 | 在指定形状的区域内为玩家和物理对象施加重力。 |
+| [Fluid Volume](fluid-volume) | 道具、世界 | 提供可设置密度和水流的流体区域，用于浮力和游泳。 |
+| [Force Applicator](force-applicator) | 道具、世界 | 对刚体持续施加恒定的力，可设为仅在浸没时生效。 |
+| [CVR Shared Physics Controller](cvr-shared-physics-controller) | 道具、世界 | 协调被抓取、附着或同步的对象的刚体状态。 |
+| [CVR Distance Constrain](cvr-distance-constrain) | 角色、道具、世界 | 让对象与目标之间的距离保持在指定范围内。 |
+| [CVR Haptic Zone](cvr-haptic-zone) | 世界 | 为胸部提供触觉反馈的触发器区域。 |
+| [CVR Haptic Area Chest](cvr-haptic-area-chest) | 本地角色、世界 | 对应 bHaptics TactSuit X40 的胸部触觉区域，包含 40 个触觉点。 |
+| [FPR Exclusion](fpr-exclusion) | 本地角色 | 在你的第一人称视角中显示或隐藏骨骼链。 |
+
+## IK、移动与载具
+
+| 组件 | 可用于 | 用途 |
+| --- | --- | --- |
+| [CVR IK Angle Limit](cvr-ik-angle-limit) | 道具 | 限制 IK 骨骼的摆动与扭转。 |
+| [CVR IK Hinge Limit](cvr-ik-hinge-limit) | 道具 | 将 IK 骨骼的旋转限制在单轴上。 |
+| [CVR Leg](cvr-leg) | 角色、道具、世界 | 通过射线检测确定落脚点，程序化驱动腿部迈步。 |
+| [CVR Movement Driver](cvr-movement-driver) | 道具 | 驱动刚体，使其像有腿生物或载具一样移动。 |
+| [CVR Movement Parent](cvr-movement-parent) | 角色、道具、世界 | 让玩家随移动平台一起移动。 |
+| [CVR Nav Controller](cvr-nav-controller) | 道具、世界 | 驱动 NavMeshAgent 前往各目标或沿巡逻路线移动。 |
+| [CVR Wheel Controller](cvr-wheel-controller) | 道具、世界 | 驱动一个 WheelCollider 及其对应的车轮外观。 |
+| [CVR Wheel Hub Controller](cvr-wheel-hub-controller) | 道具、世界 | 将载具输入转换为车轮的驱动扭矩、制动和转向。 |
+
+## 网络与媒体
+
+| 组件 | 可用于 | 用途 |
+| --- | --- | --- |
+| [CVR Object Sync](cvr-object-sync) | 世界 | 同步世界中对象的变换和握持状态。 |
+| [CVR Video Player](cvr-video-player) | 道具、世界 | 支持网络同步、播放列表和事件的视频播放器。 |
+| [CVR Face Tracking](cvr-face-tracking) | 角色、道具、世界 | 根据面部追踪设备的数据驱动 Blend Shape。 |
+
+## 玩法
+
+| 组件 | 可用于 | 用途 |
+| --- | --- | --- |
+| [Game Instance Controller](game-instance-controller) | 世界 | 配置团队玩法，支持准备倒计时、回合和结束条件。 |
+| [Score Board Controller](score-board-controller) | 世界 | 在 UI 文本标签中显示对局状态。 |
+| [Combat System](combat-system) | 世界 | 为玩家提供生命值、护甲、护盾、重生和伤害数字。 |
+| [Object Health](object-health) | 道具、世界 | 为对象添加生命值、护甲和护盾。 |
+| [Damage](damage) | 道具、世界 | 通过碰撞体或粒子造成伤害。 |
+| [CVR Damage Raycaster](cvr-damage-raycaster) | 道具、世界 | 为每个生成的粒子发射一条伤害射线。 |
+| [Gun Controller](gun-controller) | 世界 | 配置带弹匣和射击模式的远程武器。 |
+| [Control Point](control-point) | 世界 | 保存占领点设置，游戏逻辑目前未读取这些设置。 |
+
+## 旧版和仅限编辑器的组件
+
+| 组件 | 可用于 | 用途 |
+| --- | --- | --- |
+| [CCK Build Action](build-action) | 仅限编辑器 | 在构建时按目标平台修改场景。 |
+| [CVR Description](cvr-description) | 仅限编辑器 | 在 Inspector 中显示带图标和链接的说明。 |
+| [CVR Object Library](cvr-object-library) | 不允许 | 已隐藏的旧版对象目录。 |
+| [CVR Warp Point](cvr-warp-point) | 不允许 | 已隐藏的旧版传送点。 |
+
+## 源码
+
+组件白名单来自 `ABI_RC.Core.Util.ContentFiltering.ContentProfiles`，位于 `Assembly-CSharp.dll` 中。弃用状态来自 `CVRComponent` 特性，由 `ABI.CCK.Components.CVRComponentAttribute` 定义，也位于 `Assembly-CSharp.dll` 中。

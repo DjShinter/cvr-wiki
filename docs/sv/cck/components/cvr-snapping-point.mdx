@@ -1,0 +1,36 @@
+---
+title: "CVR Snapping Point"
+description: "En fästpunkt för gripbara objekt och fästen, med händelser när de fästs eller lossas."
+source: "ABI.CCK.Components.CVRSnappingPoint (Assembly-CSharp.dll)"
+sourceHash: "2f9c4cec1284"
+---
+
+Ett objekt du håller med [CVR Pickup Object](cvr-pickup-object) fäster vid en CVR Snapping Point när en av objektets fästreferenser har rätt typ och kommer tillräckligt nära. Använd fästpunkten till exempel för att sätta föremål i en hållare. Koppla händelser till den om något ska hända när ett föremål fäster eller dras loss.
+
+<Badge text="Whitelisted: Local avatar, Props, Worlds" variant="success" />
+
+## Fält
+
+| Namn | Typ | Standardvärde | Beskrivning |
+|-----|-----|--------------|-------------|
+| `type` | `string` | | Valfri etikett. Endast fästreferenser med matchande `allowedType` kan fästa här. |
+| `distance` | `float` | `0.05` | Fästradie i meter. |
+| `onSnapped` | `UnityEvent` | | Utlöses när ett gripbart objekt eller ett fäste fäster vid punkten. |
+| `onReleased` | `UnityEvent` | | Utlöses när det fästa objektet lossnar från punkten. |
+
+När fästpunkten är markerad visar redigeraren radien som ett vitt trådklot med axellinjer. Ett mörkt klot med 1,25 gånger radien visar på vilket avstånd objektet lossnar.
+
+## Beteende
+
+Vid `Start` registreras fästpunkten hos spelets `CVRSnappingPointManager`. När GameObject aktiveras eller inaktiveras uppdaterar hanteraren sin lista. När objektet förstörs avregistreras fästpunkten.
+
+Medan du håller ett gripbart objekt söker spelet efter den närmaste matchande fästpunkten som har en fästreferens inom sitt `distance`. Punkten drar till sig objektet så att referenspunkten hamnar vid fästpunkten. Objektet sitter kvar tills referensen flyttas längre bort än `1.25 * distance`.
+
+`onSnapped` utlöses när objektet börjar fästa vid en ny punkt. `onReleased` utlöses på den föregående punkten när objektet flyttas bort eller fäster någon annanstans. En [CVR Attachment](cvr-attachment) inställd på att använda en fästpunkt utlöser samma händelser. `onSnapped` utlöses när den fäster vid ett GameObject med komponenten och `onReleased` när den lossnar.
+
+Som för andra CCK-händelser filtrerar spelet `onSnapped` och `onReleased` när innehållet läses in. Anrop som är otillåtna eller riktar sig till objekt utanför innehållet tas bort.
+
+## Relaterat
+
+Koden bakom komponenten är `ABI.CCK.Components.CVRSnappingPoint` och `ABI_RC.Core.InteractionSystem.BasePickupHandler` i `Assembly-CSharp.dll`. Du ställer in fästreferenserna på [CVR Pickup Object](cvr-pickup-object). Se [CVR Attachment](cvr-attachment) för hur du ställer in fästen.
+

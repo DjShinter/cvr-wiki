@@ -1,0 +1,46 @@
+---
+title: "CVR Camera Helper"
+description: "Låter en kamera byta ersättningsshader och spara högst en skärmbild per sekund."
+source: "ABI.CCK.Components.CVRCameraHelper (Assembly-CSharp.dll)"
+sourceHash: "a0519e30fce9"
+---
+
+CVR Camera Helper låter en kamera rendera med en ersättningsshader och spara skärmbilder från sin renderingstextur till galleriet. Komponenten är avsedd för handhållna kameror. För att spara en bild måste den lokala spelaren hålla i det överordnade objektet som går att plocka upp.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Fält
+
+| Namn                   | Typ            | Standardvärde | Beskrivning |
+|------------------------|----------------|---------|-------------|
+| `cam`                  | `Camera`       |         | Kamera som används för rendering och skärmbilder. Krävs. |
+| `setAsMirroringCamera` | `bool`         | `false` | Markerar kameran som spegelkamera. Värdet läses aldrig i klassen. |
+| `replacementShaders`   | `List<Shader>` | tom     | Shaders som du kan växla mellan med `selectedShader`. |
+| `selectedShader`       | `int`          | `-1`    | Index i `replacementShaders`. `-1` får kameran att använda sina egna shaders igen. |
+
+## Metoder
+
+| Namn                                      | Beskrivning |
+|-------------------------------------------|-------------|
+| `TakeScreenshot()`                        | Sparar `cam.targetTexture` med `CVRPlatformGalleryHelper.TakePicture` och visar meddelandet "Taking screenshot" i HUD. Skript kan anropa metoden (`AvailableToScripting`, på klienten, i det egna innehållet). |
+| `AnimEventTakeScreenshot(AnimationEvent)` | Anropas från en animationshändelse när `AnimationEventsHelper.CanExecute` tillåter det. |
+
+## Beteende
+
+`TakeScreenshot()` körs bara när alla tre villkor är uppfyllda.
+
+1. `cam` är tilldelad och har en `targetTexture`.
+2. Det har gått minst en sekund sedan den senaste skärmbilden. Tiden räknas upp i `Update` och nollställs när en bild tas.
+3. En `CVRPickupObject` finns på det här eller ett överordnat GameObject och den lokala spelaren håller i objektet. Komponenten söker efter den en gång i `Start`.
+
+Vid varje `Update` tillämpar komponenten `replacementShaders[selectedShader]` med `SetReplacementShader` om indexet är giltigt. Den anropar `ResetReplacementShader` när `selectedShader` är `-1`.
+
+Den här logiken finns i spelet. CCK-versionen av klassen innehåller bara fälten och en tom `TakeScreenshot()`.
+
+## Se även
+
+Se [CVR Mirror](cvr-mirror), [CVR Skybox Manipulator](cvr-skybox-manipulator) och [CVR Pickup Object](cvr-pickup-object).
+
+## Källa
+
+`ABI.CCK.Components.CVRCameraHelper` i `Assembly-CSharp.dll`.

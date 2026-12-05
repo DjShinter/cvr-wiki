@@ -1,0 +1,46 @@
+---
+title: "CVR Camera Helper（摄像机辅助组件）"
+description: "让摄像机切换替换着色器并保存截图，每秒最多保存一张。"
+source: "ABI.CCK.Components.CVRCameraHelper (Assembly-CSharp.dll)"
+sourceHash: "a0519e30fce9"
+---
+
+CVR Camera Helper 让摄像机用替换着色器渲染，也可以把它的渲染纹理保存为截图，存入图库。它适合制作手持相机，只有本地玩家拿着对应的可拾取物体时才能保存截图。
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## 字段
+
+| 名称 | 类型 | 默认值 | 说明 |
+|------------------------|----------------|---------|-------------|
+| `cam`                  | `Camera`       |         | 用于渲染和截图的摄像机，必填。 |
+| `setAsMirroringCamera` | `bool`         | `false` | 将摄像机标记为镜像摄像机。类中没有代码读取此字段。 |
+| `replacementShaders`   | `List<Shader>` | 空      | 可通过 `selectedShader` 切换的着色器。 |
+| `selectedShader`       | `int`          | `-1`    | 在 `replacementShaders` 中的索引。设为 `-1` 时，摄像机恢复使用原有着色器。 |
+
+## 方法
+
+| 名称 | 说明 |
+|-------------------------------------------|-------------|
+| `TakeScreenshot()`                        | 通过 `CVRPlatformGalleryHelper.TakePicture` 保存 `cam.targetTexture`，并在 HUD 上显示「Taking screenshot」。脚本可以调用此方法（`AvailableToScripting`，客户端，限自身范围）。 |
+| `AnimEventTakeScreenshot(AnimationEvent)` | 动画事件的入口，由 `AnimationEventsHelper.CanExecute` 检查是否允许执行。 |
+
+## 运行方式
+
+`TakeScreenshot()` 只有在以下三个条件同时满足时才会执行。
+
+1. 已为 `cam` 指定摄像机，且该摄像机有 `targetTexture`。
+2. 距上次截图已过去至少一秒。冷却计时在 `Update` 中累加，截图时重置。
+3. 当前 GameObject 或其父对象上有 `CVRPickupObject`（仅在 `Start` 时查找一次），且本地玩家正拿着它。
+
+每次执行 `Update` 时，如果索引有效，组件就通过 `SetReplacementShader` 应用 `replacementShaders[selectedShader]`。如果 `selectedShader` 为 `-1`，则调用 `ResetReplacementShader`。
+
+这些功能均由游戏实现。CCK 中的类只有字段和一个空的 `TakeScreenshot()` 方法。
+
+## 相关组件
+
+参见 [CVR Mirror](cvr-mirror)、[CVR Skybox Manipulator](cvr-skybox-manipulator) 和 [CVR Pickup Object](cvr-pickup-object)。
+
+## 源码
+
+`Assembly-CSharp.dll` 中的 `ABI.CCK.Components.CVRCameraHelper`。

@@ -1,0 +1,49 @@
+---
+title: "CVR Blitter（纹理拷贝组件）"
+description: "每帧用材质执行 Graphics.Blit，可先清空输出，也可以在多目标模式下一次写入多张渲染纹理。"
+source: "CVRBlitter (Assembly-CSharp.dll)"
+sourceHash: "e3191202d1f8"
+---
+
+CVR Blitter 在每帧主摄像机开始渲染前，用 `blitMaterial` 对 `originTexture` 做一次纹理拷贝。你可以先清空输出，也可以在同一个渲染通道中写入多张渲染纹理。
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+`CVRBlitter` 继承自 `CVRRenderComponent`，因此可由 [CVR Blitter Controller](cvr-blitter-controller) 或 [CVR Render Controller](cvr-render-controller) 调度。
+
+## 字段
+
+| 名称 | 类型 | 说明 |
+|------------------------|-------------------|-------------|
+| `originTexture`        | `RenderTexture`   | 源纹理，必填。 |
+| `destinationTexture`   | `RenderTexture`   | 单目标模式的输出纹理。 |
+| `blitMaterial`         | `Material`        | 用于纹理拷贝的材质，必填。 |
+| `clearEveryFrame`      | `bool`            | 在单目标模式下，每次纹理拷贝前将 `destinationTexture` 清为透明。 |
+| `destinationTextures`  | `RenderTexture[]` | 多目标模式的输出纹理。`Start` 会移除空条目。 |
+| `_MultiTargetBlitMode` | `bool`            | 切换到多目标 GL 渲染通道。 |
+
+## 运行方式
+
+组件被禁用、所属的 GameObject 未激活，或缺少 `originTexture` 或 `blitMaterial` 时，`Execute` 不会执行纹理拷贝。
+
+### 单目标模式（默认）
+
+未指定 `destinationTexture` 时，组件调用 `Graphics.Blit(originTexture, blitMaterial)`，将结果写入当前渲染目标。指定后，组件会用 `blitMaterial` 将 `originTexture` 拷贝到 `destinationTexture`。如果源纹理和目标纹理是同一张，组件会先写入一张临时纹理，再把结果复制回去。
+
+### 多目标模式
+
+启用 `_MultiTargetBlitMode` 后，组件会同时绑定 `destinationTextures` 中所有纹理的颜色缓冲区，使用 `destinationTextures[0]` 的深度缓冲区，并用 `blitMaterial` 的第 0 个渲染通道绘制一个全屏四边形。在该通道执行期间，材质的 `_MainTex` 指向 `originTexture`，执行完毕后恢复原值。
+
+## 执行顺序
+
+CVR Blitter 独立工作时，会在 `Camera.main` 的 `Camera.onPreRender` 回调中执行。将它加入 [CVR Blitter Controller](cvr-blitter-controller) 的列表后，控制器会调用 `SetupBlitterForExternalControl()`，使它停止自行执行，随后由控制器按列表顺序执行。
+
+如果观看者的内容过滤设置屏蔽了该内容的摄像机，游戏会移除此组件（规则 `Removable.Cameras`）。
+
+## 相关组件
+
+参见 [CVR Blitter Controller](cvr-blitter-controller)、[CVR Render Controller](cvr-render-controller)、[CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) 和 [CVR Global Shader Updater](cvr-global-shader-updater)。
+
+## 源码
+
+`Assembly-CSharp.dll` 中的 `CVRBlitter` 和 `ABI.CCK.Components.CVRRenderComponent`。

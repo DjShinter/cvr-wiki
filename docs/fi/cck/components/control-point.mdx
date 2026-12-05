@@ -1,0 +1,33 @@
+---
+title: "Control Point"
+description: "Valtauspisteen asetukset on tarkoitettu pisteiden välittämiseen Game Instance Controllerille, mutta nykyinen pelin koontiversio ei käytä niitä."
+source: "ABI.CCK.Components.ControlPoint (Assembly-CSharp.dll)"
+sourceHash: "354892348e24"
+---
+
+Control Point sisältää [Game Instance Controller](game-instance-controller) -komponenttiin kuuluvan valtauspisteen asetukset. Nykyisessä pelin koontiversiossa komponentti tallentaa asetukset, mutta peli ei käytä niitä valtauksiin.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+:::caution
+Sekä CCK:ssa että pelissä luokka sisältää vain asetuskentät ja `Reset()`-metodin, joka luo tunnisteen `referenceID`. Muualla pelitiedostoissa luokka esiintyy vain sisältösuodattimen sallittujen luettelossa ja Luan tyyppiluettelossa. Nykyinen koontiversio ei siis toteuta valtausta tai pisteytystä.
+:::
+
+## Kentät
+
+| Nimi | Tyyppi | Oletus | Kuvaus |
+|------|--------|--------|--------|
+| `gameInstanceController` | `GameInstanceController` | ei asetettu | Ohjain, jolle valtaus- ja pistetapahtumat on tarkoitus välittää. |
+| `referenceID` | `string` | `Reset()` luo GUID-tunnisteen | Tunniste, jolla peliasiakkaat tunnistavat saman valtauspisteen. Älä muokkaa sitä. |
+| `captureTime` | `float` | `10` | Aika sekunteina, joka yhden pelaajan täytyy pysyä alueella vallatakseen pisteen. |
+| `captureBonusForMultiplePeople` | `bool` | `false` | Tarkoitus on lyhentää valtausaikaa, kun alueella on useita pelaajia. |
+| `recaptureDelay` | `float` | `30` | Aika sekunteina ennen kuin pisteen voi vallata uudelleen. |
+| `scorePerSecond` | `int` | `1` | Pistemäärä, jonka pistettä hallitseva joukkue saa sekunnissa. |
+
+## Katso myös
+
+[Game Instance Controller](game-instance-controller), [Combat System](combat-system) ja [Score Board Controller](score-board-controller).
+
+## Lähdekoodi
+
+`ABI.CCK.Components.ControlPoint` tiedostossa `Assembly-CSharp.dll`.

@@ -1,0 +1,101 @@
+---
+title: "Combat System"
+description: "Maailmakomponentti, joka antaa paikalliselle pelaajalle terveyden, panssarin ja suojakilven PvP- ja PvE-tiloissa sekä hoitaa palautumisen, henkiin palaamisen, vahinkoluvut ja taistelutapahtumat."
+source: "ABI.CCK.Components.CombatSystem (Assembly-CSharp.dll)"
+sourceHash: "272184f40bf7"
+---
+
+Lisää maailmaan yksi Combat System, kun haluat antaa pelaajille terveyden, panssarin ja suojakilven. Se huolehtii niiden palautumisesta, pelaajien henkiin palaamisesta, vahinkoluvuista ja taistelutapahtumista. Se toimii yhdessä [Damage](damage)- ja [Game Instance Controller](game-instance-controller) -komponenttien kanssa.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Terveys, panssari ja suojakilpi
+
+`CombatSystem` perii luokan `Health` (`ABI.CCK.Scripts.Health` tiedostossa `Assembly-CSharp.dll`). Myös [Object Health](object-health) käyttää samaa kantaluokkaa, josta kaikki taulukon kentät tulevat.
+
+| Kenttä | Oletus | Kuvaus |
+|--------|--------|--------|
+| `referenceID` | `Reset()` luo GUID-tunnisteen | Tunniste on vain luettavissa. Älä muokkaa sitä. Pelissä sen tilalle tulee ajon aikana paikallisen pelaajan tunniste. |
+| `healthBaseAmount` / `healthMaxAmount` | `100` / `100` | Terveyden määrä pelin tai kierroksen alussa ja terveyden enimmäismäärä. |
+| `healthRegenerationDelay` / `Rate` / `Cap` | `0` | Palautumista edeltävä viive sekunteina, sekunnissa palautuvan terveyden määrä ja arvo, johon palautuminen päättyy. |
+| `armorBaseAmount` / `armorMaxAmount` | `0` | Panssarin alku- ja enimmäismäärä. |
+| `armorRegenerationDelay` / `Rate` / `Cap` | `0` | Samat palautumisasetukset kuin terveydellä, mutta panssarille. |
+| `shieldBaseAmount` / `shieldMaxAmount` | `0` | Suojakilven alku- ja enimmäismäärä. |
+| `shieldRegenerationDelay` / `Rate` / `Cap` | `0` | Samat palautumisasetukset kuin terveydellä, mutta suojakilvelle. |
+
+Palautuminen alkaa, kun viimeisimmästä vahingosta on kulunut `delay` sekuntia. Palautuminen edellyttää, että pelaaja on pystyssä ja palautumisnopeus on muu kuin nolla.
+
+## Vahinkoluvut
+
+Nämä kentät ovat `UI`-otsikon alla. Otsikko lisättiin `Health`-luokkaan CCK:n versiossa 4.0.2.
+
+| Kenttä | Tyyppi | Oletus | Kuvaus |
+|--------|--------|--------|--------|
+| `enableDamageNumbers` | `bool` | `false` | Näyttää leijuvan luvun osumakohdassa aina, kun kohde kärsii vahinkoa. |
+| `customDamageNumbers` | `bool` | `false` | Luo tälle komponentille oman hiukkasjärjestelmän vahinkoluvuille, jotta voit käyttää omaa numerotekstuuria ja omia värejä. |
+| `damageNumberSheet` | `Texture2D` | ei asetettu | Numerotekstuuri, joka välitetään hiukkasmateriaalille nimellä `_DamageNumberSheet`. CCK:n mukana tulee esimerkkitekstuureja kansiossa `Assets/CVR.CCK/Assets/Textures/` (`numbers.png`, `numbers_alternative.png`). |
+| `damageColor` | `Color` | punainen | Välitetään nimellä `_DamageColor`. |
+| `healingColor` | `Color` | vihreä | Välitetään nimellä `_HealingColor`. |
+
+Numerotekstuuri ja molemmat värit ovat käytössä vain, kun `customDamageNumbers` on käytössä.
+
+## Yleiset asetukset ja henkiin palaaminen
+
+| Kenttä | Tyyppi | Oletus | Kuvaus |
+|--------|--------|--------|--------|
+| `friendlyFire` | `bool` | `false` | Pelaajat voivat vahingoittaa oman joukkueensa jäseniä. |
+| `respawnBehavior` | `RespawnBehavior` | `RespawnOnWorld` | Määrittää, mitä tapahtuu pelaajan kaaduttua. Katso seuraava taulukko. |
+| `respawnPoint` | `Transform` | ei asetettu | Kohde, jota `RespawnOnPoint` käyttää. |
+| `respawnTime` | `float` | `10` | Aika sekunteina kaatumisesta henkiin palaamiseen. Negatiivinen arvo poistaa automaattisen henkiin palaamisen käytöstä. |
+
+`RespawnBehavior` voi saada neljä arvoa.
+
+| Arvo | Toiminta |
+|------|----------|
+| `RespawnOnWorld` (0) | Pelaaja palaa henkiin [CVR World](cvr-world) -komponentin aloituspisteessä. |
+| `RespawnOnPoint` (1) | Siirtää pelaajan suoraan kohtaan `respawnPoint`. |
+| `RespawnInPlace` (2) | Pelaaja palaa henkiin siinä, mihin kaatui. |
+| `None` (3) | Pelaaja palaa henkiin vain, kun kutsut itse metodia `RespawnIfNecessary()`. |
+
+Kaatunut pelaaja pudottaa kaiken, mitä hän pitää kädessään. Hän ei voi liikkua tai käyttää vuorovaikutteisia kohteita ennen kuin palaa henkiin.
+
+## Tapahtumat
+
+| Tapahtuma | Milloin tapahtuma käynnistyy |
+|-----------|------------------------------|
+| `playerDownEvent` | Paikallisen pelaajan terveys laskee nollaan. |
+| `playerHitEvent` | [Damage](damage)-komponentti osuu paikalliseen pelaajaan. |
+| `playerRespawnEvent` | Pelaaja palaa henkiin kaaduttuaan. |
+| `playerRevitalizeEvent` | Pelaaja saa terveyttä muulla tavoin kuin automaattisen palautumisen kautta. |
+| `playerDownedEvent` (PVP) | Toinen pelaaja laskee paikallisen pelaajan terveyden nollaan. |
+| `downedAnotherPlayerEvent` (PVP) | Paikallinen pelaaja laskee toisen pelaajan terveyden nollaan. |
+| `playerGotHitEvent` (PVP) | Toisen pelaajan Damage-komponentti osuu paikalliseen pelaajaan. |
+| `hitAnotherPlayerEvent` (PVP) | Paikallinen pelaaja osuu toiseen pelaajaan Damage-komponentilla. |
+
+Kantaluokassa on myös `damageReceivedEvent`, joka on piilotettu Inspectorissa. Kun maailma latautuu, peli käsittelee kaikki nämä tapahtumat tapahtumasuodattimellaan muiden serialisoitujen UnityEvent-tapahtumien tapaan.
+
+## Varjostimen globaalit muuttujat
+
+Peli asettaa nämä arvot joka ruudulla.
+
+| Globaali muuttuja | Arvo |
+|-------------------|------|
+| `_CVRCombatSystemHealth` | `(currentHealth, healthMaxAmount, healthRegenerationDelay, Time.time - healthRegenerationTimer)` |
+| `_CVRCombatSystemArmor`  | `(currentArmor, armorMaxAmount, armorRegenerationDelay, Time.time - armorRegenerationTimer)` |
+| `_CVRCombatSystemShield` | `(currentShield, shieldMaxAmount, shieldRegenerationDelay, Time.time - shieldRegenerationTimer)` |
+
+## Huomioita
+
+Vain yksi Combat System voi olla käytössä kerrallaan, sillä peli asettaa staattisen `CombatSystem.Instance`-jäsenen `Start`-metodissa.
+
+Pelin `Health`-luokassa on myös kenttä `controlMode` (`Local` tai `Server`). Palautuminen ja ajan myötä kertyvä vahinko päivittyvät vain `Local`-tilassa. CCK ei serialisoi tätä kenttää.
+
+`RespawnIfNecessary()` on julkinen metodi. Voit kutsua sitä, kun haluat palauttaa kaatuneen pelaajan heti henkiin.
+
+## Katso myös
+
+[Damage](damage), [Object Health](object-health) ja [Game Instance Controller](game-instance-controller).
+
+## Lähdekoodi
+
+`ABI.CCK.Components.CombatSystem` ja `ABI.CCK.Scripts.Health` tiedostossa `Assembly-CSharp.dll`.

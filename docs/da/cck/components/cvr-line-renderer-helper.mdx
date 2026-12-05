@@ -1,0 +1,32 @@
+---
+title: "CVR Line Renderer Helper"
+description: "Sætter toppunkternes positioner på en LineRenderer ud fra en liste over Transform-komponenter ved hvert LateUpdate."
+tags: [cck, components, rendering]
+source: "ABI.CCK.Components.CVRLineRendererHelper (Assembly-CSharp.dll)"
+sourceHash: "f1c1b856c261"
+---
+
+CVR Line Renderer Helper kopierer positionerne fra en liste over Transform-komponenter til en [LineRenderer](https://docs.unity3d.com/ScriptReference/LineRenderer.html) for hvert billede. Brug den til at tegne en linje mellem knogler eller objekter i bevægelse uden at skrive et script.
+
+<Badge text="Tilladt på avatarer, props og i verdener" variant="success" />
+
+## Felter
+
+| Navn | Type | Beskrivelse |
+| --- | --- | --- |
+| `lineRenderer` | `LineRenderer` | Den linje, der skal opdateres. Hvis feltet er tomt, sker der ingenting. |
+| `points` | `List<Transform>` | Transform-komponenter, der angiver linjens toppunkter i rækkefølge. |
+
+## Sådan virker komponenten
+
+I `Start` sættes linjens `positionCount` til antallet af poster i `points`. Ved hvert `LateUpdate` bruges hver udfyldt post som næste toppunkt. Hvis linjen ikke bruger verdensrummet, omregnes positionen først til LineRenderer-komponentens lokale koordinater.
+
+Tomme poster springes over, men tæller stadig med i `positionCount`. Det betyder, at de sidste toppunkter beholder deres gamle positioner. Udfyld alle poster, eller fjern de tomme poster fra listen.
+
+## Relaterede sider
+
+Se [CVR Material Updater](cvr-material-updater).
+
+## Kilde
+
+`ABI.CCK.Components.CVRLineRendererHelper` i `Assembly-CSharp.dll`.

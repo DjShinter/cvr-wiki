@@ -1,0 +1,64 @@
+---
+title: "CVR Content Placard"
+description: "Världskomponent som spawnar ett innehållskort i spelet för en avatar, prop, värld, grupp eller profil utifrån dess GUID."
+tags: [cck, components, world, ui]
+source: "ABI.CCK.Components.CVRContentPlacard (Assembly-CSharp.dll)"
+sourceHash: "4b273a74650d"
+---
+
+Med CVR Content Placard visar du ett innehållskort där spelare kan interagera med en avatar, prop, värld, grupp eller profil. Placera en `CVRContentPlacard`, välj innehållstyp och klistra in ett GUID. Under körtid spawnar spelet kortet under det GameObject du placerade.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+Komponenten kom i CCK 4.0.2 för att ersätta de utfasade [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) och [Spawnable Pickup Marker](spawnable-pickup-marker). Båda markörerna har en knapp i Inspector för att konvertera dem till innehållskort. Själva kortet använder en prefab från spelet. Ditt GameObject anger bara var kortet visas och vilket innehåll det har. Gizmon i scenen visar hur mycket plats kortet tar med en magentafärgad ram på 1 × 1,5 enheter, vars pivotpunkt sitter mitt på underkanten.
+
+## Fält
+
+| Namn          | Typ                   | Standardvärde | Beskrivning |
+|---------------|-----------------------|----------|----------------------------------------------------------------------|
+| `contentType` | `PlacardContentType`  | `Avatar` | Vilken typ av innehåll `guid` syftar på. Fältet heter Content Type i Inspector. |
+| `guid`        | `string`              | tomt     | GUID för innehållet som ska visas. Inspector visar ett fel om värdet är ogiltigt. |
+
+### PlacardContentType
+
+| Värde     | Betydelse            |
+|-----------|----------------------|
+| `Avatar`  | En avatar            |
+| `Prop`    | En prop (spawnable)  |
+| `World`   | En värld             |
+| `Group`   | En grupp             |
+| `Profile` | En användarprofil    |
+
+## Publika metoder
+
+Alla metoder nedan är publika och går att anropa från UnityEvents och skript.
+
+| Metod                                                 | Beskrivning |
+|-------------------------------------------------------|---------------------------------------------------------------------------|
+| `SetAvatar(string guid)`                              | Visar en avatar. |
+| `SetProp(string guid)`                                | Visar en prop. |
+| `SetWorld(string guid)`                               | Visar en värld. |
+| `SetGroup(string guid)`                               | Visar en grupp. |
+| `SetProfile(string guid)`                             | Visar en användarprofil. |
+| `TrySetContent(PlacardContentType type, string guid)` | Ställer in typ och GUID samtidigt. Returnerar `false` om ändringen inte kan göras. |
+| `Clear()`                                             | Tar bort GUID:t och tömmer kortet. |
+| `PrimaryAction()`                                     | Utför kortets primära åtgärd, som om spelaren tryckte på huvudknappen. |
+| `OpenDetails()`                                       | Öppnar detaljvyn för innehållet som visas. |
+
+## Beteende
+
+I `Start` skapar spelet en instans av sin prefab för innehållskort under ditt GameObject och tilldelar den sedan `contentType` och `guid`.
+
+Medan kortet fortfarande hämtar föregående innehåll returnerar `TrySetContent` värdet `false` och loggar en varning. Vänta därför en stund mellan ändringarna. Giltiga GUID:n normaliseras till gemener med bindestreck innan de sparas.
+
+Om GameObject förblir inaktivt i ungefär 67 sekunder töms kortet för att frigöra dess data. När du aktiverar objektet igen fylls kortet på med hjälp av den sparade innehållstypen och GUID:t.
+
+I CCK är metoderna stubbar för redigeraren. Logiken körs bara i spelet.
+
+## Se även
+
+Se [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), [Spawnable Pickup Marker](spawnable-pickup-marker) och [CVR Portal Marker](cvr-portal-marker).
+
+## Källa
+
+`ABI.CCK.Components.CVRContentPlacard` i `Assembly-CSharp.dll` och `ABI.CCK.Components.CCK_CVRContentPlacardEditor` i `Assembly-CSharp-Editor.dll`.

@@ -1,0 +1,33 @@
+---
+title: "Control Point"
+description: "Innstillinger for et kontrollpunkt som skal gi poeng via Game Instance Controller. Det gjeldende spillbygget har ingen logikk som bruker dem."
+source: "ABI.CCK.Components.ControlPoint (Assembly-CSharp.dll)"
+sourceHash: "354892348e24"
+---
+
+Control Point lagrer innstillingene for et kontrollpunkt som hører til en [Game Instance Controller](game-instance-controller). I det gjeldende spillbygget lagres verdiene, men spillet bruker dem ikke til å la spillere erobre punktet.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+:::caution
+Både i CCK og i spillet inneholder klassen bare innstillingsfeltene og en `Reset()` som genererer `referenceID`. Ellers i spillfilene finnes den bare i innholdsfilterets tillatelsesliste og i listen over Lua-typer. Det gjeldende spillbygget har derfor ingen logikk for erobring eller poengberegning.
+:::
+
+## Felt
+
+| Navn | Type | Standardverdi | Beskrivelse |
+| --- | --- | --- | --- |
+| `gameInstanceController` | `GameInstanceController` | ingen | Kontrolleren som skal motta hendelser for erobring og poeng. |
+| `referenceID` | `string` | GUID ved `Reset()` | Identifikator som brukes til å holde oversikt over punktet på tvers av klienter. La den stå. |
+| `captureTime` | `float` | `10` | Antall sekunder én spiller må holde seg i området for å erobre punktet. |
+| `captureBonusForMultiplePeople` | `bool` | `false` | Skal korte ned erobringstiden når flere spillere er i området. |
+| `recaptureDelay` | `float` | `30` | Antall sekunder etter en erobring før punktet kan erobres på nytt. |
+| `scorePerSecond` | `int` | `1` | Poeng per sekund til laget som holder punktet. |
+
+## Se også
+
+Se [Game Instance Controller](game-instance-controller), [Combat System](combat-system) og [Score Board Controller](score-board-controller).
+
+## Kilde
+
+`ABI.CCK.Components.ControlPoint` i `Assembly-CSharp.dll`.

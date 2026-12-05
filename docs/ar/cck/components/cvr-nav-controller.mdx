@@ -1,0 +1,38 @@
+---
+title: "CVR Nav Controller"
+description: "يوجّه مكوّن NavMeshAgent في Unity إلى هدف تختاره أو على امتداد مسار دورية."
+source: "ABI.CCK.Components.CVRNavController (Assembly-CSharp.dll)"
+sourceHash: "ad071e3e4495"
+---
+
+يحدّد CVR Nav Controller وجهة مكوّن [NavMeshAgent](https://docs.unity3d.com/ScriptReference/AI.NavMeshAgent.html) في كل إطار. استخدمه لتوجيه المكوّن إلى هدف تختاره أو لجعله يتنقّل بين نقاط دورية ويعود إلى أولها بعد بلوغ آخرها.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## الحقول
+
+| الاسم | النوع | القيمة الافتراضية | الوصف |
+|----------------------------|----------------|---------|-------------|
+| `navMeshAgent` | `NavMeshAgent` |         | المكوّن الذي يتحكّم فيه CVR Nav Controller. لا يحدث شيء ما دام الحقل فارغًا. |
+| `navTargetList` | `Transform[]` |         | الأهداف التي يمكن للمكوّن التوجّه إليها. |
+| `navTargetIndex` | `int` | `0` | فهرس الهدف الحالي في `navTargetList`. |
+| `patrolPoints` | `Transform[]` |         | نقاط الدورية التي يمرّ بها بالترتيب. |
+| `patrolPointIndex` | `int` | `0` | فهرس نقطة الدورية الحالية. يتقدّم تلقائيًا أثناء الدورية، ويمكنك ضبطه أيضًا. |
+| `patrolPointCheckDistance` | `float` | `0.5` | المسافة بالأمتار التي تُعدّ نقطة الدورية عندها قد بُلِغت. |
+| `patrolEnabled` | `bool` | `false` | يفعّل وضع الدورية. ما دام مفعّلًا، يتجاهل المكوّن `navTargetList`. |
+
+## السلوك
+
+عند تفعيل Patrol Enabled، يضبط المكوّن في كل `Update` الوجهة على `patrolPoints[patrolPointIndex]`. عندما تصبح المسافة من موضع Transform الخاص بـ CVR Nav Controller إلى تلك النقطة ضمن `patrolPointCheckDistance`، ينتقل الفهرس إلى النقطة التالية، ويعود إلى `0` بعد الأخيرة. تُقاس المسافة من موضع وحدة التحكّم، لذا ضع المكوّن على GameObject الخاص بـ NavMeshAgent.
+
+عند إيقاف الدورية، تكون الوجهة `navTargetList[navTargetIndex]`. لا يتقدّم هذا الفهرس تلقائيًا، فاضبطه بحركة أو بمكوّن [CVR Interactable](cvr-interactable) أو بنص برمجي.
+
+إذا كان الفهرس الحالي خارج نطاق القائمة أو يشير إلى إدخال فارغ، فلن تتحدّث الوجهة في ذلك الإطار. وفي وضع الدورية يتوقّف الفهرس عن التقدّم أيضًا. احرص على ألّا تترك خانات فارغة في أيّ من القائمتين.
+
+## صفحات ذات صلة
+
+راجع [CVR Movement Driver](cvr-movement-driver) و[CVR Parameter Stream](cvr-parameter-stream).
+
+## المصدر
+
+النوع `ABI.CCK.Components.CVRNavController` في `Assembly-CSharp.dll`.

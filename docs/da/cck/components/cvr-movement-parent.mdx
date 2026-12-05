@@ -1,0 +1,72 @@
+---
+title: "CVR Movement Parent"
+description: "Får spilleren til at følge en platform i bevægelse og overtage dens hastighed og eventuelt dens rotation."
+source: "ABI.CCK.Components.CVRMovementParent (Assembly-CSharp.dll)"
+sourceHash: "affb63474c36"
+---
+
+Sæt CVR Movement Parent på en collider på en platform i bevægelse, så spillere, der står på den, bevæger sig med den. De overtager platformens hastighed og kan også rotere med den.
+
+<Badge text="Tilladt på avatarer, props og i verdener" variant="success" />
+
+På avatarer og props kan den enkelte spillers indholdsfilter fjerne komponenten, fordi den tilhører kategorien `MovementParent`, som kan filtreres fra.
+
+## Felter
+
+| Navn | Type | Standardværdi | Beskrivelse |
+|---|---|---|---|
+| `orientationMode` | `OrientationMode` | `RotateWithParent` | Om spilleren roterer med platformen. |
+| `velocityInheritance` | `VelocityInheritanceMode` | `Reference` | Hvordan spilleren overtager platformens hastighed. |
+
+CCK-komponenten serialiserer kun de to felter. Klassen i spillet har også bool-feltet `applyForcesFromPlayers`, som afgør, om spillere kan påvirke platformens ikke-kinematiske Rigidbody ved at bevæge sig ind i den eller trykke ned på den. Feltet er ikke tilgængeligt i CCK og beholder derfor standardværdien `false` i uploadet indhold.
+
+## Enum-typer
+
+### VelocityInheritanceMode
+
+| Navn | Værdi | Beskrivelse |
+|---|---|---|
+| `None` | `0` | Spilleren overtager ingen hastighed. |
+| `Parent` | `1` | Hastigheden måles ud fra positionen på platformens Transform i `FixedUpdate`. |
+| `Reference` | `2` | Hastigheden måles ved det punkt på platformen, hvor spilleren står. |
+
+### OrientationMode
+
+| Navn | Værdi | Beskrivelse |
+|---|---|---|
+| `Disabled` | `0` | Spilleren roterer ikke med platformen. |
+| `RotateWithParent` | `1` | Spilleren overtager platformens rotation. |
+
+:::tip[Hvornår du skal flytte platformen]
+Hvis du flytter platformen fra et script, så gør det i `FixedUpdate`, eller indstil Animator til at opdatere sammen med fysikken. Den lokale spillercontroller simulerer bevægelse under fysikopdateringen. Hvis du flytter platformen uden for den opdatering, får du synlige ryk.
+:::
+
+:::tip[Synkronisering i forhold til platformen]
+Når en spiller står på en platform, ser andre spillere vedkommende på samme sted på platformen, selv når den bevæger sig hurtigt. Du kan også bruge det bevidst til at få spillerpositionerne til at afvige mellem klienterne.
+:::
+
+## Offentlige egenskaber
+
+| Navn | Type | Beskrivelse |
+|---|---|---|
+| `fixedVelocity` | `Vector3` | Skrivebeskyttet. Platformens hastighed målt ved sidste `FixedUpdate`. Opdateres kun, mens platformen er spillerens aktuelle overordnede objekt, og `velocityInheritance` er `Parent`. Ellers er værdien nul. Tilgængelig for Lua-klientscripts. |
+
+## Sådan virker komponenten
+
+Klassen i spillet nedarver fra `RelativeSyncedBehaviour`, som synkroniserer positionen i forhold til platformen. I `Start` sætter komponenten `ApplyRelativeRotation` ud fra `orientationMode`, så spilleren kun følger rotationen med `RotateWithParent`. Den sætter også `OnlyApplyRelativeHeading` til sand, medmindre der er en [Gravity Zone](gravity-zone) på samme GameObject. Uden en Gravity Zone overtager spilleren kun drejningen om den lodrette akse (yaw). Med en Gravity Zone overtager spilleren hele rotationen.
+
+:::note[Coming in public-nightly]
+Fra build 27075534 (2026-12-02) indgår markørens indeks sammen med objektets sti i det id, som spillet genererer, når samme GameObject har flere markører til relativ synkronisering. Det gælder CVR Movement Parent-komponenter og sæder oprettet af Sit At Position-handlinger. Komponenternes rækkefølge på objektet afgør nu, hvilket id hver markør får. Tidligere beregnede spillet hashværdien ud fra samme sti for alle markører og brugte et forskudt id for de efterfølgende.
+:::
+
+Til sidst fjerner komponenten sig selv, hvis den sidder under den lokale `PlayerSetup`. Derfor kører den ikke på den avatar, du selv bruger. Kopier på andre spilleres avatarer virker stadig.
+
+Når platformen bliver spillerens overordnede objekt, begynder komponenten kun at måle hastigheden i tilstanden `Parent`. I tilstanden `Reference` beregner spillercontrolleren hastigheden ved kontaktpunktet. Spillets gizmo-visning under kørsel tegner platformens collidere med grønt.
+
+## Relaterede sider
+
+Se [CVR Movement Driver](cvr-movement-driver), [CVR Object Sync](cvr-object-sync) og [Gravity Zone](gravity-zone).
+
+## Kilde
+
+`ABI.CCK.Components.CVRMovementParent` i `Assembly-CSharp.dll`.

@@ -1,0 +1,35 @@
+---
+title: "CVR IK Hinge Limit"
+description: "Contrainte de charnière pour un os piloté par IK qui limite sa rotation à un seul axe."
+tags: [cck, components, ik]
+source: "ABI.CCK.Components.CVRIKHingeLimit (Assembly-CSharp.dll)"
+sourceHash: "e23214941849"
+---
+
+CVR IK Hinge Limit permet à un os de tourner autour d’un seul axe. Vous pouvez aussi limiter la rotation entre un angle minimal et un angle maximal. En jeu, le composant configure un `RotationLimitHinge` de Final IK sur le même GameObject.
+
+<Badge text="Whitelisted: Props" variant="success" />
+
+## Champs
+
+| Nom | Type | Valeur par défaut | Description |
+| --- | --- | --- | --- |
+| `axis` | `Vector3` | `Vector3.forward` | Axe local de la charnière. |
+| `useLimits` | `bool` | `true` | Borne la rotation de la charnière entre `minAngle` et `maxAngle`. Si ce réglage est désactivé, la rotation est libre autour de l’axe. |
+| `minAngle` | `float` | `-45` | Borne inférieure en degrés. |
+| `maxAngle` | `float` | `45` | Borne supérieure en degrés. |
+| `displayRotation` | `float` | `0` | Fait pivoter le gizmo dans l’éditeur. Ce réglage concerne uniquement l’affichage dans le CCK. |
+
+## Comportement
+
+Dans `Awake`, le jeu ajoute un `RotationLimitHinge` de Final IK sur le même GameObject et y copie `axis`, `useLimits`, `minAngle` et `maxAngle`. Vous pouvez animer ces valeurs, car le jeu les recopie à chaque `LateUpdate`.
+
+Lorsque vous sélectionnez l’objet, l’éditeur trace l’axe, un secteur cyan qui indique la plage autorisée et une ligne blanche qui représente `displayRotation`.
+
+## Voir aussi
+
+Consultez [CVR IK Angle Limit](cvr-ik-angle-limit) et [CVR Leg](cvr-leg).
+
+## Source
+
+`ABI.CCK.Components.CVRIKHingeLimit` dans `Assembly-CSharp.dll`.

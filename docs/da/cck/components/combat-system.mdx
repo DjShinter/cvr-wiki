@@ -1,0 +1,101 @@
+---
+title: "Combat System"
+description: "Komponent til verdener, som giver den lokale spiller liv, rustning og skjold i PvP og PvE og håndterer regenerering, respawn, skadetal og kamphændelser."
+source: "ABI.CCK.Components.CombatSystem (Assembly-CSharp.dll)"
+sourceHash: "272184f40bf7"
+---
+
+Tilføj én Combat System-komponent til din verden, hvis spillerne skal have liv, rustning og skjold. Komponenten håndterer regenerering, respawn, skadetal og kamphændelser og fungerer sammen med [Damage](damage) og [Game Instance Controller](game-instance-controller).
+
+<Badge text="Tilladt i verdener" variant="success" />
+
+## Liv, rustning og skjold
+
+`CombatSystem` nedarver fra `Health` (`ABI.CCK.Scripts.Health` i `Assembly-CSharp.dll`). Det er samme basisklasse, som [Object Health](object-health) bruger, og alle felterne i tabellen kommer derfra.
+
+| Felt | Standardværdi | Beskrivelse |
+|-------|---------|-------------|
+| `referenceID` | GUID ved `Reset()` | Skrivebeskyttet id. Lad det stå. Under kørsel erstatter spillet det med den lokale spillers id. |
+| `healthBaseAmount` / `healthMaxAmount` | `100` / `100` | Liv ved starten af en kamp eller runde samt det højeste antal livspoint. |
+| `healthRegenerationDelay` / `Rate` / `Cap` | `0` | Ventetid i sekunder før regenerering, livspoint pr. sekund og den værdi, hvor regenereringen stopper. |
+| `armorBaseAmount` / `armorMaxAmount` | `0` | Rustning ved start og maksimal rustning. |
+| `armorRegenerationDelay` / `Rate` / `Cap` | `0` | Samme indstillinger som for regenerering af liv, her for rustning. |
+| `shieldBaseAmount` / `shieldMaxAmount` | `0` | Skjold ved start og maksimalt skjold. |
+| `shieldRegenerationDelay` / `Rate` / `Cap` | `0` | Samme indstillinger som for regenerering af liv, her for skjold. |
+
+Regenereringen starter, når der er gået `delay` sekunder siden sidste skade. Spilleren skal stadig være oppe, og regenereringshastigheden skal være forskellig fra nul.
+
+## Skadetal
+
+Felterne ligger under overskriften `UI`, som blev føjet til `Health` i CCK 4.0.2.
+
+| Felt | Type | Standardværdi | Beskrivelse |
+|-------|------|---------|-------------|
+| `enableDamageNumbers` | `bool` | `false` | Viser et svævende tal dér, hvor et træf gør skade. |
+| `customDamageNumbers` | `bool` | `false` | Opretter et særskilt partikelsystem til komponentens skadetal, så den kan bruge sin egen taltekstur og sine egne farver. |
+| `damageNumberSheet` | `Texture2D` | ingen | Tekstur med cifre, som partikelmaterialet får via `_DamageNumberSheet`. Du finder eksempler i `Assets/CVR.CCK/Assets/Textures/` (`numbers.png`, `numbers_alternative.png`). |
+| `damageColor` | `Color` | rød | Sendes som `_DamageColor`. |
+| `healingColor` | `Color` | grøn | Sendes som `_HealingColor`. |
+
+Komponenten bruger kun talteksturen og de to farver, når `customDamageNumbers` er slået til.
+
+## Generelle indstillinger og respawn
+
+| Felt | Type | Standardværdi | Beskrivelse |
+|-------|------|---------|-------------|
+| `friendlyFire` | `bool` | `false` | Giver spillere mulighed for at skade deres holdkammerater. |
+| `respawnBehavior` | `RespawnBehavior` | `RespawnOnWorld` | Bestemmer, hvad der sker, når spilleren bliver slået ud. Se nedenfor. |
+| `respawnPoint` | `Transform` | ingen | Målet for `RespawnOnPoint`. |
+| `respawnTime` | `float` | `10` | Antal sekunder fra spilleren bliver slået ud, til spilleren respawner. En negativ værdi slår automatisk respawn fra. |
+
+`RespawnBehavior` har fire værdier.
+
+| Værdi | Virkning |
+|-------|-----------|
+| `RespawnOnWorld` (0) | Spilleren respawner ved spawnpunktet på [CVR World](cvr-world). |
+| `RespawnOnPoint` (1) | Teleporterer spilleren til `respawnPoint`. |
+| `RespawnInPlace` (2) | Genopliver spilleren dér, hvor spilleren blev slået ud. |
+| `None` (3) | Intet automatisk respawn. Kald selv `RespawnIfNecessary()`. |
+
+En spiller, der er slået ud, taber det, vedkommende holder, og kan hverken bevæge sig eller bruge interaktive objekter før respawn.
+
+## Hændelser
+
+| Hændelse | Udløses når |
+|-------|-----------|
+| `playerDownEvent` | Den lokale spillers liv når 0. |
+| `playerHitEvent` | En [Damage](damage)-komponent rammer den lokale spiller. |
+| `playerRespawnEvent` | Spilleren respawner efter at være slået ud. |
+| `playerRevitalizeEvent` | Spilleren får liv på anden vis end ved regenerering. |
+| `playerDownedEvent` (PVP) | En anden spiller bringer den lokale spillers liv ned på 0. |
+| `downedAnotherPlayerEvent` (PVP) | Den lokale spiller bringer en anden spillers liv ned på 0. |
+| `playerGotHitEvent` (PVP) | En anden spillers Damage-komponent rammer den lokale spiller. |
+| `hitAnotherPlayerEvent` (PVP) | Den lokale spiller rammer en anden spiller med en Damage-komponent. |
+
+Basisklassen har også `damageReceivedEvent`, som er skjult i Inspector. Når verden indlæses, sender spillet alle disse hændelser gennem sit hændelsesfilter, ligesom det gør med andre serialiserede UnityEvent-hændelser.
+
+## Globale shaderværdier
+
+Spillet sætter disse værdier i hvert frame.
+
+| Global variabel | Værdi |
+|--------|-------|
+| `_CVRCombatSystemHealth` | `(currentHealth, healthMaxAmount, healthRegenerationDelay, Time.time - healthRegenerationTimer)` |
+| `_CVRCombatSystemArmor`  | `(currentArmor, armorMaxAmount, armorRegenerationDelay, Time.time - armorRegenerationTimer)` |
+| `_CVRCombatSystemShield` | `(currentShield, shieldMaxAmount, shieldRegenerationDelay, Time.time - shieldRegenerationTimer)` |
+
+## Bemærkninger
+
+Der kan kun være ét aktivt Combat System ad gangen, fordi spillet sætter den statiske `CombatSystem.Instance` i `Start`.
+
+Spillets udgave af `Health` har også feltet `controlMode` (`Local` eller `Server`). Regenerering og skade over tid opdateres kun i tilstanden `Local`. CCK serialiserer ikke feltet.
+
+`RespawnIfNecessary()` er offentlig, så du kan kalde metoden for at fremtvinge et respawn, mens spilleren er slået ud.
+
+## Se også
+
+Se [Damage](damage), [Object Health](object-health) og [Game Instance Controller](game-instance-controller).
+
+## Kilde
+
+`ABI.CCK.Components.CombatSystem` og `ABI.CCK.Scripts.Health`, begge i `Assembly-CSharp.dll`.

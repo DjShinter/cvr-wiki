@@ -1,0 +1,43 @@
+---
+title: "CVR Avatar Pickup Marker"
+description: "사용이 중단된 아바타 전시용 마커입니다. 게임 내부에서는 CVR Content Placard로 동작하므로 새 월드에서는 CVR Content Placard를 사용하세요."
+source: "ABI.CCK.Components.CVRAvatarPickupMarker (Assembly-CSharp.dll)"
+sourceHash: "656fefd61d14"
+---
+
+CVR Avatar Pickup Marker는 플레이어가 아바타를 미리 보고 해당 아바타로 바꿀 수 있는 위치를 월드에 표시합니다. CCK 4.0.2부터 사용이 중단되었으며, 게임에서도 내부적으로 대체 컴포넌트인 [CVR Content Placard](cvr-content-placard)를 사용합니다.
+
+<Badge text="Whitelisted: Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+
+## 상태
+
+CCK 4.0.2는 이 컴포넌트를 Add Component 메뉴에서 숨기고, 그 이유를 "Deprecated, use CVRContentPlacard instead"라는 주석에 남깁니다. Inspector에도 같은 경고와 **Convert to CVRContentPlacard** 버튼이 표시됩니다. 버튼을 누르면 `CVRContentPlacard`를 추가하거나 이미 있는 컴포넌트를 재사용해 `contentType = Avatar`와 기존 GUID를 설정한 뒤 마커를 제거합니다. 변환은 실행 취소와 여러 오브젝트 동시 편집을 지원합니다.
+
+이미 배치한 마커는 계속 동작합니다. 게임은 `Start`에서 같은 GameObject에 `CVRContentPlacard`를 추가하고, 콘텐츠 유형을 `PlacardContentType.Avatar`, GUID를 `avatarGuid`로 설정합니다. 이후 모든 메서드 호출을 이 컴포넌트에 전달합니다.
+
+## 필드
+
+| 이름 | 타입 | 설명 |
+|--------------|----------|-------------|
+| `avatarGuid` | `string` | 표시할 아바타의 GUID입니다. |
+
+## 메서드
+
+| 이름 | 설명 |
+|------|-------------|
+| `ShowAvatarDetailsPage()` | 메인 메뉴에서 아바타의 상세 페이지를 엽니다(CVR Content Placard의 `OpenDetails()`). |
+| `ChangeAvatar()` | 로컬 플레이어의 아바타를 바꿉니다(CVR Content Placard의 `PrimaryAction()`). |
+| `TrySetGuid(string)` | 내부 CVR Content Placard에 표시할 아바타를 바꿉니다. `TrySetContent`의 결과를 반환하며 게임 클래스에만 있습니다. |
+| `SetGuid(string)` | `TrySetGuid`를 호출하고 결과를 반환하지 않는 레거시 메서드입니다. |
+
+:::tip[Details page rate limit]
+콘텐츠 카드는 3초에 한 번만 상세 페이지를 열 수 있습니다. 모든 카드와 마커가 이 제한을 공유합니다.
+:::
+
+## 관련 문서
+
+[CVR Content Placard](cvr-content-placard), [Spawnable Pickup Marker](spawnable-pickup-marker), [CVR Portal Marker](cvr-portal-marker)를 참고하세요.
+
+## 소스
+
+`ABI.CCK.Components.CVRAvatarPickupMarker`는 `Assembly-CSharp.dll`에, `ABI.CCK.Components.CCK_CVRAvatarPickupMarkerEditor`는 `Assembly-CSharp-Editor.dll`에 있습니다.

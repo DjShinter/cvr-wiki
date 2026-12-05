@@ -1,0 +1,44 @@
+---
+title: "CVR Distance LOD"
+description: "로컬 플레이어와의 거리에 따라 GameObject를 켜거나 끕니다."
+tags: [cck, components, rendering, optimization]
+source: "ABI.CCK.Components.CVRDistanceLod (Assembly-CSharp.dll)"
+sourceHash: "77cfac7be2b6"
+---
+
+CVR Distance LOD는 로컬 플레이어가 지정한 거리 범위 안에 있으면 GameObject를 켜고, 범위를 벗어나면 끕니다. GameObject마다 그룹을 하나씩 만들고 최소 거리와 최대 거리를 따로 지정하세요.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## 필드
+
+| 이름 | 타입 | 기본값 | 설명 |
+|------|------|--------|------|
+| `distance3D` | `bool` | `false` | 켜면 3차원 거리를 사용합니다. 끄면 로컬 플레이어의 위쪽 벡터에 수직인 평면에 두 위치를 투영한 뒤 2차원 거리를 구하므로 높이 차이를 무시합니다. |
+| `Groups` | `List<CVRDistanceLodGroup>` | 비어 있음 | 거리 범위 목록입니다. |
+
+### CVRDistanceLodGroup
+
+| 이름 | 타입 | 설명 |
+|------|------|------|
+| `GameObject` | `GameObject` | 켜거나 끌 오브젝트입니다. 비어 있는 항목은 건너뜁니다. |
+| `MinDistance` | `float` | 거리 범위의 하한입니다. |
+| `MaxDistance` | `float` | 거리 범위의 상한입니다. |
+
+측정한 거리가 `>= MinDistance`와 `<= MaxDistance`를 모두 만족하면 그룹의 GameObject가 활성화됩니다. 범위를 벗어나면 비활성화됩니다. 각 그룹을 따로 판단하므로 범위가 겹치거나 범위 사이가 비어 있어도 됩니다.
+
+## 갱신 주기
+
+`Start`에서 거리를 한 번 확인합니다. 이후 컴포넌트가 활성화된 동안에는 게임 스케줄러가 1초에 한 번 확인하며, 로컬 플레이어가 순간이동할 때도 다시 확인합니다. 걸어서 범위 경계를 넘으면 상태가 바뀌기까지 최대 1초가 걸릴 수 있습니다.
+
+## 기즈모
+
+오브젝트를 선택하면 컴포넌트가 각 그룹의 `MaxDistance`를 반지름으로 하는 와이어프레임 구를 그립니다. 처음 세 그룹은 순서대로 초록색, 노란색, 빨간색으로 표시하고, 네 번째부터는 흰색으로 표시합니다. `distance3D`를 끄면 구가 평평한 원으로 표시됩니다.
+
+## 관련 문서
+
+[CVR Distance Constrain](cvr-distance-constrain)과 [CVR Movement Parent](cvr-movement-parent)를 참고하세요.
+
+## 소스
+
+`ABI.CCK.Components.CVRDistanceLod`와 그룹 타입인 `ABI.CCK.Components.CVRDistanceLodGroup`은 모두 `Assembly-CSharp.dll`에 있습니다.

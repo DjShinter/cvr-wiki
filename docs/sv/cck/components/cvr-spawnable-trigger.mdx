@@ -1,0 +1,61 @@
+---
+title: "CVR Spawnable Trigger"
+description: "Motsvarigheten till Advanced Avatar Trigger för props. Ändrar ett synkvärde när en pekare kommer in i ett område, stannar kvar eller lämnar det."
+source: "ABI.CCK.Components.CVRSpawnableTrigger (Assembly-CSharp.dll)"
+sourceHash: "5f4c63654b60"
+---
+
+CVR Spawnable Trigger är en utlösarvolym som ändrar ett synkvärde på en [CVR Spawnable](cvr-spawnable) när en [CVR Pointer](cvr-pointer) kommer in i volymen, stannar kvar eller lämnar den. Om du har byggt utlösare för avatarer tidigare fungerar den ungefär som [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger), fast för props.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+Utlösaren behöver en CVR Spawnable på samma GameObject eller på ett föräldraobjekt. Den väljer synkvärden efter deras index i spawnablens lista `syncValues`.
+
+## Fält
+
+| Namn | Typ | Standardvärde | Beskrivning |
+|-----|-----|--------------|-------------|
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Utlösarboxens storlek om det saknas en collider. |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | Utlösarboxens förskjutning. |
+| `settingIndex` | `int` | `-1` | I enkelt läge väljer detta vilket synkvärde som ska sättas vid inträde. |
+| `settingValue` | `float` | `0` | Värdet som sätts i enkelt läge. |
+| `useAdvancedTrigger` | `bool` | `false` | Aktiverar åtgärdslistorna och filtret för pekartyper nedan. |
+| `allowedTypes` | `string[]` | tom lista | Pekartyper som kan aktivera utlösaren i avancerat läge. Bara de första 16 används. En tom lista godtar alla pekare. |
+| `allowParticleInteraction` | `bool` | `false` | Partiklar med en pekare kan aktivera utlösaren. |
+| `enterTasks` | `List<CVRSpawnableTriggerTask>` | tom lista | Åtgärder som körs i avancerat läge när en pekare kommer in. |
+| `exitTasks` | `List<CVRSpawnableTriggerTask>` | tom lista | Åtgärder som körs i avancerat läge när en pekare lämnar volymen. |
+| `stayTasks` | `List<CVRSpawnableTriggerTaskStay>` | tom lista | Åtgärder som körs varje bildruta i avancerat läge medan en pekare är inne i volymen. |
+| `sampleDirection` | `SampleDirection` | `XPositive` | Axel och riktning för åtgärder som använder `SetFromPosition` vid kvarvaro. Välj `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive` eller `ZNegative`. |
+
+### Åtgärder vid inträde och utträde
+
+| Namn | Typ | Standardvärde | Beskrivning |
+|-----|-----|--------------|-------------|
+| `settingIndex` | `int` | `-1` | Synkvärdet som ska ändras. |
+| `settingValue` | `float` | `0` | Värde som uppdateringsmetoden använder. |
+| `delay` | `float` | `0` | Antal sekunder innan åtgärden körs. |
+| `holdTime` | `float` | `0` | Antal sekunder pekaren måste stanna kvar innan åtgärden körs. |
+| `updateMethod` | `UpdateMethod` | `Override` | `Override` (1) sätter värdet. `Add` (2) och `Subtract` (3) ändrar det med `settingValue`. `Toggle` (4) växlar mellan `0` och `settingValue`. `SetFromPointer` (5) kopierar pekarens `value`. |
+
+### Åtgärder vid kvarvaro
+
+| Namn | Typ | Standardvärde | Beskrivning |
+|-----|-----|--------------|-------------|
+| `settingIndex` | `int` | `-1` | Synkvärdet som ska ändras. |
+| `minValue` | `float` | `0` | Nedre gräns för `SetFromPosition` eller ändringstakt per sekund för `Add` och `Subtract`. |
+| `maxValue` | `float` | `1` | Övre gräns för `SetFromPosition`. |
+| `updateMethod` | `UpdateMethod` | `SetFromPosition` | `SetFromPosition` (1) interpolerar linjärt mellan minimi- och maximivärdet utifrån pekarens position längs `sampleDirection`. `Add` (2) och `Subtract` (3) ändrar värdet med `minValue` per sekund. `SetFromDistance` (4) utgår från hur nära pekaren är. `SetFromPointer` (5) kopierar pekarens `value`. |
+
+## Beteende
+
+Vid `Start` stänger spelet av komponenten och ersätter den med en kontaktmottagare (`TriggerToContact.Create`). Om GameObject har en collider tar mottagaren dess form och spelet stänger av collidern såvida ingen annan komponent kan behöva den. Utan collider används boxen från `areaOffset` och `areaSize`. Spelets klass delar sina fält med `CVRTrigger`.
+
+I enkelt läge (med `useAdvancedTrigger` av) ersätts synkvärdet vid index `settingIndex` med `settingValue` när en pekare kommer in i volymen. I avancerat läge körs åtgärderna vid inträde, utträde och kvarvaro enligt tabellerna ovan. `allowedTypes` avgör vilka pekare som räknas.
+
+Ett värde ändras bara när spelet bedömer att din klient sannolikt får styra propen. Det gäller om du håller eller synkroniserar propen som pekaren tillhör, om pekaren sitter på din egen avatar eller om en pekare i världen träffar en prop som du synkroniserar. Kontrollera detta först om en utlösare verkar sakna effekt när du testar den.
+
+När du markerar utlösaren i redigeraren visas dess box i cyan, med pilar som visar samplingsriktningen. Om utlösaren bara har åtgärder vid kvarvaro av typen `SetFromDistance` visas en sfär i stället.
+
+## Relaterat
+
+Koden finns i `ABI.CCK.Components.CVRSpawnableTrigger`, `ABI.CCK.Components.CVRTrigger` och `NAK.Contacts.TriggerToContact` i `Assembly-CSharp.dll`. Se även [CVR Spawnable](cvr-spawnable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) och [CVR Pointer](cvr-pointer).

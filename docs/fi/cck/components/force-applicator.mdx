@@ -1,0 +1,36 @@
+---
+title: "Force Applicator"
+description: "Kohdistaa Rigidbodyyn vakiovoiman paikallisen vektorin suuntaan. Voit rajata toiminnan nestealueen sisäpuolelle."
+tags: [cck, components, physics]
+source: "ABI.CCK.Components.ForceApplicator (Assembly-CSharp.dll)"
+sourceHash: "610e3d2947d0"
+---
+
+Force Applicator työntää Rigidbodyä paikalliseen suuntaan joka fysiikka-askeleella. Käytä sitä työntimissä, suihkumoottoreissa ja potkureissa. Jos valitset Only While Submerged, komponentti työntää vain ollessaan [Fluid Volume](fluid-volume) -alueella.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Kentät
+
+| Nimi | Tyyppi | Kuvaus |
+| --- | --- | --- |
+| `target` | `Rigidbody` | Rigidbody, johon voima kohdistuu. |
+| `forceVector` | `Vector3` | Voiman suunta tämän GameObjectin paikallisessa koordinaatistossa. |
+| `strength` | `float` | Vektorin `forceVector` kerroin. Negatiivinen arvo kääntää työntösuunnan. |
+| `onlyWhenSubmerged` | `bool` | Kohdistaa voiman vain, kun tämä GameObject on Fluid Volume -alueella. |
+
+## Toiminta
+
+Jokaisella `FixedUpdate`-kierroksella komponentti tarkistaa, että `target` on asetettu ja että objekti on nesteen sisällä tai `onlyWhenSubmerged` on pois käytöstä. Jos ehdot täyttyvät, se kutsuu metodia `target.AddForceAtPosition(transform.TransformDirection(forceVector) * strength, transform.position)`. Voima kohdistuu tämän GameObjectin sijaintiin, joten sivuun sijoitettu komponentti myös pyörittää kohdetta massakeskipisteen ympäri. Sijoita komponentti kohteen keskilinjalle, jos haluat pelkän suoran työnnön.
+
+Komponentti seuraa laukaisualueiden saapumis- ja poistumistapahtumista, missä nestealueissa objekti on. Vain kunkin alueen päälaukaisija kelpaa (`FluidVolume.IsMainTrigger`), ja tuhotut alueet poistetaan seurannasta joka askeleella. Jos `onlyWhenSubmerged` on käytössä eikä GameObjectissa ole Collideria, `Start` lisää laukaisutörmäyttimeksi `SphereCollider`-komponentin, jonka säde on `0.0125`, jotta tapahtumat voivat laueta.
+
+Force Applicator tuottaa työntövoimaa. Jos haluat objektin kelluvan, lisää [Physics Influencer](physics-influencer).
+
+## Gizmot
+
+Editorissa keltainen viiva näyttää vektorin `forceVector` skaalattuna arvolla `max(strength * 0.001, 0.25)`. Pelissä keltainen gizmonuoli osoittaa voiman suuntaan ja kääntyy, kun `strength` on negatiivinen.
+
+## Katso myös
+
+Jos haluat muuttaa kaikkien alueella olevien kohteiden painovoimaa, katso [Gravity Zone](gravity-zone). Luokka on `ABI.CCK.Components.ForceApplicator` tiedostossa `Assembly-CSharp.dll`.

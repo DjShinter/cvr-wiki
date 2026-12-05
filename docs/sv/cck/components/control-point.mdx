@@ -1,0 +1,33 @@
+---
+title: "Control Point"
+description: "Inställningar för en erövringspunkt som är tänkt att ge poäng till en Game Instance Controller. Det nuvarande bygget av spelet saknar logik som använder dem."
+source: "ABI.CCK.Components.ControlPoint (Assembly-CSharp.dll)"
+sourceHash: "354892348e24"
+---
+
+Control Point innehåller inställningarna för en erövringspunkt som hör till en [Game Instance Controller](game-instance-controller). I det nuvarande bygget av spelet lagrar komponenten bara värdena. Spelet läser dem aldrig för att hantera en erövring.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+:::caution
+Både i CCK och i spelet består klassen bara av inställningsfält och en `Reset()` som genererar `referenceID`. I övrig spelkod finns den bara i innehållsfiltrets lista över tillåtna komponenter och i listan över Lua-typer. Det nuvarande bygget har därför inget stöd för att erövra punkten eller ge poäng för den.
+:::
+
+## Fält
+
+| Namn | Typ | Standardvärde | Beskrivning |
+|------|------|---------|-------------|
+| `gameInstanceController` | `GameInstanceController` | ingen | Kontroller som är tänkt att ta emot händelser för erövring och poäng. |
+| `referenceID` | `string` | GUID vid `Reset()` | Identifierare som används för att hålla reda på samma punkt mellan klienter. Låt den vara. |
+| `captureTime` | `float` | `10` | Antal sekunder en ensam spelare måste stanna i volymen för att erövra punkten. |
+| `captureBonusForMultiplePeople` | `bool` | `false` | Tänkt att göra erövringen snabbare när flera spelare är i volymen. |
+| `recaptureDelay` | `float` | `30` | Antal sekunder efter en erövring innan punkten kan erövras igen. |
+| `scorePerSecond` | `int` | `1` | Poäng per sekund för laget som håller punkten. |
+
+## Se även
+
+Se [Game Instance Controller](game-instance-controller), [Combat System](combat-system) och [Score Board Controller](score-board-controller).
+
+## Källa
+
+`ABI.CCK.Components.ControlPoint` i `Assembly-CSharp.dll`.

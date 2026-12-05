@@ -1,0 +1,42 @@
+---
+title: "CVR Damage Raycaster"
+description: "Schadebron voor het Combat System die per nieuw deeltje één raycast uitvoert."
+source: "ABI.CCK.Components.CVRDamageRaycaster (Assembly-CSharp.dll)"
+sourceHash: "d9bf2b45fd04"
+---
+
+De Damage Raycaster voert voor elk nieuw deeltje uit het deeltjessysteem op hetzelfde object één raycast uit. De component past de gekoppelde [Damage](damage) toe op wat de straal raakt. Zo kun je elk deeltjessysteem gebruiken voor een hitscanwapen, een kegelvormig schot of een salvo.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+Op hetzelfde GameObject zijn een [Damage](damage)-component en een [ParticleSystem](https://docs.unity3d.com/ScriptReference/ParticleSystem.html) vereist (`[RequireComponent]`).
+
+## Velden
+
+| Naam | Type | Standaard | Beschrijving |
+|------|------|---------|-------------|
+| `onlyCoverFromEmitter` | `bool` | `false` | Als dit aanstaat, reikt elke straal net tot het bijbehorende deeltje. Als het uitstaat, is het bereik onbeperkt. Zet dit aan voor kegelvormige patronen waarbij de stralen bij de deeltjes moeten stoppen. |
+
+## Gedrag
+
+Bij elke aanroep van `Update` doorloopt de component deze stappen.
+
+1. Lees de deeltjes uit en gebruik `randomSeed` om te bepalen welke er sinds het vorige frame bij zijn gekomen.
+2. Richt voor elk nieuw deeltje de straal langs de genormaliseerde `totalVelocity` van het deeltje. Gebruik de voorwaartse as van de emitter als het deeltje geen snelheid heeft.
+3. Bepaal het beginpunt van de straal aan de hand van de Shape-module. Bij Sphere, Hemisphere en Circle begint de straal op de positie van de emitter. Bij andere vormen begint de straal waar de lijn langs de snelheidsvector van het deeltje het voorvlak van de emitter snijdt. Zonder snijpunt begint de straal op de positie van de emitter.
+4. Voer `Physics.Raycast` uit met het botsingsmasker van het deeltjessysteem (`collision.collidesWith`) en negeer triggers.
+5. Raakt de straal de lokale speler, stuur de schade dan naar het [Combat System](combat-system). Raakt hij een collider die bij een [Object Health](object-health)-component is geregistreerd, stuur de schade dan naar die component.
+
+Als je voor dit type gizmo's tijdens het spelen inschakelt, tekent het spel de stralen zodat je ze kunt controleren.
+
+### Limiet op raycasts
+
+De interne `raycastBuffer` loopt bij elke raycast met 1 op en neemt elk frame met `20 * deltaTime` af. Zolang de waarde 20 of hoger is, slaat de component nieuwe deeltjes over. Dat beperkt het aantal raycasts in frames waarin veel deeltjes tegelijk ontstaan.
+
+## Zie ook
+
+Zie [Combat System](combat-system), [Damage](damage), [Gun Controller](gun-controller) en [Object Health](object-health).
+
+## Bron
+
+`ABI.CCK.Components.CVRDamageRaycaster` in `Assembly-CSharp.dll`.

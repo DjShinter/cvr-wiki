@@ -1,0 +1,30 @@
+---
+title: "CVR Toggle State Pointer"
+description: "Ponteiro legado para gatilhos de estado de alternância, mantido como uma subclasse oculta de CVR Pointer."
+source: "ABI.CCK.Components.CVRToggleStatePointer (Assembly-CSharp.dll)"
+sourceHash: "3b84291b4de9"
+---
+
+O CVR Toggle State Pointer é um ponteiro legado que funciona da mesma forma que o [CVR Pointer](cvr-pointer). Ele está oculto no menu Add Component, então use CVR Pointer em novos projetos.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Campos
+
+O componente herda `type` e `value` do [CVR Pointer](cvr-pointer) e usa apenas esses campos.
+
+```csharp
+public class CVRToggleStatePointer : CVRPointer
+```
+
+## Situação
+
+O CCK registra o componente com `[AddComponentMenu("")]`, que o oculta do menu. As instâncias existentes continuam funcionando e passam pelo filtro de conteúdo do jogo. Todo o comportamento em tempo de execução vem de `CVRPointer`. A única diferença visível fica no editor, que desenha o CVR Toggle State Pointer como uma pequena esfera verde e o CVR Pointer como uma esfera azul.
+
+## Relacionados
+
+Veja [CVR Pointer](cvr-pointer) e [CVR Toggle State Trigger](cvr-toggle-state-trigger).
+
+## Código-fonte
+
+O componente é `ABI.CCK.Components.CVRToggleStatePointer` em `Assembly-CSharp.dll`.

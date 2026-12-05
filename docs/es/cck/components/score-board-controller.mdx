@@ -1,0 +1,48 @@
+---
+title: "Score Board Controller"
+description: "Muestra los temporizadores, estados, puntuaciones de equipo y listas de jugadores de Game Instance Controller en etiquetas Text de la interfaz de Unity."
+tags: [cck, components, gameplay, ui, world]
+source: "ABI.CCK.Components.ScoreBoardController (Assembly-CSharp.dll)"
+sourceHash: "96ee2794f355"
+---
+
+Score Board Controller conecta etiquetas `Text` de la interfaz clásica de Unity a un [Game Instance Controller](game-instance-controller). Así el juego escribe en ellas el temporizador de la ronda, el estado de la partida, las puntuaciones de los equipos y las listas de jugadores.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Campos
+
+| Campo | Tipo | Descripción |
+|-------|------|-------------|
+| `gameInstanceController` | `GameInstanceController` | Controlador que actualiza el marcador. |
+| `roundTimers` | `List<Text>` | Etiquetas que muestran el temporizador de la ronda en formato `mm:ss`. |
+| `roundStatus` | `List<Text>` | Etiquetas que muestran el estado de la partida. |
+| `teamElements` | `List<ScoreBoardDisplayElementsTeam>` | Una entrada por equipo, en el mismo orden que en la lista `teams` del controlador. |
+
+Cada entrada `ScoreBoardDisplayElementsTeam` tiene estos campos.
+
+| Campo | Tipo | Descripción |
+|-------|------|-------------|
+| `playerLists` | `List<Text>` | Lista de jugadores del equipo, con un nombre por línea. El prefijo es `[R] ` si el jugador se ha marcado como listo y `[_] ` si aún no lo ha hecho. |
+| `teamScore` | `List<Text>` | Puntuación actual del equipo. |
+
+## Comportamiento
+
+El marcador depende del controlador para actualizarse. En `Start` se añade a la lista `ScoreBoardControllers` del controlador. A partir de entonces, el controlador escribe en las etiquetas cada vez que cambian la lista de equipos, las puntuaciones o el estado.
+
+El texto del estado procede de `GameInstanceController.GameStates`.
+
+| Estado | Texto |
+|--------|-------|
+| `0` | `waiting for players` |
+| `5` | `ready up` |
+| `7` | `Round starting` |
+| `10` | `game in progress` |
+
+:::note
+Los campos solo aceptan etiquetas `UnityEngine.UI.Text` de la interfaz clásica de Unity. El Inspector no permite asignar etiquetas TextMeshPro.
+:::
+
+## Véase también
+
+Para configurar el resto de la partida, consulta [Combat System](combat-system) y [Control Point](control-point). El código está en `ABI.CCK.Components.ScoreBoardController`, `ABI.CCK.Components.ScoreBoardDisplayElementsTeam` y `ABI.CCK.Components.GameInstanceController` de `Assembly-CSharp.dll`.

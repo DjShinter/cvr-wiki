@@ -1,0 +1,53 @@
+---
+title: "CVR Material Driver"
+description: "Stelt via animeerbare slots materiaaleigenschappen in op een of meer Renderers, voor maximaal zestien materialen per component."
+tags: [cck, components, rendering, materials, animation]
+source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
+sourceHash: "9410722ae6a9"
+---
+
+CVR Material Driver heeft 16 animeerbare slots van elk vier floats. Je koppelt elk slot aan één eigenschap van één materiaal op een Renderer. Zo kun je met een animatie één materiaal op een mesh aansturen, ook als meerdere materialen op die mesh dezelfde shader gebruiken.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Velden
+
+| Naam | Type | Beschrijving |
+|------|------|--------------|
+| `material01X` ... `material16W` | `float` | 64 waarden, verdeeld over slots `01` tot en met `16` met elk de kanalen `X`, `Y`, `Z`, `W`. Animeer deze waarden. |
+| `tasks` | `List<CVRMaterialDriverTask>` | Bindingen die je in de aangepaste Inspector instelt. Taak 1 leest slot `01`, taak 2 leest slot `02`, enzovoort. De component schrijft alleen waarden voor de eerste zestien taken. |
+
+### CVRMaterialDriverTask
+
+| Naam           | Type       | Standaard | Beschrijving |
+|----------------|------------|-----------|--------------|
+| `Renderer`     | `Renderer` | geen      | Renderer waarop de taak werkt. |
+| `Index`        | `int`      | `0`       | Materiaalslot op de Renderer. |
+| `PropertyName` | `string`   | leeg      | Shadereigenschap waarnaar de taak schrijft. |
+| `PropertyType` | `Type`     | `Float`   | `Float` (0), `Vector4` (1) of `Color` (2). |
+| `RendererType` | `string`   | leeg      | Alleen voor de CCK. Typenaam van de Renderer die de Inspector bewaart. |
+| `values`       | `Vector4`  |           | Alleen voor de CCK. Waarden die de Inspector bijhoudt. Het spel onthoudt zelf welke waarde het als laatste heeft geschreven. |
+
+### Eigenschapstypen
+
+| Type      | Wat wordt geschreven |
+|-----------|----------------------|
+| `Float`   | Alleen kanaal X, via `SetFloat`. |
+| `Vector4` | Alle vier de kanalen, via `SetVector`. |
+| `Color`   | Alle vier de kanalen als RGBA, via `SetColor`. |
+
+## Gedrag
+
+Bij `Start` zoekt het spel voor elke taak eenmalig het gedeelde materiaal op de Renderer op, aan de hand van `Index`. Als een taak geen Renderer heeft, verwijdert het spel die taak en zet het de laatste taak op de vrijgekomen plek. Taken die achteraan stonden, kunnen daardoor een ander slot krijgen. Wijs bij elke taak een Renderer toe om de slotnummers op hun plek te houden.
+
+Bij elke `Update` krijgt elke overgebleven taak de waarden uit haar slot. De taak schrijft alleen als er een waarde is veranderd. Voor `Float` telt alleen een verandering in X.
+
+Het spel schrijft naar het gedeelde materiaal van de Renderer en roept `Renderer.materials` daarbij niet aan. Daardoor is er geen aparte materiaalkopie per aangestuurde Renderer. Andere renderers binnen dezelfde content die dat materiaal gebruiken, nemen de wijziging ook over.
+
+## Zie ook
+
+Zie [CVR Material Updater](cvr-material-updater), [CVR Global Material Property Updater](cvr-global-material-property-updater) en [CVR Global Shader Updater](cvr-global-shader-updater).
+
+## Bron
+
+`ABI.CCK.Components.CVRMaterialDriver` en `ABI.CCK.Components.CVRMaterialDriverTask` in `Assembly-CSharp.dll`.

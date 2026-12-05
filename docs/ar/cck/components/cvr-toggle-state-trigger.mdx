@@ -1,0 +1,32 @@
+---
+title: "CVR Toggle State Trigger"
+description: "حيّز تشغيل صُمّم لتغيير حالة التبديل في شخصيتك الافتراضية عندما يدخله CVR Pointer."
+source: "ABI.CCK.Components.CVRToggleStateTrigger (Assembly-CSharp.dll)"
+sourceHash: "cbb6454bd9ca"
+---
+
+يحدّد CVR Toggle State Trigger حيّزًا على شكل صندوق على شخصيتك الافتراضية ويربطه بمعرّف حالة تبديل. بحسب وصف CCK، يُفترض أن يضبط حالة التبديل في شخصيتك عند دخول [CVR Pointer](cvr-pointer) إلى الحيّز، لكن اللعبة في بنيتها الحالية لا تنفّذ أي إجراء عند دخوله.
+
+<Badge text="Whitelisted: Local avatar" variant="success" />
+
+## الحقول
+
+| الاسم | النوع | القيمة الافتراضية | الوصف |
+| --- | --- | --- | --- |
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | أبعاد حيّز التشغيل. |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | إزاحة الحيّز عن موضع GameObject. |
+| `toggleStateID` | `int` | `0` | حالة التبديل التي تريد تفعيلها. القيمة `0` للحالة الافتراضية، و`1` لحالة التبديل الأولى، وهكذا. |
+
+يظهر الحيّز في المحرّر على هيئة مكعّب أخضر مصمت.
+
+## الحالة
+
+لا يزال بإمكانك إضافة المكوّن من قائمة Add Component. لا يحمل وسم `Deprecated`، وتحتفظ به اللعبة على شخصيتك المحلية. يقتصر صنف المكوّن في اللعبة على الحقول الثلاثة، ولا يقرأها أي جزء من اللعبة باستثناء روابط Lua التي تتيح الوصول إلى `toggleStateID`. لإعداد تفاعلات تعمل على شخصيتك الافتراضية حاليًا، استخدم [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
+
+## صفحات ذات صلة
+
+راجع [CVR Pointer](cvr-pointer) و[CVR Toggle State Pointer](cvr-toggle-state-pointer) و[CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
+
+## المصدر
+
+المكوّن هو `ABI.CCK.Components.CVRToggleStateTrigger` في `Assembly-CSharp.dll`.

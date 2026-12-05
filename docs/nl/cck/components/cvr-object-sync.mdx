@@ -1,0 +1,48 @@
+---
+title: "CVR Object Sync"
+description: "Synchroniseert tussen clients in dezelfde instantie de positie en rotatie van een wereldobject en wie het vasthoudt of draagt."
+source: "ABI.CCK.Components.CVRObjectSync (Assembly-CSharp.dll)"
+sourceHash: "72949239d5ef"
+---
+
+Voeg Object Sync toe aan een object in je wereld dat geen [CVR Spawnable](cvr-spawnable) is als je de Transform via het netwerk wilt synchroniseren. Als het object ook een pickup- of attachmentcomponent heeft, synchroniseert het spel ook wie het vasthoudt of draagt.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Velden
+
+| Naam | Type | Beschrijving |
+|------|------|--------------|
+| `guid` | `string` | Netwerk-ID van dit object. De component maakt de ID aan wanneer je hem toevoegt (`Reset`). De Inspector toont die in het veld voor de netwerk-ID. De ID moet uniek zijn binnen de wereld. |
+| `syncOwner` | `string` | Verborgen in de Inspector. De huidige klasse in het spel gebruikt dit veld niet. |
+
+De Inspector toont alleen de netwerk-ID en een melding dat het spel de positie en rotatie van het object synchroniseert.
+
+## Gedrag
+
+Bij `Start` voert het spel twee stappen uit.
+
+1. Het voegt een [CVR Shared Physics Controller](cvr-shared-physics-controller) toe aan het GameObject als die ontbreekt.
+2. Het registreert het object bij `SyncedObjectManager`. Als `guid` leeg is, slaat het deze stap over.
+
+De synchronisatie-indeling van Object Sync omvat alleen de Transform van het eigen GameObject. Onderliggende objecten vallen erbuiten. Als hetzelfde GameObject een [CVR Pickup Object](cvr-pickup-object) of een [CVR Attachment](cvr-attachment) heeft, houdt een extra synchronisatieslot bij wie het vasthoudt of draagt. Als het spel de indeling niet kan opbouwen, schrijft het `<name> cannot be synced: <reason>` naar het logbestand en blijft het object lokaal.
+
+Bij vernietiging meldt het object zichzelf af.
+
+## Leden tijdens het uitvoeren
+
+| Naam | Type | Beschrijving |
+|------|------|--------------|
+| `SyncedByMe` | `bool` | Waar als de lokale client dit object op dat moment aanstuurt. |
+| `SyncedBy` | `string` | ID van de gebruiker die het object op dat moment aanstuurt, of leeg. Het spel stelt dit in. |
+| `tasks` | `List<CVRObjectSyncTask>` | Lijst met extra synchronisatietaken in het spel. De CCK-component serialiseert de lijst niet, dus bij geüploade content is die leeg. |
+
+De waarden van `CVRObjectSyncTask.TaskType` zijn `Position` (1), `Rotation` (2), `ActivityState` (3), `PickupOwner` (4), `AnimatorParameter` (5), `AnimatorAnimationProgress` (6) en `VariableBufferValue` (7).
+
+## Zie ook
+
+Zie [CVR Pickup Object](cvr-pickup-object), [CVR Shared Physics Controller](cvr-shared-physics-controller), [CVR Variable Buffer](cvr-variable-buffer) en [CVR Movement Parent](cvr-movement-parent).
+
+## Bron
+
+`ABI.CCK.Components.CVRObjectSync`, `ABI.CCK.Components.CVRObjectSyncTask` en `ABI_RC.Systems.SyncedObjects.SyncLayoutBuilder` in `Assembly-CSharp.dll`.

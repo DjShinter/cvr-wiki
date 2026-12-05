@@ -1,0 +1,80 @@
+---
+title: "CVR Leg"
+description: "Prosedyrestyrt bein som bruker Final IK, finner fotfeste med strålekast, retter inn foten etter underlaget og støtter en tilkoblet Rigidbody."
+tags: [cck, components, ik, locomotion]
+source: "ABI.CCK.Components.CVRLeg (Assembly-CSharp.dll)"
+sourceHash: "1f3e1aeccb43"
+---
+
+CVR Leg gir skapninger og gående konstruksjoner bein som tar steg automatisk. Komponenten bruker Final IK til å løse en beinkjede, finner fotfestet med et strålekast og tar et steg når kroppen beveger seg for langt unna. Den kan også holde oppe en Rigidbody via en [CVR Movement Driver](cvr-movement-driver).
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Oppsett
+
+| Navn | Type | Standardverdi | Beskrivelse |
+| --- | --- | --- | --- |
+| `Segments` | `List<Transform>` | tom | IK-kjeden, i rekkefølge fra hoften til foten. Legges til i en `CCDIK`-løser ved `Awake`. |
+| `HasFoot` | `bool` | `false` | Bruk det siste segmentet som fot, og rett det inn etter underlaget etter IK-beregningen. |
+| `FootThickness` | `float` | `0` | Løfter IK-målet fra treffpunktet langs fotens oppakse. |
+| `layerMask` | `LayerMask` | ingen | Lag som strålekastene for steget og støttekraften kan treffe. Triggerkolliderere ignoreres. |
+| `LinkedRigidBody` | `Rigidbody` | ingen | Hastigheten til denne Rigidbody-komponenten brukes til å plassere neste steg lenger fram. |
+
+## Steg
+
+| Navn | Type | Standardverdi | Beskrivelse |
+| --- | --- | --- | --- |
+| `LegForce` | `float` | `10000` | Største kraft beinet kan påføre Rigidbody oppover mens foten står i bakken mellom steg. |
+| `StepAreaOffset` | `Vector3` | `Vector3.down` | Lokal forskyvning fra beinets rot til fotens hvileposisjon. Den gir også retningen for strålekastet, og lengden bestemmer kroppens høyde over bakken. |
+| `StepAreaRadius` | `float` | `0.5` | Hvor langt foten kan komme fra hvileposisjonen før beinet tar et nytt steg. |
+| `StepSpeed` | `float` | `5` | Hvor stor del av steget som gjennomføres per sekund. En høyere verdi gir et raskere steg. |
+| `StepHeight` | `float` | `0.25` | Stegets maksimale høyde i meter. |
+| `YOffset` | `AnimationCurve` | se nedenfor | Kurven for stegets bue. Ved `Awake` erstattes den med `(0,0) (0.5,1) (1,0)`, så den lagrede kurven har ingen virkning. |
+| `minDelay` | `float` | `0.2` | Minste tid i sekunder mellom to steg med dette beinet. |
+| `footRotationSpeed` | `float` | `10` | Hvor raskt foten dreies mot normalen til underlaget. |
+| `SpeedCompensationFactor` | `float` | `0.1` | Faktor som hastigheten til `LinkedRigidBody` ganges med når målet for neste steg beregnes. |
+| `BipedalMode` | `bool` | `false` | Tar også et steg når avstanden fra foten til det nye treffpunktet på bakken overstiger 25 % av `StepAreaRadius`. Det gir en tettere gange på to bein. |
+
+## Koordinering mellom bein
+
+| Navn | Type | Beskrivelse |
+| --- | --- | --- |
+| `OppositSide` | `CVRLeg` | Dette beinet venter med å ta et steg mens beinet på motsatt side er midt i et steg. |
+| `NeighbourA` | `CVRLeg` | Dette beinet venter på samme måte på et nabobein. |
+| `NeighbourB` | `CVRLeg` | Dette beinet venter på samme måte på enda et nabobein. |
+
+## Eksternt mål
+
+| Navn | Type | Beskrivelse |
+| --- | --- | --- |
+| `useTargetLocation` | `bool` | Slår av automatiske steg og følger `inputTargetLocation` i stedet. |
+| `inputTargetLocation` | `Transform` | IK-mål når `useTargetLocation` er slått på, for eksempel en animert Transform. |
+| `outputTargetLocation` | `Transform` | Flyttes til det gjeldende IK-målet ved hvert fysikksteg i automatisk modus, slik at du kan feste effekter til foten. |
+
+## Virkemåte
+
+Ved hver `FixedUpdate` kaster beinet en stråle fra roten i retning av `StepAreaOffset` pluss den skalerte hastigheten. Strålen rekker opptil fire ganger lengden på forskyvningen. Når fotens gjeldende mål er mer enn `StepAreaRadius` fra der foten skal stå, begynner beinet å ta et steg mot treffpunktet. Det venter hvis det allerede tar et steg, hvis det er mindre enn `minDelay` siden forrige steg, eller hvis et tilkoblet bein er midt i et steg.
+
+Under steget interpoleres målet lineært fra den gamle posisjonen til den nye. Høyden langs buen beregnes ved å gange `YOffset` med `StepHeight`. Når `HasFoot` er på, dreies foten mot den utjevnede normalen til underlaget etter IK-beregningen.
+
+En [CVR Movement Driver](cvr-movement-driver) kaller `ApplyForce` på hvert av beina sine. Mellom stegene kan et bein med bakkekontakt skyve kroppen opp med en kraft på opptil `LegForce`. En PID-regulator prøver å holde avstanden til treffpunktet lik lengden på `StepAreaOffset`.
+
+En [CVR Parameter Stream](cvr-parameter-stream) kan lese `LegIsOnGround` fra et bein på et overordnet objekt.
+
+## Metoder
+
+| Medlem | Beskrivelse |
+| --- | --- |
+| `isStepping` | Sann mens beinet tar et steg. |
+| `IsFootOnGround()` | Sann når steget er ferdig og foten står på bakken. |
+| `SetUseTargetLocation(bool)` | Slår `useTargetLocation` av eller på, for eksempel fra en UnityEvent. |
+| `ApplyForce(Rigidbody)` | Påfører støttekraft. Kalles av CVR Movement Driver. |
+| `UpdateIK(Vector3)` | Styrer steget. Kalles ved hver `FixedUpdate`. |
+
+## Relatert
+
+Se [CVR Movement Driver](cvr-movement-driver), [CVR Parameter Stream](cvr-parameter-stream), [CVR IK Angle Limit](cvr-ik-angle-limit) og [CVR IK Hinge Limit](cvr-ik-hinge-limit).
+
+## Kilde
+
+`ABI.CCK.Components.CVRLeg` i `Assembly-CSharp.dll`.

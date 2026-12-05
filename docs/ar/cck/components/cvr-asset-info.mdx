@@ -1,0 +1,47 @@
+---
+title: "CVR Asset Info"
+description: "مكوّن تعريف يربط معرّف GUID بالشخصيات الافتراضية والعوالم والعناصر القابلة للاستدعاء لتحدّد الخدمة السجل الذي يحدّثه الرفع."
+source: "ABI.CCK.Components.CVRAssetInfo (Assembly-CSharp.dll)"
+sourceHash: "eca4433a7cc7"
+---
+
+يخزّن CVR Asset Info معرّف الرفع GUID (`objectId`) لشخصية افتراضية أو عالم أو عنصر قابل للاستدعاء، مع إصدارَي Unity وCCK المستخدمَين في بنائه. يضيف CCK هذا المكوّن تلقائيًا. ولا تحتاج إلى التعامل معه إلا لربط معرّف GUID أو فصله أو نسخه.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+
+على الرغم من أن CCK يَسِم الصنف بـ`[CVRComponent(ComponentStatus.Deprecated)]` ويخفيه من قائمة Add Component، فإنه ما زال مستخدمًا. تضيفه `CVRAvatar` و`CVRWorld` و`CVRSpawnable` إلى كائن GameObject الخاص بها وتضبط `type`. يمكنك إضافة مكوّن واحد منه فقط إلى كل GameObject (`[DisallowMultipleComponent]`). ولا تذكر الشيفرة بديلًا له.
+
+## الحقول
+
+| الاسم | النوع | الوصف |
+|---|---|---|
+| `type` | `AssetType` | `Avatar` (1) أو `World` (2) أو `Spawnable` (3). تضبطه `Reset` و`OnValidate` في المحرر استنادًا إلى المكوّن الواصف على GameObject نفسه. |
+| `objectId` | `string` | معرّف GUID للأصل. تستخدمه الخدمة لتحديد السجل الذي يحدّثه الرفع. وتحتفظ اللعبة بالسمة `FormerlySerializedAs("guid")` للأصول القديمة. |
+| `unityVersion` | `string` | مخفي. يُضبط على `Application.unityVersion` في المحرر. |
+| `cckVersion` | `string` | مخفي. يُضبط في المحرر على إصدار بيانات الأصل في CCK. |
+| `randomNum` | `string` | مخفي. خاص بـCCK. |
+| `localEditorIdentifier` | `string` | خاص بالمحرر. معرّف يُولّد محليًا وتستخدمه لوحة البناء للتعرّف على المحتوى عبر عمليات تحميل المشهد. |
+
+في اللعبة، تحلّل `GetVersion()` قيمة `cckVersion` لتحوّلها إلى `CCKVersion`. وتعيد `GetUnityVersion()` قيمة `unityVersion`، أو تلجأ إلى `2019.4` أو `2021.3` إذا كانت القيمة فارغة. ويمكن لنصوص Lua البرمجية قراءة `type` و`objectId` و`unityVersion` و`cckVersion`.
+
+## Inspector
+
+عندما يكون المكوّن بلا معرّف مرتبط، اكتب المعرّف أو ألصقه في الحقل ثم اربطه. يظهر تحذير يوضّح أثر الربط، ولا يقبل الحقل إلا قيمة بصيغة GUID.
+
+بعد الربط، يعرض Inspector معرّف GUID الحالي مع زر **Detach** الذي يطلب تأكيدًا، وزر **Copy**. يمسح الفصل قيمة `objectId` ويترك القيمة القديمة في الحقل النصي لتتمكّن من تعديلها. وينسخ **Copy** المعرّف إلى الحافظة إذا أردت رفع الأصل نفسه مجددًا من مشروع آخر.
+
+## عندما ترفض لوحة البناء معرّف GUID
+
+إذا أفادت واجهة برمجة المحتوى بأن المعرّف المرتبط غير صالح للاستخدام، تعرض لوحة البناء خطأ وزرًا لفصل المعرّف مكان تفاصيل المحتوى. منذ CCK 4.0.3-Preview.2-WASM، توضّح الرسالة سبب الرفض. إذا حُذف المحتوى المرتبط بالمعرّف، تخبرك الرسالة بأن المعرّف حُذف وبأن عليك فصله لرفع الأصل كمحتوى جديد. وفي الحالة الأخرى، تخبرك بأن المعرّف لا يخصّ الحساب الذي سجّلت الدخول به، وبأن عليك التبديل إلى حساب المالك أو فصل المعرّف.
+
+## العثور على معرّف GUID لأصلك
+
+افتح **My Content** في Hub، ثم انتقل إلى إدارة نوع الأصل المطلوب لترى معرّفات GUID لكل ما رفعته من ذلك النوع.
+
+## صفحات ذات صلة
+
+راجع [CVR Avatar](cvr-avatar) و[CVR World](cvr-world) و[CVR Spawnable](cvr-spawnable).
+
+## المصدر
+
+النوع `ABI.CCK.Components.CVRAssetInfo` في `Assembly-CSharp.dll`، والنوع `ABI.CCK.Scripts.Editor.CCK_CVRAssetInfoEditor` في `Assembly-CSharp-Editor.dll`.

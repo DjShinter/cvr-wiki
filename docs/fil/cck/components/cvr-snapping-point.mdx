@@ -1,0 +1,35 @@
+---
+title: "CVR Snapping Point"
+description: "Puntong kinakabitan ng mga hawak na pickup at attachment, na may mga event para sa pag-snap at pagkalas."
+source: "ABI.CCK.Components.CVRSnappingPoint (Assembly-CSharp.dll)"
+sourceHash: "2f9c4cec1284"
+---
+
+Ang CVR Snapping Point ay puntong puwedeng kapitan ng hawak mong [CVR Pickup Object](cvr-pickup-object). Nag-snap ang pickup kapag lumapit dito ang isa sa mga snapping reference nito na may katugmang type. Gamitin ito, halimbawa, para mailagay ang isang item sa holder nito. I-set up ang mga event nito para may mangyari sa pag-snap o pagkalas ng item.
+
+<Badge text="Whitelisted: Local avatar, Props, Worlds" variant="success" />
+
+## Mga field
+
+| Pangalan | Type | Default | Paglalarawan |
+|---|---|---|---|
+| `type` | `string` | | Tag na ikaw ang pipili. Snapping reference lang na may katugmang `allowedType` ang puwedeng mag-snap dito. |
+| `distance` | `float` | `0.05` | Radius sa metro kung saan puwedeng mag-snap. |
+| `onSnapped` | `UnityEvent` | | Tinatawag kapag nag-snap ang pickup o attachment sa point na ito. |
+| `onReleased` | `UnityEvent` | | Tinatawag kapag kumalas ang naka-snap na object sa point na ito. |
+
+Kapag pinili mo ang point, ipinapakita ng editor ang radius bilang puting wireframe na sphere na may mga linya para sa mga axis. May madilim na sphere din na 1.25 beses ang radius para makita mo kung saan kakalas ang pickup.
+
+## Paano ito gumagana
+
+Sa `Start`, nagpaparehistro ang point sa `CVRSnappingPointManager` ng laro. Nire-refresh ng manager ang listahan nito kapag na-enable o na-disable ang GameObject. Inaalis naman ang point sa listahan kapag dine-delete ang GameObject.
+
+Habang hawak mo ang pickup, hinihila ito ng pinakamalapit na snapping point na katugma ng isang snapping reference na pasok sa `distance` nito. Gumagalaw ang pickup para pumantay ang reference point sa snapping point. Mananatili itong naka-snap hanggang sa lumayo ang reference nang higit sa `1.25 * distance`.
+
+Tumatakbo ang `onSnapped` sa pagsisimula ng pag-snap sa bagong point. Tumatakbo naman ang `onReleased` sa dating point kapag lumayo ang pickup o nag-snap sa iba. Parehong event ang tina-trigger ng [CVR Attachment](cvr-attachment) na gumagamit ng snapping point bilang attachment type. Tumatakbo ang `onSnapped` kapag kumabit ito sa GameObject na may ganitong component, at ang `onReleased` kapag kumalas ito.
+
+Gaya sa ibang CCK event, sinasala ng laro ang `onSnapped` at `onReleased` kapag nag-load ang content. Inaalis nito ang mga call na bawal o tumutukoy sa mga object na nasa labas ng content.
+
+## Kaugnay na mga page
+
+Ang code ay `ABI.CCK.Components.CVRSnappingPoint` at `ABI_RC.Core.InteractionSystem.BasePickupHandler` sa `Assembly-CSharp.dll`. Sa [CVR Pickup Object](cvr-pickup-object) mo ise-set up ang mga snapping reference. Para sa mga attachment, tingnan ang [CVR Attachment](cvr-attachment).

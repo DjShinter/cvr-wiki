@@ -1,0 +1,32 @@
+---
+title: "CVR Advanced Avatar Settings Pointer"
+description: "Eldre peker for triggere i Advanced Avatar Settings. Den er en tom underklasse av CVR Pointer og er skjult i menyen Add Component."
+source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsPointer (Assembly-CSharp.dll)"
+sourceHash: "3b32c18bc315"
+---
+
+Denne eldre pekeren er en tom underklasse av [CVR Pointer](cvr-pointer). Pekere du allerede har, fungerer fortsatt. Komponenten er skjult i menyen Add Component, så bruk CVR Pointer direkte i nytt innhold.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Virkemåte
+
+Både i CCK og i spillet arver klassen alt fra `CVRPointer`.
+
+```csharp
+public class CVRAdvancedAvatarSettingsPointer : CVRPointer
+```
+
+Alle feltene og all funksjonalitet i kjøremiljøet kommer derfor fra [CVR Pointer](cvr-pointer). CCK-versjonen legger bare til en gizmo i editoren, en liten cyanfarget kule med radius `0.015` som vises der pekeren er.
+
+:::note[Legacy]
+CCK skjuler komponenten i menyen Add Component (`[AddComponentMenu("/")]`) uten å merke den som utfaset. Eksisterende pekere fungerer derfor fortsatt. Bruk [CVR Pointer](cvr-pointer) i nytt innhold.
+:::
+
+## Se også
+
+Se [CVR Pointer](cvr-pointer) og [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
+
+## Kilde
+
+`ABI.CCK.Components.CVRAdvancedAvatarSettingsPointer` i `Assembly-CSharp.dll`.

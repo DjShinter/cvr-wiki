@@ -1,0 +1,56 @@
+---
+title: "CVR Translatable"
+description: "Wählt Texte, TextMeshPro-Texte, Audioclips oder GameObjects passend zur Spielsprache aus. Der Inhaltsfilter des aktuellen Spiels lässt die Komponente nicht zu."
+source: "ABI.CCK.Components.CVRTranslatable (Assembly-CSharp.dll)"
+sourceHash: "b133a6c6b4cb"
+---
+
+CVR Translatable enthält Sprachvarianten eines Texts, TextMeshPro-Texts, Audioclips oder GameObjects und wählt die Variante aus, die zur Spielsprache des Spielers passt. Im aktuellen Spiel kannst du die Komponente nicht verwenden, weil der Inhaltsfilter keine Regel dafür hat und sie beim Laden von Inhalten entfernt.
+
+<Badge text="Not whitelisted" variant="caution" />
+
+:::caution[Removed on load]
+`CVRTranslatable` fehlt in den Regeln des Inhaltsfilters. Das Spiel entfernt Komponenten ohne Regel beim Laden von Avataren, Props und Welten. Die Komponente steht weiterhin im CCK-Menü und ist nicht als `Deprecated` markiert, hat im aktuellen Spielbuild aber keine Wirkung.
+:::
+
+## Felder
+
+| Name | Typ | Beschreibung |
+| --- | --- | --- |
+| `Translatables` | `List<ObjectTranslatable_t>` | Ein Eintrag pro Ziel, das du übersetzen willst. |
+
+### ObjectTranslatable_t
+
+| Name | Typ | Standardwert | Beschreibung |
+| --- | --- | --- | --- |
+| `Type` | `TranslatableType` | `Text` | `AudioClip` (`0`), `Text` (`1`), `TextMeshPro` (`2`) oder `GameObject` (`3`). |
+| `Translations` | `List<Translation_t>` | leer | Ein Eintrag pro Sprache. |
+| `Text` | `Text` | | Unity-UI-Text als Ziel für `Text`. |
+| `TmpText` | `TMP_Text` | | TextMeshPro-Komponente als Ziel für `TextMeshPro`. |
+| `Source` | `AudioSource` | | Audio Source als Ziel für `AudioClip`. |
+| `FallbackLanguage` | `string` | `en` | Sprache, die verwendet wird, wenn keine passende Übersetzung vorliegt. |
+
+Den Typ `TextMeshPro` und das Feld `TmpText` gibt es im CCK nur, wenn das Präprozessorsymbol `CCK_ADDIN_TRANSLATABLE_TMP` gesetzt ist.
+
+### Translation_t
+
+| Name | Typ | Standardwert | Beschreibung |
+| --- | --- | --- | --- |
+| `Language` | `string` | `en` | Sprachcode nach ISO 639-1. Der Inspector bietet ein Auswahlmenü mit den Einträgen aus der statischen Tabelle `CVRTranslatable.Languages` (von `ab` für Abchasisch bis `zu` für Zulu). |
+| `Text` | `string` | | Text für `Text` und `TextMeshPro`. |
+| `Clip` | `AudioClip` | | Audioclip für `AudioClip`. |
+| `Object` | `GameObject` | | Objekt für `GameObject`. |
+
+## Verhalten im Spiel
+
+Der Code zur Sprachauswahl ist in der Klasse im Spiel noch vorhanden. Pro Eintrag würde die Komponente die Spielsprache des Spielers nachschlagen und auf `FallbackLanguage` zurückgreifen, wenn es keine passende Übersetzung gibt. Was dann passiert, hängt vom Typ des Eintrags ab.
+
+| `Type` | Aktion |
+| --- | --- |
+| `Text` und `TextMeshPro` | Schreibt den Text der passenden Übersetzung. |
+| `AudioClip` | Weist `Source` den passenden Audioclip zu, ohne ihn abzuspielen. |
+| `GameObject` | Aktiviert das Objekt der passenden Übersetzung und deaktiviert die übrigen. |
+
+## Quelle
+
+Der Code steckt in `ABI.CCK.Components.CVRTranslatable` in `Assembly-CSharp.dll` und in `ABI.CCK.Scripts.Editor.CCK_CVRTranslatableEditor` in `Assembly-CSharp-Editor.dll`.

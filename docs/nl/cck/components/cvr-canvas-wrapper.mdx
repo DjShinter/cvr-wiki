@@ -1,0 +1,50 @@
+---
+title: "CVR Canvas Wrapper"
+description: "Stelt de interactieafstand en triggercollider in voor UI-canvassen in wereldruimte."
+source: "ABI.CCK.Components.CVRCanvasWrapper (Assembly-CSharp.dll)"
+sourceHash: "23ddb9073ac2"
+---
+
+Voeg een Canvas Wrapper toe op hetzelfde object als een `Canvas` om te bepalen vanaf welke afstand spelers ermee kunnen werken. De component zorgt voor een triggercollider die precies om het canvas past. Als er geen wrapper op een canvas staat, voegt het spel er een toe met de standaardinstellingen.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Velden
+
+| Naam                  | Type    | Standaard | Beschrijving |
+|-----------------------|---------|---------|-------------|
+| `interactionDistance` | `float` | `100`   | Maximale interactieafstand, gemeten van het raakpunt tot het beginpunt van de raycast. De CCK begrenst deze waarde tussen `0` en `100`. |
+
+De versie in het spel heeft een extra veld, `doNotTouchCollider`. Als dat op true staat, blijft de collider in `Start` ongewijzigd. De CCK serialiseert dit veld niet, dus je kunt het daar niet instellen.
+
+## Eigenschappen en methoden
+
+| Naam                                         | Beschrijving |
+|----------------------------------------------|-------------|
+| `IsCanvasEnabled`                            | `true` als het canvas bestaat en `isActiveAndEnabled` is. |
+| `UpdateColliderForRenderMode()`              | Schakelt de `BoxCollider` alleen in bij `RenderMode.WorldSpace` en past de afmetingen aan de `RectTransform` aan. Roep dit aan als je tijdens het uitvoeren van rendermodus wisselt. |
+| `CVRCanvasWrapper.AddForLegacyCanvas(Canvas)` | Statische methode. Voegt een wrapper toe aan een canvas zonder wrapper en markeert die als legacy, zodat het canvas ook een `GraphicRaycaster` krijgt. |
+
+## Gedrag
+
+Er moet een `Canvas` op hetzelfde GameObject staan. Ontbreekt die, dan schrijft de component een foutmelding naar het logbestand en verwijdert hij zichzelf.
+
+In `Start` voegt de component een `BoxCollider` toe als die ontbreekt. Alleen een automatisch toegevoegde legacy-wrapper voegt ook een `GraphicRaycaster` toe. Als je zelf een Canvas Wrapper plaatst, voeg je ook zelf de raycaster toe. De collider wordt een trigger met de breedte en hoogte van `sizeDelta`, een diepte van `0.0125 / lossyScale.z` en een middelpunt dat rekening houdt met het draaipunt. Voor NaN of oneindige afmetingen gebruikt de component `0.0125`.
+
+In `Start` krijgt `worldCamera` van het canvas de actieve camera van de speler toegewezen. Dat gebeurt opnieuw telkens als de speler tussen desktop en VR wisselt.
+
+:::tip[Out-of-bounds UI elements]
+De aangemaakte collider dekt alleen de rechthoek van het canvas af. UI-elementen buiten de breedte en hoogte van de `Canvas` hebben hun eigen collider nodig om op interactie te reageren.
+:::
+
+:::tip[Disable interaction]
+Wil je voorkomen dat spelers met een canvas in wereldruimte kunnen werken, voeg dan deze component toe en zet hem uit.
+:::
+
+## Zie ook
+
+Zie [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) en [CVR Interactable](cvr-interactable).
+
+## Bron
+
+`ABI.CCK.Components.CVRCanvasWrapper` in `Assembly-CSharp.dll`.

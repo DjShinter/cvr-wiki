@@ -1,0 +1,80 @@
+---
+title: "CVR Pickup Object"
+description: "플레이어가 GameObject를 집을 수 있게 합니다. 잡는 자세, 가로채기, 집을 수 있는 거리, 스냅, 던지기를 설정할 수 있습니다."
+source: "ABI.CCK.Components.CVRPickupObject (Assembly-CSharp.dll)"
+sourceHash: "754e36a74568"
+---
+
+플레이어가 손이나 데스크톱 커서로 집을 수 있게 할 오브젝트에 CVR Pickup Object를 추가하세요. 다른 플레이어가 들고 있는 물건을 가로챌 수 있는지, 얼마나 멀리서 집을 수 있는지, 손에 어떻게 쥐는지, 어디에 스냅되는지, 들고 있는 동안 어떻게 움직이는지, 놓을 때 얼마나 세게 던지는지를 설정할 수 있습니다.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+오브젝트를 집으려면 같은 GameObject에 Collider가 있어야 합니다. 게임에서 이 컴포넌트는 `Pickupable`을 상속합니다. `Awake`에서 Rigidbody가 없으면 중력을 사용하지 않는 키네마틱 `Rigidbody`를 추가하고, [CVR Shared Physics Controller](cvr-shared-physics-controller)도 없으면 추가합니다.
+
+## 필드
+
+Inspector는 필드를 Rules, Grip and Snap, Physics로 나눠 표시합니다.
+
+### Rules
+
+| 이름 | 타입 | 기본값 | 설명 |
+|---|---|---|---|
+| `autoHold` | `bool` | `false` | 집기 입력을 놓아도 계속 들고 있습니다. 내려놓으려면 별도로 내려놓아야 합니다. |
+| `disallowTheft` | `bool` | `false` | 누군가 들고 있는 동안에는 다른 플레이어가 집을 수 없습니다. |
+| `disableObjectPushPull` | `bool` | `false` | 들고 있는 오브젝트를 밀거나 당길 수 없게 합니다. `Free` 그립에서만 적용됩니다. |
+| `maximumGrabDistance` | `float` | `5` | 오브젝트를 집을 수 있는 최대 거리(미터)입니다. `0`-`100` 범위로 제한되며, `0`이면 바로 가까이에서만 집을 수 있습니다. 데스크톱에서는 게임이 `1.5 * playSpaceScale`을 더합니다. |
+
+### Grip and Snap
+
+| 이름 | 타입 | 기본값 | 설명 |
+|---|---|---|---|
+| `gripType` | `GripType` | `Free` | `Free` (`1`)에서는 오브젝트가 집었을 때의 위치에 그대로 있으며, 회전하거나 밀고 당길 수 있습니다. `Origin` (`2`)에서는 `gripOrigin`이 손에 맞춰지도록 오브젝트가 스냅됩니다. |
+| `gripOrigin` | `Transform` | | `Origin` 그립의 손 자세입니다. 해당 그립을 선택했을 때만 표시됩니다. 데스크톱에서는 그 아래의 `[Desktop]`이라는 자식 오브젝트를 사용하므로 데스크톱용 자세를 따로 만들 수 있습니다. |
+| `snappingReferences` | `List<SnappingReference>` | 비어 있음 | [CVR Snapping Point](cvr-snapping-point)에 스냅될 수 있는 픽업의 지점입니다. 각 참조에는 `referencePoint` (`Transform`)와 스냅 지점의 타입과 비교할 `allowedType` (`string`)이 있습니다. |
+| `ikReference` | `Transform` | | 픽업을 들었을 때 손의 자세를 맞출 IK 대상입니다. 필요할 때만 지정하세요. |
+
+### Physics
+
+| 이름 | 타입 | 기본값 | 설명 |
+|---|---|---|---|
+| `moveMode` | `MoveMode` | `Rigidbody` | `Rigidbody (Physics)`는 `FixedUpdate` 후반에 키네마틱이 아닌 Rigidbody의 속도, 또는 키네마틱 Rigidbody의 위치와 회전을 설정하며 충돌을 어느 정도 반영합니다. `Transform (Update)`는 `Update` 후반에 Transform을 직접 설정하며 충돌을 무시합니다. |
+| `collisionWithPlayer` | `CollisionWithPlayer` | `DisableWhileHeldAndColliding` | `DisableWhileHeldAndColliding` (`0`), `DisableWhileHeld` (`1`), `DontDisable` (`2`) 중에서 선택합니다. 플레이어와 들고 있는 오브젝트 사이의 충돌을 제어합니다. |
+| `throwForceMultiplier` | `float` | `1.5` | 오브젝트를 놓을 때 적용할 던지기 강도의 배율입니다. |
+| `throwForceMinVelocity` | `float` | `1` | 배율이 적용되기 위한 최소 속도입니다. |
+| `updateWithPhysics` | `bool` | `true` | `moveMode`로 대체된 레거시 필드입니다. 이전 픽업 데이터를 변환할 때만 읽습니다. |
+| `version` | `int` | 새 컴포넌트는 `1` | 데이터 버전입니다(`LATEST_VERSION = 1`). |
+
+### 이전 픽업 데이터 변환
+
+`version`이 `0`인 픽업은 CCK의 `OnValidate`와 게임의 `Start`에서 모두 버전 `1`로 변환됩니다. `updateWithPhysics`가 꺼져 있었거나 `gripType`이 `Origin`이면 `moveMode`가 `Transform`으로 바뀝니다. 이전에 거리 제한 없음을 뜻했던 `maximumGrabDistance` 값 `0`은 `100`으로 바뀝니다.
+
+### 게임 전용 필드
+
+게임 쪽 클래스에는 `disableTelepathicGrab`도 있지만 CCK가 직렬화하지 않으므로 업로드한 픽업은 항상 원거리 집기를 허용합니다. 게임의 `SnappingReference`에 있는 `target`, `distance`(기본값 `9999`), 캐시된 `point`도 CCK에서 기록하지 않습니다.
+
+## 동작
+
+픽업이 집을 수 있는 상태이고 오브젝트와 컴포넌트가 활성화되어 있으며 활성화된 Collider가 있으면 `CanPickup`이 참입니다. `disallowTheft`가 켜져 있으면 다른 플레이어가 들고 있지 않아야 합니다.
+
+`Start`에서 현재 위치와 회전을 재소환 위치와 회전으로 저장합니다. 재소환 높이에는 월드의 재소환 높이를 사용하며, 이 값이 없으면 `-100`을 사용합니다. 픽업이 이 높이보다 아래로 떨어지면 재소환 위치와 회전으로 돌아갑니다.
+
+게임의 런타임 기즈모 보기에서도 에디터와 같은 손 모양의 와이어프레임 기즈모로 그립 기준점을 표시합니다.
+
+## 런타임 API
+
+| 멤버 | 설명 |
+|---|---|
+| `IsPickupable` | 값을 설정할 수 있습니다. 거짓이면 새로 집을 수 없지만 이미 들고 있는 오브젝트를 강제로 놓지는 않습니다. |
+| `SetAutoHold(bool)` | `autoHold`를 변경합니다. |
+| `ForceRelease()` | 들고 있는 오브젝트를 놓습니다. |
+| `ForcePickup()` | 오브젝트를 손에 집어 듭니다. |
+| `SetRespawnLocation(Vector3, Quaternion)` | 재소환 위치와 회전을 덮어씁니다. |
+| `SetRespawnHeight(float)` | 픽업이 재소환되는 기준 높이를 덮어씁니다. |
+| `ResetLocation()` | 재소환 위치와 회전으로 되돌립니다. 들고 있다면 놓게 하고, 키네마틱이 아닌 Rigidbody의 속도를 0으로 만듭니다. |
+| `GetTimeSinceGrabStart()` | 현재 픽업을 집기 시작한 시점(`GrabStartTime`)부터 지난 시간(초)입니다. |
+| `IsTelepathicGrabbed` | 오브젝트가 손으로 날아오는 동안 참입니다. |
+| `Initialized` | `Start`가 실행된 뒤 참입니다. |
+
+## 관련 문서
+
+관련 코드는 `Assembly-CSharp.dll`의 `ABI.CCK.Components.CVRPickupObject`, `CollisionWithPlayer`, `ABI.CCK.Components.SnappingReference`입니다. [CVR Interactable](cvr-interactable), [CVR Spawnable](cvr-spawnable), [CVR Snapping Point](cvr-snapping-point), [CVR Object Sync](cvr-object-sync)도 참고하세요.

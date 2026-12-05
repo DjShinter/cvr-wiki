@@ -1,0 +1,54 @@
+---
+title: "CVR Global Material Property Updater"
+description: "يضبط خاصية مظلّل في أصل خامة مشتركة كي يسري التغيير على كل Renderer يستخدمها."
+tags: [cck, components, rendering, materials]
+source: "ABI.CCK.Components.CVRGlobalMaterialPropertyUpdater (Assembly-CSharp.dll)"
+sourceHash: "aed41ab65de7"
+---
+
+يضبط هذا المكوّن خاصية واحدة من خصائص المظلّل في أصل الخامة المشتركة، فتصل القيمة الجديدة إلى كل Renderer يستخدم الأصل. يمكنك ضبط القيمة بحركة أو بإجراء Set Property في [CVR Interactable](cvr-interactable).
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## الحقول
+
+| الحقل | النوع | القيمة الافتراضية | الوصف |
+|---|---|---|---|
+| `material` | `Material` | بلا قيمة | الخامة المراد تعديلها. إذا تركت الحقل فارغًا، يزيل المكوّن نفسه عند `Start` في وقت التشغيل. لا يقبل إطارات مفتاحية. |
+| `propertyName` | `string` | فارغ | اسم خاصية المظلّل، مثل `_EmissionStrength`. لا يقبل إطارات مفتاحية. |
+| `propertyType` | `PropertyType` | `paramFloat` | يحدّد دالة الضبط المستخدمة. لا يقبل إطارات مفتاحية. |
+| `intValueAnimatable` | `int` | | قيمة `paramInt` التي يمكنك تغييرها عبر حركة. |
+| `floatValueAnimatable` | `float` | | قيمة `paramFloat` التي يمكنك تغييرها عبر حركة. |
+| `vector4ValueAnimatable` | `Vector4` | | قيمة `paramVector4` التي يمكنك تغييرها عبر حركة. |
+| `integerValueAnimatable` | `int` | | قيمة `paramInteger` التي يمكنك تغييرها عبر حركة. |
+
+خارج وضع تسجيل الحركة، تنسخ `OnValidate` القيمة الحالية للخاصية في الخامة إلى الحقل المقابل القابل للتحريك في المحرر. لذلك ترى في Inspector قيمة الخامة الحالية عند البدء.
+
+:::tip[Finding the property name]
+افتح الشيفرة المصدرية للمظلّل أو حدّد أصله في Unity. في معظم المظلّلات تجد تعريفات الخصائص في الأعلى، داخل الكتلة `Properties`.
+:::
+
+### PropertyType
+
+| القيمة | دالة الضبط | ملاحظات |
+|---|---|---|
+| `paramInt` | `Material.SetInt` | خيار قديم أُبقي للمحتوى السابق. يتعامل Unity فعليًا مع خصائص المظلّل من نوع `Int` على أنها قيم عشرية، لذا استخدم `paramFloat` لها في المحتوى الجديد. |
+| `paramFloat` | `Material.SetFloat` | الخيار الافتراضي. |
+| `paramVector4` | `Material.SetVector` | يُستخدم للألوان أيضًا. |
+| `paramInteger` | `Material.SetInteger` | للخصائص الصحيحة فعلًا، أي من نوع `Integer` في المظلّل. |
+
+## السلوك
+
+عند `Start`، يُحدّد معرّف الخاصية وتُمرّر القيمة الحالية للخامة مرة واحدة. بعد ذلك، كلما حدّثت حركة المكوّن (`OnDidApplyAnimationProperties`)، تُكتب في الخامة قيمة الحقل القابل للتحريك المطابق لـ `propertyType`.
+
+يستخدم إجراء Set Property في [CVR Interactable](cvr-interactable) إحدى خصائص الضبط التي لا تُحفظ بالتسلسل، وهي `intValue` و`floatValue` و`vector4Value` و`integerValue`. لا يؤثّر منها سوى ما يطابق `propertyType`. حقول `*Animatable` مخفية عن هذا الإجراء.
+
+تُكتب القيمة فقط إذا اختلفت عن آخر قيمة كُتبت. وتُقارن القيم العشرية عبر `Mathf.Approximately`. تُكتب القيمة في أصل الخامة `material` نفسه، لذا لا يتأثّر أي Renderer لديه مثيل مستقل من الخامة، كما يحدث عند الوصول إلى `Renderer.material`.
+
+## صفحات ذات صلة
+
+راجع [CVR Global Shader Updater](cvr-global-shader-updater) و[CVR Material Driver](cvr-material-driver) و[CVR Texture Property Parser](cvr-texture-property-parser).
+
+## المصدر
+
+النوع `ABI.CCK.Components.CVRGlobalMaterialPropertyUpdater` في `Assembly-CSharp.dll`.

@@ -1,0 +1,71 @@
+---
+title: "CVR Movement Driver"
+description: "Pinapagalaw ang Rigidbody ng nilalang o sasakyang may mga binti gamit ang CVR Legs at PID speed control."
+tags: [cck, components, locomotion, physics]
+source: "ABI.CCK.Components.CVRMovementDriver (Assembly-CSharp.dll)"
+sourceHash: "b6ef8e32b8e9"
+---
+
+Pinapagalaw ng CVR Movement Driver ang Rigidbody ayon sa input para sa pag-arangkada, paggalaw nang patagilid at pagliko. Unti-unti nitong binabago ang bilis gamit ang mga PID controller habang sinusuportahan ng mga [CVR Legs](cvr-leg) ang katawan. Kung may upuan sa ilalim nito na naka-lock ang controls, puwede mo itong imaneho gamit ang sarili mong input habang nakaupo ka roon.
+
+<Badge text="Whitelisted: Props" variant="success" />
+
+Kailangan nito ng [Rigidbody](https://docs.unity3d.com/ScriptReference/Rigidbody.html) sa parehong GameObject (`[RequireComponent(typeof(Rigidbody))]`). Wala itong entry sa menu na **Add Component**, kaya idagdag ito gamit ang pangalan nito.
+
+## Mga field
+
+### Setup
+
+| Pangalan | Type | Default | Paglalarawan |
+|--------|----------------|---------|-------------|
+| `Legs` | `List<CVRLeg>` | walang laman | Mga binting naglalapat ng puwersa para suportahan ang Rigidbody na ito sa bawat physics tick. |
+
+### Bilis
+
+| Pangalan | Type | Default | Paglalarawan |
+|--------------------|---------|---------|-------------|
+| `MaxForwardSpeed` | `float` | `10` | Pinakamabilis na takbo pasulong, sa m/s. |
+| `MaxBackwardSpeed` | `float` | `10` | Pinakamabilis na takbo paatras, sa m/s. |
+| `MaxSidewaysSpeed` | `float` | `10` | Pinakamabilis na galaw nang patagilid (lokal na X), sa m/s. |
+| `timeToTopSpeed` | `float` | `2` | Tagal sa segundo ng pagtaas ng target na bilis mula zero hanggang sa maximum. |
+| `timeToZeroSpeed` | `float` | `1` | Tagal sa segundo bago bumalik sa zero ang target na bilis kapag tumigil ang input. |
+| `steerForce` | `float` | `100` | Torque sa palibot ng lokal na up axis kada unit ng input sa pagliko. |
+
+### Input
+
+| Pangalan | Type | Default | Paglalarawan |
+|-------------------------|---------|---------|-------------|
+| `inputAccelerate` | `float` | `0` | `-1` hanggang `1`. Pasulong kapag positibo, paatras kapag negatibo. |
+| `inputSteering` | `float` | `0` | `-1` hanggang `1`. Direktang inilalapat bilang torque. |
+| `inputStrafe` | `float` | `0` | `-1` hanggang `1`. Galaw nang patagilid. |
+| `useDefaultCarControls` | `bool` | `false` | Basahin ang input mula sa nakaupong lokal na manlalaro (tingnan sa ibaba). |
+
+Puwede mong itakda ang mga input gamit ang animation, [CVR Interactable](cvr-interactable) o script.
+
+## Pagkontrol mula sa upuan
+
+Kapag naka-enable ang pag-lock ng controls ng upuan sa GameObject na ito o sa isa sa mga child nito, nagrerehistro ang upuan bilang puwesto ng driver. Kung marami, ang unang magrehistro ang gagamitin. Kapag naka-on ang `useDefaultCarControls` at nakaupo roon ang lokal na manlalaro, kinukuha ang mga input kada frame ayon sa table na ito.
+
+| Input | Pinagmumulan |
+|-------|----------|
+| `inputAccelerate` | Input sa pag-arangkada na binawasan ng input sa preno. |
+| `inputSteering` | Input sa pagliko. |
+| `inputStrafe` | X axis ng stick na panglingon sa VR, o `Q` (kaliwa) at `E` (kanan) sa desktop. |
+
+## Paano ito gumagana
+
+Ito ang ginagawa sa bawat `FixedUpdate`.
+
+1. I-convert ang velocity ng Rigidbody sa lokal na space.
+2. Tawagin ang `ApplyForce` gamit ang Rigidbody na ito sa bawat binti sa `Legs`.
+3. Para sa galaw pasulong o paatras at para sa galaw nang patagilid, magkahiwalay na ilapit ang target na bilis sa `input * max speed` sa loob ng `timeToTopSpeed`. Ibalik ang target na bilis sa zero sa loob ng `timeToZeroSpeed` kapag `0` ang input.
+4. Gawing puwersa ang agwat ng target at kasalukuyang bilis gamit ang PID controller. Sa bawat axis, may isang controller para sa pag-arangkada at isa para sa pagpreno. Limitahan ang output sa range na `-10..10`, saka i-multiply ito sa mass ng Rigidbody.
+5. Ilapat ang puwersa sa world space at magdagdag ng torque na `inputSteering * steerForce` sa palibot ng `transform.up`.
+
+## Mga kaugnay na component
+
+Tingnan ang [CVR Leg](cvr-leg), [CVR Movement Parent](cvr-movement-parent), [CVR Nav Controller](cvr-nav-controller) at [CVR Wheel Hub Controller](cvr-wheel-hub-controller).
+
+## Source
+
+`ABI.CCK.Components.CVRMovementDriver` at `ABI_RC.Core.InteractionSystem.CVRSeat` sa `Assembly-CSharp.dll`.

@@ -1,0 +1,109 @@
+---
+title: "CVR Video Player"
+description: "مشغّل فيديو يتزامن عبر الشبكة في العوالم والعناصر القابلة للاستدعاء، ويدعم قوائم التشغيل وواجهة مدمجة وعدة أوضاع للصوت وأحداث التشغيل."
+tags: [cck, components, video, audio, world, props]
+source: "ABI.CCK.Components.CVRVideoPlayer (Assembly-CSharp.dll)"
+sourceHash: "41ad1fa5f090"
+---
+
+استخدم CVR Video Player لتشغيل فيديو متزامن في العوالم والعناصر القابلة للاستدعاء. يصيّر الفيديو في RenderTexture، ويمكنه عرض واجهة المكتبة المدمجة وتشغيل الصوت بالوضع المباشر أو وضع Audio Source أو وضع توزيع الصوت في الغرفة. ويطلق أحداث UnityEvent عند بدء التشغيل أو انتهائه أو إيقافه مؤقتًا، وعند تغيير عنوان URL.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+يمكنك وضع مشغّل فيديو واحد على الأكثر في كل عنصر قابل للاستدعاء، إذ تزيل اللعبة المشغّلات الزائدة عند التحميل. ويمكن للاعبين أيضًا إزالة مشغّلات الفيديو من العناصر القابلة للاستدعاء باستخدام مرشّح المحتوى الخاص بها.
+
+## الإعدادات العامة
+
+| الاسم | النوع | القيمة الافتراضية | الوصف |
+| --- | --- | --- | --- |
+| `playerId` | `string` | معرّف GUID جديد | حقل مخفي يُولّد في `Reset()`. يعرّف المشغّل لأغراض المزامنة. |
+| `syncEnabled` | `bool` | `true` | يظهر باسم Network Sync في لوحة Inspector. يزامن عنوان URL وحالة التشغيل وموضعه الزمني مع جلسة العالم. |
+| `autoplay` | `bool` | `false` | يظهر باسم Play On Awake في لوحة Inspector. إذا لم يكن هناك فيديو قيد التشغيل، يشغّل `playOnAwakeObject` عند البدء، أو يشغّل أول فيديو في أول قائمة تشغيل إذا لم تحدّد قيمة للحقل. |
+| `interactiveUI` | `bool` | `true` | يعرض واجهة المكتبة المدمجة. يتطلّب تعيين `videoPlayerUIPosition`. |
+| `videoPlayerUIPosition` | `Transform` | لا شيء | الكائن الأصل للواجهة. حرّكه أو غيّر مقياسه لضبط موضع الواجهة وحجمها. يكفي استخدام GameObject فارغ. يرسم المحرّر إطارًا سلكيًا للواجهة في هذا الموضع. |
+| `localPlaybackSpeed` | `float` | `1` | سرعة التشغيل من 0.5 إلى 2. تشغّل القيمة `2` ثانيتين من الفيديو في كل ثانية. |
+| `ProjectionTexture` | `RenderTexture` | لا شيء | نسيج إخراج الفيديو. أنشئ نسيجًا باستخدام زر Create Sample Render Texture في لوحة Inspector. يُعرض الفيديو داخل النسيج مع الحفاظ على نسبة أبعاده وإضافة أشرطة عند الحاجة. |
+| `subtitleTextComponents` | `List<Text>` | فارغ | حقل في CCK لتعيين عناصر عرض الترجمة النصية. لا يوجد حقل مقابل له في بنية اللعبة الحالية، إذ تعرض اللعبة الترجمة النصية في واجهتها الخاصة. |
+
+:::note[Coming in public-nightly]
+بدءًا من البنية 27128313 (2026-12-03)، يعمل إعداد `localPlaybackSpeed` لدى اللاعبين الذين يستخدمون برنامج فك الترميز VLC. في البنى السابقة، كان VLC يقبل السرعة المطلوبة فقط إذا طابقت السرعة الحالية، فكان الفيديو يستمر بالسرعة العادية. يتخطّى الآن كلا برنامجي فك الترميز تغيير السرعة إذا كان الفرق بين السرعة المطلوبة والحالية في حدود 0.005، ويستخدم VLC الانتقال الدقيق إلى الموضع الزمني بدلًا من الانتقال السريع.
+:::
+
+:::note[Coming in public-nightly]
+بدءًا من البنية 27128313 (2026-12-03)، عند تفعيل Network Sync، ينتظر المشغّل عند بدء المشاهدة رد خادم اللعبة على طلب المزامنة. إذا رفض الخادم الطلب، يشغّل المشغّل عنوان URL الذي لديه محليًا. وعند إيقاف فيديو غير مباشر مؤقتًا، يرسل المشغّل موضع التشغيل إلى جلسة العالم فورًا. ويرسله كذلك عند تطبيق انتقال زمني للمزامنة أثناء الإيقاف المؤقت. وبعد القفز إلى موضع آخر لتصحيح فرق التوقيت، ينتظر المشغّل خمس ثوانٍ قبل إجراء تصحيح مماثل.
+:::
+
+## الصوت
+
+| الاسم | النوع | القيمة الافتراضية | الوصف |
+| --- | --- | --- | --- |
+| `playbackVolume` | `float` | `1` | مستوى الصوت عند البدء، من 0 إلى 1. |
+| `audioPlaybackMode` | `AudioMode` | `Direct` | راجع الجدول التالي. يمكنك تغيير الوضع وقت التشغيل باستخدام `SetAudioMode`. |
+| `customAudioSource` | `AudioSource` | لا شيء | قالب لوضع `AudioSource`. |
+| `roomScaleAudioSources` | `List<VideoPlayerAudioSource>` | فارغ | مكبّرات الصوت لوضع `RoomScale`. يحتوي كل إدخال على `type` (القناة) و`audioSource`. |
+
+| `AudioMode` | السلوك |
+| --- | --- |
+| `Direct` (2) | تشغيل صوت ثنائي الأبعاد (2D) بلا إعدادات إضافية. (كانت القيمة 1 تخصّ وضع Direct2D القديم.) |
+| `AudioSource` (3) | تنشئ اللعبة مصدر صوت فرعيًا وقت التشغيل وتنسخ إليه إعدادات `customAudioSource`، بما فيها خفوت الصوت مع المسافة ومداه. يمكنك إبقاء القالب نفسه معطّلًا. |
+| `RoomScale` (4) | وضع تجريبي. خصّص مكبّرًا لكل قناة لصوت 5.1 أو 7.1. تقل جودة صوت الاستيريو في هذا الوضع. ابدأ من النموذج `VideoPlayerRoomScaleAudioPrefab` في `Assets/CVR.CCK/Samples/VideoPlayer/`. |
+
+تستخدم مكبّرات الصوت الموزّعة في الغرفة قنوات `AudioChannelMaskFlags` من الأنواع `FrontLeft` و`FrontRight` و`FrontCenter` و`LowFrequency` و`BackLeft` و`BackRight` و`SideLeft` و`SideRight`.
+
+## قوائم التشغيل
+
+الحقل `entities` من النوع `List<CVRVideoPlayerPlaylist>`. تحتوي كل قائمة تشغيل على `playlistTitle` و`playlistThumbnailUrl` و`playlistVideos`. ولكل فيديو فيها (`CVRVideoPlayerPlaylistEntity`) الحقول التالية.
+
+| الاسم | النوع | الوصف |
+| --- | --- | --- |
+| `videoTitle` | `string` | العنوان الذي يظهر في الواجهة. |
+| `videoUrl` | `string` | عنوان URL للفيديو. |
+| `thumbnailUrl` | `string` | عنوان URL للصورة المصغّرة. |
+| `introEndInSeconds` | `int` | موضع انتهاء المقدّمة. |
+| `creditsStartInSeconds` | `int` | موضع بدء عرض أسماء المشاركين. |
+
+لاختيار فيديو يعمل عند بدء التشغيل، استخدم Set as Play On Awake Object على الفيديو، فيُحفظ في `playOnAwakeObject`. استخدم Remove Play On Awake Object لإلغاء الاختيار.
+
+## الأحداث
+
+| الاسم | وقت إطلاق الحدث |
+| --- | --- |
+| `startedPlayback` | عند بدء التشغيل. |
+| `finishedPlayback` | عند انتهاء فيديو. |
+| `pausedPlayback` | عند إيقاف التشغيل مؤقتًا. |
+| `setUrl` | عند تعيين عنوان URL جديد. |
+
+:::note[Coming in public-nightly]
+بدءًا من البنية 27128313 (2026-12-03)، إذا اكتمل تحميل الفيديو والمشغّل متوقّف مؤقتًا، يظل الفيديو متوقّفًا مؤقتًا ويطلق الحدث `pausedPlayback` بدلًا من `startedPlayback`. وعند استخدام برنامج فك الترميز VLC، يظل الصوت صامتًا حتى تشغّل الفيديو.
+:::
+
+تتضمّن بنية اللعبة أيضًا الحدث `subtitleChange` الذي يُطلق عند تغيّر سطر الترجمة النصية، لكن مكوّن CCK لا يتيحه بعد. تخضع جميع الأحداث لفحوص مرشّح المحتوى الخاصة بأحداث UnityEvent.
+
+## الدوال
+
+يمكنك استدعاء دوال CCK من أحداث UnityEvent، وهي `Play()` و`Pause()` و`Previous()` و`Next()` و`SetUrl(string)` و`SetNetworkSync(bool)` و`SetAudioMode(int)`. وتضيف بنية اللعبة دوال أخرى، منها ما يلي.
+
+| العضو | الوصف |
+| --- | --- |
+| `SetVolume(float)` | يغيّر مستوى الصوت. |
+| `SetTime(double)` | ينتقل إلى موضع زمني محدّد. |
+| `SetVideo(playlist, video)` | يختار إدخالًا من قائمة تشغيل. |
+| `SetMaxResolution(int)` | يحدّد الدقة القصوى للبث (من 144 إلى 1440 فأعلى، والافتراضية 720p). |
+| `SetYTAudioOnly(bool)` | يشغّل بثّ الصوت فقط. |
+| `SetBuiltinWhitelistUrl(string)` | يعيّن عنوان URL إذا ورد في قائمة السماح المدمجة لعناوين URL، ويفشل في غير ذلك. |
+| `SetControlPermission(permission)` | يغيّر من يمكنه التحكّم في المشغّل (`ControlPermission`). |
+| `IsPlaying`، `PlayerState`، `Time`، `CurrentVideoUrl`، `CurrentPlaylist`، `CurrentPlaylistVideo` | تقرأ حالة المشغّل. يعيد معظمها `null` حتى تكتمل تهيئة المشغّل. |
+
+يمكنك تعيين عنوان URL محليًا بحد أقصى 10 استدعاءات في كل 20 ثانية. وإذا كان العنوان غير موثوق وفق سياسة عناوين URL، يطلب المشغّل من المستخدم تأكيد تشغيله أولًا.
+
+## الوسائط المدعومة
+
+يستخدم المشغّل AVPro Video. لمعرفة الصيغ وبرامج الترميز التي يدعمها، راجع [قائمة الوسائط المدعومة في AVPro](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html).
+
+## صفحات ذات صلة
+
+راجع [CVR World](cvr-world) و[CVR Audio Material Parser](cvr-audio-material-parser) و[CVR Audio Driver](cvr-audio-driver) و[CVR LTCGI Adapter](cvr-ltcgi-adapter).
+
+## المصدر
+
+تستند هذه الصفحة إلى `ABI.CCK.Components.CVRVideoPlayer` و`ABI_RC.VideoPlayer.Scripts.VideoPlayerUtils` و`ABI_RC.Core.Util.ContentFiltering.ContentPermissions` في `Assembly-CSharp.dll`.

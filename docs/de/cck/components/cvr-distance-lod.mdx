@@ -1,0 +1,44 @@
+---
+title: "CVR Distance LOD"
+description: "Aktiviert oder deaktiviert Spielobjekte je nach Abstand zum lokalen Spieler."
+tags: [cck, components, rendering, optimization]
+source: "ABI.CCK.Components.CVRDistanceLod (Assembly-CSharp.dll)"
+sourceHash: "77cfac7be2b6"
+---
+
+Distance LOD aktiviert Spielobjekte, solange sich der lokale Spieler im jeweiligen Abstandsbereich befindet. Außerhalb des Bereichs bleiben sie inaktiv. Lege pro Spielobjekt eine Gruppe mit eigenem Mindest- und Höchstabstand an.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Felder
+
+| Name         | Typ                        | Standardwert | Beschreibung |
+|--------------|-----------------------------|--------------|--------------|
+| `distance3D` | `bool`                      | `false`      | Wenn aktiviert, zählt der volle 3D-Abstand. Andernfalls werden beide Positionen auf die Ebene senkrecht zum Aufwärtsvektor des lokalen Spielers projiziert. Für diesen 2D-Abstand spielen Höhenunterschiede keine Rolle. |
+| `Groups`     | `List<CVRDistanceLodGroup>` | leer         | Abstandsbereiche. |
+
+### CVRDistanceLodGroup
+
+| Name          | Typ          | Beschreibung |
+|---------------|--------------|--------------|
+| `GameObject`  | `GameObject` | Spielobjekt, das aktiviert oder deaktiviert wird. Leere Einträge werden übersprungen. |
+| `MinDistance` | `float`      | Untergrenze des Bereichs. |
+| `MaxDistance` | `float`      | Obergrenze des Bereichs. |
+
+Das Spielobjekt einer Gruppe ist aktiv, wenn der gemessene Abstand `>= MinDistance` und `<= MaxDistance` ist. Sonst ist es inaktiv. Das Spiel prüft jede Gruppe für sich. Die Bereiche dürfen sich deshalb überlappen oder Lücken lassen.
+
+## Prüfintervall
+
+Das Spiel prüft den Abstand einmal bei `Start`. Solange die Komponente aktiv ist, prüft die Zeitsteuerung des Spiels ihn einmal pro Sekunde und zusätzlich bei jedem Teleport des lokalen Spielers. Wenn du zu Fuß eine Bereichsgrenze überquerst, kann es deshalb bis zu einer Sekunde dauern, bis du die Änderung siehst.
+
+## Gizmos
+
+Wenn du das Objekt auswählst, zeichnet die Komponente für jede Gruppe bei `MaxDistance` eine Kugel als Drahtgitter. Die ersten drei Kugeln sind grün, gelb und rot, ab der vierten sind sie weiß. Wenn `distance3D` deaktiviert ist, erscheinen die Kugeln als flache Kreise.
+
+## Siehe auch
+
+Siehe [CVR Distance Constrain](cvr-distance-constrain) und [CVR Movement Parent](cvr-movement-parent).
+
+## Quelle
+
+`ABI.CCK.Components.CVRDistanceLod` in `Assembly-CSharp.dll` mit dem Gruppentyp `ABI.CCK.Components.CVRDistanceLodGroup` in derselben Assembly.

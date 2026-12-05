@@ -1,0 +1,67 @@
+---
+title: "CVR Material Data Provider"
+description: "Каждый кадр передаёт матрицы Transform, буферы мешей, буферы деформированных вершин или текстуры рендеринга в свойства материалов либо слоты UAV."
+tags: [cck, components, rendering, shaders]
+source: "ABI.CCK.Components.CVRMaterialDataProvider (Assembly-CSharp.dll)"
+sourceHash: "f052645b63ef"
+---
+
+`CVRMaterialDataProvider` передаёт шейдеру данные, к которым у него обычно нет доступа. Это могут быть матрицы Transform, необработанные буферы вершин или индексов, а также текстура рендеринга. Данные поступают через свойство материала или слот произвольной записи (UAV). Добавьте компонент в список [CVR Render Controller](cvr-render-controller), чтобы тот запускал его каждый кадр.
+
+<Badge text="Whitelisted: Avatars, Props" variant="success" />
+
+## Поля
+
+| Поле | Тип | По умолчанию | Описание |
+|------|-----|--------------|----------|
+| `dataMode` | `DataMode` | `TransformWorldToLocal` | Какие данные передавать. В Inspector это поле Data Source Type. |
+| `dataType` | `DataType` | `ReadOnly` | Привязка к материалу только для чтения или к UAV для чтения и записи. В Inspector это поле Type of Access. |
+| `uavSlot` | `UAVslot` | `U2` | Регистр UAV, который используется, когда `dataType` имеет значение `ReadWrite`. В Inspector это поле UAV Register. |
+| `shaderPropertyName` | `string` | `_ShaderData` | Свойство материала, которое получает данные. |
+| `materials` | `Material[]` | пусто | Материалы, в которые поступают данные. Пустые элементы отбрасываются. |
+| `transforms` | `Transform[]` | пусто | Компоненты Transform для режимов работы с матрицами. |
+| `Renderer` | `Renderer` | нет | Источник меша для режимов работы с его буферами (`MeshRenderer` с `MeshFilter` или `SkinnedMeshRenderer`). |
+| `smr` | `SkinnedMeshRenderer` | нет | Источник для режимов работы с буфером деформированных вершин. |
+| `rt` | `RenderTexture` | нет | Источник для `RenderTextureData`. |
+| `BufferSize`, `StrideSize` | `int` | `0` | Сведения для отладки. |
+
+Поля `dataMode`, `dataType` и `uavSlot` нельзя анимировать ключевыми кадрами.
+
+### DataMode
+
+| Значение | Число | Передаваемые данные |
+|----------|-------|---------------------|
+| `TransformWorldToLocal` | 0 | `worldToLocalMatrix` каждого Transform в виде массива матриц. |
+| `TransformLocalToWorld` | 1 | `localToWorldMatrix` каждого Transform в виде массива матриц. |
+| `MeshVertexBuffer` | 2 | Первый буфер вершин меша в необработанном виде. |
+| `MeshIndexBuffer` | 3 | Буфер индексов меша в необработанном виде. |
+| `SkinnedMeshRendererVertexBuffer` | 4 | Буфер деформированных вершин `smr`, который обновляется каждый кадр. |
+| `SkinnedMeshRendererPreviousVertexBuffer` | 5 | Буфер деформированных вершин `smr` из предыдущего кадра. |
+| `RenderTextureData` | 6 | `rt` как текстура только для чтения или цель произвольной записи для чтения и записи. |
+| `LastFrameTransformWorldToLocal` | 7 | Как в режиме 0, только с матрицами из предыдущего кадра. |
+| `LastFrameTransformLocalToWorld` | 8 | Как в режиме 1, только с матрицами из предыдущего кадра. |
+
+### DataType
+
+| Значение | Действие |
+|----------|----------|
+| `ReadOnly` | Привязывает буфер или текстуру к свойству `shaderPropertyName` каждого материала. |
+| `ReadWrite` | Привязывает буфер или текстуру как цель произвольной записи к слоту `uavSlot` (от `U2` до `U7`). |
+
+Режимы работы с матрицами и `SkinnedMeshRendererPreviousVertexBuffer` игнорируют `dataType` и всегда передают данные в свойство материала.
+
+## Поведение
+
+В игре у компонента нет собственного цикла обновления. Его настраивает и запускает `CVRRenderController`, если компонент внесён в его список. При настройке компонент проверяет источник данных. Если для выбранного режима не хватает Renderer, меша, `smr` или `rt`, компонент удаляется.
+
+Режимы работы с буферами меша и деформированных вершин добавляют мешу или Renderer флаг необработанного буфера, чтобы этот буфер можно было привязать. Чтобы сохранить общий ресурс меша без изменений, добавьте Renderer в список `renderersToInstantiate` контроллера. В режиме `RenderTextureData` компонент включает произвольную запись для `rt`, если она выключена. При этом текстура создаётся заново.
+
+У аватара локального игрока режимы работы с деформированными вершинами включают `updateWhenOffscreen` на `smr`, чтобы буфер обновлялся и тогда, когда меш вне поля зрения. Режим предыдущего кадра каждый кадр копирует буфер вершин, поочерёдно используя два буфера.
+
+## См. также
+
+См. [CVR Render Controller](cvr-render-controller), [CVR Blitter](cvr-blitter) и [CVR Material Driver](cvr-material-driver).
+
+## Исходный код
+
+`ABI.CCK.Components.CVRMaterialDataProvider` в `Assembly-CSharp.dll` и `ABI.CCK.Components.CCK_CVRMaterialDataProviderEditor` в `Assembly-CSharp-Editor.dll`.

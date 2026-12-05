@@ -1,0 +1,32 @@
+---
+title: "CVR Blitter Controller"
+description: "Kör flera CVR Blitter-komponenter i en fast ordning som du väljer."
+source: "ABI.CCK.Components.CVRBlitterController (Assembly-CSharp.dll)"
+sourceHash: "00862896d278"
+---
+
+När flera [CVR Blitter](cvr-blitter)-komponenter är beroende av varandra kan du låta CVR Blitter Controller köra dem i en fast ordning innan huvudkameran renderar. Då sköter kontrollern körningen för alla komponenter i listan.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Fält
+
+| Namn          | Typ                | Beskrivning |
+|---------------|--------------------|-------------|
+| `cvrBlitters` | `List<CVRBlitter>` | Komponenter som ska köras i listans ordning. Tomma poster hoppas över. |
+
+## Beteende
+
+I `Awake` anropar kontrollern `SetupBlitterForExternalControl()` på varje komponent i listan. Varje CVR Blitter kopplar då bort sin egen hanterare för `Camera.onPreRender`. Medan kontrollern är aktiverad lyssnar den själv på `Camera.onPreRender`. När kameran är `Camera.main` anropar den `Execute` på varje komponent i listans ordning.
+
+Om spelarens innehållsfilter blockerar kameror för innehållet tar spelet även bort den här komponenten enligt regeln `Removable.Cameras`.
+
+Om du vill styra körordningen för CVR Blitter tillsammans med andra renderingskomponenter, som [CVR Material Data Provider](cvr-material-data-provider), använder du [CVR Render Controller](cvr-render-controller).
+
+## Se även
+
+Se [CVR Blitter](cvr-blitter), [CVR Render Controller](cvr-render-controller) och [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater).
+
+## Källa
+
+`ABI.CCK.Components.CVRBlitterController` i `Assembly-CSharp.dll`.

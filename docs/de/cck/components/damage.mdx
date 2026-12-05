@@ -1,0 +1,55 @@
+---
+title: "Damage"
+description: "Macht einen Collider oder ein Partikelsystem zur Schadensquelle für das Combat System, mit Multiplikatoren, Schadensabfall und Schaden über Zeit."
+tags: [cck, components, gameplay, combat]
+source: "ABI.CCK.Components.Damage (Assembly-CSharp.dll)"
+sourceHash: "635423b43261"
+---
+
+Mit `Damage` machst du einen Trigger-Collider oder ein Partikelsystem mit aktivierten Kollisionen zur Schadensquelle. Füge die Komponente auf demselben Spielobjekt hinzu, auch wenn du einen [CVR Damage Raycaster](cvr-damage-raycaster) verwendest, der sie voraussetzt. Bei Kontakt erleiden Spieler im [Combat System](combat-system) und Objekte mit [Object Health](object-health) Schaden.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Felder
+
+| Name | Typ | Standardwert | Beschreibung |
+|------|-----|--------------|--------------|
+| `damageType` | `DamageType` | `Stack` | Legt fest, welche Werte der Schaden trifft. Die Optionen stehen weiter unten. |
+| `damageAmount` | `float` | `10` | Einmaliger Schaden bei Kontakt. Ein negativer Wert heilt. |
+| `damageOverTimeAmount` | `float` | `0` | Schaden pro Sekunde. |
+| `damageOverTimeDuration` | `float` | `0` | Dauer in Sekunden, für die der Schaden über Zeit nach dem Kontakt weiterwirkt. |
+| `damageOverTimeContact` | `bool` | `false` | Wendet den Schaden über Zeit zusätzlich in jedem Frame an, solange der Kontakt mit dem Trigger besteht. |
+| `healthMultiplier` | `float` | `1` | Multiplikator für Schaden an den Lebenspunkten. |
+| `armorMultiplier` | `float` | `1` | Multiplikator für Schaden an der Rüstung. |
+| `shieldMultiplier` | `float` | `1` | Multiplikator für Schaden am Schild. |
+| `enableFalloff` | `bool` | `false` | Verringert den Schaden mit zunehmender Entfernung. |
+| `falloffDistance` | `float` | `5` | Entfernung, bei der die Abfallkurve ihren Endwert erreicht. |
+| `falloffCurve` | `AnimationCurve` | linear von 1 auf 0 | Multiplikator, den die Kurve bei `distance / falloffDistance` liefert. |
+| `falloffEffectDamageOverTime` | `bool` | `false` | Wendet den Schadensabfall auch auf Schaden über Zeit an. |
+
+### Schadensarten
+
+| Wert | Wirkung |
+|------|---------|
+| `Stack` (0) | Trifft zuerst den Schild, dann die Rüstung und zuletzt die Lebenspunkte, jeweils mit dem eigenen Multiplikator. |
+| `Shield` (1) | Trifft nur den Schild. |
+| `Armor` (2) | Trifft nur die Rüstung. |
+| `Health` (3) | Trifft nur die Lebenspunkte. |
+
+## Verhalten
+
+`Damage` liefert die Schadenswerte. Die empfangende `Health`-Komponente (Combat System oder Object Health) wendet sie an. Sie sucht `Damage` über `GetComponentInParent`, ausgehend vom Collider oder Partikelsystem der Schadensquelle.
+
+| Ereignis | Wirkung |
+|----------|---------|
+| Betreten des Triggers | Verursacht einmalig `damageAmount` Schaden. Für `damageOverTimeDuration` Sekunden wirkt zusätzlich Schaden über Zeit, sofern `damageOverTimeAmount` ungleich null ist. |
+| Aufenthalt im Trigger | Ist `damageOverTimeContact` aktiv, verursacht der Trigger in jedem Frame `damageOverTimeAmount * deltaTime` Schaden. |
+| Partikelkollision | Partikel, die den Empfänger treffen, verursachen am Kollisionspunkt Schaden. |
+
+Für den Schadensabfall zählt die Entfernung von der Schadensquelle zum Empfänger, begrenzt auf `falloffDistance`. Beim Combat System gilt die Position des lokalen Spielers als Ziel.
+
+Sobald ein Empfänger zu Boden gegangen ist, erleidet er keinen weiteren Schaden. Im Combat System können dir Spieler aus deinem Team nur bei aktiviertem Friendly Fire Schaden zufügen.
+
+## Siehe auch
+
+Mit [Gun Controller](gun-controller) feuerst du üblicherweise Projektile ab, die diese Komponente tragen. `ABI.CCK.Components.Damage` und `ABI.CCK.Scripts.Health` liegen in `Assembly-CSharp.dll`.

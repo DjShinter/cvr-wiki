@@ -1,0 +1,85 @@
+---
+title: "CVR Data Store"
+description: "مخزن مفاتيح وقيم تملؤه في Inspector. تحمّله اللعبة وقت التشغيل في قاموس بقيم محدّدة الأنواع يستطيع الكود قراءتها وتغييرها."
+tags: [cck, components, data, scripting]
+source: "ABI.CCK.Components.CVRDataStore (Assembly-CSharp.dll)"
+sourceHash: "7f9fe35120ff"
+---
+
+يتيح لك `CVRDataStore` إدخال قائمة بقيم مسمّاة ومحدّدة الأنواع في Inspector. يمكنك إدخال أعداد أو سلاسل نصية أو متّجهات أو ألوان أو مراجع إلى كائنات، وكذلك مصفوفات من أي من هذه الأنواع. تحوّل اللعبة القائمة وقت التشغيل إلى قاموس على المكوّن يستطيع الكود قراءته وتعديله. لا تُحفظ قيم القاموس ولا تُزامن.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Inspector
+
+يعرض Inspector قائمة بعنوان Data Store Items يمكنك إعادة ترتيبها. يحتوي كل إدخال على الحقول التالية.
+
+| الحقل | الوصف |
+| --- | --- |
+| `key` | اسم القيمة. تبدأ الإدخالات الجديدة بالاسم `NewKey`. |
+| `type` | أحد الأنواع المدعومة أدناه. |
+| `isArray` | خيار Array. عند تعطيله يخزّن قيمة واحدة، وعند تفعيله يخزّن مصفوفة من النوع المحدّد. |
+| value | القيمة أو عناصر المصفوفة. لكائنات Unity، يمكنك استخدام أداة الاختيار لتحديد الـ GameObject أو أحد مكوّناته. |
+
+تظهر القائمة القابلة للتعديل في المحرر وحده. عند التحقّق من المكوّن، تُحزم إدخالاتها في بياناته المحفوظة بالتسلسل في `serializedBytes`، وتُحفظ مراجع الكائنات في `serializedUnityObjects`.
+
+### الأنواع المدعومة
+
+| النوع | قيمة واحدة | مصفوفة |
+| --- | --- | --- |
+| `UnityObject` | `Object` | `Object[]` |
+| `String` | `string` | `string[]` |
+| `Int` | `int` | `int[]` |
+| `Float` | `float` | `float[]` |
+| `Bool` | `bool` | `bool[]` |
+| `Vector2` | `Vector2` | `Vector2[]` |
+| `Vector2Int` | `Vector2Int` | `Vector2Int[]` |
+| `Vector3` | `Vector3` | `Vector3[]` |
+| `Vector3Int` | `Vector3Int` | `Vector3Int[]` |
+| `Vector4` | `Vector4` | `Vector4[]` |
+| `Quaternion` | `Quaternion` | `Quaternion[]` |
+| `Rect` | `Rect` | `Rect[]` |
+| `RectInt` | `RectInt` | `RectInt[]` |
+| `Bounds` | `Bounds` | `Bounds[]` |
+| `BoundsInt` | `BoundsInt` | `BoundsInt[]` |
+| `Color` | `Color` | `Color[]` |
+| `LayerMask` | `LayerMask` | `LayerMask[]` |
+
+## واجهة البرمجة وقت التشغيل
+
+عند فكّ تسلسل المكوّن، تُفكّ حزمة البيانات وتُوضع في قاموس بقيم محدّدة الأنواع. استخدم الدوال العامة التالية للتعامل معه.
+
+| الدالة | الوصف |
+| --- | --- |
+| `bool SetValue<T>(string key, T value)` | تضيف المفتاح أو تحدّث قيمته إذا كان النوع المخزّن يطابق `T` تمامًا. تعيد `false` عند اختلاف النوع. |
+| `bool SetValueForce<T>(string key, T value)` | تعيّن قيمة المفتاح وتستبدل النوع المخزّن إذا اختلف. |
+| `bool TryGetValue<T>(string key, out T value)` | تقرأ القيمة إذا وُجد المفتاح وتطابق النوع. |
+| `bool HasKey(string key)` | تتحقّق من وجود المفتاح. |
+| `bool HasKey<T>(string key)` | تتحقّق من وجود المفتاح بالنوع `T`. |
+| `bool RemoveKey(string key)` | تحذف المفتاح. |
+| `void Clear()` | تحذف جميع المفاتيح. |
+| `string[] GetAllKeys()` | تعيد جميع المفاتيح الحالية. |
+| `Type GetValueType(string key)` | تعيد النوع المخزّن للمفتاح، أو `null` إذا لم يكن موجودًا. |
+
+يجب أن تتطابق الأنواع تمامًا باستثناء كائنات Unity. يطابق الكائن المخزّن أي نوع من `UnityEngine.Object`، لذا يمكنك قراءته بالنوع المحدّد الذي تحتاج إليه.
+
+```csharp
+if (store.TryGetValue("spawnHeight", out float height))
+    target.position += Vector3.up * height;
+
+store.SetValue("score", 10);      // creates an int key
+store.SetValue("score", 10f);     // false: stored type is int
+store.SetValueForce("score", 10f); // replaces it with a float
+```
+
+## السلوك
+
+تخصّ القيم مثيلًا واحدًا من المكوّن. تبقى التغييرات محلية وتزول عند إلغاء تحميل المحتوى.
+
+تتيح لك المكوّنات الواصفة للمحتوى الوصول مباشرة إلى المخزن على الـ GameObject الذي يحملها. يوفّر كل من [CVR Avatar](cvr-avatar) و[CVR Spawnable](cvr-spawnable) و[CVR World](cvr-world) (`CVRAvatar` و`CVRSpawnable` و`CVRWorld`) خاصية `DataStore` التي تعيد `CVRDataStore` الموجود على الـ GameObject نفسه، أو `null` عند غيابه.
+
+توفّر اللعبة أيضًا صيغ تحميل زائد للغة Lua من `TryGetValue` و`SetValue` و`SetValueForce` و`GetValueType` و`HasKey` و`RemoveKey` و`GetAllKeys` و`Clear`. تحوّل هذه الصيغ بين قيم Lua والأنواع المخزّنة، وتعيد المصفوفات إلى Lua على هيئة جداول. في هذه البنية، لا يتيح النوع الوسيط لـ `CVRDataStore` في Lua سوى الأعضاء القياسية للمكوّن، فتحقّق من روابط Lua البرمجية قبل الاعتماد عليها.
+
+## مواضيع ذات صلة
+
+إذا احتجت إلى قيمة عشرية واحدة تستطيع الكائنات التفاعلية وتدفّقات المعاملات قراءتها وكتابتها، فراجع [CVR Variable Buffer](cvr-variable-buffer). النوعان `ABI.CCK.Components.CVRDataStore` و`ABI_RC.Core.Base.UGCDescriptor` في `Assembly-CSharp.dll`، والنوع `CVRDataStoreEditor` في `Assembly-CSharp-Editor.dll`.

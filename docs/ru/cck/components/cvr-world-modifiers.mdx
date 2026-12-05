@@ -1,0 +1,39 @@
+---
+title: "CVR World Modifiers"
+description: "Устаревший компонент настроек мира, оставленный в CCK для старых сцен. Он скрыт из меню Add Component, и игра его не загружает."
+tags: [cck, components, world, legacy]
+source: "ABI.CCK.Components.CVRWorldModifiers (Assembly-CSharp.dll)"
+sourceHash: "9e7b6331c854"
+---
+
+В CVR World Modifiers задавали переопределения дальности голосовой связи, параметров движения и разрешений в мире. Этот класс остался в CCK, чтобы старые сцены по-прежнему десериализовались. Компонент скрыт из меню Add Component, а в игре соответствующего класса нет. Задавайте эти параметры в [CVR World](cvr-world).
+
+<Badge text="Not whitelisted" variant="caution" />
+
+## Поля
+
+| Поле | Тип | По умолчанию | Описание |
+|------|-----|--------------|----------|
+| `voiceCommsMinDistance` | `float` | `1.5` | Расстояние, на котором голос начинает затихать. Допустимые значения от 1 до 5. |
+| `voiceCommsMaxDistance` | `float` | `10` | Расстояние, на котором голос полностью затихает. Допустимые значения от 3 до 50. |
+| `baseMovementSpeed` | `float` | `2` | Базовая скорость ходьбы. |
+| `jumpHeight` | `float` | `1` | Высота прыжка. |
+| `disableJumping` | `bool` | `false` | Запрещает прыгать. |
+| `disableFlight` | `bool` | `false` | Запрещает летать. |
+| `disableTeleportRequests` | `bool` | `false` | Отключает запросы на телепортацию. |
+| `disableProps` | `bool` | `false` | Отключает предметы. |
+| `newtonEnabled` | `bool` | `false` | Раздел Newton Runtime. |
+| `autoRegisterFlavors` | `bool` | `false` | Раздел Newton Runtime. |
+| `useGameObjectRegistry` | `bool` | `false` | Раздел Newton Runtime. |
+
+## Поведение
+
+Из-за атрибута `[AddComponentMenu("")]` в текущих версиях CCK компонент нельзя добавить через меню. В файлах игры нет `CVRWorldModifiers`, и правила для него в фильтре контента тоже нет, поэтому эти значения в игре не действуют.
+
+## См. также
+
+См. [CVR World](cvr-world), [Gravity Zone](gravity-zone) и [Fluid Volume](fluid-volume).
+
+## Исходный код
+
+Компонент реализован в `ABI.CCK.Components.CVRWorldModifiers` из `Assembly-CSharp.dll`.

@@ -1,0 +1,38 @@
+---
+title: "CVR Nav Controller"
+description: "Ohjaa Unityn NavMeshAgent-komponentin valittuun kohteeseen tai kiertämään partioreittiä."
+source: "ABI.CCK.Components.CVRNavController (Assembly-CSharp.dll)"
+sourceHash: "ad071e3e4495"
+---
+
+CVR Nav Controller asettaa [NavMeshAgent](https://docs.unity3d.com/ScriptReference/AI.NavMeshAgent.html)-komponentin määränpään joka ruudulla. Voit ohjata agentin valitsemaasi kohteeseen tai antaa sen kiertää partiopisteitä.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Kentät
+
+| Nimi | Tyyppi | Oletus | Kuvaus |
+|------|--------|--------|--------|
+| `navMeshAgent` | `NavMeshAgent` | | Ohjattava agentti. Komponentti toimii vasta, kun olet asettanut agentin. |
+| `navTargetList` | `Transform[]` | | Kohteet, joihin agentti voi kulkea. |
+| `navTargetIndex` | `int` | `0` | Nykyisen kohteen indeksi listassa `navTargetList`. |
+| `patrolPoints` | `Transform[]` | | Partiopisteet, joissa agentti käy listan järjestyksessä. |
+| `patrolPointIndex` | `int` | `0` | Nykyisen partiopisteen indeksi. Indeksi etenee partioinnin aikana itsestään, mutta voit myös asettaa sen itse. |
+| `patrolPointCheckDistance` | `float` | `0.5` | Etäisyys metreinä, jolla partiopiste katsotaan saavutetuksi. |
+| `patrolEnabled` | `bool` | `false` | Ottaa partioinnin käyttöön. Kun se on päällä, `navTargetList` ohitetaan. |
+
+## Toiminta
+
+Kun **Patrol Enabled** on päällä, jokainen `Update`-kutsu asettaa määränpääksi `patrolPoints[patrolPointIndex]`. Kun CVR Nav Controllerin oman Transform-komponentin etäisyys pisteeseen on enintään `patrolPointCheckDistance`, indeksi etenee ja palaa viimeisen pisteen jälkeen arvoon `0`. Etäisyys mitataan ohjaimen Transform-komponentista, joten lisää ohjain agentin GameObjectiin.
+
+Kun partiointi on pois päältä, määränpää on `navTargetList[navTargetIndex]`. Tämä indeksi ei etene itsestään, joten ohjaa sitä animaatiolla, [CVR Interactable](cvr-interactable) -komponentilla tai skriptillä.
+
+Jos nykyinen indeksi on listan ulkopuolella tai osoittaa tyhjään kohtaan, määränpää ei päivity kyseisellä ruudulla. Partiointitilassa myös indeksin eteneminen pysähtyy. Pidä molemmat listat vapaina tyhjistä kohdista.
+
+## Katso myös
+
+Katso [CVR Movement Driver](cvr-movement-driver) ja [CVR Parameter Stream](cvr-parameter-stream).
+
+## Lähde
+
+`ABI.CCK.Components.CVRNavController` on kirjastossa `Assembly-CSharp.dll`.

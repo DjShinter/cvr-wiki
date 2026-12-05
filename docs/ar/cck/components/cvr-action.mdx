@@ -1,0 +1,29 @@
+---
+title: "CVR Action"
+description: "مكوّن قديم متوقّف الدعم يحتفظ باسم وقائمة من كائنات GameObject المستهدفة، ولم يُنفّذ قط في عميل اللعبة."
+source: "ABI.CCK.Components.CVRAction (Assembly-CSharp.dll)"
+sourceHash: "28b86a933df7"
+---
+
+`CVRAction` مكوّن صوري قديم متوقّف الدعم، يحتفظ باسم وقائمة من كائنات GameObject. لم يؤدِّ أي وظيفة في عميل اللعبة قط. إذا أردت إجراءً يستطيع اللاعبون تشغيله، فاستخدم [CVR Interactable](cvr-interactable).
+
+<Badge text="Not whitelisted" variant="caution" /> <Badge text="Deprecated" variant="caution" />
+
+## الحالة
+
+يَسِم CCK الصنف بالسمة `[CVRComponent(ComponentStatus.Deprecated)]` ويخفيه من قائمة Add Component بالسمة `[AddComponentMenu("/")]`. ويذكر تعليق على السمة أن المكوّن لم يُضف قط إلى عميل اللعبة. لا يظهر المكوّن أيضًا في قائمة السماح لمرشّح محتوى اللعبة، فلا يؤدّي أي وظيفة وقت التشغيل. يبقى في CCK حتى تتمكّن من تحميل أصول Prefab القديمة من بياناتها المحفوظة.
+
+## الحقول
+
+| الاسم | النوع | الوصف |
+|---|---|---|
+| `actionName` | `string` | اسم تختاره بحرية (تحت عنوان "Meta"). |
+| `actionObjects` | `GameObject[]` | كائنات GameObject التي يستهدفها الإجراء (تحت عنوان "Objects"). |
+
+## صفحات ذات صلة
+
+راجع [CVR Interactable](cvr-interactable).
+
+## المصدر
+
+النوع `ABI.CCK.Components.CVRAction` في `Assembly-CSharp.dll`.

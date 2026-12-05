@@ -1,0 +1,70 @@
+---
+title: "CVR Wheel Controller"
+description: "1 つの WheelCollider を制御し、車輪モデル、車軸、接地点の Transform をその動きに合わせます。"
+tags: [cck, components, vehicles, physics]
+source: "ABI.CCK.Components.CVRWheelController (Assembly-CSharp.dll)"
+sourceHash: "b8e044bab300"
+---
+
+CVR Wheel Controller は、同じ GameObject に `WheelCollider` が必要です。モータートルク、ブレーキトルク、操舵角をコライダーに設定し、その動きに合わせて車輪モデル、車軸、接地点を動かします。通常は [CVR Wheel Hub Controller](cvr-wheel-hub-controller) が管理下の車輪すべてに制御値を設定するので、車輪ごとに手動で設定する必要はありません。
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## 制御
+
+CVR Wheel Hub Controller を割り当てると、次の値はそのコンポーネントが管理します。
+
+| 名前 | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `motorTorque` | `float` | `0` | `WheelCollider.motorTorque` に書き込みます。 |
+| `brakeTorque` | `float` | `0` | `WheelCollider.brakeTorque` に書き込みます。 |
+| `steerAngle` | `float` | `0` | 度単位の操舵角です。`WheelCollider.steerAngle` に書き込みます。 |
+| `applyMinimalHoldingTorque` | `bool` | `false` | モータートルクがほぼゼロのとき、ブレーキトルクを最低でも `1` に引き上げて車輪を静止させます。 |
+| `stopTorqueInMidAir` | `bool` | `false` | CCK のエディタープレビュー専用です。車輪が接地していない間はモータートルクをかけません。ゲームビルドにはこのフィールドがなく、ゲーム内では機能しません。 |
+
+## 車輪に連動する Transform
+
+| 名前 | 型 | 説明 |
+| --- | --- | --- |
+| `viewModel` | `Transform` | 表示用の車輪モデルです。車輪のワールド座標系での位置と回転が反映されます。 |
+| `viewModelRotationOffset` | `Vector3` | モデルの向きを補正するため、回転に加えるオイラー角のオフセットです。 |
+| `axle` | `Transform` | 車軸です。車輪の位置だけが反映されます。 |
+| `contactPoint` | `Transform` | 地面との接地点に配置されます。接地していないときは車輪の位置に配置されます。 |
+
+## ホイールハブ用の設定
+
+次の値はホイールハブが参照します。設定するだけでは車輪の動きは変わりません。
+
+| 名前 | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `isSteerable` | `bool` | `false` | ホイールハブでこの車輪を操舵できるようにします。 |
+| `steerMultiplier` | `float` | `1` | ホイールハブの操舵角にかける倍率です。負の値にすると逆方向に切れるため、たとえば後輪を逆向きに操舵できます。 |
+| `isMotorized` | `bool` | `false` | ホイールハブからこの車輪にモータートルクを伝えます。 |
+| `isBraking` | `bool` | `false` | ホイールハブからこの車輪にブレーキトルクを伝えます。 |
+| `isOnLeftSide` | `bool` | `false` | スキッドステアリングで、この車輪を左側として扱います。 |
+| `sidewaysFriction` | `float` | `1` | 通常走行時の横方向の摩擦剛性です。 |
+| `skidSteerSidewaysFriction` | `float` | `0.2` | ホイールハブで指定したスキッドステアリングの低速しきい値を下回るときの、横方向の摩擦剛性です。 |
+
+実行時には、ゲームは `managingHub` に管理元のホイールハブへの参照も保持します。この値はホイールハブが設定します。
+
+## 動作
+
+物理ステップごとに、制御値を `WheelCollider` にコピーします。車両の物理サブステップ数は物理更新の頻度に応じて決まり、毎秒約 250 回を目安に、1 ステップあたり 1 から 20 回の範囲に収まります。
+
+表示用の Transform は毎フレーム、車輪の位置と向きに追従します。ただし、管理元のホイールハブの Rigidbody がキネマティック状態の間は追従しないため、アニメーションで動かしている車両の表示が上書きされません。実行時のギズモが有効なら、モーター、ブレーキ、角度、RPM、接地状態のラベルも車輪に表示されます。
+
+## メソッドとプロパティ
+
+| メンバー | 説明 |
+| --- | --- |
+| `IsGrounded()` | 車輪が地面などの面に触れている間は `true` になります。 |
+| `GetRPM()` | 車輪の現在の RPM を取得します。 |
+| `sidewaysFrictionStiffness` | WheelCollider の横方向の摩擦剛性を取得、設定するプロパティです。 |
+
+## 関連項目
+
+[CVR Wheel Hub Controller](cvr-wheel-hub-controller) と [CVR Parameter Stream](cvr-parameter-stream) を参照してください。
+
+## ソース
+
+`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRWheelController` が該当します。

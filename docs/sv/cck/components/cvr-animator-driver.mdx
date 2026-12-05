@@ -1,0 +1,33 @@
+---
+title: "CVR Animator Driver"
+description: "Skriver upp till 16 Animator-parametrar från animerade flyttalsfält så att din huvudsakliga Animator kan styra en eller flera andra."
+source: "ABI.CCK.Components.CVRAnimatorDriver (Assembly-CSharp.dll)"
+sourceHash: "ce556e963f80"
+---
+
+CVR Animator Driver kopierar värden från 16 flyttalsfält till parametrar på andra [Animator-komponenter](https://docs.unity3d.com/ScriptReference/Animator.html). Du animerar fälten med din huvudsakliga Animator och låter komponenten föra värdena vidare. Det är det vanliga sättet att styra underordnade Animator-komponenter.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Fält
+
+| Namn | Typ | Beskrivning |
+|-------------------------|------------------|-------------|
+| `animatorParameter01` ... `animatorParameter16` | `float` | Animerade fält, ett per post i `animators`. |
+| `animators` | `List<Animator>` | Animator som tar emot värdet från respektive fält. CCK begränsar listan till 16 poster i `OnValidate`. |
+| `animatorParameters` | `List<string>` | Parameternamn per fält. Ett tomt namn eller `-none-` gör att fältet hoppas över. Listan hålls lika lång som `animators`. |
+| `animatorParameterType` | `List<int>` | Parametertyp per fält. Redigeraren hämtar typen från målkomponentens Animator-kontroller. `0` är Float, `1` är Int (avrundas med `Mathf.RoundToInt`), `2` är Bool (`value > 0.5`) och `3` är Trigger (utlöses när `value > 0.5`). `-1` markerar ett ogiltigt fält. |
+
+## Beteende
+
+Spelet kontrollerar alla fält i både `Update` och `OnDidApplyAnimationProperties`. Det skriver bara ett värde när det skiljer sig från det senast använda värdet för fältet. Spelet hoppar över fältet om dess Animator saknas, är avstängd eller saknar en Animator-kontroller, eller om parameternamnet är tomt eller `-none-`.
+
+Om målet är den lokala spelarens avatar-Animator går värdet via `PlayerSetup.Instance.AnimatorManager.SetParameter` och hanteras som övriga avatarparametrar. Till en annan Animator skriver spelet direkt med `SetFloat`, `SetInteger`, `SetBool` eller `SetTrigger`. På dessa Animator-komponenter hoppar spelet över skrivningar av Float och Int när parametern styrs av en animationskurva (`IsParameterControlledByCurve`).
+
+## Se även
+
+Se [CVR Parameter Stream](cvr-parameter-stream) och [CVR Texture Property Parser](cvr-texture-property-parser).
+
+## Källa
+
+`ABI.CCK.Components.CVRAnimatorDriver` i `Assembly-CSharp.dll`.

@@ -1,0 +1,64 @@
+---
+title: "CVR Content Placard"
+description: "Componente de mundo que genera una tarjeta para mostrar un avatar, un objeto generable, un mundo, un grupo o un perfil a partir de su GUID."
+tags: [cck, components, world, ui]
+source: "ABI.CCK.Components.CVRContentPlacard (Assembly-CSharp.dll)"
+sourceHash: "4b273a74650d"
+---
+
+CVR Content Placard coloca en tu mundo una tarjeta que muestra un avatar, un objeto generable, un mundo, un grupo o un perfil. Los jugadores pueden interactuar con el contenido desde la tarjeta. Añade un `CVRContentPlacard`, elige un tipo de contenido y pega su GUID. Durante la ejecución, el juego genera la tarjeta como hija de ese GameObject.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+El componente llegó en el CCK 4.0.2 para sustituir a [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) y [Spawnable Pickup Marker](spawnable-pickup-marker), que quedaron obsoletos. En el Inspector de ambos marcadores hay un botón para convertirlos a CVR Content Placard. La tarjeta es un prefab del juego. Tu GameObject solo determina dónde aparece y qué muestra. El gizmo de la escena, un marco magenta de 1 × 1,5 unidades con el pivote en el centro del borde inferior, indica el espacio que ocupa la tarjeta.
+
+## Campos
+
+| Campo | Tipo | Valor predeterminado | Descripción |
+|---------------|-----------------------|----------|----------------------------------------------------------------------|
+| `contentType` | `PlacardContentType`  | `Avatar` | Tipo de contenido al que se refiere `guid`. En el Inspector aparece como Content Type. |
+| `guid`        | `string`              | vacío    | GUID del contenido que se muestra. El Inspector muestra un error si el GUID no es válido. |
+
+### PlacardContentType
+
+| Valor | Significado |
+|-----------|----------------------|
+| `Avatar`  | Un avatar |
+| `Prop`    | Un objeto generable |
+| `World`   | Un mundo |
+| `Group`   | Un grupo |
+| `Profile` | Un perfil de usuario |
+
+## Métodos públicos
+
+Todos estos métodos son públicos. Puedes llamarlos desde UnityEvents y scripts.
+
+| Método | Descripción |
+|-------------------------------------------------------|---------------------------------------------------------------------------|
+| `SetAvatar(string guid)`                              | Muestra un avatar. |
+| `SetProp(string guid)`                                | Muestra un objeto generable. |
+| `SetWorld(string guid)`                               | Muestra un mundo. |
+| `SetGroup(string guid)`                               | Muestra un grupo. |
+| `SetProfile(string guid)`                             | Muestra un perfil de usuario. |
+| `TrySetContent(PlacardContentType type, string guid)` | Cambia el tipo y el GUID a la vez. Devuelve `false` si no puede aplicar el cambio. |
+| `Clear()`                                             | Borra el GUID y vacía la tarjeta. |
+| `PrimaryAction()`                                     | Ejecuta la acción principal de la tarjeta, como si el jugador pulsara su botón principal. |
+| `OpenDetails()`                                       | Abre la vista de detalles del contenido que muestra la tarjeta. |
+
+## Comportamiento
+
+En `Start`, el juego crea una instancia del prefab de la tarjeta como hija de tu GameObject y le aplica `contentType` y `guid`.
+
+Mientras la tarjeta sigue cargando el contenido anterior, `TrySetContent` devuelve `false` y registra un aviso. Deja tiempo entre cambios sucesivos. Si se puede interpretar el GUID, el juego lo convierte al formato con guiones y letras minúsculas antes de guardarlo.
+
+Si el GameObject permanece desactivado durante unos 67 segundos, la tarjeta se vacía para liberar sus datos. Al reactivarlo, la tarjeta vuelve a llenarse con el tipo y el GUID guardados.
+
+En el CCK, los métodos tienen implementaciones vacías para el editor. Solo surten efecto dentro del juego.
+
+## Véase también
+
+Consulta [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), [Spawnable Pickup Marker](spawnable-pickup-marker) y [CVR Portal Marker](cvr-portal-marker).
+
+## Código fuente
+
+`ABI.CCK.Components.CVRContentPlacard` en `Assembly-CSharp.dll` y `ABI.CCK.Components.CCK_CVRContentPlacardEditor` en `Assembly-CSharp-Editor.dll`.

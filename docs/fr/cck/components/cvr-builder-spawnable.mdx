@@ -1,0 +1,36 @@
+---
+title: "CVR Builder Spawnable"
+description: "Composant obsolète destiné à un mode de construction. Il se limite à teinter ses renderers, le client n’a jamais pris en charge ce mode et le composant est absent de la liste d’autorisation."
+source: "ABI.CCK.Components.CVRBuilderSpawnable (Assembly-CSharp.dll)"
+sourceHash: "fe7b888283e4"
+---
+
+CVR Builder Spawnable est un composant obsolète qui subsiste d’un mode de construction jamais sorti. Pour vos props, utilisez [CVR Spawnable](cvr-spawnable).
+
+<Badge text="Not whitelisted" variant="caution" /> <Badge text="Deprecated" variant="caution" />
+
+## Statut
+
+Le CCK marque la classe avec `[CVRComponent(ComponentStatus.Deprecated)]` et la masque dans le menu Add Component avec le commentaire « Not implemented ». La classe ne sérialise aucun champ. Son seul traitement se trouve dans `Reset()`, où le composant se détruit si le GameObject possède déjà un `CVRSpawnable`. Le composant est absent de la liste d’autorisation du filtre de contenu du jeu.
+
+## Champs côté jeu
+
+La classe du jeu déclare encore les champs ci-dessous. Le CCK ne les sérialise pas et ne permet donc pas de les régler.
+
+| Nom                    | Type     | Valeur par défaut | Description |
+|------------------------|----------|------------|-------------|
+| `allowGenerateTrigger` | `bool`   | `true`     | Indicateur du mode de construction. Le reste de la classe ne le lit pas. |
+| `PrimaryColour`        | `string` | `#E100FF`  | Couleur HTML écrite dans `_PrimaryColor` et `_Color`. |
+| `SecondaryColour`      | `string` | `#E100FF`  | Couleur HTML écrite dans `_SecondaryColor` et `_EmissionColor`. |
+| `guid`                 | `string` | `""`       | Identifiant de la ressource. Le reste de la classe ne le lit pas. |
+| `instanceId`           | `string` | `""`       | Identifiant de l’instance. Le reste de la classe ne le lit pas. |
+
+`SetColours(string primary, string secondary)` interprète les deux chaînes avec `ColorUtility.TryParseHtmlString`, lève une exception si l’une d’elles est invalide et applique un `MaterialPropertyBlock` à chaque renderer enfant. `Start()` appelle cette méthode avec les couleurs enregistrées. La classe du jeu ne contient plus de code réseau ni de synchronisation.
+
+## Voir aussi
+
+Consultez [CVR Spawnable](cvr-spawnable).
+
+## Source
+
+`ABI.CCK.Components.CVRBuilderSpawnable` dans `Assembly-CSharp.dll`.

@@ -1,0 +1,47 @@
+---
+title: "CVR Asset Info（资源标识）"
+description: "为角色、世界和可生成道具关联 GUID 的组件，供后端判断上传时应更新哪条记录。"
+source: "ABI.CCK.Components.CVRAssetInfo (Assembly-CSharp.dll)"
+sourceHash: "eca4433a7cc7"
+---
+
+CVR Asset Info 保存角色、世界或可生成道具的上传 GUID（`objectId`），以及构建时使用的 Unity 和 CCK 版本。CCK 会自动添加该组件。只有在你需要关联、解除关联或复制 GUID 时，才需要操作它。
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+
+CCK 用 `[CVRComponent(ComponentStatus.Deprecated)]` 将该类标记为已弃用，并将它从 Add Component 菜单中隐藏。它仍在使用中，`CVRAvatar`、`CVRWorld` 和 `CVRSpawnable` 会把它添加到各自的 GameObject 上，并设置 `type`。每个 GameObject 只能有一个该组件（`[DisallowMultipleComponent]`）。源码中未提到替代组件。
+
+## 字段
+
+| 名称 | 类型 | 说明 |
+|------|------|-------------|
+| `type` | `AssetType` | 取值为 `Avatar`（1）、`World`（2）或 `Spawnable`（3）。在编辑器中，`Reset` 和 `OnValidate` 会根据同一 GameObject 上的描述组件设置这个值。 |
+| `objectId` | `string` | 资源的 GUID。后端据此确定上传时要更新哪条记录。游戏保留 `FormerlySerializedAs("guid")`，以兼容旧资源。 |
+| `unityVersion` | `string` | 隐藏字段。在编辑器中设为 `Application.unityVersion`。 |
+| `cckVersion` | `string` | 隐藏字段。在编辑器中设为 CCK 的资源信息版本。 |
+| `randomNum` | `string` | 隐藏字段。仅供 CCK 使用。 |
+| `localEditorIdentifier` | `string` | 仅供编辑器使用。此 ID 在本地生成，构建面板用它在场景加载前后识别同一内容。 |
+
+在游戏中，`GetVersion()` 将 `cckVersion` 解析为 `CCKVersion`。`GetUnityVersion()` 返回 `unityVersion`，该值为空时回退到 `2019.4` 或 `2021.3`。Lua 脚本可以读取 `type`、`objectId`、`unityVersion` 和 `cckVersion`。
+
+## Inspector
+
+组件尚未关联 GUID 时，在文本框中输入或粘贴 ID，再进行关联。界面会提示关联操作的作用，只有能解析为 GUID 的 ID 才会被接受。
+
+关联后，Inspector 会显示当前 GUID，以及 **Detach**（点击后会要求确认）和 **Copy** 按钮。解除关联会清空 `objectId`，但旧值仍留在文本框里，方便你编辑。Copy 会将 GUID 放入剪贴板，方便你从另一个项目再次上传同一资源。
+
+## 构建面板拒绝 GUID 时
+
+如果内容 API 返回的结果表明已关联的 GUID 无法使用，构建面板会显示错误和解除关联的按钮，原本的内容详情会被替换。从 CCK 4.0.3-Preview.2-WASM 起，提示会区分两种情况。如果 GUID 对应的内容已删除，提示会说明该 GUID 已被删除，并让你解除关联，再作为新内容上传。其他情况下，提示会说明该 GUID 不属于当前登录的账号，你需要切换到所有者账号或解除关联。
+
+## 查找资源的 GUID
+
+在 Hub 中打开 **My Content**，进入对应资源类型的管理页面，就能查看你上传的所有该类资源的 GUID。
+
+## 相关组件
+
+参见 [CVR Avatar](cvr-avatar)、[CVR World](cvr-world) 和 [CVR Spawnable](cvr-spawnable)。
+
+## 源码
+
+`ABI.CCK.Components.CVRAssetInfo` 位于 `Assembly-CSharp.dll`，`ABI.CCK.Scripts.Editor.CCK_CVRAssetInfoEditor` 位于 `Assembly-CSharp-Editor.dll`。

@@ -1,0 +1,58 @@
+---
+title: "CVR Haptic Zone"
+description: "Triggerbereich, der eine CVR Haptic Area Chest beim Betreten, während des Aufenthalts und beim Verlassen ansteuert."
+tags: [cck, components, haptics, worlds]
+source: "ABI.CCK.Components.CVRHapticZone (Assembly-CSharp.dll)"
+sourceHash: "b269a88031cb"
+---
+
+Eine Haptic Zone ist ein quader- oder kugelförmiger Trigger in deiner Welt. Wenn die [CVR Haptic Area Chest](cvr-haptic-area-chest) eines Spielers die Zone betritt, sich darin aufhält oder sie verlässt, kann die Zone seine Weste zum Vibrieren bringen.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Felder
+
+### Form
+
+| Name          | Typ           | Standardwert | Beschreibung |
+|---------------|---------------|--------------|--------------|
+| `triggerForm` | `TriggerForm` | `Box`        | `Box` (1) oder `Sphere` (2). |
+| `center`      | `Vector3`     | `(0, 0, 0)`  | Mittelpunkt des Triggers in lokalen Koordinaten. |
+| `bounds`      | `Vector3`     | `(1, 1, 1)`  | Größe des Quaders. Bei einer Kugel gibt `bounds.x` den Radius an. |
+
+### Ereignisse
+
+| Name               | Typ             | Standardwert | Beschreibung |
+|--------------------|-----------------|--------------|--------------|
+| `enableOnEnter`    | `bool`          | `false`      | Löst das Ereignis aus, wenn die Haptic Area Chest die Zone betritt. |
+| `onEnterIntensity` | `float`         | `0.2`        | Intensität für alle 40 Haptikpunkte beim Betreten. |
+| `enableOnStay`     | `bool`          | `false`      | Löst das Ereignis aus, solange die Haptic Area Chest in der Zone bleibt. |
+| `onStayIntensity`  | `float`         | `0.2`        | Intensität für die Haptikpunkte innerhalb der Zone. |
+| `onStayTiming`     | `TriggerTiming` | `continuous` | `once` (1), `continuous` (2) oder `random` (3). |
+| `onStayChance`     | `float`         | `0.1`        | Gibt bei `random` die Wahrscheinlichkeit (0 bis 1) pro Physik-Tick an, dass die Intensität während des Aufenthalts gesetzt wird. |
+| `enableOnExit`     | `bool`          | `false`      | Löst das Ereignis aus, wenn die Haptic Area Chest die Zone verlässt. |
+| `onExitIntensity`  | `float`         | `0.2`        | Intensität für alle 40 Haptikpunkte beim Verlassen. |
+
+### TriggerTiming
+
+| Wert         | Verhalten |
+|--------------|-----------|
+| `once`       | Setzt beim Betreten einmalig alle Haptikpunkte auf die Intensität für den Aufenthalt. |
+| `continuous` | Setzt die Intensität bei jedem Physik-Tick, solange sich die Haptic Area Chest in der Zone befindet. |
+| `random`     | Setzt die Intensität in einem Tick nur, wenn eine Zufallszahl unter `onStayChance` liegt. |
+
+Standardmäßig läuft die Physik mit 50 Ticks pro Sekunde. Die Haptic Area Chest senkt den Wert jedes Haptikpunkts pro Tick um `0.05`. Eine Zone mit fortlaufender Auslösung hält die Vibration dadurch konstant. Bei einmaliger Auslösung klingt sie ab.
+
+## Verhalten
+
+Hat das Spielobjekt bei `Start` noch keinen Collider, erstellt das Spiel einen `BoxCollider` oder `SphereCollider` als Trigger. Es verwendet dafür `center` und `bounds` und speichert den Collider im Feld `collider`, das nur zur Laufzeit verwendet wird. Die Haptic Area Chest verwendet den gespeicherten Collider, um zu prüfen, welche Punkte sich in der Zone befinden. Lass deshalb die Zone ihren Collider selbst anlegen.
+
+Im Editor zeichnet die Zone ein gelbes Gizmo als Drahtgitter in Form eines Quaders oder einer Kugel.
+
+## Siehe auch
+
+Siehe [CVR Haptic Area Chest](cvr-haptic-area-chest) und [CVR Pointer](cvr-pointer).
+
+## Quelle
+
+`ABI.CCK.Components.CVRHapticZone` in `Assembly-CSharp.dll`.

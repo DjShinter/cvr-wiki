@@ -1,0 +1,42 @@
+---
+title: "CVR Particle Sound"
+description: "Toca um clipe de áudio aleatório na posição de uma partícula quando ela nasce ou morre."
+source: "ABI.CCK.Components.CVRParticleSound (Assembly-CSharp.dll)"
+sourceHash: "616a68c44156"
+---
+
+O CVR Particle Sound monitora um Particle System e toca um [clipe de áudio](https://docs.unity3d.com/ScriptReference/AudioClip.html) aleatório na posição de cada partícula quando ela nasce ou morre. Use o componente para que o som venha das próprias partículas, como em efeitos de faísca ou impacto, em vez de vir do emissor.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+O componente pertence à categoria removível `Audio`. Quem tiver um filtro de conteúdo que remova áudio não vai ouvi-lo.
+
+## Campos
+
+| Nome | Tipo | Padrão | Descrição |
+|---|---|---|---|
+| `particleSystem` | `ParticleSystem` | | Sistema de partículas a monitorar. Obrigatório. |
+| `spawnSound` | `AudioClip[]` | | Clipes entre os quais o jogo escolhe um ao acaso para cada nova partícula. Deixe vazio para não tocar som no nascimento. |
+| `spawnPlaybackVolume` | `float` | `1` | Volume dos sons de nascimento. |
+| `spawnAudioSourceReference` | `AudioSource` | | AudioSource opcional que fornece as configurações dos sons de nascimento, como atenuação com a distância, Spatial Blend e ajustes 3D. |
+| `minSpawnAudioPitch` | `float` | `1` | Limite inferior da faixa de variação aleatória do tom dos sons de nascimento. |
+| `maxSpawnAudioPitch` | `float` | `1` | Limite superior da faixa de variação aleatória do tom dos sons de nascimento. |
+| `dieSound` | `AudioClip[]` | | Clipes entre os quais o jogo escolhe um ao acaso quando uma partícula morre. Deixe vazio para não tocar som na morte. |
+| `diePlaybackVolume` | `float` | `1` | Volume dos sons de morte. |
+| `dieAudioSourceReference` | `AudioSource` | | AudioSource opcional que serve de referência para os sons de morte. |
+| `minDieAudioPitch` | `float` | `1` | Limite inferior da faixa de variação aleatória do tom dos sons de morte. |
+| `maxDieAudioPitch` | `float` | `1` | Limite superior da faixa de variação aleatória do tom dos sons de morte. |
+
+A classe no jogo também tem o campo booleano `simulateSpeedOfSound`, que atrasa a reprodução conforme a distância. Como o CCK não serializa esse campo, ele fica em `false` em todo conteúdo que você enviar.
+
+## Comportamento
+
+Em `Start`, o jogo define o roteamento de áudio. Sob um [CVR Avatar](cvr-avatar), usa `Avatar`. Sob um [CVR Spawnable](cvr-spawnable), usa `Spawnable`, que tem prioridade quando os dois estão presentes. Nos demais casos, usa `World`. Essa escolha define a categoria de volume e os filtros de áudio aplicados. Em seguida, o componente se destrói se `particleSystem` estiver vazio ou se o sistema de partículas usar o espaço de simulação `Custom` sem um transform definido para esse espaço.
+
+A cada `Update`, o componente compara as partículas atuais com as do quadro anterior pela semente aleatória de cada uma. Uma partícula nova toca um som de nascimento, e uma que sumiu toca um som de morte. O gerenciador de sons avulsos do jogo toca cada som com um tom aleatório entre o mínimo e o máximo. Se o sistema simular no espaço `Local` ou `Custom`, o som fica vinculado ao transform desse espaço e acompanha as partículas. No espaço `World`, ele toca em uma posição fixa no mundo.
+
+Você pode ouvir uma prévia em Play Mode, pois o `Update` do CCK no editor usa `AudioSource.PlayClipAtPoint`. O tom e as fontes de áudio de referência só têm efeito no jogo, então a prévia pode soar diferente do resultado após o envio.
+
+## Veja também
+
+O componente é `ABI.CCK.Components.CVRParticleSound` em `Assembly-CSharp.dll`. Para controlar o áudio do seu conteúdo de outras formas, veja [CVR Audio Driver](cvr-audio-driver) e [CVR Audio Material Parser](cvr-audio-material-parser).

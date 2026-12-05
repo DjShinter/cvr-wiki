@@ -1,0 +1,35 @@
+---
+title: "CVR Custom Render Texture Updater"
+description: "Anropar Update() på en tilldelad CustomRenderTexture en gång per bildruta."
+source: "ABI.CCK.Components.CVRCustomRenderTextureUpdater (Assembly-CSharp.dll)"
+sourceHash: "361ed4560a79"
+---
+
+Den här komponenten anropar [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html) en gång per bildruta på den [Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html) du tilldelar den.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Fält
+
+| Namn                   | Typ                   | Beskrivning |
+|-----------------------|-----------------------|-------------|
+| `customRenderTexture` | `CustomRenderTexture` | Texturen som ska uppdateras varje bildruta. Spelet hoppar över uppdateringen om fältet är tomt. |
+| `updatePeriod`        | `float`               | (kommer i public-nightly) Antal sekunder mellan uppdateringarna. Standardvärdet är `0`. Vid `0` eller lägre uppdateras texturen fortfarande varje bildruta. |
+
+:::note[Coming in public-nightly]
+Sedan bygge 27128313 (2026-12-03) har komponenten fältet `updatePeriod`. Med ett positivt värde uppdateras texturen högst en gång per intervall, mätt i speltid (`Time.time`). Lua-skript kan läsa `updatePeriod` på alla komponenter av den här typen och ändra värdet på dem i sitt eget innehåll. Händelseskript har ingen sådan åtkomst.
+:::
+
+Om spelarens innehållsfilter blockerar kameror för innehållet tar spelet bort komponenten enligt regeln `Removable.Cameras`.
+
+:::note[Coming in public-nightly]
+Sedan bygge 27128313 (2026-12-03) gäller följande när spelet läser in en avatar eller prop och ger den en egen kopia av en Custom Render Texture. Om kopians uppdaterings- och initieringsmaterial refererar till en renderingstextur får materialen egna kopior där referenserna pekar på innehållets kopior av renderingstexturerna i stället för de delade originalen. Om texturresursen är inställd på Realtime växlar spelet kopian till OnDemand. Sedan uppdaterar spelet den från innehållets rotobjekt med intervallet i texturens `updatePeriod`. Uppdateringarna upphör medan rotobjektet är inaktivt. Om ett skript sedan ändrar kopians `updateMode` eller `updatePeriod` fortsätter uppdateringarna med samma intervall.
+:::
+
+## Se även
+
+Se [CVR Blitter](cvr-blitter) och [CVR Global Shader Updater](cvr-global-shader-updater).
+
+## Källa
+
+`ABI.CCK.Components.CVRCustomRenderTextureUpdater` i `Assembly-CSharp.dll`.

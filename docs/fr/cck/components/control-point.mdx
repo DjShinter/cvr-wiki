@@ -1,0 +1,33 @@
+---
+title: "Control Point"
+description: "Paramètres d’un point de capture prévu pour alimenter le score d’un Game Instance Controller. La version actuelle du jeu ne les exploite pas."
+source: "ABI.CCK.Components.ControlPoint (Assembly-CSharp.dll)"
+sourceHash: "354892348e24"
+---
+
+Un Control Point stocke les paramètres d’un point de capture rattaché à un [Game Instance Controller](game-instance-controller). Dans la version actuelle du jeu, ces valeurs sont stockées sans servir à la capture.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+:::caution
+Dans le CCK comme dans le jeu, cette classe se limite à des champs de configuration et à une méthode `Reset()` qui génère `referenceID`. Ailleurs dans les fichiers du jeu, elle figure uniquement dans la liste d’autorisation du filtre de contenu et dans la liste des types Lua. Dans cette version, le composant ne gère ni la capture ni l’attribution de points.
+:::
+
+## Champs
+
+| Nom | Type | Valeur par défaut | Description |
+|------|------|---------|-------------|
+| `gameInstanceController` | `GameInstanceController` | aucun | Contrôleur censé recevoir les événements de capture et de score. |
+| `referenceID` | `string` | GUID généré dans `Reset()` | Identifiant qui permet de suivre le point de capture d’un client à l’autre. Laissez-le tel quel. |
+| `captureTime` | `float` | `10` | Nombre de secondes qu’un joueur seul doit passer dans le volume pour capturer le point. |
+| `captureBonusForMultiplePeople` | `bool` | `false` | Prévu pour raccourcir le temps de capture lorsque plusieurs joueurs se trouvent à l’intérieur. |
+| `recaptureDelay` | `float` | `30` | Nombre de secondes après une capture avant que le point puisse être repris. |
+| `scorePerSecond` | `int` | `1` | Points gagnés par seconde par l’équipe qui tient le point de capture. |
+
+## Voir aussi
+
+Voir [Game Instance Controller](game-instance-controller), [Combat System](combat-system) et [Score Board Controller](score-board-controller).
+
+## Source
+
+`ABI.CCK.Components.ControlPoint` dans `Assembly-CSharp.dll`.

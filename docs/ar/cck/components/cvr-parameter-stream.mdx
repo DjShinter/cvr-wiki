@@ -1,0 +1,289 @@
+---
+title: "CVR Parameter Stream"
+description: "يمرّر قيم حالة اللعبة، مثل الوقت والإدخال وتتبّع العينين وسرعة Rigidbody والضرر، إلى معاملات Animator أو قيم عشرية مخصّصة أو مخازن متغيّرات."
+source: "ABI.CCK.Components.CVRParameterStream (Assembly-CSharp.dll)"
+sourceHash: "6f73da23f48b"
+---
+
+استخدم CVR Parameter Stream لتمرير قيم اللعبة الآنية إلى محتواك من دون كتابة نصوص برمجية. يقرأ كل إدخال قيمة واحدة، مثل الوقت أو الإدخال أو تتبّع العينين أو سرعة Rigidbody أو الصحة. يمكنك دمجها مع قيمة ثابتة وكتابة الناتج في معامل Animator أو مخزن متغيّرات أو Animator الشخصية المحلية أو في قيمة مزامنة لعنصر قابل للاستدعاء.
+
+<Badge text="Whitelisted: Local avatar, Props, Worlds" variant="success" />
+
+انتبه إلى موضع CVR Parameter Stream، فبعض أنواع تدفّق المعاملات تقرأ من مكوّن على GameObject نفسه أو على كائن أصل في تسلسله الهرمي. تجد متطلّبات كل فئة أدناه.
+
+## الحقول
+
+| الاسم | النوع | القيمة الافتراضية | الوصف |
+|----------------------------|----------------------------------|---------|-------------|
+| `referenceType` | `ReferenceType` | `World` | `World` أو `Avatar` أو `Spawnable`. يحدّد نوع المحتوى الذي يتبع له التدفّق. لا يقبل إطارات مفتاحية. |
+| `entries` | `List<CVRParameterStreamEntry>` | فارغ | يربط كل إدخال مصدرًا واحدًا بهدف واحد. |
+| `onlyUpdateWhenHeld` | `bool` | `false` | لا يحدّث القيم إلا عندما تمسك بكائن أصل يحمل مكوّن [CVR Pickup Object](cvr-pickup-object). |
+| `onlyUpdateWhenAttached` | `bool` | `false` | لا يحدّث القيم إلا عندما يكون مكوّن [CVR Attachment](cvr-attachment) على كائن أصل في حالة تثبيت. |
+| `onlyUpdateWhenControlled` | `bool` | `false` | لا يحدّث القيم إلا عندما تجلس على مقعد فرعي. يبحث عن `CVRSeat` مع تفعيل `lockControls` تحت التدفّق أولًا، ثم تحت العنصر القابل للاستدعاء. |
+| `onlyUpdateWhenOwner` | `bool` | `false` | يسمح بالتحديث أيضًا إذا كنت تملك العنصر الأصل الذي يحمل مكوّن [CVR Spawnable](cvr-spawnable). |
+
+### حقول الإدخال
+
+| الاسم | النوع | القيمة الافتراضية | الوصف |
+|-------------------|-------------------|----------------|-------------|
+| `type` | `Type` | `TimeSeconds` | القيمة التي تريد قراءتها. راجع الفئات أدناه. |
+| `targetType` | `TargetType` | `Animator` | `Animator` (مكوّن Animator على `target`)، أو `VariableBuffer` (مكوّن [CVR Variable Buffer](cvr-variable-buffer) على `target`)، أو `AvatarAnimator` (مكوّن Animator للشخصية المحلية)، أو `CustomFloat` (قيمة مزامنة تختارها بالاسم في عنصر قابل للاستدعاء). |
+| `applicationType` | `ApplicationType` | `Override` | طريقة دمج القيمة قبل كتابتها. راجع [عمليات تطبيق القيمة](#value-application). |
+| `staticValue` | `float` | `0` | القيمة الثابتة المستخدمة في العمليات التي تعتمد على ثابت وفي المقارنات. |
+| `target` | `GameObject` |                | كائن GameObject الذي يحمل Animator أو CVR Variable Buffer. |
+| `parameterName` | `string` |                | اسم معامل Animator أو قيمة المزامنة. راعِ حالة الأحرف. |
+
+## قواعد التحديث
+
+تنطبق شروط التحديث على المرجعين `Spawnable` و`World` فقط، وتبدأ بالعمل عند تفعيل شرط واحد على الأقل من شروط الإمساك أو التثبيت أو التحكّم. عندها يعمل التدفّق كلما تحقّق أي شرط مفعّل. يمكنك استخدام `onlyUpdateWhenOwner` شرطًا إضافيًا يكفي تحقّقه للسماح بالتحديث، لكن تفعيله وحده لا يبدأ تطبيق الشروط.
+
+تتخطّى اللعبة إدخالات `CustomFloat` ما لم تفعّل شرط تحديث واحدًا على الأقل، حتى لا يكتب جميع العملاء في قيمة المزامنة نفسها. تُكتب إدخالات `VariableBuffer` عند التحديث البطيء فقط، أي نحو مرتين في الثانية، بينما تتحدّث بقية الأهداف في كل إطار.
+
+عند اختيار `Avatar`، لا يعمل التدفّق إلا تحت `CVRAvatar`. وعند اختيار `Spawnable`، لا يعمل إلا تحت `CVRSpawnable`. لا تُكتب القيم إلى أهداف `AvatarAnimator` إلا لشخصيتك الافتراضية.
+
+في أهداف `Animator`، يضبط المكوّن معاملات Float وInt مباشرةً، ويضبط معاملات Bool وفق `value >= 0.5`، ويتجاهل معاملات Trigger. ويتخطّى أيضًا المعاملات التي تتحكّم فيها منحنيات حركة.
+
+تستبدل القيم الواردة من التدفّق أي تغيير يدوي عند كل تحديث، لذا تجنّب التحكّم في المعامل نفسه من مصدر آخر.
+
+## أنواع التدفّق
+
+### عام
+
+لا تحتاج هذه الأنواع إلى أي مكوّن آخر.
+
+| نوع التدفّق | المعامل | الوصف |
+|---|---|---|
+| Time Seconds | Float | وقت النظام المحلي بالثواني منذ منتصف الليل، مع تمثيل أجزاء الثانية بالملّي ثانية. |
+| Time Seconds Utc | Float | التوقيت UTC بالثواني منذ منتصف الليل. |
+| Device Mode | Bool | `1` في الواقع الافتراضي، و`0` في وضع سطح المكتب. |
+| Headset On Head | Bool | ما إذا كنت ترتدي نظّارة الواقع الافتراضي. |
+| Game Focused | Bool | ما إذا كانت نافذة اللعبة هي النافذة النشطة. |
+| Zoom Factor | Float | إدخال التقريب في وضع سطح المكتب (`0` بلا تقريب، و`1` لأقصى تقريب). |
+| Zoom Factor Curve | Float | مستوى التقريب في وضع سطح المكتب. تعيد اللعبة حاليًا القيمة نفسها التي يعيدها Zoom Factor. |
+| Time Since Headset Removed | Float | عدد الثواني منذ خلع نظّارة الواقع الافتراضي. |
+| Time Since Game Unfocused | Float | عدد الثواني منذ أن فقدت نافذة اللعبة التركيز. |
+| Time Since AFK | Float | عدد الثواني منذ أن أصبحت غير نشط (AFK)، أو `0` ما دمت نشطًا. |
+| Time Since Local Avatar Loaded | Float | عدد الثواني منذ اكتمال تحميل شخصيتك الافتراضية. |
+| Local World Download Percentage | Float | تقدّم تنزيل العالم التالي (من `0` إلى `1`). |
+| Local FPS | Float | معدّل الإطارات الحالي لديك في الثانية. |
+| Local Ping | Int | زمن الاستجابة بينك وبين خادم اللعبة. |
+| Local Player Count | Int | عدد اللاعبين في الجلسة الحالية عبر الشبكة. |
+| Local Time Since First World Join | Float | عدد الثواني منذ أول دخول إلى عالم بعد تشغيل اللعبة. |
+| Local Time Since World Join | Float | عدد الثواني منذ آخر دخول إلى عالم. |
+| Local Player Muted | Bool | ما إذا كان صوتك مكتومًا. |
+| Local Player Hud Enabled | Bool | ما إذا كانت واجهة العرض HUD مفعّلة لديك. |
+| Local Player Nameplates Enabled | Bool | ما إذا كانت لوحات الأسماء تظهر لك. |
+| Local Player Height | Float | طولك كلاعب بالسنتيمتر، وفق القيمة التي تضبطها في القائمة. |
+| Local Player Left Controller Type | Int | نوع وحدة التحكّم اليسرى. راجع [أنواع وحدات التحكّم](#controller-types). |
+| Local Player Right Controller Type | Int | نوع وحدة التحكّم اليمنى. |
+| Local Player Full Body Enabled | Bool | ما إذا كان تتبّع الجسم بالكامل مفعّلًا مع توفّر عدد كافٍ من أجهزة التتبّع. |
+| ChatBox Is Typing | Bool | ما إذا كنت تكتب في ChatBox. |
+
+#### أنواع وحدات التحكّم [#controller-types]
+
+`0` None، `1` Other، `2` Vive، `3` MixedReality، `4` HpMotion، `5` Index، `6` Oculus، `7` Pico، `8` XRHand، `9` ViveCosmos.
+
+### الجلسة
+
+لا تحتاج هذه الأنواع إلى أي مكوّن آخر.
+
+| نوع التدفّق | المعامل | الوصف |
+|---|---|---|
+| Current Instance Type | Int | `0` Public، `1` Friends of Friends، `2` Friends، `3` Group Members Only، `4` Everyone Can Invite، `5` Owner Must Invite، `6` Group Friends Of Members، `7` Group Public. |
+| Is Private Instance | Bool | ما إذا كانت الجلسة خاصة. |
+| Is Public Instance | Bool | عكس قيمة Is Private Instance. |
+| Is Group Instance | Bool | ما إذا كانت الجلسة تابعة لمجموعة. |
+
+### تتبّع العينين ومزامنة الشفاه
+
+لا تحتاج هذه الأنواع إلى أي مكوّن آخر.
+
+| نوع التدفّق | المعامل | الوصف |
+|---|---|---|
+| Eye Movement Left X / Left Y | Float | حركة العين اليسرى، من `-1` إلى `1`، و`0` في المنتصف. |
+| Eye Movement Right X / Right Y | Float | حركة العين اليمنى، من `-1` إلى `1`. |
+| Eye Blinking Left / Right | Float | مدى انغلاق العين أثناء الرمش، من `0` للعين المفتوحة إلى `1` للعين المغلقة. |
+| Viseme Level | Float | شدّة الصوت إذا كانت مزامنة الشفاه تستخدم شكل مزج واحدًا أو عظمة الفك. في الحالات الأخرى، يُحوّل فهرس شكل الفم الصوتي الحالي إلى قيمة من `0` إلى `1` (sil `0.000`، PP `0.071`، FF `0.143`، TH `0.214`، DD `0.286`، kk `0.357`، CH `0.429`، SS `0.500`، nn `0.571`، RR `0.643`، aa `0.714`، E `0.786`، ih `0.857`، oh `0.929`، ou `1.000`). |
+
+### الإدخال
+
+لا تحتاج هذه الأنواع إلى أي مكوّن آخر.
+
+| نوع التدفّق | المعامل | الوصف |
+|---|---|---|
+| Trigger Left Value | Float | الزناد الأيسر، من `0` إلى `1`. |
+| Trigger Right Value | Float | الزناد الأيمن، أو زر الفأرة الأيسر، أو الزناد الأيمن في يد التحكّم. |
+| Grip Left Value | Float | زر القبضة الأيسر، من `0` إلى `1`. |
+| Grip Right Value | Float | زر القبضة الأيمن، أو زر الفأرة الأيمن، أو الزناد الأيسر في يد التحكّم. |
+| Gripped Object Left | Bool | ما إذا كنت تمسك بكائن بيدك اليسرى. |
+| Gripped Object Right | Bool | ما إذا كنت تمسك بكائن بيدك اليمنى أو في وضع سطح المكتب. |
+| Input Movement X / Y | Float | إدخال الحركة، من `-1` إلى `1`. |
+| Input Look X / Y | Float | إدخال توجيه النظر، من `-1` إلى `1`. |
+| Input Jump | Bool | إدخال القفز. |
+
+### مدخلات قيادة المركبة
+
+لا تحتاج هذه الأنواع إلى أي مكوّن آخر. تُضبط قيمها حتى عندما لا تكون في مركبة.
+
+| نوع التدفّق | المعامل | الوصف |
+|---|---|---|
+| Input Car Steering | Float | من `-1` إلى `1`. استخدم العصا اليسرى في الواقع الافتراضي أو يد التحكّم، أو A/D على لوحة المفاتيح. |
+| Input Car Accelerate | Float | في الواقع الافتراضي أو عند استخدام يد التحكّم، الزناد الأيمن من `0` إلى `1`، والأيسر من `0` إلى `-1`. على لوحة المفاتيح، W للقيمة `1` وS للقيمة `-1`. |
+| Input Car Brake | Float | من `0` إلى `1`. استخدم الزناد الأيسر في الواقع الافتراضي أو يد التحكّم، أو S على لوحة المفاتيح. |
+| Input Car Handbrake | Float | من `0` إلى `1`. حرّك العصا اليمنى إلى أسفل في الواقع الافتراضي، أو اضغط Space على لوحة المفاتيح، أو الزر السفلي بين الأزرار الأمامية في يد التحكّم. |
+| Input Car Boost | Float | من `0` إلى `1`. حرّك العصا اليمنى إلى أعلى في الواقع الافتراضي، أو اضغط F على لوحة المفاتيح، أو الزر الأيمن بين الأزرار الأمامية في يد التحكّم. |
+
+### الشخصية الافتراضية والقوائم
+
+لا تحتاج هذه الأنواع إلى أي مكوّن آخر.
+
+| نوع التدفّق | المعامل | الوصف |
+|---|---|---|
+| Avatar Height | Float | ارتفاع نقطة النظر في شخصيتك الافتراضية الحالية بالأمتار. |
+| Avatar Upright | Float | `0` عند الاستلقاء على الأرض، و`1` عند الوقوف باستقامة تامّة. |
+| Is Any Menu Open | Bool | ما إذا كانت أي قائمة مفتوحة. |
+| Is Main Menu Open | Bool | ما إذا كانت قائمة Main Menu مفتوحة. |
+| Is Quick Menu Open | Bool | ما إذا كانت قائمة Quick Menu مفتوحة. |
+
+### القيم البذرية والمستخدم
+
+تعمل هذه الأنواع على الشخصيات الافتراضية والعناصر القابلة للاستدعاء فقط.
+
+| نوع التدفّق | المعامل | الوصف |
+|---|---|---|
+| Seed Owner | Int | قيمة CRC32 لمعرّف المستخدم الذي يرتدي الشخصية الافتراضية أو الذي استدعى العنصر. |
+| Seed Instance | Int | عدد مشتقّ من معرّف مثيل العنصر القابل للاستدعاء. |
+| Is Owner | Bool | `1` إذا كنت أنت من استدعى العنصر أو كانت الشخصية الافتراضية شخصيتك. |
+
+:::note[قادم في public-nightly]
+منذ البنية 27128313 (2026-12-03)، تمرّر اللعبة أيضًا ألوان اللاعب المالك للشخصيات الافتراضية والعناصر القابلة للاستدعاء. وهي Owner Primary Color وOwner Secondary Color وOwner Emission Color، ولكل لون ثلاث قيم عشرية منفصلة للقنوات R وG وB، من `0` إلى `1`. المالك هو اللاعب الذي يرتدي الشخصية أو الذي استدعى العنصر. يُستخدم لونه الأساسي للانبعاث إذا اختار ذلك، وإلا فيُستخدم لونه الثانوي. راجع معرّفاتها في [تدفّقات المعاملات](/avatars/parameter-streams/).
+:::
+
+### Transform
+
+تقرأ هذه الأنواع بيانات Transform للكائن الذي يحمل CVR Parameter Stream.
+
+| نوع التدفّق | المعامل | الوصف |
+|---|---|---|
+| Transform Global Position X / Y / Z | Float | الموضع بإحداثيات العالم. |
+| Transform Global Rotation X / Y / Z | Float | زوايا أويلر بإحداثيات العالم، من `0` إلى `360`. |
+| Transform Local Position X / Y / Z | Float | الموضع بالإحداثيات المحلية. |
+| Transform Local Rotation X / Y / Z | Float | زوايا أويلر بالإحداثيات المحلية، من `0` إلى `360`. |
+
+### حيّز السائل
+
+مع `Avatar`، تصف القيم مدى انغمارك في السائل. مع أي مرجع آخر، تُقرأ من مكوّن [Physics Influencer](physics-influencer) على GameObject نفسه أو على كائن أصل.
+
+| نوع التدفّق | المعامل | الوصف |
+|---|---|---|
+| Fluid Volume Submerged | Bool | ما إذا كان اللاعب مغمورًا حتى كتفيه، أو كان مكوّن Physics Influencer مغمورًا. |
+| Fluid Volume Depth | Float | مدى الغمر، من `0` إلى `1`. |
+| Fluid Volume Time Since Entered | Float | عدد الثواني منذ دخول حيّز سائل. |
+| Fluid Volume Time Since Exit | Float | عدد الثواني منذ الخروج من حيّز سائل. |
+
+### Rigidbody
+
+تقرأ هذه الأنواع من أول مكوّن Rigidbody على GameObject نفسه أو على كائن أصل. يُحسب التسارع في `FixedUpdate`.
+
+| نوع التدفّق | المعامل | الوصف |
+|---|---|---|
+| Speed | Float | مقدار السرعة بوحدة m/s. |
+| Velocity X / Y / Z | Float | السرعة المتّجهة بإحداثيات العالم، بوحدة m/s. |
+| Local Velocity X / Y / Z | Float | السرعة المتّجهة بالإحداثيات المحلية، بوحدة m/s. |
+| Acceleration | Float | مقدار التسارع بوحدة m/s². |
+| Acceleration X / Y / Z | Float | التسارع بإحداثيات العالم. |
+| Local Acceleration X / Y / Z | Float | التسارع بالإحداثيات المحلية. |
+
+### العجلات
+
+تقرأ هذه الأنواع من مكوّن [CVR Wheel Hub Controller](cvr-wheel-hub-controller) أو [CVR Wheel Controller](cvr-wheel-controller) على GameObject نفسه أو على كائن أصل.
+
+| نوع التدفّق | المعامل | الوصف |
+|---|---|---|
+| WheelHubController Current Speed | Float | السرعة إلى الأمام بوحدة m/s. تكون سالبة عند الرجوع إلى الخلف. |
+| WheelHubController Speed Factor | Float | من `0` إلى `1`، حيث تمثّل `1` السرعة القصوى التي ضبطتها. |
+| WheelHubController Is Grounded | Bool | ما إذا كانت عجلة واحدة على الأقل تلامس الأرض. |
+| WheelController Is Grounded | Bool | ما إذا كانت هذه العجلة تلامس الأرض. |
+| WheelController RPM | Float | عدد دورات العجلة في الدقيقة. اضربه في `0.016667` لتحصل على عدد الدورات في الثانية. |
+
+### نظام الضرر
+
+تعمل هذه الأنواع على الشخصيات الافتراضية والعناصر القابلة للاستدعاء. مع `Avatar`، تُقرأ قيم صحتك من [Combat System](combat-system). مع `Spawnable`، تُقرأ من مكوّن [Object Health](object-health) على GameObject نفسه أو على كائن أصل. يحدّد Combat System أو Object Health الحدود القصوى لهذه القيم.
+
+| نوع التدفّق | المعامل | الوصف |
+|---|---|---|
+| Current Health | Float | نقاط الصحة. |
+| Current Armor | Float | قيمة الدرع. |
+| Current Shield | Float | قيمة الحاجز الواقي. |
+
+### NavMeshAgent
+
+تقرأ هذه الأنواع من مكوّن NavMeshAgent على GameObject نفسه أو على كائن أصل.
+
+| نوع التدفّق | المعامل | الوصف |
+|---|---|---|
+| Speed | Float | السرعة الحالية. |
+| Remaining Distance | Float | المسافة المتبقّية إلى الهدف. |
+| Has Path | Bool | ما إذا كان هناك مسار. |
+| On OffMeshLink | Bool | ما إذا كان NavMeshAgent على وصلة OffMeshLink. |
+| OffMeshLink Type | Int | `0` Manual، `1` DropDown، `2` JumpAcross. |
+
+### الساق
+
+يقرأ هذا النوع من مكوّن [CVR Leg](cvr-leg) على GameObject نفسه أو على كائن أصل.
+
+| نوع التدفّق | المعامل | الوصف |
+|---|---|---|
+| Is on ground | Bool | ما إذا كانت الساق تلامس الأرض. |
+
+## عمليات تطبيق القيمة [#value-application]
+
+في الجدول أدناه، تمثّل `value` القيمة الواردة من التدفّق، و`current` القيمة الحالية للهدف، و`static` قيمة `staticValue` في الإدخال.
+
+| نوع العملية | الناتج |
+|---|---|
+| Override | `value` |
+| Add To Current | `current + value` |
+| Add To Static | `static + value` |
+| Subtract From Current | `current - value` |
+| Subtract From Static | `static - value` |
+| Subtract With Current | `value - current` |
+| Subtract With Static | `value - static` |
+| Multiply With Current | `value * current` |
+| Multiply With Static | `value * static` |
+| Compare Less Than / Less Than Equals / Equals / More Than Equals / More Than | `1` إذا تحقّق شرط المقارنة بين `value` و`static`، وإلا فالناتج `0`. |
+| Mod | `value % abs(static)` (باقي قسمة الأعداد الصحيحة للقيم البذرية) |
+| Pow | `value ^ static` |
+
+:::caution[القيمة الحالية في أهداف Animator]
+في أهداف `Animator`، تقرأ اللعبة قيمة المعامل ثم تهملها، فتتعامل كل عملية تحمل كلمة «Current» مع `current` على أنها `0`. تعمل هذه العمليات كما هو متوقّع مع أهداف Variable Buffer وAvatar Animator وCustom Float.
+:::
+
+يتعرّف الإدخال في اللعبة أيضًا على نوع التدفّق `DateTimeSecondsUtc`، وأنواع العمليات `Clamp` و`Remap` و`ClampRemap`، والحقول الإضافية من `staticValue2` إلى `staticValue4`. لا يعرض CCK 4.0.3-Preview.2-WASM أيًا منها ولا يحفظها بالتسلسل، لذا لا يمكنك استخدامها من CCK بعد.
+
+## أنواع لم تبدأ اللعبة بقراءتها بعد
+
+يضيف CCK 4.0.3-Preview.2-WASM أنواع التدفّق التالية إلى لوحة Inspector. لا تدعم البنية الموثّقة هنا (public-scripting، البنية 27001621) أيًا منها، لذا يمرّر الإدخال الذي يستخدم أحدها القيمة `0` ثم يطبّقها كأي قيمة أخرى. انتظر دعمها في إحدى بنى اللعبة قبل الاعتماد عليها. الأوصاف التالية مأخوذة من نصوص المساعدة في CCK.
+
+| نوع التدفّق | المجموعة في Inspector | القيمة (نص المساعدة في CCK) |
+|---|---|---|
+| Local Player Eye Tracking | General | `1` إذا كنت تتلقّى بيانات تتبّع العينين، بما فيها بيانات مؤشّر الشعاع في وضع سطح المكتب أو Tobii، وإلا فالقيمة `0`. |
+| Local Player Mouth Tracking | General | `1` إذا كنت تتلقّى بيانات تتبّع الفم، وإلا فالقيمة `0`. |
+| Input Gesture Left / Right | Input | إيماءة اليد. `-1` Open Hand، `0` Neutral، `1` Fist، `2` Thumbs Up، `3` Gun، `4` Point، `5` Peace، `6` Rock n Roll. |
+| Transform Global Scale X / Y / Z | Transform | مقياس Transform بإحداثيات العالم. |
+| Transform Local Scale X / Y / Z | Transform | مقياس Transform بالإحداثيات المحلية. |
+| Owner Primary Color R / G / B | User | قيمة إحدى قنوات اللون الأساسي للاعب الذي استدعى العنصر. |
+| Owner Secondary Color R / G / B | User | قيمة إحدى قنوات اللون الثانوي للاعب الذي استدعى العنصر. |
+| Owner Emission Color R / G / B | User | قيمة إحدى قنوات لون الانبعاث للاعب الذي استدعى العنصر. |
+
+:::note[قادم في public-nightly]
+منذ البنية 27075534 (2026-12-02)، تقرأ اللعبة Local Player Eye Tracking وLocal Player Mouth Tracking وInput Gesture Left وInput Gesture Right والأنواع الستة الخاصة بمقياس Transform. ومنذ البنية 27128313 (2026-12-03)، تقرأ أيضًا الأنواع التسعة الخاصة بألوان المالك. راجع الملاحظة السابقة عن ألوان المالك في هذه الصفحة.
+:::
+
+## صفحات ذات صلة
+
+راجع [CVR Animator Driver](cvr-animator-driver) و[CVR Variable Buffer](cvr-variable-buffer) و[CVR Leg](cvr-leg).
+
+## المصدر
+
+النوعان `ABI.CCK.Components.CVRParameterStream` و`ABI.CCK.Components.CVRParameterStreamEntry` في `Assembly-CSharp.dll`، والنوع `ABI.CCK.Components.CCK_CVRParameterStreamEditor` في `Assembly-CSharp-Editor.dll`.

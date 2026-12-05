@@ -1,0 +1,77 @@
+---
+title: "Gravity Zone"
+description: "Cria campos gravitacionais com formas definidas que podem se somar, substituir uns aos outros, inverter a direção da gravidade e reorientar jogadores e objetos sujeitos à física dentro do volume."
+tags: [cck, components, physics]
+source: "ABI.CCK.Components.GravityZone (Assembly-CSharp.dll)"
+sourceHash: "40efe98ff7e9"
+---
+
+O Gravity Zone dá ao volume sua própria gravidade ao longo de um eixo ou em direção ao centro, em qualquer um dos onze formatos disponíveis. Quando zonas se sobrepõem, a gravidade de cada uma pode se somar à das outras ou prevalecer conforme a prioridade. Cada zona pode afetar jogadores, objetos ou ambos, e pode girar os jogadores para que os pés apontem no novo sentido da gravidade.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+Em props, os jogadores podem remover componentes Gravity Zone com o filtro de conteúdo de props.
+
+Objetos sujeitos à física só respondem a uma Gravity Zone se tiverem um [Physics Influencer](physics-influencer) com a gravidade local ativada. Confira essa configuração se um corpo rígido não reagir à zona.
+
+## Configuração da zona
+
+| Nome | Tipo | Padrão | Descrição |
+| --- | --- | --- | --- |
+| `zoneShape` | `ZoneShape` | `Box` | Forma da zona. Veja as opções abaixo. |
+| `center` | `Vector3` | zero | Deslocamento local da forma. Fica oculto em `Custom`. |
+| `size` | `Vector3` | `(1, 1, 1)` | Para caixas, dimensões totais em X, Y e Z. Para esferas, `x` é o raio. Para cápsulas e cilindros, `x` é o raio e `y` é a altura. O Inspector mostra os campos Radius e Height conforme a forma. |
+| `gravityDirection` | `GravityDirection` | `DirectionY` | Só para caixas. `DirectionX` (1), `DirectionY` (2), `DirectionZ` (3) ou `TowardsCenter` (4). |
+| `customZoneShapeMesh` | `Mesh` | nenhuma | Malha da zona, usada apenas em `Custom`. |
+
+### Formas
+
+| `ZoneShape` | Colliders gerados como gatilhos |
+| --- | --- |
+| `Box` (1) | `BoxCollider` de tamanho `size`. |
+| `Sphere` (2) | `SphereCollider` de raio `size.x`. |
+| `Capsule` (3) | `CapsuleCollider` de raio `size.x` e altura `size.y` de ponta a ponta. |
+| `Cylinder` (4) | `CapsuleCollider` de altura `size.y + 2 * size.x` e um `BoxCollider` que corta as pontas arredondadas. Assim, `size.y` é a distância entre as faces planas. |
+| `HalfSphere` (5), `QuarterSphere` (6) | Uma esfera e um `BoxCollider` que mantém apenas a metade ou o quarto superior. |
+| `HalfCapsule` (7), `QuarterCapsule` (8) | Uma cápsula e um `BoxCollider` que recorta a forma. |
+| `HalfCylinder` (9), `QuarterCylinder` (10) | Uma cápsula e um `BoxCollider` que recorta a forma. |
+| `Custom` (11) | `MeshCollider` convexo configurado como gatilho, gerado a partir de `customZoneShapeMesh`. |
+
+Os colliders ficam em um objeto filho gerado com o nome `trigger` na camada 2. O objeto só conta como dentro da zona se tocar todos os colliders dela. É assim que as caixas de recorte limitam as formas a metades ou quartos.
+
+Se `Custom` estiver sem malha, o Inspector mostra o erro "Custom Mesh cannot be null!". No jogo, a zona registra um aviso no log e se destrói.
+
+## Configuração geral
+
+| Nome | Tipo | Padrão | Descrição |
+| --- | --- | --- | --- |
+| `gravityMix` | `GravityMix` | `Override` | No modo `Override` (1), a zona substitui as de menor prioridade. No modo `Additive` (2), ela soma sua gravidade à das zonas que continuam valendo. |
+| `priority` | `int` | `0` | Entre zonas do tipo Override que se sobrepõem, vence a de maior prioridade. Uma zona do tipo Override também anula o efeito das zonas aditivas de prioridade igual ou inferior à dela. |
+| `useStrictMode` | `bool` | `false` | No Inspector, aparece como Strict Collision. Usa uma forma de detecção menor para jogadores. Ajuda em transições apertadas entre superfícies, como um quarto de cilindro entre o piso e a parede. Nos demais casos, deixe a opção desativada. |
+| `gravityType` | `GravityType` | `Absolute` | No modo `Absolute` (1), `strength` é a aceleração em m/s². No modo `Relative` (2), `strength` multiplica a gravidade do mundo. |
+| `strength` | `float` | `9.81` | Aceleração. Valores negativos invertem a direção. O valor é limitado ao intervalo de -10000 a 10000. |
+| `gravityEffect` | sinalizadores `GravityEffect` | Objects, Players | No Inspector, aparece como Effected Objects. Você pode selecionar `Objects` (1), `Players` (2), ambos ou nenhum. |
+| `gravityFalloff` | `AnimationCurve` | constante em 1 | O campo é serializado, mas fica oculto no Inspector e ainda está sem uso no jogo. |
+| `playerGravityAlignmentMode` | `PlayerAlignmentMode` | `Auto` | Define como os jogadores giram para se alinhar à gravidade. Veja os modos abaixo. |
+| `playerGravityCustomAlignmentValue` | `float` | `0` | Só para o modo `Custom`. No Inspector, aparece como Rotation Speed (Degrees/Second). O valor é limitado ao intervalo de 0 a 3600. |
+
+Com `Relative`, o multiplicador incide apenas sobre a gravidade base do mundo. Para jogadores, vale a gravidade dos jogadores. Para objetos, vale a gravidade dos objetos (9,81 por padrão).
+
+### Modos de alinhamento dos jogadores
+
+| Valor | Comportamento |
+| --- | --- |
+| `Auto` (0) | Alinha o jogador a uma velocidade que depende da intensidade da gravidade. Os jogadores podem ajustar a velocidade nas próprias configurações para maior conforto. É o modo recomendado. |
+| `Disabled` (1) | Sem alinhamento. O jogador mantém os controles de gravidade zero. |
+| `Instantly` (2) | Alinha o jogador imediatamente à direção da gravidade. |
+| `Custom` (3) | Gira o jogador a `playerGravityCustomAlignmentValue` graus por segundo. |
+
+`Auto` é o único modo que respeita a configuração do jogador. Se você escolher outro modo, o Inspector avisa que forçar o alinhamento pode causar enjoo.
+
+## Gizmos do editor
+
+A seção expansível Editor Gizmos reúne opções exclusivas do editor que se aplicam a todas as zonas de uma vez. Draw Gizmos ativa ou desativa os gizmos, Gravity Visual Animation alterna a animação do fluxo e mantém a borda visível nos dois casos, e Opacity ajusta a opacidade de 0 a 1.
+
+## Veja também
+
+Para água e empuxo, veja [Fluid Volume](fluid-volume). Para empurrar um único corpo rígido, veja [Force Applicator](force-applicator). Defina a gravidade base do mundo em [CVR World](cvr-world). O código fica em `ABI.CCK.Components.GravityZone` e `ABI_RC.Systems.Gravity.GravitySystem`, em `Assembly-CSharp.dll`, e em `ABI.CCK.Components.CCK_GravityZoneEditor`, em `Assembly-CSharp-Editor.dll`.

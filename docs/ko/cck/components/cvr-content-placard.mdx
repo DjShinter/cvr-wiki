@@ -1,0 +1,64 @@
+---
+title: "CVR Content Placard"
+description: "GUID로 지정한 아바타, 프롭, 월드, 그룹 또는 프로필을 게임 안에서 카드로 표시하는 월드 컴포넌트입니다."
+tags: [cck, components, world, ui]
+source: "ABI.CCK.Components.CVRContentPlacard (Assembly-CSharp.dll)"
+sourceHash: "4b273a74650d"
+---
+
+CVR Content Placard를 사용하면 아바타, 프롭, 월드, 그룹 또는 프로필을 표시하는 콘텐츠 카드를 월드에 배치할 수 있습니다. 플레이어는 카드에서 해당 콘텐츠에 맞는 동작을 실행할 수 있습니다. `CVRContentPlacard`를 배치하고 콘텐츠 유형을 고른 뒤 GUID를 붙여 넣으세요. 런타임에 게임이 해당 GameObject의 자식으로 카드 오브젝트를 소환합니다.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+이 컴포넌트는 사용이 중단된 [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker)와 [Spawnable Pickup Marker](spawnable-pickup-marker)를 대체하기 위해 CCK 4.0.2에 추가되었습니다. 두 마커의 Inspector에는 CVR Content Placard로 변환하는 버튼이 있습니다. 카드 자체는 게임의 프리팹이며, 제작자가 배치한 GameObject는 카드의 위치와 표시할 콘텐츠를 지정합니다. 씬에서는 아래쪽 가운데에 피벗이 있는 1 × 1.5 단위의 자홍색 기즈모 테두리로 카드가 차지하는 영역을 확인할 수 있습니다.
+
+## 필드
+
+| 이름 | 타입 | 기본값 | 설명 |
+|---------------|-----------------------|----------|----------------------------------------------------------------------|
+| `contentType` | `PlacardContentType` | `Avatar` | `guid`가 가리키는 콘텐츠 유형입니다. Inspector에는 Content Type으로 표시됩니다. |
+| `guid` | `string` | 비어 있음 | 표시할 콘텐츠의 GUID입니다. 유효한 GUID가 아니면 Inspector에 오류가 표시됩니다. |
+
+### PlacardContentType
+
+| 값 | 의미 |
+|-----------|----------------------|
+| `Avatar` | 아바타 |
+| `Prop` | 프롭(소환 가능 오브젝트) |
+| `World` | 월드 |
+| `Group` | 그룹 |
+| `Profile` | 사용자 프로필 |
+
+## 공개 메서드
+
+모두 컴포넌트의 공개 메서드이므로 UnityEvent와 스크립트에서 호출할 수 있습니다.
+
+| 메서드 | 설명 |
+|-------------------------------------------------------|---------------------------------------------------------------------------|
+| `SetAvatar(string guid)` | 아바타를 표시합니다. |
+| `SetProp(string guid)` | 프롭을 표시합니다. |
+| `SetWorld(string guid)` | 월드를 표시합니다. |
+| `SetGroup(string guid)` | 그룹을 표시합니다. |
+| `SetProfile(string guid)` | 사용자 프로필을 표시합니다. |
+| `TrySetContent(PlacardContentType type, string guid)` | 콘텐츠 유형과 GUID를 함께 지정합니다. 변경을 적용할 수 없으면 `false`를 반환합니다. |
+| `Clear()` | GUID를 지우고 카드를 비웁니다. |
+| `PrimaryAction()` | 플레이어가 카드의 기본 버튼을 눌렀을 때와 같은 동작을 실행합니다. |
+| `OpenDetails()` | 카드에 표시된 콘텐츠의 상세 화면을 엽니다. |
+
+## 동작
+
+게임은 `Start`에서 콘텐츠 카드 프리팹을 GameObject의 자식으로 생성한 뒤 `contentType`과 `guid`를 적용합니다.
+
+카드가 이전 콘텐츠를 아직 불러오는 중이면 `TrySetContent`가 `false`를 반환하고 경고를 로그에 남깁니다. 콘텐츠를 연달아 바꿀 때는 호출 사이에 간격을 두세요. 해석할 수 있는 GUID는 하이픈이 포함된 소문자 형식으로 정규화해 저장합니다.
+
+GameObject가 약 67초 동안 비활성 상태이면 카드 데이터를 해제하고 카드를 비웁니다. 다시 활성화하면 저장된 콘텐츠 유형과 GUID로 카드를 채웁니다.
+
+CCK의 메서드는 에디터용 스텁이며 실제 동작은 게임에서만 실행됩니다.
+
+## 관련 문서
+
+[CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), [Spawnable Pickup Marker](spawnable-pickup-marker), [CVR Portal Marker](cvr-portal-marker)를 참고하세요.
+
+## 소스
+
+`ABI.CCK.Components.CVRContentPlacard`는 `Assembly-CSharp.dll`에, `ABI.CCK.Components.CCK_CVRContentPlacardEditor`는 `Assembly-CSharp-Editor.dll`에 있습니다.

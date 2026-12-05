@@ -1,0 +1,32 @@
+---
+title: "CVR Object Library"
+description: "Lumang component para sa catalog ng mga object na nakatago sa menu na Add Component at inaalis ng laro."
+source: "ABI.CCK.Components.CVRObjectLibrary (Assembly-CSharp.dll)"
+sourceHash: "2eb2e66d2a07"
+---
+
+Ang CVR Object Library ay lumang component na nagtatago ng mga kategorya at entry sa catalog ng mga object. Hindi mo ito maidaragdag mula sa menu at inaalis ito ng laro kapag naglo-load ang content, kaya huwag mo na itong isama sa bagong content.
+
+<Badge text="Not whitelisted" variant="caution" />
+
+## Mga field
+
+| Pangalan | Type | Paglalarawan |
+|---------------------------|----------------------------------|-------------|
+| `objectCatalogCategories` | `List<CVRObjectCatalogCategory>` | Mga kategoryang may kani-kaniyang `id` (`string`), `name` (`string`) at `image` (`Texture2D`). |
+| `objectCatalogEntries` | `List<CVRObjectCatalogEntry>` | Mga entry na may kani-kaniyang `name` (`string`), `prefab` (`GameObject`), `preview` (`Texture2D`), `categoryId` (`string`) at `guid` (`string`). |
+
+Puwede mo pa ring i-edit ang dalawang listahan sa CCK Inspector. May ID na nasa format na `b~<guid>` ang bawat bagong kategorya. Makakapagdagdag ka lang ng entry kapag may kahit isang kategorya na.
+
+## Status
+
+Nakarehistro ang class gamit ang `[AddComponentMenu("")]`, kaya hindi ito lumalabas sa menu na Add Component. Hindi ito minamarkahan ng CCK bilang `Deprecated`, pero walang rule para rito ang content filter ng laro. Kaya inaalis ito ng laro kapag naglo-load ang anumang uri ng content.
+
+## Source
+
+| Type | Assembly |
+|------|----------|
+| `ABI.CCK.Components.CVRObjectLibrary` | `Assembly-CSharp.dll` |
+| `ABI.CCK.Scripts.Editor.CCK_CVRObjectLibraryEditor` | `Assembly-CSharp-Editor.dll` |
+| `ABI.CCK.Components.CVRObjectCatalogCategory` | `Assembly-CSharp.dll` |
+| `ABI.CCK.Components.CVRObjectCatalogEntry` | `Assembly-CSharp.dll` |

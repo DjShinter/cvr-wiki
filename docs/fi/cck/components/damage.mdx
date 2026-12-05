@@ -1,0 +1,55 @@
+---
+title: "Damage"
+description: "Lisää törmäyttimeen tai hiukkasjärjestelmään Combat Systemin käyttämän vahingon, jolle voit määrittää kertoimet, etäisyysvaimennuksen ja jatkuvan vahingon."
+tags: [cck, components, gameplay, combat]
+source: "ABI.CCK.Components.Damage (Assembly-CSharp.dll)"
+sourceHash: "635423b43261"
+---
+
+Lisää `Damage`, kun haluat kosketuksen aiheuttavan vahinkoa. Laita se laukaisutörmäyttimen tai törmäyksiä käsittelevän hiukkasjärjestelmän yhteyteen tai lisää se [CVR Damage Raycaster](cvr-damage-raycaster) -komponentin pariksi, sillä sädetesti tarvitsee sen. Vahinkoa ottaa osuman saanut kohde, jolla on terveyttä, olipa se [Combat System](combat-system) -järjestelmän pelaaja tai [Object Health](object-health) -komponentilla varustettu objekti.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Kentät
+
+| Nimi | Tyyppi | Oletus | Kuvaus |
+| --- | --- | --- | --- |
+| `damageType` | `DamageType` | `Stack` | Mihin vahinko kohdistuu. Katso tyypit alta. |
+| `damageAmount` | `float` | `10` | Kosketuksesta kerralla aiheutuva vahinko. Negatiivinen arvo parantaa. |
+| `damageOverTimeAmount` | `float` | `0` | Jatkuvan vahingon määrä sekunnissa. |
+| `damageOverTimeDuration` | `float` | `0` | Kuinka monta sekuntia jatkuvaa vahinkoa tulee kosketuksesta alkaen. |
+| `damageOverTimeContact` | `bool` | `false` | Aiheuttaa jatkuvaa vahinkoa myös joka ruudulla niin kauan kuin laukaisutörmäytin koskettaa kohdetta. |
+| `healthMultiplier` | `float` | `1` | Terveyteen kohdistuvan vahingon kerroin. |
+| `armorMultiplier` | `float` | `1` | Panssariin kohdistuvan vahingon kerroin. |
+| `shieldMultiplier` | `float` | `1` | Suojakilpeen kohdistuvan vahingon kerroin. |
+| `enableFalloff` | `bool` | `false` | Pienentää vahinkoa etäisyyden kasvaessa. |
+| `falloffDistance` | `float` | `5` | Etäisyys, jolla vaimennuskäyrä saavuttaa loppuarvonsa. |
+| `falloffCurve` | `AnimationCurve` | lineaarinen, arvosta 1 arvoon 0 | Kerroin luetaan käyrältä kohdasta `distance / falloffDistance`. |
+| `falloffEffectDamageOverTime` | `bool` | `false` | Vaimennus koskee myös jatkuvaa vahinkoa. |
+
+### Vahinkotyypit
+
+| Arvo | Vaikutus |
+| --- | --- |
+| `Stack` (0) | Vahinko kohdistuu ensin suojakilpeen, sitten panssariin ja lopuksi terveyteen, kuhunkin omalla kertoimellaan. |
+| `Shield` (1) | Vain suojakilpeen. |
+| `Armor` (2) | Vain panssariin. |
+| `Health` (3) | Vain terveyteen. |
+
+## Toiminta
+
+`Damage` määrittää vahingon asetukset. Vahingon käsittelee vastaanottajan `Health`-komponentti eli Combat System tai Object Health. Se etsii `Damage`-komponentin toisesta törmäyttimestä tai hiukkasjärjestelmästä metodilla `GetComponentInParent` ja laskee vahingon sen asetuksista.
+
+| Tapahtuma | Vaikutus |
+| --- | --- |
+| Kosketus laukaisutörmäyttimeen alkaa | Aiheuttaa kerran vahingon `damageAmount`. Aiheuttaa myös jatkuvaa vahinkoa `damageOverTimeDuration` sekunnin ajan, jos `damageOverTimeAmount` poikkeaa nollasta. |
+| Kosketus laukaisutörmäyttimeen jatkuu | Kun `damageOverTimeContact` on käytössä, aiheuttaa joka ruudulla vahingon `damageOverTimeAmount * deltaTime`. |
+| Hiukkanen törmää | Vastaanottajaan osuvat hiukkaset aiheuttavat vahinkoa törmäyskohdassa. |
+
+Vaimennusta varten etäisyys mitataan vahingon lähteestä vastaanottajaan ja rajataan enintään arvoon `falloffDistance`. Kun vastaanottaja on Combat System, mittauksessa käytetään paikallisen pelaajan sijaintia.
+
+Kaatunut kohde ei ota vahinkoa. Combat Systemissä oman joukkueen pelaajien vahinko ohitetaan, ellei omien vahingoittamista ole sallittu.
+
+## Katso myös
+
+Kun haluat ampua ammuksia, joissa on tämä komponentti, käytä yleensä [Gun Controller](gun-controller) -komponenttia. Luokat ovat `ABI.CCK.Components.Damage` ja `ABI.CCK.Scripts.Health` tiedostossa `Assembly-CSharp.dll`.

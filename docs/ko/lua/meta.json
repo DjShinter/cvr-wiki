@@ -1,0 +1,13 @@
+{
+  "title": "Lua 스크립팅",
+  "pages": [
+    "getting-started",
+    "hello-world",
+    "ai-assisted-authoring",
+    "security",
+    "api",
+    "examples",
+    "recipes",
+    "changelog"
+  ]
+}

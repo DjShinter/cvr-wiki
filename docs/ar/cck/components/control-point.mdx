@@ -1,0 +1,33 @@
+---
+title: "Control Point"
+description: "إعدادات نقطة سيطرة يُفترض أن ترسل نقاط الفريق إلى Game Instance Controller. لا تستخدمها بنية اللعبة الحالية."
+source: "ABI.CCK.Components.ControlPoint (Assembly-CSharp.dll)"
+sourceHash: "354892348e24"
+---
+
+يحتفظ مكوّن Control Point بإعدادات نقطة سيطرة تابعة لمكوّن [Game Instance Controller](game-instance-controller). تقتصر وظيفته في بنية اللعبة الحالية على تخزين القيم، إذ لا تقرؤها اللعبة لتنفيذ الاستيلاء على النقطة.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+:::caution
+يقتصر هذا الصنف في CCK واللعبة على حقول الإعدادات ودالة `Reset()` التي تولّد `referenceID`. ولا يظهر في بقية ملفات اللعبة إلا في قائمة السماح لمرشّح المحتوى وقائمة أنواع Lua، لذلك لا تنفّذ البنية الحالية الاستيلاء على النقطة أو احتساب نقاط الفريق.
+:::
+
+## الحقول
+
+| الاسم | النوع | القيمة الافتراضية | الوصف |
+|---|---|---|---|
+| `gameInstanceController` | `GameInstanceController` | لا شيء | وحدة التحكم التي يُفترض أن تتلقّى أحداث الاستيلاء على النقطة واحتساب نقاط الفريق. |
+| `referenceID` | `string` | GUID عند استدعاء `Reset()` | معرّف لتتبّع نقطة السيطرة بين العملاء المتصلين. اتركه كما هو. |
+| `captureTime` | `float` | `10` | عدد الثواني التي ينبغي أن يبقى فيها لاعب واحد داخل الحيّز للاستيلاء على النقطة. |
+| `captureBonusForMultiplePeople` | `bool` | `false` | خيار الغرض منه تقصير مدة الاستيلاء عند وجود عدة لاعبين داخل الحيّز. |
+| `recaptureDelay` | `float` | `30` | عدد الثواني التي يجب أن تمرّ بعد الاستيلاء على النقطة قبل إمكان الاستيلاء عليها مجددًا. |
+| `scorePerSecond` | `int` | `1` | عدد النقاط في الثانية للفريق المسيطر على النقطة. |
+
+## صفحات ذات صلة
+
+راجع [Game Instance Controller](game-instance-controller) و[Combat System](combat-system) و[Score Board Controller](score-board-controller).
+
+## المصدر
+
+النوع `ABI.CCK.Components.ControlPoint` في `Assembly-CSharp.dll`.

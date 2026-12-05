@@ -1,0 +1,48 @@
+---
+title: "Score Board Controller"
+description: "Ipinapakita sa mga Unity UI Text label ang mga timer, status, score ng team at listahan ng manlalaro mula sa Game Instance Controller."
+tags: [cck, components, gameplay, ui, world]
+source: "ABI.CCK.Components.ScoreBoardController (Assembly-CSharp.dll)"
+sourceHash: "96ee2794f355"
+---
+
+Ikinokonekta ng Score Board Controller ang mga label na gumagamit ng lumang UI `Text` sa isang [Game Instance Controller](game-instance-controller). Awtomatikong isinusulat ng laro sa mga label ang timer ng round, status ng laro, score ng mga team at mga listahan ng manlalaro.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Mga field
+
+| Pangalan | Type | Paglalarawan |
+| --- | --- | --- |
+| `gameInstanceController` | `GameInstanceController` | Controller na namamahala sa scoreboard na ito. |
+| `roundTimers` | `List<Text>` | Mga label na nagpapakita ng timer ng round sa format na `mm:ss`. |
+| `roundStatus` | `List<Text>` | Mga label na nagpapakita ng status ng laro. |
+| `teamElements` | `List<ScoreBoardDisplayElementsTeam>` | Isang entry kada team, na kapareho ang pagkakasunod-sunod sa listahang `teams` ng controller. |
+
+Ito ang mga field ng bawat entry na `ScoreBoardDisplayElementsTeam`.
+
+| Pangalan | Type | Paglalarawan |
+| --- | --- | --- |
+| `playerLists` | `List<Text>` | Listahan ng mga kasapi ng team, isang pangalan kada linya. Nasa unahan ng pangalan ang `[R] ` kapag ready na at `[_] ` kapag hindi pa. |
+| `teamScore` | `List<Text>` | Kasalukuyang score ng team. |
+
+## Paano ito gumagana
+
+Ang Game Instance Controller ang nag-a-update sa scoreboard. Sa `Start`, idinadagdag ng scoreboard ang sarili nito sa listahang `ScoreBoardControllers` ng controller. Mula noon, isinusulat ng controller ang mga bagong value sa mga label tuwing nagbabago ang listahan ng team, score o status.
+
+Galing sa `GameInstanceController.GameStates` ang text ng status.
+
+| State | Text |
+| --- | --- |
+| `0` | `waiting for players` |
+| `5` | `ready up` |
+| `7` | `Round starting` |
+| `10` | `game in progress` |
+
+:::note
+`UnityEngine.UI.Text` (lumang UI text) ang type ng mga field, kaya hindi ka makakapag-assign ng mga TextMeshPro label.
+:::
+
+## Kaugnay
+
+Para sa iba pang bahagi ng setup ng laro, tingnan ang [Combat System](combat-system) at [Control Point](control-point). Ang code ay nasa `ABI.CCK.Components.ScoreBoardController`, `ABI.CCK.Components.ScoreBoardDisplayElementsTeam` at `ABI.CCK.Components.GameInstanceController` sa `Assembly-CSharp.dll`.

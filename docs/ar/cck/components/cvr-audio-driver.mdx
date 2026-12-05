@@ -1,0 +1,44 @@
+---
+title: "CVR Audio Driver"
+description: "يبدّل بين عدة مقاطع صوتية على AudioSource واحد، ويمكنه تشغيل المقطع الجديد عند كل تبديل."
+source: "ABI.CCK.Components.CVRAudioDriver (Assembly-CSharp.dll)"
+sourceHash: "f4a45163300c"
+---
+
+يتيح لك CVR Audio Driver التبديل بين قائمة من المقاطع على [AudioSource](https://docs.unity3d.com/ScriptReference/AudioSource.html) واحد. استخدمه عندما تحتاج إلى تشغيل عدة مقاطع من الموضع نفسه وبإعدادات الصوت نفسها. اختر المقطع بتغيير فهرسه في مقطع حركة، أو باستدعاء دوال المكوّن من أحداث الحركة أو الكائنات التفاعلية أو Lua.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## الحقول
+
+| الحقل | النوع | القيمة الافتراضية | الوصف |
+|---|---|---|---|
+| `audioSource` | `AudioSource` | | المصدر الذي يشغّل المقاطع. يُسند المقطع المحدّد إلى `audioSource.clip`. |
+| `audioClips` | `List<AudioClip>` | فارغة | المقاطع التي يمكنك التبديل بينها. |
+| `selectedAudioClip` | `int` | `0` | فهرس المقطع المحدّد. عندما تغيّره حركة، يرصد المكوّن التغيير في `OnDidApplyAnimationProperties` (وفي `OnValidate` داخل المحرر) ويبدّل المقطع. |
+| `playOnSwitch` | `bool` | `true` | يشغّل المقطع الجديد فور تغيّر الاختيار. |
+
+## الدوال
+
+يمكنك استدعاء `PlaySound` و`PlayNext` و`PlayPrev` و`SelectRandomSound` من Lua عبر الوحدة `CVR.CCK`.
+
+| الدالة | الوصف |
+|---|---|
+| `PlaySound(int index)` | تحدّد المقطع عند الفهرس `index` وتشغّله إذا كان `playOnSwitch` مفعّلًا. |
+| `PlaySound()` | تشغّل المقطع الحالي إذا كان AudioSource نشطًا ومفعّلًا. |
+| `PlayNext()` | تحدّد المقطع التالي وتعود إلى الفهرس `0` بعد المقطع الأخير. تشغّله إذا كان `playOnSwitch` مفعّلًا. |
+| `PlayPrev()` | تحدّد المقطع السابق وتنتقل إلى الأخير إذا كنت عند المقطع الأول. تشغّله إذا كان `playOnSwitch` مفعّلًا. |
+| `SelectRandomSound()` | تحدّد مقطعًا عشوائيًا وتشغّله إذا كان `playOnSwitch` مفعّلًا. |
+| `SetAudioClip(int index)` | تحدّد مقطعًا من دون تشغيله. تعيد `false` إذا كان الفهرس خارج النطاق أو كان المقطع أو المصدر مفقودًا. هذه الدالة غير متاحة في Lua. |
+
+## أحداث الحركة
+
+استخدم `AnimEventPlaySound` و`AnimEventPlayNext` و`AnimEventPlayPrev` و`AnimEventSelectRandomSound` أهدافًا لاستدعاءات [AnimationEvent](https://docs.unity3d.com/ScriptReference/AnimationEvent.html). ما زالت اللعبة تحتوي على `AnimEventSetAudioClip` لدعم المحتوى القديم فقط. تحمل الدالة الوسم `[Obsolete]` ولم تعد متاحة في CCK.
+
+## صفحات ذات صلة
+
+راجع [CVR Audio Material Parser](cvr-audio-material-parser) و[CVR Particle Sound](cvr-particle-sound).
+
+## المصدر
+
+النوع `ABI.CCK.Components.CVRAudioDriver` في `Assembly-CSharp.dll`.

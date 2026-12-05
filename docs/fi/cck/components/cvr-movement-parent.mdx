@@ -1,0 +1,72 @@
+---
+title: "CVR Movement Parent"
+description: "Kuljettaa pelaajaa liikkuvan alustan mukana ja välittää pelaajalle alustan nopeuden ja valinnaisesti sen kierron."
+source: "ABI.CCK.Components.CVRMovementParent (Assembly-CSharp.dll)"
+sourceHash: "affb63474c36"
+---
+
+Lisää CVR Movement Parent liikkuvan alustan törmäyttimelle, jotta alustalla seisovat pelaajat liikkuvat sen mukana. Pelaajat saavat alustan nopeuden ja voivat myös kääntyä sen mukana.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+Katsojan sisältösuodatin voi poistaa komponentin avatareista ja esineistä, sillä se kuuluu poistettavaan luokkaan `MovementParent`.
+
+## Kentät
+
+| Nimi | Tyyppi | Oletus | Kuvaus |
+|------|--------|--------|--------|
+| `orientationMode` | `OrientationMode` | `RotateWithParent` | Kääntyykö pelaaja liikkuvan alustan mukana. |
+| `velocityInheritance` | `VelocityInheritanceMode` | `Reference` | Miten liikkuvan alustan nopeus välitetään pelaajalle. |
+
+CCK-komponentti serialisoi vain nämä kaksi kenttää. Pelin luokassa on myös totuusarvo `applyForcesFromPlayers`, joka määrittää, kohdistavatko pelaajat alustan ei-kinemaattiseen Rigidbody-komponenttiin voimaa sekä liikkuessaan alustaa vasten että alaspäin. CCK ei tarjoa sille asetusta, joten lähetetyssä sisällössä se jää oletusarvoon `false`.
+
+## Luettelotyypit
+
+### VelocityInheritanceMode
+
+| Nimi | Arvo | Kuvaus |
+|------|------|--------|
+| `None` | `0` | Alustan nopeus ei välity pelaajalle. |
+| `Parent` | `1` | Nopeus lasketaan alustan Transform-komponentin sijainnista metodissa `FixedUpdate`. |
+| `Reference` | `2` | Nopeus otetaan siitä kohdasta alustaa, jossa pelaaja seisoo. |
+
+### OrientationMode
+
+| Nimi | Arvo | Kuvaus |
+|------|------|--------|
+| `Disabled` | `0` | Pelaaja ei käänny alustan mukana. |
+| `RotateWithParent` | `1` | Alustan kierto välittyy pelaajalle. |
+
+:::tip[Milloin alustaa kannattaa liikuttaa]
+Jos liikutat alustaa skriptillä, tee se metodissa `FixedUpdate` tai aseta Animator päivittymään fysiikan tahdissa. Paikallisen pelaajan ohjain simuloi liikettä fysiikkapäivityksessä. Jos alusta liikkuu sen ulkopuolella, liike näyttää nykivältä.
+:::
+
+:::tip[Pelaajan sijainnin synkronointi suhteessa alustaan]
+Kun pelaaja seisoo alustalla, muut pelaajat näkevät hänen pysyvän samassa kohdassa alustaa. Näin hän ei näytä jäävän jälkeen nopeasti liikkuvasta alustasta. Voit myös hyödyntää tätä, jos haluat pelaajien sijaintien poikkeavan toisistaan eri peliasiakkaissa.
+:::
+
+## Julkiset ominaisuudet
+
+| Nimi | Tyyppi | Kuvaus |
+|------|--------|--------|
+| `fixedVelocity` | `Vector3` | Vain luettavissa. Alustan viimeisimmässä `FixedUpdate`-kutsussa mitattu nopeus. Arvo päivittyy vain, kun alusta on pelaajan nykyinen ylempi objekti ja `velocityInheritance` on `Parent`. Muulloin arvo on nolla. Lua-asiakasskriptit voivat lukea arvon. |
+
+## Toiminta
+
+Pelin luokka perii luokan `RelativeSyncedBehaviour`, joka synkronoi suhteellisen sijainnin. Metodissa `Start` se asettaa arvon `ApplyRelativeRotation` kentän `orientationMode` perusteella, joten kierto välittyy vain tilassa `RotateWithParent`. Se asettaa myös arvon `OnlyApplyRelativeHeading` todeksi, ellei samassa GameObjectissa ole [Gravity Zone](gravity-zone) -komponenttia. Ilman sitä välittyy vain kierto pystyakselin ympäri (yaw). Sen kanssa välittyy koko kierto.
+
+:::note[Coming in public-nightly]
+Koontiversiosta 27075534 (2026-12-02) alkaen, jos samassa GameObjectissa on useita suhteellisen synkronoinnin merkkejä (CVR Movement Parent -komponentteja tai Sit At Position -toiminnoilla tehtyjä istuimia), kunkin merkin tunniste lasketaan objektin polusta ja merkin järjestysnumerosta näiden komponenttien joukossa. Objektin komponenttien järjestys määrää nyt kunkin merkin tunnisteen. Aiemmin kaikille laskettiin tiiviste samasta polusta, jolloin myöhemmille merkeille annettiin vaihtoehtoinen tunniste siirrolla.
+:::
+
+Komponentti poistaa itsensä, jos se on paikallisen `PlayerSetup`-objektin alla. Siksi se ei toimi avatarissa, jota itse käytät. Muiden pelaajien avatareissa olevat komponentit toimivat edelleen.
+
+Kun alustasta tulee pelaajan ylempi objekti, komponentti alkaa mitata nopeutta vain tilassa `Parent`. Tilassa `Reference` pelaajan ohjain määrittää nopeuden kosketuspisteestä. Pelin ajonaikainen gizmonäkymä piirtää alustan törmäyttimet vihreällä.
+
+## Katso myös
+
+Katso [CVR Movement Driver](cvr-movement-driver), [CVR Object Sync](cvr-object-sync) ja [Gravity Zone](gravity-zone).
+
+## Lähde
+
+`ABI.CCK.Components.CVRMovementParent` on kirjastossa `Assembly-CSharp.dll`.

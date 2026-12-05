@@ -1,0 +1,26 @@
+---
+title: "CVR Portal Marker"
+description: "Luo maailman latautuessa pysyvän portaalin GUID-tunnisteella valittuun maailmaan."
+source: "ABI.CCK.Components.CVRPortalMarker (Assembly-CSharp.dll)"
+sourceHash: "09df69ef6297"
+---
+
+Lisää maailmaasi CVR Portal Marker ja anna sille toisen maailman GUID-tunniste. Kun maailmasi latautuu, peli avaa merkin kohdalle pysyvän portaalin valitsemaasi maailmaan.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Kentät
+
+| Nimi | Tyyppi | Kuvaus |
+|---|---|---|
+| `worldGUID` | `string` | Kohdemaailman GUID-tunniste. Löydät sen maailman [CVR Asset Info](cvr-asset-info) -komponentista. |
+
+## Toiminta
+
+Metodissa `Start` peli kutsuu metodia `CVRPortalManager.CreateWorldPortal` ja antaa sille merkin Transformin ja kentän `worldGUID` arvon. Peli käyttää portaalin oletustyyppiä ja -versiota, ja portaali saa merkin sijainnin ja kierron.
+
+Sijoittamisen helpottamiseksi editori piirtää merkin juureen magentan rautalankakuution ja metrin sen yläpuolelle rautalankapallon. Molemmat skaalautuvat Transformin mukana.
+
+## Katso myös
+
+Komponentti on `ABI.CCK.Components.CVRPortalMarker` tiedostossa `Assembly-CSharp.dll`. Katso myös [CVR Asset Info](cvr-asset-info), [CVR World](cvr-world) ja [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), vanhempi avatarien esittelypisteiden merkki.

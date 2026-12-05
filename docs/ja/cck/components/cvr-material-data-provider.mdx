@@ -1,0 +1,67 @@
+---
+title: "CVR Material Data Provider"
+description: "Transform の行列、メッシュバッファー、スキニング後の頂点バッファー、レンダーテクスチャを、毎フレームマテリアルのプロパティや UAV スロットに渡します。"
+tags: [cck, components, rendering, shaders]
+source: "ABI.CCK.Components.CVRMaterialDataProvider (Assembly-CSharp.dll)"
+sourceHash: "f052645b63ef"
+---
+
+`CVRMaterialDataProvider` は、Transform の行列、生の頂点バッファーやインデックスバッファー、レンダーテクスチャなど、シェーダーから通常は参照できないデータを、マテリアルのプロパティかランダム書き込み用のスロット（UAV）を通じて渡します。毎フレーム実行するには、[CVR Render Controller](cvr-render-controller) のリストに登録してください。
+
+<Badge text="Whitelisted: Avatars, Props" variant="success" />
+
+## フィールド
+
+| 名前 | 型 | 既定値 | 説明 |
+|----------------------|------------------------|----------------|-----------------------------------------------------------------------------------|
+| `dataMode` | `DataMode` | `TransformWorldToLocal` | 渡すデータの種類です。Inspector では Data Source Type と表示されます。 |
+| `dataType` | `DataType` | `ReadOnly` | 読み取り専用のマテリアルバインディングか、読み書き可能な UAV バインディングを選びます。Inspector では Type of Access と表示されます。 |
+| `uavSlot` | `UAVslot` | `U2` | `dataType` が `ReadWrite` のときに使う UAV レジスターです。Inspector では UAV Register と表示されます。 |
+| `shaderPropertyName` | `string` | `_ShaderData` | データを受け取るマテリアルのプロパティです。 |
+| `materials` | `Material[]` | 空 | データを渡すマテリアルです。null の項目は除外されます。 |
+| `transforms` | `Transform[]` | 空 | 行列を渡すモードで使用する Transform です。 |
+| `Renderer` | `Renderer` | なし | メッシュバッファーを渡すモードでメッシュの取得元となるレンダラーです。`MeshFilter` を伴う `MeshRenderer` または `SkinnedMeshRenderer` を指定します。 |
+| `smr` | `SkinnedMeshRenderer` | なし | スキニング後の頂点バッファーを渡すモードでの取得元です。 |
+| `rt` | `RenderTexture` | なし | `RenderTextureData` で渡すレンダーテクスチャです。 |
+| `BufferSize`、`StrideSize` | `int` | `0` | デバッグ情報の表示専用です。 |
+
+`dataMode`、`dataType`、`uavSlot` にはキーを設定できないため、アニメーションで変更できません。
+
+### DataMode
+
+| 値 | 整数値 | 渡すデータ |
+|-------------------------------------------|-----|-----------------------------------------------------------------------------|
+| `TransformWorldToLocal` | 0 | 各 Transform の `worldToLocalMatrix` を行列の配列として渡します。 |
+| `TransformLocalToWorld` | 1 | 各 Transform の `localToWorldMatrix` を行列の配列として渡します。 |
+| `MeshVertexBuffer` | 2 | メッシュの最初の頂点バッファーを生のバッファーとして渡します。 |
+| `MeshIndexBuffer` | 3 | メッシュのインデックスバッファーを生のバッファーとして渡します。 |
+| `SkinnedMeshRendererVertexBuffer` | 4 | `smr` のスキニング後（変形後）の頂点バッファーを渡します。毎フレーム更新されます。 |
+| `SkinnedMeshRendererPreviousVertexBuffer` | 5 | `smr` の前フレームのスキニング後の頂点バッファーを渡します。 |
+| `RenderTextureData` | 6 | `rt` をテクスチャ（読み取り専用）またはランダム書き込み先（読み書き可能）として渡します。 |
+| `LastFrameTransformWorldToLocal` | 7 | モード 0 と同じですが、前フレームの行列を設定します。 |
+| `LastFrameTransformLocalToWorld` | 8 | モード 1 と同じですが、前フレームの行列を設定します。 |
+
+### DataType
+
+| 値 | 効果 |
+|-------------|---------------------------------------------------------------------------------------|
+| `ReadOnly` | 各マテリアルの `shaderPropertyName` にバッファーまたはテクスチャをバインドします。 |
+| `ReadWrite` | バッファーまたはテクスチャを、`uavSlot`（`U2` から `U7`）にランダム書き込み先としてバインドします。 |
+
+行列を渡すモードと `SkinnedMeshRendererPreviousVertexBuffer` では、`dataType` の設定にかかわらず、常にマテリアルのプロパティに書き込みます。
+
+## 動作
+
+ゲーム内でこのコンポーネントを初期化して実行するのは、このコンポーネントをリストに登録している `CVRRenderController` です。初期化時にデータの取得元を確認します。選択したモードに必要なレンダラーやメッシュ、`smr`、`rt` が指定されていない場合は、コンポーネントが取り除かれます。
+
+メッシュやスキニング後のバッファーを使うモードでは、バッファーをバインドできるよう、メッシュやレンダラーに生のバッファーを使うためのフラグを追加します。共有のメッシュアセットを変更したくない場合は、レンダラーをコントローラーの `renderersToInstantiate` に追加してください。`RenderTextureData` では、`rt` のランダム書き込みが無効なら有効にします。その際、テクスチャが再作成されます。
+
+ローカルプレイヤーが着用しているアバターでは、スキニング後のバッファーを使うモードで `smr` の `updateWhenOffscreen` を有効にします。これにより、メッシュが画面外にあってもバッファーが更新されます。前フレームの頂点を渡すモードでは、2 つのバッファーに毎フレーム交互に頂点バッファーをコピーします。
+
+## 関連項目
+
+[CVR Render Controller](cvr-render-controller)、[CVR Blitter](cvr-blitter)、[CVR Material Driver](cvr-material-driver) を参照してください。
+
+## ソース
+
+`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRMaterialDataProvider` と、`Assembly-CSharp-Editor.dll` の `ABI.CCK.Components.CCK_CVRMaterialDataProviderEditor` です。

@@ -1,0 +1,42 @@
+---
+title: "CVR Input Field Keyboard Handler"
+description: "Управляет открытием встроенной клавиатуры ChilloutVR при щелчке по Input Field или TMP Input Field в мире."
+tags: [cck, components, ui]
+source: "ABI.CCK.Components.CVRInputFieldKeyboardHandler (Assembly-CSharp.dll)"
+sourceHash: "a402ad7a3ef6"
+---
+
+Добавьте CVR Input Field Keyboard Handler на тот же GameObject, что и поле `InputField` или `TMP_InputField` в мире. Выберите, открывается ли по щелчку экранная клавиатура ChilloutVR или игрок сразу вводит текст в поле.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Поля
+
+| Поле | Тип | По умолчанию | Описание |
+|----------------|----------------|----------------|-------------|
+| `keyboardMode` | `KeyboardMode` | `OpenKeyboard` | Определяет, открывается ли встроенная клавиатура при щелчке по полю. |
+
+### KeyboardMode
+
+| Значение | Поведение |
+|----------------|-----------|
+| `OpenKeyboard` | При щелчке по полю открывается клавиатура ChilloutVR с текущим текстом поля. После подтверждения ввода текст записывается обратно в поле. |
+| `Disabled` | Экранная клавиатура не открывается. Курсор освобождается, а клавиатурное управление игрой (движение и сочетания клавиш) блокируется, чтобы нажатия обрабатывало поле. По завершении редактирования (`onEndEdit`) курсор снова захватывается, а управление игрой восстанавливается. |
+
+## Поведение
+
+Обработчик реагирует только на щелчки левой кнопкой мыши по своему GameObject.
+
+При вызове `Start` поле с режимом Multi Line Newline переключается в Multi Line Submit. После этого Enter подтверждает ввод без вставки переноса строки. Это касается и полей TMP, и полей старого формата.
+
+В режиме `OpenKeyboard` клавиатура получает текст поля, признак многострочного ввода и ограничение на число символов. Если для подсказки используется старый компонент `Text`, передаётся и текст подсказки. Когда клавиатура открывается, поле теряет фокус.
+
+Если на GameObject есть оба вида полей, приоритет у `TMP_InputField`. В любом случае поле должно быть активным и включённым.
+
+## См. также
+
+См. [CVR Canvas Wrapper](cvr-canvas-wrapper) и [CVR Interactable](cvr-interactable).
+
+## Исходный код
+
+`ABI.CCK.Components.CVRInputFieldKeyboardHandler` в `Assembly-CSharp.dll`.

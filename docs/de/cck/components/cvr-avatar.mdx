@@ -1,0 +1,155 @@
+---
+title: "CVR Avatar"
+description: "Hauptkomponente am Wurzelobjekt eines Avatars für Blick- und Sprachposition, Viseme, Blinzeln und Advanced Avatar Settings."
+source: "ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)"
+sourceHash: "0c32909f1231"
+---
+
+Jeder Avatar braucht `CVRAvatar` auf seinem Wurzelobjekt. Dort stellst du die Blick- und Sprachposition, Augenbewegungen, Blinzeln, Viseme, Advanced Tagging und Advanced Avatar Settings ein.
+
+Auf demselben Spielobjekt ist [CVR Asset Info](cvr-asset-info) erforderlich (`[RequireComponent]`). Das CCK fügt die Komponente für dich hinzu. Als Hauptkomponente am Wurzelobjekt hat `CVRAvatar` keinen eigenen Eintrag in den komponentenbezogenen Regeln des Inhaltsfilters.
+
+## Allgemeine Avatar-Einstellungen
+
+| Einstellung | Typ | Standardwert | Beschreibung |
+|---------|------|---------|-------------|
+| View Position | `Vector3` | `(0, 0.1, 0)` | Position in lokalen Koordinaten, von der aus das Spiel die Ansicht des Avatars rendert. Im Editor erscheint sie als grüne Gizmo-Kugel. Ohne Spieler-Rig greifen `GetViewWorldPosition` und `GetViewRelativePosition` auf diese Position zurück. |
+| Voice Position | `Vector3` | `(0, 0.15, 0)` | Position in lokalen Koordinaten, aus der deine Stimme im Spiel zu hören ist. Im Editor erscheint sie als rote Gizmo-Kugel. |
+| Voice Parent | Enum | `Head` | Knochen, dem die Sprachquelle folgt. Die Werte stehen in der folgenden Tabelle. |
+
+| Wert für Voice Parent | Ganzzahl |
+|-------|-----|
+| `Head` | 0 (Standard) |
+| `LeftHand` | 2 |
+| `RightHand` | 3 |
+| `Hips` | 4 |
+
+## Avatar-Anpassung
+
+Mit Overrides (Animation Overrides) ersetzt du einzelne Standardanimationen über einen serialisierten `AnimatorOverrideController`. Siehe [Override-Slots und Layer](/avatars/override-slots-and-layers).
+
+## Augenbewegung
+
+Mit Use Eye Movement folgen die Augen automatisch Spielern in der Nähe. Die Einstellung ist standardmäßig aktiv (`true`). Eye Movement Interval ist ein `Vector2` mit der kürzesten und längsten Zeit in Sekunden zwischen zwei Blickwechseln. Der Standardwert ist `(5, 10)`. Die Grenzen liegen bei `EyeMovementMinIntervalLimit` (1 Sekunde) und `EyeMovementMaxIntervalLimit` (30 Sekunden).
+
+Eye Movement Info ist eine serialisierte Struktur, die festlegt, wie sich die Augen bewegen.
+
+| Feld | Beschreibung |
+|-------|-------------|
+| `type` | Das Enum `CVRAvatarEyeLookMode` legt fest, wie die Augen bewegt werden. Zur Auswahl stehen `Muscle` (0), `None` (1), `Transform` (2) und `Blendshape` (3). |
+| `eyes` | Array mit Einträgen vom Typ `EyeMovementInfoEye`. Jeder Eintrag konfiguriert ein Auge. Die Felder stehen in der folgenden Tabelle. |
+
+| Feld in `EyeMovementInfoEye` | Beschreibung |
+|----------------------------|-------------|
+| `isLeft` | Legt fest, ob der Eintrag für das linke oder rechte Auge gilt. |
+| `eyeTransform` | Transform, der gedreht wird, wenn `type` auf `Transform` steht. |
+| `eyeSkinnedMeshRenderer` | Mesh, das verwendet wird, wenn `type` auf `Blendshape` steht. |
+| `eyeAngleLimitDown` / `eyeAngleLimitUp` / `eyeAngleLimitIn` / `eyeAngleLimitOut` | Grenzen für den Blickwinkel je Achse in Grad. Die Standardwerte sind `-10`, `15`, `-20` und `20`. Der einheitliche Standardwert beträgt `25`. |
+| `eyeBlendShapeUp` / `eyeBlendShapeDown` / `eyeBlendShapeIn` / `eyeBlendShapeOut` | Namen der Blendshapes, die verwendet werden, wenn `type` auf `Blendshape` steht. |
+
+:::tip[Toggle during runtime]
+Du kannst die Augenbewegung zur Laufzeit per Animation abschalten.
+:::
+
+## Blinzeln
+
+| Einstellung | Typ | Standardwert | Beschreibung |
+|---------|------|---------|-------------|
+| Use Blink Blendshapes | `bool` | | Schaltet das Blinzeln über `blinkBlendshape` ein. |
+| Blink Blendshape | `string[4]` | | Namen der Blendshapes, die beim Blinzeln verwendet werden. |
+| Blink Gap | `Vector2` | `(3, 8)` | Kürzeste und längste Pause zwischen zwei Lidschlägen in Sekunden. Der zulässige Bereich liegt bei 0,1 bis 30 Sekunden. |
+| Blink Duration | `Vector2` | `(0.25, 0.35)` | Kürzeste und längste Zeit, die das Auge beim Blinzeln geschlossen bleibt. Der zulässige Bereich liegt bei 0,1 bis 3 Sekunden. |
+| Blink Mode | `CVRAvatarEyeBlinkMode` | `Combined` | Legt fest, wie sich die vier Blendshapes bewegen. Die Werte stehen in der folgenden Tabelle. |
+
+| Wert für Blink Mode | Verhalten |
+|-------|-----------|
+| `Combined (Legacy)` (`Combined`, Standard) | Alle vier Blendshapes bewegen sich gemeinsam. |
+| `Separate` | Die Blendshapes für das linke und rechte Auge bewegen sich unabhängig voneinander. |
+
+:::caution
+Das Blinzeln fällt aus, wenn deine Animationen dieselben Blendshapes ansteuern. Verwende fürs Blinzeln eigene Blendshapes.
+:::
+
+## Viseme
+
+| Einstellung | Typ | Standardwert | Beschreibung |
+|---------|------|---------|-------------|
+| Body Mesh | `SkinnedMeshRenderer` | | Mesh mit den Blendshapes für Viseme und Blinzeln. |
+| Use Viseme Lipsync | `bool` | | Aktiviert die Lippensynchronisierung über Visem-Blendshapes, solange deine Stimme übertragen wird. |
+| Viseme Mode | `CVRAvatarVisemeMode` | | Die Werte stehen in der folgenden Tabelle. |
+| Viseme Smoothing | `int` | `50` | Stärke der Glättung im Bereich von `1` bis `100`. |
+| Viseme Blendshapes | `string[15]` | | Namen der Blendshapes, einer pro Visem. |
+
+| Wert für Viseme Mode | Verhalten |
+|-------|-----------|
+| `Visemes` | 15 Blendshape-Slots, einer pro Phonem. |
+| `SingleBlendshape` | Ein einzelner Blendshape, den die Lautstärke deiner Stimme steuert. |
+| `JawBone` | Animiert den Kieferknochen anstelle der Blendshapes. |
+
+:::caution
+Die Viseme fallen aus, wenn deine Animationen dieselben Blendshapes ansteuern. Verwende für Viseme eigene Blendshapes.
+:::
+
+## Advanced Tagging
+
+Mit Advanced Tagging versiehst du einzelne Spielobjekte mit Inhalts-Tags. So kann der Inhaltsfilter sie unabhängig vom Tag des gesamten Avatars filtern. Enable Advanced Tagging aktiviert die Filterung anhand von `advancedTaggingList`.
+
+:::caution
+Setze weiterhin die Tags für den gesamten Avatar. Führe außerdem jedes betroffene Spielobjekt in dieser Liste auf.
+:::
+
+Advanced Tagging List ist eine `List<CVRAvatarAdvancedTaggingEntry>`. Jeder Eintrag hat die folgenden Felder.
+
+| Feld | Beschreibung |
+|-------|-------------|
+| `tags` | Flag-Enum `Tags`. Ein Eintrag kann mehrere Tags kombinieren. Die Namen im CCK lauten `LoudAudio`, `LongRangeAudio`, `ScreenFx`, `FlashingColors` (im Spiel `FlashingEffects`), `FlashingLights` (im Spiel `FlashingEffects2`), `Violence`, `Gore`, `Suggestive`, `Nudity` (im Spiel `Explicit`), `Horror`. Die Werte von 1 bis 512 sind im CCK und im Spiel identisch. |
+| `gameObject` | Spielobjekt, das die Tags erhält. |
+| `fallbackGameObject` | Optionales Objekt, das aktiv wird, wenn eine Regel `gameObject` ausfiltert. |
+
+## Advanced Avatar Settings
+
+Avatar Uses Advanced Settings schaltet AAS für diesen Avatar ein. Unter Avatar Settings weist du das Asset vom Typ `CVRAdvancedAvatarSettings` zu, das die Eingaben festlegt.
+
+### Eingabetypen
+
+Für `SettingsType` stehen `Toggle`, `Dropdown`, `Color`, `Slider`, `Joystick2D`, `Joystick3D`, `InputSingle`, `InputVector2` und `InputVector3` zur Auswahl. Die zugehörigen Klassen sind die Typen `CVRAdvancesAvatarSetting*` in `ABI.CCK.Scripts.CVRAdvancedAvatarSettings` in `Assembly-CSharp.dll`.
+
+| Eingabe | Funktion |
+|-------|--------------|
+| Game Object Toggle | Fügt im Fenster für erweiterte Avatar-Einstellungen ein Kontrollkästchen hinzu, das ein oder mehrere Spielobjekte ein- und ausschaltet. |
+| Game Object Dropdown | Fügt ein Auswahlmenü hinzu, mit dem du zwischen den aufgeführten Spielobjekten wechselst. |
+| Material Color | Drei Schieberegler steuern eine Materialeigenschaft vom Typ Vector3, die als Farbe dient. |
+| Slider | Ein Schieberegler schreibt in einen Animator-Parameter, eine Materialeigenschaft oder beides. |
+| Joystick 2D | Eine zweidimensionale Fläche, auf der du eine Position auswählst. `Range Min` und `Range Max` legen die Skalierung fest. |
+| Joystick 3D | Eine zweidimensionale Fläche und ein senkrechter Schieberegler für eine 3D-Koordinate. |
+| Input Single / Input Vector 2 / Input Vector 3 | Zahleneingabefelder für einen, zwei oder drei Float-Werte. |
+
+## Render-Einstellungen für die Ego-Perspektive (veraltet)
+
+Das CCK enthält weiterhin `enableCustomFPR` und `fprSettingsList` (`List<CVRAvatarFPREntry>`, jeder Eintrag mit `visibility` und `transform`). Das CCK kennzeichnet sie als veraltet und kompiliert sie nur für den Editor. Im Build sind sie daher nicht enthalten. Verwende [FPR Exclusion](fpr-exclusion).
+
+## Update Mode des Animators
+
+Seit CCK 4.0.3-Preview.2-WASM prüft das CCK beim Build den `Animator` am Wurzelobjekt des Avatars. Steht Update Mode auf einem anderen Wert als Normal, bricht der Build mit einer Fehlermeldung ab. Laut Meldung unterstützt das Spiel die anderen Modi nicht, weil einige Spielsysteme damit nicht richtig funktionieren. Die automatische Korrektur setzt den Modus auf Normal zurück. Mit Undo kannst du die Korrektur rückgängig machen. Ältere CCK-Versionen haben solche Avatare ohne Meldung gebaut.
+
+## Daten zur Laufzeit
+
+Das Spiel füllt diese Daten zur Laufzeit aus. Im Editor sind sie nicht zur Eingabe vorgesehen.
+
+| Member | Beschreibung |
+|--------|-------------|
+| `WornByMe` / `WornByFriend`, `PuppetMaster`, `Player` | Gibt an, wer den Avatar trägt. |
+| `faceTrackingComponents` | Die Komponenten vom Typ [CVR Face Tracking](cvr-face-tracking), die das Spiel am Avatar findet (`HasFaceTracking()`). |
+| `snappingPointTransforms`, `leftHandSender` / `rightHandSender` | Ausgeblendete Daten für Handkontakte und Einrastpunkte. `SetLeftGrabPointer(bool)` und `SetRightGrabPointer(bool)` schalten das Grab-Tag an den Sendern der Hände ein oder aus. |
+| `boneIndex` / `boneIndexRev` | Zuordnungen für die Knochen des Humanoid-Rigs. |
+| `restMeasurements` | Ausgeblendete Maße der Ruhepose (Augen- und Sprachhöhe sowie Ruhepositionen für Blick und Stimme). |
+
+`GetViewWorldPosition()`, `GetViewRelativePosition()` und `GetVoiceWorldPosition()` fragen zuerst das Spieler-Rig des Trägers ab. Nur wenn das Rig fehlt, greifen sie auf `viewPosition` und `voicePosition` zurück.
+
+## Siehe auch
+
+Siehe [CVR Asset Info](cvr-asset-info), [CVR Parameter Stream](cvr-parameter-stream) und [CVR Face Tracking](cvr-face-tracking).
+
+## Quelle
+
+`ABI.CCK.Components.CVRAvatar`, `ABI.CCK.Scripts.CVRAdvancedAvatarSettings` und `ABI.CCK.Components.CVRAvatarAdvancedTaggingEntry` in `Assembly-CSharp.dll`.

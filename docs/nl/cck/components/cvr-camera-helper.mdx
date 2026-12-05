@@ -1,0 +1,46 @@
+---
+title: "CVR Camera Helper"
+description: "Laat een camera wisselen tussen vervangende shaders en kan hoogstens één schermafbeelding per seconde opslaan."
+source: "ABI.CCK.Components.CVRCameraHelper (Assembly-CSharp.dll)"
+sourceHash: "a0519e30fce9"
+---
+
+Met Camera Helper kan een camera met een vervangende shader renderen en schermafbeeldingen uit zijn rendertextuur opslaan in de galerij. De component is bedoeld voor handcamera's. Opslaan werkt alleen zolang de lokale speler het bovenliggende pickupobject vasthoudt.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Velden
+
+| Naam                   | Type           | Standaard | Beschrijving |
+|------------------------|----------------|---------|-------------|
+| `cam`                  | `Camera`       |         | Camera voor het renderen en maken van schermafbeeldingen. Verplicht. |
+| `setAsMirroringCamera` | `bool`         | `false` | Markeert de camera als spiegelcamera. De klasse leest dit veld nergens uit. |
+| `replacementShaders`   | `List<Shader>` | leeg    | Shaders die je met `selectedShader` kunt kiezen. |
+| `selectedShader`       | `int`          | `-1`    | Index in `replacementShaders`. Met `-1` gebruikt de camera weer zijn eigen shaders. |
+
+## Methoden
+
+| Naam                                      | Beschrijving |
+|-------------------------------------------|-------------|
+| `TakeScreenshot()`                        | Slaat `cam.targetTexture` op met `CVRPlatformGalleryHelper.TakePicture` en toont de HUD-melding "Taking screenshot". Scripts kunnen de methode aanroepen (`AvailableToScripting`, client, self scope). |
+| `AnimEventTakeScreenshot(AnimationEvent)` | Aanroep vanuit een animatiegebeurtenis. `AnimationEventsHelper.CanExecute` bepaalt of de aanroep is toegestaan. |
+
+## Gedrag
+
+`TakeScreenshot()` werkt alleen als aan alle drie de voorwaarden is voldaan.
+
+1. `cam` is toegewezen en heeft een `targetTexture`.
+2. Er is minstens één seconde verstreken sinds de vorige schermafbeelding. De wachttijd loopt op in `Update` en begint opnieuw zodra de schermafbeelding wordt gemaakt.
+3. Op dit GameObject of een bovenliggend object staat een `CVRPickupObject`, en de lokale speler houdt het vast. De component zoekt het pickupobject één keer op in `Start`.
+
+Bij elke aanroep van `Update` past de component `replacementShaders[selectedShader]` toe met `SetReplacementShader` als de index geldig is. Als `selectedShader` op `-1` staat, roept hij `ResetReplacementShader` aan.
+
+Dit gedrag zit in het spel. De CCK-versie van de klasse bevat alleen de velden en een lege `TakeScreenshot()`.
+
+## Zie ook
+
+Zie [CVR Mirror](cvr-mirror), [CVR Skybox Manipulator](cvr-skybox-manipulator) en [CVR Pickup Object](cvr-pickup-object).
+
+## Bron
+
+`ABI.CCK.Components.CVRCameraHelper` in `Assembly-CSharp.dll`.

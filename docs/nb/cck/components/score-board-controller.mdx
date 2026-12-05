@@ -1,0 +1,48 @@
+---
+title: "Score Board Controller"
+description: "Viser tidsur, status, lagpoeng og spillerlister fra Game Instance Controller i Text-komponenter i Unity."
+tags: [cck, components, gameplay, ui, world]
+source: "ABI.CCK.Components.ScoreBoardController (Assembly-CSharp.dll)"
+sourceHash: "96ee2794f355"
+---
+
+Score Board Controller kobler eldre `Text`-komponenter i grensesnittet til en [Game Instance Controller](game-instance-controller). Spillet fyller dem ut med rundetid, kampstatus, lagpoeng og spillerlister.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Felt
+
+| Navn | Type | Beskrivelse |
+| --- | --- | --- |
+| `gameInstanceController` | `GameInstanceController` | Kontrolleren som styrer poengtavlen. |
+| `roundTimers` | `List<Text>` | Tekstfelt som viser rundetiden som `mm:ss`. |
+| `roundStatus` | `List<Text>` | Tekstfelt som viser kampstatusen. |
+| `teamElements` | `List<ScoreBoardDisplayElementsTeam>` | Én oppføring per lag, i samme rekkefølge som i kontrollerens `teams`-liste. |
+
+Hver oppføring av typen `ScoreBoardDisplayElementsTeam` har disse feltene.
+
+| Navn | Type | Beskrivelse |
+| --- | --- | --- |
+| `playerLists` | `List<Text>` | Lagets spillerliste med ett navn per linje. Foran navnet står `[R] ` hvis spilleren er klar, eller `[_] ` hvis spilleren ikke er klar. |
+| `teamScore` | `List<Text>` | Lagets gjeldende poengsum. |
+
+## Virkemåte
+
+Poengtavlen har ingen egen oppdateringslogikk. I `Start` legger den seg til i kontrollerens `ScoreBoardControllers`-liste. Deretter oppdaterer kontrolleren tekstfeltene hver gang laglisten, poengsummene eller statusen endres.
+
+Statusteksten kommer fra `GameInstanceController.GameStates`.
+
+| Tilstand | Tekst |
+| --- | --- |
+| `0` | `waiting for players` |
+| `5` | `ready up` |
+| `7` | `Round starting` |
+| `10` | `game in progress` |
+
+:::note
+Feltene krever `UnityEngine.UI.Text`, den eldre tekstkomponenten i Unity. Tekstfelt med TextMeshPro kan ikke tilordnes.
+:::
+
+## Se også
+
+Se [Combat System](combat-system) og [Control Point](control-point) for resten av kampoppsettet. Koden ligger i `ABI.CCK.Components.ScoreBoardController`, `ABI.CCK.Components.ScoreBoardDisplayElementsTeam` og `ABI.CCK.Components.GameInstanceController` i `Assembly-CSharp.dll`.

@@ -1,0 +1,30 @@
+---
+title: "CVR Warp Point（传送点）"
+description: "CCK 为旧场景保留的传送点标记。它在 Add Component 菜单中隐藏，游戏也不会加载它。"
+tags: [cck, components, world, legacy]
+source: "CVRWarpPoint (Assembly-CSharp.dll)"
+sourceHash: "84cae5c57609"
+---
+
+CVR Warp Point 是一个旧版标记，过去用来为世界中的传送目标命名。CCK 保留这个类，以便反序列化旧场景。它已从 Add Component 菜单中隐藏，游戏中也没有对应的运行时组件。如果你在旧预制件上找到它，可以直接删除。
+
+<Badge text="Not whitelisted" variant="caution" />
+
+## 字段
+
+| 名称 | 类型 | 说明 |
+| --- | --- | --- |
+| `warpPointName` | `string` | 传送点的显示名称。 |
+| `warpPointDescription` | `string` | 与名称一起显示的说明。 |
+
+Inspector 中的标题原文是「Will teleport you to the position of this object on ui interaction.」，意思是你在界面上交互时会被传送到这个对象的位置。
+
+## 运行方式
+
+这个类带有 `[AddComponentMenu("")]`，因此你无法在当前版本的 CCK 中通过菜单添加它。`CVRWorld` 仍有一个隐藏的 `warpPoints` 数组（`CVRWarpPoint[]`），仅用于序列化。
+
+游戏文件中没有 `CVRWarpPoint`，内容过滤器也没有对应的规则，所以它在游戏内不起作用。你可以改用 [CVR World](cvr-world) 的出生点或 [CVR Portal Marker](cvr-portal-marker)。
+
+## 源代码
+
+`Assembly-CSharp.dll` 中的 `CVRWarpPoint`。

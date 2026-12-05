@@ -1,0 +1,55 @@
+---
+title: "CVR Skybox Manipulator"
+description: "Past het materiaal, de mesh, de oorsprong en de lokale Transform van de skybox voor een camera aan."
+source: "ABI.CCK.Components.CVRSkyboxManipulator (Assembly-CSharp.dll)"
+sourceHash: "2674d0865092"
+---
+
+CVR Skybox Manipulator tekent de skybox voor één camera opnieuw via een commandobuffer. Je kunt een eigen materiaal of mesh opgeven, samen met een oorsprong voor parallax en een lokale positie, rotatie en schaal. Dat komt van pas als je meerdere camera's over elkaar rendert en de skybox opnieuw moet tekenen zonder de dieptebuffer te wissen. De component werkt ook in Edit Mode, zodat je het resultaat in de editor kunt bekijken.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+:::note
+Deze component heeft geen invloed op de belichting van de scène of op GI. Als je alleen het materiaal van de skybox wilt vervangen, gebruik je de Unity-component [Skybox](https://docs.unity3d.com/ScriptReference/Skybox.html).
+:::
+
+## Velden
+
+| Naam                      | Type        | Standaard      | Beschrijving |
+|---------------------------|-------------|----------------|-------------|
+| `targetCamera`            | `Camera`    | Camera op hetzelfde GameObject bij het toevoegen | Camera waarvan de component de skybox aanpast. Kies de referentiecamera van [CVR World](cvr-world) om de camera van de speler te gebruiken. Dit veld is verplicht. Zonder camera schakelt de component zichzelf uit. |
+| `useCustomSkyboxMaterial` | `bool`      | `false`        | Gebruikt `skyboxMaterial` in plaats van het huidige skyboxmateriaal van de camera. |
+| `skyboxMaterial`          | `Material`  |                | Eigen skyboxmateriaal. |
+| `useCustomSkyboxMesh`     | `bool`      | `false`        | Gebruikt `skyboxMesh` in plaats van de ingebouwde bol of kubus. |
+| `skyboxMesh`              | `Mesh`      |                | Eigen skyboxmesh. |
+| `centerOnEye`             | `float`     | `1`            | Bij `0` ligt het middelpunt van de skybox op de oorsprong, bij `1` op het oogpunt van de camera. Tussenwaarden interpoleren tussen die twee posities. Bereik `0` tot `1`. |
+| `originTransform`         | `Transform` |                | Oorsprong voor het parallaxeffect. Als dit veld leeg is, gebruikt de component de wereldoorsprong. |
+| `alignToWorldSpace`       | `bool`      | `true`         | Lijnt de skybox uit op de wereldruimte, onafhankelijk van de rotatie van de camera. |
+| `localPosition`           | `Vector3`   | `(0, 0, 0)`    | Positieverschuiving ten opzichte van de camera en de oorsprong. |
+| `localRotation`           | `Vector3`   | `(0, 0, 0)`    | Rotatie in Eulerhoeken ten opzichte van de camera en de oorsprong. |
+| `localScale`              | `Vector3`   | `(0.5, 0.5, 0.5)` | Schaal van de skybox. |
+
+## Renderstanden
+
+De velden bepalen welke mesh de component tekent en hoe dat gebeurt.
+
+| Stand | Voorwaarde | Weergave |
+|---|---|---|
+| Zes zijden (eigen mesh) | Er is een eigen mesh ingeschakeld met precies zes submeshes. | Elke submesh `i` wordt getekend met shaderpass `i`, tot het aantal passes van het materiaal is bereikt. |
+| Eigen mesh | Er is een eigen mesh ingeschakeld met een ander aantal submeshes. | De eerste submesh wordt getekend met de eerste pass. |
+| Zes zijden (kubus) | Er is geen eigen mesh en de naam van de shader van het materiaal bevat `6 Sided` of `6Sided`. De shader heeft minstens zes passes. | De ingebouwde kubus wordt getekend met één pass per vlak. |
+| Bol | In alle andere gevallen. | De ingebouwde skyboxbol wordt getekend met de eerste pass. |
+
+## Gedrag
+
+Als `targetCamera` de referentiecamera van [CVR World](cvr-world) is, vervangt het spel die door de actieve camera van de speler wanneer de component wordt ingeschakeld.
+
+De component tekent de skybox in een commandobuffer bij `CameraEvent.BeforeForwardOpaque`. Zolang de component aanstaat, zet hij `clearFlags` van de doelcamera op `Nothing`. Bij het uitschakelen zet hij de oorspronkelijke waarde terug. In VR met Single Pass Instanced-rendering wordt de skybox één keer per oog getekend met de positieverschuiving van dat oog. Zo lijkt de skybox ook daar oneindig ver weg.
+
+## Scripteigenschappen
+
+Met de eigenschappen `SkyboxMaterial`, `UseCustomSkyboxMaterial`, `SkyboxMesh`, `UseCustomSkyboxMesh`, `CenterOnEye` (begrensd tot `0` en `1`), `OriginTransform`, `AlignToWorldSpace`, `LocalPosition`, `LocalRotation` en `LocalScale` lees en schrijf je de velden hierboven. Als je een van deze eigenschappen instelt, plant de component een nieuwe opbouw van de commandobuffer in. Bij het instellen van het materiaal of de mesh wist de component ook de bijbehorende waarde uit de cache. Wil je de buffer opnieuw opbouwen met dezelfde waarden, roep dan `ForceUpdate()` aan. Die methode wist beide caches en bouwt de buffer opnieuw op bij de volgende renderbeurt.
+
+## Zie ook
+
+De component is `ABI.CCK.Components.CVRSkyboxManipulator` in `Assembly-CSharp.dll`. Zie ook [CVR Mirror](cvr-mirror), [CVR Camera Helper](cvr-camera-helper) en [CVR World](cvr-world).

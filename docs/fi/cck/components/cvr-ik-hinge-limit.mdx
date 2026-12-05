@@ -1,0 +1,35 @@
+---
+title: "CVR IK Hinge Limit"
+description: "Saranarajoite, joka sallii IK-luun kiertyä vain yhden akselin ympäri."
+tags: [cck, components, ik]
+source: "ABI.CCK.Components.CVRIKHingeLimit (Assembly-CSharp.dll)"
+sourceHash: "e23214941849"
+---
+
+CVR IK Hinge Limit antaa luun kiertyä vain yhden akselin ympäri. Voit myös asettaa kierrolle vähimmäis- ja enimmäiskulman. Pelissä komponentti lisää samaan GameObjectiin Final IK:n `RotationLimitHinge`-komponentin.
+
+<Badge text="Whitelisted: Props" variant="success" />
+
+## Kentät
+
+| Kenttä | Tyyppi | Oletus | Kuvaus |
+|-------------------|-----------|-------------------|-------------|
+| `axis` | `Vector3` | `Vector3.forward` | Saranan paikallinen akseli. |
+| `useLimits` | `bool` | `true` | Rajaa saranan kierron välille `minAngle` ja `maxAngle`. Kun asetus on pois päältä, luu voi kiertyä vapaasti yhden akselin ympäri. |
+| `minAngle` | `float` | `-45` | Alaraja asteina. |
+| `maxAngle` | `float` | `45` | Yläraja asteina. |
+| `displayRotation` | `float` | `0` | Vain CCK:ssa. Kiertää editorin gizmoa vaikuttamatta rajoitteeseen. |
+
+## Toiminta
+
+`Awake`-metodissa peli lisää samaan GameObjectiin Final IK:n `RotationLimitHinge`-komponentin ja kopioi siihen arvot `axis`, `useLimits`, `minAngle` ja `maxAngle`. Peli kopioi arvot uudelleen joka `LateUpdate`-kerralla, joten voit animoida niitä.
+
+Kun objekti on valittuna, editori piirtää akselin, syaanin sektorin sallitulle kulmavälille ja valkoisen viivan arvolle `displayRotation`.
+
+## Katso myös
+
+[CVR IK Angle Limit](cvr-ik-angle-limit) ja [CVR Leg](cvr-leg).
+
+## Lähdekoodi
+
+`ABI.CCK.Components.CVRIKHingeLimit` tiedostossa `Assembly-CSharp.dll`.

@@ -1,0 +1,44 @@
+---
+title: "CVR Distance LOD"
+description: "Aktiverer eller deaktiverer GameObjects etter avstanden til den lokale spilleren."
+tags: [cck, components, rendering, optimization]
+source: "ABI.CCK.Components.CVRDistanceLod (Assembly-CSharp.dll)"
+sourceHash: "77cfac7be2b6"
+---
+
+CVR Distance LOD aktiverer GameObjects når den lokale spilleren er innenfor et avstandsintervall, og deaktiverer dem når spilleren er utenfor. Du setter opp én gruppe per GameObject med en nedre og en øvre avstandsgrense.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Felt
+
+| Navn | Type | Standardverdi | Beskrivelse |
+| --- | --- | --- | --- |
+| `distance3D` | `bool` | `false` | Når feltet er på, måles avstanden i 3D. Når det er av, projiseres begge posisjonene på planet som står vinkelrett på den lokale spillerens oppvektor. Avstanden måles da i 2D, slik at høydeforskjeller ikke teller. |
+| `Groups` | `List<CVRDistanceLodGroup>` | tom | Avstandsintervaller. |
+
+### CVRDistanceLodGroup
+
+| Navn | Type | Beskrivelse |
+| --- | --- | --- |
+| `GameObject` | `GameObject` | Objektet som aktiveres eller deaktiveres. Tomme oppføringer hoppes over. |
+| `MinDistance` | `float` | Nedre grense for intervallet. |
+| `MaxDistance` | `float` | Øvre grense for intervallet. |
+
+Gruppens GameObject er aktivt så lenge den målte avstanden er `>= MinDistance` og `<= MaxDistance`. Hver gruppe vurderes for seg, så intervallene kan overlappe, og det kan være mellomrom mellom dem.
+
+## Oppdateringsfrekvens
+
+Komponenten sjekker avstanden én gang ved `Start`. Mens komponenten er aktiv, kjører spillet sjekken én gang i sekundet, og den kjøres også hver gang den lokale spilleren teleporterer. Når du går over en avstandsgrense, kan det derfor ta opptil ett sekund før du ser endringen.
+
+## Gizmoer
+
+Når objektet er valgt, tegner komponenten en kule i trådmodell ved `MaxDistance` for hver gruppe. De tre første er henholdsvis grønne, gule og røde. Fra og med den fjerde er de hvite. Når `distance3D` er av, vises kulene som flate sirkler.
+
+## Se også
+
+Se [CVR Distance Constrain](cvr-distance-constrain) og [CVR Movement Parent](cvr-movement-parent).
+
+## Kilde
+
+`ABI.CCK.Components.CVRDistanceLod` i `Assembly-CSharp.dll`, sammen med gruppetypen `ABI.CCK.Components.CVRDistanceLodGroup` i samme assembly.

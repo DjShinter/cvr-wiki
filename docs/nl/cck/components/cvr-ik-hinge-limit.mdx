@@ -1,0 +1,35 @@
+---
+title: "CVR IK Hinge Limit"
+description: "Beperkt de rotatie van een IK-bone tot één scharnieras."
+tags: [cck, components, ik]
+source: "ABI.CCK.Components.CVRIKHingeLimit (Assembly-CSharp.dll)"
+sourceHash: "e23214941849"
+---
+
+Met IK Hinge Limit kan een bone alleen om één as draaien. Je kunt de draaihoek ook begrenzen met een minimum en maximum. In het spel maakt de component op hetzelfde GameObject een Final IK `RotationLimitHinge` aan.
+
+<Badge text="Whitelisted: Props" variant="success" />
+
+## Velden
+
+| Naam | Type | Standaard | Beschrijving |
+|------|------|-----------|--------------|
+| `axis` | `Vector3` | `Vector3.forward` | Lokale scharnieras. |
+| `useLimits` | `bool` | `true` | Begrens de draaihoek tussen `minAngle` en `maxAngle`. Als dit uitstaat, kan de bone vrij om de scharnieras draaien. |
+| `minAngle` | `float` | `-45` | Ondergrens in graden. |
+| `maxAngle` | `float` | `45` | Bovengrens in graden. |
+| `displayRotation` | `float` | `0` | Alleen voor de CCK. Draait de gizmo in de editor en heeft geen invloed op de rotatiebeperking. |
+
+## Gedrag
+
+Bij `Awake` voegt het spel een Final IK `RotationLimitHinge` toe aan hetzelfde GameObject en kopieert het `axis`, `useLimits`, `minAngle` en `maxAngle` naar die component. Het spel kopieert ze bij elke `LateUpdate` opnieuw, dus je kunt ze animeren.
+
+Als je het object selecteert, tekent de editor de as, een cyaankleurige waaier over het toegestane bereik en een witte lijn voor `displayRotation`.
+
+## Zie ook
+
+Zie [CVR IK Angle Limit](cvr-ik-angle-limit) en [CVR Leg](cvr-leg).
+
+## Bron
+
+`ABI.CCK.Components.CVRIKHingeLimit` in `Assembly-CSharp.dll`.

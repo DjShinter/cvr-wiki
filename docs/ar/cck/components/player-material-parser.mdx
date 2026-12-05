@@ -1,0 +1,54 @@
+---
+title: "Player Material Parser"
+description: "مكوّن متوقّف الدعم كان يكتب مواضع اللاعبين في خامة. تتيح اللعبة هذه المواضع الآن في مصفوفات مظلّل عمومية."
+tags: [cck, components, rendering, deprecated]
+source: "ABI.CCK.Components.PlayerMaterialParser (Assembly-CSharp.dll)"
+sourceHash: "fe4aaff44643"
+---
+
+Player Material Parser مكوّن متوقّف الدعم ولا يؤدّي أي وظيفة داخل اللعبة. ما زال صنفه في CCK يحتفظ بالخامة المستهدفة وأسماء الخصائص، أما `PlayerMaterialParser` في اللعبة فصنف فارغ. تصل مواضع اللاعبين الآن إلى المظلّلات عبر خصائص مظلّل عمومية.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+
+## الحقول في CCK
+
+| الاسم | النوع | القيمة الافتراضية |
+|----------------------------|------------|-------------------------------|
+| `targetMaterial`           | `Material` |                               |
+| `playerRootPositions`      | `string`   | `_PlayerRootPositions`        |
+| `playerHipPositions`       | `string`   | `_PlayerHipPositions`         |
+| `playerHeadPositions`      | `string`   | `_PlayerHeadPositions`        |
+| `playerLeftHandPositions`  | `string`   | `_PlayerLeftHandPositions`    |
+| `playerRightHandPositions` | `string`   | `_PlayerRightHandPositions`   |
+| `playerChestPositions`     | `string`   | `_PlayerChestPositions`       |
+| `playerLeftFootPositions`  | `string`   | `_PlayerLeftFootPositions`    |
+| `playerRightFootPositions` | `string`   | `_PlayerRightFootPositions`   |
+
+## السلوك
+
+يَسِم CCK الصنف بالوسم `[CVRComponent(ComponentStatus.Deprecated)]` ويخفيه من القائمة باستخدام `[AddComponentMenu("/")]`. صنف اللعبة خالٍ من الحقول ومنطق التنفيذ. يظلّ المكوّن في قائمة السماح كي يستمر تحميل المحتوى القديم.
+
+## البديل
+
+تضبط اللعبة الآن مصفوفات عمومية من نوع `Vector4` تضمّ كلّ منها 255 عنصرًا. يستطيع أي مظلّل قراءتها.
+
+```hlsl
+float4 _CVR_PlayerRootPositions[255];
+float4 _CVR_PlayerHipPositions[255];
+float4 _CVR_PlayerHeadPositions[255];
+float4 _CVR_PlayerLeftHandPositions[255];
+float4 _CVR_PlayerRightHandPositions[255];
+float4 _CVR_PlayerChestPositions[255];
+float4 _CVR_PlayerLeftFootPositions[255];
+float4 _CVR_PlayerRightFootPositions[255];
+```
+
+إذا كنت تحدّث مظلّلًا قديمًا ليستخدم هذه المصفوفات، أضف البادئة `_CVR_` إلى أسماء الخصائص الافتراضية القديمة.
+
+:::note[Coming in public-nightly]
+ابتداءً من البنية 27075534 (2026-12-02)، لا يرسل اللاعبون البعيدون المواضع الفعلية للعظام. تكون إحداثيات XYZ للصدر واليدين والقدمين صفرًا، وتحتفظ اليدان بقيمة الإيماءة في `w`. إذا كانت الشخصية البعيدة ظاهرة، يُحسَب موضع الرأس انطلاقًا من موضع الجذر، صعودًا على محوره بمقدار ارتفاع العين الوارد عبر الشبكة. ويأتي موضع الورك من الوضعية الواردة عبر الشبكة عوضًا عن عظمة الورك المصيّرة. إذا عطّلت اللعبة الشخصية البعيدة، تحتفظ بموضع الجذر فقط وتصفّر موضعَي الرأس والورك، فيحصل المظلّل على نقطة الأصل عند قراءة مواضع أطرافها.
+:::
+
+## المصدر
+
+الشيفرة في `ABI.CCK.Components.PlayerMaterialParser` و`ABI_RC.Systems.PlayerParser.BetterPlayerShaderPositionsProvider` ضمن `Assembly-CSharp.dll`.

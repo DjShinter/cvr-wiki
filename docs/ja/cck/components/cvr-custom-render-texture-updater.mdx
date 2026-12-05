@@ -1,0 +1,35 @@
+---
+title: "CVR Custom Render Texture Updater"
+description: "割り当てた CustomRenderTexture の Update() をフレームごとに 1 回呼び出します。"
+source: "ABI.CCK.Components.CVRCustomRenderTextureUpdater (Assembly-CSharp.dll)"
+sourceHash: "361ed4560a79"
+---
+
+このコンポーネントは、[`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html) を毎フレーム 1 回呼び出して、割り当てた [Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html) を更新します。
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## フィールド
+
+| 名前                  | 型                  | 説明 |
+|-----------------------|-----------------------|-------------|
+| `customRenderTexture` | `CustomRenderTexture` | 毎フレーム更新するテクスチャです。未設定の間はゲームが更新をスキップします。 |
+| `updatePeriod`        | `float`               | （public-nightly で追加予定）更新間隔を秒で指定します。既定値は `0` です。`0` 以下の場合は毎フレーム更新します。 |
+
+:::note[Coming in public-nightly]
+ビルド 27128313（2026 年 12 月 3 日）から、このコンポーネントに `updatePeriod` フィールドが追加されました。正の値を指定すると、ゲーム内時間（`Time.time`）でその間隔が経過するごとに最大 1 回更新します。イベントスクリプト以外の Lua スクリプトは、どの CVR Custom Render Texture Updater からも `updatePeriod` を読み取れます。書き込めるのは、スクリプトと同じコンテンツにあるコンポーネントに限られます。
+:::
+
+閲覧側のコンテンツフィルターが対象コンテンツのカメラをブロックすると、このコンポーネントは除去されます（`Removable.Cameras` ルール）。
+
+:::note[Coming in public-nightly]
+ビルド 27128313（2026 年 12 月 3 日）以降、アバターやプロップの読み込み時に、ゲームがそのコンテンツ専用の Custom Render Texture のコピーを作ることがあります。更新用と初期化用のマテリアルがレンダーテクスチャを参照している場合は、それらのマテリアルも複製され、共有の元テクスチャの代わりにそのコンテンツ専用のコピーを参照します。元のテクスチャアセットが Realtime に設定されている場合、コピーは OnDemand に切り替わり、ゲームがコンテンツのルートオブジェクトからテクスチャの `updatePeriod` に従って更新します。ルートが非アクティブな間は更新が止まります。その後、スクリプトでコピーの `updateMode` や `updatePeriod` を変えても、ゲームによる更新は止まらず、更新間隔も変わりません。
+:::
+
+## 関連項目
+
+[CVR Blitter](cvr-blitter) と [CVR Global Shader Updater](cvr-global-shader-updater) を参照してください。
+
+## ソース
+
+`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRCustomRenderTextureUpdater` です。

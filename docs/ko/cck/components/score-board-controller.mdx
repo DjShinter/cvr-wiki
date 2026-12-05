@@ -1,0 +1,48 @@
+---
+title: "Score Board Controller"
+description: "Game Instance Controller의 타이머, 진행 상태, 팀 점수와 플레이어 목록을 Unity UI Text 레이블에 표시합니다."
+tags: [cck, components, gameplay, ui, world]
+source: "ABI.CCK.Components.ScoreBoardController (Assembly-CSharp.dll)"
+sourceHash: "96ee2794f355"
+---
+
+Score Board Controller는 레거시 UI의 `Text` 레이블을 [Game Instance Controller](game-instance-controller)에 연결합니다. 연결하면 게임이 라운드 타이머, 게임 진행 상태, 팀 점수와 플레이어 목록을 레이블에 표시합니다.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## 필드
+
+| 이름 | 타입 | 설명 |
+|--------------------------|----------------------------------------|-----------------------------------------------------|
+| `gameInstanceController` | `GameInstanceController` | 점수판을 갱신할 컨트롤러입니다. |
+| `roundTimers` | `List<Text>` | 라운드 타이머를 `mm:ss` 형식으로 표시하는 레이블입니다. |
+| `roundStatus` | `List<Text>` | 게임 진행 상태를 표시하는 레이블입니다. |
+| `teamElements` | `List<ScoreBoardDisplayElementsTeam>` | 팀마다 하나씩 추가하세요. 순서는 컨트롤러의 `teams` 목록과 같아야 합니다. |
+
+각 `ScoreBoardDisplayElementsTeam` 항목에는 다음 필드가 있습니다.
+
+| 이름 | 타입 | 설명 |
+|---------------|--------------|--------------------------------------------------------------------|
+| `playerLists` | `List<Text>` | 팀원 이름을 한 줄에 한 명씩 표시합니다. 준비를 마친 팀원 이름 앞에는 `[R] `를, 아직 준비하지 않은 팀원 이름 앞에는 `[_] `를 붙입니다. |
+| `teamScore` | `List<Text>` | 팀의 현재 점수입니다. |
+
+## 동작
+
+점수판 자체에는 갱신 로직이 없습니다. `Start`에서 자신을 컨트롤러의 `ScoreBoardControllers` 목록에 등록합니다. 그 뒤로는 팀 목록, 점수 또는 진행 상태가 바뀔 때마다 컨트롤러가 레이블을 갱신합니다.
+
+상태 문구는 `GameInstanceController.GameStates`의 값에 따라 정해집니다.
+
+| 상태 | 문구 |
+|-------|-----------------------|
+| `0` | `waiting for players` |
+| `5` | `ready up` |
+| `7` | `Round starting` |
+| `10` | `game in progress` |
+
+:::note
+이 필드에는 레거시 UI 텍스트인 `UnityEngine.UI.Text`만 지정할 수 있습니다. TextMeshPro 레이블은 할당할 수 없습니다.
+:::
+
+## 관련 문서
+
+게임의 다른 설정은 [Combat System](combat-system)과 [Control Point](control-point)를 참고하세요. `ABI.CCK.Components.ScoreBoardController`, `ABI.CCK.Components.ScoreBoardDisplayElementsTeam`, `ABI.CCK.Components.GameInstanceController`는 `Assembly-CSharp.dll`에 있습니다.

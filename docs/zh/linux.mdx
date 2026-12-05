@@ -1,0 +1,107 @@
+---
+title: "在 Linux 上使用 ChilloutVR"
+description: "解决 Linux 玩家和创作者通过 Proton 使用 ChilloutVR 时的常见问题，包括视频播放器、yt-dlp 更新后视频无法播放、VR 和 CCK 构建。"
+tags: [linux, proton, troubleshooting]
+source: "ABI_RC.Core.Savior.CheckVR (Assembly-CSharp.dll)"
+sourceHash: "b2c6b3f2ea00"
+---
+
+ChilloutVR 没有 Linux 版，但 Windows 版可以通过 Proton 正常运行。游戏也会检测 Wine，并据此调整部分功能。ChilloutVR 团队没有为 Linux 提供官方支持，遇到问题时，解决方法通常来自社区。这一页收录了常见问题的解决方法。
+
+如果这里的方法没有奏效，先看游戏日志。[游戏日志](/logs/)介绍了在 Proton 下去哪里找。
+
+## 开始使用
+
+通过 Steam 安装 ChilloutVR，在游戏的「属性」中打开「兼容性」，选择一个 Proton 版本。Proton Experimental 和近期的 GE-Proton 版本都可以用。如果用其中一个版本加入世界时游戏会崩溃，先换另一个试试。很多人遇到的崩溃问题，换个版本就能解决。
+
+在游戏的「属性」中打开「通用」，就能填写「启动选项」。其中 `%command%` 代表游戏的启动命令。下表列出了 Linux 上用得着的选项。
+
+| 启动选项 | 作用 |
+| --- | --- |
+| `--force-libvlc` | 始终使用 VLC 视频后端，忽略游戏内的设置。 |
+| `--force-avpro` | 始终使用 AVPro 视频后端。 |
+| `--disable-videoplayers` | 关闭所有视频播放器。播放视频会导致游戏崩溃且其他办法都无效时，可以用这个选项。 |
+| `--disable-vphd` | 关闭视频硬件解码。 |
+| `--xrloader=openxr` | 通过 OpenXR 启动 VR，跳过 SteamVR 的 OpenVR。 |
+| `-vr` | 以 VR 模式启动。 |
+
+## 视频无法播放、音量过大或无法控制
+
+把视频播放器切换到 VLC。默认使用的 AVPro 后端在 Proton 下容易出问题，例如画面黑屏、音量拉满且不受游戏内滑块控制，或播放、暂停和拖动进度条都没反应。打开游戏设置，找到视频播放器的解码器选项，选择 VLC。你也可以把 `--force-libvlc` 加入启动选项，强制使用 VLC。在 Proton 下，游戏会自动关闭 VLC 的硬件解码，无需手动调整。
+
+即使用 VLC，直播也有可能播不了。如果某个直播无法播放，可以试试支持 RTSP 的 GE-Proton 版本（带 `-rtsp` 的版本），通常就能播了。如果播完直播后播放器卡住，重新加入世界即可重置播放器。
+
+如果视频仍会导致游戏崩溃，可以先加上 `--disable-videoplayers`，等问题修复后再去掉。加上后，视频播放器会停用，其余功能照常运行。
+
+## yt-dlp 更新后视频无法播放
+
+ChilloutVR 用 yt-dlp 解析视频链接。它以 `youtube-dl.exe` 的文件名保存在游戏的 `ChilloutVR_Data` 文件夹里，每次启动游戏时都会被替换成最新版本。偶尔会有某个 yt-dlp 版本完全无法在 Wine 下运行，导致游戏里所有视频链接都解析失败。2026 年 11 月的版本就有这个问题。其 Windows 版在 Wine 下会立即退出，并在日志里留下 `[PYI-252:ERROR] Security validation failure`。
+
+解决方法是固定使用一个可用的旧版本，阻止游戏替换它。
+
+1. 从最近一个能用的发布版本下载 `yt-dlp.exe`，例如 [yt-dlp 2026.10.26](https://github.com/yt-dlp/yt-dlp/releases/tag/2026.10.26)。在发布页面展开 Assets，选择文件名正好是 `yt-dlp.exe` 的文件，也就是约 22.5 MB 的 Windows 版。游戏通过 Proton 运行，需要 Windows 版，别下载 `yt-dlp_linux`。
+
+   <img className="guide-shot light-only" src="/images/linux/zh/ytdlp-step1-light.webp" alt="GitHub 上 yt-dlp 2026.10.26 发布页面的 Assets 列表，其中约 22.5 MB 的 yt-dlp.exe 一行已高亮并放大。" width="1200" height="627" loading="lazy" />
+   <img className="guide-shot dark-only" src="/images/linux/zh/ytdlp-step1-dark.webp" alt="GitHub 上 yt-dlp 2026.10.26 发布页面的 Assets 列表，其中约 22.5 MB 的 yt-dlp.exe 一行已高亮并放大。" width="1200" height="627" loading="lazy" />
+
+2. 打开游戏文件夹。在 Steam 库里右键点击 ChilloutVR，再从「管理」中选择「浏览本地文件」。
+
+   <img className="guide-shot light-only" src="/images/linux/zh/ytdlp-step2-light.webp" alt="在 Steam 库中右键点击 ChilloutVR 后，打开「管理」菜单，其中有「浏览本地文件」。" width="1200" height="670" loading="lazy" />
+   <img className="guide-shot dark-only" src="/images/linux/zh/ytdlp-step2-dark.webp" alt="在 Steam 库中右键点击 ChilloutVR 后，打开「管理」菜单，其中有「浏览本地文件」。" width="1200" height="670" loading="lazy" />
+
+3. 把下载的文件重命名为 `youtube-dl.exe`，移到游戏目录里的 `ChilloutVR_Data` 文件夹，替换原有文件。
+
+   <img className="guide-shot light-only" src="/images/linux/zh/ytdlp-step3-light.webp" alt="文件管理器已打开 ChilloutVR_Data，并在文件列表中选中了 youtube-dl.exe。" width="1200" height="705" loading="lazy" />
+   <img className="guide-shot dark-only" src="/images/linux/zh/ytdlp-step3-dark.webp" alt="文件管理器已打开 ChilloutVR_Data，并在文件列表中选中了 youtube-dl.exe。" width="1200" height="705" loading="lazy" />
+
+4. 将文件设为只读。你可以在终端运行 `chmod a-w youtube-dl.exe`，也可以在文件的「属性」中打开「权限」，把「所有者」设为「可查看内容」。Wine 会将文件的只读状态报告给游戏，游戏就会跳过对只读 `youtube-dl.exe` 的更新。
+
+   <img className="guide-shot light-only" src="/images/linux/zh/ytdlp-step4-light.webp" alt="终端中运行了 chmod a-w youtube-dl.exe，属性窗口中的「所有者」已设为「可查看内容」。" width="1200" height="524" loading="lazy" />
+   <img className="guide-shot dark-only" src="/images/linux/zh/ytdlp-step4-dark.webp" alt="终端中运行了 chmod a-w youtube-dl.exe，属性窗口中的「所有者」已设为「可查看内容」。" width="1200" height="524" loading="lazy" />
+
+等 yt-dlp 发布了能正常运行的新版本，记得恢复写入权限（运行 `chmod u+w youtube-dl.exe`，或将「所有者」改回「可查看、修改内容」）。固定用一个旧版本，时间久了也会解析不了 YouTube 链接。同一文件夹中的 JavaScript 运行时包 `js-runtime.zip` 同样适用这个办法。只要把它设为只读，游戏就会跳过更新。
+
+## 通过 SteamVR、WiVRn 或 Monado 使用 VR
+
+使用 SteamVR 时，操作和 Windows 上一样。先启动 SteamVR，再以 VR 模式启动游戏。
+
+如果用 WiVRn 或 Monado 等 OpenXR 运行时，你需要指定游戏使用 OpenXR，并让 Steam 容器能访问该运行时。将启动选项设为下面这行。
+
+```text
+PRESSURE_VESSEL_IMPORT_OPENXR_1_RUNTIMES=1 %command% --xrloader=openxr
+```
+
+先启动运行时，再启动游戏。当前游戏版本有两点需要留意。在游戏内从桌面模式切换到 VR 时，游戏总会走 SteamVR，所以用 WiVRn 或 Monado 时，要一开始就以 VR 模式启动游戏。使用 SteamVR 以外的运行时时，游戏有时会按 SteamVR 控制器配置输入，导致头显能用，控制器却没反应。遇到这种情况，退出游戏并直接以 VR 模式重新启动。如果反复遇到，可以用能正确设置输入模式的社区模组解决。
+
+## 着色器预缓存要下载好几个 GB
+
+Steam 为 ChilloutVR 下载的着色器预缓存可能比游戏本体大好几倍，因为其中还打包了其他玩家的游戏客户端曾下载的视频文件。在 Steam 的「设置」里打开「下载」，关闭「着色器预缓存」，就能停止这项下载。关掉后游戏照常运行，只是第一次进入新世界时，编译着色器可能会让画面更卡一点。
+
+## 拖放图片无法上传
+
+如果把图片拖到群组图标或个人头像上没有反应，把文件后缀从 `.jpeg` 改成 `.jpg` 后再试一次。游戏只认 `.jpg` 这个后缀，Windows 上也是如此。
+
+## Steam Deck
+
+点击输入框时，Steam Deck 的屏幕键盘不会自动弹出。同时按下 Steam 键和 X 键即可打开键盘。视频播放器的表现和其他 Linux 环境一样，可以按上面的方法切换到 VLC。
+
+## 找不到文字转语音功能
+
+文字转语音依赖 Windows 提供的语音，因此游戏检测到 Wine 时会关闭这项功能。目前在 Proton 下还没有解决办法。
+
+## 在 Linux 上使用 CCK 构建内容
+
+CCK 可以在 Linux 原生的 Unity 编辑器中使用。按 CCK 的要求选择 Unity 版本（CCK 4 使用 Unity 2022.3.58f1），然后照常导入 CCK 并登录。
+
+Linux 用户最容易漏掉的是构建目标。ChilloutVR 运行的是 Windows 版，通过 Proton 运行时也是如此，所以角色、道具和世界都得为 Windows 构建。但在 Linux 上新建的 Unity 项目默认以 Linux 为构建目标。CCK 只支持以 Windows 或 Android 为目标进行构建。按下面的步骤设置。
+
+1. 在 Unity Hub 中打开 Installs，点击 Unity 2022.3.58f1 旁的齿轮，选择 Add modules，安装 Windows Build Support (Mono)。装好这个模块后，Unity 才能切换到 Windows。
+2. 回到项目，把构建目标切换到 Windows。最快的方法是依次选择菜单 ChilloutVR CCK、Utilities、Switch Target Platform、PC Windows。你也可以用 CCK 控制面板中构建界面的构建目标按钮选择 Windows，或在 Unity 的 File 菜单中打开 Build Settings 进行设置。
+
+切换目标后，Unity 会重新导入一次项目。大项目可能要等一会儿。导入完成后，在 Linux 上的上传操作就和 Windows 上一样了。
+
+从 CCK 3.11 Preview 146 开始，CCK 修复了 Linux 上的 API 连接失败问题，可以正常上传。如果你用的是更早的 CCK，上传时没反应也没有报错，请更新 CCK。如果遇到构建问题，请查看[游戏日志](/logs/#the-unity-editor-log-cck-builds)中介绍的 Unity 编辑器日志。
+
+## 相关页面
+
+[游戏日志](/logs/)介绍了在 Proton 下去哪里找游戏日志，以及该留意哪些信息。

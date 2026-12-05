@@ -1,0 +1,85 @@
+---
+title: "CVR Data Store"
+description: "Inspectorissa täytettävä avain-arvovarasto, jonka peli lataa ajon aikana tyypitetyksi sanakirjaksi skriptien luettavaksi ja muokattavaksi."
+tags: [cck, components, data, scripting]
+source: "ABI.CCK.Components.CVRDataStore (Assembly-CSharp.dll)"
+sourceHash: "7f9fe35120ff"
+---
+
+`CVRDataStore` on luettelo nimetyistä ja tyypitetyistä arvoista, jotka asetat Inspectorissa. Voit tallentaa siihen lukuja, merkkijonoja, vektoreita, värejä, objektiviitteitä ja kaikkien näiden taulukoita. Ajon aikana peli muuntaa luettelon komponentin sanakirjaksi, jota skriptit voivat lukea ja muokata. Arvoja ei tallenneta pysyvästi eikä synkronoida.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Inspector
+
+Inspectorissa on Data Store Items -luettelo, jonka järjestystä voit muuttaa. Jokaisessa merkinnässä on seuraavat kentät.
+
+| Kenttä | Kuvaus |
+| --- | --- |
+| `key` | Arvon nimi. Uuden merkinnän nimi on aluksi `NewKey`. |
+| `type` | Jokin alla olevista tuetuista tyypeistä. |
+| `isArray` | Array-valinta. Kun valinta on pois käytöstä, merkinnässä on yksi arvo. Kun se on käytössä, merkinnässä on kyseisen tyypin taulukko. |
+| value | Arvo tai taulukon alkiot. Unity-objekteille valitsin tarjoaa GameObjectin tai jonkin sen komponenteista. |
+
+Muokattava luettelo on olemassa vain editorissa. Kun komponentti tarkistetaan, merkinnät pakataan sen serialisoituihin tietoihin. Kenttään `serializedBytes` tulee pakattu data ja kenttään `serializedUnityObjects` objektiviitteet.
+
+### Tuetut tyypit
+
+| Tyyppi | Yksittäinen arvo | Taulukko |
+|---------------|----------------|------------------|
+| `UnityObject` | `Object`       | `Object[]`       |
+| `String`      | `string`       | `string[]`       |
+| `Int`         | `int`          | `int[]`          |
+| `Float`       | `float`        | `float[]`        |
+| `Bool`        | `bool`         | `bool[]`         |
+| `Vector2`     | `Vector2`      | `Vector2[]`      |
+| `Vector2Int`  | `Vector2Int`   | `Vector2Int[]`   |
+| `Vector3`     | `Vector3`      | `Vector3[]`      |
+| `Vector3Int`  | `Vector3Int`   | `Vector3Int[]`   |
+| `Vector4`     | `Vector4`      | `Vector4[]`      |
+| `Quaternion`  | `Quaternion`   | `Quaternion[]`   |
+| `Rect`        | `Rect`         | `Rect[]`         |
+| `RectInt`     | `RectInt`      | `RectInt[]`      |
+| `Bounds`      | `Bounds`       | `Bounds[]`       |
+| `BoundsInt`   | `BoundsInt`    | `BoundsInt[]`    |
+| `Color`       | `Color`        | `Color[]`        |
+| `LayerMask`   | `LayerMask`    | `LayerMask[]`    |
+
+## Ajonaikainen rajapinta
+
+Kun komponentti purkaa serialisoinnin, pakatuista tiedoista muodostuu tyypitettyjen arvojen sanakirja. Voit käsitellä sitä seuraavilla julkisilla metodeilla.
+
+| Metodi | Kuvaus |
+| --- | --- |
+| `bool SetValue<T>(string key, T value)` | Lisää avaimen tai päivittää sen arvon, jos tallennettu tyyppi on täsmälleen `T`. Jos tyyppi poikkeaa, palauttaa `false`. |
+| `bool SetValueForce<T>(string key, T value)` | Asettaa avaimen arvon ja vaihtaa tarvittaessa myös tallennetun tyypin. |
+| `bool TryGetValue<T>(string key, out T value)` | Lukee arvon, jos avain on olemassa ja tyyppi täsmää. |
+| `bool HasKey(string key)` | Tarkistaa, onko avain olemassa. |
+| `bool HasKey<T>(string key)` | Tarkistaa, onko avain olemassa tyyppinä `T`. |
+| `bool RemoveKey(string key)` | Poistaa avaimen. |
+| `void Clear()` | Poistaa kaikki avaimet. |
+| `string[] GetAllKeys()` | Palauttaa kaikki nykyiset avaimet. |
+| `Type GetValueType(string key)` | Palauttaa avaimen tallennetun tyypin tai arvon `null`, jos avainta ei ole. |
+
+Tyypin on täsmättävä tarkalleen Unity-objekteja lukuun ottamatta. Tallennettu objekti kelpaa mille tahansa `UnityEngine.Object`-tyypille, joten voit lukea sen tarvitsemanasi tarkempana tyyppinä.
+
+```csharp
+if (store.TryGetValue("spawnHeight", out float height))
+    target.position += Vector3.up * height;
+
+store.SetValue("score", 10);      // creates an int key
+store.SetValue("score", 10f);     // false: stored type is int
+store.SetValueForce("score", 10f); // replaces it with a float
+```
+
+## Toiminta
+
+Arvot kuuluvat yhdelle komponentti-instanssille. Muutoksia ei välitetä verkossa, ja ne häviävät, kun sisältö poistetaan muistista.
+
+Sisällön kuvauskomponenteista pääset suoraan saman GameObjectin tietovarastoon. Komponenteilla [CVR Avatar](cvr-avatar), [CVR Spawnable](cvr-spawnable) ja [CVR World](cvr-world) (`CVRAvatar`, `CVRSpawnable` ja `CVRWorld`) on kullakin `DataStore`-ominaisuus, joka palauttaa saman GameObjectin `CVRDataStore`-komponentin tai arvon `null`, jos komponenttia ei ole.
+
+Pelissä on myös Luaa varten ylikuormitetut versiot metodeista `TryGetValue`, `SetValue`, `SetValueForce`, `GetValueType`, `HasKey`, `RemoveKey`, `GetAllKeys` ja `Clear`. Ne muuntavat arvoja Lua-tyyppien ja tallennettujen tyyppien välillä ja palauttavat Lua-taulukot Luan tauluina. Tässä koontiversiossa `CVRDataStore`-komponentin Lua-kääre tarjoaa kuitenkin vain komponentin vakiojäsenet, joten tarkista Lua-sidonnat ennen kuin käytät näitä metodeja.
+
+## Katso myös
+
+Jos tarvitset yhden liukuluvun, jota vuorovaikutteiset kohteet ja parametrivirrat voivat lukea ja kirjoittaa, katso [CVR Variable Buffer](cvr-variable-buffer). Luokat `ABI.CCK.Components.CVRDataStore` ja `ABI_RC.Core.Base.UGCDescriptor` ovat tiedostossa `Assembly-CSharp.dll` ja `CVRDataStoreEditor` tiedostossa `Assembly-CSharp-Editor.dll`.

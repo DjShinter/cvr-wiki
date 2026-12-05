@@ -1,0 +1,69 @@
+---
+title: "CVR Texture Property Parser"
+description: "レンダーテクスチャの 1 ピクセルからカラーチャンネルを読み取り、範囲を変換して別のコンポーネントのプロパティに書き込みます。"
+source: "ABI.CCK.Components.CVRTexturePropertyParser (Assembly-CSharp.dll)"
+sourceHash: "b05cec57e3b2"
+---
+
+CVR Texture Property Parser を使うと、レンダーテクスチャでコンポーネントの値を制御できます。ピクセルのカラーチャンネルを 1 つ読み取り、`0` から `1` までの値を指定した最小値と最大値の間に変換して、任意のコンポーネントの公開フィールドまたは公開プロパティに書き込みます。リスト内の各タスクには、読み取るピクセルと書き込み先を 1 つずつ指定します。
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+Add Component メニューの ChilloutVR/Texture Property Parser から追加できます。アバターとプロップでは、コンテンツフィルターで除去できる `Cameras` カテゴリーに属します。このため、閲覧側のプレイヤーの設定によっては、カメラと一緒に除去されます。
+
+## フィールド
+
+| 名前 | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `textureType` | `TextureType` | `LocalTexture` | `LocalTexture`（`0`）は `texture` を読み取ります。`GlobalTexture`（`1`）は `globalTextureName` で指定したグローバルテクスチャを読み取ります。 |
+| `texture` | `RenderTexture` | | `LocalTexture` で読み取るテクスチャです。 |
+| `globalTextureName` | `string` | 空 | グローバルテクスチャの名前です。たとえば [CVR Global Shader Updater](cvr-global-shader-updater) で設定した名前を指定できます。その名前がレンダーテクスチャを指している必要があります。 |
+| `tasks` | `List<CVRTexturePropertyParserTask>` | 空 | 読み取りと書き込みを指定するタスクのリストです。 |
+
+### タスクのフィールド
+
+| 名前 | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `x`、`y` | `int` | `0` | ピクセル座標です。`(0, 0)` は左下のピクセルです。 |
+| `channel` | `Channel` | `r` | `r`、`g`、`b`、`a` のいずれかです。 |
+| `minValue` | `float` | `0` | チャンネルの値が `0` のときに書き込む値です。 |
+| `maxValue` | `float` | `1` | チャンネルの値が `1` のときに書き込む値です。 |
+| `target` | `GameObject` | | 書き込み先のコンポーネントが付いている GameObject です。 |
+| `component` | `Component` | | 書き込み先のコンポーネントです。Inspector には `target` に付いているすべてのコンポーネントが表示されます。 |
+| `propertyName` | `string` | 空 | 書き込み先の公開フィールドまたは書き込み可能な公開プロパティです。 |
+| `typeIndex` | `int` | `0` | プロパティの型です。ゲームが `Start` で判定します。 |
+| `targetIndex` | `int` | `0` | ベクトルまたは色のどの成分に書き込むかを指定します。 |
+
+## 対応するプロパティの型
+
+書き込み前に、チャンネルの値を `0` から `1` に収めてから、`minValue` と `maxValue` の間の値に変換します。変換後の値には上下限が適用されないため、値の増減を反転させたいときは `minValue` を `maxValue` より大きくできます。
+
+| 型 | `targetIndex` | 書き込み時の動作 |
+| --- | --- | --- |
+| `float` | | 値をそのまま書き込みます。 |
+| `int` | | 値を `int` にキャストして書き込みます。 |
+| `bool` | | 値が `0.5` 以上なら `true` になります。 |
+| `Vector2` | `0` から `1` | X または Y に書き込みます。指定していない成分の値は変わりません。 |
+| `Vector3` | `0` から `2` | X、Y、Z のいずれかに書き込みます。 |
+| `Vector4` | `0` から `3` | X、Y、Z、W のいずれかに書き込みます。 |
+| `Color` | `0` から `3` | R、G、B、A のいずれかに書き込みます。 |
+
+:::tip[Animator parameters]
+Animator パラメーターを制御するには、タスクの書き込み先に [CVR Animator Driver](cvr-animator-driver) のパラメーターを指定してください。
+:::
+
+## 動作
+
+各タスクは `Start` で対象コンポーネントの `propertyName` を探します。公開インスタンスフィールドを先に探し、次に書き込み可能な公開プロパティを探します。コンポーネントが存在しない場合や、対象の GameObject またはコンポーネントがインスタンス化されていないプレハブに属する場合は、そのタスクを実行しません。
+
+読み取りはゲームのテクスチャ解析マネージャーが担当します。GPU からテクスチャを非同期で読み戻し（`AsyncGPUReadback`）、同じテクスチャを使うすべてのパーサーで 1 回の読み戻し結果を共有します。このため、テクスチャの変化が値に反映されるまでに 1 フレーム以上かかります。非同期の読み戻しに対応していない環境では、`ReadPixels` で同期的にコピーします。
+
+`GlobalTexture` モードでは、グローバルテクスチャが変わるたびにマネージャーが参照を取得し直します。実行時にテクスチャを切り替えるには、`SwapTexture(RenderTexture)` を呼び出してください。
+
+## 関連項目
+
+通常は [CVR Global Shader Updater](cvr-global-shader-updater) や [CVR Animator Driver](cvr-animator-driver) と組み合わせて使います。[CVR Global Material Property Updater](cvr-global-material-property-updater) も参照してください。
+
+## ソース
+
+`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRTexturePropertyParser`、`ABI.CCK.Components.CVRTexturePropertyParserTask`、`ABI_RC.Core.InteractionSystem.CVRTexturePropertyParserManager` が該当します。

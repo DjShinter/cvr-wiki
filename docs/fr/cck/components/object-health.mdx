@@ -1,0 +1,90 @@
+---
+title: "Object Health"
+description: "Donne à un GameObject des points de vie, une armure et un bouclier pour qu’il puisse subir les dégâts des composants Damage, avec régénération, réapparition et affichage des dégâts."
+tags: [cck, components, gameplay, combat]
+source: "ABI.CCK.Components.ObjectHealth (Assembly-CSharp.dll)"
+sourceHash: "178e2a1dfd68"
+---
+
+Object Health permet à n’importe quel objet de subir des dégâts, qu’il s’agisse d’une cible, d’une caisse ou d’un prop destructible. L’objet reçoit les dégâts des composants [Damage](damage), peut se régénérer et se retrouve hors combat quand ses points de vie tombent à zéro. Le champ Down Behavior détermine s’il est détruit, réapparaît après un délai ou réapparaît avec la manche.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+`ObjectHealth` hérite de la classe de base du CCK `Health` (`ABI.CCK.Scripts.Health`), que [Combat System](combat-system) utilise aussi pour les joueurs. Les champs de réserves, de régénération et d’interface ci-dessous proviennent tous de `Health`.
+
+## Points de vie, armure et bouclier
+
+| Nom | Valeur par défaut | Description |
+| --- | --- | --- |
+| `referenceID` | nouveau GUID | Généré dans `Reset()`. Au chargement, le jeu le remplace par un identifiant propre à l’instance. |
+| `healthBaseAmount` | `100` | Points de vie au démarrage et après réapparition. |
+| `healthMaxAmount` | `100` | Nombre maximal de points de vie. |
+| `healthRegenerationDelay` | `0` | Délai en secondes entre les derniers dégâts et le début de la régénération. |
+| `healthRegenerationRate` | `0` | Points de vie récupérés par seconde. `0` désactive la régénération. |
+| `healthRegenerationCap` | `0` | Seuil auquel la régénération s’arrête. |
+| `armorBaseAmount`, `armorMaxAmount` | `0` | Valeurs initiale et maximale de l’armure. |
+| `armorRegenerationDelay`, `armorRegenerationRate`, `armorRegenerationCap` | `0` | Régénération de l’armure. |
+| `shieldBaseAmount`, `shieldMaxAmount` | `0` | Valeurs initiale et maximale du bouclier. |
+| `shieldRegenerationDelay`, `shieldRegenerationRate`, `shieldRegenerationCap` | `0` | Régénération du bouclier. |
+
+Toutes ces valeurs sont de type `float`. La régénération fonctionne uniquement tant que l’objet n’est pas hors combat.
+
+## Affichage des dégâts (interface)
+
+Ajouté dans le CCK 4.0.2.
+
+| Nom | Type | Valeur par défaut | Description |
+| --- | --- | --- | --- |
+| `enableDamageNumbers` | `bool` | `false` | Affiche un nombre flottant au point d’impact chaque fois que des dégâts sont infligés. |
+| `customDamageNumbers` | `bool` | `false` | Crée un système de particules propre à l’objet pour afficher les dégâts avec la planche de chiffres et les couleurs ci-dessous. |
+| `damageNumberSheet` | `Texture2D` | aucune | Planche de sprites de chiffres. Le CCK fournit les exemples `numbers.png` et `numbers_alternative.png` dans `Assets/CVR.CCK/Assets/Textures/`. |
+| `damageColor` | `Color` | rouge | Couleur des dégâts. |
+| `healingColor` | `Color` | vert | Couleur des soins (dégâts négatifs). |
+
+## Comportement de l’objet hors combat
+
+| Nom | Type | Valeur par défaut | Description |
+| --- | --- | --- | --- |
+| `downBehavior` | `DownBehavior` | `Destroy` | Comportement quand les points de vie tombent à zéro. |
+| `respawnTime` | `float` | `10` | Délai en secondes avant la réapparition avec `RespawnAfterTime`. |
+| `respawnPoint` | `Transform` | aucun | Position que prend l’objet à sa réapparition. Si le champ est vide, il reste sur place. |
+| `connectedGameInstance` | `GameInstanceController` | aucun | Requis pour les options liées aux manches ou aux parties. |
+
+| `DownBehavior` | Effet |
+| --- | --- |
+| `Destroy` (0) | Détruit le GameObject à l’exécution de `Respawn()`. Dans ce mode, appelez vous-même `Respawn()`, par exemple depuis `downEvent`. |
+| `RespawnAfterTime` (1) | Fait réapparaître l’objet `respawnTime` secondes après sa mise hors combat. |
+| `RespawnOnRoundStart` (2) | Fait réapparaître l’objet quand le contrôleur associé lance une manche. |
+| `RespawnOnRoundEnd` (3) | Fait réapparaître l’objet en fin de manche. |
+| `RespawnOnGameStart` (4) | Fait réapparaître l’objet en début de partie. |
+| `RespawnOnGameEnd` (5) | Fait réapparaître l’objet en fin de partie. |
+| `Manual` (6) | Fait réapparaître l’objet uniquement quand vous appelez `Respawn()`. |
+
+:::note
+Quand l’objet est mis hors combat, le jeu enregistre cet état et déclenche `downEvent`. Le reste se passe dans `Respawn()`. La méthode rétablit les valeurs de base des points de vie, de l’armure et du bouclier. Elle détruit ensuite le GameObject avec `Destroy`, le déplace vers `respawnPoint` pour les options liées au délai, à la manche ou à la partie, ou le laisse sur place avec `Manual`. Enfin, elle déclenche `respawnEvent`.
+:::
+
+## Événements
+
+| Nom | Quand |
+| --- | --- |
+| `downEvent` | Les points de vie tombent à zéro. |
+| `respawnEvent` | L’objet a réapparu. |
+
+L’événement `damageReceivedEvent` de `Health` est masqué dans l’Inspector. Le jeu le déclenche chaque fois que l’objet reçoit des dégâts positifs. Les trois événements passent par les contrôles du filtre de contenu applicables aux UnityEvent.
+
+## Méthodes
+
+| Nom | Description |
+| --- | --- |
+| `Respawn()` | Fait réapparaître l’objet selon le comportement décrit ci-dessus. Appelez cette méthode depuis un [CVR Interactable](cvr-interactable) ou un UnityEvent. |
+
+## Notes
+
+Équipez l’objet d’un collider pour que `Damage` puisse le toucher par contact avec un collider de déclenchement ou par collision avec une particule. Le jeu répertorie aussi le `Collider` de l’objet pour que les rayons d’un [CVR Damage Raycaster](cvr-damage-raycaster) puissent le détecter.
+
+Les dégâts sont appliqués localement sur chaque client.
+
+## Voir aussi
+
+Les options de réapparition liées aux manches et aux parties nécessitent un [Game Instance Controller](game-instance-controller). Le code se trouve dans `ABI.CCK.Components.ObjectHealth` et `ABI.CCK.Scripts.Health`, dans `Assembly-CSharp.dll`.

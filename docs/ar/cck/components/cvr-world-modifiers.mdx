@@ -1,0 +1,39 @@
+---
+title: "CVR World Modifiers"
+description: "مكوّن قديم لتعديل إعدادات العالم يحتفظ به CCK للمشاهد القديمة، وهو مخفي من قائمة Add Component ولا تحمّله اللعبة."
+tags: [cck, components, world, legacy]
+source: "ABI.CCK.Components.CVRWorldModifiers (Assembly-CSharp.dll)"
+sourceHash: "9e7b6331c854"
+---
+
+كان CVR World Modifiers مكوّنًا لتغيير إعدادات مدى الصوت والحركة والأذونات في العالم. لا يزال CCK يضمّ الصنف حتى يتمكّن من قراءة بيانات المشاهد القديمة المحفوظة بالتسلسل. المكوّن مخفي من قائمة Add Component، ولا مقابل له في اللعبة وقت التشغيل. اضبط الخيارات المقابلة في [CVR World](cvr-world).
+
+<Badge text="Not whitelisted" variant="caution" />
+
+## الحقول
+
+| الاسم | النوع | القيمة الافتراضية | الوصف |
+| --- | --- | --- | --- |
+| `voiceCommsMinDistance` | `float` | `1.5` | المسافة التي يبدأ عندها خفوت الصوت. النطاق من 1 إلى 5. |
+| `voiceCommsMaxDistance` | `float` | `10` | المسافة التي ينتهي عندها خفوت الصوت. النطاق من 3 إلى 50. |
+| `baseMovementSpeed` | `float` | `2` | سرعة المشي الأساسية. |
+| `jumpHeight` | `float` | `1` | ارتفاع القفزة. |
+| `disableJumping` | `bool` | `false` | يعطّل القفز. |
+| `disableFlight` | `bool` | `false` | يعطّل الطيران. |
+| `disableTeleportRequests` | `bool` | `false` | يعطّل طلبات الانتقال الآني. |
+| `disableProps` | `bool` | `false` | يعطّل العناصر القابلة للاستدعاء. |
+| `newtonEnabled` | `bool` | `false` | يظهر تحت عنوان Newton Runtime. |
+| `autoRegisterFlavors` | `bool` | `false` | يظهر تحت عنوان Newton Runtime. |
+| `useGameObjectRegistry` | `bool` | `false` | يظهر تحت عنوان Newton Runtime. |
+
+## السلوك
+
+يحمل الصنف السمة `[AddComponentMenu("")]`، لذا لا يمكنك إضافته من القائمة في إصدارات CCK الحالية. لا تتضمّن ملفات اللعبة `CVRWorldModifiers`، ولا توجد له قاعدة في مرشّح المحتوى، لذا لا تُطبّق أي من هذه القيم داخل اللعبة.
+
+## صفحات ذات صلة
+
+راجع [CVR World](cvr-world) و[Gravity Zone](gravity-zone) و[Fluid Volume](fluid-volume).
+
+## المصدر
+
+المكوّن هو `ABI.CCK.Components.CVRWorldModifiers` في `Assembly-CSharp.dll`.

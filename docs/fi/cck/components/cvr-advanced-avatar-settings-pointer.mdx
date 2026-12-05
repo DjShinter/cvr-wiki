@@ -1,0 +1,32 @@
+---
+title: "CVR Advanced Avatar Settings Pointer"
+description: "Avatarin lisäasetusten laukaisimille tarkoitettu vanhanmallinen osoitin. Se on CVR Pointerin tyhjä aliluokka, joka on piilotettu Add Component -valikosta."
+source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsPointer (Assembly-CSharp.dll)"
+sourceHash: "3b32c18bc315"
+---
+
+Tämä vanhanmallinen osoitin on [CVR Pointer](cvr-pointer) -komponentin tyhjä aliluokka. Aiemmin lisäämäsi osoittimet toimivat edelleen. Komponentti on piilotettu Add Component -valikosta, joten käytä uudessa sisällössä suoraan CVR Pointeria.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Toiminta
+
+Sekä CCK:ssa että pelissä luokka ainoastaan perii luokan `CVRPointer`.
+
+```csharp
+public class CVRAdvancedAvatarSettingsPointer : CVRPointer
+```
+
+Kaikki kentät ja ajonaikainen toiminta tulevat siis [CVR Pointer](cvr-pointer) -komponentista. CCK:n versio lisää vain editorissa näkyvän gizmon. Se on osoittimen kohdalle piirretty pieni syaani pallo, jonka säde on `0.015`.
+
+:::note[Legacy]
+CCK piilottaa komponentin Add Component -valikosta (`[AddComponentMenu("/")]`), mutta ei merkitse sitä vanhentuneeksi. Aiemmin lisätyt osoittimet toimivat siis edelleen. Käytä uudessa sisällössä [CVR Pointer](cvr-pointer) -komponenttia.
+:::
+
+## Katso myös
+
+[CVR Pointer](cvr-pointer) ja [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
+
+## Lähdekoodi
+
+`ABI.CCK.Components.CVRAdvancedAvatarSettingsPointer` tiedostossa `Assembly-CSharp.dll`.

@@ -1,0 +1,44 @@
+---
+title: "CVR Pointer"
+description: "يحدّد مكوّن Transform ليعمل مؤشّر تفاعل يفعّل مشغّلات إعدادات الشخصية الافتراضية المتقدّمة ومشغّلات التبديل والكائنات التفاعلية والتلامس."
+source: "ABI.CCK.Components.CVRPointer (Assembly-CSharp.dll)"
+sourceHash: "9796a4c8069d"
+---
+
+يتيح CVR Pointer لكائن GameObject تفعيل المشغّلات. عيّن له نصًا في `type` وقيمة في `value`، فيستجيب أي مشغّل أو كائن تفاعلي يدرج هذا النوع عند دخول المؤشّر حيّزه أو بقائه فيه أو خروجه منه.
+
+<Badge text="مسموح به في الشخصيات الافتراضية والعناصر القابلة للاستدعاء والعوالم" variant="success" />
+
+يمكنك إضافة CVR Pointer واحد فقط إلى كل GameObject (`DisallowMultipleComponent`). يرسمه المحرر على هيئة كرة زرقاء صغيرة.
+
+## الحقول
+
+| الاسم | النوع | القيمة الافتراضية | الوصف |
+|---|---|---|---|
+| `type` | `string` | | تسمية تختارها بحرية. تحدّد المشغّلات أنواع المؤشّرات المسموح بها وتستجيب للمؤشّرات المطابقة فقط. |
+| `value` | `float` | `0` | القيمة التي يحملها المؤشّر وتستطيع المشغّلات ومستقبِلات التلامس قراءتها. يمكنك تغييرها بحركة، وتلتقط اللعبة تلك التغييرات. |
+
+## السلوك
+
+عند `Start` تحوّل اللعبة المؤشّر إلى مرسِل تلامس واحد أو أكثر (`PointerToContact.Create`). يحمل كل مرسِل وسم النوع `type` وقيمة `value` من المؤشّر.
+
+يتحدّد شكل المرسِل بحسب المكوّنات الأخرى على GameObject. إذا وجد Collider، أخذ المرسِل شكله وعُطّل Collider ما لم يكن هناك مكوّن آخر قد يحتاج إليه. وبدونه تستخدم اللعبة مرسِلًا نقطيًا صغيرًا. مع Particle System، تعمل الجسيمات كمؤشّر باستخدام مجموعة من مرسِلَين كرويين (نصف قطر كل منهما `0.5`). إذا كان المؤشّر ضمن [CVR Spawnable](cvr-spawnable)، يُربط مالكه بذلك العنصر القابل للاستدعاء.
+
+كلما تغيّرت `value` للمؤشّر، بفعل حركة مثلًا، تُرسَل القيمة الجديدة إلى مرسِلاته. تملأ اللعبة خاصيّتي وقت التشغيل `OwnerId` و`SourceContentType` عند إنشاء المؤشّر، فاتركهما للعبة.
+
+:::caution[MagicaCloth]
+تعرض لوحة Inspector في CCK خطأً إذا كان مكوّن MagicaCloth على GameObject الخاص بالمؤشّر أو على أحد أصوله، إذ قد يتعطّل سلوك المؤشّرات في هذه الحالة.
+:::
+
+## المكوّنات التي تستخدم المؤشّرات
+
+| المكوّن | طريقة استخدام المؤشّرات |
+|---|---|
+| [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) | يرشّح المؤشّرات بحسب الأنواع المسموح بها. |
+| [CVR Toggle State Trigger](cvr-toggle-state-trigger) | يرشّح المؤشّرات بالطريقة نفسها في تفاعلات التبديل. |
+| [CVR Spawnable Trigger](cvr-spawnable-trigger) | يرشّحها بالطريقة نفسها عند ضبط قيم مزامنة العنصر القابل للاستدعاء. |
+| [CVR Interactable](cvr-interactable) | يمكن حصر مشغّلات المؤشّرات في الأنواع المدرجة في قائمة `allowedPointer`. |
+
+## صفحات ذات صلة
+
+النوعان المعنيّان هما `ABI.CCK.Components.CVRPointer` و`NAK.Contacts.PointerToContact` في `Assembly-CSharp.dll`. راجع [CVR Interactable](cvr-interactable) و[CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) و[CVR Toggle State Trigger](cvr-toggle-state-trigger).

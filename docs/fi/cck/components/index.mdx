@@ -1,0 +1,157 @@
+---
+title: "Komponenttihakemisto"
+description: "Kaikki CCK 4.0.3:n CVR-komponentit käyttötarkoituksen mukaan sekä tieto sallituista sisältötyypeistä ja vanhentuneista komponenteista."
+tags: [cck, components, reference]
+sourceHash: "fa88a4dfb204"
+---
+
+Näissä taulukoissa ovat kaikki Content Creation Kitin (CCK 4.0.3) komponentit käyttötarkoituksen mukaan. Avaa komponentin linkki, kun tarvitset tarkemmat ohjeet. Sallittu-sarakkeen tiedot tulevat pelin sisältösuodattimesta. Kun sisältö latautuu, peli poistaa komponentit, joita kyseisessä sisältötyypissä ei sallita. Siksi komponentti voi toimia editorissa ja jäädä pelissä pois käytöstä.
+
+<Aside type="tip" title="Mistä kannattaa aloittaa?">
+Kun teet avatarin, maailman tai esineen ensimmäistä kertaa, aloita sen ydinkomponentista `CVRAvatar`, `CVRWorld` tai `CVRSpawnable`. Kukin niistä on pakollinen omalle sisältötyypilleen ja tuo mukanaan muut tarvittavat osat.
+</Aside>
+
+Sallittuja sisältötyyppejä ovat avatarit, paikallinen avatar (vain sillä hetkellä käyttämäsi avatar), esineet ja maailmat. Jos sarakkeessa lukee ”Ei sallittu”, peli poistaa komponentin ladatessaan sisällön. Merkintä ”Vain editorissa” tarkoittaa, että CCK poistaa komponentin koonnin aikana.
+
+## Ydinkomponentit
+
+| Komponentti | Sallittu | Käyttötarkoitus |
+|-----------|------------|---------|
+| [CVR Avatar](cvr-avatar) | Avatarin juuressa | Avatarin juuri määrittää näkymän ja äänen sijainnin, viseemit, silmien räpyttelyn ja avatarin lisäasetukset. |
+| [CVR World](cvr-world) | Maailmoissa | Maailman juuri määrittää aloituspisteet, palautuskorkeuden, vertailukameran ja maailman säännöt. |
+| [CVR Spawnable](cvr-spawnable) | Esineen juuressa, Maailmoissa | Esineen juuri määrittää synkronointiarvot, lapsisynkronoinnin Transformit ja verkkotoiminnan. |
+| [CVR Asset Info](cvr-asset-info) | Avatareissa, Esineissä, Maailmoissa | GUID-tunniste, joka yhdistää lähetetyn sisällön sitä vastaavaan tietueeseen. CCK merkitsee komponentin vanhentuneeksi, mutta se on edelleen pakollinen. |
+| [CVR Data Store](data-store) | Avatareissa, Esineissä, Maailmoissa | Tyypitetyt avain-arvoparit, jotka asetat Inspectorissa ja luet ajon aikana. |
+| [CVR Builder Spawnable](cvr-builder-spawnable) | Ei sallittu | Rakennustilaan tarkoitettu vanhentunut maailmaan tuotava esine. |
+| [CVR World Modifiers](cvr-world-modifiers) | Ei sallittu | Vanha piilotettu komponentti, jonka peli jättää lataamatta. |
+
+## Vuorovaikutus
+
+| Komponentti | Sallittu | Käyttötarkoitus |
+|-----------|------------|---------|
+| [CVR Pointer](cvr-pointer) | Avatareissa, Esineissä, Maailmoissa | Osoitin laukaisimien, vuorovaikutteisten kohteiden ja kontaktien käyttöön. |
+| [CVR Interactable](cvr-interactable) | Esineissä, Maailmoissa | Käynnistää toimintoja esimerkiksi tarttumisesta, törmäyksestä, osoittimen kohdistuksesta, syötteestä tai ajastimesta. |
+| [CVR Pickup Object](cvr-pickup-object) | Esineissä, Maailmoissa | Tekee objektista tartuttavan ja määrittää otetyypit, varkaussuojan ja kiinnityksen. |
+| [CVR Attachment](cvr-attachment) | Esineissä, Maailmoissa | Kiinnittää objektin luuhun, seurantalaitteeseen tai kiinnityspisteeseen. |
+| [CVR Snapping Point](cvr-snapping-point) | Paikallisessa avatarissa, Esineissä, Maailmoissa | Piste, johon tartuttavat esineet ja kiinnitettävät objektit napsahtavat. |
+| [CVR Content Placard](cvr-content-placard) | Maailmoissa | Maailmaan sijoitettava sisältökortti avatarille, esineelle, maailmalle, ryhmälle tai profiilille. Lisätty versiossa 4.0.2. |
+| [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) | Maailmoissa | Vanhentunut. Käytä CVR Content Placard -komponenttia. |
+| [Spawnable Pickup Marker](spawnable-pickup-marker) | Maailmoissa | Vanhentunut. Käytä CVR Content Placard -komponenttia. |
+| [CVR Portal Marker](cvr-portal-marker) | Maailmoissa | Luo portaalin GUID-tunnisteen osoittamaan maailmaan. |
+| [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) | Esineissä, Maailmoissa | Määrittää, avautuuko CVR:n näppäimistö syötekenttää varten. |
+| [CVR Canvas Wrapper](cvr-canvas-wrapper) | Esineissä, Maailmoissa | Määrittää maailmakoordinaatistossa olevan Canvas-käyttöliittymän vuorovaikutusetäisyyden ja törmäyttimen. |
+
+## Animaatio ja tila
+
+| Komponentti | Sallittu | Käyttötarkoitus |
+|-----------|------------|---------|
+| [CVR Animator Driver](cvr-animator-driver) | Avatareissa, Esineissä, Maailmoissa | Kirjoittaa enintään 16 Animator-parametria animoiduista paikoista. |
+| [CVR Parameter Stream](cvr-parameter-stream) | Paikallisessa avatarissa, Esineissä, Maailmoissa | Välittää pelin tilan Animator-parametreihin, mukautettuihin liukulukuihin tai muuttujapuskureihin. |
+| [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) | Paikallisessa avatarissa | Muuttaa avatarin parametreja, kun osoitin saapuu alueelle, pysyy siellä tai poistuu. |
+| [CVR Spawnable Trigger](cvr-spawnable-trigger) | Esineissä, Maailmoissa | Muuttaa esineen synkronointiarvoa laukaisutapahtumissa. |
+| [CVR Toggle State Trigger](cvr-toggle-state-trigger) | Paikallisessa avatarissa | Vaihtaa avatarin vaihtovalinnan tilan, kun osoitin saapuu alueelle. |
+| [CVR Advanced Avatar Settings Pointer](cvr-advanced-avatar-settings-pointer) | Avatareissa, Esineissä, Maailmoissa | CVR Pointerin vanha piilotettu aliluokka. |
+| [CVR Toggle State Pointer](cvr-toggle-state-pointer) | Avatareissa, Esineissä, Maailmoissa | CVR Pointerin vanha piilotettu aliluokka. |
+| [CVR Advanced Avatar Settings Trigger Helper](cvr-advanced-avatar-settings-trigger-helper) | Ei sallittu | Vanhentunut tyhjä apukomponentti. |
+| [CVR Action](cvr-action) | Ei sallittu | Vanhentunut komponentti, jonka toimintaa ei koskaan toteutettu. |
+| [CVR Translatable](cvr-translatable) | Ei sallittu | Vaihtaa tekstin, äänen tai objektit kielen mukaan. Peli poistaa komponentin ladatessaan sisällön. |
+| [CVR Timeline Sync](cvr-timeline-sync) | Ei sallittu | Vanha tyhjä komponentti. |
+
+## Skriptaus
+
+| Komponentti | Sallittu | Käyttötarkoitus |
+|-----------|------------|---------|
+| [CVR Lua Client Behaviour](cvr-lua-client-behaviour) | Avatareissa, Esineissä, Maailmoissa | Suorittaa Lua-skriptin peliasiakkaassa. |
+| [CVR Variable Buffer](cvr-variable-buffer) | Maailmoissa | Yksi liukuluku, jota vuorovaikutteiset komponentit, parametrivirrat ja skriptit voivat käyttää yhdessä. |
+
+## Ääni
+
+| Komponentti | Sallittu | Käyttötarkoitus |
+|-----------|------------|---------|
+| [CVR Audio Driver](cvr-audio-driver) | Avatareissa, Esineissä, Maailmoissa | Vaihtaa yhden AudioSource-komponentin äänileikettä. |
+| [CVR Audio Material Parser](cvr-audio-material-parser) | Maailmoissa | Kirjoittaa äänen taajuusspektrin tai ulostulon tiedot varjostimen parametreihin. |
+| [CVR Particle Sound](cvr-particle-sound) | Avatareissa, Esineissä, Maailmoissa | Toistaa äänileikkeitä, kun hiukkasia syntyy tai häviää. |
+
+## Renderöinti ja materiaalit
+
+| Komponentti | Sallittu | Käyttötarkoitus |
+|-----------|------------|---------|
+| [CVR Render Controller](cvr-render-controller) | Avatareissa, Esineissä | Suorittaa tekstuureja piirtävät komponentit ja materiaalitietojen tarjoajat järjestyksessä joka ruudulla. |
+| [CVR Material Data Provider](cvr-material-data-provider) | Avatareissa, Esineissä | Välittää varjostimille matriiseja, verkkopuskureita tai renderöintitekstuureja. |
+| [CVR Blitter](cvr-blitter) | Avatareissa, Esineissä, Maailmoissa | Piirtää tekstuurin materiaalin kautta joka ruudulla. Tukee useita renderöintikohteita. |
+| [CVR Blitter Controller](cvr-blitter-controller) | Avatareissa, Esineissä, Maailmoissa | Määrittää tekstuureja piirtävien komponenttien suoritusjärjestyksen. |
+| [CVR Material Driver](cvr-material-driver) | Avatareissa, Esineissä, Maailmoissa | Asettaa materiaalin ominaisuudet animoitavista paikoista. |
+| [CVR Material Updater](cvr-material-updater) | Avatareissa, Esineissä, Maailmoissa | Kirjoittaa nopeuden ja kulmanopeuden renderöijän materiaaliin. |
+| [CVR Global Material Property Updater](cvr-global-material-property-updater) | Esineissä, Maailmoissa | Kirjoittaa ominaisuuden jaettuun materiaaliresurssiin. |
+| [CVR Global Shader Updater](cvr-global-shader-updater) | Maailmoissa | Asettaa globaalit varjostinvektorit ja renderöintitekstuurin. |
+| [CVR Texture Property Parser](cvr-texture-property-parser) | Avatareissa, Esineissä, Maailmoissa | Lukee pikselin kanavan arvon ja kirjoittaa sen komponentin ominaisuuteen. |
+| [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) | Avatareissa, Esineissä, Maailmoissa | Päivittää CustomRenderTexture-tekstuurin joka ruudulla. |
+| [CVR GI Material Updater](cvr-gi-material-updater) | Maailmoissa | Päivittää emissiota käyttävien renderöijien reaaliaikaisen globaalin valaistuksen. |
+| [CVR Skybox Manipulator](cvr-skybox-manipulator) | Avatareissa, Esineissä, Maailmoissa | Määrittää kameralle oman skyboxin materiaalin, verkon ja origon. |
+| [CVR Mirror](cvr-mirror) | Maailmoissa | Peili, jonka resoluutiota, tasoja ja karsintaa voit säätää. |
+| [CVR LTCGI Adapter](cvr-ltcgi-adapter) | Maailmoissa | Kytkee LTCGI:n osaksi maailmaa. |
+| [CVR Line Renderer Helper](cvr-line-renderer-helper) | Avatareissa, Esineissä, Maailmoissa | Asettaa LineRendererin pisteet Transformien perusteella. |
+| [CVR Distance LOD](cvr-distance-lod) | Maailmoissa | Ottaa objekteja käyttöön tai poistaa niitä käytöstä paikallisen pelaajan etäisyyden perusteella. |
+| [CVR Camera Helper](cvr-camera-helper) | Avatareissa, Esineissä, Maailmoissa | Ottaa kameralla kuvakaappauksia käyttäen korvaavia varjostimia. |
+| [Player Material Parser](player-material-parser) | Avatareissa, Esineissä, Maailmoissa | Vanhentunut. Pelaajien sijainnit ovat nykyään globaaleja varjostintaulukoita. |
+
+## Fysiikka ja alueet
+
+| Komponentti | Sallittu | Käyttötarkoitus |
+|-----------|------------|---------|
+| [Physics Influencer](physics-influencer) | Esineissä, Maailmoissa | Saa Rigidbody-objektin reagoimaan painovoima- ja nestealueisiin. |
+| [Gravity Zone](gravity-zone) | Esineissä, Maailmoissa | Muotoiltavat painovoimakentät pelaajille ja fysiikkaobjekteille. |
+| [Fluid Volume](fluid-volume) | Esineissä, Maailmoissa | Nestealue, jonka tiheys ja virtaus vaikuttavat nosteeseen ja uimiseen. |
+| [Force Applicator](force-applicator) | Esineissä, Maailmoissa | Kohdistaa Rigidbody-objektiin jatkuvan voiman. Voiman voi rajata nesteeseen uponneeseen objektiin. |
+| [CVR Shared Physics Controller](cvr-shared-physics-controller) | Esineissä, Maailmoissa | Yhteensovittaa Rigidbody-objektin tilan, kun objekti on kädessä, kiinnitetty tai synkronoitu. |
+| [CVR Distance Constrain](cvr-distance-constrain) | Avatareissa, Esineissä, Maailmoissa | Pitää objektin määrätyllä etäisyysvälillä kohteesta. |
+| [CVR Haptic Zone](cvr-haptic-zone) | Maailmoissa | Laukaisualue, joka ohjaa rintakehän haptiikkaa. |
+| [CVR Haptic Area Chest](cvr-haptic-area-chest) | Paikallisessa avatarissa, Maailmoissa | 40 haptiikkapisteen rintakehäalue bHaptics TactSuit X40 -liiville. |
+| [FPR Exclusion](fpr-exclusion) | Paikallisessa avatarissa | Näyttää tai piilottaa luuketjuja ensimmäisen persoonan näkymässäsi. |
+
+## IK, liikkuminen ja ajoneuvot
+
+| Komponentti | Sallittu | Käyttötarkoitus |
+|-----------|------------|---------|
+| [CVR IK Angle Limit](cvr-ik-angle-limit) | Esineissä | IK-luun kallistus- ja kiertoraja. |
+| [CVR IK Hinge Limit](cvr-ik-hinge-limit) | Esineissä | IK-luun liikeraja yhdellä akselilla. |
+| [CVR Leg](cvr-leg) | Avatareissa, Esineissä, Maailmoissa | Proseduraalinen kävelyjalka, joka etsii askelpaikat sädetesteillä. |
+| [CVR Movement Driver](cvr-movement-driver) | Esineissä | Liikuttaa Rigidbody-objektia jalallisena olentona tai ajoneuvona. |
+| [CVR Movement Parent](cvr-movement-parent) | Avatareissa, Esineissä, Maailmoissa | Liikkuva alusta, jonka mukana pelaaja liikkuu. |
+| [CVR Nav Controller](cvr-nav-controller) | Esineissä, Maailmoissa | Ohjaa NavMeshAgentia kohteiden kautta tai partioreittiä pitkin. |
+| [CVR Wheel Controller](cvr-wheel-controller) | Esineissä, Maailmoissa | Ohjaa yhtä WheelCollider-komponenttia ja pyörän ulkoasua. |
+| [CVR Wheel Hub Controller](cvr-wheel-hub-controller) | Esineissä, Maailmoissa | Muuntaa ajoneuvon syötteen pyörien vääntömomentiksi, jarrutukseksi ja ohjaukseksi. |
+
+## Verkko ja media
+
+| Komponentti | Sallittu | Käyttötarkoitus |
+|-----------|------------|---------|
+| [CVR Object Sync](cvr-object-sync) | Maailmoissa | Synkronoi maailman objektin Transformin ja tiedon siitä, pidetäänkö objektia kädessä. |
+| [CVR Video Player](cvr-video-player) | Esineissä, Maailmoissa | Verkossa synkronoitu videosoitin, jossa on soittolistoja ja tapahtumia. |
+| [CVR Face Tracking](cvr-face-tracking) | Avatareissa, Esineissä, Maailmoissa | Ohjaa blendshapeja kasvonseurantalaitteen tiedoilla. |
+
+## Pelimekaniikka
+
+| Komponentti | Sallittu | Käyttötarkoitus |
+|-----------|------------|---------|
+| [Game Instance Controller](game-instance-controller) | Maailmoissa | Joukkuepelitilat, joissa on aloitusajastimet, kierrokset ja päättymisehdot. |
+| [Score Board Controller](score-board-controller) | Maailmoissa | Näyttää pelin tilan käyttöliittymän tekstikentissä. |
+| [Combat System](combat-system) | Maailmoissa | Pelaajien terveys, panssari, suojakilpi, henkiin palaaminen ja vahinkoluvut. |
+| [Object Health](object-health) | Esineissä, Maailmoissa | Objektien terveys, panssari ja suojakilpi. |
+| [Damage](damage) | Esineissä, Maailmoissa | Tuottaa vahinkoa törmäyttimillä tai hiukkasilla. |
+| [CVR Damage Raycaster](cvr-damage-raycaster) | Esineissä, Maailmoissa | Yksi vahinkoa tekevä säde kutakin luotua hiukkasta kohti. |
+| [Gun Controller](gun-controller) | Maailmoissa | Ampuma-ase, jossa on lipas ja tulitiloja. |
+| [Control Point](control-point) | Maailmoissa | Valtauspisteen asetukset. Pelin logiikka ei vielä käytä niitä. |
+
+## Vanhat ja vain editorissa käytettävät komponentit
+
+| Komponentti | Sallittu | Käyttötarkoitus |
+|-----------|------------|---------|
+| [CCK Build Action](build-action) | Vain editorissa | Muokkaa skeneä koonnin aikana kohdealustan mukaan. |
+| [CVR Description](cvr-description) | Vain editorissa | Inspectorissa näkyvä huomautus, jossa on kuvake ja linkki. |
+| [CVR Object Library](cvr-object-library) | Ei sallittu | Vanha piilotettu objektiluettelo. |
+| [CVR Warp Point](cvr-warp-point) | Ei sallittu | Vanha piilotettu siirtymispiste. |
+
+## Lähdekoodi
+
+Sallittujen luettelo perustuu tyyppiin `ABI_RC.Core.Util.ContentFiltering.ContentProfiles` tiedostossa `Assembly-CSharp.dll`. Tieto vanhentumisesta tulee attribuutista `CVRComponent`, jonka tyyppi on `ABI.CCK.Components.CVRComponentAttribute` tiedostossa `Assembly-CSharp.dll`.

@@ -1,0 +1,54 @@
+---
+title: "Player Material Parser"
+description: "曾用于将玩家位置写入材质的组件，现已弃用。游戏现在通过全局着色器数组提供玩家位置。"
+tags: [cck, components, rendering, deprecated]
+source: "ABI.CCK.Components.PlayerMaterialParser (Assembly-CSharp.dll)"
+sourceHash: "fe4aaff44643"
+---
+
+Player Material Parser 已弃用，在游戏中已无作用。CCK 中的类仍保留目标材质和属性名称，游戏端的 `PlayerMaterialParser` 则只剩一个空类。现在，着色器通过全局着色器属性读取玩家位置。
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+
+## 字段（CCK）
+
+| 名称 | 类型 | 默认值 |
+| --- | --- | --- |
+| `targetMaterial` | `Material` | |
+| `playerRootPositions` | `string` | `_PlayerRootPositions` |
+| `playerHipPositions` | `string` | `_PlayerHipPositions` |
+| `playerHeadPositions` | `string` | `_PlayerHeadPositions` |
+| `playerLeftHandPositions` | `string` | `_PlayerLeftHandPositions` |
+| `playerRightHandPositions` | `string` | `_PlayerRightHandPositions` |
+| `playerChestPositions` | `string` | `_PlayerChestPositions` |
+| `playerLeftFootPositions` | `string` | `_PlayerLeftFootPositions` |
+| `playerRightFootPositions` | `string` | `_PlayerRightFootPositions` |
+
+## 运行行为
+
+CCK 用 `[CVRComponent(ComponentStatus.Deprecated)]` 将该类标为已弃用，并用 `[AddComponentMenu("/")]` 将它从菜单中隐藏。游戏端的类没有字段，也没有运行逻辑。它仍在内容白名单中，以便旧内容正常加载。
+
+## 替代方式
+
+游戏现在设置以下全局 `Vector4` 数组，每个数组有 255 项，任何着色器都可以读取。
+
+```hlsl
+float4 _CVR_PlayerRootPositions[255];
+float4 _CVR_PlayerHipPositions[255];
+float4 _CVR_PlayerHeadPositions[255];
+float4 _CVR_PlayerLeftHandPositions[255];
+float4 _CVR_PlayerRightHandPositions[255];
+float4 _CVR_PlayerChestPositions[255];
+float4 _CVR_PlayerLeftFootPositions[255];
+float4 _CVR_PlayerRightFootPositions[255];
+```
+
+如果你在迁移旧着色器，记得加上 `_CVR_` 前缀，旧的默认属性名没有这个前缀。
+
+:::note[Coming in public-nightly]
+从构建版本 27075534（2026-12-02）开始，远端玩家不再提供实际的骨骼位置。胸部、手和脚的 XYZ 分量均为零，手部条目的 `w` 分量仍保留手势值。对于正常显示的远端角色，头部位置从根节点出发，沿根节点自身的向上轴移动网络同步的眼睛高度。髋部位置取自网络同步的姿态，与渲染时使用的髋部骨骼无关。被游戏禁用的远端角色只保留根节点的位置，头部和髋部也会归零。因此，着色器读取远端角色的肢体位置时会得到坐标原点。
+:::
+
+## 源码
+
+相关类型为 `ABI.CCK.Components.PlayerMaterialParser` 和 `ABI_RC.Systems.PlayerParser.BetterPlayerShaderPositionsProvider`，均位于 `Assembly-CSharp.dll` 中。

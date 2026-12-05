@@ -1,0 +1,33 @@
+---
+title: "Control Point"
+description: "Game Instance Controller にスコアを渡すための占領地点の設定です。現在のゲームビルドには、この設定を使う処理がありません。"
+source: "ABI.CCK.Components.ControlPoint (Assembly-CSharp.dll)"
+sourceHash: "354892348e24"
+---
+
+Control Point は、[Game Instance Controller](game-instance-controller) に属する占領地点の設定を保持します。現在のゲームビルドでは値を保存するだけで、その値を読み取って占領を処理する仕組みはありません。
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+:::caution
+CCK とゲームのどちらでも、このクラスにあるのは設定用のフィールドと、`referenceID` を生成する `Reset()` だけです。ゲーム内でこのクラスが参照されるのはコンテンツフィルターの許可リストと Lua の型リストだけで、現在のビルドには占領や得点の処理がありません。
+:::
+
+## フィールド
+
+| 名前 | 型 | 既定値 | 説明 |
+|------|------|---------|-------------|
+| `gameInstanceController` | `GameInstanceController` | なし | 占領と得点のイベントを受け取る想定のコントローラーです。 |
+| `referenceID` | `string` | `Reset()` 時に生成する GUID | 各クライアント間で同じ地点を識別するための ID です。編集しないでください。 |
+| `captureTime` | `float` | `10` | 1 人のプレイヤーが占領するために範囲内にとどまる秒数です。 |
+| `captureBonusForMultiplePeople` | `bool` | `false` | 範囲内に複数のプレイヤーがいるときに、占領時間を短縮するための設定です。 |
+| `recaptureDelay` | `float` | `30` | 占領後、再び占領できるようになるまでの秒数です。 |
+| `scorePerSecond` | `int` | `1` | 地点を確保しているチームが 1 秒ごとに得るスコアです。 |
+
+## 関連項目
+
+[Game Instance Controller](game-instance-controller)、[Combat System](combat-system)、[Score Board Controller](score-board-controller) を参照してください。
+
+## ソース
+
+`Assembly-CSharp.dll` の `ABI.CCK.Components.ControlPoint` です。

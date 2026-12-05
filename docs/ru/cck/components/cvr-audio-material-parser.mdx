@@ -1,0 +1,44 @@
+---
+title: "CVR Audio Material Parser"
+description: "Передаёт выходной сигнал или спектр AudioSource в параметры шейдера, чтобы изображение в мире реагировало на звук."
+source: "ABI.CCK.Components.CVRAudioMaterialParser (Assembly-CSharp.dll)"
+sourceHash: "4ac45ad5f268"
+---
+
+Используйте CVR Audio Material Parser, если хотите, чтобы визуальные эффекты в мире реагировали на музыку или звук видеопроигрывателя. Каждый кадр компонент записывает отсчёты выходного сигнала или спектра AudioSource в массивы чисел с плавающей точкой на материале. Громкость, расстояние, высоту тона, уровень эффекта Доплера и степень пространственного звучания он передаёт отдельными числами с плавающей точкой.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Поля
+
+| Поле | Тип | По умолчанию | Описание |
+|------|------|---------|-------------|
+| `useSeparateAudioSources` | `bool` | `false` | Если выключено, читает оба канала из `sourceAudio`. Если включено, читает канал 0 из каждого источника, `sourceAudioL` и `sourceAudioR`. |
+| `sourceAudio` | `AudioSource` | | Источник звука при выключенном `useSeparateAudioSources`. |
+| `sourceAudioL` / `sourceAudioR` | `AudioSource` | | Источники левого и правого каналов при включённом `useSeparateAudioSources`. |
+| `audioDataType` | `AudioDataType` | `OutputData` | В режиме `OutputData` (0) используется `GetOutputData`. В режиме `SpectrumData` (1) используется `GetSpectrumData` с прямоугольным окном БПФ. |
+| `processingMaterial` | `Material` | | Материал, в который записываются значения. |
+| `fragmentSize` | `int` | `1024` | Длина каждого массива чисел с плавающей точкой, передаваемого шейдеру. |
+| `fragmentParameterNameL1`..`L4` | `string` | `_leftSamples1`..`4` | Имена массивов левого канала. |
+| `fragmentParameterNameR1`..`R4` | `string` | `_rightSamples1`..`4` | Имена массивов правого канала. |
+| `volumeParameterName` | `string` | `_volume` | Громкость источника. |
+| `distanceParameterName` | `string` | `_distance` | Расстояние от точки вращения локального игрока до источника. |
+| `pitchParameterName` | `string` | `_pitch` | Высота тона источника. |
+| `dopplerParameterName` | `string` | `_doppler` | Уровень эффекта Доплера для источника. |
+| `spatialParameterName` | `string` | `_spatial` | Степень пространственного звучания источника. |
+
+В CCK имена параметров левого канала по умолчанию начинаются со строчной буквы (`_leftSamples1`). В игровом классе значение по умолчанию начинается с заглавной (`_LeftSamples1`), но при загрузке игра берёт значение, сохранённое CCK. Компонент пропускает параметры, имена которых вы оставили пустыми.
+
+## Поведение
+
+Каждый кадр игра считывает по 4096 значений на канал и делит их на четыре последовательных массива по `fragmentSize` чисел с плавающей точкой (`L1`..`L4`, `R1`..`R4`). Следите, чтобы `fragmentSize * 4` не превышало 4096. Значение по умолчанию `1024` задействует весь буфер.
+
+Если для каналов заданы отдельные источники звука, компонент усредняет их скалярные параметры и измеряет расстояние до середины между источниками. Пока хотя бы один нужный источник не назначен, обновления приостанавливаются.
+
+## См. также
+
+См. [CVR Audio Driver](cvr-audio-driver), [CVR Material Driver](cvr-material-driver) и [CVR Video Player](cvr-video-player).
+
+## Исходный код
+
+`ABI.CCK.Components.CVRAudioMaterialParser` в `Assembly-CSharp.dll`.

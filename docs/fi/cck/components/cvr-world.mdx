@@ -1,0 +1,110 @@
+---
+title: "CVR World"
+description: "Jokaisen julkaistavan maailman pääkomponentti, jossa määrität aloituspisteet, palautuskorkeuden, vertailukameran sekä halutessasi säännöt, liikkumisen, painovoiman ja törmäykset."
+tags: [cck, components, world]
+source: "ABI.CCK.Components.CVRWorld (Assembly-CSharp.dll)"
+sourceHash: "6731adc1e799"
+---
+
+Jokainen maailma tarvitsee tasan yhden `CVRWorld`-komponentin. Se määrää, mistä pelaajat aloittavat, minne heidät palautetaan ja mitä kamera-asetuksia he käyttävät. Kun otat käyttöön Use Advanced Settings -valinnan, voit määrittää myös maailman säännöt, liikkumisasetukset, painovoiman ja tasojen törmäysmatriisin.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+Kun muokkaat komponenttia, se lisää samaan GameObjectiin World-tyyppisen [CVR Asset Info](cvr-asset-info) -komponentin, jota peli myös tarvitsee. `CVRWorld` alustetaan ennen muita skriptejä, koska sen suoritusjärjestys on `int.MinValue`. Jos skenessä on toinenkin, peli tuhoaa ylimääräisen komponentin.
+
+## Yleiset asetukset
+
+| Nimi | Tyyppi | Oletus (CCK) | Kuvaus |
+| --- | --- | --- | --- |
+| `referenceCamera` | `GameObject` | ei mitään | Kamera, jonka asetukset ja Steam Audio -kuuntelukomponentit kopioidaan pelaajien kameroihin. Jos kameraa ei ole määritetty, käytetään kameran oletusarvoja. |
+| `spawns` | `GameObject[]` | tyhjä | Aloituspisteiden sijainnit ja kierrot. Tyhjät merkinnät poistetaan latauksessa. Jos pisteitä ei ole, sijainti ja kierto otetaan `CVRWorld`-objektista. |
+| `spawnRule` | `SpawnRule` | `Random` | `Sequential` (1) tai `Random` (2). |
+| `spawnRadius` | `float` | `0.5` | Satunnainen siirtymä aloituspisteen ympärillä. Komponenttia lisättäessä arvoksi asetetaan `0.5`. Pienin sallittu arvo on 0. |
+| `respawnHeightY` | `int` | `-25` | Tämän Y-koordinaatin alapuolelle putoavat pelaajat palautetaan (katso alta). |
+| `objectRespawnBehaviour` | `RespawnBehaviour` | `Respawn` | Tarkoitettu palautuskorkeuden alapuolelle joutuville objekteille. Vaihtoehdot ovat `Respawn` (1) ja `Destroy` (2). Nykyinen pelin koontiversio ei lue kenttää. |
+
+Editorissa on myös `portalReferenceTransform`, jota käytetään vain portaalin esikatseluun editorissa. Jos kenttä on tyhjä, esikatselu käyttää ensimmäistä aloituspistettä tai viime kädessä maailmaobjektia.
+
+:::note
+Pelin omassa luokassa kenttien alkuarvot ovat `-100` ja `Destroy`. Niillä on merkitystä vain, jos sisältö on luotu serialisoimatta näitä kenttiä. Nykyisellä CCK:lla koottu sisältö käyttää yllä olevia arvoja.
+:::
+
+Pelaajaohjain käyttää kahta rajaa ja valitsee niistä alemman. Ensimmäinen on `respawnHeightY`, toinen on metri alimman aloituspisteen alapuolella. Jos aloituspisteitä ei ole, toinen raja on metrin kohdan `y = 0` alapuolella. Sijoita aloituspisteet hieman maanpinnan yläpuolelle.
+
+## Lisäasetukset maailman säännöille
+
+Nämä asetukset ovat voimassa, kun `useAdvancedSettings` on käytössä. Muuten peli käyttää oletuksia, jotka sallivat lentämisen, esineet, portaalit ja nimikyltit sekä käyttävät oletusarvoista korostusprofiilia ja törmäysmatriisia.
+
+| Nimi | Tyyppi | Oletus | Kuvaus |
+| --- | --- | --- | --- |
+| `useAdvancedSettings` | `bool` | `false` | Ottaa lisäasetukset käyttöön. |
+| `allowSpawnables` | `bool` | `true` | Pelaajat voivat tuoda esineitä maailmaan. |
+| `allowPortals` | `bool` | `true` | Pelaajat voivat asettaa portaaleja. |
+| `allowFlying` | `bool` | `true` | Pelaajat voivat lentää. Kun valinta on pois käytöstä, lentävät pelaajat palautetaan maahan. |
+| `showNamePlates` | `bool` | `true` | Näyttää pelaajien nimikyltit. |
+| `enableZoom` | `bool` | `true` | Zoomaus työpöytätilassa. Pätee myös ilman lisäasetuksia. |
+| `enableDepthNormals` | `bool` | `false` | Tarkoitettu syvyysnormaalien renderöintiin varjostimia varten. Nykyinen pelin koontiversio ei lue kenttää. |
+| `allowExtremeFarClippingPlane` | `bool` | `false` | Kopioi vertailukameran kauemman leikkaustason tavallista ylärajaa soveltamatta. Kentän aiempi nimi oli `allowCustomFarClippingPlane`. |
+| `highlightProfile` | `HighlightProfile` | ei mitään | Highlight Plus -profiili, joka määrää, miten vuorovaikutteisten kohteiden ääriviivat korostetaan. Kenttä näkyy vain, jos Highlight Plus -lisäosa on asennettu. Jos profiilia ei ole asetettu, käytetään oletusprofiilia. |
+
+Pelaajat näkevät pelivalikossa voimassa olevat säännöt, kuten lentämisen, esineiden, portaalien, nimikylttien ja zoomauksen kiellot sekä tiedon muuttuneesta fysiikasta.
+
+`enableBuilder` serialisoidaan edelleen, vaikka se on piilotettu ja vailla käyttöä. Vanha `fov`-kenttä on poistettu, sillä näkökenttä kuuluu nyt pelaajan esteettömyysasetuksiin.
+
+## Lisäasetukset liikkumiselle ja painovoimalle
+
+| Nimi | Oletus | Kuvaus |
+| --- | --- | --- |
+| `baseMovementSpeed` | `2` | Kävelynopeus. |
+| `sprintMultiplier` | `2` | Juoksunopeuden kerroin. |
+| `strafeMultiplier` | `1` | Sivuttaisliikkeen nopeuskerroin. |
+| `crouchMultiplier` | `0.5` | Kyykyssä liikkumisen nopeuskerroin. |
+| `proneMultiplier` | `0.3` | Makuuasennossa liikkumisen nopeuskerroin. |
+| `flyMultiplier` | `5` | Lentonopeuden kerroin. |
+| `inAirMovementMultiplier` | `1` | Ilmassa ohjaamisen kerroin. |
+| `jumpHeight` | `1` | Hypyn impulssi. |
+| `airFriction` | `0.3` | Kitka ilmassa, pudotessa tai painottomana leijuessa. |
+| `gravity` | `18` | Pelaajiin vaikuttava painovoima. |
+| `objectGravity` | `9.81` | Fysiikkaobjekteihin vaikuttava painovoima. Asettaa myös arvon `Physics.gravity`. |
+| `playerGravityAlignmentMode` | `Auto` | Pelaajan oletussuuntaus. Vaihtoehdot ovat samat kuin [Gravity Zone](gravity-zone) -komponentissa. |
+| `playerGravityCustomAlignmentValue` | `0` | Kääntymisnopeus asteina sekunnissa tilassa `Custom`. Arvo rajataan välille 0 ja 3600. |
+
+Jos yksikin arvo on NaN tai ääretön, peli kirjaa lokiin varoituksen ja käyttää kaikissa kentissä oletusarvoja. Jos jokin arvo poikkeaa oletuksesta, maailman fysiikka merkitään muokatuksi.
+
+## Lisäasetukset törmäysmatriisille
+
+| Nimi | Tyyppi | Kuvaus |
+| --- | --- | --- |
+| `useCustomCollisionMatrix` | `bool` | Ottaa käyttöön matriisin `collisionMatrix` oletusmatriisin tilalle. |
+| `collisionMatrix` | `List<CVRCollisionListWrapper>` | Kolmiotaulukko, joka määrittää, mitkä tasot törmäävät sisältötasoihin välillä 16 ja 31. Kaikki arvot ovat oletuksena `true`. |
+
+`CaptureCollisionMatrix()` täyttää taulukon projektin nykyisistä fysiikka-asetuksista. Tason 8 (paikallinen pelaaja) törmäykset päivittävät myös pelaajaohjaimen törmäystasot. Oletusmatriisissa tasot 5 ja 15 eivät törmää sisältötasoihin välillä 16 ja 31.
+
+## Objektiluettelo
+
+`objectCatalogCategories` (`List<CVRObjectCatalogCategory>`) ja `objectCatalogEntries` (`List<CVRObjectCatalogEntry>`) sisältävät rakennustyökalun luettelotiedot. Itse rakennustyökalu on poistettu käytöstä, ja `enableBuilder` on vailla käyttöä.
+
+## Metodit
+
+Jokainen näistä metodeista asettaa arvon ja kutsuu sitten metodia `ApplyMovementSettings()`. Näin voit säätää liikkumista ajon aikana UnityEventillä, [CVR Interactable](cvr-interactable) -komponentilla tai skriptillä.
+
+`SetBaseMovementSpeed`, `SetSprintMultiplier`, `SetStrafeMultiplier`, `SetCrouchMultiplier`, `SetProneMultiplier`, `SetFlyMultiplier`, `SetInAirMovementMultiplier`, `SetJumpHeight`, `SetAirFriction`, `SetGravity`, `SetObjectGravity`, `SetPlayerGravityAlignmentMode(int)`, `SetPlayerGravityCustomAlignmentValue`.
+
+Pelin koontiversiossa on lisäksi seuraavat metodit.
+
+| Metodi | Kuvaus |
+| --- | --- |
+| `ApplyMovementSettings()` | Ottaa liikkumis- ja painovoima-arvot uudelleen käyttöön. |
+| `SetPlayerRemotePlayerVisibility(bool)` | Näyttää tai piilottaa muut pelaajat. |
+| `SetPlayerPropVisibility(bool)` | Näyttää tai piilottaa esineet. |
+| `GetVideoPlayer(...)`, `RegisterVideoPlayer`, `UnregisterVideoPlayer`, `ClearRegisteredVideoPlayers`, `ReannounceVideoPlayers` | Ylläpitävät tietoa [CVR Video Player](cvr-video-player) -instansseista. |
+| `GetRespawnHeight()`, `GetSafeRespawnHeight()` | Palauttavat lasketut palautuskorkeuden rajat. |
+| `GetReferenceCamera()` | Palauttaa `Camera`-komponentin, jos sellainen on määritetty kentässä `referenceCamera` (CCK). |
+
+## Katso myös
+
+Katso [CVR Asset Info](cvr-asset-info), [CVR Portal Marker](cvr-portal-marker), [Gravity Zone](gravity-zone) ja [CVR Warp Point](cvr-warp-point).
+
+## Lähde
+
+Komponentin luokka on `ABI.CCK.Components.CVRWorld` tiedostossa `Assembly-CSharp.dll`.

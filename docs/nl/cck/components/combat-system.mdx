@@ -1,0 +1,101 @@
+---
+title: "Combat System"
+description: "Wereldcomponent die de lokale speler gezondheid, pantser en een schild geeft voor PvP en PvE, met regeneratie, respawns, schadegetallen en gevechtsgebeurtenissen."
+source: "ABI.CCK.Components.CombatSystem (Assembly-CSharp.dll)"
+sourceHash: "272184f40bf7"
+---
+
+Plaats één Combat System in je wereld als je spelers gezondheid, pantser en een schild wilt geven. De component regelt regeneratie, respawns, schadegetallen en gevechtsgebeurtenissen en werkt samen met [Damage](damage) en de [Game Instance Controller](game-instance-controller).
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Gezondheid, pantser en schild
+
+`CombatSystem` erft van `Health` (`ABI.CCK.Scripts.Health` in `Assembly-CSharp.dll`), dezelfde basisklasse als [Object Health](object-health). Alle velden in deze tabel komen uit die basisklasse.
+
+| Veld | Standaard | Beschrijving |
+|------|-----------|--------------|
+| `referenceID` | GUID bij `Reset()` | Alleen-lezen identificatiecode. Laat deze staan. Tijdens het spelen vervangt het spel de code door de ID van de lokale speler. |
+| `healthBaseAmount` / `healthMaxAmount` | `100` / `100` | Gezondheid aan het begin van een partij of ronde en de maximale gezondheid. |
+| `healthRegenerationDelay` / `Rate` / `Cap` | `0` | Wachttijd in seconden voordat regeneratie begint, gezondheid per seconde en de waarde waarbij regeneratie stopt. |
+| `armorBaseAmount` / `armorMaxAmount` | `0` | Beginwaarde en maximum voor pantser. |
+| `armorRegenerationDelay` / `Rate` / `Cap` | `0` | Werkt zoals regeneratie van gezondheid, maar dan voor pantser. |
+| `shieldBaseAmount` / `shieldMaxAmount` | `0` | Beginwaarde en maximum voor het schild. |
+| `shieldRegenerationDelay` / `Rate` / `Cap` | `0` | Werkt zoals regeneratie van gezondheid, maar dan voor het schild. |
+
+Regeneratie begint `delay` seconden nadat de speler voor het laatst schade kreeg. De speler moet nog overeind zijn en de hoeveelheid die per seconde wordt aangevuld mag geen nul zijn.
+
+## Schadegetallen
+
+Deze velden staan onder de kop `UI`, die in CCK 4.0.2 aan `Health` is toegevoegd.
+
+| Veld | Type | Standaard | Beschrijving |
+|------|------|-----------|--------------|
+| `enableDamageNumbers` | `bool` | `false` | Toont telkens wanneer er schade wordt toegebracht een zwevend getal op de plek van de treffer. |
+| `customDamageNumbers` | `bool` | `false` | Spawnt een apart deeltjessysteem voor de schadegetallen van deze component, zodat je per component een eigen cijfertextuur en kleuren kunt gebruiken. |
+| `damageNumberSheet` | `Texture2D` | geen | Cijfertextuur die het materiaal van de deeltjes ontvangt als `_DamageNumberSheet`. Voorbeelden staan in `Assets/CVR.CCK/Assets/Textures/` (`numbers.png`, `numbers_alternative.png`). |
+| `damageColor` | `Color` | rood | Wordt doorgegeven als `_DamageColor`. |
+| `healingColor` | `Color` | groen | Wordt doorgegeven als `_HealingColor`. |
+
+De cijfertextuur en beide kleuren worden alleen gebruikt als `customDamageNumbers` aanstaat.
+
+## Algemene instellingen en respawn
+
+| Veld | Type | Standaard | Beschrijving |
+|------|------|-----------|--------------|
+| `friendlyFire` | `bool` | `false` | Laat spelers hun teamgenoten schade toebrengen. |
+| `respawnBehavior` | `RespawnBehavior` | `RespawnOnWorld` | Bepaalt wat er gebeurt nadat de speler is uitgeschakeld. Zie hieronder. |
+| `respawnPoint` | `Transform` | geen | Doelobject voor `RespawnOnPoint`. |
+| `respawnTime` | `float` | `10` | Aantal seconden tussen het uitschakelen van de speler en de respawn. Een negatieve waarde schakelt automatisch respawnen uit. |
+
+`RespawnBehavior` heeft vier waarden.
+
+| Waarde | Gedrag |
+|--------|--------|
+| `RespawnOnWorld` (0) | Laat de speler respawnen op het spawnpunt van [CVR World](cvr-world). |
+| `RespawnOnPoint` (1) | Teleporteert de speler naar `respawnPoint`. |
+| `RespawnInPlace` (2) | Brengt de speler weer tot leven op de plek waar die is uitgeschakeld. |
+| `None` (3) | Schakelt automatisch respawnen uit. Roep zelf `RespawnIfNecessary()` aan. |
+
+Een uitgeschakelde speler laat alles vallen wat die vasthoudt en kan pas na de respawn weer bewegen en interactables gebruiken.
+
+## Gebeurtenissen
+
+| Gebeurtenis | Wanneer |
+|-------------|---------|
+| `playerDownEvent` | De gezondheid van de lokale speler bereikt 0. |
+| `playerHitEvent` | Een [Damage](damage)-component raakt de lokale speler. |
+| `playerRespawnEvent` | De speler respawnt na te zijn uitgeschakeld. |
+| `playerRevitalizeEvent` | De speler krijgt gezondheid uit een andere bron dan regeneratie. |
+| `playerDownedEvent` (PVP) | Een andere speler brengt de gezondheid van de lokale speler terug tot 0. |
+| `downedAnotherPlayerEvent` (PVP) | De lokale speler brengt de gezondheid van een andere speler terug tot 0. |
+| `playerGotHitEvent` (PVP) | Een Damage-component van een andere speler raakt de lokale speler. |
+| `hitAnotherPlayerEvent` (PVP) | De lokale speler raakt een andere speler met een Damage-component. |
+
+De basisklasse heeft ook een `damageReceivedEvent`. Dat veld is verborgen in de Inspector en loopt, net als alle andere geserialiseerde UnityEvents hier, door het gebeurtenisfilter van het spel wanneer de wereld laadt.
+
+## Globale shadervariabelen
+
+Het spel stelt deze variabelen elk frame in.
+
+| Variabele | Waarde |
+|-----------|--------|
+| `_CVRCombatSystemHealth` | `(currentHealth, healthMaxAmount, healthRegenerationDelay, Time.time - healthRegenerationTimer)` |
+| `_CVRCombatSystemArmor` | `(currentArmor, armorMaxAmount, armorRegenerationDelay, Time.time - armorRegenerationTimer)` |
+| `_CVRCombatSystemShield` | `(currentShield, shieldMaxAmount, shieldRegenerationDelay, Time.time - shieldRegenerationTimer)` |
+
+## Opmerkingen
+
+Er is steeds maar één Combat System actief, omdat het spel de statische `CombatSystem.Instance` in `Start` instelt.
+
+In het spel heeft `Health` ook het veld `controlMode` (`Local` of `Server`). Regeneratie en geleidelijke schade worden alleen in de stand `Local` bijgewerkt. De CCK serialiseert dit veld niet.
+
+`RespawnIfNecessary()` is openbaar. Roep die methode aan om een respawn af te dwingen terwijl de speler is uitgeschakeld.
+
+## Zie ook
+
+Zie [Damage](damage), [Object Health](object-health) en de [Game Instance Controller](game-instance-controller).
+
+## Bron
+
+`ABI.CCK.Components.CombatSystem` en `ABI.CCK.Scripts.Health`, beide in `Assembly-CSharp.dll`.

@@ -1,0 +1,29 @@
+---
+title: "CVR GI Material Updater"
+description: "Kutsuu Renderer-komponentin UpdateGIMaterials-metodia, jotta reaaliaikainen globaali valaistus päivittyy materiaalien emission muuttuessa pelin aikana."
+tags: [cck, components, rendering, lighting]
+source: "ABI.CCK.Components.CVRGIMaterialUpdater (Assembly-CSharp.dll)"
+sourceHash: "be8137ec343f"
+---
+
+CVR GI Material Updater päivittää saman GameObjectin Renderer-komponentin reaaliaikaisen globaalin valaistuksen joka ruudulla. Näin pelin aikana tekemäsi emissiomuutokset näkyvät Enlighten GI:n laskemassa valaistuksessa.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+Samassa GameObjectissa täytyy olla [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) (`[RequireComponent(typeof(Renderer))]`). Komponentti tarvitaan, jotta Unityn reaaliaikainen globaali valaistus huomioi pelin aikana muuttuvan materiaalin emission, kun ohjaat sitä esimerkiksi animaatiolla tai [CVR Material Driver](cvr-material-driver) -komponentilla.
+
+## Kentät
+
+| Kenttä | Tyyppi | Oletus | Kuvaus |
+|--------------------|--------|---------|-------------|
+| `updateEveryFrame` | `bool` | `false` | Kun asetus on päällä, [`Renderer.UpdateGIMaterials`](https://docs.unity3d.com/ScriptReference/RendererExtensions.UpdateGIMaterials.html) kutsutaan joka `Update`-kerralla. Muuten komponentti ei tee mitään. |
+
+Kenttä on yksityinen ja serialisoitu, joten voit asettaa sen Inspectorissa. Kutsu vie laskenta-aikaa joka ruudulla. Jätä asetus pois päältä, jos emissio pysyy samana.
+
+## Katso myös
+
+[CVR Material Driver](cvr-material-driver) ja [CVR Global Shader Updater](cvr-global-shader-updater).
+
+## Lähdekoodi
+
+`ABI.CCK.Components.CVRGIMaterialUpdater` tiedostossa `Assembly-CSharp.dll`.

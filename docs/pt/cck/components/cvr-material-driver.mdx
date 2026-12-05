@@ -1,0 +1,53 @@
+---
+title: "CVR Material Driver"
+description: "Define propriedades de materiais em um ou mais Renderers a partir de slots animáveis, com até 16 materiais por componente."
+tags: [cck, components, rendering, materials, animation]
+source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
+sourceHash: "9410722ae6a9"
+---
+
+O CVR Material Driver oferece 16 slots animáveis com quatro valores de ponto flutuante cada. Você vincula cada slot a uma propriedade de um material de um Renderer. Assim, uma animação pode controlar um único material de uma malha, mesmo que vários materiais dela usem o mesmo shader.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Campos
+
+| Nome | Tipo | Descrição |
+|------|------|-----------|
+| `material01X` ... `material16W` | `float` | 64 valores distribuídos nos slots de `01` a `16`, nos canais `X`, `Y`, `Z` e `W`. Anime esses valores. |
+| `tasks` | `List<CVRMaterialDriverTask>` | Bindings que você edita no Inspector personalizado. A primeira tarefa lê o slot `01`, a segunda lê o slot `02` e assim por diante. Só as 16 primeiras tarefas escrevem nos materiais. |
+
+### CVRMaterialDriverTask
+
+| Nome | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `Renderer` | `Renderer` | nenhum | Renderizador de destino. |
+| `Index` | `int` | `0` | Slot de material no renderizador. |
+| `PropertyName` | `string` | vazio | Propriedade de shader que recebe o valor. |
+| `PropertyType` | `Type` | `Float` | `Float` (0), `Vector4` (1) ou `Color` (2). |
+| `RendererType` | `string` | vazio | Usado apenas no CCK. Nome do tipo do renderizador que o Inspector guarda em cache. |
+| `values` | `Vector4` | | Usado apenas no CCK para guardar o estado do Inspector. O jogo guarda separadamente o último valor escrito. |
+
+### Tipos de propriedade
+
+| Tipo | Escrita |
+|------|---------|
+| `Float` | Apenas o canal X, via `SetFloat`. |
+| `Vector4` | Os quatro canais, via `SetVector`. |
+| `Color` | Os quatro canais em RGBA, via `SetColor`. |
+
+## Comportamento
+
+Em `Start`, o jogo identifica uma vez o material de cada tarefa. Ele usa o material compartilhado do renderizador no índice `Index`. Se uma tarefa estiver sem renderizador, o jogo a remove e põe a última tarefa no lugar dela, o que muda a associação entre tarefas e slots. Atribua um renderizador a cada tarefa para manter os slots que você definiu.
+
+A cada `Update`, as tarefas restantes recebem os valores dos seus respectivos slots. A tarefa só escreve no material quando um valor muda. Para `Float`, só contam mudanças no canal X.
+
+O jogo escreve diretamente no material compartilhado do renderizador, sem chamar `Renderer.materials` para criar uma cópia para cada renderizador controlado. Isso faz com que qualquer outro renderizador do mesmo conteúdo que use esse material também receba a alteração.
+
+## Veja também
+
+Veja [CVR Material Updater](cvr-material-updater), [CVR Global Material Property Updater](cvr-global-material-property-updater) e [CVR Global Shader Updater](cvr-global-shader-updater).
+
+## Código-fonte
+
+`ABI.CCK.Components.CVRMaterialDriver` e `ABI.CCK.Components.CVRMaterialDriverTask` em `Assembly-CSharp.dll`.

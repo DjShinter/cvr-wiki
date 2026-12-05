@@ -1,0 +1,38 @@
+---
+title: "CVR Render Controller"
+description: "Kjører en liste med CVR Blitter- og CVR Material Data Provider-komponenter i fast rekkefølge én gang per bilde, og kan gi Renderer-komponenter egne kopier av meshen."
+tags: [cck, components, rendering, shaders]
+source: "ABI.CCK.Components.CVRRenderController (Assembly-CSharp.dll)"
+sourceHash: "892853bd7e4a"
+---
+
+`CVRRenderController` kjører gjengivelseskomponentene (`CVRBlitter` og `CVRMaterialDataProvider`) fra ett sted, én gang per bilde og i rekkefølgen du har angitt. Bruk den når du kobler sammen flere teksturkopieringer eller gir shadere data fra buffere på en avatar eller rekvisitt. Da kan rekkefølgen ha betydning.
+
+<Badge text="Whitelisted: Avatars, Props" variant="success" />
+
+## Felt
+
+| Navn | Type | Beskrivelse |
+|---|---|---|
+| `cvrRenderComponents` | `List<CVRRenderComponent>` | Gjengivelseskomponenter som skal kjøres, i ønsket rekkefølge. Godtar `CVRBlitter` og `CVRMaterialDataProvider`. |
+| `renderersToInstantiate` | `List<Renderer>` | Mesh Renderer- og Skinned Mesh Renderer-komponenter som får en egen kopi av den delte meshen ved oppstart. |
+
+## Virkemåte
+
+Ved oppstart og hver gang den aktiveres, kopierer kontrolleren den delte meshen for hver Renderer i `renderersToInstantiate`. Slik påvirker bufferendringer bare dem som bruker kopien. Renderer-komponenter som deler samme mesh, deler også én kopi. Kopiene fjernes når kontrolleren fjernes.
+
+Under samme oppsett tar kontrolleren over styringen av alle `CVRBlitter`-komponentene i listen. De slutter å kjøre på egen hånd rett før kameraet gjengir bildet, og kjører bare når kontrolleren kaller dem. I spillet valideres også hver `CVRMaterialDataProvider` i listen på dette tidspunktet, og nulloppføringer fjernes fra `cvrRenderComponents`.
+
+For hvert bilde oppdaterer spillet alle aktive kontrollere. Kontrolleren kaller `Execute` på hver komponent i rekkefølgen fra listen. Deretter fjerner den bindingene til mål med vilkårlig skrivetilgang (UAV-er) og frigjør midlertidige grafikkbuffere som komponentene har gitt fra seg. Når du deaktiverer kontrolleren, stopper oppdateringen. Aktiverer du den igjen, kjøres oppsettet på nytt.
+
+## Kontroll av UAV-plasser
+
+Inspector sjekker også om det oppstår en bindingskonflikt. Hvis en `CVRBlitter` skriver til flere rendermål enn den laveste UAV-plassen som brukes av en `CVRMaterialDataProvider` med lese- og skrivetilgang, vises en feilmelding. Den laveste UAV-bindingsindeksen må være høyere enn antallet rendermål. Velg et høyere UAV Register på datakomponenten eller bruk færre målteksturer.
+
+## Relatert
+
+Kontrolleren fungerer med [CVR Blitter](cvr-blitter), [CVR Blitter Controller](cvr-blitter-controller) og [CVR Material Data Provider](cvr-material-data-provider).
+
+## Kilde
+
+Koden er `ABI.CCK.Components.CVRRenderController` og `ABI.CCK.Components.CVRRenderComponent` i `Assembly-CSharp.dll`. Inspector-koden er `ABI.CCK.Components.CCK_CVRRenderController` i `Assembly-CSharp-Editor.dll`.

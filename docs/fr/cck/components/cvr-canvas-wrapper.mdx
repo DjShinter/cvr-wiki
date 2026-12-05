@@ -1,0 +1,50 @@
+---
+title: "CVR Canvas Wrapper"
+description: "Règle la distance d’interaction et le collider de déclenchement des Canvas d’interface placés dans le repère du monde."
+source: "ABI.CCK.Components.CVRCanvasWrapper (Assembly-CSharp.dll)"
+sourceHash: "23ddb9073ac2"
+---
+
+Ajoutez CVR Canvas Wrapper au même GameObject qu’un `Canvas` pour régler la distance à laquelle les joueurs peuvent interagir avec l’interface et adapter le collider de déclenchement à ses dimensions. Le jeu ajoute ce composant avec ses paramètres par défaut à tout Canvas qui en est dépourvu.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Champs
+
+| Nom                   | Type    | Valeur par défaut | Description |
+|-----------------------|---------|---------|-------------|
+| `interactionDistance` | `float` | `100`   | Distance maximale d’interaction, mesurée entre l’origine du rayon et le point d’impact. Le CCK la borne entre `0` et `100`. |
+
+La classe du jeu possède aussi le champ `doNotTouchCollider`. Lorsqu’il est activé, le composant laisse le collider tel quel dans `Start`. Le CCK ne sérialise pas ce champ, il est donc impossible de le régler depuis le CCK.
+
+## Propriétés et méthodes
+
+| Nom                                          | Description |
+|----------------------------------------------|-------------|
+| `IsCanvasEnabled`                            | Vaut `true` si le Canvas existe et si `isActiveAndEnabled` est vrai. |
+| `UpdateColliderForRenderMode()`              | Active le `BoxCollider` uniquement en mode `RenderMode.WorldSpace` et le redimensionne selon le `RectTransform`. Appelez cette méthode après un changement de mode de rendu en jeu. |
+| `CVRCanvasWrapper.AddForLegacyCanvas(Canvas)` | Méthode statique. Ajoute CVR Canvas Wrapper à un Canvas qui en est dépourvu et marque le composant comme hérité pour qu’il ajoute également un `GraphicRaycaster`. |
+
+## Comportement
+
+Le composant exige un `Canvas` sur le même GameObject. S’il en manque un, il consigne une erreur dans le journal et se détruit.
+
+Dans `Start`, il ajoute un `BoxCollider` si nécessaire. Seul un CVR Canvas Wrapper ajouté automatiquement pour assurer la compatibilité ajoute aussi un `GraphicRaycaster`. Si vous configurez vous-même le Canvas, ajoutez le composant de détection des rayons. Le collider est configuré comme déclencheur, avec les dimensions `sizeDelta` du rectangle et une profondeur de `0.0125 / lossyScale.z`. Son centre est décalé en fonction du pivot. Toute dimension infinie ou valant NaN est ramenée à `0.0125`.
+
+Le composant affecte la caméra active du joueur à `worldCamera` sur le Canvas dans `Start`. Il répète cette opération à chaque passage du mode bureau à la VR ou inversement.
+
+:::tip[Out-of-bounds UI elements]
+Le collider généré couvre uniquement le rectangle du Canvas. Prévoyez des colliders distincts pour les éléments interactifs qui débordent du `Canvas` en largeur ou en hauteur.
+:::
+
+:::tip[Disable interaction]
+Pour bloquer les interactions des joueurs avec un Canvas dans le repère du monde, ajoutez ce composant et désactivez-le.
+:::
+
+## Voir aussi
+
+Consultez [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) et [CVR Interactable](cvr-interactable).
+
+## Source
+
+`ABI.CCK.Components.CVRCanvasWrapper` dans `Assembly-CSharp.dll`.

@@ -1,0 +1,42 @@
+---
+title: "CVR Input Field Keyboard Handler"
+description: "Määrittää, avautuuko ChilloutVR:n näyttönäppäimistö, kun pelaaja napsauttaa maailmassa olevaa Input Field- tai TMP Input Field -kenttää."
+tags: [cck, components, ui]
+source: "ABI.CCK.Components.CVRInputFieldKeyboardHandler (Assembly-CSharp.dll)"
+sourceHash: "a402ad7a3ef6"
+---
+
+Lisää CVR Input Field Keyboard Handler maailmassa olevan `InputField`- tai `TMP_InputField`-kentän rinnalle. Voit valita, avaako napsautus ChilloutVR:n näyttönäppäimistön vai voiko pelaaja kirjoittaa suoraan kenttään.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Kentät
+
+| Kenttä | Tyyppi | Oletus | Kuvaus |
+|----------------|----------------|----------------|-------------|
+| `keyboardMode` | `KeyboardMode` | `OpenKeyboard` | Määrittää, avautuuko ChilloutVR:n näyttönäppäimistö kenttää napsautettaessa. |
+
+### KeyboardMode
+
+| Arvo | Toiminta |
+|----------------|-----------|
+| `OpenKeyboard` | Napsautus avaa ChilloutVR:n näyttönäppäimistön, jossa näkyy kentän nykyinen teksti. Kun pelaaja vahvistaa tekstin, se kirjoitetaan takaisin kenttään. |
+| `Disabled` | Näyttönäppäimistö ei avaudu. Osoitin vapautetaan ja pelin näppäinsyöte (liikkuminen ja pikanäppäimet) lukitaan, jotta näppäinpainallukset menevät kenttään. Kun muokkaus päättyy (`onEndEdit`), osoitin ja pelin näppäinsyöte palaavat normaaliin tilaan. |
+
+## Toiminta
+
+Komponentti reagoi vain hiiren vasemman painikkeen napsautuksiin, jotka osuvat sen omaan GameObjectiin.
+
+`Start`-metodissa kentän Multi Line Newline -asetus vaihtuu asetukseen Multi Line Submit, jolloin Enter vahvistaa kentän sisällön rivinvaihdon lisäämisen sijaan. Tämä koskee sekä TMP-kenttiä että vanhanmallisia syötekenttiä.
+
+Tilassa `OpenKeyboard` näyttönäppäimistö saa kentän tekstin, tiedon siitä, onko kenttä monirivinen, sekä merkkirajan. Jos paikkamerkki on vanhanmallinen `Text`, näppäimistö saa myös paikkamerkkitekstin. Kentän valinta poistuu, kun näyttönäppäimistö avautuu.
+
+Jos GameObjectissa on molemmat kenttätyypit, peli valitsee kentän `TMP_InputField`. Kentän täytyy kummassakin tapauksessa olla aktiivinen ja käytössä.
+
+## Katso myös
+
+[CVR Canvas Wrapper](cvr-canvas-wrapper) ja [CVR Interactable](cvr-interactable).
+
+## Lähdekoodi
+
+`ABI.CCK.Components.CVRInputFieldKeyboardHandler` tiedostossa `Assembly-CSharp.dll`.

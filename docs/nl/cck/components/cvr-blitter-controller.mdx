@@ -1,0 +1,32 @@
+---
+title: "CVR Blitter Controller"
+description: "Voert een reeks CVR Blitter-componenten uit in een vaste volgorde die je zelf kiest."
+source: "ABI.CCK.Components.CVRBlitterController (Assembly-CSharp.dll)"
+sourceHash: "00862896d278"
+---
+
+Als meerdere [CVR Blitter](cvr-blitter)-componenten van elkaar afhangen, laat je ze met een Blitter Controller in een vaste volgorde uitvoeren voordat de hoofdcamera rendert. De controller neemt de uitvoering van de afzonderlijke blitters over.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Velden
+
+| Naam          | Type               | Beschrijving |
+|---------------|--------------------|-------------|
+| `cvrBlitters` | `List<CVRBlitter>` | Blitters in uitvoeringsvolgorde. Lege items worden overgeslagen. |
+
+## Gedrag
+
+In `Awake` roept de controller `SetupBlitterForExternalControl()` aan op elke blitter in de lijst. Elke blitter meldt dan zijn eigen handler voor `Camera.onPreRender` af. Zolang de controller ingeschakeld is, luistert hij zelf naar `Camera.onPreRender`. Voor `Camera.main` roept hij `Execute` aan op elke blitter in de volgorde van de lijst.
+
+Als het contentfilter van de kijker camera's voor die content blokkeert, verwijdert het spel ook deze component (regel `Removable.Cameras`).
+
+Gebruik [CVR Render Controller](cvr-render-controller) om de gezamenlijke uitvoeringsvolgorde van blitters en andere rendercomponenten zoals [CVR Material Data Provider](cvr-material-data-provider) te bepalen.
+
+## Zie ook
+
+Zie [CVR Blitter](cvr-blitter), [CVR Render Controller](cvr-render-controller) en [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater).
+
+## Bron
+
+`ABI.CCK.Components.CVRBlitterController` in `Assembly-CSharp.dll`.

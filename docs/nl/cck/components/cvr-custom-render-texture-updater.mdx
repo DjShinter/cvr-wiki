@@ -1,0 +1,35 @@
+---
+title: "CVR Custom Render Texture Updater"
+description: "Roept eenmaal per frame Update() aan op een toegewezen CustomRenderTexture."
+source: "ABI.CCK.Components.CVRCustomRenderTextureUpdater (Assembly-CSharp.dll)"
+sourceHash: "361ed4560a79"
+---
+
+Deze component roept eenmaal per frame [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html) aan op de [Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html) die je toewijst.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Velden
+
+| Naam                  | Type                  | Beschrijving |
+|-----------------------|-----------------------|-------------|
+| `customRenderTexture` | `CustomRenderTexture` | Textuur die elk frame wordt bijgewerkt. Het spel slaat het bijwerken over zolang je geen textuur hebt toegewezen. |
+| `updatePeriod`        | `float`               | (komt in public-nightly) Aantal seconden tussen updates, standaard `0`. Bij `0` of lager wordt de textuur nog steeds elk frame bijgewerkt. |
+
+:::note[Coming in public-nightly]
+Sinds build 27128313 (2026-12-03) heeft de component een veld `updatePeriod`. Bij een positieve waarde wordt de textuur hoogstens één keer per interval bijgewerkt, gemeten in speeltijd (`Time.time`). Lua-scripts kunnen `updatePeriod` op elke updater uitlezen en de waarde instellen op updaters in hun eigen content. Lua-scripts voor gebeurtenissen zijn hiervan uitgezonderd.
+:::
+
+Als het contentfilter van de kijker camera's voor die content blokkeert, verwijdert het deze component (regel `Removable.Cameras`).
+
+:::note[Coming in public-nightly]
+Sinds build 27128313 (2026-12-03) geldt het volgende als het spel bij het laden van een avatar of prop een eigen kopie van een Custom Render Texture maakt. Als de materialen voor het bijwerken en initialiseren naar een rendertextuur verwijzen, krijgen deze materialen ook eigen kopieën. Die verwijzen naar de eigen rendertexturen van deze content. Staat de textuurasset op Realtime, dan zet het spel de kopie op OnDemand en werkt het die vanuit het hoofdobject van de content bij volgens `updatePeriod` van de textuur. Zolang dat hoofdobject inactief is, ligt het bijwerken stil. Als je achteraf vanuit een script `updateMode` of `updatePeriod` op die kopie wijzigt, blijven de updates volgens hetzelfde interval doorlopen.
+:::
+
+## Zie ook
+
+Zie [CVR Blitter](cvr-blitter) en [CVR Global Shader Updater](cvr-global-shader-updater).
+
+## Bron
+
+`ABI.CCK.Components.CVRCustomRenderTextureUpdater` in `Assembly-CSharp.dll`.

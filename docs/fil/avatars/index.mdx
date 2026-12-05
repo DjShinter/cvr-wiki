@@ -1,0 +1,54 @@
+---
+title: "Mga Avatar"
+description: "Paano kinokontrol ng build ng ChilloutVR ang Animator ng avatar, kasama ang mga core parameter, galaw ng kamay, override slot, OSC face tracking, parameter stream, setter ng parameter, at pag-sync sa Advanced Avatar Settings."
+tags: [avatars, runtime, animator, overview]
+sourceHash: "343d6b6561af"
+---
+
+Saklaw ng mga page na ito ang nangyayari sa avatar habang tumatakbo ito sa laro. Makikita mo kung aling mga parameter ang sinusulatan ng laro sa `Animator` mo, paano nakakarating sa ibang manlalaro ang mga value, ano ang ibig sabihin ng bawat value ng galaw, anong mga override slot at layer ang ginagamit ng laro, at sa anong mga paraan puwedeng baguhin ang parameter.
+
+Iilang core parameter lang ang nakalista sa karamihan ng guide (`MovementX`, `MovementY`, `Emote`, `Grounded`, `GestureLeft`, `GestureRight` at iba pa). Kinokontrol din ng laro ang `Swimming`, `AFK`, `IsLocal`, `IsFriend`, `DistanceTo`, `VelocityX/Y/Z`, `IsAnimatorEnabled` at iba pa basta i-declare mo ang mga ito gamit ang tamang pangalan at uri.
+
+## Reperensiya
+
+<CardGrid>
+  <LinkCard
+    title="Mga Parameter ng Animator"
+    description="Ang 25 core parameter, paano nakakarating ang bawat isa sa ibang manlalaro, paano gamitin ang # na prefix para sa mga lokal na parameter, at ano ang mababasa sa Lua."
+    href="/avatars/animator-parameters/"
+  />
+  <LinkCard
+    title="Mga Galaw ng Kamay"
+    description="Mga value ng galaw mula -1 hanggang 6, paano nakukuha ang mga ito sa bawat uri ng controller, at paano itinutugma ang mga ito sa mga naka-block na avatar."
+    href="/avatars/hand-gestures/"
+  />
+  <LinkCard
+    title="Mga Override Slot at Layer"
+    description="Mga override slot para sa emote at toggle, mga override para sa pag-upo at pagkamatay, mga pangalan ng layer, at paano pinapahinto ng lumang emote ang mga layer ng kamay."
+    href="/avatars/override-slots-and-layers/"
+  />
+  <LinkCard
+    title="OSC Face Tracking"
+    description="Paano ginagamit ang mga OSC float sa Animator at sa face tracking, kasama ang mga pangalan ng parameter para sa mata at Unified Expressions."
+    href="/avatars/osc-face-tracking/"
+  />
+  <LinkCard
+    title="Mga Parameter Stream"
+    description="Lahat ng source ng CVRParameterStreamEntry na puwede mong ikonekta sa isang parameter ng Animator."
+    href="/avatars/parameter-streams/"
+  />
+  <LinkCard
+    title="Mga Setter ng Parameter"
+    description="Bawat paraan ng pagsulat sa mga parameter ng avatar (OSC, mga menu, stream, driver, contact, sensor, Lua, WASM) at kung alin ang nagsi-sync."
+    href="/avatars/parameter-setters/"
+  />
+  <LinkCard
+    title="Pagsubaybay sa mga Parameter ng AAS"
+    description="Ang 3200-bit na budget sa pag-sync, ang sync layout, mga suffix sa pangalan ng mga parameter sa AAS menu at mga patakaran sa pag-save sa profile."
+    href="/avatars/aas-bookkeeping/"
+  />
+</CardGrid>
+
+<Aside type="note" title="Pinagmulan">
+Galing ang mga pangalan ng parameter sa `ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions` sa `Assembly-CSharp.dll`. Nasa field na `source:` ng bawat page ang class ng laro na tinatalakay nito.
+</Aside>

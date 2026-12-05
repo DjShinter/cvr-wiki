@@ -1,0 +1,36 @@
+---
+title: "CVR Material Updater"
+description: "同じゲームオブジェクトにある Renderer のマテリアルに、速度と角速度のシェーダープロパティを書き込みます。"
+tags: [cck, components, rendering, materials]
+source: "ABI.CCK.Components.CVRMaterialUpdater (Assembly-CSharp.dll)"
+sourceHash: "fd5c19284b86"
+---
+
+CVR Material Updater は、オブジェクトの動きを、同じゲームオブジェクトにある Renderer のマテリアルへ `_CVR_Velocity` と `_CVR_Angular_Velocity` の 2 つのベクトルとして書き込みます。動きに反応するシェーダーを作るときに使います。
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+`Start` で、同じゲームオブジェクトに [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) があるかを確認します。見つからなければ何もしません。
+
+## フィールド
+
+| 名前 | 型 | 既定値 | 説明 |
+|------|----|--------|------|
+| `updateType` | `UpdateType` | `Update` | `Update`（0）は毎フレーム実行し、`Time.deltaTime` で割ります。`FixedUpdate`（1）は物理ティックごとに実行し、`Time.fixedDeltaTime` で割ります。 |
+
+## シェーダープロパティ
+
+| プロパティ | 値 |
+|------------|----|
+| `_CVR_Velocity` | `(lastPosition - position) / deltaTime`。1 秒あたりのワールド単位で表します。符号に注意してください。ベクトルは現在の位置から前回の位置へ向きます。 |
+| `_CVR_Angular_Velocity` | 前回のティックからの `rotation.eulerAngles` の差分を度で表した値です。経過時間では割りません。オイラー角が 359 度から 0 度に戻るときなど、角度の境界をまたぐと値が大きく跳ねます。 |
+
+どちらも `Renderer.material.SetVector` で書き込むため、レンダラーには専用のマテリアルインスタンスが作られます。シェーダーでは、両方を `float4` プロパティとして宣言してください。最初のティックでは前回の位置が原点になっているため、オブジェクトがスポーンした直後に一度、大きな値が出ることがあります。
+
+## 関連項目
+
+[CVR Material Driver](cvr-material-driver) と [CVR Global Shader Updater](cvr-global-shader-updater) を参照してください。
+
+## ソース
+
+`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRMaterialUpdater` です。

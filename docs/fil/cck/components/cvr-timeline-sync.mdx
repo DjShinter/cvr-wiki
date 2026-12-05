@@ -1,0 +1,20 @@
+---
+title: "CVR Timeline Sync"
+description: "Lumang component para sa pag-sync ng timeline. Wala itong laman, nakatago ito sa CCK, at inaalis ito ng laro."
+source: "ABI.CCK.Components.CVRTimelineSync (Assembly-CSharp.dll)"
+sourceHash: "30a79c9e44f9"
+---
+
+Ang CVR Timeline Sync ay lumang component na iniwan sa CCK para mag-load pa rin ang mga lumang scene. Wala na itong ginagawa at inaalis ito ng laro sa content na nilo-load.
+
+<Badge text="Not whitelisted" variant="caution" />
+
+## Katayuan
+
+Walang field ang class sa CCK at nakarehistro ito gamit ang `[AddComponentMenu("")]`, kaya nakatago ito sa Add Component menu kahit wala itong flag na `Deprecated`. Sa laro, wala ring laman ang tanging method nito na `Start`. Tinatanggal ang component kapag naglo-load ang content dahil wala itong rule sa content filter.
+
+Para mag-sync ng state, gamitin ang [CVR Object Sync](cvr-object-sync) o gumamit ng script.
+
+## Pinagmulan
+
+`ABI.CCK.Components.CVRTimelineSync` sa `Assembly-CSharp.dll`.

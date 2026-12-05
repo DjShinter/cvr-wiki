@@ -1,0 +1,55 @@
+---
+title: "CVR Skybox Manipulator"
+description: "指定したカメラで、スカイボックスのマテリアル、メッシュ、原点、ローカル Transform を変更します。"
+source: "ABI.CCK.Components.CVRSkyboxManipulator (Assembly-CSharp.dll)"
+sourceHash: "2674d0865092"
+---
+
+CVR Skybox Manipulator は、コマンドバッファーを使って 1 台のカメラのスカイボックスを描き直します。専用のマテリアルやメッシュ、視差の基準になる原点、ローカルでの位置、回転、スケールを指定できます。カメラを重ねて描画する構成で、深度バッファーをクリアせずにスカイボックスを描き直したいときに使います。編集モードでも動くので、エディターで結果を確認できます。
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+:::note
+このコンポーネントはシーンのライティングや GI に影響しません。スカイボックスのマテリアルの差し替えだけなら、Unity の [Skybox](https://docs.unity3d.com/ScriptReference/Skybox.html) コンポーネントを使ってください。
+:::
+
+## フィールド
+
+| 名前 | 型 | 既定値 | 説明 |
+|---------------------------|-------------|----------------|-------------|
+| `targetCamera` | `Camera` | 追加時に同じゲームオブジェクトにある Camera | スカイボックスを変更するカメラです。プレイヤーのカメラに反映させるには、[CVR World](cvr-world) の参照カメラを指定してください。指定は必須で、未設定の場合はコンポーネントが自動で無効になります。 |
+| `useCustomSkyboxMaterial` | `bool` | `false` | カメラが現在使っているスカイボックスのマテリアルを `skyboxMaterial` に差し替えます。 |
+| `skyboxMaterial` | `Material` | | スカイボックス用のカスタムマテリアルです。 |
+| `useCustomSkyboxMesh` | `bool` | `false` | 組み込みの球や立方体のメッシュを `skyboxMesh` に差し替えます。 |
+| `skyboxMesh` | `Mesh` | | スカイボックス用のカスタムメッシュです。 |
+| `centerOnEye` | `float` | `1` | `0` では原点、`1` ではカメラの視点がスカイボックスの中心になります。中間の値では中心が両者の間を移動します。範囲は `0`～`1` です。 |
+| `originTransform` | `Transform` | | 視差効果の原点です。未設定の場合はワールド原点を使います。 |
+| `alignToWorldSpace` | `bool` | `true` | カメラの回転に追従せず、ワールド空間にスカイボックスの向きを合わせます。 |
+| `localPosition` | `Vector3` | `(0, 0, 0)` | カメラと原点を基準にした位置のオフセットです。 |
+| `localRotation` | `Vector3` | `(0, 0, 0)` | カメラと原点を基準にした回転をオイラー角で指定します。 |
+| `localScale` | `Vector3` | `(0.5, 0.5, 0.5)` | スカイボックスのスケールです。 |
+
+## 描画モード
+
+描画に使うメッシュと描き方は、フィールドの設定で決まります。
+
+| モード | 条件 | 描画方法 |
+|---|---|---|
+| 6 面（カスタムメッシュ） | カスタムメッシュが有効で、サブメッシュがちょうど 6 個ある場合です。 | マテリアルのパス数を上限に、各サブメッシュ `i` をシェーダーのパス `i` で描画します。 |
+| カスタム | カスタムメッシュが有効で、サブメッシュ数が 6 個以外の場合です。 | 最初のサブメッシュを最初のパスで描画します。 |
+| 6 面（立方体） | カスタムメッシュを使わず、マテリアルのシェーダー名に `6 Sided` または `6Sided` が含まれ、パスが 6 個以上ある場合です。 | 組み込みの立方体メッシュを、面ごとに 1 パスで描画します。 |
+| 球 | いずれの条件にも当てはまらない場合です。 | 組み込みのスカイボックス用の球を最初のパスで描画します。 |
+
+## 動作
+
+`targetCamera` が [CVR World](cvr-world) の参照カメラの場合、このコンポーネントが有効になると、ゲームは実際にプレイヤーが使っているカメラに差し替えます。
+
+スカイボックスは `CameraEvent.BeforeForwardOpaque` でコマンドバッファーを使って描画されます。コンポーネントが有効な間は対象カメラの `clearFlags` を `Nothing` に設定し、無効になると元の値に戻します。VR の Single Pass Instanced 描画では、左右それぞれの目のオフセットを使って 1 回ずつ描画するため、スカイボックスは無限遠にあるように見えます。
+
+## スクリプト用のプロパティ
+
+`SkyboxMaterial`、`UseCustomSkyboxMaterial`、`SkyboxMesh`、`UseCustomSkyboxMesh`、`CenterOnEye`（`0`～`1` の範囲に収めます）、`OriginTransform`、`AlignToWorldSpace`、`LocalPosition`、`LocalRotation`、`LocalScale` は、上のフィールドに対応するプロパティです。どれかに値を設定すると、コマンドバッファーが再構築の対象になります。マテリアルとメッシュのプロパティでは、設定時にそれぞれのキャッシュもクリアされます。設定を変えずに再構築したい場合は、`ForceUpdate()` を呼んでください。両方のキャッシュがクリアされ、次の描画で再構築されます。
+
+## 関連項目
+
+対応するコンポーネントは `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRSkyboxManipulator` です。[CVR Mirror](cvr-mirror)、[CVR Camera Helper](cvr-camera-helper)、[CVR World](cvr-world) も参照してください。

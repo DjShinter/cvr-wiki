@@ -1,0 +1,42 @@
+---
+title: "CVR Damage Raycaster"
+description: "Fuente de daño del Combat System que lanza un rayo por cada partícula generada."
+source: "ABI.CCK.Components.CVRDamageRaycaster (Assembly-CSharp.dll)"
+sourceHash: "d9bf2b45fd04"
+---
+
+CVR Damage Raycaster lanza un rayo por cada partícula nueva del sistema de partículas que lo acompaña y aplica el [Damage](damage) asociado a lo que alcance el rayo. Así puedes usar cualquier sistema de partículas para simular un arma de impacto instantáneo, un disparo en cono o una ráfaga.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+Requiere un componente [Damage](damage) y un [ParticleSystem](https://docs.unity3d.com/ScriptReference/ParticleSystem.html) en el mismo GameObject (`[RequireComponent]`).
+
+## Campos
+
+| Campo | Tipo | Valor predeterminado | Descripción |
+|------|------|---------|-------------|
+| `onlyCoverFromEmitter` | `bool` | `false` | Si lo activas, cada rayo solo recorre la distancia necesaria para llegar a su partícula. Si lo desactivas, los rayos tienen alcance ilimitado. Actívalo si quieres que un patrón en cono se limite al alcance de las partículas. |
+
+## Comportamiento
+
+En cada `Update`, el componente sigue estos pasos.
+
+1. Lee las partículas e identifica por su `randomSeed` cuáles se añadieron desde el último fotograma.
+2. Para cada partícula nueva, orienta el rayo en la dirección de su `totalVelocity` normalizada. Si la partícula no tiene velocidad, usa el eje frontal del emisor.
+3. Elige el origen del rayo según el módulo Shape. Con Sphere, Hemisphere y Circle, el rayo sale de la posición del emisor. Con las demás formas, sale del punto donde la recta que sigue la velocidad de la partícula cruza el plano frontal del emisor. Si la recta no corta el plano, usa la posición del emisor.
+4. Ejecuta `Physics.Raycast` con la máscara de colisión del sistema de partículas (`collision.collidesWith`) e ignora los activadores.
+5. Si el rayo alcanza al jugador local, envía el daño al [Combat System](combat-system). Si alcanza un colisionador registrado por un [Object Health](object-health), envía el daño a ese componente.
+
+Si habilitas los gizmos durante la ejecución para este tipo de componente, el juego dibuja los rayos lanzados para que puedas depurarlos.
+
+### Límite de rayos
+
+El contador interno `raycastBuffer` aumenta en 1 con cada rayo lanzado y disminuye en `20 * deltaTime` por fotograma. Cuando llega a 20 o más, se omiten las partículas nuevas. Así se limita la cantidad de rayos en los fotogramas en que se generan muchas partículas a la vez.
+
+## Véase también
+
+Consulta [Combat System](combat-system), [Damage](damage), [Gun Controller](gun-controller) y [Object Health](object-health).
+
+## Código fuente
+
+`ABI.CCK.Components.CVRDamageRaycaster` en `Assembly-CSharp.dll`.

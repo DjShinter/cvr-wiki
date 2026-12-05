@@ -1,0 +1,48 @@
+---
+title: "CVR Object Sync"
+description: "Sincroniza a posição, a rotação e quem está segurando ou usando um objeto do mundo entre os clientes da instância."
+source: "ABI.CCK.Components.CVRObjectSync (Assembly-CSharp.dll)"
+sourceHash: "72949239d5ef"
+---
+
+Adicione um CVR Object Sync a um objeto do mundo sem [CVR Spawnable](cvr-spawnable) quando você quiser sincronizar o transform dele pela rede. Se o objeto puder ser segurado ou encaixado, o componente também sincroniza quem está com ele.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Campos
+
+| Nome | Tipo | Descrição |
+|---|---|---|
+| `guid` | `string` | ID de rede do objeto, gerado quando você adiciona o componente (`Reset`). O Inspector o mostra no campo Network ID. O ID deve ser único no mundo. |
+| `syncOwner` | `string` | Campo oculto no Inspector, sem uso na classe atual do jogo. |
+
+O Inspector mostra apenas o ID de rede e uma nota sobre a sincronização da posição e da rotação do objeto.
+
+## Comportamento
+
+Em `Start`, o jogo executa duas etapas.
+
+1. Adiciona um [CVR Shared Physics Controller](cvr-shared-physics-controller) ao GameObject se ele ainda estiver sem um.
+2. Registra o objeto no `SyncedObjectManager` do jogo. O registro só ocorre se `guid` estiver preenchido.
+
+O layout de sincronização do CVR Object Sync abrange apenas o transform do GameObject do componente, deixando de fora os objetos filhos. Se o mesmo GameObject tiver um [CVR Pickup Object](cvr-pickup-object) ou um [CVR Attachment](cvr-attachment), um slot extra sincroniza quem o está segurando ou usando. Se o jogo não conseguir montar o layout, registra `<name> cannot be synced: <reason>` no log e o objeto fica local.
+
+O objeto cancela seu registro ao ser destruído.
+
+## Membros em tempo de execução
+
+| Nome | Tipo | Descrição |
+|---|---|---|
+| `SyncedByMe` | `bool` | Verdadeiro quando o cliente local está controlando o objeto. |
+| `SyncedBy` | `string` | ID do usuário que está controlando o objeto, ou vazio. O jogo define esse valor. |
+| `tasks` | `List<CVRObjectSyncTask>` | Lista de tarefas extras de sincronização usada pelo jogo. Como o componente do CCK não serializa a lista, ela fica vazia no conteúdo enviado. |
+
+Os valores de `CVRObjectSyncTask.TaskType` são `Position` (1), `Rotation` (2), `ActivityState` (3), `PickupOwner` (4), `AnimatorParameter` (5), `AnimatorAnimationProgress` (6) e `VariableBufferValue` (7).
+
+## Veja também
+
+Veja [CVR Pickup Object](cvr-pickup-object), [CVR Shared Physics Controller](cvr-shared-physics-controller), [CVR Variable Buffer](cvr-variable-buffer) e [CVR Movement Parent](cvr-movement-parent).
+
+## Código-fonte
+
+`ABI.CCK.Components.CVRObjectSync`, `ABI.CCK.Components.CVRObjectSyncTask` e `ABI_RC.Systems.SyncedObjects.SyncLayoutBuilder` em `Assembly-CSharp.dll`.

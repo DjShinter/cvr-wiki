@@ -1,0 +1,90 @@
+---
+title: "Object Health"
+description: "Gir et GameObject helse, rustning og skjold så det kan ta skade fra Damage-komponenter, med regenerering, gjenoppliving og skadetall."
+tags: [cck, components, gameplay, combat]
+source: "ABI.CCK.Components.ObjectHealth (Assembly-CSharp.dll)"
+sourceHash: "178e2a1dfd68"
+---
+
+Med Object Health kan du la objekter som skyteskiver, kasser og rekvisitter som kan ødelegges, ta skade. Objektet tar skade fra [Damage](damage)-komponenter, kan regenerere og blir slått ut når helsen når null. I Down Behavior velger du hva som skjer videre, for eksempel om objektet ødelegges, gjenopplives etter en viss tid eller gjenopplives sammen med runden.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+`ObjectHealth` arver fra CCK-basisklassen `Health` (`ABI.CCK.Scripts.Health`), som [Combat System](combat-system) også bruker for spillere. Feltene for helse, rustning, skjold, regenerering og grensesnitt nedenfor kommer alle fra `Health`.
+
+## Helse, rustning og skjold
+
+| Navn | Standardverdi | Beskrivelse |
+| --- | --- | --- |
+| `referenceID` | ny GUID | Genereres i `Reset()`. Ved innlasting erstatter spillet den med en egen ID for instansen. |
+| `healthBaseAmount` | `100` | Helse ved oppstart og etter gjenoppliving. |
+| `healthMaxAmount` | `100` | Maksimal helse. |
+| `healthRegenerationDelay` | `0` | Antall sekunder fra siste skade til regenereringen begynner. |
+| `healthRegenerationRate` | `0` | Helse per sekund. `0` slår av regenerering. |
+| `healthRegenerationCap` | `0` | Regenereringen stopper ved denne verdien. |
+| `armorBaseAmount`, `armorMaxAmount` | `0` | Grunnverdi og maksimum for rustning, som for helse. |
+| `armorRegenerationDelay`, `armorRegenerationRate`, `armorRegenerationCap` | `0` | Regenerering av rustning. |
+| `shieldBaseAmount`, `shieldMaxAmount` | `0` | Grunnverdi og maksimum for skjold, som for helse. |
+| `shieldRegenerationDelay`, `shieldRegenerationRate`, `shieldRegenerationCap` | `0` | Regenerering av skjold. |
+
+Alle disse verdiene er av typen `float`. Regenereringen stanser mens objektet er slått ut.
+
+## Skadetall (UI)
+
+Lagt til i CCK 4.0.2.
+
+| Navn | Type | Standardverdi | Beskrivelse |
+| --- | --- | --- | --- |
+| `enableDamageNumbers` | `bool` | `false` | Viser et svevende tall i treffpunktet hver gang objektet tar skade. |
+| `customDamageNumbers` | `bool` | `false` | Oppretter et eget partikkelsystem for objektets skadetall, med spritearket og fargene nedenfor. |
+| `damageNumberSheet` | `Texture2D` | ingen | Spriteark med sifre. Eksemplene `numbers.png` og `numbers_alternative.png` følger med CCK i `Assets/CVR.CCK/Assets/Textures/`. |
+| `damageColor` | `Color` | rød | Farge for skade. |
+| `healingColor` | `Color` | grønn | Farge for helbredelse (negativ skade). |
+
+## Når objektet blir slått ut
+
+| Navn | Type | Standardverdi | Beskrivelse |
+| --- | --- | --- | --- |
+| `downBehavior` | `DownBehavior` | `Destroy` | Hva som skjer når helsen når null. |
+| `respawnTime` | `float` | `10` | Antall sekunder før gjenoppliving med `RespawnAfterTime`. |
+| `respawnPoint` | `Transform` | ingen | Stedet objektet flyttes til ved gjenoppliving. Hvis feltet er tomt, blir objektet stående. |
+| `connectedGameInstance` | `GameInstanceController` | ingen | Kreves for valgene som følger runder og kamper. |
+
+| `DownBehavior` | Effekt |
+| --- | --- |
+| `Destroy` (0) | Ødelegger GameObject når `Respawn()` kjøres. I denne modusen må du selv kalle `Respawn()`, for eksempel fra `downEvent`. |
+| `RespawnAfterTime` (1) | Gjenoppliver objektet `respawnTime` sekunder etter at det ble slått ut. |
+| `RespawnOnRoundStart` (2) | Gjenoppliver objektet når den tilknyttede kontrolleren starter en runde. |
+| `RespawnOnRoundEnd` (3) | Gjenoppliver objektet når en runde slutter. |
+| `RespawnOnGameStart` (4) | Gjenoppliver objektet når en kamp starter. |
+| `RespawnOnGameEnd` (5) | Gjenoppliver objektet når en kamp slutter. |
+| `Manual` (6) | Gjenoppliver objektet bare når du kaller `Respawn()`. |
+
+:::note
+Når objektet blir slått ut, settes bare tilstanden og `downEvent` utløses. Resten skjer i `Respawn()`, som først setter helse, rustning og skjold tilbake til grunnverdiene. Deretter ødelegger den GameObject med `Destroy`, flytter det til `respawnPoint` med valgene som følger en nedtelling, runde eller kamp, eller lar objektet stå med `Manual`. Til slutt utløser den `respawnEvent`.
+:::
+
+## Hendelser
+
+| Navn | Når |
+| --- | --- |
+| `downEvent` | Helsen nådde null. |
+| `respawnEvent` | Objektet ble gjenopplivet. |
+
+Spillet utløser også `damageReceivedEvent` på `Health` hver gang objektet tar skade med en verdi over null. Hendelsen er skjult i Inspector. Alle tre hendelsene går gjennom innholdsfilterets kontroller for UnityEvent.
+
+## Metoder
+
+| Navn | Beskrivelse |
+| --- | --- |
+| `Respawn()` | Gjenoppliver objektet som beskrevet ovenfor. Kall metoden fra en [CVR Interactable](cvr-interactable) eller en UnityEvent. |
+
+## Merknader
+
+Sørg for at objektet har en kolliderer, slik at `Damage` kan treffe det via triggerkontakt eller partikkelkollisjon. Spillet indekserer også objektets egen `Collider`, slik at strålekast fra en [CVR Damage Raycaster](cvr-damage-raycaster) kan treffe objektet.
+
+Skaden påføres lokalt på hver klient.
+
+## Se også
+
+Gjenoppliving ved rundestart, rundeslutt, kampstart eller kampslutt krever en [Game Instance Controller](game-instance-controller). Koden ligger i `ABI.CCK.Components.ObjectHealth` og `ABI.CCK.Scripts.Health` i `Assembly-CSharp.dll`.

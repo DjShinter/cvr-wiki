@@ -1,0 +1,62 @@
+---
+title: "CVR Shared Physics Controller"
+description: "Pinamamahalaan ang state ng Rigidbody ng mga CCK object na hinahawakan, ikinakabit, sini-sync sa network, o naaapektuhan ng physics zone."
+source: "ABI.CCK.Components.CVRSharedPhysicsController (Assembly-CSharp.dll)"
+sourceHash: "0025472c5cf1"
+---
+
+Pansamantalang binabago ng mga pickup, attachment, network sync at Physics Influencer ang gravity, kinematic state at collision ng Rigidbody sa manlalaro. Tinatandaan ng CVR Shared Physics Controller ang orihinal na settings para maibalik ang mga ito at maiwasang magbanggaan ang mga override. Awtomatiko itong idinadagdag ng laro kaya bihira mo itong kailangang idagdag mismo.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Mga field
+
+Walang field ang component. Nasa CCK ito para maidagdag mo nang isang beses sa bawat GameObject at magamit bilang reference. Ipinapakita ng Inspector nito ang mga suportadong component na nakita sa GameObject (`CVRAttachment`, `CVRPickupObject`, `PhysicsInfluencer`, `CVRObjectSync`, `CVRSpawnable`). Magpapakita ito ng warning kung wala ni isa.
+
+:::tip[Dito baguhin ang mga default ng Rigidbody]
+Gaya ng nakasaad sa Inspector ng CCK, sa component na ito mo baguhin ang gravity at kinematic state. Ibinabalik ng controller ang mga default na nasa cache nito pagkatapos ng bawat override, kaya mabubura ang mga pagbabagong direkta mong ginawa sa Rigidbody.
+:::
+
+Sa karaniwang setup, hindi mo kailangang idagdag ito mismo. Parehong nagdadagdag ng controller sa runtime ang [CVR Pickup Object](cvr-pickup-object) at [CVR Object Sync](cvr-object-sync) kung wala pa nito.
+
+## Paano ito gumagana
+
+Sa `Awake`, sine-save ng controller sa cache bilang mga default ang `useGravity`, `isKinematic` at `interpolation` ng Rigidbody at nagpaparehistro sa system ng laro para sa mga naka-sync na object. Tuwing may system na nag-uulat ng pagbabago, muling kinukuwenta ng controller ang state gamit ang unang row na tumutugma sa sitwasyon.
+
+| State | Gravity | Kinematic | Collision sa manlalaro |
+|---|---|---|---|
+| Nakakabit ([CVR Attachment](cvr-attachment)) | naka-off | naka-on | inaalis maliban kung `DontDisable` ang mode |
+| Hawak ng manlalaro | naka-off | default | inaalis maliban kung `DontDisable` ang mode |
+| Sini-sync ng remote na manlalaro habang hawak niya ito o habang walang lokal na tumutulak dito | naka-off | naka-on (naka-off ang interpolation) | default |
+| Nilalagyan ng gravity ng [Physics Influencer](physics-influencer) | naka-off | default | default |
+| Wala sa mga nasa itaas | default | default | default |
+
+May isang exception para sa mga object na sini-sync ng remote na manlalaro. Nananatili silang non-kinematic habang itinutulak ng character mo o ng object na kinokontrol mo (may palugit na 0.3 segundo), o matapos tamaan ng particle mula sa iyo (may palugit na 0.5 segundo). Sa ganitong paraan, tumutugon pa rin agad ang mga object sa lokal na collision. Kapag ino-off ang kinematic state, ginagawang zero ang linear at angular velocity.
+
+Depende sa mode ng `CollisionWithPlayer` kung kailan babalik ang collision sa manlalaro.
+
+| Mode | Paano ito gumagana |
+|---|---|
+| `DisableWhileHeld` | Ibinabalik agad ang collision. |
+| `DontDisable` | Nananatiling naka-enable ang collision sa buong proseso. |
+| `DisableWhileHeldAndColliding` | Naghihintay hanggang sa wala nang overlap ang collider sa manlalaro, sa isang trigger, o sa isang layer na binabalewala ang layer ng manlalaro. Kapag umabot sa 0.5 segundo ang overlap, itinutulak palabas ang manlalaro. |
+
+Kung parehong active ang pickup at attachment, masusunod ang mas mahigpit sa dalawang collision mode.
+
+## Runtime API
+
+| Miyembro | Paglalarawan |
+|---|---|
+| `CurrentUseGravity` | Kung gumagana ang gravity sa kasalukuyan, kasama ang gravity na inilalapat ng sariling forces ng Physics Influencer. |
+| `DefaultUseGravity` | Default na setting ng gravity. Puwede mo itong itakda. Kung may Physics Influencer sa parehong GameObject, ang `enableInfluence` nito ang ino-on o ino-off kapag itinakda mo ito. |
+| `CurrentIsKinematic` | Kasalukuyang kinematic state. |
+| `DefaultIsKinematic` | Default na kinematic state. Puwede mo itong itakda. |
+| `DefaultPlayerCollisionMode` | Default na mode ng `CollisionWithPlayer`. Puwede mo itong itakda. Sa laro, `DisableWhileHeld` ang panimulang default. |
+| `IsBeingPushed`, `IsPushedByPlayer`, `WasStruck` | Kung may lokal na nagtulak o tumama sa object kamakailan. |
+| `ResetToInitialState()` | Kini-clear ang mga flag para sa pagkakabit, paghawak, impluwensiya ng physics at pag-sync. Ine-enable ulit nito ang influencer at ibinabalik ang mga default. |
+
+May `SetDefaultUseGravity`, `SetDefaultIsKinematic` at `SetDefaultPlayerCollisionMode` din ang stub sa CCK at ang class sa laro. Minamarkahan ng laro ang mga ito at ang iba pang `Get*`/`Is*` na method bilang `[Obsolete("Fix When Wasm")]`, kaya gamitin mo ang mga property.
+
+## Kaugnay na mga page
+
+Ang code ay `ABI.CCK.Components.CVRSharedPhysicsController` at `ABI.CCK.Components.CollisionWithPlayer` sa `Assembly-CSharp.dll`. Tingnan din ang [CVR Object Sync](cvr-object-sync), [CVR Pickup Object](cvr-pickup-object) at [Physics Influencer](physics-influencer).

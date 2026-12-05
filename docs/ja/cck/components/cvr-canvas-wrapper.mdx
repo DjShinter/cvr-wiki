@@ -1,0 +1,50 @@
+---
+title: "CVR Canvas Wrapper"
+description: "ワールド空間の UI キャンバスを操作できる距離と、トリガーとして使うコライダーを設定します。"
+source: "ABI.CCK.Components.CVRCanvasWrapper (Assembly-CSharp.dll)"
+sourceHash: "23ddb9073ac2"
+---
+
+`Canvas` と同じゲームオブジェクトに CVR Canvas Wrapper を付けると、プレイヤーが操作できる距離を設定でき、キャンバスと同じ大きさのトリガー用コライダーが追加されます。CVR Canvas Wrapper が付いていないキャンバスには、ゲームが既定の設定で追加します。
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## フィールド
+
+| 名前                  | 型    | 既定値 | 説明 |
+|-----------------------|---------|---------|-------------|
+| `interactionDistance` | `float` | `100`   | 操作できる最大距離です。レイのヒット位置からレイの原点までの距離で判定します。CCK は値を `0` から `100` の範囲に収めます。 |
+
+ゲーム側の実装には、`doNotTouchCollider` というフィールドもあります。これが真の場合、`Start` でコライダーを調整しません。CCK はこのフィールドをシリアライズしないため、CCK からは設定できません。
+
+## プロパティとメソッド
+
+| 名前                                         | 説明 |
+|----------------------------------------------|-------------|
+| `IsCanvasEnabled`                            | キャンバスが存在し、`isActiveAndEnabled` を満たす場合に `true` になります。 |
+| `UpdateColliderForRenderMode()`              | `RenderMode.WorldSpace` の場合だけ `BoxCollider` を有効にし、サイズを `RectTransform` に合わせます。実行時に描画モードを切り替えたら呼び出してください。 |
+| `CVRCanvasWrapper.AddForLegacyCanvas(Canvas)` | 静的メソッドです。CVR Canvas Wrapper がないキャンバスにこのコンポーネントを追加し、従来方式としてマークします。この場合は `GraphicRaycaster` も追加されます。 |
+
+## 動作
+
+同じゲームオブジェクトに `Canvas` が必要です。なければエラーをログに出し、このコンポーネントは自分自身を削除します。
+
+`Start` で、まだなければ `BoxCollider` を追加します。`GraphicRaycaster` が自動で付くのは従来方式（自動追加）の CVR Canvas Wrapper だけです。手動で設定するときは、レイキャスターも追加してください。コライダーはトリガーとして設定され、幅と高さは矩形の `sizeDelta`、奥行きは `0.0125 / lossyScale.z` になります。中心はピボットに合わせてずらします。サイズが NaN または無限大なら、代わりに `0.0125` を使います。
+
+キャンバスの `worldCamera` には、`Start` の時点でプレイヤーが使っているカメラが設定されます。プレイヤーがデスクトップモードと VR を切り替えるたびに設定し直します。
+
+:::tip[キャンバスの外にある UI 要素]
+生成されるコライダーはキャンバスの矩形だけを覆います。`Canvas` の幅や高さの範囲から外れた操作可能な要素には、個別にコライダーを追加してください。
+:::
+
+:::tip[操作を無効にする]
+プレイヤーがワールド空間のキャンバスを操作できないようにするには、このコンポーネントを追加し、無効にしてください。
+:::
+
+## 関連項目
+
+[CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) と [CVR Interactable](cvr-interactable) を参照してください。
+
+## ソース
+
+`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRCanvasWrapper` です。

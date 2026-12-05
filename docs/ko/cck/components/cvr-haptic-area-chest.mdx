@@ -1,0 +1,45 @@
+---
+title: "CVR Haptic Area Chest"
+description: "콜라이더 접촉과 햅틱 영역에 반응해 bHaptics TactSuit X40을 구동하는 가슴의 햅틱 지점 40개를 정의합니다."
+tags: [cck, components, haptics, avatars]
+source: "ABI.CCK.Components.CVRHapticAreaChest (Assembly-CSharp.dll)"
+sourceHash: "ad129d46a8f0"
+---
+
+CVR Haptic Area Chest는 아바타의 가슴에 배치하는 상자형 영역입니다. bHaptics TactSuit X40의 모터 배치에 맞춰 앞면과 뒷면에 햅틱 지점이 20개씩 있습니다. 콜라이더나 [CVR Haptic Zone](cvr-haptic-zone)이 상자에 닿으면 해당 모터가 진동합니다.
+
+<Badge text="Whitelisted: Local avatar, Worlds" variant="success" />
+
+40개 지점은 [bHaptics TactSuit X40](https://www.bhaptics.com/tactsuit/tactsuit-x40)의 모터 40개에 하나씩 대응합니다. 플레이어 설정에서 bHaptics를 켜야 진동하며, VR과 데스크톱에서 각각 켤 수 있습니다. bHaptics 소프트웨어에서 진동 강도를 20% 정도로 설정하고 시작해 보세요.
+
+## 필드
+
+| 이름 | 타입 | 기본값 | 설명 |
+|------|------|--------|------|
+| `chestAreaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | 가슴 영역 상자의 크기입니다. 로컬 단위를 사용합니다. 어느 축이든 값이 `0` 이하면 게임에서 컴포넌트가 동작하지 않습니다. |
+| `HapticPoints40` | `Vector3[]` | 고정 배치 | 숨겨진 필드입니다. 지점 40개의 정규화된 위치입니다. 앞면(`z = 1`)과 뒷면(`z = -1`)에 각각 4×5 격자를 이루며, 각 위치에 `chestAreaSize`의 절반을 곱합니다. |
+| `selectedPoint` | `int` | `-1` | 숨겨진 필드입니다. 에디터에서만 사용하는 선택 상태입니다. |
+
+:::note[Component location]
+가슴 본 아래에 별도 GameObject를 만들어 이 컴포넌트를 추가하세요. 상자를 이동하거나 회전하고 크기를 조절해 몸통에 맞출 수 있습니다.
+:::
+
+## 동작
+
+크기가 유효하면 `Start`에서 `chestAreaSize`의 각 축을 110%, 110%, 120%로 늘린 트리거 `BoxCollider`를 추가합니다. 트리거 이벤트를 받을 수 있도록 중력을 사용하지 않는 키네마틱 `Rigidbody`도 추가합니다.
+
+콜라이더가 상자 안에 머무는 동안(`OnTriggerStay`) `PlayerLocal`(8) 또는 `PlayerClone`(9) 레이어의 콜라이더는 무시합니다. 상자, 구, 캡슐, 볼록 메시 콜라이더만 처리합니다. `PuppetMaster`나 [CVR Interactable](cvr-interactable)이 붙은 오브젝트, 또는 `mouth` 타입의 [CVR Pointer](cvr-pointer)가 붙은 오브젝트도 무시합니다.
+
+일반 콜라이더의 경우 콜라이더 위에서 가장 가까운 지점을 가슴의 각 지점과 비교합니다. 접촉 부근의 지점에는 거리에 따른 가중치를 적용하고 로컬 강도 `0.2`를 곱한 값이 들어갑니다. [CVR Haptic Zone](cvr-haptic-zone)의 체류 이벤트가 켜져 있으면 영역의 콜라이더 안에 있는 가슴 지점마다 해당 영역의 체류 강도를 적용합니다. 연속 모드에서는 계속 적용하고, 무작위 모드에서는 매 틱 확률에 따라 적용합니다.
+
+햅틱 영역에 들어가거나 나갈 때 해당 이벤트가 켜져 있으면 40개 지점 모두에 진입 또는 이탈 강도를 적용합니다. 타이밍이 `once`인 체류 이벤트도 진입 시 발생합니다.
+
+매 `FixedUpdate`에서 각 지점의 값이 0에 이를 때까지 `0.05`씩 줄어듭니다. 코루틴이 50ms마다 현재 값을 조끼 앞면과 뒷면에 해당하는 두 패턴으로 나눠 bHaptics SDK로 보냅니다.
+
+## 관련 문서
+
+[CVR Haptic Zone](cvr-haptic-zone)과 [CVR Avatar](cvr-avatar)를 참고하세요.
+
+## 소스
+
+`ABI.CCK.Components.CVRHapticAreaChest`는 `Assembly-CSharp.dll`에 있습니다.

@@ -1,0 +1,85 @@
+---
+title: "CVR Data Store"
+description: "Almacén de pares clave-valor que configuras en el Inspector. El juego lo carga en un diccionario de valores tipados que puedes leer y modificar mediante código."
+tags: [cck, components, data, scripting]
+source: "ABI.CCK.Components.CVRDataStore (Assembly-CSharp.dll)"
+sourceHash: "7f9fe35120ff"
+---
+
+`CVRDataStore` es una lista de valores con nombre y tipo que configuras en el Inspector. Admite números, cadenas de texto, vectores, colores, referencias a objetos y arreglos de cualquiera de esos tipos. Durante la ejecución, el juego convierte la lista en un diccionario del componente que puedes leer y modificar mediante código. Los datos no se guardan ni se sincronizan.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Inspector
+
+El Inspector muestra una lista llamada Data Store Items cuyo orden puedes cambiar. Cada entrada tiene los siguientes campos.
+
+| Campo | Descripción |
+|-------|-------------|
+| `key` | Nombre del valor. Las entradas nuevas se llaman `NewKey` al crearlas. |
+| `type` | Uno de los tipos admitidos que se indican más abajo. |
+| `isArray` | Casilla Array. Si está desmarcada, guarda un solo valor. Si está marcada, guarda un arreglo de ese tipo. |
+| value | Valor o elementos del arreglo. Para los objetos de Unity, el selector permite elegir el GameObject o uno de sus componentes. |
+
+La lista que editas solo existe en el editor. Al validar el componente, las entradas se empaquetan en sus datos serializados, `serializedBytes` y, para las referencias a objetos, `serializedUnityObjects`.
+
+### Tipos admitidos
+
+| Tipo | Valor único | Arreglo |
+|------|-------------|---------|
+| `UnityObject` | `Object` | `Object[]` |
+| `String` | `string` | `string[]` |
+| `Int` | `int` | `int[]` |
+| `Float` | `float` | `float[]` |
+| `Bool` | `bool` | `bool[]` |
+| `Vector2` | `Vector2` | `Vector2[]` |
+| `Vector2Int` | `Vector2Int` | `Vector2Int[]` |
+| `Vector3` | `Vector3` | `Vector3[]` |
+| `Vector3Int` | `Vector3Int` | `Vector3Int[]` |
+| `Vector4` | `Vector4` | `Vector4[]` |
+| `Quaternion` | `Quaternion` | `Quaternion[]` |
+| `Rect` | `Rect` | `Rect[]` |
+| `RectInt` | `RectInt` | `RectInt[]` |
+| `Bounds` | `Bounds` | `Bounds[]` |
+| `BoundsInt` | `BoundsInt` | `BoundsInt[]` |
+| `Color` | `Color` | `Color[]` |
+| `LayerMask` | `LayerMask` | `LayerMask[]` |
+
+## API durante la ejecución
+
+Al deserializarse el componente, los datos se desempaquetan en un diccionario de valores tipados. Puedes acceder a ellos mediante estos métodos públicos.
+
+| Método | Descripción |
+|--------|-------------|
+| `bool SetValue<T>(string key, T value)` | Añade la clave o actualiza su valor si el tipo almacenado es exactamente `T`. Devuelve `false` si los tipos no coinciden. |
+| `bool SetValueForce<T>(string key, T value)` | Asigna un valor a la clave y sustituye el tipo almacenado si es distinto. |
+| `bool TryGetValue<T>(string key, out T value)` | Lee el valor si la clave existe y el tipo coincide. |
+| `bool HasKey(string key)` | Indica si la clave existe. |
+| `bool HasKey<T>(string key)` | Indica si la clave existe con el tipo `T`. |
+| `bool RemoveKey(string key)` | Elimina la clave. |
+| `void Clear()` | Elimina todas las claves. |
+| `string[] GetAllKeys()` | Devuelve todas las claves actuales. |
+| `Type GetValueType(string key)` | Devuelve el tipo almacenado para una clave, o `null` si la clave no existe. |
+
+Los tipos deben coincidir exactamente, salvo en el caso de los objetos de Unity. Un objeto almacenado admite cualquier tipo de `UnityEngine.Object`, así que puedes leerlo con el tipo concreto que necesites.
+
+```csharp
+if (store.TryGetValue("spawnHeight", out float height))
+    target.position += Vector3.up * height;
+
+store.SetValue("score", 10);      // creates an int key
+store.SetValue("score", 10f);     // false: stored type is int
+store.SetValueForce("score", 10f); // replaces it with a float
+```
+
+## Comportamiento
+
+Los valores pertenecen a una sola instancia del componente. Los cambios no se transmiten por la red y se pierden cuando el contenido se retira de la memoria.
+
+Los descriptores de contenido te dan acceso directo al almacén de su propio GameObject. [CVR Avatar](cvr-avatar), [CVR Spawnable](cvr-spawnable) y [CVR World](cvr-world) (`CVRAvatar`, `CVRSpawnable` y `CVRWorld`) tienen una propiedad `DataStore` que devuelve el `CVRDataStore` de su GameObject, o `null` si no hay ninguno.
+
+El juego también tiene sobrecargas para Lua de `TryGetValue`, `SetValue`, `SetValueForce`, `GetValueType`, `HasKey`, `RemoveKey`, `GetAllKeys` y `Clear` que convierten entre valores de Lua y tipos almacenados. Los arreglos de Lua se devuelven como tablas. En esta versión, el tipo que sirve de envoltorio para `CVRDataStore` en Lua solo expone los miembros estándar del componente. Comprueba los enlaces de la API de Lua antes de usar estas sobrecargas.
+
+## Componentes relacionados
+
+Si necesitas un solo valor de coma flotante que puedan leer y modificar los objetos interactivos y los flujos de parámetros, usa [CVR Variable Buffer](cvr-variable-buffer). El código está en `ABI.CCK.Components.CVRDataStore` y `ABI_RC.Core.Base.UGCDescriptor`, en `Assembly-CSharp.dll`, y en `CVRDataStoreEditor`, en `Assembly-CSharp-Editor.dll`.

@@ -1,0 +1,95 @@
+---
+title: "Game Instance Controller"
+description: "Styrer holdbaserede spiltilstande med nedtælling til kampstart, runder, slutbetingelser og holdhændelser."
+tags: [cck, components, gameplay, world]
+source: "ABI.CCK.Components.GameInstanceController (Assembly-CSharp.dll)"
+sourceHash: "68f4211e4bd2"
+---
+
+Game Instance Controller afvikler en holdkamp, som serveren holder styr på. Sæt komponenten på et objekt i din verden, og opret holdene. Komponenten håndterer, at spillerne melder sig klar, styrer runderne og afgør, hvornår de slutter. Den udløser UnityEvents, når kampe og runder starter og slutter. Brug en [Score Board Controller](score-board-controller) sammen med den for at vise kampens status til spillerne. Til spiltilstande med eliminering kan du bruge [Combat System](combat-system).
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Globale felter
+
+| Navn | Type | Standardværdi | Beskrivelse |
+| --- | --- | --- | --- |
+| `referenceID` | `string` | nyt GUID | Genereres i `Reset()`. Serveren bruger id'et til at identificere controlleren. Lad værdien stå. |
+| `teams` | `List<Team>` | tom | Holdene. Se nedenfor. |
+| `balanceTeamJoin` | `bool` | `false` | Nye spillere kommer på holdet med færrest spillere. |
+| `autoBalanceTeams` | `bool` | `false` | Spillere kan blive flyttet til et andet hold, når nye spillere kommer til. |
+| `readyPercentage` | `float` | `0.5` | Andel af spillerne, der skal melde sig klar, før nedtællingen til kampstart går i gang. |
+| `readyTimer` | `int` | `60` | Antal sekunder fra den krævede andel er klar, til kampen starter. |
+| `gameControllerType` | `GameControllerType` | `Default` | Brug `Default` (0) til pointkampe og `CombatSystemController` (128) til kampe med [Combat System](combat-system). |
+| `gameType` | `GameType` | `Single` | Med `Single` (0) spilles én runde pr. kamp. Med `Rounds` (1) spilles der, indtil et hold har vundet `roundsToWin` runder. |
+| `roundsToWin` | `int` | `1` | Antal runder, et hold skal vinde for at vinde kampen. |
+| `endCondition` | `EndCondition` | `Score` | Se nedenfor. |
+| `endScore` | `int` | `0` | Pointtal, der afslutter en runde. |
+| `endTime` | `int` | `0` | Antal sekunder, før en runde slutter. |
+
+### Slutbetingelser
+
+| Værdi | Betydning |
+| --- | --- |
+| `Score` (0) | Runden slutter, når et hold når `endScore`. |
+| `Time` (1) | Runden slutter efter `endTime` sekunder. |
+| `TimeOrScore` (2) | Runden slutter, så snart tids- eller pointgrænsen nås. |
+| `Elimination` (3) | Kun med Combat System. Runden slutter, når ét hold er tilbage. |
+| `TimeOrElimination` (4) | Kun med Combat System. Runden slutter, når tiden udløber, eller når ét hold er tilbage, alt efter hvad der sker først. |
+
+## Holdfelter
+
+| Navn | Type | Beskrivelse |
+| --- | --- | --- |
+| `index` | `int` | Holdets id, som sendes til serveren. |
+| `name` | `string` | Det navn, der vises. |
+| `color` | `Color` | Holdets farve. |
+| `playerLimit` | `int` | Højeste antal spillere på holdet. |
+| `startingScore` | `int` | Antal point, som holdet starter med. |
+| `teamJoinedEvent`, `teamLeaveEvent` | `UnityEvent` | En spiller er kommet på holdet eller har forladt det. |
+| `teamWinRoundEvent`, `teamWinGameEvent` | `UnityEvent` | Udløses for vinderholdet, når en runde eller kamp slutter. |
+
+:::note
+CCK's `Team`-klasse serialiserer også `teamMemberReadyEvent` og `teamMemberUnReadyEvent`. Spillets `Team` har ingen af de to felter, så hændelserne udløses aldrig.
+:::
+
+## Globale hændelser
+
+| Navn | Hvornår |
+| --- | --- |
+| `gameStarted` | Serveren starter kampen. |
+| `roundStarted` | En runde starter. Først nulstilles alle holds pointtal til `0`, og Combat System får spillerne til at respawne efter behov. |
+| `roundEnded` | En runde slutter. Derefter udløses vinderholdets `teamWinRoundEvent`. |
+| `gameEnded` | Kampen slutter. Derefter udløses vinderholdets `teamWinGameEvent`. |
+
+Disse serialiserede hændelser går gennem samme indholdsfilter som andre UnityEvents i spillet.
+
+## Metoder
+
+Metoderne er offentlige, så du kan knytte dem til en brugerdefineret hændelse i [CVR Interactable](cvr-interactable) eller til en UnityEvent. Du kan for eksempel lave en knap til hvert hold, som spillerne kan trykke på for at komme på holdet.
+
+| Metode | Beskrivelse |
+| --- | --- |
+| `TryJoinTeam(int)` | Melder spilleren til holdet på den angivne plads i listen, hvis holdet findes. |
+| `JoinTeamAutoBalance()` | Lader serveren vælge et hold. |
+| `LeaveTeam()` | Melder spilleren ud af det nuværende hold. |
+| `StartGame()` | Beder serveren starte kampen med det samme, uden at vente på, at spillerne melder sig klar. |
+| `ToggleReady()` | Skifter den lokale spillers status mellem klar og ikke klar. Tasten F4 kalder også metoden. |
+| `OwnScore(int)` | Lægger værdien til pointtallet for den lokale spillers hold. |
+| `EnemyScore(int)` | Lægger værdien til pointtallet for alle andre hold end den lokale spillers eget. |
+
+Pointændringer sendes til spilserveren som justeringer af pointtallene. De virker kun, mens du er forbundet til en instans. Test derfor pointgivningen i instansen.
+
+## Integration med Animator
+
+Hvis samme GameObject har en `Animator` med en tildelt controller, skriver spillet værdier til følgende parametre. Du kan dermed vise point eller en nedtælling via animationer uden at skrive scripts.
+
+| Parameter | Værdi |
+| --- | --- |
+| `teamScore0`, `teamScore1`, ... | Hvert holds aktuelle pointtal, efter holdets placering i `teams`. |
+| `status` | Kampens aktuelle status. `0` betyder, at den venter på spillere, `5` at spillerne skal melde sig klar, `7` at runden starter, og `10` at kampen er i gang. |
+| `timer` | Rundens tid i sekunder. |
+
+## Relaterede komponenter
+
+En [Control Point](control-point) indeholder indstillingerne for et erobringspunkt, der hører til denne controller. Koden findes i `ABI.CCK.Components.GameInstanceController` og `ABI.CCK.Components.Team` i `Assembly-CSharp.dll`.

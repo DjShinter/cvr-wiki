@@ -1,0 +1,56 @@
+---
+title: "CVR Global Shader Updater"
+description: "Anger globala shaderegenskaper (fyra vektorer och en renderingstextur) som alla shaders i din värld kan läsa."
+tags: [cck, components, rendering, shaders]
+source: "ABI.CCK.Components.CVRGlobalShaderUpdater (Assembly-CSharp.dll)"
+sourceHash: "47c12b68a13a"
+---
+
+CVR Global Shader Updater gör fyra animerbara globala `Vector4`-värden (`CVR_CCK_Global_1` till `_4`) tillgängliga för alla shaders. Du kan också lägga till en global renderingstextur med ett namn du själv väljer.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Fält
+
+| Namn | Typ | Standardvärde | Beskrivning |
+|--------------------|-----------------|----------------|-------------|
+| `updateValues` | `bool` | `true` | När fältet är på försöker komponenten skriva ändrade vektorvärden som globala värden varje gång en animation uppdaterar den. Det aktuella spelbygget avvisar skrivningarna. Se [Tillåtna namn på globala egenskaper](#allowed-global-names). |
+| `CVR_CCK_Global_1` | `Vector4` | `(0, 0, 0, 0)` | Global vektor `CVR_CCK_Global_1`. |
+| `CVR_CCK_Global_2` | `Vector4` | `(0, 0, 0, 0)` | Global vektor `CVR_CCK_Global_2`. |
+| `CVR_CCK_Global_3` | `Vector4` | `(0, 0, 0, 0)` | Global vektor `CVR_CCK_Global_3`. |
+| `CVR_CCK_Global_4` | `Vector4` | `(0, 0, 0, 0)` | Global vektor `CVR_CCK_Global_4`. |
+| `updateTexture` | `bool` | `false` | När fältet är på binds `renderTexture` som global textur varje bildruta. |
+| `renderTexture` | `RenderTexture` | ingen | Textur att göra tillgänglig. |
+| `propertyName` | `string` | tomt | Texturens globala namn, som shaders använder för att läsa den. Lämna tomt om du vill hoppa över texturen. |
+
+## Beteende
+
+Vektorerna skickas bara från `OnDidApplyAnimationProperties`. Styr dem med en animation eller ett skript som utlöser en animationsuppdatering. Varje vektor skrivs bara om värdet har ändrats sedan den senast skrevs.
+
+Spelets hanterare för texturtolkning sköter texturen. Komponenten registrerar sig där vid `Start` och avregistreras när den tas bort. Varje bildruta binder hanteraren `renderTexture` till den globala egenskapen för varje aktiv komponent som har `updateTexture` på och ett giltigt namn. Om flera komponenter använder samma namn gäller den första varje bildruta. Spelet rensar inte längre den globala texturen när komponenten tas bort, så den senast bundna texturen ligger kvar tills något annat skriver över den.
+
+## Tillåtna namn på globala egenskaper [#allowed-global-names]
+
+Spelet kontrollerar alla skrivningar till globala shaderegenskaper och släpper bara igenom namn som registrerats i förväg. Vilka namn som godkänns beror på grenen. På grenen public godkänns alla namn som inte är tomma, så du kan välja valfritt sådant namn för `propertyName`. Grenarna public-scripting och public-nightly kräver ett av prefixen nedan. Skrivningar till andra namn avvisas och varningen `[ShaderGlobals] Rejected set` skrivs i loggen.
+
+```text
+_CVR_CCK  _AudioTexture  _VideoTexture  _Udon  _IsAVProInput
+```
+
+Ge texturen ett namn som `_CVR_CCK_MyTexture` så fungerar den på alla grenar.
+
+:::caution[The vector globals are never written]
+Komponenten slår upp sina fyra globala vektorer som `CVR_CCK_Global_1` till `_4` direkt via Unity och hoppar då över registreringen. Därför avvisas alla skrivningar till vektorerna på alla nuvarande grenar, oavsett deras namn. Om din shader läser vektorerna får den alltså inga nya värden från komponenten i spelet. Den globala texturen registreras som den ska och fungerar.
+:::
+
+## Lua
+
+Från Lua kommer du åt vektorerna och fälten via en omslagsklass för skript (`ScriptedCVRGlobalShaderUpdater`). Ett skript får bara skriva till sitt eget innehåll.
+
+## Se även
+
+Se [CVR Global Material Property Updater](cvr-global-material-property-updater), [CVR Texture Property Parser](cvr-texture-property-parser) och [CVR Material Driver](cvr-material-driver).
+
+## Källa
+
+`ABI.CCK.Components.CVRGlobalShaderUpdater`, `ABI_RC.Core.InteractionSystem.CVRTexturePropertyParserManager` och `ABI_RC.Core.CVRShaderGlobals` i `Assembly-CSharp.dll`.

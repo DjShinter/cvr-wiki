@@ -1,0 +1,32 @@
+---
+title: "CVR Toggle State Trigger"
+description: "Triggerzone beregnet til at sætte din avatars skiftetilstand, når en CVR Pointer kommer ind i zonen."
+source: "ABI.CCK.Components.CVRToggleStateTrigger (Assembly-CSharp.dll)"
+sourceHash: "cbb6454bd9ca"
+---
+
+CVR Toggle State Trigger er en kasseformet triggerzone på din avatar med et id for en skiftetilstand. Ifølge CCK skal den sætte din avatars skiftetilstand, når en [CVR Pointer](cvr-pointer) kommer ind i zonen. I det aktuelle spil sker der dog ikke noget.
+
+<Badge text="Whitelisted: Local avatar" variant="success" />
+
+## Felter
+
+| Navn | Type | Standardværdi | Beskrivelse |
+|---|---|---|---|
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Triggerzonens størrelse. |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | Triggerzonens forskydning i forhold til dens GameObject. |
+| `toggleStateID` | `int` | `0` | Skiftetilstand, der skal aktiveres. `0` er standardtilstanden, `1` er den første skiftetilstand, og så videre. |
+
+Editoren tegner zonen som en massiv grøn terning.
+
+## Status
+
+Du kan stadig tilføje komponenten fra menuen Add Component. Den er ikke markeret med `Deprecated`, og spillet beholder den på din egen avatar. Klassen i spillet indeholder kun de tre felter. Den eneste spilkode, der læser et af dem, er Lua-bindingerne, som giver adgang til `toggleStateID`. Brug [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) til avatarinteraktioner i det aktuelle spil.
+
+## Se også
+
+Se [CVR Pointer](cvr-pointer), [CVR Toggle State Pointer](cvr-toggle-state-pointer) og [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
+
+## Kilde
+
+Komponenten er `ABI.CCK.Components.CVRToggleStateTrigger` i `Assembly-CSharp.dll`.

@@ -1,0 +1,35 @@
+---
+title: "CVR IK Hinge Limit"
+description: "قيد مفصلي لعظمة في منظومة الحركة العكسية (IK) يحصر دورانها حول محور واحد."
+tags: [cck, components, ik]
+source: "ABI.CCK.Components.CVRIKHingeLimit (Assembly-CSharp.dll)"
+sourceHash: "e23214941849"
+---
+
+يتيح CVR IK Hinge Limit للعظمة أن تدور حول محور واحد فقط، ويمكنك حصر دورانها بين زاويتين. يهيّئ المكوّن داخل اللعبة `RotationLimitHinge` من Final IK على كائن GameObject نفسه.
+
+<Badge text="Whitelisted: Props" variant="success" />
+
+## الحقول
+
+| الحقل | النوع | القيمة الافتراضية | الوصف |
+|---|---|---|---|
+| `axis` | `Vector3` | `Vector3.forward` | محور المفصل في الإحداثيات المحلية. |
+| `useLimits` | `bool` | `true` | يحصر دوران المفصل بين `minAngle` و`maxAngle`. عند تعطيله، يظلّ الدوران محصورًا في محور واحد وتزول حدود الزاوية. |
+| `minAngle` | `float` | `-45` | الحدّ الأدنى بالدرجات. |
+| `maxAngle` | `float` | `45` | الحدّ الأقصى بالدرجات. |
+| `displayRotation` | `float` | `0` | يُستخدم في CCK فقط لتدوير العلامة المرئية في المحرر دون التأثير في القيد. |
+
+## السلوك
+
+عند `Awake`، تضيف اللعبة `RotationLimitHinge` من Final IK إلى كائن GameObject نفسه وتنسخ إليه القيم `axis` و`useLimits` و`minAngle` و`maxAngle`. تُنسخ القيم مجددًا عند كل `LateUpdate`، لذا يمكنك تغييرها عبر حركة.
+
+عندما تحدّد الكائن، يرسم المحرر المحور وقطاعًا دائريًا سماوي اللون يمثّل النطاق المسموح به وخطًا أبيض يمثّل `displayRotation`.
+
+## صفحات ذات صلة
+
+راجع [CVR IK Angle Limit](cvr-ik-angle-limit) و[CVR Leg](cvr-leg).
+
+## المصدر
+
+النوع `ABI.CCK.Components.CVRIKHingeLimit` في `Assembly-CSharp.dll`.

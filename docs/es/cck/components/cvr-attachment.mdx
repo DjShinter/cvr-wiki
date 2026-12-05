@@ -1,0 +1,63 @@
+---
+title: "CVR Attachment"
+description: "Acopla un GameObject a un hueso de un avatar, un rastreador o un punto de acoplamiento que esté dentro de una distancia máxima."
+source: "ABI.CCK.Components.CVRAttachment (Assembly-CSharp.dll)"
+sourceHash: "2351bf5a1b25"
+---
+
+CVR Attachment acopla un GameObject a un hueso de un avatar, un rastreador o un [CVR Snapping Point](cvr-snapping-point) que esté dentro de la distancia máxima. Úsalo para sombreros, lentes o cualquier objeto generable que deba quedar sujeto a una parte concreta de un avatar o de otro objeto generable. Puedes llamar a `Attach()` y `DeAttach()` desde componentes interactivos, eventos de animación o scripts.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+El componente se ejecuta con un valor alto de `DefaultExecutionOrder (16000)`, por lo que se actualiza después de la mayor parte de los cálculos de cinemática inversa (IK) y de animación.
+
+## Campos
+
+| Campo | Tipo | Descripción |
+|-------|------|-------------|
+| Attachment Type | indicadores de `AttachmentType` | Tipos de destino a los que puede acoplarse. Puedes combinarlos. De forma predeterminada no hay ninguno seleccionado. Consulta la tabla de abajo. |
+| Bone Type | indicadores de `BoneType` | Huesos que se tienen en cuenta. Puedes seleccionar varios y se elige el más cercano. |
+| Tracker Type | indicadores de `TrackerType` | `MainCamera`, `RightHand`, `LeftHand`, `AdditionalTracker`. Se elige el Transform compatible más cercano. |
+| Snapping Point Types | `List<string>` | Filtra los valores de `CVRSnappingPoint.type` que acepta este componente. |
+| Max Attachment Distance | `float` | Distancia máxima al Transform de destino para que se produzca el acoplamiento. Con `0`, se ignora la distancia. |
+| Normalize Bone Attachment | `bool` | Al acoplarse a un hueso humanoide, usa `BoneCalibrationData` del sistema de IK para convertir los desplazamientos de posición y rotación del inspector al espacio local del hueso y ajustarlos a la escala del espacio de juego. Así la colocación se mantiene uniforme entre avatares de distintas proporciones. |
+| Use Fixed Position Offset | `bool` | Aplica directamente `positionOffset` en lugar de calcular el desplazamiento actual del objeto respecto al punto de acoplamiento. |
+| Use Fixed Rotation Offset | `bool` | Alinea el objeto con la rotación del punto de acoplamiento multiplicada por `Quaternion.Euler(rotationOffset)` en lugar de conservar su rotación actual. |
+| Position Offset / Rotation Offset | `Vector3` | Desplazamientos respecto al hueso, al rastreador o al punto de acoplamiento. |
+| Collision With Player | `CollisionWithPlayer` | El valor predeterminado es `DisableWhileHeld`. Admite los mismos valores que [CVR Pickup Object](cvr-pickup-object), es decir, `DisableWhileHeldAndColliding`, `DisableWhileHeld` y `DontDisable`. |
+| On Attach / On DeAttach | `UnityEvent` | Se invocan al acoplar o desacoplar el objeto. En `Start` se desactivan las llamadas al propio componente mediante `UnityEventsHelper.DisableCallsToSelf`. |
+
+Estos son los valores de `AttachmentType`.
+
+| Valor | Destino compatible |
+|-------|-----------------|
+| `Bone` | Un hueso humanoide de un avatar. |
+| `Tracker` | Una cámara, un mando o un rastreador adicional. |
+| `SnappingPoint` | Un `CVRSnappingPoint`. |
+
+Al buscar un destino, el componente da prioridad a `SnappingPoint`, seguido de `Tracker` y luego `Bone`.
+
+Los huesos válidos de `BoneType` son `Hips`, `Spine`, `Chest`, `UpperChest`, `Neck`, `Head`, `LeftUpperLeg`, `LeftLowerLeg`, `LeftFoot`, `RightUpperLeg`, `RightLowerLeg`, `RightFoot`, `LeftShoulder`, `LeftArm`, `LeftForearm`, `LeftHand`, `RightShoulder`, `RightArm`, `RightForearm`, `RightHand` y `Root` (el Transform raíz del avatar).
+
+## API en tiempo de ejecución
+
+| Miembro | Descripción |
+|--------|-------------|
+| `Attach()` | Solicita el acoplamiento. La solicitud se resuelve en la siguiente actualización tardía. |
+| `Attach(InteractionContext)` | Variante que usan las acciones de interacción. Devuelve `bool`. |
+| `DeAttach()` | Desacopla el objeto, borra la referencia al Transform de destino y dispara `onDeattach`. |
+| `IsAttached()` | Devuelve verdadero mientras el objeto está acoplado. En acoplamientos a `SnappingPoint`, el destino también debe estar activo y habilitado. |
+| `ShouldSync(int depth = 0)` | `CVRSpawnable` lo usa para decidir si este cliente tiene autoridad sobre el objeto generable que lleva el componente. Recorre cadenas de `SnappingPoint` hasta una profundidad de 10. |
+| `AnimEventAttach(AnimationEvent)` / `AnimEventDeAttach(AnimationEvent)` | Métodos que llaman los eventos de animación. `InteractionContext.ShouldExecuteAttachment` determina si pueden ejecutarse. |
+
+También hay cuatro propiedades de solo lectura, `AttachedTransform`, `AttachedSnappingPoint`, `AttachedBone` (`HumanBodyBones?`) e `IsOnTracker`.
+
+Al cargar el contenido, `onAttach` y `onDeattach` también pasan por el filtro de eventos serializados del juego.
+
+## Véase también
+
+Consulta [CVR Pickup Object](cvr-pickup-object), [CVR Avatar](cvr-avatar) y [CVR Snapping Point](cvr-snapping-point).
+
+## Código fuente
+
+`ABI.CCK.Components.CVRAttachment` en `Assembly-CSharp.dll`.

@@ -1,0 +1,55 @@
+---
+title: "Damage"
+description: "Faz um collider ou sistema de partículas causar dano no Combat System, com multiplicadores, atenuação com a distância e dano ao longo do tempo."
+tags: [cck, components, gameplay, combat]
+source: "ABI.CCK.Components.Damage (Assembly-CSharp.dll)"
+sourceHash: "635423b43261"
+---
+
+Use `Damage` para causar dano por contato. Coloque o componente em um collider configurado como gatilho, em um sistema de partículas com colisões ou junto de um [CVR Damage Raycaster](cvr-damage-raycaster), que exige esse componente. Qualquer alvo com vida que entrar em contato recebe dano, seja um jogador no [Combat System](combat-system) ou um objeto com [Object Health](object-health).
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Campos
+
+| Nome | Tipo | Padrão | Descrição |
+| --- | --- | --- | --- |
+| `damageType` | `DamageType` | `Stack` | Define se o dano atinge o escudo, a armadura, a vida ou uma combinação dos três. Veja os tipos abaixo. |
+| `damageAmount` | `float` | `10` | Dano aplicado uma vez no contato. Um valor negativo recupera vida. |
+| `damageOverTimeAmount` | `float` | `0` | Dano por segundo. |
+| `damageOverTimeDuration` | `float` | `0` | Por quantos segundos o dano ao longo do tempo continua após o contato. |
+| `damageOverTimeContact` | `bool` | `false` | Também aplica dano ao longo do tempo a cada quadro enquanto o gatilho permanece em contato. |
+| `healthMultiplier` | `float` | `1` | Multiplicador do dano à vida. |
+| `armorMultiplier` | `float` | `1` | Multiplicador do dano à armadura. |
+| `shieldMultiplier` | `float` | `1` | Multiplicador do dano ao escudo. |
+| `enableFalloff` | `bool` | `false` | Reduz o dano com a distância. |
+| `falloffDistance` | `float` | `5` | Distância em que a curva de atenuação chega ao fim. |
+| `falloffCurve` | `AnimationCurve` | linear de 1 a 0 | Multiplicador obtido na curva na posição `distance / falloffDistance`. |
+| `falloffEffectDamageOverTime` | `bool` | `false` | Aplica a atenuação também ao dano ao longo do tempo. |
+
+### Tipos de dano
+
+| Valor | Efeito |
+| --- | --- |
+| `Stack` (0) | Atinge primeiro o escudo, depois a armadura e, por último, a vida, cada um com seu próprio multiplicador. |
+| `Shield` (1) | Só o escudo. |
+| `Armor` (2) | Só a armadura. |
+| `Health` (3) | Só a vida. |
+
+## Comportamento
+
+O componente `Damage` fornece os valores de dano. Quem aplica o dano é o componente `Health` que o recebe, seja no Combat System ou em um Object Health. Ele procura o `Damage` no outro collider ou sistema de partículas com `GetComponentInParent` e aplica o dano.
+
+| Evento | Efeito |
+| --- | --- |
+| Entrada no gatilho | Aplica `damageAmount` uma vez. Se `damageOverTimeAmount` for diferente de zero, inicia o dano ao longo do tempo por `damageOverTimeDuration` segundos. |
+| Permanência no gatilho | Se `damageOverTimeContact` estiver ativo, aplica `damageOverTimeAmount * deltaTime` a cada quadro. |
+| Colisão de partícula | As partículas que colidem com o receptor causam dano no ponto de colisão. |
+
+Para calcular a atenuação, o jogo mede a distância entre a fonte de dano e o receptor e limita o valor a `falloffDistance`. Quando o receptor é o Combat System, o jogo usa a posição do jogador local.
+
+Um receptor caído fica imune a dano. No Combat System, jogadores só recebem dano de colegas de equipe se o fogo amigo estiver ativo.
+
+## Veja também
+
+O [Gun Controller](gun-controller) é a forma mais comum de disparar projéteis com esse componente. O código fica em `ABI.CCK.Components.Damage` e `ABI.CCK.Scripts.Health`, em `Assembly-CSharp.dll`.

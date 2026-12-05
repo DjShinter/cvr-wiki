@@ -1,0 +1,90 @@
+---
+title: "Object Health"
+description: "为 GameObject 添加生命值、护甲和护盾，使其能受到 Damage 组件造成的伤害，并支持自动恢复、重生和伤害数字。"
+tags: [cck, components, gameplay, combat]
+source: "ABI.CCK.Components.ObjectHealth (Assembly-CSharp.dll)"
+sourceHash: "178e2a1dfd68"
+---
+
+Object Health 让对象可以受到伤害，适合射击靶、箱子和可破坏的道具。带有此组件的对象会受到 [Damage](damage) 组件造成的伤害，可以自动恢复，并在生命值归零时进入倒地状态。之后是销毁、等待一段时间重生，还是随回合重生，由 Down Behavior 决定。
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+`ObjectHealth` 继承 CCK 的基类 `Health`（`ABI.CCK.Scripts.Health`），[Combat System](combat-system) 也用同一个基类管理玩家的生命值。下文的数值、自动恢复和 UI 字段都来自 `Health`。
+
+## 生命值、护甲与护盾
+
+| 名称 | 默认值 | 说明 |
+| --- | --- | --- |
+| `referenceID` | 新 GUID | 在 `Reset()` 中生成。加载时，游戏会用自己的实例 ID 替换它。 |
+| `healthBaseAmount` | `100` | 初始和重生后的生命值。 |
+| `healthMaxAmount` | `100` | 生命值上限。 |
+| `healthRegenerationDelay` | `0` | 从上次受到伤害到开始自动恢复的秒数。 |
+| `healthRegenerationRate` | `0` | 每秒恢复的生命值。`0` 表示关闭自动恢复。 |
+| `healthRegenerationCap` | `0` | 恢复到此数值后停止。 |
+| `armorBaseAmount`、`armorMaxAmount` | `0` | 护甲的初始值和上限，规则与生命值相同。 |
+| `armorRegenerationDelay`、`armorRegenerationRate`、`armorRegenerationCap` | `0` | 护甲的自动恢复设置。 |
+| `shieldBaseAmount`、`shieldMaxAmount` | `0` | 护盾的初始值和上限，规则与生命值相同。 |
+| `shieldRegenerationDelay`、`shieldRegenerationRate`、`shieldRegenerationCap` | `0` | 护盾的自动恢复设置。 |
+
+这些数值均为 `float`。对象只有在未倒地时才会自动恢复。
+
+## 伤害数字（UI）
+
+此功能在 CCK 4.0.2 中加入。
+
+| 名称 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `enableDamageNumbers` | `bool` | `false` | 每次造成伤害时，在命中点显示浮动数字。 |
+| `customDamageNumbers` | `bool` | `false` | 为此对象生成独立的伤害数字粒子系统，使用下方的图集和颜色。 |
+| `damageNumberSheet` | `Texture2D` | 无 | 数字精灵图集。CCK 提供的示例为 `numbers.png` 和 `numbers_alternative.png`，都在 `Assets/CVR.CCK/Assets/Textures/` 中。 |
+| `damageColor` | `Color` | 红色 | 伤害数字的颜色。 |
+| `healingColor` | `Color` | 绿色 | 治疗数字的颜色，适用于负值伤害。 |
+
+## 倒地行为
+
+| 名称 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `downBehavior` | `DownBehavior` | `Destroy` | 生命值归零后如何处理。 |
+| `respawnTime` | `float` | `10` | 使用 `RespawnAfterTime` 时，重生前等待的秒数。 |
+| `respawnPoint` | `Transform` | 无 | 重生时移动到的位置。留空时留在原地。 |
+| `connectedGameInstance` | `GameInstanceController` | 无 | 按回合或对局重生时需要指定。 |
+
+| `DownBehavior` | 效果 |
+| --- | --- |
+| `Destroy`（0） | 在执行 `Respawn()` 时销毁 GameObject。此模式下需要你自行调用 `Respawn()`，例如在 `downEvent` 中调用。 |
+| `RespawnAfterTime`（1） | 倒地 `respawnTime` 秒后重生。 |
+| `RespawnOnRoundStart`（2） | 关联的控制器开始回合时重生。 |
+| `RespawnOnRoundEnd`（3） | 回合结束时重生。 |
+| `RespawnOnGameStart`（4） | 对局开始时重生。 |
+| `RespawnOnGameEnd`（5） | 对局结束时重生。 |
+| `Manual`（6） | 只有你调用 `Respawn()` 时才会重生。 |
+
+:::note
+倒地时只会设置倒地状态并触发 `downEvent`。其余处理在 `Respawn()` 中进行。它先将生命值、护甲和护盾重置为各自的初始值，再按模式处理对象。`Destroy` 会销毁 GameObject，按时间、回合或对局重生时会将对象移到 `respawnPoint`，`Manual` 则保留对象和位置。最后触发 `respawnEvent`。
+:::
+
+## 事件
+
+| 名称 | 触发时机 |
+| --- | --- |
+| `downEvent` | 生命值归零时。 |
+| `respawnEvent` | 对象重生时。 |
+
+另一个事件是 `damageReceivedEvent`，定义在 `Health` 上，在 Inspector 中隐藏。每次受到正值伤害时都会触发此事件。这三个事件都要经过内容过滤器的 UnityEvent 检查。
+
+## 方法
+
+| 名称 | 说明 |
+| --- | --- |
+| `Respawn()` | 按上述规则处理重生。你可以从 [CVR Interactable](cvr-interactable) 或 UnityEvent 调用它。 |
+
+## 注意事项
+
+`Damage` 需要通过触发器接触或粒子碰撞命中对象，因此你要给对象添加碰撞体。游戏还会为对象自身的 `Collider` 建立索引，使 [CVR Damage Raycaster](cvr-damage-raycaster) 的射线命中时能找到该对象。
+
+伤害由各客户端在本地结算。
+
+## 相关内容
+
+按回合或对局重生需要 [Game Instance Controller](game-instance-controller)。相关类型为 `ABI.CCK.Components.ObjectHealth` 和 `ABI.CCK.Scripts.Health`，均位于 `Assembly-CSharp.dll` 中。

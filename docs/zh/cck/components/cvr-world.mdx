@@ -1,0 +1,110 @@
+---
+title: "CVR World"
+description: "上传世界所需的主组件，用于设置出生点、重生高度和参考摄像机，也可配置世界规则、移动、重力和碰撞。"
+tags: [cck, components, world]
+source: "ABI.CCK.Components.CVRWorld (Assembly-CSharp.dll)"
+sourceHash: "6731adc1e799"
+---
+
+每个世界都必须有且仅有一个 `CVRWorld`。它决定玩家在哪出生和重生，以及使用哪套摄像机设置。打开 Use Advanced Settings 后，你还可以用它配置世界规则、移动参数、重力和层碰撞矩阵。
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+编辑此组件时，CCK 会在同一个 GameObject 上添加类型为 World 的 [CVR Asset Info](cvr-asset-info)，这也是游戏要求的组件。`CVRWorld` 的执行顺序为 `int.MinValue`，因此会先于其他脚本初始化。如果场景中有多个此组件，游戏会销毁多出来的组件。
+
+## 常规设置
+
+| 名称 | 类型 | 默认值（CCK） | 说明 |
+| --- | --- | --- | --- |
+| `referenceCamera` | `GameObject` | 无 | 游戏会把此摄像机的设置和 Steam Audio 监听器组件复制到玩家摄像机。留空时使用默认摄像机设置。 |
+| `spawns` | `GameObject[]` | 空 | 出生点的位置和旋转。加载时会移除空条目。如果没有可用的出生点，就使用 `CVRWorld` 的变换。 |
+| `spawnRule` | `SpawnRule` | `Random` | `Sequential`（1）或 `Random`（2）。 |
+| `spawnRadius` | `float` | `0.5` | 玩家相对出生点的随机偏移半径。添加组件时设为 `0.5`，最小值为 0。 |
+| `respawnHeightY` | `int` | `-25` | 玩家跌到此世界空间 Y 坐标以下时会重生。实际阈值见下文。 |
+| `objectRespawnBehaviour` | `RespawnBehaviour` | `Respawn` | 用于指定物体掉到重生高度以下时的处理方式，可选 `Respawn`（1）或 `Destroy`（2）。当前游戏版本不会读取此字段。 |
+
+编辑器还提供仅在编辑器中使用的 `portalReferenceTransform`，用于预览传送门。留空时，预览优先使用第一个出生点，再以世界对象作为后备。
+
+:::note
+游戏端类的字段初始值不同，分别是 `-100` 和 `Destroy`。只有从未序列化这两个字段的内容才会用到游戏端初始值。用当前 CCK 构建的内容使用上表中的值。
+:::
+
+玩家控制器会在 `respawnHeightY` 和最低出生点下方一米的高度之间取较低值。没有出生点时，以 `y = 0` 为基准向下取一米。请把出生点放在略高于地面的位置。
+
+## 高级设置：世界规则
+
+这些设置只在打开 `useAdvancedSettings` 后生效。关闭时，游戏按默认规则允许飞行、生成道具、放置传送门和显示名牌，并使用默认的高亮预设和碰撞矩阵。
+
+| 名称 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `useAdvancedSettings` | `bool` | `false` | 高级设置的总开关。 |
+| `allowSpawnables` | `bool` | `true` | 允许玩家生成道具。 |
+| `allowPortals` | `bool` | `true` | 允许玩家放置传送门。 |
+| `allowFlying` | `bool` | `true` | 允许玩家飞行。关闭后，正在飞行的玩家会回到地面。 |
+| `showNamePlates` | `bool` | `true` | 显示玩家名牌。 |
+| `enableZoom` | `bool` | `true` | 控制桌面模式下能否缩放视野。关闭高级设置时也会生效。 |
+| `enableDepthNormals` | `bool` | `false` | 用于为着色器渲染深度和法线。当前游戏版本不会读取此字段。 |
+| `allowExtremeFarClippingPlane` | `bool` | `false` | 复制参考摄像机的远裁剪平面设置时，跳过通常的距离上限。旧字段名为 `allowCustomFarClippingPlane`。 |
+| `highlightProfile` | `HighlightProfile` | 无 | 用于显示可交互对象轮廓的 Highlight Plus 预设。仅在安装 Highlight Plus 插件后显示，留空时使用默认预设。 |
+
+正在生效的规则会在游戏菜单中向玩家显示，包括禁止飞行、禁止道具、禁止传送门、隐藏名牌、禁止缩放和已修改物理设置。
+
+`enableBuilder` 仍会序列化，但已经隐藏，也不再使用。视野范围现在是玩家的辅助功能设置，旧的 `fov` 字段已移除。
+
+## 高级设置：移动与重力
+
+| 名称 | 默认值 | 说明 |
+| --- | --- | --- |
+| `baseMovementSpeed` | `2` | 步行速度。 |
+| `sprintMultiplier` | `2` | 冲刺速度倍率。 |
+| `strafeMultiplier` | `1` | 横移速度倍率。 |
+| `crouchMultiplier` | `0.5` | 蹲伏移动速度倍率。 |
+| `proneMultiplier` | `0.3` | 趴伏移动速度倍率。 |
+| `flyMultiplier` | `5` | 飞行速度倍率。 |
+| `inAirMovementMultiplier` | `1` | 空中移动控制倍率。 |
+| `jumpHeight` | `1` | 跳跃冲量。 |
+| `airFriction` | `0.3` | 腾空、下落或在零重力中漂浮时的摩擦。 |
+| `gravity` | `18` | 玩家重力。 |
+| `objectGravity` | `9.81` | 物理对象的重力，同时设置 `Physics.gravity`。 |
+| `playerGravityAlignmentMode` | `Auto` | 默认的玩家重力对齐模式。选项与 [Gravity Zone](gravity-zone) 相同。 |
+| `playerGravityCustomAlignmentValue` | `0` | `Custom` 模式下每秒旋转的角度。取值限制在 0 至 3600 度。 |
+
+只要其中一项是 NaN 或无穷大，游戏就会记录警告，并对所有这些设置使用默认值。只要有一项不同于默认值，游戏就会将该世界标记为已修改物理设置。
+
+## 高级设置：碰撞矩阵
+
+| 名称 | 类型 | 说明 |
+| --- | --- | --- |
+| `useCustomCollisionMatrix` | `bool` | 改用自定义的 `collisionMatrix`。 |
+| `collisionMatrix` | `List<CVRCollisionListWrapper>` | 用三角矩阵记录哪些层会与第 16 至 31 层的内容层发生碰撞。所有条目默认为 `true`。 |
+
+`CaptureCollisionMatrix()` 会读取项目当前的物理设置来填充矩阵。涉及第 8 层（本地玩家）的碰撞设置也会更新玩家控制器所用的碰撞层。未配置自定义矩阵时，第 5 层和第 15 层不会与第 16 至 31 层碰撞。
+
+## 对象目录
+
+`objectCatalogCategories`（`List<CVRObjectCatalogCategory>`）和 `objectCatalogEntries`（`List<CVRObjectCatalogEntry>`）保存建造器的目录数据。建造器现已停用，`enableBuilder` 也不再使用。
+
+## 方法
+
+下面的设置方法会先更新对应的值，再调用 `ApplyMovementSettings()`。你可以通过 UnityEvent、[CVR Interactable](cvr-interactable) 或脚本在运行时调整移动设置。
+
+`SetBaseMovementSpeed`、`SetSprintMultiplier`、`SetStrafeMultiplier`、`SetCrouchMultiplier`、`SetProneMultiplier`、`SetFlyMultiplier`、`SetInAirMovementMultiplier`、`SetJumpHeight`、`SetAirFriction`、`SetGravity`、`SetObjectGravity`、`SetPlayerGravityAlignmentMode(int)`、`SetPlayerGravityCustomAlignmentValue`。
+
+游戏版本还提供以下方法。
+
+| 方法 | 说明 |
+| --- | --- |
+| `ApplyMovementSettings()` | 重新应用移动和重力设置。 |
+| `SetPlayerRemotePlayerVisibility(bool)` | 显示或隐藏远端玩家。 |
+| `SetPlayerPropVisibility(bool)` | 显示或隐藏道具。 |
+| `GetVideoPlayer(...)`、`RegisterVideoPlayer`、`UnregisterVideoPlayer`、`ClearRegisteredVideoPlayers`、`ReannounceVideoPlayers` | 管理 [CVR Video Player](cvr-video-player) 实例。 |
+| `GetRespawnHeight()`、`GetSafeRespawnHeight()` | 获取计算后的重生阈值。 |
+| `GetReferenceCamera()` | 获取 `referenceCamera` 上的 `Camera` 组件（如有，CCK 提供）。 |
+
+## 相关内容
+
+参见 [CVR Asset Info](cvr-asset-info)、[CVR Portal Marker](cvr-portal-marker)、[Gravity Zone](gravity-zone) 和 [CVR Warp Point](cvr-warp-point)。
+
+## 源代码
+
+组件类型为 `ABI.CCK.Components.CVRWorld`，位于 `Assembly-CSharp.dll` 中。

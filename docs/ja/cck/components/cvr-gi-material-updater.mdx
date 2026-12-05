@@ -1,0 +1,29 @@
+---
+title: "CVR GI Material Updater"
+description: "同じゲームオブジェクトの Renderer で UpdateGIMaterials を呼び出し、実行時のマテリアルの発光の変化をリアルタイムグローバルイルミネーションに反映します。"
+tags: [cck, components, rendering, lighting]
+source: "ABI.CCK.Components.CVRGIMaterialUpdater (Assembly-CSharp.dll)"
+sourceHash: "be8137ec343f"
+---
+
+CVR GI Material Updater は、同じゲームオブジェクトにある Renderer のリアルタイムグローバルイルミネーションを毎フレーム更新します。実行時にマテリアルの発光を変えると、Enlighten GI に反映されます。
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+同じゲームオブジェクトに [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) が必要です（`[RequireComponent(typeof(Renderer))]`）。このコンポーネントがなければ、アニメーションや [CVR Material Driver](cvr-material-driver) などで実行時にマテリアルの発光を変えても、Unity のリアルタイム GI には反映されません。
+
+## フィールド
+
+| 名前 | 型 | 既定値 | 説明 |
+|--------------------|--------|---------|-------------|
+| `updateEveryFrame` | `bool` | `false` | オンの場合は、毎回の `Update` で [`Renderer.UpdateGIMaterials`](https://docs.unity3d.com/ScriptReference/RendererExtensions.UpdateGIMaterials.html) を呼び出します。オフの場合は何もしません。 |
+
+このフィールドは非公開でシリアライズされるため、Inspector で設定します。毎フレームの呼び出しには処理コストがかかるため、発光が変わらない場合はオフのままにしてください。
+
+## 関連項目
+
+[CVR Material Driver](cvr-material-driver) と [CVR Global Shader Updater](cvr-global-shader-updater) を参照してください。
+
+## ソース
+
+`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRGIMaterialUpdater` です。

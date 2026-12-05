@@ -1,0 +1,30 @@
+---
+title: "CVR Warp Point"
+description: "علامة نقطة انتقال قديمة يحتفظ بها CCK للمشاهد القديمة، وهي مخفية من قائمة Add Component ولا تحمّلها اللعبة."
+tags: [cck, components, world, legacy]
+source: "CVRWarpPoint (Assembly-CSharp.dll)"
+sourceHash: "84cae5c57609"
+---
+
+CVR Warp Point علامة قديمة كانت تسمّي وجهة للانتقال الآني داخل العالم. لا يزال CCK يضمّ الصنف حتى يتمكّن من قراءة بيانات المشاهد القديمة المحفوظة بالتسلسل. العلامة مخفية من قائمة Add Component، ولا مقابل لها في اللعبة وقت التشغيل. إذا وجدتها في أصل قديم من نوع Prefab، يمكنك حذفها.
+
+<Badge text="Not whitelisted" variant="caution" />
+
+## الحقول
+
+| الاسم | النوع | الوصف |
+| --- | --- | --- |
+| `warpPointName` | `string` | اسم نقطة الانتقال الذي يظهر للمستخدم. |
+| `warpPointDescription` | `string` | الوصف الذي يظهر إلى جانب الاسم. |
+
+يظهر في لوحة Inspector العنوان "Will teleport you to the position of this object on ui interaction."
+
+## السلوك
+
+يحمل الصنف السمة `[AddComponentMenu("")]`، لذا لا يمكنك إضافته من القائمة في إصدارات CCK الحالية. لا يزال `CVRWorld` يحتوي على المصفوفة المخفية `warpPoints` (`CVRWarpPoint[]`)، ويحتفظ بها لأغراض الحفظ بالتسلسل فقط.
+
+لا تتضمّن ملفات اللعبة `CVRWarpPoint`، ولا توجد له قاعدة في مرشّح المحتوى، لذا لا أثر له داخل اللعبة. استخدم نقاط الظهور في [CVR World](cvr-world) أو علامة [CVR Portal Marker](cvr-portal-marker).
+
+## المصدر
+
+`CVRWarpPoint` في `Assembly-CSharp.dll`.

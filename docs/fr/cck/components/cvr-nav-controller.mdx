@@ -1,0 +1,38 @@
+---
+title: "CVR Nav Controller"
+description: "Dirige un NavMeshAgent d’Unity vers une cible choisie ou le long d’un itinéraire de patrouille."
+source: "ABI.CCK.Components.CVRNavController (Assembly-CSharp.dll)"
+sourceHash: "ad071e3e4495"
+---
+
+CVR Nav Controller fixe la destination d’un [NavMeshAgent](https://docs.unity3d.com/ScriptReference/AI.NavMeshAgent.html) à chaque image. Vous pouvez envoyer l’agent vers une cible de votre choix ou lui faire parcourir en boucle les points d’une patrouille.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Champs
+
+| Nom | Type | Valeur par défaut | Description |
+| --- | --- | --- | --- |
+| `navMeshAgent` | `NavMeshAgent` | | Agent piloté par le composant. Tant que ce champ est vide, le composant ne fait rien. |
+| `navTargetList` | `Transform[]` | | Cibles que l’agent peut rejoindre. |
+| `navTargetIndex` | `int` | `0` | Indice de la cible actuelle dans `navTargetList`. |
+| `patrolPoints` | `Transform[]` | | Points de patrouille que l’agent visite dans l’ordre. |
+| `patrolPointIndex` | `int` | `0` | Indice du point de patrouille actuel. Il avance automatiquement pendant la patrouille et vous pouvez aussi le régler vous-même. |
+| `patrolPointCheckDistance` | `float` | `0.5` | Distance maximale en mètres pour considérer le point de patrouille comme atteint. |
+| `patrolEnabled` | `bool` | `false` | Active le mode patrouille. Tant qu’il est actif, le composant ignore `navTargetList`. |
+
+## Comportement
+
+Lorsque Patrol Enabled est activé, chaque appel de `Update` fixe la destination à `patrolPoints[patrolPointIndex]`. Dès que le Transform du CVR Nav Controller arrive à moins de `patrolPointCheckDistance` de ce point, l’indice passe au point suivant. Après le dernier point, il revient à `0`. La distance est mesurée depuis le Transform du contrôleur. Placez donc le composant sur le GameObject de l’agent.
+
+En dehors du mode patrouille, la destination est `navTargetList[navTargetIndex]`. L’indice reste fixe tant que vous ne le modifiez pas avec une animation, un [CVR Interactable](cvr-interactable) ou un script.
+
+Si l’indice actuel est hors des limites de la liste ou désigne une entrée vide, le composant ne met pas à jour la destination pendant cette image. En mode patrouille, l’indice cesse alors d’avancer. Veillez à ne laisser aucun emplacement vide dans les deux listes.
+
+## Voir aussi
+
+Consultez [CVR Movement Driver](cvr-movement-driver) et [CVR Parameter Stream](cvr-parameter-stream).
+
+## Source
+
+`ABI.CCK.Components.CVRNavController` dans `Assembly-CSharp.dll`.

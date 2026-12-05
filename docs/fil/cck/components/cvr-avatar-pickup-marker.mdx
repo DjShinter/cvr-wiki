@@ -1,0 +1,43 @@
+---
+title: "CVR Avatar Pickup Marker"
+description: "Deprecated na marker para sa pedestal ng avatar na pinapatakbo na ng laro gamit ang CVR Content Placard. Gamitin ang CVR Content Placard sa mga bagong world."
+source: "ABI.CCK.Components.CVRAvatarPickupMarker (Assembly-CSharp.dll)"
+sourceHash: "656fefd61d14"
+---
+
+Minamarkahan ng Avatar Pickup Marker ang puwesto sa world kung saan puwedeng i-preview ng mga manlalaro ang isang avatar at lumipat dito. Deprecated na ito simula CCK 4.0.2. Pinalitan ito ng [CVR Content Placard](cvr-content-placard), na ginagamit din ng laro para patakbuhin ang marker.
+
+<Badge text="Whitelisted: Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+
+## Status
+
+Sa CCK 4.0.2, nakatago ang component sa menu na Add Component at may komentong "Deprecated, use CVRContentPlacard instead". Makikita rin ang warning na iyon sa Inspector, katabi ng button na **Convert to CVRContentPlacard**. Kapag pinindot mo ito, magdadagdag ito ng `CVRContentPlacard` o gagamitin ang naroon na. Itatakda nito ang `contentType = Avatar` at kokopyahin ang GUID bago alisin ang marker. Puwede mong i-undo ang conversion o sabay-sabay na i-convert ang maraming object.
+
+Gumagana pa rin ang mga marker na nailagay mo na. Sa `Start`, nagdadagdag ang laro ng `CVRContentPlacard` sa mismong GameObject, itinatakda ito sa `PlacardContentType.Avatar` gamit ang `avatarGuid` at ipinapasa rito ang bawat tawag sa method.
+
+## Mga field
+
+| Field        | Uri      | Paglalarawan |
+|--------------|----------|-------------|
+| `avatarGuid` | `string` | GUID ng avatar na ipapakita. |
+
+## Mga method
+
+| Method | Paglalarawan |
+|------|-------------|
+| `ShowAvatarDetailsPage()` | Binubuksan ang page ng detalye ng avatar sa main menu (gamit ang `OpenDetails()` ng placard). |
+| `ChangeAvatar()` | Inililipat ang lokal na manlalaro sa avatar na iyon (gamit ang `PrimaryAction()` ng placard). |
+| `TrySetGuid(string)` | Itinatakda ang placard sa ibang avatar. Ibinabalik ang resulta ng `TrySetContent`. Nasa class lang ito ng laro. |
+| `SetGuid(string)` | Lumang wrapper sa `TrySetGuid` na walang ibinabalik na resulta. |
+
+:::tip[Details page rate limit]
+Isang beses lang kada tatlong segundo puwedeng magbukas ng page ng detalye ang isang placard. Global ang limit na ito at pinaghahatian ng lahat ng placard at marker.
+:::
+
+## Mga kaugnay na page
+
+Tingnan ang [CVR Content Placard](cvr-content-placard), [Spawnable Pickup Marker](spawnable-pickup-marker) at [CVR Portal Marker](cvr-portal-marker).
+
+## Pinagmulan
+
+`ABI.CCK.Components.CVRAvatarPickupMarker` sa `Assembly-CSharp.dll` at `ABI.CCK.Components.CCK_CVRAvatarPickupMarkerEditor` sa `Assembly-CSharp-Editor.dll`.

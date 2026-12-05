@@ -1,0 +1,49 @@
+---
+title: "CVR Blitter"
+description: "Tumatakbo ang Graphics.Blit gamit ang isang material kada frame. Puwede nitong i-clear muna ang output o magsulat sa maraming render texture nang sabay."
+source: "CVRBlitter (Assembly-CSharp.dll)"
+sourceHash: "e3191202d1f8"
+---
+
+Bina-blit ng CVR Blitter ang `originTexture` gamit ang `blitMaterial` nang isang beses kada frame, bago mismo mag-render ang main camera. Puwede nitong i-clear muna ang output o gumuhit sa maraming render texture sa iisang pass.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+Nag-e-extend ang `CVRBlitter` sa `CVRRenderComponent`, kaya mapapatakbo ito ng [CVR Blitter Controller](cvr-blitter-controller) o [CVR Render Controller](cvr-render-controller).
+
+## Mga field
+
+| Field                  | Uri               | Paglalarawan |
+|------------------------|-------------------|-------------|
+| `originTexture`        | `RenderTexture`   | Source na texture. Kailangan ito. |
+| `destinationTexture`   | `RenderTexture`   | Output sa single-target mode. |
+| `blitMaterial`         | `Material`        | Material na ginagamit sa blit. Kailangan ito. |
+| `clearEveryFrame`      | `bool`            | Ginagawang transparent ang `destinationTexture` bago ang bawat blit sa single-target mode. |
+| `destinationTextures`  | `RenderTexture[]` | Mga output sa multi-target mode. Inaalis sa `Start` ang mga entry na walang laman. |
+| `_MultiTargetBlitMode` | `bool`            | Lumilipat sa multi-target na GL pass. |
+
+## Paano ito gumagana
+
+Walang ginagawa ang `Execute` kapag naka-disable ang component, inactive ang GameObject nito, o wala ang `originTexture` o `blitMaterial`.
+
+### Single-target mode (default)
+
+Kung walang `destinationTexture`, tinatawag nito ang `Graphics.Blit(originTexture, blitMaterial)` para magsulat sa kasalukuyang render target. Kung may destination, bina-blit nito ang `originTexture` papunta sa `destinationTexture` gamit ang `blitMaterial`. Kung iisang texture ang source at destination, sa pansamantalang texture muna ito nagbi-blit at saka kinokopya pabalik ang resulta.
+
+### Multi-target mode
+
+Kapag naka-on ang `_MultiTargetBlitMode`, sabay-sabay na bina-bind ng component ang mga color buffer ng lahat ng texture sa `destinationTextures` gamit ang depth buffer ng `destinationTextures[0]`. Gumuguhit ito ng full-screen quad gamit ang pass 0 ng `blitMaterial`. Nakaturo ang `_MainTex` ng material sa `originTexture` habang tumatakbo ang pass. Ibinabalik ang dating value pagkatapos.
+
+## Pagkakasunod-sunod ng pagtakbo
+
+Kapag mag-isa ang blitter, tumatakbo ito sa `Camera.onPreRender` para sa `Camera.main`. Kapag isinama mo ito sa listahan ng [CVR Blitter Controller](cvr-blitter-controller), tatawagin ng controller ang `SetupBlitterForExternalControl()`. Titigil sa pagtakbo nang mag-isa ang blitter at patatakbuhin na ito ng controller ayon sa puwesto nito sa listahan.
+
+Inaalis ng content filter ang component na ito (rule na `Removable.Cameras`) kapag bina-block ng filter ng tumitingin ang mga camera para sa content na iyon.
+
+## Mga kaugnay na page
+
+Tingnan ang [CVR Blitter Controller](cvr-blitter-controller), [CVR Render Controller](cvr-render-controller), [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) at [CVR Global Shader Updater](cvr-global-shader-updater).
+
+## Pinagmulan
+
+`CVRBlitter` at `ABI.CCK.Components.CVRRenderComponent` sa `Assembly-CSharp.dll`.
