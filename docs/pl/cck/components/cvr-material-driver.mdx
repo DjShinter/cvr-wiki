@@ -1,0 +1,53 @@
+---
+title: "CVR Material Driver"
+description: "Ustawia właściwości materiałów na jednym lub kilku komponentach Renderer na podstawie animowanych slotów. Obsługuje do szesnastu materiałów na komponent."
+tags: [cck, components, rendering, materials, animation]
+source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
+sourceHash: "9410722ae6a9"
+---
+
+CVR Material Driver daje ci 16 slotów, każdy z czterema animowanymi wartościami zmiennoprzecinkowymi. Każdy slot przypisujesz do jednej właściwości jednego materiału na komponencie Renderer. Dzięki temu możesz animować pojedynczy materiał siatki, nawet jeśli kilka jej materiałów korzysta z tego samego shadera.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Pola
+
+| Nazwa | Typ | Opis |
+|------|------|-------------|
+| `material01X` ... `material16W` | `float` | 64 wartości w slotach od `01` do `16`, po cztery kanały w każdym: `X`, `Y`, `Z` i `W`. Animuj te wartości. |
+| `tasks` | `List<CVRMaterialDriverTask>` | Powiązania edytowane w dedykowanym panelu Inspector. Pierwsze zadanie odczytuje slot `01`, drugie slot `02` i tak dalej. Zadania od siedemnastego w górę nie zapisują wartości w materiałach. |
+
+### CVRMaterialDriverTask
+
+| Nazwa | Typ | Domyślnie | Opis |
+|----------------|------------|---------|-------------|
+| `Renderer` | `Renderer` | brak | Docelowy komponent Renderer. |
+| `Index` | `int` | `0` | Slot materiału na komponencie Renderer. |
+| `PropertyName` | `string` | pusty ciąg | Właściwość shadera, do której trafia wartość. |
+| `PropertyType` | `Type` | `Float` | `Float` (0), `Vector4` (1) lub `Color` (2). |
+| `RendererType` | `string` | pusty ciąg | Tylko w CCK. Nazwa typu komponentu Renderer przechowywana przez Inspector. |
+| `values` | `Vector4` | | Tylko w CCK. Przechowuje stan panelu Inspector. Gra osobno zapamiętuje ostatnią zapisaną wartość. |
+
+### Typy właściwości
+
+| Typ | Zapis |
+|-----------|-------|
+| `Float` | Tylko kanał X, przez `SetFloat`. |
+| `Vector4` | Wszystkie cztery kanały, przez `SetVector`. |
+| `Color` | Wszystkie cztery kanały jako RGBA, przez `SetColor`. |
+
+## Działanie
+
+W `Start` gra dla każdego zadania jednokrotnie pobiera współdzielony materiał komponentu Renderer ze slotu o indeksie `Index`. Gdy zadanie nie ma przypisanego komponentu Renderer, gra usuwa je, przenosząc ostatnie zadanie na jego miejsce. To zmienia przypisanie zadań do slotów. Przypisz Renderer do każdego zadania, jeśli chcesz zachować wybrane numery slotów.
+
+W każdym `Update` pozostałe zadania dostają wartości ze swoich slotów, a zapis następuje tylko wtedy, gdy wartość się zmieniła. Dla `Float` gra sprawdza tylko zmianę kanału X.
+
+Gra zapisuje wartości we współdzielonym materiale komponentu Renderer, więc nie tworzy osobnej kopii dla każdego sterowanego komponentu, jak przy użyciu `Renderer.materials`. Zmianę zobaczysz również na innych komponentach Renderer w tej samej zawartości, które korzystają z tego materiału.
+
+## Zobacz też
+
+Zobacz [CVR Material Updater](cvr-material-updater), [CVR Global Material Property Updater](cvr-global-material-property-updater) i [CVR Global Shader Updater](cvr-global-shader-updater).
+
+## Źródło
+
+`ABI.CCK.Components.CVRMaterialDriver` i `ABI.CCK.Components.CVRMaterialDriverTask` w `Assembly-CSharp.dll`.

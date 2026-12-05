@@ -1,0 +1,71 @@
+---
+title: "CVR Movement Driver"
+description: "Steruje komponentem Rigidbody pojazdu lub kroczącego stworzenia, wykorzystując CVR Legs i regulatory prędkości PID."
+tags: [cck, components, locomotion, physics]
+source: "ABI.CCK.Components.CVRMovementDriver (Assembly-CSharp.dll)"
+sourceHash: "b6ef8e32b8e9"
+---
+
+CVR Movement Driver porusza obiektem z komponentem Rigidbody na podstawie sygnałów przyspieszania, ruchu w bok i skrętu. Regulatory PID płynnie zmieniają prędkość, a zestaw komponentów [CVR Legs](cvr-leg) podtrzymuje obiekt. Jeśli w jego hierarchii jest siedzenie z blokadą sterowania, siedzący na nim gracz może kierować obiektem.
+
+<Badge text="Whitelisted: Props" variant="success" />
+
+Komponent wymaga [Rigidbody](https://docs.unity3d.com/ScriptReference/Rigidbody.html) na tym samym GameObject (`[RequireComponent(typeof(Rigidbody))]`). W menu **Add Component** nie ma dla niego osobnej pozycji, więc dodaj go po nazwie.
+
+## Pola
+
+### Konfiguracja
+
+| Nazwa | Typ | Wartość domyślna | Opis |
+|---|---|---|---|
+| `Legs` | `List<CVRLeg>` | pusta lista | Nogi, które w każdym kroku fizyki przykładają do tego Rigidbody siłę podparcia. |
+
+### Prędkość
+
+| Nazwa | Typ | Wartość domyślna | Opis |
+|---|---|---|---|
+| `MaxForwardSpeed` | `float` | `10` | Maksymalna prędkość do przodu w m/s. |
+| `MaxBackwardSpeed` | `float` | `10` | Maksymalna prędkość do tyłu w m/s. |
+| `MaxSidewaysSpeed` | `float` | `10` | Maksymalna prędkość ruchu w bok (wzdłuż lokalnej osi X) w m/s. |
+| `timeToTopSpeed` | `float` | `2` | Czas w sekundach, w którym prędkość docelowa rośnie od zera do maksimum. |
+| `timeToZeroSpeed` | `float` | `1` | Czas w sekundach, w którym prędkość docelowa spada do zera po ustaniu sygnału sterowania. |
+| `steerForce` | `float` | `100` | Moment obrotowy wokół lokalnej osi pionowej na jednostkę sygnału skrętu. |
+
+### Sygnały sterowania
+
+| Nazwa | Typ | Wartość domyślna | Opis |
+|---|---|---|---|
+| `inputAccelerate` | `float` | `0` | Od `-1` do `1`. Wartość dodatnia oznacza jazdę do przodu, a ujemna jazdę do tyłu. |
+| `inputSteering` | `float` | `0` | Od `-1` do `1`. Sygnał bezpośrednio steruje momentem obrotowym. |
+| `inputStrafe` | `float` | `0` | Od `-1` do `1`. Ruch w bok. |
+| `useDefaultCarControls` | `bool` | `false` | Odczytuje sygnały sterowania od siedzącego gracza lokalnego (patrz niżej). |
+
+Sygnały sterowania możesz ustawiać z animacji, komponentu [CVR Interactable](cvr-interactable) lub skryptu.
+
+## Sterowanie z siedzenia
+
+Siedzenie z włączoną blokadą sterowania, umieszczone na tym GameObject lub na jednym z jego obiektów potomnych, rejestruje się jako siedzenie kierowcy. Jeśli jest ich kilka, używane jest pierwsze. Gdy `useDefaultCarControls` jest włączone, komponent uzupełnia sygnały co klatkę, dopóki na tym siedzeniu siedzi gracz lokalny.
+
+| Sygnał | Skąd pochodzi |
+|---|---|
+| `inputAccelerate` | Sygnał gazu pomniejszony o sygnał hamulca. |
+| `inputSteering` | Sygnał skrętu. |
+| `inputStrafe` | Oś X drążka sterującego kierunkiem patrzenia w VR albo klawisze `Q` (w lewo) i `E` (w prawo) w trybie desktopowym. |
+
+## Działanie
+
+W każdym `FixedUpdate` komponent wykonuje te kroki.
+
+1. Przelicza prędkość Rigidbody na współrzędne lokalne.
+2. Wywołuje `ApplyForce` z tym Rigidbody dla każdej nogi na liście `Legs`.
+3. Osobno dla ruchu wzdłuż i w bok zmienia prędkość docelową w kierunku `input * max speed` w czasie `timeToTopSpeed` albo sprowadza ją do zera w czasie `timeToZeroSpeed`, jeśli dany sygnał wynosi `0`.
+4. Na podstawie różnicy między prędkością docelową a bieżącą regulator PID wyznacza siłę. Na każdej osi jest osobny regulator do przyspieszania i do hamowania. Wynik mieści się w zakresie `-10..10` i jest mnożony przez masę Rigidbody.
+5. Przykłada obliczoną siłę w układzie współrzędnych świata oraz moment obrotowy `inputSteering * steerForce` wokół osi `transform.up`.
+
+## Powiązane
+
+Zobacz [CVR Leg](cvr-leg), [CVR Movement Parent](cvr-movement-parent), [CVR Nav Controller](cvr-nav-controller) i [CVR Wheel Hub Controller](cvr-wheel-hub-controller).
+
+## Źródło
+
+`ABI.CCK.Components.CVRMovementDriver` i `ABI_RC.Core.InteractionSystem.CVRSeat` w `Assembly-CSharp.dll`.

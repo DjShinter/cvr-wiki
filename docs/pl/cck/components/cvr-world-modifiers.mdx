@@ -1,0 +1,39 @@
+---
+title: "CVR World Modifiers"
+description: "Komponent starszego typu do zmiany ustawień świata, zachowany w CCK na potrzeby starszych scen. Jest ukryty w menu Add Component, a gra go nie wczytuje."
+tags: [cck, components, world, legacy]
+source: "ABI.CCK.Components.CVRWorldModifiers (Assembly-CSharp.dll)"
+sourceHash: "9e7b6331c854"
+---
+
+CVR World Modifiers to starszy komponent, który pozwalał zmieniać zasięg czatu głosowego, ustawienia ruchu i uprawnienia w świecie. CCK nadal zawiera tę klasę, żeby starsze sceny mogły się wczytać. Komponent jest ukryty w menu Add Component i nie ma odpowiednika w grze. Odpowiednie opcje ustawisz w [CVR World](cvr-world).
+
+<Badge text="Not whitelisted" variant="caution" />
+
+## Pola
+
+| Nazwa | Typ | Wartość domyślna | Opis |
+|---|---|---|---|
+| `voiceCommsMinDistance` | `float` | `1.5` | Odległość, przy której głos zaczyna cichnąć. Zakres od 1 do 5. |
+| `voiceCommsMaxDistance` | `float` | `10` | Odległość, na której kończy się tłumienie głosu. Zakres od 3 do 50. |
+| `baseMovementSpeed` | `float` | `2` | Bazowa prędkość chodzenia. |
+| `jumpHeight` | `float` | `1` | Wysokość skoku. |
+| `disableJumping` | `bool` | `false` | Wyłącza skakanie. |
+| `disableFlight` | `bool` | `false` | Wyłącza latanie. |
+| `disableTeleportRequests` | `bool` | `false` | Wyłącza prośby o teleportację. |
+| `disableProps` | `bool` | `false` | Wyłącza rekwizyty. |
+| `newtonEnabled` | `bool` | `false` | Pod nagłówkiem „Newton Runtime”. |
+| `autoRegisterFlavors` | `bool` | `false` | Pod nagłówkiem „Newton Runtime”. |
+| `useGameObjectRegistry` | `bool` | `false` | Pod nagłówkiem „Newton Runtime”. |
+
+## Działanie
+
+Atrybut `[AddComponentMenu("")]` sprawia, że w obecnych wersjach CCK nie możesz dodać tego komponentu z menu. W plikach gry nie ma klasy `CVRWorldModifiers`, a filtr zawartości nie ma dla niej reguły, więc żadne z tych ustawień nie działa w grze.
+
+## Powiązane komponenty
+
+Zobacz [CVR World](cvr-world), [Gravity Zone](gravity-zone) i [Fluid Volume](fluid-volume).
+
+## Źródło
+
+Komponent to `ABI.CCK.Components.CVRWorldModifiers` w `Assembly-CSharp.dll`.

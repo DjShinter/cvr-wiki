@@ -1,0 +1,46 @@
+---
+title: "CVR Camera Helper"
+description: "Pozwala przełączać shadery zastępcze kamery i zapisywać zrzuty ekranu, najwyżej jeden na sekundę."
+source: "ABI.CCK.Components.CVRCameraHelper (Assembly-CSharp.dll)"
+sourceHash: "a0519e30fce9"
+---
+
+CVR Camera Helper pozwala kamerze renderować z użyciem shadera zastępczego oraz zapisywać zrzuty z jej tekstury renderowania w galerii. Komponent jest przeznaczony do kamer trzymanych w dłoni. Zapis działa tylko wtedy, gdy lokalny gracz trzyma obiekt, do którego należy kamera.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Pola
+
+| Nazwa | Typ | Wartość domyślna | Opis |
+|------------------------|----------------|---------|-------------|
+| `cam` | `Camera` | | Kamera używana do renderowania i zrzutów. Pole wymagane. |
+| `setAsMirroringCamera` | `bool` | `false` | Oznacza kamerę jako kamerę odbicia. Żaden kod w klasie nie odczytuje tej flagi. |
+| `replacementShaders` | `List<Shader>` | pusta lista | Shadery, które możesz wybierać za pomocą `selectedShader`. |
+| `selectedShader` | `int` | `-1` | Indeks na liście `replacementShaders`. Wartość `-1` przywraca kamerze jej własne shadery. |
+
+## Metody
+
+| Nazwa | Opis |
+|-------------------------------------------|-------------|
+| `TakeScreenshot()` | Zapisuje `cam.targetTexture` za pomocą `CVRPlatformGalleryHelper.TakePicture` i pokazuje na HUD komunikat „Taking screenshot”. Skrypty mogą ją wywoływać (`AvailableToScripting`, po stronie klienta, w zakresie własnej zawartości). |
+| `AnimEventTakeScreenshot(AnimationEvent)` | Metoda wywoływana przez zdarzenie animacji. `AnimationEventsHelper.CanExecute` decyduje, czy może się wykonać. |
+
+## Działanie
+
+`TakeScreenshot()` zapisuje zrzut tylko wtedy, gdy spełnione są wszystkie trzy warunki.
+
+1. Kamera przypisana w `cam` ma ustawione `targetTexture`.
+2. Od ostatniego zrzutu minęła co najmniej sekunda. Licznik czasu rośnie w `Update` i zeruje się po zapisaniu zrzutu.
+3. Na tym obiekcie GameObject lub na którymś z jego obiektów nadrzędnych jest `CVRPickupObject` (komponent wyszukuje go raz, w `Start`), a lokalny gracz go trzyma.
+
+W każdym `Update` komponent stosuje `replacementShaders[selectedShader]` za pomocą `SetReplacementShader`, jeśli indeks jest prawidłowy. Wywołuje `ResetReplacementShader`, gdy `selectedShader` ma wartość `-1`.
+
+Cała ta logika działa w grze. Klasa w CCK zawiera tylko pola i pustą metodę `TakeScreenshot()`.
+
+## Powiązane
+
+Zobacz [CVR Mirror](cvr-mirror), [CVR Skybox Manipulator](cvr-skybox-manipulator) i [CVR Pickup Object](cvr-pickup-object).
+
+## Kod źródłowy
+
+`ABI.CCK.Components.CVRCameraHelper` w `Assembly-CSharp.dll`.

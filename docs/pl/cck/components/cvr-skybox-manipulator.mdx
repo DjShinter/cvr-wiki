@@ -1,0 +1,55 @@
+---
+title: "CVR Skybox Manipulator"
+description: "Ustawia materiał, siatkę, punkt początkowy i lokalną transformację skyboxa dla wybranej kamery."
+source: "ABI.CCK.Components.CVRSkyboxManipulator (Assembly-CSharp.dll)"
+sourceHash: "2674d0865092"
+---
+
+CVR Skybox Manipulator ponownie rysuje skybox dla jednej kamery za pomocą bufora poleceń. Możesz przypisać własny materiał lub siatkę, punkt odniesienia paralaksy oraz lokalną pozycję, obrót i skalę. Przydaje się, gdy nakładasz na siebie obraz z kilku kamer i potrzebujesz ponownie narysować skybox bez czyszczenia bufora głębokości. Komponent działa w trybie edycji, więc możesz podejrzeć efekt w edytorze.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+:::note
+Oświetlenie sceny i oświetlenie globalne pozostają bez zmian. Jeśli chcesz tylko podmienić materiał skyboxa, użyj komponentu Unity [Skybox](https://docs.unity3d.com/ScriptReference/Skybox.html).
+:::
+
+## Pola
+
+| Nazwa | Typ | Wartość domyślna | Opis |
+|---|---|---|---|
+| `targetCamera` | `Camera` | Przy dodaniu komponentu wybierana jest kamera na tym samym obiekcie GameObject | Kamera, której skybox chcesz zmienić. Wskaż kamerę referencyjną z [CVR World](cvr-world), żeby zmienić skybox kamery gracza. Pole jest wymagane. Bez kamery komponent sam się wyłącza. |
+| `useCustomSkyboxMaterial` | `bool` | `false` | Używa `skyboxMaterial` zamiast bieżącego materiału skyboxa kamery. |
+| `skyboxMaterial` | `Material` | | Własny materiał skyboxa. |
+| `useCustomSkyboxMesh` | `bool` | `false` | Używa `skyboxMesh` zamiast wbudowanej siatki kuli lub sześcianu. |
+| `skyboxMesh` | `Mesh` | | Własna siatka skyboxa. |
+| `centerOnEye` | `float` | `1` | Przy `0` środek skyboxa leży w punkcie początkowym, przy `1` w punkcie widzenia kamery. Wartości pośrednie przesuwają środek między tymi punktami. Zakres od `0` do `1`. |
+| `originTransform` | `Transform` | | Punkt odniesienia efektu paralaksy. Jeśli pole jest puste, używany jest początek układu współrzędnych świata. |
+| `alignToWorldSpace` | `bool` | `true` | Ustawia orientację skyboxa względem osi świata zamiast względem obrotu kamery. |
+| `localPosition` | `Vector3` | `(0, 0, 0)` | Przesunięcie względem kamery i punktu początkowego. |
+| `localRotation` | `Vector3` | `(0, 0, 0)` | Obrót wyrażony kątami Eulera, względem kamery i punktu początkowego. |
+| `localScale` | `Vector3` | `(0.5, 0.5, 0.5)` | Skala skyboxa. |
+
+## Tryby renderowania
+
+Ustawienia pól określają, którą siatkę komponent rysuje i jak to robi.
+
+| Tryb | Kiedy | Rysowanie |
+|---|---|---|
+| Sześć ścian (własna siatka) | Własna siatka jest włączona i ma dokładnie sześć podsiatek. | Każdą podsiatkę `i` rysuje przebieg shadera o indeksie `i`, do wyczerpania liczby przebiegów materiału. |
+| Własna siatka | Własna siatka jest włączona i ma inną liczbę podsiatek. | Pierwszy przebieg rysuje pierwszą podsiatkę. |
+| Sześć ścian (sześcian) | Własna siatka jest wyłączona, nazwa shadera materiału zawiera `6 Sided` lub `6Sided`, a shader ma co najmniej sześć przebiegów. | Wbudowana siatka sześcianu, jeden przebieg na ścianę. |
+| Kula | W pozostałych przypadkach. | Pierwszy przebieg rysuje wbudowaną kulę skyboxa. |
+
+## Działanie
+
+Jeśli `targetCamera` wskazuje kamerę referencyjną z [CVR World](cvr-world), przy włączeniu komponentu gra podstawia aktywną kamerę gracza.
+
+Bufor poleceń rysuje skybox podczas `CameraEvent.BeforeForwardOpaque`. Gdy komponent jest włączony, ustawia `clearFlags` kamery docelowej na `Nothing`. Po wyłączeniu przywraca pierwotną wartość. W VR przy renderowaniu w trybie Single Pass Instanced skybox jest rysowany po jednym razie dla każdego oka, z właściwym dla niego przesunięciem. Dzięki temu nadal wydaje się nieskończenie daleko.
+
+## Właściwości dostępne w skryptach
+
+Właściwości `SkyboxMaterial`, `UseCustomSkyboxMaterial`, `SkyboxMesh`, `UseCustomSkyboxMesh`, `CenterOnEye` (ograniczone do zakresu od `0` do `1`), `OriginTransform`, `AlignToWorldSpace`, `LocalPosition`, `LocalRotation` i `LocalScale` odpowiadają polom opisanym wyżej. Zapis do dowolnej z nich oznacza bufor poleceń do przebudowy. Zapis materiału lub siatki czyści także zapamiętaną wartość. Jeśli chcesz przebudować bufor bez zmiany ustawień, `ForceUpdate()` czyści obie zapamiętane wartości i przebudowuje bufor przy następnym renderowaniu.
+
+## Powiązane
+
+Komponent to `ABI.CCK.Components.CVRSkyboxManipulator` w `Assembly-CSharp.dll`. Zobacz też [CVR Mirror](cvr-mirror), [CVR Camera Helper](cvr-camera-helper) i [CVR World](cvr-world).

@@ -1,0 +1,69 @@
+---
+title: "CVR Texture Property Parser"
+description: "Odczytuje jeden kanał koloru piksela z tekstury renderowania i zapisuje przeliczoną wartość we właściwości innego komponentu."
+source: "ABI.CCK.Components.CVRTexturePropertyParser (Assembly-CSharp.dll)"
+sourceHash: "b05cec57e3b2"
+---
+
+CVR Texture Property Parser pozwala sterować wartościami w komponentach za pomocą tekstury renderowania. Odczytuje jeden kanał koloru piksela, przelicza wartość z zakresu `0`-`1` na podany zakres i zapisuje wynik w publicznym polu lub właściwości dowolnego komponentu. Każde zadanie na liście dotyczy jednego piksela i jednego miejsca docelowego.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+Znajdziesz go w menu Add Component pod nazwą ChilloutVR/Texture Property Parser. Na awatarach i rekwizytach należy do kategorii `Cameras`, więc filtr zawartości innego gracza może go usunąć razem z kamerami.
+
+## Pola
+
+| Nazwa | Typ | Wartość domyślna | Opis |
+|---|---|---|---|
+| `textureType` | `TextureType` | `LocalTexture` | `LocalTexture` (`0`) odczytuje `texture`, a `GlobalTexture` (`1`) odczytuje teksturę globalną o nazwie zapisanej w `globalTextureName`. |
+| `texture` | `RenderTexture` | | Tekstura odczytywana w trybie `LocalTexture`. |
+| `globalTextureName` | `string` | pusta nazwa | Nazwa tekstury globalnej, na przykład ustawionej przez [CVR Global Shader Updater](cvr-global-shader-updater). Musi wskazywać teksturę renderowania. |
+| `tasks` | `List<CVRTexturePropertyParserTask>` | pusta lista | Lista odczytów i zapisów do wykonania. |
+
+### Pola zadania
+
+| Nazwa | Typ | Wartość domyślna | Opis |
+|---|---|---|---|
+| `x`, `y` | `int` | `0` | Współrzędne piksela. `(0, 0)` oznacza piksel w lewym dolnym rogu. |
+| `channel` | `Channel` | `r` | `r`, `g`, `b` lub `a`. |
+| `minValue` | `float` | `0` | Wartość zapisywana, gdy kanał ma wartość `0`. |
+| `maxValue` | `float` | `1` | Wartość zapisywana, gdy kanał ma wartość `1`. |
+| `target` | `GameObject` | | GameObject z komponentem docelowym. |
+| `component` | `Component` | | Komponent, w którym ma nastąpić zapis. Inspector pokazuje wszystkie komponenty na `target`. |
+| `propertyName` | `string` | pusta nazwa | Publiczne pole lub publiczna właściwość z możliwością zapisu. |
+| `typeIndex` | `int` | `0` | Typ właściwości, rozpoznawany przez grę w `Start`. |
+| `targetIndex` | `int` | `0` | Składowa wektora lub koloru, do której trafia wartość. |
+
+## Obsługiwane typy właściwości
+
+Przed zapisem komponent ogranicza wartość kanału do przedziału od `0` do `1`, po czym przelicza ją na zakres między `minValue` a `maxValue`. Wynik przeliczenia nie jest ograniczany. Jeśli chcesz odwrócić zależność, ustaw `minValue` większe od `maxValue`.
+
+| Typ | `targetIndex` | Sposób zapisu |
+|---|---|---|
+| `float` | | Zapisuje wartość bez konwersji. |
+| `int` | | Zapisuje wartość po rzutowaniu na `int`. |
+| `bool` | | Zapisuje `true`, gdy wartość wynosi co najmniej `0.5`. |
+| `Vector2` | od `0` do `1` | Zapisuje X lub Y. Pozostałe składowe zachowują swoją wartość. |
+| `Vector3` | od `0` do `2` | Zapisuje X, Y lub Z. |
+| `Vector4` | od `0` do `3` | Zapisuje X, Y, Z lub W. |
+| `Color` | od `0` do `3` | Zapisuje R, G, B lub A. |
+
+:::tip[Animator parameters]
+Aby sterować parametrami komponentu Animator, wskaż w zadaniu parametr [CVR Animator Driver](cvr-animator-driver).
+:::
+
+## Działanie
+
+W `Start` każde zadanie szuka `propertyName` w swoim komponencie. Najpierw sprawdza publiczne pola instancji, a potem publiczne właściwości z możliwością zapisu. Zadanie jest pomijane, jeśli brakuje komponentu lub jeśli obiekt docelowy albo komponent należy do prefabu, który nie ma instancji na scenie.
+
+Odczytem zarządza mechanizm gry, który pobiera tekstury z GPU asynchronicznie (`AsyncGPUReadback`). Współdzieli wynik jednego odczytu tekstury ze wszystkimi parserami, które z niej korzystają. Dlatego wartości docierają co najmniej klatkę po zmianie tekstury. Jeśli system nie obsługuje odczytu asynchronicznego, gra kopiuje teksturę synchronicznie przez `ReadPixels`.
+
+W trybie `GlobalTexture` gra ponownie wyszukuje teksturę globalną za każdym razem, gdy ta się zmieni. Aby podmienić teksturę podczas działania, wywołaj `SwapTexture(RenderTexture)`.
+
+## Powiązane komponenty
+
+Parser zwykle współpracuje z [CVR Global Shader Updater](cvr-global-shader-updater) lub [CVR Animator Driver](cvr-animator-driver). Zobacz też [CVR Global Material Property Updater](cvr-global-material-property-updater).
+
+## Źródło
+
+Kod opisany na tej stronie to `ABI.CCK.Components.CVRTexturePropertyParser`, `ABI.CCK.Components.CVRTexturePropertyParserTask` i `ABI_RC.Core.InteractionSystem.CVRTexturePropertyParserManager` w `Assembly-CSharp.dll`.

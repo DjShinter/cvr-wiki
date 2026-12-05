@@ -1,0 +1,33 @@
+---
+title: "CVR Animator Driver"
+description: "Zapisuje do 16 parametrów z animowanych slotów typu float, dzięki czemu główny Animator może sterować jednym lub kilkoma innymi komponentami Animator."
+source: "ABI.CCK.Components.CVRAnimatorDriver (Assembly-CSharp.dll)"
+sourceHash: "ce556e963f80"
+---
+
+CVR Animator Driver kopiuje wartości z 16 slotów typu float do parametrów innych komponentów [Animator](https://docs.unity3d.com/ScriptReference/Animator.html). Animuj te sloty w głównym komponencie Animator, a CVR Animator Driver przekaże ich wartości dalej. To typowy sposób sterowania podrzędnymi komponentami Animator.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Pola
+
+| Nazwa | Typ | Opis |
+|-------|-----|------|
+| `animatorParameter01` ... `animatorParameter16` | `float` | Animowane sloty, po jednym na wpis w `animators`. |
+| `animators` | `List<Animator>` | Docelowy Animator dla każdego slotu. CCK ogranicza długość listy do 16 w `OnValidate`. |
+| `animatorParameters` | `List<string>` | Nazwa parametru dla każdego slotu. Wartość `-none-` lub pusta nazwa powoduje pominięcie slotu. Lista ma zawsze tę samą długość co `animators`. |
+| `animatorParameterType` | `List<int>` | Typ parametru dla każdego slotu. Edytor pobiera go z docelowego kontrolera. Obsługiwane są `0` Float (liczba zmiennoprzecinkowa), `1` Int (zaokrąglenie przez `Mathf.RoundToInt`), `2` Bool (`value > 0.5`) i `3` Trigger (uruchamiany, gdy `value > 0.5`). Wartość `-1` oznacza nieprawidłowy slot. |
+
+## Działanie
+
+Gra sprawdza każdy slot zarówno w `Update`, jak i w `OnDidApplyAnimationProperties`. Zapisuje wartość tylko wtedy, gdy różni się od ostatniej wartości zastosowanej dla danego slotu. Pomija slot, jeśli Animator jest nieprzypisany, wyłączony lub nie ma kontrolera, albo gdy nazwa parametru jest pusta lub ma wartość `-none-`.
+
+Jeśli obiektem docelowym jest Animator awatara lokalnego gracza, wartość trafia do `PlayerSetup.Instance.AnimatorManager.SetParameter` i jest obsługiwana jak każdy inny parametr awatara. W pozostałych komponentach Animator gra zapisuje wartość bezpośrednio za pomocą `SetFloat`, `SetInteger`, `SetBool` lub `SetTrigger`. W tych komponentach gra pomija zapis wartości typu Float i Int, gdy parametrem steruje krzywa animacji (`IsParameterControlledByCurve`).
+
+## Zobacz też
+
+Zobacz [CVR Parameter Stream](cvr-parameter-stream) i [CVR Texture Property Parser](cvr-texture-property-parser).
+
+## Źródło
+
+`ABI.CCK.Components.CVRAnimatorDriver` w `Assembly-CSharp.dll`.

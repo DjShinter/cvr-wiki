@@ -1,0 +1,33 @@
+---
+title: "CVR IK Angle Limit"
+description: "Ogranicza kąt wychylenia i skrętu kości w układzie IK."
+tags: [cck, components, ik]
+source: "ABI.CCK.Components.CVRIKAngleLimit (Assembly-CSharp.dll)"
+sourceHash: "4e1c83a0811a"
+---
+
+CVR IK Angle Limit ogranicza wychylenie kości do stożka wokół osi. Możesz też ustawić granicę skrętu. W grze komponent konfiguruje `RotationLimitAngle` z Final IK na tym samym obiekcie GameObject.
+
+<Badge text="Whitelisted: Props" variant="success" />
+
+## Pola
+
+| Nazwa | Typ | Domyślnie | Zakres | Opis |
+|-------|-----|-----------|--------|------|
+| `axis` | `Vector3` | `Vector3.down` | | Lokalna oś, wokół której rozchodzi się stożek. |
+| `limit` | `float` | `45` | od 0 do 180 | Maksymalne wychylenie kości od `axis` w stopniach. |
+| `twistLimit` | `float` | `180` | od 0 do 180 | Granica skrętu wokół `axis` w stopniach. Wartość `180` pozwala na swobodny skręt. |
+
+## Działanie
+
+W `Awake` gra dodaje `RotationLimitAngle` z Final IK do tego samego obiektu GameObject i kopiuje do niego wszystkie trzy wartości. Kopiuje je ponownie w każdym `LateUpdate`, więc możesz je animować.
+
+Po zaznaczeniu obiektu edytor rysuje oś i jasnoniebieski stożek pokazujący granicę wychylenia.
+
+## Powiązane strony
+
+Zobacz [CVR IK Hinge Limit](cvr-ik-hinge-limit) i [CVR Leg](cvr-leg).
+
+## Źródło
+
+`ABI.CCK.Components.CVRIKAngleLimit` w `Assembly-CSharp.dll`.

@@ -1,0 +1,36 @@
+---
+title: "CVR Builder Spawnable"
+description: "Wycofany komponent obiektu z trybu budowania, który tylko zmienia kolor rendererów. Nie został wdrożony w kliencie i nie ma go na liście dozwolonych komponentów."
+source: "ABI.CCK.Components.CVRBuilderSpawnable (Assembly-CSharp.dll)"
+sourceHash: "fe7b888283e4"
+---
+
+CVR Builder Spawnable to wycofana pozostałość po trybie budowania, który nigdy nie trafił do gry. Do rekwizytów użyj [CVR Spawnable](cvr-spawnable).
+
+<Badge text="Not whitelisted" variant="caution" /> <Badge text="Deprecated" variant="caution" />
+
+## Status
+
+CCK oznacza klasę jako `[CVRComponent(ComponentStatus.Deprecated)]` i ukrywa ją w menu Add Component z komentarzem „Not implemented”. Klasa nie ma serializowanych pól, a jej jedyna logika mieści się w `Reset()`, gdzie komponent usuwa się, jeśli obiekt GameObject ma już `CVRSpawnable`. Nie ma go na liście dozwolonych komponentów filtra zawartości w grze.
+
+## Pola po stronie gry
+
+Klasa w plikach gry nadal deklaruje poniższe pola. Wersja z CCK ich nie serializuje, więc nie ustawisz ich w CCK.
+
+| Nazwa | Typ | Wartość domyślna | Opis |
+|------------------------|----------|------------|-------------|
+| `allowGenerateTrigger` | `bool` | `true` | Flaga trybu budowania. Żaden inny kod w klasie jej nie odczytuje. |
+| `PrimaryColour` | `string` | `#E100FF` | Kolor w formacie HTML zapisywany do `_PrimaryColor` i `_Color`. |
+| `SecondaryColour` | `string` | `#E100FF` | Kolor w formacie HTML zapisywany do `_SecondaryColor` i `_EmissionColor`. |
+| `guid` | `string` | `""` | Identyfikator zasobu. Żaden inny kod w klasie go nie odczytuje. |
+| `instanceId` | `string` | `""` | Identyfikator instancji. Żaden inny kod w klasie go nie odczytuje. |
+
+`SetColours(string primary, string secondary)` odczytuje kolory z obu ciągów za pomocą `ColorUtility.TryParseHtmlString`, zgłasza wyjątek, jeśli któryś zapis jest nieprawidłowy, i stosuje `MaterialPropertyBlock` do rendererów we wszystkich obiektach potomnych. `Start()` wywołuje tę metodę z zapisanymi kolorami. W klasie gry nie pozostał kod obsługujący sieć ani synchronizację.
+
+## Powiązane
+
+Zobacz [CVR Spawnable](cvr-spawnable).
+
+## Kod źródłowy
+
+`ABI.CCK.Components.CVRBuilderSpawnable` w `Assembly-CSharp.dll`.

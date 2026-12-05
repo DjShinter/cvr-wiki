@@ -1,0 +1,109 @@
+---
+title: "CVR Video Player"
+description: "Synchronizowany przez sieć odtwarzacz wideo do światów i rekwizytów, z playlistami, wbudowanym interfejsem, kilkoma trybami dźwięku i zdarzeniami odtwarzania."
+tags: [cck, components, video, audio, world, props]
+source: "ABI.CCK.Components.CVRVideoPlayer (Assembly-CSharp.dll)"
+sourceHash: "41ad1fa5f090"
+---
+
+CVR Video Player to synchronizowany odtwarzacz wideo do światów i rekwizytów. Wyświetla obraz na teksturze RenderTexture i może pokazać wbudowany interfejs biblioteki. Dźwięk odtwarza w trybie Direct, Audio Source lub Room Scale. Wywołuje zdarzenia UnityEvent, gdy odtwarzanie się zaczyna, kończy lub zostaje wstrzymane, a także gdy zmienia się adres URL.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+Rekwizyt może zawierać najwyżej jeden odtwarzacz wideo. Gra usuwa pozostałe przy wczytywaniu. Gracze mogą też usuwać odtwarzacze z rekwizytów za pomocą filtra zawartości rekwizytów.
+
+## Ogólne
+
+| Nazwa | Typ | Wartość domyślna | Opis |
+|---|---|---|---|
+| `playerId` | `string` | nowy GUID | Pole ukryte, generowane w `Reset()`. Identyfikuje odtwarzacz na potrzeby synchronizacji. |
+| `syncEnabled` | `bool` | `true` | W panelu Inspector ma etykietę Network Sync. Synchronizuje adres URL, stan odtwarzania i pozycję w nagraniu w obrębie instancji. |
+| `autoplay` | `bool` | `false` | W panelu Inspector ma etykietę Play On Awake. Przy uruchomieniu odtwarza `playOnAwakeObject`, jeśli nic innego nie jest odtwarzane. Gdy to pole jest puste, wybiera pierwsze wideo z pierwszej playlisty. |
+| `interactiveUI` | `bool` | `true` | Pokazuje wbudowany interfejs biblioteki. Wymaga ustawienia `videoPlayerUIPosition`. |
+| `videoPlayerUIPosition` | `Transform` | brak | Obiekt nadrzędny interfejsu. Przesuń go lub przeskaluj, żeby ustawić interfejs. Wystarczy pusty GameObject. Edytor rysuje w tym miejscu obrys interfejsu. |
+| `localPlaybackSpeed` | `float` | `1` | Szybkość odtwarzania od 0,5 do 2. Przy `2` w ciągu sekundy odtwarzają się dwie sekundy nagrania. |
+| `ProjectionTexture` | `RenderTexture` | brak | Tekstura wyjściowa. Utworzysz ją przyciskiem Create Sample Render Texture w panelu Inspector. Obraz zachowuje proporcje, a wolną przestrzeń na teksturze wypełniają pasy. |
+| `subtitleTextComponents` | `List<Text>` | pusta lista | Pole CCK na elementy tekstowe napisów. Obecna kompilacja gry nie ma odpowiednika tego pola i wyświetla napisy we własnym interfejsie. |
+
+:::note[Coming in public-nightly]
+Od kompilacji 27128313 (2026-12-03) `localPlaybackSpeed` działa u graczy korzystających z dekodera VLC. Wcześniej VLC akceptował tylko bieżącą szybkość, więc odtwarzał w normalnym tempie. Oba dekodery pomijają teraz zmianę szybkości, jeśli żądana wartość różni się od bieżącej o najwyżej 0,005. VLC używa też teraz dokładnego przewijania.
+:::
+
+:::note[Coming in public-nightly]
+Od kompilacji 27128313 (2026-12-03), gdy Network Sync jest włączone, odtwarzacz nie uruchamia od razu wideo z adresu URL, który już ma. Najpierw czeka na odpowiedź serwera gry na żądanie synchronizacji. Jeśli serwer odmówi, odtwarza ten adres lokalnie. Przy wstrzymaniu nagrania pozycja odtwarzania od razu trafia do instancji, o ile nie jest to transmisja na żywo. Pozycja trafia do instancji także wtedy, gdy synchronizacja zmieni ją podczas pauzy. Po skoku korygującym rozbieżność odtwarzacz czeka pięć sekund przed kolejną taką korektą.
+:::
+
+## Dźwięk
+
+| Nazwa | Typ | Wartość domyślna | Opis |
+|---|---|---|---|
+| `playbackVolume` | `float` | `1` | Początkowa głośność, od 0 do 1. |
+| `audioPlaybackMode` | `AudioMode` | `Direct` | Tryby znajdziesz w następnej tabeli. Możesz zmienić tryb podczas działania przez `SetAudioMode`. |
+| `customAudioSource` | `AudioSource` | brak | Wzorzec dla trybu `AudioSource`. |
+| `roomScaleAudioSources` | `List<VideoPlayerAudioSource>` | pusta lista | Głośniki dla trybu `RoomScale`. Każdy wpis zawiera `type` (kanał) i `audioSource`. |
+
+| `AudioMode` | Działanie |
+|---|---|
+| `Direct` (2) | Zwykły dźwięk 2D bez dodatkowej konfiguracji. (Wartość 1 oznaczała dawny tryb Direct2D). |
+| `AudioSource` (3) | Podczas działania gra tworzy źródło dźwięku na obiekcie potomnym i kopiuje ustawienia z `customAudioSource`, w tym tłumienie i zasięg. Sam wzorzec może pozostać wyłączony. |
+| `RoomScale` (4) | Tryb eksperymentalny. Przy dźwięku 5.1 lub 7.1 na kanał przypada jeden głośnik. Stereo brzmi w tym trybie gorzej. Zacznij od przykładu `VideoPlayerRoomScaleAudioPrefab` w `Assets/CVR.CCK/Samples/VideoPlayer/`. |
+
+Głośniki w trybie Room Scale korzystają z typów kanałów określonych w `AudioChannelMaskFlags`. Dostępne typy to `FrontLeft`, `FrontRight`, `FrontCenter`, `LowFrequency`, `BackLeft`, `BackRight`, `SideLeft` i `SideRight`.
+
+## Playlisty
+
+Pole `entities` ma typ `List<CVRVideoPlayerPlaylist>`. Każda playlista ma `playlistTitle`, `playlistThumbnailUrl` i `playlistVideos`. Każde wideo na playliście (`CVRVideoPlayerPlaylistEntity`) ma poniższe pola.
+
+| Nazwa | Typ | Opis |
+|---|---|---|
+| `videoTitle` | `string` | Tytuł widoczny w interfejsie. |
+| `videoUrl` | `string` | Adres URL wideo. |
+| `thumbnailUrl` | `string` | Adres URL miniatury. |
+| `introEndInSeconds` | `int` | Moment zakończenia wstępu. |
+| `creditsStartInSeconds` | `int` | Moment rozpoczęcia napisów końcowych. |
+
+Aby wideo odtwarzało się przy uruchomieniu, wybierz przy nim Set as Play On Awake Object. Opcja zapisuje wideo w `playOnAwakeObject`. Aby wyczyścić to pole, wybierz Remove Play On Awake Object.
+
+## Zdarzenia
+
+| Nazwa | Kiedy |
+|---|---|
+| `startedPlayback` | Rozpoczyna się odtwarzanie. |
+| `finishedPlayback` | Wideo dobiega końca. |
+| `pausedPlayback` | Odtwarzanie zostaje wstrzymane. |
+| `setUrl` | Zostaje ustawiony nowy adres URL. |
+
+:::note[Coming in public-nightly]
+Od kompilacji 27128313 (2026-12-03), jeśli wideo skończy się wczytywać w trakcie pauzy, pozostaje wstrzymane i wywołuje `pausedPlayback` zamiast `startedPlayback`. Przy dekoderze VLC dźwięk też pozostaje wyciszony do czasu wznowienia odtwarzania.
+:::
+
+W kompilacji gry jest też zdarzenie `subtitleChange`, które wywołuje się przy zmianie wiersza napisów. Komponent CCK jeszcze go nie udostępnia. W przypadku wszystkich zdarzeń filtr zawartości sprawdza wywołania UnityEvent.
+
+## Metody
+
+Ze zdarzeń UnityEvent możesz wywołać metody CCK `Play()`, `Pause()`, `Previous()`, `Next()`, `SetUrl(string)`, `SetNetworkSync(bool)` i `SetAudioMode(int)`. Kompilacja gry udostępnia też poniższe składowe.
+
+| Składowa | Opis |
+|---|---|
+| `SetVolume(float)` | Zmienia głośność. |
+| `SetTime(double)` | Przewija do wskazanego momentu. |
+| `SetVideo(playlist, video)` | Wybiera pozycję na playliście. |
+| `SetMaxResolution(int)` | Ogranicza rozdzielczość strumienia (od 144 do 1440 i wyżej, domyślnie 720p). |
+| `SetYTAudioOnly(bool)` | Ustawia tryb strumieni z samym dźwiękiem. |
+| `SetBuiltinWhitelistUrl(string)` | Ustawia adres URL, jeśli znajduje się na wbudowanej liście dozwolonych adresów. |
+| `SetControlPermission(permission)` | Zmienia uprawnienia do sterowania odtwarzaczem (`ControlPermission`). |
+| `IsPlaying`, `PlayerState`, `Time`, `CurrentVideoUrl`, `CurrentPlaylist`, `CurrentPlaylistVideo` | Odczytują stan odtwarzacza. Większość zwraca `null` do czasu jego inicjalizacji. |
+
+Adres URL możesz ustawić lokalnie najwyżej 10 razy w ciągu 20 sekund. Jeśli reguły sprawdzania adresów uznają adres za niezaufany, odtwarzacz poprosi gracza o potwierdzenie przed odtworzeniem.
+
+## Obsługiwane multimedia
+
+Odtwarzacz korzysta z AVPro Video. Formaty i kodeki znajdziesz na [liście multimediów obsługiwanych przez AVPro](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html).
+
+## Powiązane komponenty
+
+Zobacz [CVR World](cvr-world), [CVR Audio Material Parser](cvr-audio-material-parser), [CVR Audio Driver](cvr-audio-driver) i [CVR LTCGI Adapter](cvr-ltcgi-adapter).
+
+## Źródło
+
+Kod opisany na tej stronie to `ABI.CCK.Components.CVRVideoPlayer`, `ABI_RC.VideoPlayer.Scripts.VideoPlayerUtils` i `ABI_RC.Core.Util.ContentFiltering.ContentPermissions` w `Assembly-CSharp.dll`.

@@ -1,0 +1,38 @@
+---
+title: "CVR Nav Controller"
+description: "Prowadzi komponent NavMeshAgent z Unity do wybranego celu lub po trasie patrolu."
+source: "ABI.CCK.Components.CVRNavController (Assembly-CSharp.dll)"
+sourceHash: "ad071e3e4495"
+---
+
+CVR Nav Controller w każdej klatce ustawia cel komponentu [NavMeshAgent](https://docs.unity3d.com/ScriptReference/AI.NavMeshAgent.html). Możesz skierować agenta do wybranego celu albo poprowadzić go w pętli przez kolejne punkty patrolu.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Pola
+
+| Nazwa | Typ | Wartość domyślna | Opis |
+|---|---|---|---|
+| `navMeshAgent` | `NavMeshAgent` | | Agent sterowany przez ten komponent. Dopóki pole jest puste, komponent nic nie robi. |
+| `navTargetList` | `Transform[]` | | Cele, do których agent może się udać. |
+| `navTargetIndex` | `int` | `0` | Indeks bieżącego celu na liście `navTargetList`. |
+| `patrolPoints` | `Transform[]` | | Punkty patrolu odwiedzane po kolei. |
+| `patrolPointIndex` | `int` | `0` | Indeks bieżącego punktu patrolu. Podczas patrolu zmienia się automatycznie. Możesz też ustawić go samodzielnie. |
+| `patrolPointCheckDistance` | `float` | `0.5` | Odległość w metrach, przy której punkt patrolu uznaje się za osiągnięty. |
+| `patrolEnabled` | `bool` | `false` | Włącza tryb patrolu. W tym trybie komponent pomija listę `navTargetList`. |
+
+## Działanie
+
+Gdy włączysz Patrol Enabled, w każdym `Update` komponent ustawia cel na `patrolPoints[patrolPointIndex]`. Kiedy odległość od pozycji samego CVR Nav Controller do tego punktu spadnie do `patrolPointCheckDistance`, komponent przechodzi do kolejnego indeksu, a po ostatnim wraca do `0`. Odległość jest mierzona od pozycji kontrolera, więc umieść komponent na tym samym GameObject co agent.
+
+Gdy patrol jest wyłączony, cel to `navTargetList[navTargetIndex]`. Ten indeks sam się nie zmienia. Ustawiaj go z animacji, komponentu [CVR Interactable](cvr-interactable) lub skryptu.
+
+Jeśli bieżący indeks jest poza zakresem lub wskazuje pustą pozycję na liście, cel w tej klatce się nie zmienia. W trybie patrolu indeks przestaje wtedy przechodzić do kolejnych punktów. Dbaj o to, żeby na obu listach nie było pustych pozycji.
+
+## Powiązane
+
+Zobacz [CVR Movement Driver](cvr-movement-driver) i [CVR Parameter Stream](cvr-parameter-stream).
+
+## Źródło
+
+`ABI.CCK.Components.CVRNavController` w `Assembly-CSharp.dll`.

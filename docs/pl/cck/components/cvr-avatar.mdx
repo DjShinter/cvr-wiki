@@ -1,0 +1,155 @@
+---
+title: "CVR Avatar"
+description: "Główny komponent awatara, w którym ustawiasz pozycję widoku i głosu, wizemy, mruganie oraz zaawansowane opcje awatara."
+source: "ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)"
+sourceHash: "0c32909f1231"
+---
+
+Każdy awatar potrzebuje głównego komponentu `CVRAvatar`. Dodaj go do głównego obiektu GameObject awatara. To w nim ustawiasz pozycję widoku i głosu, ruch oczu, mruganie, wizemy, zaawansowane oznaczanie tagami i zaawansowane ustawienia awatara.
+
+Na tym samym obiekcie GameObject musi być [CVR Asset Info](cvr-asset-info) (`[RequireComponent]`). CCK dodaje go automatycznie. Jako główny komponent awatara `CVRAvatar` nie ma własnego wpisu w regułach filtra zawartości dotyczących poszczególnych komponentów.
+
+## General Avatar Settings
+
+| Ustawienie | Typ | Wartość domyślna | Opis |
+|---------|------|---------|-------------|
+| View Position | `Vector3` | `(0, 0.1, 0)` | Pozycja w lokalnym układzie współrzędnych, z której gra renderuje widok. W edytorze widać ją jako zieloną kulę. `GetViewWorldPosition` i `GetViewRelativePosition` korzystają z niej, gdy rig gracza jest niedostępny. |
+| Voice Position | `Vector3` | `(0, 0.15, 0)` | Pozycja w lokalnym układzie współrzędnych, z której dobiega twój głos. W edytorze widać ją jako czerwoną kulę. |
+| Voice Parent | typ wyliczeniowy | `Head` | Kość, za którą podąża źródło głosu. Dostępne wartości znajdziesz poniżej. |
+
+| Wartość Voice Parent | Liczba całkowita |
+|-------|-----|
+| `Head` | 0 (domyślna) |
+| `LeftHand` | 2 |
+| `RightHand` | 3 |
+| `Hips` | 4 |
+
+## Avatar Customization
+
+Overrides (Animation Overrides) to serializowany `AnimatorOverrideController`, którym możesz podmienić poszczególne animacje domyślne. Zobacz [Sloty i warstwy podmiany klipów](/avatars/override-slots-and-layers).
+
+## Eye Movement
+
+Use Eye Movement włącza automatyczny ruch oczu, dzięki któremu awatar spogląda na pobliskich graczy. Opcja jest domyślnie włączona (`true`). Eye Movement Interval to `Vector2` określający minimalny i maksymalny odstęp w sekundach między zmianami kierunku spojrzenia. Wartość domyślna to `(5, 10)`, a zakres ograniczają `EyeMovementMinIntervalLimit` (1 s) i `EyeMovementMaxIntervalLimit` (30 s).
+
+Eye Movement Info to serializowana struktura określająca sposób sterowania oczami.
+
+| Pole | Opis |
+|-------|-------------|
+| `type` | Typ wyliczeniowy `CVRAvatarEyeLookMode` z wartościami `Muscle` (0), `None` (1), `Transform` (2) i `Blendshape` (3). Określa sposób sterowania ruchem oczu. |
+| `eyes` | Tablica wpisów `EyeMovementInfoEye`. Każdy wpis zawiera ustawienia jednego oka (pola poniżej). |
+
+| Pole `EyeMovementInfoEye` | Opis |
+|----------------------------|-------------|
+| `isLeft` | Określa, czy to lewe, czy prawe oko. |
+| `eyeTransform` | Transform obracany, gdy `type` ma wartość `Transform`. |
+| `eyeSkinnedMeshRenderer` | Siatka używana, gdy `type` ma wartość `Blendshape`. |
+| `eyeAngleLimitDown` / `eyeAngleLimitUp` / `eyeAngleLimitIn` / `eyeAngleLimitOut` | Graniczne kąty spojrzenia w poszczególnych kierunkach, podane w stopniach (wartości domyślne to `-10`, `15`, `-20`, `20`, a wspólna wartość domyślna to `25`). |
+| `eyeBlendShapeUp` / `eyeBlendShapeDown` / `eyeBlendShapeIn` / `eyeBlendShapeOut` | Nazwy blendshape’ów używanych, gdy `type` ma wartość `Blendshape`. |
+
+:::tip[Toggle during runtime]
+Możesz wyłączyć ruch oczu podczas działania gry za pomocą animacji.
+:::
+
+## Mruganie
+
+| Ustawienie | Typ | Wartość domyślna | Opis |
+|---------|------|---------|-------------|
+| Use Blink Blendshapes | `bool` | | Włącza mruganie sterowane przez `blinkBlendshape`. |
+| Blink Blendshape | `string[4]` | | Nazwy blendshape’ów używanych do mrugania. |
+| Blink Gap | `Vector2` | `(3, 8)` | Minimalny i maksymalny odstęp między mrugnięciami w sekundach. Zakres od 0,1 s do 30 s. |
+| Blink Duration | `Vector2` | `(0.25, 0.35)` | Minimalny i maksymalny czas zamknięcia oczu. Zakres od 0,1 s do 3 s. |
+| Blink Mode | `CVRAvatarEyeBlinkMode` | `Combined` | Określa, jak poruszają się cztery blendshape’y. Dostępne wartości znajdziesz poniżej. |
+
+| Wartość Blink Mode | Działanie |
+|-------|-----------|
+| `Combined (Legacy)` (`Combined`, domyślna) | Wszystkie cztery blendshape’y mrugania poruszają się razem. |
+| `Separate` | Blendshape’y lewego i prawego oka poruszają się niezależnie. |
+
+:::caution
+Mruganie przestaje działać, jeśli animujesz wybrane do niego blendshape’y. Użyj osobnych blendshape’ów do mrugania i do pozostałych animacji.
+:::
+
+## Wizemy
+
+| Ustawienie | Typ | Wartość domyślna | Opis |
+|---------|------|---------|-------------|
+| Body Mesh | `SkinnedMeshRenderer` | | Siatka z blendshape’ami do wizemów i mrugania. |
+| Use Viseme Lipsync | `bool` | | Gdy transmitujesz głos, włącza wizemy sterowane blendshape’ami. |
+| Viseme Mode | `CVRAvatarVisemeMode` | | Dostępne wartości znajdziesz poniżej. |
+| Viseme Smoothing | `int` | `50` | Stopień wygładzania w zakresie od `1` do `100`. |
+| Viseme Blendshapes | `string[15]` | | Nazwy blendshape’ów, po jednej na każdy wizem. |
+
+| Wartość Viseme Mode | Działanie |
+|-------|-----------|
+| `Visemes` | 15 miejsc na blendshape’y, po jednym na fonem. |
+| `SingleBlendshape` | Jeden blendshape sterowany głośnością głosu. |
+| `JawBone` | Animuje kość szczęki zamiast blendshape’ów. |
+
+:::caution
+Wizemy przestają działać, jeśli animujesz wybrane do nich blendshape’y. Użyj osobnych blendshape’ów do wizemów i do pozostałych animacji.
+:::
+
+## Advanced Tagging
+
+Zaawansowane oznaczanie pozwala przypisać tagi zawartości do poszczególnych obiektów GameObject, żeby można je było filtrować niezależnie od tagów całego awatara. Enable Advanced Tagging włącza filtrowanie na podstawie `advancedTaggingList`.
+
+:::caution
+Tagi całego awatara nadal obowiązują. Oznacz także sam awatar i dodaj do listy każdy obiekt GameObject, którego ma dotyczyć filtrowanie.
+:::
+
+Advanced Tagging List to `List<CVRAvatarAdvancedTaggingEntry>`. Każdy wpis zawiera poniższe pola.
+
+| Pole | Opis |
+|-------|-------------|
+| `tags` | Typ wyliczeniowy `Tags` z flagami. Jeden wpis może zawierać kilka tagów jednocześnie. Nazwy z CCK (w nawiasach podano nazwy z gry, jeśli się różnią) to `LoudAudio`, `LongRangeAudio`, `ScreenFx`, `FlashingColors` (`FlashingEffects`), `FlashingLights` (`FlashingEffects2`), `Violence`, `Gore`, `Suggestive`, `Nudity` (`Explicit`), `Horror`. W obu przypadkach wartości liczbowe od 1 do 512 są takie same. |
+| `gameObject` | Obiekt GameObject, któremu przypisujesz tagi. |
+| `fallbackGameObject` | Opcjonalny obiekt włączany, gdy reguła odfiltruje `gameObject`. |
+
+## Zaawansowane ustawienia awatara
+
+Avatar Uses Advanced Settings włącza system AAS dla tego awatara, a Avatar Settings wskazuje zasób `CVRAdvancedAvatarSettings`, w którym definiujesz elementy sterujące.
+
+### Typy elementów sterujących
+
+Dostępne wartości `SettingsType` to `Toggle`, `Dropdown`, `Color`, `Slider`, `Joystick2D`, `Joystick3D`, `InputSingle`, `InputVector2` i `InputVector3`. Odpowiadają im typy `CVRAdvancesAvatarSetting*` w `ABI.CCK.Scripts.CVRAdvancedAvatarSettings` z `Assembly-CSharp.dll`.
+
+| Element sterujący | Działanie |
+|-------|--------------|
+| Game Object Toggle | Dodaje w oknie zaawansowanych ustawień awatara przełącznik, który włącza i wyłącza jeden lub więcej obiektów GameObject. |
+| Game Object Dropdown | Lista rozwijana, która pozwala przełączać się między wskazanymi obiektami GameObject. |
+| Material Color | Trzy suwaki sterujące właściwością Vector3 materiału, używaną jako kolor. |
+| Slider | Jeden suwak, który ustawia parametr komponentu Animator, właściwość materiału lub obie te wartości. |
+| Joystick 2D | Płaszczyzna 2D do wybierania pozycji. `Range Min` i `Range Max` określają skalę. |
+| Joystick 3D | Płaszczyzna 2D i pionowy suwak do ustawiania współrzędnych 3D. |
+| Input Single / Input Vector 2 / Input Vector 3 | Pola do wpisania 1, 2 lub 3 liczb zmiennoprzecinkowych. |
+
+## Ustawienia renderowania w pierwszej osobie (wycofane)
+
+CCK nadal zawiera `enableCustomFPR` i `fprSettingsList` (`List<CVRAvatarFPREntry>`, gdzie każdy wpis ma pola `visibility` i `transform`). CCK oznacza je jako wycofane i kompiluje wyłącznie na potrzeby edytora, więc nie trafiają do kompilacji awatara. Użyj [FPR Exclusion](fpr-exclusion).
+
+## Tryb aktualizacji komponentu Animator
+
+Od CCK 4.0.3-Preview.2-WASM kompilacja sprawdza komponent `Animator` na głównym obiekcie awatara. Jeśli Update Mode ma wartość inną niż Normal, kompilacja kończy się błędem. Komunikat CCK informuje, że pozostałe tryby są nieobsługiwane i zakłócają pracę niektórych systemów gry. Automatyczna poprawka przywraca tryb Normal, a zmianę możesz cofnąć przez Undo. Starsze wersje CCK kompilowały takie awatary bez ostrzeżenia.
+
+## Dane dostępne tylko podczas działania gry
+
+Gra uzupełnia te dane podczas działania. Nie ustawiaj ich w edytorze.
+
+| Składowa | Opis |
+|--------|-------------|
+| `WornByMe` / `WornByFriend`, `PuppetMaster`, `Player` | Kto używa awatara. |
+| `faceTrackingComponents` | Komponenty [CVR Face Tracking](cvr-face-tracking) znalezione na awatarze (`HasFaceTracking()`). |
+| `snappingPointTransforms`, `leftHandSender` / `rightHandSender` | Ukryte dane o kontaktach dłoni i punktach mocowania. `SetLeftGrabPointer(bool)` i `SetRightGrabPointer(bool)` włączają lub wyłączają tag chwytania w nadajnikach dłoni. |
+| `boneIndex` / `boneIndexRev` | Dane do wyszukiwania kości ludzkiego szkieletu. |
+| `restMeasurements` | Ukryte pomiary pozy spoczynkowej (wysokości oczu i źródła głosu oraz spoczynkowe pozycje widoku i głosu). |
+
+`GetViewWorldPosition()`, `GetViewRelativePosition()` i `GetVoiceWorldPosition()` najpierw pobierają dane z rigu gracza używającego awatara. Tylko przy braku rigu korzystają z `viewPosition` i `voicePosition`.
+
+## Powiązane
+
+Zobacz [CVR Asset Info](cvr-asset-info), [CVR Parameter Stream](cvr-parameter-stream) i [CVR Face Tracking](cvr-face-tracking).
+
+## Kod źródłowy
+
+`ABI.CCK.Components.CVRAvatar`, `ABI.CCK.Scripts.CVRAdvancedAvatarSettings` i `ABI.CCK.Components.CVRAvatarAdvancedTaggingEntry` w `Assembly-CSharp.dll`.

@@ -1,0 +1,79 @@
+---
+title: "Gun Controller"
+description: "Szybka konfiguracja broni dystansowej z magazynkiem, trybami strzelania, wykrywaniem trafień przez cząstki lub rzutowanie promienia, dźwiękami i parametrami komponentu Animator."
+tags: [cck, components, gameplay, combat]
+source: "ABI.CCK.Components.GunController (Assembly-CSharp.dll)"
+sourceHash: "71c7b93e7e79"
+---
+
+Gun Controller zamienia system cząstek w broń synchronizowaną przez sieć na potrzeby [Combat System](combat-system). Śledzi stan magazynka i zapas amunicji, obsługuje tryb strzelania, odtwarza dźwięki strzału i przeładowania oraz ustawia parametry komponentu Animator, których możesz użyć w animacjach broni. Za zadawanie obrażeń odpowiada komponent [Damage](damage) na systemie cząstek.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Pola
+
+| Nazwa | Typ | Wartość domyślna | Opis |
+|-------|-----|-----------------|------|
+| `referenceID` | `string` | nowy GUID | Powstaje w `Reset()`. Identyfikuje broń przy przesyłaniu strzałów przez sieć. Zostaw go bez zmian. |
+| `particleSystem` | `ParticleSystem` | brak | System cząstek pocisków. Broń wymaga go do działania. |
+| `shootSounds` | `List<AudioClip>` | pusta lista | Przy każdym strzale gra losuje jeden dźwięk. |
+| `reloadSounds` | `List<AudioClip>` | pusta lista | Na początku przeładowania gra losuje jeden dźwięk. |
+| `emptyShootSounds` | `List<AudioClip>` | pusta lista | Przy próbie strzału z pustym magazynkiem gra losuje jeden dźwięk. |
+| `magazineSize` | `int` | `1` | Liczba nabojów w magazynku. |
+| `ammoCapacity` | `int` | `10` | Zapas amunicji. |
+| `firingMode` | `FiringMode` | `HalfAuto` | Dostępne tryby znajdziesz poniżej. |
+| `firingRate` | `float` | `1` | Liczba strzałów na sekundę. Minimalny odstęp między strzałami wynosi `1 / firingRate`. |
+| `reloadTime` | `float` | `1` | Czas przeładowania w sekundach. |
+| `hitDetection` | `HitDetection` | `Particle` | `Particle` (0) lub `Raycast` (1). Oba tryby opisano poniżej. |
+| `hitMask` | `LayerMask` | warstwy 0 i 8 | Warstwy, które może trafić promień. |
+
+### Tryby strzelania
+
+| Wartość | Działanie po `ShootDown()` |
+|---------|----------------------------|
+| `Single` (0) | Oddaje jeden strzał, jeśli minął wymagany odstęp od poprzedniego, i od razu zaczyna przeładowanie. |
+| `HalfAuto` (1) | Oddaje jeden strzał, jeśli minął wymagany odstęp od poprzedniego. Aby strzelić ponownie, wywołaj `ShootDown()` jeszcze raz. |
+| `FullAuto` (2) | Strzela co `1 / firingRate` sekund, aż wywołasz `ShootUp()` lub skończy się amunicja w magazynku. |
+
+### Wykrywanie trafień
+
+W trybie `Particle` gra włącza kolizje systemu cząstek, dodaje warstwę 8 do warstw kolizji i włącza komunikaty o kolizjach. Cząstki zadają obrażenia, gdy zderzą się z graczem lub obiektem z komponentem [Object Health](object-health).
+
+W trybie `Raycast` każdy strzał wysyła promień do przodu od transformacji systemu cząstek, z użyciem maski `hitMask`. Gra zawsze dodaje do maski warstwę 8 i pomija collidery typu trigger. Trafienie w gracza lub obiekt z komponentem Object Health zadaje obrażenia w punkcie trafienia. System nadal emituje cząstki jako efekt wizualny, a komunikaty o kolizjach są wyłączone.
+
+W obu trybach broń przejmuje sterowanie emisją. Wyłącza w systemie cząstek emisję w czasie (Rate over Time), emisję zależną od przebytej odległości (Rate over Distance) i serie emisji (Bursts). Cząstki powstają tylko przy strzale.
+
+## Metody
+
+Możesz wywołać te metody z komponentu [CVR Interactable](cvr-interactable), ze zdarzeń sterowania obiektu, który da się chwycić, lub z dowolnego UnityEvent.
+
+| Metoda | Opis |
+|--------|------|
+| `Shoot()` | Od razu oddaje jeden strzał z pominięciem trybu strzelania i odstępu między strzałami. Zużywa amunicję. |
+| `ShootDown()` | Wciśnięcie spustu. Rozpoczyna strzelanie zgodnie z `firingMode`. W VR zaczyna też przeładowanie, jeśli magazynek jest pusty. |
+| `ShootUp()` | Zwolnienie spustu. Kończy ogień ciągły. |
+| `Reload()` | Rozpoczyna przeładowanie. Przenosi z zapasu do magazynka maksymalnie `magazineSize - current` nabojów po czasie `reloadTime`. Strzał przerywa rozpoczęte przeładowanie. |
+| `GrantMagazineAmmo(int)` | Dodaje naboje do magazynka, maksymalnie do `magazineSize`. |
+| `GrantReserveAmmo(int)` | Uzupełnia zapas amunicji, maksymalnie do `ammoCapacity`. |
+
+Próba strzału z pustym magazynkiem poza przeładowaniem odtwarza jeden z dźwięków pustego magazynka i ustawia `dryFire`. Gra rozsyła przez sieć informacje o strzałach, próbach strzału bez amunicji i przeładowaniach, więc inni gracze też je widzą i słyszą.
+
+## Parametry komponentu Animator
+
+Jeśli na tym samym obiekcie GameObject co Gun Controller znajduje się `Animator` z kontrolerem animacji, gra ustawia w nim poniższe parametry. Wielkość liter w nazwach ma znaczenie.
+
+| Parametr | Typ | Wartość |
+|----------|-----|---------|
+| `clipAmmoMax` | `int` | Pojemność magazynka, ustawiana raz na początku. |
+| `clipAmmo` | `int` | Liczba nabojów w magazynku. |
+| `reserveAmmoMax` | `int` | Maksymalny zapas amunicji, ustawiany raz na początku. |
+| `reserveAmmo` | `int` | Liczba nabojów w zapasie. |
+| `reloading` | `bool` | `true` podczas przeładowania. |
+| `fire` | `bool` | Przy każdym strzale przyjmuje wartość `true`. |
+| `dryFire` | `bool` | Przy próbie strzału bez amunicji przyjmuje wartość `true`. |
+
+Gra ustawia `fire` i `dryFire` na `true` i sama nie przywraca im wartości `false`. Ustaw je jako parametry typu Trigger lub resetuj je samodzielnie w komponencie Animator, bo inaczej po pierwszym strzale zachowają wartość `true`.
+
+## Zobacz też
+
+Wybierz [CVR Damage Raycaster](cvr-damage-raycaster), jeśli wystarczy ci jeden promień zadający obrażenia na cząstkę i nie potrzebujesz obsługi amunicji ani trybów strzelania. Komponent to `ABI.CCK.Components.GunController` w `Assembly-CSharp.dll`.

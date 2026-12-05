@@ -1,0 +1,32 @@
+---
+title: "CVR Object Library"
+description: "Komponent katalogu obiektów starszego typu, ukryty w menu Add Component i usuwany przez grę."
+source: "ABI.CCK.Components.CVRObjectLibrary (Assembly-CSharp.dll)"
+sourceHash: "2eb2e66d2a07"
+---
+
+CVR Object Library to komponent starszego typu, który przechowuje kategorie i wpisy w katalogu obiektów. Jest ukryty w menu, a gra usuwa go przy wczytywaniu zawartości, więc pomiń go w nowych projektach.
+
+<Badge text="Not whitelisted" variant="caution" />
+
+## Pola
+
+| Nazwa | Typ | Opis |
+|---|---|---|
+| `objectCatalogCategories` | `List<CVRObjectCatalogCategory>` | Kategorie. Każda ma pola `id` (`string`), `name` (`string`) i `image` (`Texture2D`). |
+| `objectCatalogEntries` | `List<CVRObjectCatalogEntry>` | Wpisy. Każdy ma pola `name` (`string`), `prefab` (`GameObject`), `preview` (`Texture2D`), `categoryId` (`string`) i `guid` (`string`). |
+
+Obie listy nadal możesz edytować w panelu Inspector CCK. Nowe kategorie dostają identyfikator w formacie `b~<guid>`. Wpis możesz dodać dopiero po utworzeniu co najmniej jednej kategorii.
+
+## Status
+
+Klasa jest zarejestrowana z atrybutem `[AddComponentMenu("")]`, dlatego nie pojawia się w menu Add Component. CCK nie oznacza jej jako `Deprecated`, ale filtr zawartości gry nie ma dla niej reguły, więc gra usuwa ją podczas wczytywania zawartości każdego typu.
+
+## Źródło
+
+| Typ | Zestaw |
+|---|---|
+| `ABI.CCK.Components.CVRObjectLibrary` | `Assembly-CSharp.dll` |
+| `ABI.CCK.Scripts.Editor.CCK_CVRObjectLibraryEditor` | `Assembly-CSharp-Editor.dll` |
+| `ABI.CCK.Components.CVRObjectCatalogCategory` | `Assembly-CSharp.dll` |
+| `ABI.CCK.Components.CVRObjectCatalogEntry` | `Assembly-CSharp.dll` |

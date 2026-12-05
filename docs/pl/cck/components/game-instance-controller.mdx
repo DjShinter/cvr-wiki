@@ -1,0 +1,95 @@
+---
+title: "Game Instance Controller"
+description: "Obsługuje tryby drużynowe z odliczaniem do startu, rundami, warunkami zakończenia i zdarzeniami drużyn."
+tags: [cck, components, gameplay, world]
+source: "ABI.CCK.Components.GameInstanceController (Assembly-CSharp.dll)"
+sourceHash: "68f4211e4bd2"
+---
+
+Game Instance Controller prowadzi rozgrywkę drużynową, której stan śledzi serwer. Dodaj komponent do obiektu w swoim świecie i zdefiniuj drużyny. Komponent obsłuży zgłaszanie gotowości, przebieg rund i warunek zakończenia, a na początku i na końcu rozgrywki oraz każdej rundy wywoła odpowiednie zdarzenia UnityEvent. Jeśli chcesz pokazać graczom stan rozgrywki, połącz go z [Score Board Controller](score-board-controller). W trybach z eliminacją użyj [Combat System](combat-system).
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Pola globalne
+
+| Nazwa | Typ | Wartość domyślna | Opis |
+|---|---|---|---|
+| `referenceID` | `string` | nowy GUID | Powstaje w `Reset()`. Serwer rozpoznaje kontroler po tym identyfikatorze. Zostaw go bez zmian. |
+| `teams` | `List<Team>` | pusta lista | Lista drużyn opisanych poniżej. |
+| `balanceTeamJoin` | `bool` | `false` | Nowi gracze dołączają do drużyny z najmniejszą liczbą graczy. |
+| `autoBalanceTeams` | `bool` | `false` | Gdy dołączają nowi gracze, serwer może przenieść dotychczasowych graczy do innej drużyny. |
+| `readyPercentage` | `float` | `0.5` | Jaka część graczy musi zgłosić gotowość, żeby ruszyło odliczanie do startu. |
+| `readyTimer` | `int` | `60` | Czas w sekundach od osiągnięcia wymaganego udziału gotowych graczy do rozpoczęcia rozgrywki. |
+| `gameControllerType` | `GameControllerType` | `Default` | `Default` (0) dla trybów punktowych, `CombatSystemController` (128) dla rozgrywek z [Combat System](combat-system). |
+| `gameType` | `GameType` | `Single` | W trybie `Single` (0) rozgrywka trwa jedną rundę. W trybie `Rounds` (1) trwa, aż któraś drużyna wygra `roundsToWin` rund. |
+| `roundsToWin` | `int` | `1` | Liczba rund, które drużyna musi wygrać, żeby wygrać rozgrywkę. |
+| `endCondition` | `EndCondition` | `Score` | Warunek zakończenia rundy, opisany poniżej. |
+| `endScore` | `int` | `0` | Wynik, którego osiągnięcie kończy rundę. |
+| `endTime` | `int` | `0` | Czas do zakończenia rundy w sekundach. |
+
+### Warunki zakończenia
+
+| Wartość | Znaczenie |
+|---|---|
+| `Score` (0) | Runda kończy się, gdy drużyna zdobędzie `endScore` punktów. |
+| `Time` (1) | Runda kończy się po upływie `endTime` sekund. |
+| `TimeOrScore` (2) | Rundę kończy warunek, który zostanie spełniony jako pierwszy. |
+| `Elimination` (3) | Tylko w Combat System. Runda kończy się, gdy zostanie jedna drużyna. |
+| `TimeOrElimination` (4) | Tylko w Combat System. Runda kończy się, gdy upłynie czas lub zostanie jedna drużyna, zależnie od tego, co nastąpi wcześniej. |
+
+## Pola drużyny
+
+| Nazwa | Typ | Opis |
+|---|---|---|
+| `index` | `int` | Identyfikator drużyny przesyłany do serwera. |
+| `name` | `string` | Wyświetlana nazwa. |
+| `color` | `Color` | Kolor drużyny. |
+| `playerLimit` | `int` | Maksymalna liczba graczy w drużynie. |
+| `startingScore` | `int` | Wynik początkowy drużyny. |
+| `teamJoinedEvent`, `teamLeaveEvent` | `UnityEvent` | Gracz dołączył do drużyny lub ją opuścił. |
+| `teamWinRoundEvent`, `teamWinGameEvent` | `UnityEvent` | Zdarzenia wywoływane dla zwycięskiej drużyny po zakończeniu rundy lub rozgrywki. |
+
+:::note
+Klasa `Team` w CCK serializuje też pola `teamMemberReadyEvent` i `teamMemberUnReadyEvent`. Klasa `Team` w grze nie ma tych pól, więc gra nigdy nie wywołuje tych zdarzeń.
+:::
+
+## Zdarzenia globalne
+
+| Nazwa | Kiedy |
+|---|---|
+| `gameStarted` | Serwer rozpoczyna rozgrywkę. |
+| `roundStarted` | Rozpoczyna się runda. Najpierw gra zeruje wyniki wszystkich drużyn do `0`, a Combat System w razie potrzeby odradza graczy. |
+| `roundEnded` | Runda się kończy. Następnie gra wywołuje `teamWinRoundEvent` zwycięskiej drużyny. |
+| `gameEnded` | Rozgrywka się kończy. Następnie gra wywołuje `teamWinGameEvent` zwycięskiej drużyny. |
+
+Te zserializowane zdarzenia przechodzą przez ten sam filtr zawartości co pozostałe zdarzenia UnityEvent w grze.
+
+## Metody
+
+Metody są publiczne, więc możesz je podpiąć do własnego zdarzenia komponentu [CVR Interactable](cvr-interactable) lub do UnityEvent. Możesz w ten sposób zrobić osobny przycisk dołączania do każdej drużyny.
+
+| Metoda | Opis |
+|---|---|
+| `TryJoinTeam(int)` | Dołącza do drużyny na wskazanej pozycji listy, jeśli taka drużyna istnieje. |
+| `JoinTeamAutoBalance()` | Pozwala serwerowi wybrać drużynę. |
+| `LeaveTeam()` | Opuszcza bieżącą drużynę. |
+| `StartGame()` | Wysyła do serwera polecenie rozpoczęcia rozgrywki bez czekania na gotowość graczy. |
+| `ToggleReady()` | Przełącza stan gotowości lokalnego gracza. Tę metodę wywołuje też klawisz F4. |
+| `OwnScore(int)` | Dodaje podaną wartość do wyniku drużyny lokalnego gracza. |
+| `EnemyScore(int)` | Dodaje podaną wartość do wyniku każdej drużyny, do której nie należy lokalny gracz. |
+
+Gra przesyła do serwera zmiany punktacji jako modyfikatory wyniku. Działają tylko wtedy, gdy masz połączenie z instancją. Testuj naliczanie punktów w instancji gry.
+
+## Współpraca z komponentem Animator
+
+Jeśli na tym samym obiekcie GameObject jest `Animator` z przypisanym kontrolerem animacji, gra ustawia w nim poniższe parametry. Możesz animować tablicę wyników lub licznik czasu bez pisania skryptów.
+
+| Parametr | Wartość |
+|---|---|
+| `teamScore0`, `teamScore1`, ... | Bieżący wynik każdej drużyny, zgodnie z jej pozycją na liście `teams`. |
+| `status` | Bieżący stan rozgrywki. `0` oznacza oczekiwanie na graczy, `5` zgłaszanie gotowości, `7` rozpoczęcie rundy, a `10` trwającą rozgrywkę. |
+| `timer` | Licznik czasu rundy w sekundach. |
+
+## Powiązane
+
+[Control Point](control-point) przechowuje ustawienia punktu przejęcia przypisanego do tego kontrolera. Kod znajdziesz w `ABI.CCK.Components.GameInstanceController` i `ABI.CCK.Components.Team` w `Assembly-CSharp.dll`.
