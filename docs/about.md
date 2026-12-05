@@ -24,4 +24,6 @@ We don't host game files or the CCK download, and we don't publish anything that
 
 ## Contributing
 
-If you find a mistake or want to write a guide, email the maintainer at [shin@cvr.wiki](mailto:shin@cvr.wiki). Fixes that belong in the official docs can go to the [official documentation repository on GitHub](https://github.com/ChilloutVR-Team/docs), which also accepts contributions.
+The pages of cvr.wiki live in a public repository, [DjShinter/cvr-wiki on GitHub](https://github.com/DjShinter/cvr-wiki), and contributions are welcome there. Open an issue for a mistake or a missing topic, or send a pull request with the fix or a new guide. The repository's CONTRIBUTING.md explains the page format and the writing rules. English is the source language: change the English page, and the translations follow it.
+
+If you would rather not use GitHub, email the maintainer at [shin@cvr.wiki](mailto:shin@cvr.wiki). Fixes that belong in the official docs can go to the [official documentation repository on GitHub](https://github.com/ChilloutVR-Team/docs), which also accepts contributions.
